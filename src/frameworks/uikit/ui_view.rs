@@ -294,8 +294,7 @@ fn init_common(env: &mut Environment, this: id) -> id {
     () = msg![env; layer setOpaque:true];
     // OpenGL ES views opt in to Retina drawing by setting contentScaleFactor.
     // https://developer.apple.com/library/archive/documentation/2DDrawing/Conceptual/DrawingPrintingiOS/SupportingHiResScreensInViews/SupportingHiResScreensInViews.html
-    let eagl_layer = env.objc.get_known_class("CAEAGLLayer", &mut env.mem);
-    let scale: CGFloat = if env.objc.class_is_subclass_of(layer_class, eagl_layer) {
+    let scale: CGFloat = if env.bins.first().is_some_and(|app| app.linked_before_ios_4) {
         1.0
     } else {
         let screen: id = msg_class![env; UIScreen mainScreen];
@@ -460,7 +459,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (Class)layerClass {
-    env.objc.get_known_class("CALayer", &mut env.mem)
+    env.objc.get_known_class("CAEAGLLayer", &mut env.mem)
 }
 
 // MARK: - Class-level animation block API

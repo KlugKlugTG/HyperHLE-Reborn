@@ -545,12 +545,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interface_orientation {
-    // On iPhone the legacy rotation API defaults to portrait. iPad supports
-    // both portrait and landscape. Subclasses may override this selector.
-    let is_ipad = env.window.as_ref().map(|window| window.device_family())
-        .or(env.options.device_family).is_some_and(|family| family.is_ipad());
-    interface_orientation == UIInterfaceOrientationPortrait ||
-        (is_ipad && (1..=4).contains(&interface_orientation))
+    // An old portrait application can rotate its own content after moving
+    // the status bar. Rotating its controller as well clips and turns the UI.
+    // An explicit launch orientation or supported landscape declaration still
+    // allows UIKit to lay out the root view in landscape.
+    if env.bins.first().is_some_and(|app| app.linked_before_ios_4)
+        && env.options.initial_orientation == crate::window::DeviceOrientation::Portrait
+        && env.bundle.supported_interface_orientations() == ["UIInterfaceOrientationPortrait"]
+    {
+        return interface_orientation == UIInterfaceOrientationPortrait;
+    }
+    interface_orientation != 2
 }
 
 - (id)nextResponder {

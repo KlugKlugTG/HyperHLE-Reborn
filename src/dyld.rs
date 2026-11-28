@@ -2549,6 +2549,7 @@ mod lazy_link_recovery_tests {
             entry_point_is_lc_main: false,
             last_segment_end: 0x2000,
             text_base: 0x1000,
+            linked_before_ios_4: false,
             mapped_segments: vec![0x1000..0x2000],
         }
     }
