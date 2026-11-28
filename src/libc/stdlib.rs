@@ -890,6 +890,9 @@ pub(crate) fn end_guest_termination(
     termination: &str,
     result: GuestTermination,
 ) {
+    if matches!(result, GuestTermination::Signal(_)) {
+        env.libc_state.mmap.log_recent_calls();
+    }
     echo!(
         "App called {}; ending the guest session through the return-to-host \
          path.",
