@@ -43,6 +43,7 @@ jobs:
       IMAGE_LOOKUP: ${{ matrix.dladdr }}
       CAPTURE_MODEL: ${{ matrix.device || 'iphone-4s' }}
       PRESENT_DIAG: ${{ matrix.presentdiag }}
+      GL_PROBE: ${{ matrix.glprobe }}
       PRESERVE_STUBS: ${{ matrix.preserve }}
       RENDERER: ${{ matrix.renderer }}
       EMULATOR_GL_OPTION: ''
@@ -191,6 +192,11 @@ jobs:
           for step in "${steps[@]}"; do args+=(--step "$step"); done
           gl=()
           if [[ -n "$EMULATOR_GL_OPTION" ]]; then gl+=("$EMULATOR_GL_OPTION"); fi
+          if [[ -n "$GL_PROBE" ]]; then
+            export TOUCHHLE_TRACE_TEX=1 TOUCHHLE_TRACE_DRAW=1 TOUCHHLE_TRACE_POTATOGOLD_RENDER=1
+            gl+=(--trace-gl-errors)
+            if [[ "$GL_PROBE" == filter ]]; then gl+=(--fix-texture-min-filter); fi
+          fi
           if [[ "$IMAGE_LOOKUP" == 1 ]]; then gl+=(--dladdr); fi
           if [[ "$PRESERVE_STUBS" == 1 ]]; then gl+=(--preserve-dyld-stubs); fi
           if [[ "$DEBUGGER" == guest ]]; then gl+=(--gdb=127.0.0.1:23450); fi
