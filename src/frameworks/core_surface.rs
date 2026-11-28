@@ -58,11 +58,30 @@ pub(crate) struct Surface {
     offset: u32,
     owns_storage: bool,
     lock_count: u32,
+    /// Fingerprint of the raw backing bytes at the last composite for each
+    /// `opaque` value, so unchanged buffers skip re-conversion and re-upload.
+    /// Index 0 is non-opaque, index 1 is opaque.
+    last_composited: std::cell::Cell<[Option<u64>; 2]>,
 }
 impl HostObject for Surface {}
 
 pub(crate) fn surface(objc: &ObjC, object: id) -> Option<&Surface> {
     objc.get_host_object(object)?.as_any().downcast_ref()
+}
+/// FNV-1a over the raw backing bytes, eight bytes at a time. This is a
+/// change detector, not a hash for storage: collisions only delay an
+/// upload by a frame.
+fn fingerprint_bytes(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut chunks = bytes.chunks_exact(8);
+    for chunk in &mut chunks {
+        let word = u64::from_le_bytes(chunk.try_into().unwrap());
+        hash = (hash ^ word).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    for &byte in chunks.remainder() {
+        hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
 }
 
 const BGRA: u32 = u32::from_be_bytes(*b"BGRA");
@@ -91,17 +110,45 @@ impl Surface {
     fn address(&self) -> MutVoidPtr {
         (self.storage.cast::<u8>() + self.offset).cast()
     }
+    /// True when the buffer's bytes (or the requested opacity) changed since
+    /// the last `mark_composited`. Reading and hashing the backing bytes is
+    /// an order of magnitude cheaper than converting and uploading them, so
+    /// the compositor can afford this check every frame.
+    pub(crate) fn needs_recomposite(&self, mem: &Mem, opaque: bool) -> bool {
+        let slot = self.last_composited.get()[usize::from(opaque)];
+        match (self.fingerprint(mem), slot) {
+            (Some(fingerprint), Some(last)) => fingerprint != last,
+            (Some(_), None) => true,
+            (None, _) => false,
+        }
+    }
+
+    /// Records the buffer's current bytes as the state already present in
+    /// the layer's GPU texture.
+    pub(crate) fn mark_composited(&self, mem: &Mem, opaque: bool) {
+        if let Some(fingerprint) = self.fingerprint(mem) {
+            let mut slots = self.last_composited.get();
+            slots[usize::from(opaque)] = Some(fingerprint);
+            self.last_composited.set(slots);
+        }
+    }
+
+    fn fingerprint(&self, mem: &Mem) -> Option<u64> {
+        let size = self.pitch as usize * self.height as usize;
+        Some(fingerprint_bytes(mem.bytes_at(
+            self.address().cast(),
+            u32::try_from(size).ok()?,
+        )))
+    }
 
     pub(crate) fn image(&self, mem: &Mem, opaque: bool) -> Option<Image> {
         let bpp = bytes_per_pixel(self.format)? as usize;
         let rows = mem.bytes_at(self.address().cast(), self.pitch * self.height);
         let width = self.width as usize;
-        let mut pixels = Vec::new();
-        pixels
-            .try_reserve_exact(width.checked_mul(self.height as usize)?.checked_mul(4)?)
-            .ok()?;
-        for row in rows.chunks_exact(self.pitch as usize) {
-            for p in row[..width * bpp].chunks_exact(bpp) {
+        let mut pixels = vec![0u8; width.checked_mul(self.height as usize)?.checked_mul(4)?];
+        for (y, row) in rows.chunks_exact(self.pitch as usize).enumerate() {
+            let out = &mut pixels[y * width * 4..][..width * 4];
+            for (p, o) in row[..width * bpp].chunks_exact(bpp).zip(out.chunks_exact_mut(4)) {
                 let [r, g, b, a] = match self.format {
                     BGRA => [p[2], p[1], p[0], p[3]],
                     RGBA => [p[0], p[1], p[2], p[3]],
@@ -130,7 +177,7 @@ impl Surface {
                         ]
                     }
                 };
-                pixels.extend_from_slice(&[r, g, b, if opaque { 255 } else { a }]);
+                o.copy_from_slice(&[r, g, b, if opaque { 255 } else { a }]);
             }
         }
         Some(Image::from_pixel_vec(pixels, self.dimensions()))
@@ -185,6 +232,7 @@ fn create(env: &mut Environment, properties: id) -> Option<id> {
         storage,
         owns_storage: client.is_none(),
         lock_count: 0,
+        last_composited: Default::default(),
     };
     let class = env
         .objc

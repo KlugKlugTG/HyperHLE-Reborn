@@ -22,7 +22,7 @@ use crate::gles::present::{present_frame, FpsCounter};
 use crate::gles::GLES; // constants only
 use crate::image::Image;
 use crate::matrix::Matrix;
-use crate::mem::SafeWrite;
+use crate::mem::{Mem, SafeWrite};
 use crate::objc::{id, msg, msg_class, nil, ObjC};
 use crate::Environment;
 use std::time::{Duration, Instant};
@@ -55,9 +55,10 @@ struct CompositedScene {
 // host presentation changes. Core Animation retains backing stores between
 // commits; it does not rasterize unchanged layers on every run-loop poll.
 // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/CoreAnimationBasics/CoreAnimationBasics.html
-fn snapshot_layers(objc: &mut ObjC, roots: &[id]) -> Option<Vec<(id, CALayerHostObject)>> {
+fn snapshot_layers(objc: &mut ObjC, roots: &[id], mem: &Mem) -> Option<Vec<(id, CALayerHostObject)>> {
     fn visit(
         objc: &mut ObjC,
+        mem: &Mem,
         layer: id,
         depth: usize,
         layers: &mut Vec<(id, CALayerHostObject)>,
@@ -72,7 +73,8 @@ fn snapshot_layers(objc: &mut ObjC, roots: &[id]) -> Option<Vec<(id, CALayerHost
         if !snapshot.hidden {
             // Animation values are calculated during composition; never
             // reuse a scene while an animation or bitmap redraw is pending.
-            if core_surface::surface(objc, snapshot.contents).is_some()
+            if core_surface::surface(objc, snapshot.contents)
+                .is_some_and(|surface| surface.needs_recomposite(mem, snapshot.opaque))
                 || snapshot.needs_display
                 || !snapshot.animations.is_empty()
                 || !snapshot.anonymous_animations.is_empty()
@@ -88,7 +90,7 @@ fn snapshot_layers(objc: &mut ObjC, roots: &[id]) -> Option<Vec<(id, CALayerHost
         };
         layers.push((layer, snapshot));
         for child in children {
-            if !visit(objc, child, depth + 1, layers, has_readback) {
+            if !visit(objc, mem, child, depth + 1, layers, has_readback) {
                 return false;
             }
         }
@@ -97,7 +99,7 @@ fn snapshot_layers(objc: &mut ObjC, roots: &[id]) -> Option<Vec<(id, CALayerHost
     let mut layers = Vec::new();
     let mut has_readback = false;
     for &root in roots {
-        if !visit(objc, root, 0, &mut layers, &mut has_readback) {
+        if !visit(objc, mem, root, 0, &mut layers, &mut has_readback) {
             return None;
         }
     }
@@ -114,7 +116,7 @@ fn snapshot_scene(env: &mut Environment) -> Option<CompositedScene> {
         .into_iter()
         .map(|window| msg![env; window layer])
         .collect();
-    let layers = snapshot_layers(&mut env.objc, &roots)?;
+    let layers = snapshot_layers(&mut env.objc, &roots, &env.mem)?;
     let window = env.window.as_ref()?;
     Some(CompositedScene {
         layers,
@@ -146,8 +148,8 @@ fn compositor_reuse_observes_ui_changes_and_pending_animation() {
     objc.borrow_mut::<CALayerHostObject>(root)
         .sublayers
         .push(child);
-    let first = snapshot_layers(&mut objc, &[root]).unwrap();
-    assert!(snapshot_layers(&mut objc, &[root]).unwrap() == first);
+    let first = snapshot_layers(&mut objc, &[root], &mem).unwrap();
+    assert!(snapshot_layers(&mut objc, &[root], &mem).unwrap() == first);
     assert_eq!(
         objc.borrow::<CALayerHostObject>(child)
             .presented_pixels
@@ -158,18 +160,18 @@ fn compositor_reuse_observes_ui_changes_and_pending_animation() {
     );
     // Moving a UIKit overlay must invalidate an otherwise identical frame.
     objc.borrow_mut::<CALayerHostObject>(child).position.x = 5.0;
-    assert!(snapshot_layers(&mut objc, &[root]).unwrap() != first);
+    assert!(snapshot_layers(&mut objc, &[root], &mem).unwrap() != first);
     objc.borrow_mut::<CALayerHostObject>(child).position.x = 0.0;
     objc.borrow_mut::<CALayerHostObject>(child)
         .gles_texture_is_up_to_date = false;
-    assert!(snapshot_layers(&mut objc, &[root]).unwrap() != first);
+    assert!(snapshot_layers(&mut objc, &[root], &mem).unwrap() != first);
     objc.borrow_mut::<CALayerHostObject>(child).needs_display = true;
-    assert!(snapshot_layers(&mut objc, &[root]).is_none());
+    assert!(snapshot_layers(&mut objc, &[root], &mem).is_none());
     objc.borrow_mut::<CALayerHostObject>(child).needs_display = false;
     objc.borrow_mut::<CALayerHostObject>(child)
         .animations
         .insert("opacity".into(), nil);
-    assert!(snapshot_layers(&mut objc, &[root]).is_none());
+    assert!(snapshot_layers(&mut objc, &[root], &mem).is_none());
 }
 
 struct MiscGlObjects {
@@ -1078,9 +1080,11 @@ unsafe fn composite_layer_recursive(
         || host_obj.contents != nil
         || host_obj.cg_context.is_some();
     // A CoreSurface can change through a guest CPU pointer while its layer
-    // retains the same contents object between frames.
-    let is_surface = core_surface::surface(&env.objc, host_obj.contents).is_some();
-    let need_update = need_texture && (!host_obj.gles_texture_is_up_to_date || is_surface);
+    // retains the same contents object between frames; re-convert and
+    // re-upload only when its backing bytes actually changed.
+    let surface_changed = core_surface::surface(&env.objc, host_obj.contents)
+        .is_some_and(|surface| surface.needs_recomposite(&env.mem, host_obj.opaque));
+    let need_update = need_texture && (!host_obj.gles_texture_is_up_to_date || surface_changed);
 
     if need_texture {
         if let Some(texture) = host_obj.gles_texture {
@@ -1130,6 +1134,7 @@ unsafe fn composite_layer_recursive(
                 texture_size = Some(upload_rgba8_pixels(
                     gles.as_mut(), image.pixels(), image.dimensions(), texture_size,
                 ));
+                surface.mark_composited(&env.mem, host_obj.opaque);
             } else {
                 texture_size = None;
             }
