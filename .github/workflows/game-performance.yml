@@ -93,6 +93,10 @@ jobs:
           fi
           echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
           glxinfo -B | tee results/glxinfo.txt
+          if [[ "$RENDERER" == mesa-translator ]]; then
+            echo "TOUCHHLE_FORCE_GLES1=gles1_on_gles2" >> "$GITHUB_ENV"
+            echo "EMULATOR_GL_OPTION=--gles1=gles1_on_gles2" >> "$GITHUB_ENV"
+          fi
           ls -l /dev/dri > results/gpu-devices.txt 2>&1 || true
           lscpu > results/cpu.txt
           chmod +x emulator/touchHLE
