@@ -81,6 +81,8 @@ pub struct MachO {
     /// Ranges actually mapped for this image, excluding PAGEZERO and LINKEDIT.
     /// Images can have large holes between their segments.
     pub mapped_segments: Vec<std::ops::Range<u32>>,
+    /// The image links against an iPhone OS SDK predating Retina support.
+    pub linked_before_ios_4: bool,
 }
 
 #[derive(Debug)]
@@ -406,6 +408,31 @@ fn validate_segment_ranges(commands: &[MachCommand], file_len: usize) -> Result<
     Ok(())
 }
 
+/// iOS 4 introduced Retina-aware UIKit layout. Older linkers omitted the SDK
+/// command. Apple's dyld dates those binaries by the linked Foundation version.
+/// https://github.com/apple-oss-distributions/dyld/blob/dyld-360.22/src/dyldAPIsInLibSystem.cpp
+fn linked_before_ios_4(commands: &[MachCommand]) -> bool {
+    let mut foundation_version = None;
+    for command in commands {
+        let sdk = match command.command() {
+            LoadCommand::VersionMin { target: mach_object::BuildTarget::IPhoneOs, sdk, .. } => *sdk,
+            LoadCommand::BuildVersion(build) if build.platform == mach_object::PLATFORM_IOS => build.sdk,
+            LoadCommand::LoadDyLib(lib) | LoadCommand::LoadWeakDyLib(lib)
+                | LoadCommand::LoadUpwardDylib(lib)
+                if lib.name.1 == "/System/Library/Frameworks/Foundation.framework/Foundation" => {
+                    foundation_version = Some(u32::from(lib.current_version));
+                    continue;
+                }
+            _ => continue,
+        };
+        if u32::from(sdk) != 0 {
+            return sdk.major() < 4;
+        }
+    }
+    // Foundation 678.24 shipped with the iOS 2.0 SDK, 751.32 with iOS 4.0.
+    foundation_version.is_some_and(|v| ((678 << 16 | 24 << 8)..(751 << 16 | 32 << 8)).contains(&v))
+}
+
 impl MachO {
     /// Load the all the sections from a Mach-O binary (provided as `bytes`)
     /// into the guest memory (`into_mem`), and return a struct containing
@@ -593,6 +620,7 @@ impl MachO {
         let mut entry_point_is_lc_main = false;
         let mut mapped_segments = Vec::new();
 
+        let linked_before_ios_4 = linked_before_ios_4(&commands);
         for MachCommand(command, _size) in commands {
             match command {
                 LoadCommand::Segment {
@@ -1306,6 +1334,7 @@ impl MachO {
             last_segment_end,
             text_base: text_segment_base.unwrap_or(first_segment_base.unwrap_or(0)),
             mapped_segments,
+            linked_before_ios_4,
         })
     }
 
@@ -1514,6 +1543,29 @@ fn read_signed_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<i6
 #[cfg(test)]
 mod segment_validation_tests {
     use super::*;
+
+    #[test]
+    fn display_compatibility_uses_linked_sdk_before_foundation_fallback() {
+        use mach_object::{BuildTarget, BuildVersion, LcString};
+        let foundation = |version: &str| MachCommand(LoadCommand::LoadDyLib(DyLib {
+            name: LcString(24, "/System/Library/Frameworks/Foundation.framework/Foundation".into()),
+            current_version: version.parse().unwrap(),
+            ..Default::default()
+        }), 0);
+        let minimum = |sdk: &str| MachCommand(LoadCommand::VersionMin {
+            target: BuildTarget::IPhoneOs, version: "2.2".parse().unwrap(), sdk: sdk.parse().unwrap(),
+        }, 0);
+        assert!(!linked_before_ios_4(&[]));
+        assert!(linked_before_ios_4(&[minimum("0"), foundation("678.47")]));
+        assert!(!linked_before_ios_4(&[foundation("751.32")]));
+        assert!(linked_before_ios_4(&[minimum("3.2")]));
+        assert!(!linked_before_ios_4(&[foundation("678.47"), minimum("11.2")]));
+        let build = MachCommand(LoadCommand::BuildVersion(BuildVersion {
+            platform: mach_object::PLATFORM_IOS, minos: "6.0".parse().unwrap(),
+            sdk: "12.1".parse().unwrap(), build_tools: vec![],
+        }), 0);
+        assert!(!linked_before_ios_4(&[build, foundation("678.47")]));
+    }
 
     #[test]
     fn missing_file_bytes_are_not_bss() {
