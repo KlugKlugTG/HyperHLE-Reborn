@@ -7461,6 +7461,9 @@ int test_access_mode_bits_and_TMPDIR(void);
 int test_NSPredicate_predicateWithBlock(void);
 int test_NSString_longLongValue(void);
 int test_munmap_partial_mapping(void);
+int test_mmap_short_length(void);
+int test_munmap_rounded_tail(void);
+int test_munmap_split_mapping(void);
 int test_sys_icache_invalidate(void);
 int test_vm_remap_fixed_code_page(void);
 int test_NSUserDefaults_persistentDomain(void);
@@ -7489,6 +7492,87 @@ int test_munmap_partial_mapping(void) {
     munmap(middle, page);
   if (munmap(mapping, 3 * page) && result == 0)
     result = 4;
+  return result;
+}
+
+// Darwin maps whole pages even when len is smaller than a page, and rejects
+// zero-length mappings.
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/mmap.2.html
+int test_mmap_short_length(void) {
+  size_t page = (size_t)getpagesize();
+  void *empty = mmap(NULL, 0, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON,
+                     -1, 0);
+  if (empty != MAP_FAILED) {
+    munmap(empty, 0);
+    return 1;
+  }
+  unsigned char *mapping = mmap(NULL, 1, PROT_READ | PROT_WRITE,
+                                MAP_PRIVATE | MAP_ANON, -1, 0);
+  if (mapping == MAP_FAILED)
+    return 2;
+  int result = (size_t)mapping % page == 0 ? 0 : 3;
+  if (result == 0)
+    mapping[page - 1] = 42;
+  if (munmap(mapping, 1) && result == 0)
+    result = 4;
+  return result;
+}
+
+// A non-page-multiple mapping still owns its complete last page. Unmapping
+// and remapping that page must not disturb the preceding page.
+int test_munmap_rounded_tail(void) {
+  size_t page = (size_t)getpagesize();
+  unsigned char *mapping = mmap(NULL, page + 1, PROT_READ | PROT_WRITE,
+                                MAP_PRIVATE | MAP_ANON, -1, 0);
+  if (mapping == MAP_FAILED)
+    return 1;
+  mapping[0] = 42;
+  mapping[page] = 73;
+  if (munmap(mapping + page, 1)) {
+    munmap(mapping, page + 1);
+    return 2;
+  }
+  unsigned char *tail = mmap(mapping + page, page, PROT_READ | PROT_WRITE,
+                             MAP_PRIVATE | MAP_ANON, -1, 0);
+  int result = 0;
+  if (tail != mapping + page)
+    result = 3;
+  else if (tail[0] != 0 || mapping[0] != 42)
+    result = 4;
+  if (tail != MAP_FAILED && tail != mapping + page)
+    munmap(tail, page);
+  if (munmap(mapping, page + 1) && result == 0)
+    result = 5;
+  return result;
+}
+
+// Releasing the pages separately should leave the whole range reusable without
+// freeing the second page while it is still in use.
+int test_munmap_split_mapping(void) {
+  size_t page = (size_t)getpagesize();
+  unsigned char *mapping = mmap(NULL, 2 * page, PROT_READ | PROT_WRITE,
+                                MAP_PRIVATE | MAP_ANON, -1, 0);
+  if (mapping == MAP_FAILED)
+    return 1;
+  mapping[page] = 73;
+  if (munmap(mapping, 1)) {
+    munmap(mapping, 2 * page);
+    return 2;
+  }
+  if (mapping[page] != 73) {
+    munmap(mapping + page, page);
+    return 3;
+  }
+  if (munmap(mapping + page, 1))
+    return 4;
+  unsigned char *remapped = mmap(mapping, 2 * page, PROT_READ | PROT_WRITE,
+                                 MAP_PRIVATE | MAP_ANON, -1, 0);
+  int result = remapped == mapping ? 0 : 5;
+  if (remapped != MAP_FAILED) {
+    if (result == 0 && (remapped[0] != 0 || remapped[page] != 0))
+      result = 6;
+    munmap(remapped, 2 * page);
+  }
   return result;
 }
 
@@ -7779,6 +7863,9 @@ struct {
     FUNC_DEF(test_NSString_longLongValue),
     FUNC_DEF(test_NSData_base64EncodedStringWithOptions),
     FUNC_DEF(test_munmap_partial_mapping),
+    FUNC_DEF(test_mmap_short_length),
+    FUNC_DEF(test_munmap_rounded_tail),
+    FUNC_DEF(test_munmap_split_mapping),
     FUNC_DEF(test_sys_icache_invalidate),
     FUNC_DEF(test_vm_remap_fixed_code_page),
     FUNC_DEF(test_NSUserDefaults_persistentDomain),

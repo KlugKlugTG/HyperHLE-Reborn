@@ -11,7 +11,7 @@ use crate::libc::errno::{set_errno, EINVAL, EIO, ENOMEM};
 use crate::libc::posix_io;
 use crate::libc::posix_io::{off_t, open_direct, FileDescriptor, SEEK_SET};
 use crate::mem::{ConstPtr, GuestUSize, Mem, MutVoidPtr, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 #[allow(dead_code)]
 const MAP_FILE: i32 = 0x0000;
@@ -19,6 +19,7 @@ const MAP_FIXED: i32 = 0x0010;
 const MAP_ANON: i32 = 0x1000;
 
 const MAP_FAILED: MutVoidPtr = MutVoidPtr::from_bits(0xFFFFFFFF);
+const RECENT_MAPPING_CALLS: usize = 64;
 
 #[derive(Default)]
 pub struct State {
@@ -34,6 +35,89 @@ pub struct State {
     /// Boehm GC's `GC_unmap`/`GC_remap`, and the `munmap`/`mmap` pair in
     /// `TestApp`'s `test_munmap_partial_mapping` - expect `mmap` to behave.
     unmapped: Vec<UnmappedRange>,
+    /// A bounded history, printed only when a guest ends on a fatal signal.
+    recent_calls: VecDeque<MappingCall>,
+}
+
+#[derive(Clone, Copy)]
+enum MappingCall {
+    Mmap {
+        thread: usize,
+        caller: u32,
+        addr: u32,
+        len: GuestUSize,
+        prot: i32,
+        flags: i32,
+        fd: FileDescriptor,
+        offset: off_t,
+        result: u32,
+    },
+    Munmap {
+        thread: usize,
+        caller: u32,
+        addr: u32,
+        len: GuestUSize,
+        result: i32,
+    },
+}
+
+impl State {
+    fn record_call(&mut self, call: MappingCall) {
+        if self.recent_calls.len() == RECENT_MAPPING_CALLS {
+            self.recent_calls.pop_front();
+        }
+        self.recent_calls.push_back(call);
+    }
+
+    /// Show the most recent mapping calls when a guest terminates on a signal.
+    /// Recording is bounded and does not emit per-call logs during gameplay.
+    pub(crate) fn log_recent_calls(&self) {
+        if self.recent_calls.is_empty() {
+            log!("No mmap or munmap calls were recorded before the guest signal.");
+            return;
+        }
+        log!("Recent mmap/munmap calls before the guest signal (oldest first):");
+        for call in &self.recent_calls {
+            match *call {
+                MappingCall::Mmap {
+                    thread,
+                    caller,
+                    addr,
+                    len,
+                    prot,
+                    flags,
+                    fd,
+                    offset,
+                    result,
+                } => log!(
+                    "  thread {} LR={:#010x}: mmap({:#010x}, {:#x}, {:#x}, {:#x}, {}, {}) -> {:#010x}",
+                    thread,
+                    caller,
+                    addr,
+                    len,
+                    prot,
+                    flags,
+                    fd,
+                    offset,
+                    result
+                ),
+                MappingCall::Munmap {
+                    thread,
+                    caller,
+                    addr,
+                    len,
+                    result,
+                } => log!(
+                    "  thread {} LR={:#010x}: munmap({:#010x}, {:#x}) -> {}",
+                    thread,
+                    caller,
+                    addr,
+                    len,
+                    result
+                ),
+            }
+        }
+    }
 }
 
 /// A contiguous page range that [State::unmapped] remembers, together with the
@@ -190,6 +274,32 @@ fn mmap(
     fd: FileDescriptor,
     offset: off_t,
 ) -> MutVoidPtr {
+    let thread = env.current_thread;
+    let caller = env.cpu.regs()[crate::cpu::Cpu::LR];
+    let result = mmap_impl(env, addr, len, prot, flags, fd, offset);
+    env.libc_state.mmap.record_call(MappingCall::Mmap {
+        thread,
+        caller,
+        addr: addr.to_bits(),
+        len,
+        prot,
+        flags,
+        fd,
+        offset,
+        result: result.to_bits(),
+    });
+    result
+}
+
+fn mmap_impl(
+    env: &mut Environment,
+    addr: MutVoidPtr,
+    len: GuestUSize,
+    prot: i32,
+    flags: i32,
+    fd: FileDescriptor,
+    offset: off_t,
+) -> MutVoidPtr {
     // TODO: handle errno properly
     set_errno(env, 0);
     log_dbg!(
@@ -202,13 +312,25 @@ fn mmap(
         offset
     );
 
+    // mmap operates on whole pages, even when the requested length is not a
+    // page multiple. Keeping the rounded size is essential when munmap later
+    // releases the final page of a mapping.
+    // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/mmap.2.html
+    if len == 0 {
+        set_errno(env, EINVAL);
+        return MAP_FAILED;
+    }
+    let Some(mapped_len) = len.checked_next_multiple_of(PAGE_SIZE) else {
+        set_errno(env, ENOMEM);
+        return MAP_FAILED;
+    };
+
     if (flags & MAP_FIXED) != 0 {
         return mmap_fixed(env, addr, len, flags, fd, offset);
     }
 
-    // Darwin returns the hint address when the pages it names are free. The
-    // only free address space we can describe is what the guest itself released
-    // with a partial `munmap`, so try that before falling back to the heap.
+    // First try a hole within a still-live mapping. Those pages remain owned by
+    // their original backing allocation and cannot be reserved from the heap.
     let mmap_state = &mut env.libc_state.mmap;
     if (flags & MAP_ANON) != 0
         && honour_address_hint(
@@ -222,8 +344,10 @@ fn mmap(
         return addr;
     }
 
-    // TODO: use vm_allocate() instead
-    let ptr = env.mem.calloc(len);
+    // A hint may also refer to genuinely free heap pages, e.g. after the whole
+    // previous mapping was unmapped. Otherwise choose another page-aligned
+    // allocation, as mmap is allowed to ignore an unavailable hint.
+    let ptr = allocate_mmap_pages(&mut env.mem, addr, mapped_len);
     if ptr.is_null() {
         crate::mem::log_out_of_memory("mmap", len);
         set_errno(env, ENOMEM);
@@ -252,14 +376,7 @@ fn mmap(
             log_dbg!("Warning: mmap MAP_ANON called with fd={} and offset={}. Ignoring them as per OS behavior.", fd, offset);
         }
 
-        if !addr.is_null() {
-            // POSIX `mmap` documents the `addr` argument as a hint that
-            // implementations may ignore. We always allocate from the
-            // guest heap, so the actual placement is the heap allocator's
-            // choice. Apps that genuinely require fixed-address mappings
-            // would set MAP_FIXED, which we'd then need to honour
-            // separately. Demoted to debug to keep Mono/Unity startup
-            // logs readable; the host-vs-hint mismatch is not an error.
+        if !addr.is_null() && ptr != addr {
             log_dbg!(
                 "mmap MAP_ANON ignoring hint for address {:?}, actual is {:?}",
                 addr,
@@ -268,7 +385,7 @@ fn mmap(
         }
     } else {
         // File-backed mmap: read file content into the allocated buffer.
-        if !addr.is_null() {
+        if !addr.is_null() && ptr != addr {
             log_dbg!(
                 "mmap file-backed ignoring hint for address {:?}, actual is {:?}",
                 addr,
@@ -302,13 +419,31 @@ fn mmap(
     }
 
     crate::mem::note_allocation_site(env.cpu.regs()[crate::cpu::Cpu::LR], len);
-    track_allocation(&mut env.libc_state.mmap.allocations, ptr, len);
+    track_allocation(&mut env.libc_state.mmap.allocations, ptr, mapped_len);
     // A brand-new mapping cannot inherit "these pages are free" records from a
     // previous mapping that the allocator recycled the address from.
-    let end = ptr.to_bits().saturating_add(len);
+    let end = ptr.to_bits().saturating_add(mapped_len);
     clear_unmapped_ranges(&mut env.libc_state.mmap.unmapped, ptr.to_bits(), end);
 
     ptr
+}
+
+/// Allocate a page-rounded mapping, honouring a free, aligned address hint.
+/// An occupied or otherwise unusable hint must never overwrite another block.
+fn allocate_mmap_pages(mem: &mut Mem, hint: MutVoidPtr, len: GuestUSize) -> MutVoidPtr {
+    let base = hint.to_bits();
+    if !hint.is_null()
+        && base >= mem.null_segment_size()
+        && base & PAGE_SIZE_ALIGN_MASK == 0
+        && base.checked_add(len).is_some()
+        && mem.alloc_fixed(base, len)
+    {
+        // A fresh anonymous mapping is zero-filled, regardless of the heap's
+        // free/allocate scrubbing policy. File data is copied over this below.
+        mem.bytes_at_mut(hint.cast(), len).fill(0);
+        return hint;
+    }
+    mem.calloc(len)
 }
 
 /// Track an mmap allocation, replacing any stale entry left behind after the
@@ -463,6 +598,20 @@ fn release_mapping(env: &mut Environment, addr: MutVoidPtr, len: GuestUSize) {
 }
 
 fn munmap(env: &mut Environment, addr: MutVoidPtr, len: GuestUSize) -> i32 {
+    let thread = env.current_thread;
+    let caller = env.cpu.regs()[crate::cpu::Cpu::LR];
+    let result = munmap_impl(env, addr, len);
+    env.libc_state.mmap.record_call(MappingCall::Munmap {
+        thread,
+        caller,
+        addr: addr.to_bits(),
+        len,
+        result,
+    });
+    result
+}
+
+fn munmap_impl(env: &mut Environment, addr: MutVoidPtr, len: GuestUSize) -> i32 {
     // TODO: handle errno properly
     set_errno(env, 0);
     log_dbg!("munmap({:?}, {})", addr, len);
@@ -492,7 +641,10 @@ fn munmap(env: &mut Environment, addr: MutVoidPtr, len: GuestUSize) -> i32 {
 
     let owner = owning_mapping(env, addr);
     if let Some((base, mapping_len)) = owner {
-        if addr == base && len >= mapping_len {
+        // munmap covers whole pages too: a mapping requested with a non-page
+        // multiple can be fully released using that same original length.
+        let rounded_len = len.checked_next_multiple_of(PAGE_SIZE).unwrap_or(u32::MAX);
+        if addr == base && rounded_len >= mapping_len {
             if len > mapping_len {
                 log_dbg!(
                     "munmap({:?}, {}): length exceeds the {}-byte mapping, unmapping it whole",
@@ -521,13 +673,33 @@ fn munmap(env: &mut Environment, addr: MutVoidPtr, len: GuestUSize) -> i32 {
                 end,
             );
         }
-        log_dbg!(
-            "munmap({:?}, {}): partial unmap of the {}-byte mapping at {:?}, remembering the range as free",
-            addr,
-            len,
-            mapping_len,
-            base
-        );
+        let all_pages_unmapped = base
+            .to_bits()
+            .checked_add(mapping_len)
+            .is_some_and(|mapping_end| {
+                let state = &env.libc_state.mmap;
+                is_fully_unmapped(
+                    &state.unmapped,
+                    &state.allocations,
+                    base.to_bits(),
+                    mapping_end,
+                )
+            });
+        if all_pages_unmapped {
+            // A mapping may be unmapped one page at a time. Once no page is
+            // live, release the backing allocation rather than leaking it;
+            // a later mmap hint can reserve the now-free address again.
+            log_dbg!("munmap: all pages at {:?} have been released", base);
+            release_mapping(env, base, mapping_len);
+        } else {
+            log_dbg!(
+                "munmap({:?}, {}): partial unmap of the {}-byte mapping at {:?}, remembering the range as free",
+                addr,
+                len,
+                mapping_len,
+                base
+            );
+        }
         set_errno(env, 0);
         0
     } else {
@@ -775,6 +947,50 @@ mod map_fixed_tests {
 
         mem.free(addr);
         assert!(mem.is_range_free(addr.to_bits(), PAGE_SIZE));
+    }
+
+    #[test]
+    fn free_hint_is_reused_without_overwriting_an_occupied_hint() {
+        let mut mem = new_test_mem();
+        let hint = MutVoidPtr::from_bits(0x2000_0000);
+
+        let first = allocate_mmap_pages(&mut mem, hint, PAGE_SIZE);
+        assert_eq!(first, hint);
+        mem.bytes_at_mut(first.cast(), 1)[0] = 0x5a;
+
+        let second = allocate_mmap_pages(&mut mem, hint, PAGE_SIZE);
+        assert!(!second.is_null());
+        assert_ne!(second, first);
+        assert_eq!(mem.bytes_at(first.cast(), 1)[0], 0x5a);
+
+        mem.free(first);
+        mem.free(second);
+        let remapped = allocate_mmap_pages(&mut mem, hint, PAGE_SIZE);
+        assert_eq!(remapped, hint);
+        assert_eq!(mem.bytes_at(remapped.cast(), 1)[0], 0);
+    }
+
+    #[test]
+    fn recent_mapping_history_is_bounded() {
+        let mut state = State::default();
+        for i in 0..RECENT_MAPPING_CALLS + 3 {
+            state.record_call(MappingCall::Munmap {
+                thread: 1,
+                caller: 0x1234,
+                addr: i as u32,
+                len: PAGE_SIZE,
+                result: 0,
+            });
+        }
+        assert_eq!(state.recent_calls.len(), RECENT_MAPPING_CALLS);
+        assert!(matches!(
+            state.recent_calls.front(),
+            Some(MappingCall::Munmap { addr: 3, .. })
+        ));
+        assert!(matches!(
+            state.recent_calls.back(),
+            Some(MappingCall::Munmap { addr, .. }) if *addr == (RECENT_MAPPING_CALLS + 2) as u32
+        ));
     }
 
     #[test]
