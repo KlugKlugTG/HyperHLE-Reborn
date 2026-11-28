@@ -35,7 +35,7 @@ pub(super) fn prepare_for_host_io(bytes: &[u8]) {
 /// # Safety
 /// `address` must point to a mapped region at least `size` bytes long. Both
 /// `address` and `size` must be aligned to the host page size.
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(unix)]
 pub(super) unsafe fn protect_guest_null_segment(
     address: *mut core::ffi::c_void,
     size: usize,
@@ -53,6 +53,33 @@ pub(super) unsafe fn protect_guest_null_segment(
     }
 
     if unsafe { libc::mprotect(address, size, libc::PROT_NONE) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+
+/// Windows counterpart of `protect_guest_null_segment`. Fails gracefully when
+/// the region has not been committed yet (lazy commit), in which case fastmem
+/// is simply disabled.
+#[cfg(windows)]
+pub(super) unsafe fn protect_guest_null_segment(
+    address: *mut core::ffi::c_void,
+    size: usize,
+) -> std::io::Result<()> {
+    use windows_sys::Win32::System::Memory::{
+        VirtualProtect, PAGE_NOACCESS,
+    };
+    let host_page_size = crate::mem::PAGE_SIZE as usize;
+    if address as usize % host_page_size != 0 || size == 0 || size % host_page_size != 0 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("null segment must be aligned to the {host_page_size}-byte host page size"),
+        ));
+    }
+    let mut old_protect: u32 = 0;
+    if unsafe { VirtualProtect(address, size, PAGE_NOACCESS, &mut old_protect) } != 0 {
         Ok(())
     } else {
         Err(std::io::Error::last_os_error())

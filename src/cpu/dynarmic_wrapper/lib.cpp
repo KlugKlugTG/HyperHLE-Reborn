@@ -6,12 +6,21 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <exception>
+#include <optional>
 
 #include "dynarmic/interface/A32/a32.h"
 #include "dynarmic/interface/A32/config.h"
 #include "dynarmic/interface/A32/coprocessor.h"
 #include "dynarmic/interface/exclusive_monitor.h"
+
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#define TOUCHHLE_HAS_HOST_CAS 1
+#elif defined(__GNUC__) || defined(__clang__)
+#define TOUCHHLE_HAS_HOST_CAS 1
+#endif
 
 namespace touchHLE::cpu {
 
@@ -46,6 +55,50 @@ public:
   touchHLE_Mem *mem = nullptr;
   std::uint64_t ticks_remaining;
   uint32_t halting_svc;
+  // The dynarmic page table, when direct memory access is in use. Every
+  // non-null entry holds the base of the contiguous guest address space
+  // (absolute_offset_page_table is always enabled by the wrapper); null
+  // entries mark the guarded null segment. This lets the callbacks below
+  // service memory accesses directly from C++ instead of crossing the FFI
+  // boundary into Rust on every access.
+  const std::array<std::uint8_t *, Dynarmic::A32::UserConfig::NUM_PAGE_TABLE_ENTRIES>
+      *page_table = nullptr;
+
+  // Returns a host pointer for direct access to [vaddr, vaddr + size) when
+  // that is safe, or nullptr when the access must go through the normal
+  // Rust-side memory path. Direct access is safe when a page table is
+  // installed, the guest page is not part of the guarded null segment, and
+  // the access stays within a single 4 KiB page. If `alignment` is non-zero,
+  // the guest address must additionally be naturally aligned; this is
+  // required for host compare-and-swap instructions on AArch64 (unaligned
+  // exclusive accesses are UNPREDICTABLE on real ARMv7 hardware, so no
+  // well-behaved guest ever hits that case, but we do not want a buggy guest
+  // to turn into a host SIGBUS either).
+  //
+  // This mirrors what the Rust-side Mem::read/Mem::write do for non-null
+  // pages: a plain unaligned load/store on the flat guest mapping. On every
+  // supported platform (Linux, Android, macOS, iOS, Windows with lazy
+  // commit) the whole guest mapping is host-accessible by the time the CPU
+  // runs, so no additional protection check is needed.
+  std::uint8_t *direct_ptr(VAddr vaddr, size_t size, size_t alignment = 0) {
+    if (page_table == nullptr) {
+      return nullptr;
+    }
+    const size_t offset_in_page = vaddr & 0xFFF;
+    if (offset_in_page > 0x1000 - size) {
+      // Straddles a page boundary: the two halves may be mapped
+      // differently, so let the normal path handle it.
+      return nullptr;
+    }
+    if (alignment != 0 && (vaddr & (alignment - 1)) != 0) {
+      return nullptr;
+    }
+    std::uint8_t *entry = (*page_table)[vaddr >> 12];
+    if (entry == nullptr) {
+      return nullptr;
+    }
+    return entry + vaddr;
+  }
   // Start address of the instruction that most recently raised an
   // UndefinedInstruction/Breakpoint exception. Dynarmic's RaiseException()
   // leaves the guest PC pointing *after* the faulting instruction (start +
@@ -57,6 +110,9 @@ public:
 
 private:
   std::uint8_t MemoryRead8(VAddr vaddr) override {
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 1)) {
+      return *ptr;
+    }
     bool error;
     auto value = touchHLE_cpu_read_u8(mem, vaddr, &error);
     if (error) {
@@ -65,6 +121,11 @@ private:
     return value;
   }
   std::uint16_t MemoryRead16(VAddr vaddr) override {
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 2)) {
+      std::uint16_t value;
+      std::memcpy(&value, ptr, 2);
+      return value;
+    }
     bool error;
     auto value = touchHLE_cpu_read_u16(mem, vaddr, &error);
     if (error) {
@@ -73,6 +134,11 @@ private:
     return value;
   }
   std::uint32_t MemoryRead32(VAddr vaddr) override {
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 4)) {
+      std::uint32_t value;
+      std::memcpy(&value, ptr, 4);
+      return value;
+    }
     bool error;
     auto value = touchHLE_cpu_read_u32(mem, vaddr, &error);
     if (error) {
@@ -81,6 +147,11 @@ private:
     return value;
   }
   std::uint64_t MemoryRead64(VAddr vaddr) override {
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 8)) {
+      std::uint64_t value;
+      std::memcpy(&value, ptr, 8);
+      return value;
+    }
     bool error;
     auto value = touchHLE_cpu_read_u64(mem, vaddr, &error);
     if (error) {
@@ -90,6 +161,14 @@ private:
   }
 
   std::optional<std::uint32_t> MemoryReadCode(VAddr vaddr) override {
+    // Code reads are always 4-byte aligned per the UserCallbacks contract,
+    // and they are by far the most frequent callback during block
+    // compilation, so they benefit the most from the direct path.
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 4, 4)) {
+      std::uint32_t value;
+      std::memcpy(&value, ptr, 4);
+      return value;
+    }
     bool error;
     auto value = touchHLE_cpu_read_u32(mem, vaddr, &error);
     if (error) {
@@ -100,28 +179,65 @@ private:
   }
 
   void MemoryWrite8(VAddr vaddr, std::uint8_t value) override {
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 1)) {
+      *ptr = value;
+      return;
+    }
     if (touchHLE_cpu_write_u8(mem, vaddr, value)) {
       cpu->HaltExecution(Dynarmic::HaltReason::MemoryAbort);
     }
   }
   void MemoryWrite16(VAddr vaddr, std::uint16_t value) override {
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 2)) {
+      std::memcpy(ptr, &value, 2);
+      return;
+    }
     if (touchHLE_cpu_write_u16(mem, vaddr, value)) {
       cpu->HaltExecution(Dynarmic::HaltReason::MemoryAbort);
     }
   }
   void MemoryWrite32(VAddr vaddr, std::uint32_t value) override {
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 4)) {
+      std::memcpy(ptr, &value, 4);
+      return;
+    }
     if (touchHLE_cpu_write_u32(mem, vaddr, value)) {
       cpu->HaltExecution(Dynarmic::HaltReason::MemoryAbort);
     }
   }
   void MemoryWrite64(VAddr vaddr, std::uint64_t value) override {
+    if (std::uint8_t *ptr = direct_ptr(vaddr, 8)) {
+      std::memcpy(ptr, &value, 8);
+      return;
+    }
     if (touchHLE_cpu_write_u64(mem, vaddr, value)) {
       cpu->HaltExecution(Dynarmic::HaltReason::MemoryAbort);
     }
   }
 
+  // Exclusive (LDREX/STREX) accesses are the most expensive callback traffic
+  // on the AArch64 backend: dynarmic has no fastmem support for them there,
+  // so every guest atomic (ObjC retain/release, pthread mutexes, atomic
+  // refcounts in general) paid two FFI crossings into Rust, each wrapped in a
+  // panic guard. When the address is directly mapped we perform the load and
+  // the compare-and-swap in host code instead. This is strictly stronger than
+  // the previous read-then-write implementation (which had no atomicity at
+  // all) and does not change the exclusive-grant logic, which stays in
+  // dynarmic's ExclusiveMonitor.
   bool MemoryWriteExclusive8(VAddr addr, std::uint8_t value,
                              std::uint8_t expected) override {
+    if (std::uint8_t *ptr = direct_ptr(addr, 1, 1)) {
+      std::uint8_t old = expected;
+#if defined(_MSC_VER) && !defined(__clang__)
+      return _InterlockedCompareExchange8(
+                 reinterpret_cast<volatile char *>(ptr),
+                 static_cast<char>(value),
+                 static_cast<char>(expected)) == static_cast<char>(expected);
+#else
+      return __atomic_compare_exchange_n(ptr, &old, value, false,
+                                         __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+#endif
+    }
     if (MemoryRead8(addr) != expected) {
       return false;
     }
@@ -130,6 +246,19 @@ private:
   }
   bool MemoryWriteExclusive16(VAddr addr, std::uint16_t value,
                               std::uint16_t expected) override {
+    if (std::uint8_t *ptr = direct_ptr(addr, 2, 2)) {
+      std::uint16_t old = expected;
+#if defined(_MSC_VER) && !defined(__clang__)
+      return _InterlockedCompareExchange16(
+                 reinterpret_cast<volatile short *>(ptr),
+                 static_cast<short>(value),
+                 static_cast<short>(expected)) == static_cast<short>(expected);
+#else
+      return __atomic_compare_exchange_n(
+          reinterpret_cast<std::uint16_t *>(ptr), &old, value, false,
+          __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+#endif
+    }
     if (MemoryRead16(addr) != expected) {
       return false;
     }
@@ -138,6 +267,18 @@ private:
   }
   bool MemoryWriteExclusive32(VAddr addr, std::uint32_t value,
                               std::uint32_t expected) override {
+    if (std::uint8_t *ptr = direct_ptr(addr, 4, 4)) {
+      std::uint32_t old = expected;
+#if defined(_MSC_VER) && !defined(__clang__)
+      return _InterlockedCompareExchange(
+                 reinterpret_cast<volatile long *>(ptr), static_cast<long>(value),
+                 static_cast<long>(expected)) == static_cast<long>(expected);
+#else
+      return __atomic_compare_exchange_n(
+          reinterpret_cast<std::uint32_t *>(ptr), &old, value, false,
+          __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+#endif
+    }
     if (MemoryRead32(addr) != expected) {
       return false;
     }
@@ -146,6 +287,19 @@ private:
   }
   bool MemoryWriteExclusive64(VAddr addr, std::uint64_t value,
                               std::uint64_t expected) override {
+    if (std::uint8_t *ptr = direct_ptr(addr, 8, 8)) {
+      std::uint64_t old = expected;
+#if defined(_MSC_VER) && !defined(__clang__)
+      return _InterlockedCompareExchange64(
+                 reinterpret_cast<volatile __int64 *>(ptr),
+                 static_cast<__int64>(value), static_cast<__int64>(expected)) ==
+             static_cast<__int64>(expected);
+#else
+      return __atomic_compare_exchange_n(
+          reinterpret_cast<std::uint64_t *>(ptr), &old, value, false,
+          __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+#endif
+    }
     if (MemoryRead64(addr) != expected) {
       return false;
     }
@@ -329,6 +483,12 @@ public:
 #ifndef NDEBUG
     user_config.check_halt_on_memory_access = true;
 #endif
+    user_config.always_little_endian = true;
+    // The E bit of the guest CPSR can only be set by SETEND, which the
+    // CPUs that ran iOS 7+ (Apple A7 and later, where touchHLE apps run) do
+    // not implement; guest code can therefore never switch to big-endian
+    // accesses. Asserting little-endian statically lets dynarmic skip the
+    // runtime endianness handling on the memory paths.
     if (direct_memory_access_ptr) {
       // Allow fast accesses to all pages other than the null page, which will
       // fall back to a memory callback, which will then abort execution.
@@ -349,9 +509,16 @@ public:
       }
       user_config.page_table = &page_table;
       user_config.absolute_offset_page_table = true;
+      // Enable the C++-side fast paths in the callbacks above.
+      env.page_table = &page_table;
       if (fastmem_enabled) {
         user_config.fastmem_pointer =
             reinterpret_cast<std::uintptr_t>(direct_memory_access_ptr);
+        // LDREX/STREX compiled inline against the fastmem mapping (host
+        // cmpxchg on x64, accurate because the inline path still goes through
+        // the exclusive monitor's address/value tracking). The arm64 backend
+        // ignores this flag, so it is harmless to set unconditionally.
+        user_config.fastmem_exclusive_access = true;
       }
     }
     cpu = std::make_unique<Dynarmic::A32::Jit>(user_config);

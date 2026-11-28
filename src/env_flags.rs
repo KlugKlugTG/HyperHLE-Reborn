@@ -73,6 +73,39 @@ macro_rules! env_flag_cached {
     }};
 }
 
+/// Cached "is any of the hot-path `TOUCHHLE_TRACE_*` flags set" result.
+///
+/// `objc_msgSend` checks three trace flags on every message send; each
+/// `env_flag_cached!` call site costs two relaxed atomic loads (generation
+/// plus value), so the combined gate cuts six loads per send to two while
+/// preserving the exact behavior whenever any flag is set: the individual
+/// per-site checks still run inside the gate.
+pub fn any_debug_tracing() -> bool {
+    // Same slot layout as `env_flag_cached!`: `generation << 1 | value`.
+    static CACHED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+    let generation = generation();
+    let mut slot = CACHED.load(std::sync::atomic::Ordering::Relaxed);
+    loop {
+        if slot != u64::MAX && (slot >> 1) == generation {
+            break (slot & 1) != 0;
+        }
+        let value = std::env::var_os("TOUCHHLE_TRACE_ENUM").is_some()
+            || std::env::var_os("TOUCHHLE_TRACE_MSGS").is_some()
+            || std::env::var_os("TOUCHHLE_TRACE_MENU").is_some();
+        let new_slot = (generation << 1) | (value as u64);
+        match CACHED.compare_exchange_weak(
+            slot,
+            new_slot,
+            std::sync::atomic::Ordering::Relaxed,
+            std::sync::atomic::Ordering::Relaxed,
+        ) {
+            Ok(_) => break value,
+            // Lost a race with another thread; retry against its value.
+            Err(current) => slot = current,
+        }
+    }
+}
+
 /// Read the string value of an environment variable, once, and return the
 /// cached result (`Some(&str)` if set and valid UTF-8) on subsequent calls.
 ///

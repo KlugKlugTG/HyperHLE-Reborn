@@ -752,7 +752,7 @@ impl Mem {
     }
 
     pub(crate) fn enable_fastmem(&mut self) -> bool {
-        #[cfg(any(target_os = "linux", target_os = "android"))]
+        #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios"))]
         {
             if self.null_segment_size == 0 {
                 log!("Dynarmic Fastmem enabled (no reserved null segment).");
@@ -780,9 +780,33 @@ impl Mem {
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "android")))]
+        #[cfg(windows)]
         {
-            false
+            if self.null_segment_size == 0 {
+                log!("Dynarmic Fastmem enabled (no reserved null segment).");
+                return true;
+            }
+            match unsafe {
+                crate::mem::host::protect_guest_null_segment(
+                    self.bytes.cast(),
+                    self.null_segment_size as usize,
+                )
+            } {
+                Ok(()) => {
+                    log!(
+                        "Dynarmic Fastmem enabled with a {}-byte guarded null segment.",
+                        self.null_segment_size
+                    );
+                    true
+                }
+                Err(error) => {
+                    log!(
+                        "Dynarmic Fastmem unavailable (could not guard null segment: {}); using page table.",
+                        error
+                    );
+                    false
+                }
+            }
         }
     }
 

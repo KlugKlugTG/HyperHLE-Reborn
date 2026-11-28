@@ -235,84 +235,90 @@ fn objc_msgSend_inner(
         selector.as_str(&env.mem),
         receiver
     );
-    if crate::env_flag_cached!("TOUCHHLE_TRACE_ENUM") && receiver != nil {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static ENUM_CALLS: AtomicU64 = AtomicU64::new(0);
-        if selector.as_str(&env.mem) == "countByEnumeratingWithState:objects:count:" {
-            let n = ENUM_CALLS.fetch_add(1, Ordering::Relaxed);
-            if n < 80 || n % 4096 == 0 {
-                let class = ObjC::read_isa(receiver, &env.mem);
-                let name = env.objc.get_class_name(class).to_owned();
+    // One combined gate for the three per-send trace flags: a single cached
+    // flag check (two relaxed loads) instead of three (six) on the hottest
+    // function in the emulator. Behavior is unchanged whenever any flag is
+    // set, because the individual per-site checks stay inside the gate.
+    if crate::env_flags::any_debug_tracing() && receiver != nil {
+        if crate::env_flag_cached!("TOUCHHLE_TRACE_ENUM") && receiver != nil {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static ENUM_CALLS: AtomicU64 = AtomicU64::new(0);
+            if selector.as_str(&env.mem) == "countByEnumeratingWithState:objects:count:" {
+                let n = ENUM_CALLS.fetch_add(1, Ordering::Relaxed);
+                if n < 80 || n % 4096 == 0 {
+                    let class = ObjC::read_isa(receiver, &env.mem);
+                    let name = env.objc.get_class_name(class).to_owned();
+                    log!(
+                        "TRACE_ENUM: countByEnumerating call #{} receiver={:?} class={}",
+                        n, receiver, name
+                    );
+                }
+            }
+        }
+        if crate::env_flag_cached!("TOUCHHLE_TRACE_MSGS") && receiver != nil {
+            use std::sync::Mutex;
+            static SEEN: Mutex<Option<std::collections::HashSet<(Class, SEL)>>> = Mutex::new(None);
+            let class = ObjC::read_isa(receiver, &env.mem);
+            let sel_name = selector.as_str(&env.mem);
+            if crate::env_flag_cached!("TOUCHHLE_TRACE_IVARS")
+                && sel_name == "execute"
+                && env.objc.get_class_name(class).contains("CallFunc")
+            {
+                let class_name = env.objc.get_class_name(class).to_string();
+                let names = env.objc.debug_all_class_ivars_as_strings(class);
+                log!("CALLFUNC-OBJECT class={} object={:?} ivars={:?}", class_name, receiver, names);
+                for name in names {
+                    let value = env.objc.object_lookup_ivar(&env.mem, receiver, &name)
+                        .map(|pointer| env.mem.read(pointer));
+                    log!("CALLFUNC-IVAR class={} object={:?} name={} value={:?}", class_name, receiver, name, value);
+                }
+                let callback_address = env.objc.object_lookup_ivar(&env.mem, receiver, &"_targetCallback".to_string())
+                    .map(|pointer| env.mem.read(pointer))
+                    .unwrap_or(0);
+                if callback_address != 0 {
+                    let words: Vec<u32> = (0..6)
+                        .map(|index| env.mem.read(crate::mem::ConstPtr::<u32>::from_bits(callback_address + index * 4)))
+                        .collect();
+                    let callback_object = id::from_bits(callback_address);
+                    let callback_isa = ObjC::read_isa(callback_object, &env.mem);
+                    log!("CALLFUNC-BLOCK address={:#x} isa={:?} class={} words={:x?}", callback_address, callback_isa, env.objc.get_class_name(callback_isa), words);
+                }
+            }
+            if sel_name.starts_with("addSubview") || sel_name.starts_with("insertSubview") || sel_name.starts_with("setFullscreen") || sel_name == "removeFromSuperview" || sel_name.starts_with("bringSubview") || sel_name.starts_with("sendSubview") {
+                let r = env.cpu.regs();
+                let arg_class = if sel_name.starts_with("setFullscreen") || r[2] == 0 || r[2] < 0x1000 { "-".to_string() } else { env.objc.get_class_name(ObjC::read_isa(crate::mem::Ptr::from_bits(r[2]), &env.mem)).to_string() };
+                log!("VIEWOP {} {:?} {} arg={:#x}({}) r3={:#x} lr={:#x}", env.objc.get_class_name(class), receiver, sel_name, r[2], arg_class, r[3], r[14]);
+            }
+            if matches!(sel_name, "setEnabled:" | "setHidden:" | "setTitle:forState:" | "setImage:forState:" | "setBackgroundImage:forState:") && env.objc.get_class_name(class) == "UIButton" {
+                let r = env.cpu.regs();
+                log!("BTN {:?} {} arg={:#x} lr={:#x}", receiver, sel_name, r[2], r[14]);
+            }
+            if SEEN
+                .lock()
+                .unwrap()
+                .get_or_insert_with(Default::default)
+                .insert((class, selector))
+            {
                 log!(
-                    "TRACE_ENUM: countByEnumerating call #{} receiver={:?} class={}",
-                    n, receiver, name
+                    "MSGTRACE t{} [{} {}]",
+                    env.current_thread,
+                    env.objc.get_class_name(class),
+                    selector.as_str(&env.mem)
                 );
             }
         }
-    }
-    if crate::env_flag_cached!("TOUCHHLE_TRACE_MSGS") && receiver != nil {
-        use std::sync::Mutex;
-        static SEEN: Mutex<Option<std::collections::HashSet<(Class, SEL)>>> = Mutex::new(None);
-        let class = ObjC::read_isa(receiver, &env.mem);
-        let sel_name = selector.as_str(&env.mem);
-        if crate::env_flag_cached!("TOUCHHLE_TRACE_IVARS")
-            && sel_name == "execute"
-            && env.objc.get_class_name(class).contains("CallFunc")
+        if crate::env_flag_cached!("TOUCHHLE_TRACE_MENU")
+            && receiver != nil
+            && selector.as_str(&env.mem) == "itemForTouch:"
         {
-            let class_name = env.objc.get_class_name(class).to_string();
-            let names = env.objc.debug_all_class_ivars_as_strings(class);
-            log!("CALLFUNC-OBJECT class={} object={:?} ivars={:?}", class_name, receiver, names);
-            for name in names {
-                let value = env.objc.object_lookup_ivar(&env.mem, receiver, &name)
-                    .map(|pointer| env.mem.read(pointer));
-                log!("CALLFUNC-IVAR class={} object={:?} name={} value={:?}", class_name, receiver, name, value);
-            }
-            let callback_address = env.objc.object_lookup_ivar(&env.mem, receiver, &"_targetCallback".to_string())
-                .map(|pointer| env.mem.read(pointer))
-                .unwrap_or(0);
-            if callback_address != 0 {
-                let words: Vec<u32> = (0..6)
-                    .map(|index| env.mem.read(crate::mem::ConstPtr::<u32>::from_bits(callback_address + index * 4)))
-                    .collect();
-                let callback_object = id::from_bits(callback_address);
-                let callback_isa = ObjC::read_isa(callback_object, &env.mem);
-                log!("CALLFUNC-BLOCK address={:#x} isa={:?} class={} words={:x?}", callback_address, callback_isa, env.objc.get_class_name(callback_isa), words);
-            }
-        }
-        if sel_name.starts_with("addSubview") || sel_name.starts_with("insertSubview") || sel_name.starts_with("setFullscreen") || sel_name == "removeFromSuperview" || sel_name.starts_with("bringSubview") || sel_name.starts_with("sendSubview") {
-            let r = env.cpu.regs();
-            let arg_class = if sel_name.starts_with("setFullscreen") || r[2] == 0 || r[2] < 0x1000 { "-".to_string() } else { env.objc.get_class_name(ObjC::read_isa(crate::mem::Ptr::from_bits(r[2]), &env.mem)).to_string() };
-            log!("VIEWOP {} {:?} {} arg={:#x}({}) r3={:#x} lr={:#x}", env.objc.get_class_name(class), receiver, sel_name, r[2], arg_class, r[3], r[14]);
-        }
-        if matches!(sel_name, "setEnabled:" | "setHidden:" | "setTitle:forState:" | "setImage:forState:" | "setBackgroundImage:forState:") && env.objc.get_class_name(class) == "UIButton" {
-            let r = env.cpu.regs();
-            log!("BTN {:?} {} arg={:#x} lr={:#x}", receiver, sel_name, r[2], r[14]);
-        }
-        if SEEN
-            .lock()
-            .unwrap()
-            .get_or_insert_with(Default::default)
-            .insert((class, selector))
-        {
-            log!(
-                "MSGTRACE t{} [{} {}]",
-                env.current_thread,
-                env.objc.get_class_name(class),
-                selector.as_str(&env.mem)
-            );
-        }
-    }
-    if crate::env_flag_cached!("TOUCHHLE_TRACE_MENU")
-        && receiver != nil
-        && selector.as_str(&env.mem) == "itemForTouch:"
-    {
-        let class = ObjC::read_isa(receiver, &env.mem);
-        if env.objc.get_class_name(class) == "GameMenu" {
-            use std::sync::atomic::{AtomicUsize, Ordering};
-            static MENU_TRACE_COUNT: AtomicUsize = AtomicUsize::new(0);
-            if MENU_TRACE_COUNT.fetch_add(1, Ordering::Relaxed) < 8 {
-                let touch = id::from_bits(env.cpu.regs()[2]);
-                trace_cocos_menu(env, receiver, touch);
+            let class = ObjC::read_isa(receiver, &env.mem);
+            if env.objc.get_class_name(class) == "GameMenu" {
+                use std::sync::atomic::{AtomicUsize, Ordering};
+                static MENU_TRACE_COUNT: AtomicUsize = AtomicUsize::new(0);
+                if MENU_TRACE_COUNT.fetch_add(1, Ordering::Relaxed) < 8 {
+                    let touch = id::from_bits(env.cpu.regs()[2]);
+                    trace_cocos_menu(env, receiver, touch);
+                }
             }
         }
     }
