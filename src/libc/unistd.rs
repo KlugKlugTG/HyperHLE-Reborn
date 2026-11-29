@@ -678,6 +678,72 @@ fn setpriority(_env: &mut Environment, _which: i32, _who: i32, _priority: i32) -
     0
 }
 
+/// I/O policy types (`sys/iopolicy.h`). Only `IOPOL_TYPE_DISK` is meaningful
+/// to guest apps; the VFS knobs are accepted for compatibility.
+const IOPOL_TYPE_DISK: i32 = 0;
+const IOPOL_TYPE_VFS_ATIME_UPDATES: i32 = 2;
+const IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES: i32 = 3;
+
+const IOPOL_SCOPE_PROCESS: i32 = 0;
+const IOPOL_SCOPE_THREAD: i32 = 1;
+
+/// Disk I/O priority tiers. `IOPOL_DEFAULT` behaves as `IOPOL_IMPORTANT`
+/// (Darwin's default for new threads), so report that from `getiopolicy_np`
+/// until the guest has set something else.
+const IOPOL_DEFAULT: i32 = 0;
+const IOPOL_IMPORTANT: i32 = 1;
+const IOPOL_PASSIVE: i32 = 2;
+const IOPOL_THROTTLE: i32 = 3;
+const IOPOL_UTILITY: i32 = 4;
+const IOPOL_STANDARD: i32 = 5;
+
+/// Per-thread I/O policy for `IOPOL_TYPE_DISK`, mirroring the kernel's
+/// thread-scope state. The emulator performs all I/O directly on the host
+/// without tiering, so policies are tracked for fidelity but never acted on.
+static IOPOL_THREAD_DISK: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(IOPOL_DEFAULT);
+
+/// `int getiopolicy_np(int iotype, int scope)` — Darwin's non-POSIX I/O
+/// policy getter (`libsyscall/wrappers/getiopolicy_np.c`). Returns the
+/// current policy, or -1 with `errno` set for unsupported type/scope pairs.
+fn getiopolicy_np(env: &mut Environment, iotype: i32, scope: i32) -> i32 {
+    let valid_type = iotype == IOPOL_TYPE_DISK
+        || iotype == IOPOL_TYPE_VFS_ATIME_UPDATES
+        || iotype == IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES;
+    let valid_scope = scope == IOPOL_SCOPE_PROCESS || scope == IOPOL_SCOPE_THREAD;
+    if !valid_type || !valid_scope {
+        set_errno(env, EINVAL);
+        return -1;
+    }
+    if iotype == IOPOL_TYPE_DISK && scope == IOPOL_SCOPE_THREAD {
+        IOPOL_THREAD_DISK.load(std::sync::atomic::Ordering::Relaxed)
+    } else {
+        IOPOL_DEFAULT
+    }
+}
+
+/// `int setiopolicy_np(int iotype, int scope, int policy)` — Darwin's
+/// non-POSIX I/O policy setter. The emulator never throttles I/O, so this
+/// records the requested tier (for later `getiopolicy_np` calls) and
+/// returns success, exactly as the kernel does for an unthrottled process.
+fn setiopolicy_np(env: &mut Environment, iotype: i32, scope: i32, policy: i32) -> i32 {
+    let valid_type = iotype == IOPOL_TYPE_DISK
+        || iotype == IOPOL_TYPE_VFS_ATIME_UPDATES
+        || iotype == IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES;
+    let valid_scope = scope == IOPOL_SCOPE_PROCESS || scope == IOPOL_SCOPE_THREAD;
+    let valid_policy = (IOPOL_DEFAULT..=IOPOL_STANDARD).contains(&policy);
+    if !valid_type || !valid_scope || !valid_policy {
+        set_errno(env, EINVAL);
+        return -1;
+    }
+    if iotype == IOPOL_TYPE_DISK && scope == IOPOL_SCOPE_THREAD {
+        IOPOL_THREAD_DISK.store(
+            policy,
+            std::sync::atomic::Ordering::Relaxed,
+        );
+    }
+    0
+}
+
 /// `const char *getprogname(void)` — Darwin's process name. The emulator's
 /// own name is a stable, non-NULL answer; the buffer is allocated once and
 /// cached so repeated calls return the same pointer, as on Darwin.
@@ -748,6 +814,8 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(fchmod(_, _)),
     export_c_func!(sync()),
     export_c_func!(setpriority(_, _, _)),
+    export_c_func!(getiopolicy_np(_, _)),
+    export_c_func!(setiopolicy_np(_, _, _)),
     export_c_func!(getprogname()),
     export_c_func!(tcgetattr(_, _)),
     export_c_func!(tcsetattr(_, _, _)),

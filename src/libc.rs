@@ -33,6 +33,7 @@ pub mod fnmatch;
 mod generic_char;
 pub mod glob;
 pub mod globals;
+pub mod hashtable;
 pub mod ifaddrs;
 pub mod keymgr;
 pub mod libkern;
@@ -110,6 +111,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         execinfo::FUNCTIONS,
         fnmatch::FUNCTIONS,
         glob::FUNCTIONS,
+        hashtable::FUNCTIONS,
         ifaddrs::FUNCTIONS,
         keymgr::FUNCTIONS,
         libkern::os_atomic::FUNCTIONS,
@@ -200,6 +202,7 @@ pub struct State {
     mach_ports: mach::mach_port::State,
     mach_error: mach::error::State,
     mmap: mmap::State,
+    hashtable: hashtable::State,
     /// Guest copy of the program name returned by `getprogname()`.
     getprogname_buf: Option<MutPtr<u8>>,
 }

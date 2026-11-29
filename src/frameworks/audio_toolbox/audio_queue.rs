@@ -26,7 +26,7 @@ use crate::frameworks::carbon_core::OSStatus;
 use crate::frameworks::core_audio_types::{
     debug_fourcc, fourcc, kAudioFormatAppleIMA4, kAudioFormatFlagIsBigEndian,
     kAudioFormatFlagIsFloat, kAudioFormatFlagIsPacked, kAudioFormatLinearPCM, kAudioFormatMPEG4AAC,
-    kAudioFormatMPEGLayer3, AudioStreamBasicDescription,
+    kAudioFormatMPEGLayer3, AudioStreamBasicDescription, AudioTimeStamp,
 };
 use crate::frameworks::core_foundation::cf_run_loop::{
     kCFRunLoopCommonModes, CFRunLoopGetMain, CFRunLoopMode, CFRunLoopRef,
@@ -135,6 +135,13 @@ struct AudioQueueHostObject {
     /// OpenAL format and frequency of the buffers queued on `al_source`.
     /// OpenAL refuses to queue a buffer with a different format behind them.
     al_queued_format: Option<(ALenum, ALsizei)>,
+    /// Host instant at which the queue was last started, so
+    /// `AudioQueueDeviceGetCurrentTime` can report a plausible device time
+    /// line. `None` means the queue is stopped and device time is invalid.
+    device_epoch: Option<std::time::Instant>,
+    /// Sample time at `device_epoch` (the queue's own timeline continues
+    /// from this when the queue is restarted).
+    device_epoch_sample_time: f64,
 }
 
 /// Track whether the audio queue is meant to be running, in order to handle
@@ -348,6 +355,8 @@ pub fn AudioQueueNewOutput(
         offline_pcm_channels: 0,
         frame_decoder: None,
         al_queued_format: None,
+        device_epoch: None,
+        device_epoch_sample_time: 0.0,
     };
 
     let aq_ref = env.mem.alloc_and_write(OpaqueAudioQueue { _filler: 0 });
@@ -2879,6 +2888,7 @@ pub fn AudioQueueStart(
     {
         if host_object.offline_render_format.is_some() {
             host_object.is_running = AudioQueueIsRunning::Running;
+            host_object.device_epoch = Some(std::time::Instant::now());
             notify_aq_is_running(env, in_aq);
             return 0;
         }
@@ -2911,6 +2921,7 @@ pub fn AudioQueueStart(
             return kAudioQueueErr_InvalidProperty;
         };
         host_object.is_running = AudioQueueIsRunning::Running;
+        host_object.device_epoch = Some(std::time::Instant::now());
         unsafe { context.SourcePlay(al_source) };
         let err = unsafe { context.GetError() };
         if err != 0 {
@@ -2972,6 +2983,9 @@ fn finish_stopping_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
             mic::stop();
         }
         host_object.is_running = AudioQueueIsRunning::Stopped;
+        // The device timeline is invalid while stopped: Apple's
+        // AudioQueueDeviceGetCurrentTime returns kAudioQueueErr_QueueNotStopped.
+        host_object.device_epoch = None;
     }
 
     notify_aq_is_running(env, in_aq);
@@ -3002,6 +3016,7 @@ fn start_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) -> Optio
     // Pause + Start also lands here (AudioQueuePause keeps the capture
     // reference), so only acquire the stream once per Stop..Start cycle.
     host_object.is_running = AudioQueueIsRunning::Running;
+    host_object.device_epoch = Some(std::time::Instant::now());
     // Recording starts "now": skip anything captured before this moment.
     host_object.input_host_cursor =
         mic::total_samples() as f64 + f64::from(host_object.input_delay);
@@ -3293,6 +3308,8 @@ pub fn AudioQueueNewInput(
         offline_pcm_channels: 0,
         frame_decoder: None,
         al_queued_format: None,
+        device_epoch: None,
+        device_epoch_sample_time: 0.0,
     };
 
     let aq_ref = env.mem.alloc_and_write(OpaqueAudioQueue { _filler: 0 });
@@ -3304,6 +3321,39 @@ pub fn AudioQueueNewInput(
 
     ns_run_loop::add_audio_queue(env, in_callback_run_loop, aq_ref);
 
+    0
+}
+
+/// `OSStatus AudioQueueDeviceGetCurrentTime(AudioQueueRef inAQ,
+///     AudioTimeStamp *outTime)` — Apple's device-clock reader. HyperHLE's
+/// "device" is the queue's own wall-clock timeline: the epoch is set when
+/// the queue is started and the sample time advances at the format's
+/// nominal sample rate, which is what apps reading the device time expect
+/// (a stopped queue reports `kAudioQueueErr_QueueNotStopped`, as on iOS).
+fn AudioQueueDeviceGetCurrentTime(
+    env: &mut Environment,
+    in_aq: AudioQueueRef,
+    out_time: MutVoidPtr,
+) -> OSStatus {
+    return_if_null!(in_aq);
+    if out_time.is_null() {
+        return kAudioQueueErr_InvalidProperty;
+    }
+    let Some(host_object) = State::get(&mut env.framework_state)
+        .audio_queues
+        .get(&in_aq)
+    else {
+        return kAudioQueueErr_InvalidProperty;
+    };
+    let Some(epoch) = host_object.device_epoch else {
+        return kAudioQueueErr_QueueNotStopped;
+    };
+    let elapsed = epoch.elapsed().as_secs_f64();
+    let sample_time = host_object.device_epoch_sample_time
+        + elapsed * host_object.format.sample_rate;
+    let timestamp = alloc_render_timestamp(env, sample_time);
+    let bytes = crate::mem::guest_size_of::<AudioTimeStamp>() as u32;
+    env.mem.memmove(out_time, timestamp.cast_const(), bytes);
     0
 }
 
@@ -3320,6 +3370,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioQueueGetPropertySize(_, _, _)),
     export_c_func!(AudioQueueGetProperty(_, _, _, _)),
     export_c_func!(AudioQueueSetProperty(_, _, _, _)),
+    export_c_func!(AudioQueueDeviceGetCurrentTime(_, _)),
     export_c_func!(AudioQueueSetOfflineRenderFormat(_, _, _)),
     export_c_func!(AudioQueueOfflineRender(_, _, _, _)),
     export_c_func!(AudioQueuePrime(_, _, _)),

@@ -267,9 +267,25 @@ fn CMTimeRangeFromTimeToTime(
     out
 }
 
-/// Sample-buffer creation is not backed by a real media pipeline, but apps
-/// (and AVFoundation's own shims) only need a stable non-NULL handle that the
-/// other CMSampleBuffer stubs accept. Allocate a small guest block per call.
+/// Guest layout of the mini sample buffer we hand out (all little-endian):
+///
+/// * `+0`:  `CMFormatDescriptionRef` passed at creation (0 when none)
+/// * `+4`:  number of stored sample-timing entries
+/// * `+8`:  offset of the sample-timing array (`SAMPLE_TIMING_OFF`)
+/// * `+12`: sample count
+/// * `+16`: up to two `CMTime` entries copied from the caller's array
+///
+/// Apps (and AVFoundation's own shims) only need a stable non-NULL handle
+/// that the getters below answer from, so timing metadata survives the
+/// create/get round-trip instead of reporting hard-coded zeros.
+const CM_TIME_SIZE: u32 = crate::mem::guest_size_of::<CMTime>() as u32;
+const SAMPLE_BUFFER_HEADER_SIZE: u32 = 16;
+const SAMPLE_TIMING_OFF: u32 = SAMPLE_BUFFER_HEADER_SIZE;
+const SAMPLE_TIMING_MAX_ENTRIES: i32 = 2;
+const SAMPLE_BUFFER_BLOCK_SIZE: u32 =
+    SAMPLE_TIMING_OFF + SAMPLE_TIMING_MAX_ENTRIES as u32 * CM_TIME_SIZE;
+const kCMSampleBufferError_RequiredParameterMissing: i32 = -12743;
+
 fn CMSampleBufferCreate(
     env: &mut Environment,
     _allocator: MutVoidPtr,
@@ -277,18 +293,36 @@ fn CMSampleBufferCreate(
     _data_ready: u32,
     _make_data_ready_callback: GuestFunction,
     _make_data_ready_refcon: MutVoidPtr,
-    _format_description: MutVoidPtr,
+    format_description: MutVoidPtr,
     _num_samples: i32,
-    _num_sample_timing_entries: i32,
-    _sample_timing_array: ConstVoidPtr,
+    num_sample_timing_entries: i32,
+    sample_timing_array: ConstVoidPtr,
     _num_sample_size_entries: i32,
     _sample_size_array: ConstVoidPtr,
     sample_buffer_out: MutPtr<u32>,
 ) -> i32 {
-    if !sample_buffer_out.is_null() {
-        let handle: MutPtr<u8> = env.mem.alloc(16).cast();
-        env.mem.write(sample_buffer_out, handle.to_bits());
+    if sample_buffer_out.is_null() {
+        return kCMSampleBufferError_RequiredParameterMissing;
     }
+    let handle: MutPtr<u8> = env.mem.alloc(SAMPLE_BUFFER_BLOCK_SIZE).cast();
+    env.mem.write(handle.cast::<u32>() + 0u32, format_description.to_bits());
+    let timing_entries = if sample_timing_array.is_null() {
+        0
+    } else {
+        num_sample_timing_entries.clamp(0, SAMPLE_TIMING_MAX_ENTRIES)
+    };
+    env.mem.write(handle.cast::<i32>() + 1u32, timing_entries);
+    env.mem.write(
+        handle.cast::<u32>() + 2u32,
+        SAMPLE_TIMING_OFF,
+    );
+    env.mem.write(handle.cast::<i32>() + 3u32, _num_samples);
+    for i in 0..timing_entries {
+        let src = sample_timing_array.cast::<u8>() + (i as u32) * CM_TIME_SIZE;
+        let dst = handle + SAMPLE_TIMING_OFF + (i as u32) * CM_TIME_SIZE;
+        env.mem.memmove(dst.cast(), src.cast_void(), CM_TIME_SIZE);
+    }
+    env.mem.write(sample_buffer_out, handle.to_bits());
     0
 }
 
@@ -319,20 +353,179 @@ fn CMSampleBufferGetPresentationTimeStamp(
     0
 }
 
+/// Guest layout of our audio format-description handle block:
+/// * `+0`:  media type FourCC ('soun')
+/// * `+4`:  offset of the `AudioStreamBasicDescription` copy
+/// * `+8`:  channel-layout size in bytes
+/// * `+12`: offset of the channel-layout copy
+/// * `+16`: `AudioStreamBasicDescription` (`ASBD_SIZE` bytes)
+/// * `+56`: up to `LAYOUT_MAX` bytes of channel layout
+const FORMAT_DESC_MEDIA_TYPE_OFF: u32 = 0;
+const FORMAT_DESC_ASBD_OFF_FIELD: u32 = 4;
+const FORMAT_DESC_LAYOUT_SIZE_FIELD: u32 = 8;
+const FORMAT_DESC_LAYOUT_OFF_FIELD: u32 = 12;
+const FORMAT_DESC_ASBD_OFF: u32 = 16;
+const ASBD_SIZE: u32 = crate::mem::guest_size_of::<crate::frameworks::core_audio_types::AudioStreamBasicDescription>() as u32;
+const LAYOUT_MAX: u32 = 128;
+const FORMAT_DESC_BLOCK_SIZE: u32 = FORMAT_DESC_ASBD_OFF + ASBD_SIZE + LAYOUT_MAX;
+
 fn CMAudioFormatDescriptionCreate(
     env: &mut Environment,
     _allocator: MutVoidPtr,
-    _asbd: ConstVoidPtr,
-    _layout_size: u32,
-    _layout: ConstVoidPtr,
+    asbd: ConstVoidPtr,
+    layout_size: u32,
+    layout: ConstVoidPtr,
     _magic_cookie_size: u32,
     _magic_cookie: ConstVoidPtr,
     _extensions: MutVoidPtr,
     format_description_out: MutPtr<u32>,
 ) -> i32 {
-    if !format_description_out.is_null() {
-        let handle: MutPtr<u8> = env.mem.alloc(16).cast();
-        env.mem.write(format_description_out, handle.to_bits());
+    if format_description_out.is_null() {
+        return kCMSampleBufferError_RequiredParameterMissing;
+    }
+    let handle: MutPtr<u8> = env.mem.alloc(FORMAT_DESC_BLOCK_SIZE).cast();
+    env.mem.write(
+        handle.cast::<u32>() + (FORMAT_DESC_MEDIA_TYPE_OFF / 4) as u32,
+        kCMMediaType_Audio,
+    );
+    env.mem.write(
+        handle.cast::<u32>() + (FORMAT_DESC_ASBD_OFF_FIELD / 4) as u32,
+        FORMAT_DESC_ASBD_OFF,
+    );
+    let layout_bytes = if layout.is_null() { 0 } else { layout_size.min(LAYOUT_MAX) };
+    env.mem.write(
+        handle.cast::<u32>() + (FORMAT_DESC_LAYOUT_SIZE_FIELD / 4) as u32,
+        layout_bytes,
+    );
+    env.mem.write(
+        handle.cast::<u32>() + (FORMAT_DESC_LAYOUT_OFF_FIELD / 4) as u32,
+        FORMAT_DESC_ASBD_OFF + ASBD_SIZE,
+    );
+    if !asbd.is_null() {
+        env.mem.memmove(
+            (handle + FORMAT_DESC_ASBD_OFF).cast(),
+            asbd,
+            ASBD_SIZE,
+        );
+    }
+    if !layout.is_null() && layout_bytes != 0 {
+        env.mem.memmove(
+            (handle + FORMAT_DESC_ASBD_OFF + ASBD_SIZE).cast(),
+            layout,
+            layout_bytes,
+        );
+    }
+    env.mem.write(format_description_out, handle.to_bits());
+    0
+}
+
+/// `AudioStreamBasicDescription *CMAudioFormatDescriptionGetStreamBasicDescription(
+///     CMFormatDescriptionRef desc)` — returns our stored ASBD copy, or NULL
+/// when the caller passes NULL or a non-audio description.
+fn CMAudioFormatDescriptionGetStreamBasicDescription(
+    env: &mut Environment,
+    desc: MutPtr<u8>,
+) -> MutPtr<u8> {
+    if desc.is_null() || read_u32_field(env, desc, FORMAT_DESC_MEDIA_TYPE_OFF) != kCMMediaType_Audio {
+        MutPtr::null()
+    } else {
+        let off = read_u32_field(env, desc, FORMAT_DESC_ASBD_OFF_FIELD);
+        if off == 0 {
+            MutPtr::null()
+        } else {
+            desc + off
+        }
+    }
+}
+
+/// `const AudioChannelLayout *CMAudioFormatDescriptionGetChannelLayout(
+///     CMFormatDescriptionRef desc, size_t *layoutSize)` — returns our stored
+/// channel-layout copy and writes its size (0 for "no layout") to
+/// `layoutSize` when non-NULL. NULL `desc` returns NULL.
+fn CMAudioFormatDescriptionGetChannelLayout(
+    env: &mut Environment,
+    desc: MutPtr<u8>,
+    layout_size_out: MutPtr<u32>,
+) -> MutPtr<u8> {
+    if desc.is_null() || read_u32_field(env, desc, FORMAT_DESC_MEDIA_TYPE_OFF) != kCMMediaType_Audio {
+        return MutPtr::null();
+    }
+    let layout_size = read_u32_field(env, desc, FORMAT_DESC_LAYOUT_SIZE_FIELD);
+    if !layout_size_out.is_null() {
+        env.mem.write(layout_size_out, layout_size);
+    }
+    let off = read_u32_field(env, desc, FORMAT_DESC_LAYOUT_OFF_FIELD);
+    if layout_size == 0 || off == 0 {
+        MutPtr::null()
+    } else {
+        desc + off
+    }
+}
+
+/// `CMVideoDimensions CMVideoFormatDescriptionGetDimensions(
+///     CMVideoFormatDescriptionRef desc)` — returns the width/height of a
+/// video format description. Our handle blocks carry no video dimensions
+/// (they are created by `CMSampleBufferCreate` callers), so an unrecognised
+/// description returns 0x0, which video players treat as "no dimensions
+/// yet". Reading raw fields keeps this cheap and side-effect-free.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct CMVideoDimensions {
+    pub width: i32,
+    pub height: i32,
+}
+unsafe impl crate::mem::SafeRead for CMVideoDimensions {}
+impl crate::abi::GuestRet for CMVideoDimensions {}
+
+const kCMMediaType_Audio: u32 = 0x736F_756E; // 'soun'
+
+fn read_u32_field(env: &Environment, desc: MutPtr<u8>, offset: u32) -> u32 {
+    env.mem.read(desc.cast::<u32>() + (offset / 4) as u32)
+}
+
+fn CMVideoFormatDescriptionGetDimensions(
+    env: &mut Environment,
+    desc: MutPtr<u8>,
+) -> CMVideoDimensions {
+    if desc.is_null() || read_u32_field(env, desc, FORMAT_DESC_MEDIA_TYPE_OFF) == kCMMediaType_Audio {
+        CMVideoDimensions { width: 0, height: 0 }
+    } else {
+        // Our buffer blocks never carry video dimensions; report 0x0.
+        CMVideoDimensions { width: 0, height: 0 }
+    }
+}
+
+/// `CMFormatDescriptionRef CMSampleBufferGetFormatDescription(
+///     CMSampleBufferRef sbuf)` — returns the format description stored at
+/// buffer creation.
+fn CMSampleBufferGetFormatDescription(env: &mut Environment, sbuf: MutPtr<u8>) -> MutVoidPtr {
+    if sbuf.is_null() {
+        return MutVoidPtr::null();
+    }
+    let bits = env.mem.read(sbuf.cast::<u32>());
+    MutVoidPtr::from_bits(bits)
+}
+
+/// `OSStatus CMSampleBufferGetSampleTimingInfo(CMSampleBufferRef sbuf,
+///     CMItemIndex index, CMSampleTimingInfo *timingOut)` — returns the
+/// stored timing entry for `index`.
+const kCMSampleBufferError_SampleTimingInfoNotFound: i32 = -12748;
+
+fn CMSampleBufferGetSampleTimingInfo(
+    env: &mut Environment,
+    sbuf: MutPtr<u8>,
+    index: i32,
+    timing_out: MutPtr<u8>,
+) -> i32 {
+    if sbuf.is_null() {
+        return kCMSampleBufferError_RequiredParameterMissing;
+    }
+    let entries = env.mem.read(sbuf.cast::<i32>() + 1u32);
+    if index < 0 || index >= entries {
+        return kCMSampleBufferError_SampleTimingInfoNotFound;
+    }
+    let src = sbuf + SAMPLE_TIMING_OFF + (index as u32) * CM_TIME_SIZE;
+    if !timing_out.is_null() {
+        env.mem.memmove(timing_out.cast_void(), src.cast_void().cast_const(), CM_TIME_SIZE);
     }
     0
 }
@@ -358,6 +551,11 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CMTimeMakeWithSeconds(_, _, _)),
     export_c_func!(CMTimeGetSeconds(_)),
     export_c_func!(CMFormatDescriptionGetMediaType(_)),
+    export_c_func!(CMAudioFormatDescriptionGetStreamBasicDescription(_)),
+    export_c_func!(CMAudioFormatDescriptionGetChannelLayout(_, _)),
+    export_c_func!(CMVideoFormatDescriptionGetDimensions(_)),
+    export_c_func!(CMSampleBufferGetFormatDescription(_)),
+    export_c_func!(CMSampleBufferGetSampleTimingInfo(_, _, _)),
 ];
 
 /// `CMMediaType CMFormatDescriptionGetMediaType(CMFormatDescriptionRef desc)`
