@@ -2200,14 +2200,16 @@ impl Environment {
                 // timers, audio callbacks) precise while retaining the
                 // overhead win in long busy stretches, fall back to the
                 // smaller batch whenever any thread has an imminent wake-up.
+                let scan_now = Instant::now();
+                let scan_deadline = scan_now + Duration::from_millis(10);
                 let imminent_wakeup = self.threads.iter().any(|thread| {
                     let deadline = match thread.blocked_by {
                         ThreadBlock::Sleeping(due) => Some(due),
-                        ThreadBlock::GuestSleeping(due) | ThreadBlock::TimedMutex(_, due) => Some(self.guest_clock.host_deadline(due)),
-                        ThreadBlock::Semaphore(ref waiter) => waiter.deadline.map(|due| self.guest_clock.host_deadline(due)),
+                        ThreadBlock::GuestSleeping(due) | ThreadBlock::TimedMutex(_, due) => Some(self.guest_clock.host_deadline_at(due, scan_now)),
+                        ThreadBlock::Semaphore(ref waiter) => waiter.deadline.map(|due| self.guest_clock.host_deadline_at(due, scan_now)),
                         _ => None,
                     };
-                    deadline.is_some_and(|due| due < Instant::now() + Duration::from_millis(10))
+                    deadline.is_some_and(|due| due < scan_deadline)
                 });
                 self.remaining_ticks = Some(if imminent_wakeup {
                     100_000
@@ -4290,9 +4292,19 @@ impl Environment {
         // (relocking mutexes, decrementing semaphores, etc.)!
         loop {
             libc::dispatch::ensure_worker_capacity(self);
+
+            // One host timestamp per scheduler pass: the wake-up comparisons
+            // below used to make 1-3 `clock_gettime` calls per blocked thread
+            // (per pass), which on old Android devices adds up to a measurable
+            // slice of every scheduler iteration. All deadline comparisons in
+            // this pass are millisecond-scale, so a single shared timestamp is
+            // just as correct.
             // Try to find a new thread to execute, starting with the thread
             // following the one currently executing.
-            let mut next_awakening = libc::dispatch::next_deadline(self);
+            let now = Instant::now();
+            let guest_now = self.guest_clock.now_at(now);
+            let wall_now = self.guest_clock.system_time_at(now);
+            let mut next_awakening = libc::dispatch::next_deadline_at(self, now);
             for i in 0..self.threads.len() {
                 let thread_id = (self.current_thread + 1 + i) % self.threads.len();
                 let candidate = &mut self.threads[thread_id];
@@ -4302,7 +4314,7 @@ impl Environment {
                 }
                 match candidate.blocked_by {
                     ThreadBlock::Sleeping(sleeping_until) => {
-                        if sleeping_until <= Instant::now() {
+                        if sleeping_until <= now {
                             log_dbg!("Thread {} finished sleeping.", thread_id);
                             candidate.blocked_by = ThreadBlock::NotBlocked;
                             return thread_id;
@@ -4314,11 +4326,11 @@ impl Environment {
                         }
                     }
                     ThreadBlock::GuestSleeping(due) => {
-                        if due <= self.guest_clock.now() {
+                        if due <= guest_now {
                             candidate.blocked_by = ThreadBlock::NotBlocked;
                             return thread_id;
                         }
-                        let host_due = self.guest_clock.host_deadline(due);
+                        let host_due = self.guest_clock.host_deadline_at(due, now);
                         next_awakening = Some(next_awakening.map_or(host_due, |d| d.min(host_due)));
                     }
                     ThreadBlock::Mutex(mutex_id) => {
@@ -4330,7 +4342,7 @@ impl Environment {
                         }
                     }
                     ThreadBlock::TimedMutex(mutex_id, due) => {
-                        if due <= self.guest_clock.now() {
+                        if due <= guest_now {
                             self.mutex_state.cancel_mutex_wait(mutex_id);
                             self.threads[thread_id].blocked_by = ThreadBlock::NotBlocked;
                             return thread_id;
@@ -4341,16 +4353,16 @@ impl Environment {
                             self.threads[thread_id].timed_mutex_acquired = true;
                             return thread_id;
                         }
-                        let host_due = self.guest_clock.host_deadline(due);
+                        let host_due = self.guest_clock.host_deadline_at(due, now);
                         next_awakening = Some(next_awakening.map_or(host_due, |d| d.min(host_due)));
                     }
                     ThreadBlock::Semaphore(ref waiter) => {
-                        if waiter.result(&self.guest_clock).is_some() {
+                        if waiter.result_at(now).is_some() {
                             candidate.blocked_by = ThreadBlock::NotBlocked;
                             return thread_id;
                         }
                         if let Some(due) = waiter.deadline {
-                            let host_due = self.guest_clock.host_deadline(due);
+                            let host_due = self.guest_clock.host_deadline_at(due, now);
                             next_awakening =
                                 Some(next_awakening.map_or(host_due, |d| d.min(host_due)));
                         }
@@ -4376,9 +4388,7 @@ impl Environment {
                             self.relock_unblocked_mutex_for_thread(thread_id, mutex);
                             return thread_id;
                         } else if let Some(deadline) = deadline {
-                            let time = SystemTime::now()
-                                .duration_since(SystemTime::UNIX_EPOCH)
-                                .unwrap();
+                            let time = wall_now.duration_since(SystemTime::UNIX_EPOCH).unwrap();
                             if deadline <= time {
                                 log_dbg!(
                                     "Thread {} is timed out on cond var {:?}.",
@@ -4423,7 +4433,7 @@ impl Environment {
                                 // Теперь эмулятор не упадет, а честно уснет до
                                 // этого момента.
                                 let remaining = deadline - time;
-                                let awakening = Instant::now() + remaining;
+                                let awakening = now + remaining;
                                 next_awakening = match next_awakening {
                                     None => Some(awakening),
                                     Some(other) => Some(other.min(awakening)),

@@ -175,12 +175,19 @@ pub(crate) fn ensure_worker_capacity(env: &mut Environment) {
     queues::ensure_capacity(env);
 }
 
-pub(crate) fn next_deadline(env: &mut Environment) -> Option<std::time::Instant> {
+#[allow(dead_code)]pub(crate) fn next_deadline(env: &mut Environment) -> Option<std::time::Instant> {
+    next_deadline_at(env, std::time::Instant::now())
+}
+
+pub(crate) fn next_deadline_at(
+    env: &mut Environment,
+    host_now: std::time::Instant,
+) -> Option<std::time::Instant> {
     let due = get_state(env)
         .delayed
         .first_key_value()
         .map(|(&due, _)| due);
-    due.map(|due| env.guest_clock.host_deadline(due))
+    due.map(|due| env.guest_clock.host_deadline_at(due, host_now))
 }
 
 /// The queue running the caller. Outside of a submitted block, Apple's
