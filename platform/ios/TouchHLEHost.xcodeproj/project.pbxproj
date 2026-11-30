@@ -9,11 +9,13 @@
 /* Begin PBXBuildFile section */
 		A20000000000000000000001 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000001 /* main.m */; };
 		A20000000000000000000008 /* NativeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000000000000000000000B /* NativeHost.swift */; };
+		E60000000000000000000001 /* ClassicChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = E60000000000000000000002 /* ClassicChrome.swift */; };
 		A20000000000000000000009 /* EmulatorCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000000000000000000000D /* EmulatorCore.swift */; };
 		A20000000000000000000002 /* touchHLE_fonts in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000004 /* touchHLE_fonts */; };
 		A20000000000000000000003 /* touchHLE_dylibs in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000005 /* touchHLE_dylibs */; };
 		A20000000000000000000004 /* HyperHLE_apps in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000006 /* HyperHLE_apps */; };
 		A20000000000000000000005 /* touchHLE_default_options.txt in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000007 /* touchHLE_default_options.txt */; };
+		E60000000000000000000004 /* touchHLE_wallpaper.png in Resources */ = {isa = PBXBuildFile; fileRef = E60000000000000000000003 /* touchHLE_wallpaper.png */; };
 		A20000000000000000000006 /* HyperHLE_options.txt in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000008 /* HyperHLE_options.txt */; };
 		A20000000000000000000007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A3000000000000000000000A /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -26,10 +28,12 @@
 		A30000000000000000000005 /* touchHLE_dylibs */ = {isa = PBXFileReference; lastKnownFileType = folder; path = touchHLE_dylibs; sourceTree = "<group>"; };
 		A30000000000000000000006 /* HyperHLE_apps */ = {isa = PBXFileReference; lastKnownFileType = folder; path = HyperHLE_apps; sourceTree = "<group>"; };
 		A30000000000000000000007 /* touchHLE_default_options.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = touchHLE_default_options.txt; sourceTree = "<group>"; };
+		E60000000000000000000003 /* touchHLE_wallpaper.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = touchHLE_wallpaper.png; sourceTree = "<group>"; };
 		A30000000000000000000008 /* HyperHLE_options.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = HyperHLE_options.txt; sourceTree = "<group>"; };
 		A30000000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A3000000000000000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A3000000000000000000000B /* NativeHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeHost.swift; sourceTree = "<group>"; };
+		E60000000000000000000002 /* ClassicChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassicChrome.swift; sourceTree = "<group>"; };
 		A3000000000000000000000C /* TouchHLEHost-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "TouchHLEHost-Bridging-Header.h"; sourceTree = "<group>"; };
 		A3000000000000000000000D /* EmulatorCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmulatorCore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -61,6 +65,7 @@
 			children = (
 				A30000000000000000000001 /* main.m */,
 				A3000000000000000000000B /* NativeHost.swift */,
+				E60000000000000000000002 /* ClassicChrome.swift */,
 				A3000000000000000000000D /* EmulatorCore.swift */,
 				A3000000000000000000000C /* TouchHLEHost-Bridging-Header.h */,
 			);
@@ -91,6 +96,7 @@
 				A30000000000000000000005 /* touchHLE_dylibs */,
 				A30000000000000000000006 /* HyperHLE_apps */,
 				A30000000000000000000007 /* touchHLE_default_options.txt */,
+				E60000000000000000000003 /* touchHLE_wallpaper.png */,
 				A30000000000000000000008 /* HyperHLE_options.txt */,
 			);
 			name = "touchHLE Resources";
@@ -160,6 +166,7 @@
 				A20000000000000000000003 /* touchHLE_dylibs in Resources */,
 				A20000000000000000000004 /* HyperHLE_apps in Resources */,
 				A20000000000000000000005 /* touchHLE_default_options.txt in Resources */,
+				E60000000000000000000004 /* touchHLE_wallpaper.png in Resources */,
 				A20000000000000000000006 /* HyperHLE_options.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -195,6 +202,7 @@
 			files = (
 				A20000000000000000000001 /* main.m in Sources */,
 				A20000000000000000000008 /* NativeHost.swift in Sources */,
+				E60000000000000000000001 /* ClassicChrome.swift in Sources */,
 				A20000000000000000000009 /* EmulatorCore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

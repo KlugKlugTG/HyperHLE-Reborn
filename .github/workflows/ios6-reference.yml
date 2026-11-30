@@ -1,0 +1,26 @@
+name: iOS 6 UIKit reference
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ios6-reference.yml'
+      - 'dev-scripts/interface/reference.py'
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure period UIKit screenshots
+        run: |
+          sudo apt-get install -y python3-pil tesseract-ocr
+          /usr/bin/python3 dev-scripts/interface/reference.py reference | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iOS-6-UIKit-reference
+          path: reference/
+          if-no-files-found: error

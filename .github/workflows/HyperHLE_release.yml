@@ -3,6 +3,10 @@ name: Build HyperHLE
 on:
   workflow_dispatch:
     inputs:
+      capture_interface:
+        description: Exercise the picker and iOS host and upload screenshots against iOS 6 UIKit
+        type: boolean
+        default: false
       publish_hyperhle_release:
         description: Publish a HyperHLE release (after all builds succeed)
         type: boolean
@@ -236,6 +240,19 @@ jobs:
           name: HyperHLE_Linux_x86_64
           path: touchHLE_linux_bundle/
 
+      - name: Capture the SDL picker
+        if: inputs.capture_interface
+        run: |
+          sudo apt-get install -y xvfb xauth xdotool imagemagick python3-pil tesseract-ocr
+          xvfb-run -a -s "-screen 0 1280x1200x24" /usr/bin/python3 dev-scripts/interface/picker.py ui-capture/picker
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && inputs.capture_interface }}
+        with:
+          name: Picker-screenshots
+          path: ui-capture/picker
+          if-no-files-found: error
+
   build-android:
     runs-on: ubuntu-latest  
 
@@ -403,7 +420,11 @@ jobs:
     # manual runs, and the iOS build runs regardless.
     needs: [check-hyperhle-release]
     if: ${{ !cancelled() }}
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ${{ fromJSON(inputs.capture_interface && '["iphoneos","iphonesimulator"]' || '["iphoneos"]') }}
+    runs-on: ${{ inputs.capture_interface && 'macos-15-intel' || 'macos-latest' }}
     env:
       HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
 
@@ -417,10 +438,13 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Select the newest installed Xcode
+      - name: Select Xcode for the device or simulator
         run: |
           set -eu
           xcode=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [[ "${{ matrix.sdk }}" == iphonesimulator && -d /Applications/Xcode_16.4.app ]]; then
+            xcode=/Applications/Xcode_16.4.app
+          fi
           if [ -n "$xcode" ]; then
             sudo xcode-select -s "$xcode/Contents/Developer"
           fi
@@ -430,12 +454,27 @@ jobs:
       - name: Install build tools
         run: brew install ninja ldid
 
-      - name: Install AArch64 iOS Rust toolchain
-        run: rustup target add aarch64-apple-ios
+      - name: Install the iOS Rust target
+        run: |
+          if [[ "${{ matrix.sdk }}" == iphoneos ]]; then
+            rustup target add aarch64-apple-ios
+          elif [[ $(uname -m) == x86_64 ]]; then
+            rustup target add x86_64-apple-ios
+          else
+            rustup target add aarch64-apple-ios-sim
+          fi
+
+      - name: Type-check the iOS 15 host
+        if: matrix.sdk == 'iphonesimulator'
+        run: |
+          xcrun --sdk iphonesimulator swiftc -typecheck -target "$(uname -m)-apple-ios15.0-simulator" \
+            -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+            -import-objc-header platform/ios/Sources/TouchHLEHost-Bridging-Header.h platform/ios/Sources/*.swift
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@master
         with:
+          key: ${{ matrix.sdk }}
           workspaces: ". -> build/rust-ios-native"
 
       - name: Try to get cached copy of Boost
@@ -459,12 +498,13 @@ jobs:
           cmakeVersion: "~3.29.0"
 
       - name: Build shared SDL2 for iOS
-        run: sh platform/ios/scripts/build-sdl-shared.sh iphoneos
+        run: sh platform/ios/scripts/build-sdl-shared.sh ${{ matrix.sdk }}
 
       - name: Build the iOS app
-        run: sh platform/ios/scripts/build-host.sh iphoneos Release
+        run: sh platform/ios/scripts/build-host.sh ${{ matrix.sdk }} Release
 
       - name: Package the IPAs
+        if: matrix.sdk == 'iphoneos'
         run: |
           set -eu
           sh platform/ios/scripts/package-ipa.sh
@@ -472,6 +512,7 @@ jobs:
           sh platform/ios/scripts/package-ipa.sh --trollstore-permanent-jit
 
       - name: Verify the IPAs
+        if: matrix.sdk == 'iphoneos'
         run: |
           set -eu
           sh platform/ios/scripts/verify-ipa.sh dist/HyperHLE-iOS-unsigned.ipa
@@ -480,19 +521,66 @@ jobs:
 
       # Each IPA is uploaded as-is rather than wrapped in a zip.
       - uses: actions/upload-artifact@main
+        if: matrix.sdk == 'iphoneos'
         with:
           path: dist/HyperHLE-iOS-unsigned.ipa
           archive: false
 
       - uses: actions/upload-artifact@main
+        if: matrix.sdk == 'iphoneos'
         with:
           path: dist/HyperHLE-iOS-trollstore.ipa
           archive: false
 
       - uses: actions/upload-artifact@main
+        if: matrix.sdk == 'iphoneos'
         with:
           path: dist/HyperHLE-iOS-trollstore-permanent-jit.ipa
           archive: false
+
+      - name: Capture the native iOS host
+        if: matrix.sdk == 'iphonesimulator'
+        run: bash dev-scripts/interface/ios.sh ui-capture/ios
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.sdk == 'iphonesimulator' }}
+        with:
+          name: Native-iOS-screenshots
+          path: ui-capture/ios
+          if-no-files-found: error
+
+  ios6-reference:
+    if: inputs.capture_interface
+    uses: ./.github/workflows/ios6-reference.yml
+
+  compare-interface:
+    if: inputs.capture_interface
+    needs: [build-linux, build-ios, ios6-reference]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Picker-screenshots
+          path: ui-capture/picker
+      - uses: actions/download-artifact@v4
+        with:
+          name: Native-iOS-screenshots
+          path: ui-capture/ios
+      - uses: actions/download-artifact@v4
+        with:
+          name: iOS-6-UIKit-reference
+          path: ui-capture/reference
+      - run: |
+          sudo apt-get install -y python3-pil
+          set -o pipefail
+          /usr/bin/python3 dev-scripts/interface/compare.py ui-capture | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: iOS6-interface-comparison
+          path: ui-capture/comparison
+          if-no-files-found: error
 
   build-win:
     # Like build-ios, this waits for check-hyperhle-release only to learn the

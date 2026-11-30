@@ -21,13 +21,13 @@ use crate::gles::GLES;
 use std::sync::atomic::Ordering;
 use std::sync::Mutex;
 
-const COL_PANEL: (f32, f32, f32, f32) = (0.05, 0.05, 0.06, 0.94);
-const COL_BUTTON: (f32, f32, f32, f32) = (0.08, 0.08, 0.10, 0.82);
-const COL_ROW: (f32, f32, f32, f32) = (0.16, 0.16, 0.18, 1.0);
-const COL_TEXT: (f32, f32, f32, f32) = (0.95, 0.95, 0.95, 1.0);
-const COL_TEXT_DIM: (f32, f32, f32, f32) = (0.62, 0.62, 0.66, 1.0);
-const COL_ACCENT: (f32, f32, f32, f32) = (0.00, 0.75, 0.35, 1.0);
-const COL_EXIT: (f32, f32, f32, f32) = (0.80, 0.24, 0.24, 1.0);
+// Grouped UIKit rows and the blue-gray navigation finish used by the picker.
+const COL_PANEL: (f32, f32, f32, f32) = (0.82, 0.84, 0.88, 0.97);
+const COL_BUTTON: (f32, f32, f32, f32) = (0.31, 0.41, 0.55, 0.97);
+const COL_ROW: (f32, f32, f32, f32) = (0.969, 0.969, 0.969, 1.0);
+const COL_TEXT: (f32, f32, f32, f32) = (0.07, 0.07, 0.08, 1.0);
+const COL_WHITE: (f32, f32, f32, f32) = (1.0, 1.0, 1.0, 1.0);
+const COL_VALUE: (f32, f32, f32, f32) = (0.22, 0.33, 0.53, 1.0);
 
 /// The FPS limiter choices, matching the values the settings screen offers.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -290,7 +290,7 @@ fn compute_layout(ui: &QuickMenuUi, viewport: (u32, u32, u32, u32)) -> Layout {
     let panel = ui.open.then(|| {
         let widest = (260.0 * s).max(120.0);
         let width = (vw - 12.0 * s).clamp(120.0, widest);
-        let row_height = 26.0 * s;
+        let row_height = 44.0 * s;
         let ids = [
             W_PERF,
             W_FPS,
@@ -311,7 +311,7 @@ fn compute_layout(ui: &QuickMenuUi, viewport: (u32, u32, u32, u32)) -> Layout {
                     x: x + 4.0 * s,
                     y: row_y,
                     w: width - 8.0 * s,
-                    h: row_height - 2.0 * s,
+                    h: row_height - s,
                 },
             ));
             row_y += row_height;
@@ -352,77 +352,58 @@ unsafe fn build_scene(
         layout.button.h,
         COL_BUTTON,
     );
+    scene.rect(layout.button.x, layout.button.y, layout.button.w, layout.button.h * 0.48,
+        (0.55, 0.64, 0.75, 0.96));
     let bar_width = (layout.button.w * 0.14).max(2.0);
     let bar_height = layout.button.h * 0.52;
     let bar_y = layout.button.y + (layout.button.h - bar_height) / 2.0;
     let bar_x = layout.button.x + layout.button.w * 0.3;
-    scene.rect(bar_x, bar_y, bar_width, bar_height, COL_TEXT);
+    scene.rect(bar_x, bar_y, bar_width, bar_height, COL_WHITE);
     scene.rect(
         bar_x + bar_width * 2.0,
         bar_y,
         bar_width,
         bar_height,
-        COL_TEXT,
+        COL_WHITE,
     );
 
     let Some(panel) = layout.panel else {
         return Some(scene);
     };
     scene.rect(panel.rect.x, panel.rect.y, panel.rect.w, panel.rect.h, COL_PANEL);
-    let text_x = panel.rect.x + 8.0 * s;
-    let font = 11.0 * s;
-    let header_y = panel.rect.y + 6.0 * s;
-    scene.text(
-        gles,
-        "QUICK MENU",
-        text_x,
-        header_y,
-        font,
-        COL_TEXT_DIM,
-    );
+    let header_height = 44.0 * s;
+    // Interpolate the measured 44pt navigation gradient in viewport space.
+    for band in 0..22 {
+        let t = band as f32 / 21.0;
+        let color = (0.75 - 0.41 * t, 0.80 - 0.36 * t, 0.87 - 0.28 * t, 1.0);
+        scene.rect(panel.rect.x, panel.rect.y + header_height * band as f32 / 22.0,
+            panel.rect.w, header_height / 22.0, color);
+    }
+    let font = 15.0 * s;
+    let text_x = panel.rect.x + 12.0 * s;
+    scene.text(gles, "Quick Menu", text_x, panel.rect.y + 11.0 * s, 18.0 * s, COL_WHITE);
 
-    let fps_label = ui.fps_label();
+    let fps = ui.fps_label();
+    let ram = ram_label(ui.ram);
     for (id, row) in &panel.rows {
-        let (label, value, color) = match *id {
-            W_PERF => (
-                "PERF DISPLAY",
-                if ui.perf_display { "ON" } else { "OFF" },
-                COL_ROW,
-            ),
-            W_FPS => ("FPS LIMIT", fps_label.as_str(), COL_ROW),
-            W_RAM => ("RAM LIMIT", "", COL_ROW),
-            W_TRAINER => (
-                "CHEAT ENGINE",
-                if ui.trainer { "ON" } else { "OFF" },
-                COL_ROW,
-            ),
-            W_RESUME => ("RESUME", "", COL_ACCENT),
-            _ => ("EXIT EMULATOR", "", COL_EXIT),
+        let (label, value) = match *id {
+            W_PERF => ("Performance display", if ui.perf_display { "ON" } else { "OFF" }),
+            W_FPS => ("FPS limit", fps.as_str()),
+            W_RAM => ("RAM limit", ram.as_str()),
+            W_TRAINER => ("Cheat Engine", if ui.trainer { "ON" } else { "OFF" }),
+            W_RESUME => ("Resume", ""),
+            _ => ("Exit Emulator", ""),
         };
-        scene.rect(row.x, row.y, row.w, row.h, color);
-        let label_width = scene.text(
-            gles,
-            label,
-            row.x + 4.0 * s,
-            row.y + 4.0 * s,
-            font,
-            COL_TEXT,
-        );
-        let value_text = match *id {
-            W_RAM => ram_label(ui.ram).to_string(),
-            _ if !value.is_empty() => value.to_string(),
-            _ => String::new(),
+        scene.rect(row.x, row.y, row.w, row.h, COL_ROW);
+        let color = match *id {
+            W_RESUME => COL_VALUE,
+            W_EXIT => (0.69, 0.13, 0.13, 1.0),
+            _ => COL_TEXT,
         };
-        if !value_text.is_empty() {
-            let value_x = row.x + 4.0 * s + label_width + 8.0 * s;
-            scene.text(
-                gles,
-                &value_text,
-                value_x,
-                row.y + 4.0 * s,
-                font,
-                COL_TEXT,
-            );
+        let y = row.y + 12.0 * s;
+        scene.text(gles, label, text_x, y, font, color);
+        if !value.is_empty() {
+            scene.text(gles, value, row.x + row.w * 0.70, y, font, COL_VALUE);
         }
     }
     Some(scene)

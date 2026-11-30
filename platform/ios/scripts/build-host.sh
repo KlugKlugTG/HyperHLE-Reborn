@@ -9,7 +9,10 @@ CONFIGURATION=${2:-Release}
 case "$SDK" in
     iphonesimulator)
         DESTINATION='generic/platform=iOS Simulator'
-        RUST_TARGET='aarch64-apple-ios-sim'
+        case $(uname -m) in
+            x86_64) RUST_TARGET=x86_64-apple-ios ;;
+            *) RUST_TARGET=aarch64-apple-ios-sim ;;
+        esac
         ;;
     iphoneos)
         DESTINATION='generic/platform=iOS'
@@ -50,7 +53,7 @@ fi
 # version being released; otherwise the latest tag is used. The build number is
 # the commit count, so every build is distinct. Without tags, the defaults in
 # Config/Build.xcconfig apply.
-set --
+set -- "SIMULATOR_RUST_TARGET=$RUST_TARGET"
 version_tag=${HYPERHLE_VERSION:-$(git -C "$REPO" describe --tags --abbrev=0 \
     --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)}
 if [ -n "$version_tag" ]; then
