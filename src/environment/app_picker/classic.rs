@@ -2,10 +2,11 @@
 //! points. RETableViewManager's June 2013 Controls capture is the reference
 //! for the navigation gradient, grouped background and cell surfaces.
 use super::{
-    cg_image, id, msg, msg_class, new_label, ns_string, rect, release,
+    cg_image, id, msg, msg_class, new_label, nil, ns_string, rect, release,
     rounded_rect_distance, set_view_x, ui_color, AppPickerDelegateHostObject, Environment,
-    CGFloat, CGRect, CGSize, Image, UITextAlignmentCenter,
+    CGFloat, CGPoint, CGRect, CGSize, Image, UITextAlignmentCenter,
 };
+use crate::objc::SEL;
 use std::time::Instant;
 
 pub(super) const CELL: [u8; 3] = [247, 247, 247];
@@ -157,24 +158,45 @@ pub(super) fn spring(t: f64) -> f64 {
 pub(super) const SWITCH_WIDTH: CGFloat = 79.0;
 const SWITCH_HEIGHT: CGFloat = 27.0;
 const TRAVEL: CGFloat = SWITCH_WIDTH - SWITCH_HEIGHT;
-pub(super) struct SwitchImages { off: id, on: id, knob: id }
+pub(super) struct SwitchImages {
+    off: id,
+    blue_cap: id,
+    blue_strip: id,
+    knob: id,
+}
 
 impl SwitchImages {
     pub(super) fn new(env: &mut Environment) -> Self {
         let size = CGSize { width: SWITCH_WIDTH, height: SWITCH_HEIGHT };
-        Self { off: plate(env, size, 13.5, Finish::Track),
-            on: plate(env, size, 13.5, Finish::BlueTrack),
-            knob: plate(env, CGSize { width: 27.0, height: 27.0 }, 13.5, Finish::Knob) }
+        let circle = CGSize { width: SWITCH_HEIGHT, height: SWITCH_HEIGHT };
+        Self {
+            off: plate(env, size, 13.5, Finish::Track),
+            blue_cap: plate(env, circle, 13.5, Finish::BlueTrack),
+            blue_strip: plate(env, CGSize { width: 1.0, height: SWITCH_HEIGHT }, 0.0, Finish::BlueTrack),
+            knob: plate(env, circle, 13.5, Finish::Knob),
+        }
     }
 }
 
 #[derive(Clone, Copy)]
 pub(super) struct SwitchMotion {
-    control: id, knob: id, on: id, off_label: id, start: Instant, from: CGFloat, to: CGFloat,
+    control: id,
+    start: Instant,
+    from: CGFloat,
+    to: CGFloat,
 }
 
-pub(super) fn make_switch(env: &mut Environment, frame: CGRect, images: &SwitchImages,
-    label: &str, on: bool, enabled: bool) -> id {
+#[derive(Clone, Copy)]
+pub(super) struct SwitchTracking {
+    action: SEL,
+    // Finger origin and knob position when tracking began.
+    drag: Option<(CGFloat, CGFloat)>,
+}
+
+pub(super) fn make_switch(
+    env: &mut Environment, delegate: id, frame: CGRect, images: &SwitchImages,
+    label: &str, action: SEL, on: bool, enabled: bool,
+) -> id {
     let control: id = msg_class![env; UIControl alloc];
     let control: id = msg![env; control initWithFrame:frame];
     let name = ns_string::from_rust_string(env, label.to_owned());
@@ -183,41 +205,112 @@ pub(super) fn make_switch(env: &mut Environment, frame: CGRect, images: &SwitchI
     () = msg![env; control setSelected:on];
     () = msg![env; control setEnabled:enabled];
     let y = (frame.size.height - SWITCH_HEIGHT) / 2.0;
-    let track = rect(0.0, y, SWITCH_WIDTH, SWITCH_HEIGHT);
-    picture(env, control, track, images.off);
-    let gray = rgb(env, [112, 112, 112]);
-    let off_label = new_label(env, rect(27.0, y, TRAVEL - 1.0, SWITCH_HEIGHT), "OFF", 16.0, true, gray);
-    () = msg![env; off_label setTextAlignment:UITextAlignmentCenter];
-    etch(env, off_label, true);
-    () = msg![env; off_label setTag:2i32];
-    () = msg![env; control addSubview:off_label];
-    let fill = picture(env, control, track, images.on);
-    () = msg![env; fill setTag:1i32];
+    picture(env, control, rect(0.0, y, SWITCH_WIDTH, SWITCH_HEIGHT), images.off);
+    let circle = rect(0.0, y, SWITCH_HEIGHT, SWITCH_HEIGHT);
+    let cap = picture(env, control, circle, images.blue_cap);
+    () = msg![env; cap setTag:1i32];
+    let strip = picture(env, control, rect(13.5, y, 1.0, SWITCH_HEIGHT), images.blue_strip);
+    () = msg![env; strip setTag:2i32];
     let white: id = msg_class![env; UIColor whiteColor];
-    let on_label = new_label(env, rect(1.0, 0.0, TRAVEL - 1.0, SWITCH_HEIGHT), "ON", 16.0, true, white);
-    () = msg![env; on_label setTextAlignment:UITextAlignmentCenter];
-    etch(env, on_label, false);
-    () = msg![env; fill addSubview:on_label];
-    let knob = picture(env, control, rect(if on { TRAVEL } else { 0.0 }, y, 27.0, 27.0), images.knob);
-    () = msg![env; knob setTag:3i32];
-    () = msg![env; fill setAlpha:(if on { 1.0f32 } else { 0.0f32 })];
-    () = msg![env; off_label setAlpha:(if on { 0.0f32 } else { 1.0f32 })];
+    let gray = rgb(env, [133, 133, 133]);
+    for (tag, text, color) in [(3, "ON", white), (4, "OFF", gray)] {
+        let label = new_label(env, rect(0.0, y, TRAVEL, SWITCH_HEIGHT), text, 16.0, true, color);
+        () = msg![env; label setTextAlignment:UITextAlignmentCenter];
+        etch(env, label, tag == 4);
+        () = msg![env; label setTag:(tag as i32)];
+        () = msg![env; control addSubview:label];
+    }
+    let knob = picture(env, control, circle, images.knob);
+    () = msg![env; knob setTag:5i32];
+    position_switch(env, control, if on { 1.0 } else { 0.0 });
     if !enabled { () = msg![env; control setAlpha:0.5f32]; }
+
+    use crate::frameworks::uikit::ui_view::ui_control::*;
+    for (name, events) in [
+        ("switchDown:withEvent:", UIControlEventTouchDown),
+        ("switchDrag:withEvent:", UIControlEventTouchDragInside
+            | UIControlEventTouchDragExit | UIControlEventTouchDragOutside),
+        ("switchUp:withEvent:", UIControlEventTouchUpInside | UIControlEventTouchUpOutside),
+        ("switchCancel:", UIControlEventTouchCancel),
+    ] {
+        let selector = env.objc.lookup_selector(name).unwrap();
+        () = msg![env; control addTarget:delegate action:selector forControlEvents:events];
+    }
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate).switches.insert(
+        control, SwitchTracking { action, drag: None });
     control
 }
 
-pub(super) fn flip_switch(env: &mut Environment, delegate: id, control: id) -> bool {
-    let old: bool = msg![env; control isSelected];
-    () = msg![env; control setSelected:(!old)];
-    let on: id = msg![env; control viewWithTag:1i32];
-    let off_label: id = msg![env; control viewWithTag:2i32];
-    let knob: id = msg![env; control viewWithTag:3i32];
-    let from: CGFloat = msg![env; on alpha];
-    let motions = &mut env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate).switch_motions;
-    motions.retain(|m| m.control != control);
-    motions.push(SwitchMotion { control, on, off_label, knob, start: Instant::now(), from,
-        to: if old { 0.0 } else { 1.0 } });
-    !old
+fn position_switch(env: &mut Environment, control: id, position: CGFloat) {
+    let cap: id = msg![env; control viewWithTag:1i32];
+    let strip: id = msg![env; control viewWithTag:2i32];
+    let on: id = msg![env; control viewWithTag:3i32];
+    let off: id = msg![env; control viewWithTag:4i32];
+    let knob: id = msg![env; control viewWithTag:5i32];
+    let x = TRAVEL * position;
+    let mut frame: CGRect = msg![env; strip frame];
+    frame.size.width = x;
+    () = msg![env; strip setFrame:frame];
+    () = msg![env; cap setHidden:(position == 0.0)];
+    () = msg![env; strip setHidden:(position == 0.0)];
+    // Keep both text layers inside the track even on compositors without
+    // rounded masks. The thumb itself occludes the ends of the letters.
+    set_view_x(env, on, 0.0);
+    set_view_x(env, off, SWITCH_HEIGHT);
+    () = msg![env; on setAlpha:position];
+    () = msg![env; off setAlpha:(1.0 - position)];
+    set_view_x(env, knob, x);
+}
+
+fn switch_position(env: &mut Environment, control: id) -> CGFloat {
+    let knob: id = msg![env; control viewWithTag:5i32];
+    let frame: CGRect = msg![env; knob frame];
+    frame.origin.x / TRAVEL
+}
+
+fn touch_x(env: &mut Environment, control: id, event: id) -> Option<CGFloat> {
+    if event == nil { return None; }
+    let touches: id = msg![env; event touchesForView:control];
+    let touch: id = msg![env; touches anyObject];
+    (touch != nil).then(|| {
+        let point: CGPoint = msg![env; touch locationInView:control];
+        point.x
+    })
+}
+
+pub(super) fn switch_down(env: &mut Environment, delegate: id, control: id, event: id) {
+    let position = switch_position(env, control);
+    let drag = touch_x(env, control, event).map(|x| (x, position));
+    let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+    host.switch_motions.retain(|m| m.control != control);
+    host.switches.get_mut(&control).unwrap().drag = drag;
+}
+
+pub(super) fn switch_drag(env: &mut Environment, delegate: id, control: id, event: id) {
+    let drag = env.objc.borrow::<AppPickerDelegateHostObject>(delegate).switches[&control].drag;
+    if let (Some((start, from)), Some(x)) = (drag, touch_x(env, control, event)) {
+        position_switch(env, control, (from + (x - start) / TRAVEL).clamp(0.0, 1.0));
+    }
+}
+
+pub(super) fn switch_up(env: &mut Environment, delegate: id, control: id, event: id) {
+    let tracking = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate)
+        .switches.get_mut(&control).unwrap();
+    let Some((start, from)) = tracking.drag.take() else { return };
+    let action = tracking.action;
+    let selected: bool = msg![env; control isSelected];
+    let target = if let Some(x) = touch_x(env, control, event) {
+        if (x - start).abs() < 4.0 { !selected } else { from + (x - start) / TRAVEL >= 0.5 }
+    } else { selected };
+    let from = switch_position(env, control);
+    let to = if target { 1.0 } else { 0.0 };
+    let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+    host.switch_motions.retain(|m| m.control != control);
+    host.switch_motions.push(SwitchMotion { control, start: Instant::now(), from, to });
+    if selected != target {
+        () = msg![env; control setSelected:target];
+        () = msg![env; control sendAction:action to:delegate forEvent:event];
+    }
 }
 
 pub(super) fn advance_switches(env: &mut Environment, delegate: id) {
@@ -225,10 +318,7 @@ pub(super) fn advance_switches(env: &mut Environment, delegate: id) {
         &mut env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate).switch_motions);
     motions.retain(|m| {
         let t = m.start.elapsed().as_secs_f64() / 0.25;
-        let p = super::lerp_f(m.from, m.to, spring(t) as f32);
-        () = msg![env; (m.on) setAlpha:p];
-        () = msg![env; (m.off_label) setAlpha:(1.0 - p)];
-        set_view_x(env, m.knob, TRAVEL * p);
+        position_switch(env, m.control, super::lerp_f(m.from, m.to, spring(t) as f32));
         t < 1.0
     });
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate).switch_motions = motions;
@@ -245,7 +335,7 @@ pub(super) fn remove_badge_image(env: &mut Environment) -> id {
             let radius = dx.hypot(dy);
             let coverage = ((11.5 - radius) * scale + 0.5).clamp(0.0, 1.0);
             let rim = ((radius - 9.5) * scale + 0.5).clamp(0.0, 1.0);
-            let cross_distance = ((dx.abs() - dy.abs()).abs() * 0.7071 - 1.1)
+            let cross_distance = ((dx.abs() - dy.abs()).abs() * std::f32::consts::FRAC_1_SQRT_2 - 1.1)
                 .max(dx.abs().max(dy.abs()) - 4.6);
             let cross = (0.5 - cross_distance * scale).clamp(0.0, 1.0);
             let base = if dy < 0.0 { 35.0 - 3.0 * dy } else { 18.0 };

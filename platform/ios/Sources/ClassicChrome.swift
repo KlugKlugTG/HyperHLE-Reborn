@@ -29,6 +29,29 @@ enum ClassicChrome {
     ], startPoint: .top, endPoint: .bottom)
     static let selected = LinearGradient(colors: [color(106, 159, 223), color(38, 99, 186)],
                                          startPoint: .top, endPoint: .bottom)
+    static func gameControl() -> UIButton.Configuration {
+        let size = CGSize(width: 20, height: 32)
+        let plate = UIGraphicsImageRenderer(size: size).image { image in
+            let bounds = CGRect(origin: .zero, size: size).insetBy(dx: 0.5, dy: 0.5)
+            let path = UIBezierPath(roundedRect: bounds, cornerRadius: 4.5)
+            path.addClip()
+            let gradient = CAGradientLayer()
+            gradient.frame = CGRect(origin: .zero, size: size)
+            gradient.colors = [color(163, 181, 204), color(112, 139, 174),
+                               color(92, 120, 159), color(65, 93, 133)].map { UIColor($0).cgColor }
+            gradient.locations = [0, 0.48, 0.50, 1]
+            gradient.render(in: image.cgContext)
+            UIColor.black.withAlphaComponent(0.4).setStroke()
+            path.stroke()
+        }
+        var configuration = UIButton.Configuration.plain()
+        configuration.background.image = plate.resizableImage(withCapInsets:
+            UIEdgeInsets(top: 0, left: 6, bottom: 0, right: 6), resizingMode: .stretch)
+        configuration.background.backgroundInsets = NSDirectionalEdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0)
+        configuration.baseForegroundColor = .white
+        return configuration
+    }
+
     static let rowFont = Font.custom("HelveticaNeue-Bold", size: 17, relativeTo: .body)
 }
 
@@ -49,20 +72,46 @@ struct ClassicStripes: View {
 
 struct ClassicBarButton: ButtonStyle {
     var prominent = false
+    var back = false
+    var alert = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.custom("HelveticaNeue-Bold", size: 12))
+            .font(.custom("HelveticaNeue-Bold", size: alert ? 18 : 12))
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.55), radius: 0, y: -1)
-            .padding(.horizontal, 9)
-            .frame(minWidth: 30, minHeight: 29)
+            .padding(.leading, back ? 15 : 9)
+            .padding(.trailing, 9)
+            .frame(minWidth: 30, minHeight: alert ? 42 : 29)
             .background(prominent || configuration.isPressed ? ClassicChrome.selected : ClassicChrome.button)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.black.opacity(0.38)))
+            .clipShape(ClassicButtonShape(back: back))
+            .overlay(ClassicButtonShape(back: back).stroke(.black.opacity(0.4), lineWidth: 1))
             .shadow(color: .white.opacity(0.5), radius: 0, y: 1)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
+    }
+}
+
+// Three20's toolbarBackButton uses a 4.5pt corner and a left-arrow silhouette.
+private struct ClassicButtonShape: Shape {
+    let back: Bool
+
+    func path(in r: CGRect) -> Path {
+        let radius: CGFloat = 4.5
+        guard back else { return Path(roundedRect: r, cornerRadius: radius) }
+        let neck = r.minX + 10
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.midY))
+        p.addLine(to: CGPoint(x: neck - 2, y: r.minY + 2))
+        p.addQuadCurve(to: CGPoint(x: neck + 2, y: r.minY), control: CGPoint(x: neck, y: r.minY))
+        p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.minY),
+                 tangent2End: CGPoint(x: r.maxX, y: r.midY), radius: radius)
+        p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.maxY),
+                 tangent2End: CGPoint(x: neck, y: r.maxY), radius: radius)
+        p.addLine(to: CGPoint(x: neck + 2, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: neck - 2, y: r.maxY - 2), control: CGPoint(x: neck, y: r.maxY))
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -223,12 +272,7 @@ struct ClassicBack: View {
     let title: String
 
     var body: some View {
-        Button { dismiss() } label: {
-            HStack(spacing: 3) {
-                Image(systemName: "chevron.left")
-                Text(title)
-            }
-        }
+        Button(title) { dismiss() }.buttonStyle(ClassicBarButton(back: true))
     }
 }
 
@@ -286,6 +330,17 @@ struct ClassicChoiceRow: View {
     }
 }
 
+struct ClassicWallpaper: View {
+    var body: some View {
+        GeometryReader { bounds in
+            Image("touchHLE_wallpaper").resizable().scaledToFill()
+                .frame(width: bounds.size.width, height: bounds.size.height)
+                .clipped()
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct ClassicLockScreen: View {
     let unlock: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -299,15 +354,10 @@ struct ClassicLockScreen: View {
     ], startPoint: .top, endPoint: .bottom)
 
     var body: some View {
-        GeometryReader { bounds in
+        GeometryReader { _ in
             ZStack {
                 Color.black.ignoresSafeArea()
-                if let url = Bundle.main.url(forResource: "touchHLE_wallpaper", withExtension: "png"),
-                   let image = UIImage(contentsOfFile: url.path) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                        .frame(width: bounds.size.width, height: bounds.size.height)
-                        .clipped().ignoresSafeArea()
-                }
+                ClassicWallpaper().ignoresSafeArea()
                 VStack(spacing: 0) {
                     TimelineView(.periodic(from: .now, by: 1)) { clock in
                         VStack(spacing: 0) {
@@ -330,9 +380,14 @@ struct ClassicLockScreen: View {
                                 .fill(LinearGradient(colors: [.black, Color(white: 0.18)],
                                                      startPoint: .top, endPoint: .bottom))
                                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.55)))
-                            Text("slide to unlock")
-                                .font(.custom("HelveticaNeue", size: 23))
-                                .foregroundStyle(Color(white: 0.81))
+                            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion)) { tick in
+                                let time = tick.date.timeIntervalSinceReferenceDate
+                                let sweep = reduceMotion ? 0.5 : (time.truncatingRemainder(dividingBy: 2.4) / 2.4) * 1.8 - 0.4
+                                Text("slide to unlock")
+                                    .font(.custom("HelveticaNeue", size: 23))
+                                    .foregroundStyle(LinearGradient(colors: [Color(white: 0.57), .white, Color(white: 0.57)],
+                                        startPoint: UnitPoint(x: sweep - 0.22, y: 0.5), endPoint: UnitPoint(x: sweep + 0.22, y: 0.5)))
+                            }
                                 .frame(maxWidth: .infinity).padding(.leading, thumb)
                                 .opacity(1 - min(1, x / (travel * 0.55)))
                             RoundedRectangle(cornerRadius: 10)
@@ -399,7 +454,7 @@ struct ClassicDeleteAlert: View {
                     Button(action: cancel) { Text("Cancel").fontWeight(.bold).frame(maxWidth: .infinity) }
                     Button(action: delete) { Text("Delete").frame(maxWidth: .infinity) }
                 }
-                .buttonStyle(ClassicBarButton())
+                .buttonStyle(ClassicBarButton(alert: true))
             }
             .multilineTextAlignment(.center).foregroundStyle(.white)
             .shadow(color: .black.opacity(0.65), radius: 0, y: -1)

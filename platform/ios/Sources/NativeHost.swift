@@ -526,21 +526,14 @@ private final class GameControlsViewController: UIViewController {
 
     private(set) lazy var exitButton: UIButton = {
         let button = UIButton(type: .system)
-        var configuration: UIButton.Configuration
-        if #available(iOS 26.0, *) {
-            configuration = .glass()
-        } else {
-            configuration = .gray()
-        }
+        var configuration = ClassicChrome.gameControl()
         let symbolConfiguration = UIImage.SymbolConfiguration(pointSize: 19, weight: .bold)
         configuration.image = UIImage(
             systemName: "rectangle.portrait.and.arrow.right",
             withConfiguration: symbolConfiguration
-        )?.withTintColor(.systemRed, renderingMode: .alwaysOriginal)
-        configuration.cornerStyle = .capsule
-        configuration.baseForegroundColor = .systemRed
+        )?.withRenderingMode(.alwaysTemplate)
         button.configuration = configuration
-        button.tintColor = .systemRed
+        button.tintColor = .white
         button.accessibilityLabel = "Exit Game"
         button.accessibilityHint = "Stops the game and returns to your library"
         button.addTarget(self, action: #selector(exitGame), for: .touchUpInside)
@@ -550,15 +543,8 @@ private final class GameControlsViewController: UIViewController {
 
     private lazy var fpsIndicator: UIButton = {
         let indicator = UIButton(type: .system)
-        var configuration: UIButton.Configuration
-        if #available(iOS 26.0, *) {
-            configuration = .glass()
-        } else {
-            configuration = .gray()
-        }
+        var configuration = ClassicChrome.gameControl()
         configuration.title = "— FPS"
-        configuration.cornerStyle = .capsule
-        configuration.baseForegroundColor = .systemYellow
         indicator.configuration = configuration
         indicator.isUserInteractionEnabled = false
         indicator.accessibilityLabel = "Frame rate"
@@ -863,6 +849,8 @@ private struct LibraryView: View {
                             .padding(.horizontal, 12).padding(.vertical, 16)
                         }
                     }
+                    .background(ClassicWallpaper())
+                    .foregroundStyle(.white)
                     .refreshable { library.reload() }
                     HStack {
                         Button("About") { showingAbout = true }
@@ -1124,7 +1112,7 @@ private struct GameRow: View {
     var body: some View {
         VStack(spacing: 3) {
             TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !editing || reduceMotion)) { tick in
-                let phase = tick.date.timeIntervalSinceReferenceDate * 30 + Double(index) * 1.7
+                let phase = tick.date.timeIntervalSinceReferenceDate * (2 * Double.pi / 0.30) + Double(index) * 1.7
                 ZStack(alignment: .topLeading) {
                     VStack(spacing: 3) {
                         Group {
@@ -1143,6 +1131,7 @@ private struct GameRow: View {
                         Text(game.displayName)
                             .font(.custom("HelveticaNeue-Bold", size: 12))
                             .lineLimit(1)
+                            .shadow(color: .black, radius: 1, y: 1)
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
@@ -1158,13 +1147,13 @@ private struct GameRow: View {
                     .accessibilityAction { if !editing { launch() } }
                     .accessibilityAction(named: Text("Edit games")) { edit() }
                     if editing {
-                        Button(action: delete) { ClassicRemoveBadge().padding(8) }
+                        Button(action: delete) { ClassicRemoveBadge().frame(width: 44, height: 44) }
                             .buttonStyle(.plain)
-                            .offset(x: -8, y: -15)
+                            .offset(x: -12, y: -19)
                             .accessibilityLabel("Delete \(game.displayName)")
                     }
                 }
-                .rotationEffect(.degrees(editing && !reduceMotion ? sin(phase) * 1.6 : 0))
+                .rotationEffect(.degrees(editing && !reduceMotion ? sin(phase) * 2 : 0))
             }
             if CoreKind.installed.count > 1, game.bundleIdentifier != nil {
                 Menu {

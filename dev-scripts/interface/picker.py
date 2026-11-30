@@ -69,7 +69,7 @@ def drag(x1, x2, y):
     move(x1, y)
     command("xdotool", "mousedown", "1")
     try:
-        for x in range(x1, x2, 5):
+        for x in range(x1, x2, 5 if x2 > x1 else -5):
             move(x, y)
             time.sleep(0.014)
         move(x2, y)
@@ -130,6 +130,8 @@ with (out / "picker.log").open("w") as log:
                  "rotation switch to persist")
         time.sleep(0.35)
         capture("settings-toggled")
+        drag(284, 229, row_y)
+        wait_for(lambda: "rotation_fix=false" in settings_file.read_text(), "drag switch off")
         move(170, 340)
         command("xdotool", "click", "--repeat", "5", "--delay", "100", "5")
         screen("settings-scrolled", "Graphics")

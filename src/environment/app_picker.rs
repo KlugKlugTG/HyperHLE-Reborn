@@ -489,6 +489,7 @@ const IPA_COPY_SETTLE_TIME: Duration = Duration::from_millis(500);
 #[derive(Default)]
 struct AppPickerDelegateHostObject {
     switch_motions: Vec<classic::SwitchMotion>,
+    switches: HashMap<id, classic::SwitchTracking>,
     icon_tapped: id,
     // Set by the add-app tile; kept separately from icon_tapped because the
     // picker needs to wait for a newly copied IPA to settle before reloading.
@@ -1123,48 +1124,60 @@ const CLASSES: ClassExports = objc_classes! {
 - (())orientationPortraitUpsideDown {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).orientation_portrait_upside_down = true;
 }
+- (())switchDown:(id)sender withEvent:(id)event {
+    classic::switch_down(env, this, sender, event);
+}
+- (())switchDrag:(id)sender withEvent:(id)event {
+    classic::switch_drag(env, this, sender, event);
+}
+- (())switchUp:(id)sender withEvent:(id)event {
+    classic::switch_up(env, this, sender, event);
+}
+- (())switchCancel:(id)sender {
+    classic::switch_up(env, this, sender, nil);
+}
 - (())analogStickTiltControls:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).analog_stick_tilt_controls = Some(switch_state);
 }
 - (())network:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).network = Some(switch_state);
 }
 - (())gameCenterAuthenticated:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).game_center_authenticated = Some(switch_state);
 }
 - (())rotationFix:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).rotation_fix = Some(switch_state);
 }
 - (())moviePlayerFix:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fix_movie_player = Some(switch_state);
 }
 - (())fixText:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fix_text = Some(switch_state);
 }
 - (())preserveAspectRatio:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).preserve_aspect_ratio = Some(switch_state);
 }
 - (())showLockScreen:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).show_lock_screen = Some(switch_state);
 }
 - (())forceComposition:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).force_composition = Some(switch_state);
 }
 - (())glesNative:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).gles_native = Some(switch_state);
 }
 - (())noGles3:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).no_gles3 = Some(switch_state);
 }
 - (())overlayModeFull {
@@ -1223,28 +1236,28 @@ const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).memory_limit_custom_cancel = true;
 }
 - (())showFPS:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).show_fps = Some(switch_state);
     env.window_mut().set_show_fps_counter(switch_state);
 }
 - (())cheatEngine:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).cheat_engine = Some(switch_state);
 }
 - (())quickMenu:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).quick_menu = Some(switch_state);
 }
 - (())bindButtons:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).bind_buttons = Some(switch_state);
 }
 - (())dladdr:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).dladdr = Some(switch_state);
 }
 - (())fullscreen:(id)switch {
-    let switch_state = classic::flip_switch(env, this, switch);
+    let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fullscreen = Some(switch_state);
 }
 - (())deviceModel:(id)sender { // UIButton*
@@ -5309,13 +5322,11 @@ fn setup_settings(
                     () = msg![env; label_view setNumberOfLines:2];
                     () = msg![env; group addSubview:label_view];
 
-                    let switch = classic::make_switch(
-                        env, rect(inner_width - side - switch_width, row_y, switch_width, SETTINGS_ROW_HEIGHT),
-                        &switch_images, label_text, default_state, enabled,
-                    );
                     let selector = env.objc.lookup_selector(selector).unwrap();
-                    () = msg![env; switch addTarget:delegate action:selector
-                                      forControlEvents:UIControlEventTouchUpInside];
+                    let switch = classic::make_switch(
+                        env, delegate, rect(inner_width - side - switch_width, row_y, switch_width, SETTINGS_ROW_HEIGHT),
+                        &switch_images, label_text, selector, default_state, enabled,
+                    );
                     () = msg![env; group addSubview:switch];
                 }
             }
