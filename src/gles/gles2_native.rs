@@ -1287,11 +1287,20 @@ impl GLES for GLES2Native<'_> {
                 gles2::RenderbufferStorage(target, internalformat, width, height)
             }
             MultisampleApi::Unsupported => {
-                // The host supports zero multisamples. Report the specified
-                // samples > MAX_SAMPLES error instead of inventing storage.
-                if self.multisample_error.get() == 0 {
-                    self.multisample_error.set(gles11::INVALID_VALUE);
-                }
+                // The host cannot multisample at all. Allocate single-sample
+                // storage anyway, as HyperHLE always did before this was
+                // tightened: an app that asks for a sample buffer usually
+                // renders straight into it, so leaving the renderbuffer with
+                // *no* storage at all makes every framebuffer that attaches it
+                // incomplete — all draws are discarded and the drawable stays
+                // black (Asphalt 8 on tablet/16-bit profiles went black exactly
+                // this way). The samples-only error is not reported either,
+                // because the caller gets working storage.
+                log_once!(
+                    "RenderbufferStorageMultisampleAPPLE: the host has no multisample \
+                     support; allocating single-sample storage and resolving as a no-op"
+                );
+                gles2::RenderbufferStorage(target, internalformat, width, height)
             }
         }
     }
@@ -1302,9 +1311,9 @@ impl GLES for GLES2Native<'_> {
                 return;
             }
             MultisampleApi::Unsupported => {
-                if self.multisample_error.get() == 0 {
-                    self.multisample_error.set(gles11::INVALID_OPERATION);
-                }
+                // Paired with the single-sample allocation above: nothing to
+                // resolve, and no error to inject, because the app's draws did
+                // land in real storage.
                 return;
             }
             _ => {}

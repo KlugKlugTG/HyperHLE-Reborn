@@ -1053,15 +1053,27 @@ pub const CLASSES: ClassExports = objc_classes! {
     // SRGBA8. Keep the resolve buffer's format consistent with GLKit's MSAA
     // buffer; silently forcing RGBA8 makes RGB565/sRGB resolves invalid.
     // https://developer.apple.com/documentation/opengles/eagldrawable
+    //
+    // An unknown string must not fail the call: real iOS picks the closest
+    // format it supports and returns YES, and apps that expect a drawable
+    // (bundle-local engines hand over their own string constants) would
+    // otherwise end up with no storage at all, i.e. a black screen. RGBA8 is
+    // what these drawables always used to get.
     let internalformat = if format == nil || msg![env; format isEqual:format_rgba8] {
         gles11::RGBA8_OES
     } else if msg![env; format isEqual:format_rgb565] {
-        0x8d62 // GL_RGB565
+        gles11::RGB565_OES
     } else if msg![env; format isEqual:format_srgba8] {
         0x8c43 // GL_SRGB8_ALPHA8
     } else {
-        log!("Unsupported EAGL drawable color format {:?}", format);
-        return false;
+        if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+            log!(
+                "EAGL drawable color format {:?} is not one of RGBA8/RGB565/SRGBA8; \
+                 using RGBA8 like older HyperHLE builds did.",
+                format
+            );
+        }
+        gles11::RGBA8_OES
     };
 
     let (width, height) = {
@@ -1253,25 +1265,68 @@ pub const CLASSES: ClassExports = objc_classes! {
                 // Clear any pre-existing error so we can detect failure of the
                 // storage allocation reliably.
                 unsafe { while gles.GetError() != gles11::NO_ERROR {} }
-                unsafe { gles.RenderbufferStorageOES(target, internalformat, width.try_into().unwrap(), height.try_into().unwrap()); }
-                let needs_fallback = unsafe { gles.GetError() != gles11::NO_ERROR };
-                let alloc_ok = if needs_fallback {
-                    // RGBA8 is optional in OpenGL ES 1.1 Common Profile (requires
-                    // OES_rgb8_rgba8). Fall back to RGBA4 (0x8056) which is
-                    // required by OES_framebuffer_object.
-                    const GL_RGBA4: gles11::types::GLenum = 0x8056;
-                    unsafe { gles.RenderbufferStorageOES(target, GL_RGBA4, width.try_into().unwrap(), height.try_into().unwrap()); }
-                    unsafe { gles.GetError() == gles11::NO_ERROR }
-                } else {
-                    true
+                // Try the requested format, then the formats every backend can
+                // render to. A driver may *accept* a format it cannot allocate
+                // (or silently ignore `glRenderbufferStorage`), and a
+                // renderbuffer without storage makes every framebuffer that
+                // attaches it incomplete: all draws are discarded and the
+                // drawable stays black no matter which presenter runs. So
+                // verify the allocation instead of trusting the error state.
+                let mut allocated_format = None;
+                for candidate in [internalformat, gles11::RGBA8_OES, GL_RGBA4] {
+                    unsafe { while gles.GetError() != gles11::NO_ERROR {} }
+                    unsafe {
+                        gles.RenderbufferStorageOES(
+                            target,
+                            candidate,
+                            width.try_into().unwrap(),
+                            height.try_into().unwrap(),
+                        )
+                    };
+                    let error = unsafe { gles.GetError() };
+                    let mut storage_width: gles11::types::GLint = 0;
+                    unsafe {
+                        gles.GetRenderbufferParameterivOES(
+                            gles11::RENDERBUFFER_OES,
+                            gles11::RENDERBUFFER_WIDTH_OES,
+                            &mut storage_width,
+                        )
+                    };
+                    // Querying the parameter is itself allowed to fail on a
+                    // strict driver; only a real width proves storage exists.
+                    unsafe { while gles.GetError() != gles11::NO_ERROR {} }
+                    if error == gles11::NO_ERROR && storage_width > 0 {
+                        allocated_format = Some(candidate);
+                        break;
+                    }
+                }
+                let alloc_ok = match allocated_format {
+                    Some(candidate) if candidate != internalformat => {
+                        log!(
+                            "[EAGLContext renderbufferStorage:{:#x} fromDrawable:{:?}] \
+                             the host rejected renderbuffer format {:#x}; allocated {:#x} \
+                             instead so the drawable is not left without storage.",
+                            target,
+                            drawable,
+                            internalformat,
+                            candidate
+                        );
+                        true
+                    }
+                    Some(_) => true,
+                    None => {
+                        log!(
+                            "[EAGLContext renderbufferStorage:{:#x} fromDrawable:{:?}] \
+                             failed to allocate renderbuffer storage (tried {:#x}, RGBA8 \
+                             and RGBA4)",
+                            target,
+                            drawable,
+                            internalformat
+                        );
+                        false
+                    }
                 };
                 if !alloc_ok {
-                    log!(
-                        "[EAGLContext renderbufferStorage:{:#x} fromDrawable:{:?}] \
-                         failed to allocate renderbuffer storage (tried RGBA8 and RGBA4)",
-                        target,
-                        drawable
-                    );
                     None
                 } else {
                     let mut renderbuffer: gles11::types::GLint = 0;
@@ -2142,6 +2197,65 @@ unsafe fn get_renderbuffer_size(gles: &mut dyn GLES, renderbuffer: GLuint) -> (G
     (width, height)
 }
 
+/// `GL_RENDERBUFFER_INTERNAL_FORMAT` (spelled `..._OES` in the ES 1.1 headers;
+/// the value is the same in both APIs).
+const GL_RENDERBUFFER_INTERNAL_FORMAT: GLenum = 0x8d41;
+/// `GL_RGBA4`. Required as both a renderbuffer and a texture format.
+const GL_RGBA4: GLenum = 0x8056;
+/// `GL_RGB5_A1`. Required as both a renderbuffer and a texture format.
+const GL_RGB5_A1: GLenum = 0x8057;
+
+/// The internal format the ES 2.0 presenter must give its copy texture so that
+/// `glCopyTex(Sub)Image2D` can read the drawable's renderbuffer.
+///
+/// The copy is only reliable when the destination texture's internal format
+/// matches the framebuffer's; drivers that do not convert (Adreno, Mali, and
+/// ANGLE's ES 3 backends) report `GL_INVALID_OPERATION`, the texture keeps
+/// whatever it had, and the presented frame is black. HyperHLE always used an
+/// RGBA8 copy texture because it always used to force an RGBA8 drawable, but
+/// `-renderbufferStorage:fromDrawable:` now honours the layer's requested
+/// `kEAGLDrawablePropertyColorFormat`, so tablets and older iPhones — where
+/// Gameloft engines (Asphalt 8) and RenderWare titles (GTA: San Andreas) ask
+/// for 16-bit `kEAGLColorFormatRGB565` — hand the presenter an RGB565 (or, if
+/// the host rejected that, an RGBA4/RGB5_A1) renderbuffer.
+///
+/// Only the formats every ES 2.0 backend can also sample are mirrored. Everything
+/// else keeps the old RGBA8 copy, and that stays correct: RGB565/RGBA4/RGB5_A1 are
+/// *not* format-compatible with RGBA8 (a copy between them is the case that
+/// fails), while RGBA8 and sRGB8_alpha8 are compatible — and on an ES 2.0-only
+/// host `GL_SRGB8_ALPHA8` is not even an allocatable renderbuffer format, so an
+/// sRGB request already ends up as RGBA8 storage in
+/// `-renderbufferStorage:fromDrawable:`.
+///
+/// This must only be used with backends that forward `internalformat` verbatim
+/// (`is_es2() && !is_translator()`, which is what gates the ES 2.0 presenter).
+/// ES 1.1-shaped backends keep `GL_RGBA` for their copy: `gles1_on_gl2` asserts
+/// on anything but the five unsized ES 1.1 enums.
+unsafe fn presentation_source_format(gles: &mut dyn GLES, renderbuffer: GLuint) -> GLenum {
+    let old_renderbuffer = get_int(gles, gles11::RENDERBUFFER_BINDING_OES) as GLuint;
+    if old_renderbuffer != renderbuffer {
+        gles.BindRenderbufferOES(gles11::RENDERBUFFER_OES, renderbuffer);
+    }
+    let mut format: GLint = 0;
+    gles.GetRenderbufferParameterivOES(
+        gles11::RENDERBUFFER_OES,
+        GL_RENDERBUFFER_INTERNAL_FORMAT,
+        &mut format,
+    );
+    if old_renderbuffer != renderbuffer {
+        gles.BindRenderbufferOES(gles11::RENDERBUFFER_OES, old_renderbuffer);
+    }
+    // A driver may reject the query; that must not leak into the guest's
+    // error queue (the guest never made this call).
+    drain_gl_errors(gles);
+    match format as GLenum {
+        gles11::RGB565_OES => gles11::RGB565_OES,
+        GL_RGBA4 => GL_RGBA4,
+        GL_RGB5_A1 => GL_RGB5_A1,
+        _ => gles11::RGBA8_OES,
+    }
+}
+
 /// Copies the selected colour renderbuffer to a provided [Vec], trying to avoid
 /// noticeably modifying OpenGL ES state while doing so.
 ///
@@ -2374,8 +2488,9 @@ unsafe fn present_renderbuffer_es2(
             });
         }
 
-        // Copy into preallocated texture storage. CopyTexImage2D reallocates
-        // that storage on every frame, while CopyTexSubImage2D does not.
+        // Copy into the cached texture storage: CopyTexImage2D (re)allocates it
+        // and copies in one call when the size or the source format changed,
+        // CopyTexSubImage2D updates it in place on every other frame.
         //
         // glCopyTexSubImage2D from the bound framebuffer is ordered after the
         // app's draws by the driver, so no explicit sync is needed here. A
@@ -2393,31 +2508,65 @@ unsafe fn present_renderbuffer_es2(
         gles.Disable(gles2::SCISSOR_TEST);
         gles.ActiveTexture(gles2::TEXTURE0);
         gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
-        let texture_size = PRESENT_TEXTURE_SIZE.with(|cell| cell.get());
-        if texture_size != Some((width, height)) {
-            gles.TexImage2D(
+        // The copy texture must have the same internal format as the
+        // renderbuffer it is copied from (see presentation_source_format);
+        // a mismatch leaves it empty on strict drivers and the window black.
+        // `glCopyTexImage2D` allocates the storage *and* performs the first
+        // copy, so it needs no format/type pair to validate.
+        let source_format = presentation_source_format(gles, renderbuffer);
+        let texture_key = Some((width, height, source_format));
+        if PRESENT_TEXTURE_SIZE.with(|cell| cell.get()) != texture_key {
+            gles.CopyTexImage2D(
                 gles2::TEXTURE_2D,
                 0,
-                gles2::RGBA as GLint,
+                source_format,
+                0,
+                0,
                 width,
                 height,
                 0,
-                gles2::RGBA,
-                gles2::UNSIGNED_BYTE,
-                std::ptr::null(),
             );
-            PRESENT_TEXTURE_SIZE.with(|cell| cell.set(Some((width, height))));
+            PRESENT_TEXTURE_SIZE.with(|cell| cell.set(texture_key));
+        } else {
+            gles.CopyTexSubImage2D(
+                gles2::TEXTURE_2D,
+                0,
+                0,
+                0,
+                0,
+                0,
+                width,
+                height,
+            );
         }
-        gles.CopyTexSubImage2D(
-            gles2::TEXTURE_2D,
-            0,
-            0,
-            0,
-            0,
-            0,
-            width,
-            height,
-        );
+        // A rejected copy is otherwise invisible: the texture keeps its old
+        // contents, the quad draws an empty (black) frame and nothing is
+        // logged. Surface it once when the user asked for present tracing.
+        if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+            let mut copy_error = 0;
+            for _ in 0..8 {
+                let error = gles.GetError();
+                if error == 0 {
+                    break;
+                }
+                if copy_error == 0 {
+                    copy_error = error;
+                }
+            }
+            if copy_error != 0 {
+                static LOGGED_COPY_ERROR: std::sync::Once = std::sync::Once::new();
+                LOGGED_COPY_ERROR.call_once(|| {
+                    log!(
+                        "GLES2 presenter: copying the drawable's renderbuffer (internal format \
+                         {:#x}) into the present texture failed with GL error {:#x}; the frame \
+                         will be black. Use --present-mode=readback to check whether the app \
+                         rendered anything.",
+                        source_format,
+                        copy_error
+                    )
+                });
+            }
+        }
         if es2_scissor_was_on {
             gles.Enable(gles2::SCISSOR_TEST);
         }
@@ -2693,7 +2842,10 @@ thread_local! {
         const { std::cell::Cell::new(None) };
     static PRESENT_SOURCE_RENDERBUFFER: std::cell::Cell<GLuint> =
         const { std::cell::Cell::new(0) };
-    static PRESENT_TEXTURE_SIZE: std::cell::Cell<Option<(GLint, GLint)>> =
+    /// Storage of the ES 2.0 copy texture: (width, height, internal format).
+    /// The format is part of the key because a renderbuffer whose format changes
+    /// (EAGL drawables can be re-created as RGB565) needs a new copy texture.
+    static PRESENT_TEXTURE_SIZE: std::cell::Cell<Option<(GLint, GLint, GLenum)>> =
         const { std::cell::Cell::new(None) };
     // Cached texture for the ES 1.1 (fixed-function) present path. Keeping it
     // alive avoids per-frame allocation and storage redefinition.
@@ -3526,6 +3678,12 @@ unsafe fn present_renderbuffer(
     // drops it before it could be used by another EAGLContext). Steady-state
     // frames can then use CopyTexSubImage2D without object churn or storage
     // reallocation.
+    // Unlike the ES 2.0 presenter this keeps the unsized `GL_RGBA` internal
+    // format instead of mirroring the renderbuffer's. Some ES 1.1 backends only
+    // accept the five unsized ES 1.1 enums here (`gles1_on_gl2` asserts on
+    // anything else, since desktop GL has no `GL_RGBA8_OES`), and the desktop
+    // drivers that path targets are the lenient ones where a copy from a
+    // 16-bit framebuffer converts anyway.
     let (texture, storage_valid) =
         if let Some((texture, cached_width, cached_height)) = PRESENT_ES1_TEXTURE.with(|c| c.get()) {
             gles.BindTexture(gles11::TEXTURE_2D, texture);
