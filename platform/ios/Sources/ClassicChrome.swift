@@ -391,10 +391,10 @@ struct ClassicLockScreen: View {
                                 Text("slide to unlock")
                                     .font(.custom("HelveticaNeue", size: 23))
                                     .foregroundStyle(LinearGradient(colors: [Color(white: 0.57), .white, Color(white: 0.57)],
-                                        startPoint: UnitPoint(x: sweep - 0.22, y: 0.5), endPoint: UnitPoint(x: sweep + 0.22, y: 0.5)))
+                                        startPoint: UnitPoint(x: CGFloat(sweep - 0.22), y: 0.5), endPoint: UnitPoint(x: CGFloat(sweep + 0.22), y: 0.5)))
                             }
                                 .frame(maxWidth: .infinity).padding(.leading, thumb)
-                                .opacity(1 - min(1, x / (travel * 0.55)))
+                                .opacity(max(0.0, 1.0 - Double(x / travel) / 0.55))
                             RoundedRectangle(cornerRadius: 10)
                                 .fill(LinearGradient(stops: [
                                     .init(color: .white, location: 0), .init(color: Color(white: 0.85), location: 0.49),
