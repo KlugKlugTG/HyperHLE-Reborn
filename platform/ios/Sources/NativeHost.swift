@@ -817,78 +817,63 @@ private struct LibraryView: View {
 
     var body: some View {
         TouchHLENavigationContainer {
-            ZStack {
-                LibraryBackground()
-
+            List {
                 if library.games.isEmpty {
                     TouchHLEEmptyState(
                         title: "No Games Yet",
                         systemImage: "gamecontroller",
                         description: "Import a 32-bit iPhone game to add it to your library."
                     )
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 } else {
-                    ScrollView {
-                        LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: 150), spacing: 16)],
-                            spacing: 16
-                        ) {
-                            ForEach(library.games) { game in
-                                GameCard(
-                                    game: game,
-                                    launch: {
-                                        library.launch(
-                                            game,
-                                            scaleHack: scaleHack,
-                                            orientation: orientation,
-                                            networkAccess: networkAccess,
-                                            analogTilt: analogTilt
-                                        )
-                                    },
-                                    delete: { library.delete(game) }
-                                )
-                            }
+                    Section("Games") {
+                        ForEach(library.games) { game in
+                            GameRow(
+                                game: game,
+                                launch: {
+                                    library.launch(
+                                        game,
+                                        scaleHack: scaleHack,
+                                        orientation: orientation,
+                                        networkAccess: networkAccess,
+                                        analogTilt: analogTilt
+                                    )
+                                },
+                                delete: { library.delete(game) }
+                            )
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.top, 12)
-                        .padding(.bottom, 110)
-                    }
-                    .refreshable {
-                        library.reload()
                     }
                 }
             }
+            .listStyle(.insetGrouped)
+            .refreshable { library.reload() }
             .navigationTitle("Library")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     Button {
                         showingAbout = true
                     } label: {
                         Label("About", systemImage: "info.circle")
                     }
                 }
-
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
                     EnableJITButton()
-
                     Button {
                         showingSettings = true
                     } label: {
                         Label("Settings", systemImage: "gearshape")
                     }
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    showingImporter = true
-                } label: {
-                    Label("Import Game", systemImage: "plus")
-                        .font(.headline)
-                        .padding(.horizontal, 22)
-                        .padding(.vertical, 13)
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        showingImporter = true
+                    } label: {
+                        Label("Import Game", systemImage: "square.and.arrow.down")
+                            .labelStyle(.titleAndIcon)
+                    }
                 }
-                .buttonStyle(.plain)
-                .touchHLEImportButtonStyle()
-                .padding(.bottom, 8)
             }
             .fileImporter(
                 isPresented: $showingImporter,
@@ -1082,18 +1067,6 @@ private struct EnableJITButton: View {
 
 private extension View {
     @ViewBuilder
-    func touchHLEImportButtonStyle() -> some View {
-        if #available(iOS 26.0, *) {
-            glassEffect(.regular.tint(.blue).interactive(), in: Capsule())
-        } else {
-            background(.ultraThinMaterial, in: Capsule())
-                .overlay {
-                    Capsule().stroke(.blue.opacity(0.2), lineWidth: 1)
-                }
-        }
-    }
-
-    @ViewBuilder
     func touchHLELaunchOverlayStyle() -> some View {
         if #available(iOS 26.0, *) {
             glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -1106,25 +1079,7 @@ private extension View {
     }
 }
 
-private struct LibraryBackground: View {
-    var body: some View {
-        ZStack {
-            Color(uiColor: .systemGroupedBackground)
-            LinearGradient(
-                colors: [
-                    Color.blue.opacity(0.13),
-                    Color.clear,
-                    Color.indigo.opacity(0.08)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        }
-        .ignoresSafeArea()
-    }
-}
-
-private struct GameCard: View {
+private struct GameRow: View {
     let game: GameFile
     let launch: () -> Void
     let delete: () -> Void
@@ -1153,46 +1108,38 @@ private struct GameCard: View {
 
     var body: some View {
         Button(action: launch) {
-            VStack(alignment: .leading, spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [.blue.opacity(0.2), .indigo.opacity(0.12)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-
+            HStack(spacing: 12) {
+                Group {
                     if let icon = game.icon {
-                        Image(uiImage: icon)
-                            .resizable()
-                            .interpolation(.high)
-                            .scaledToFit()
-                            .frame(width: 82, height: 82)
-                            .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+                        Image(uiImage: icon).resizable().scaledToFill()
                     } else {
-                        Image(systemName: "gamecontroller.fill")
-                            .font(.system(size: 42, weight: .medium))
-                            .foregroundStyle(.blue)
+                        ZStack {
+                            Color(uiColor: .tertiarySystemFill)
+                            Image(systemName: "gamecontroller.fill")
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
-                .frame(height: 112)
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(game.displayName)
-                        .font(.headline)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(CoreKind.installed.count > 1 ? core.displayName : "Tap to play")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                    if CoreKind.installed.count > 1 {
+                        Text(core.displayName)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                Spacer(minLength: 8)
+                Image(systemName: "play.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(game.displayName)
@@ -1297,7 +1244,7 @@ private struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
@@ -1483,8 +1430,9 @@ private struct AboutView: View {
                     Text("Licensed under MPL-2.0, subject to the existing third-party licence requirements.")
                 }
             }
+            .listStyle(.insetGrouped)
             .navigationTitle("About")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {

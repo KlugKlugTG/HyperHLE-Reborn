@@ -3,6 +3,10 @@ name: Build HyperHLE
 on:
   workflow_dispatch:
     inputs:
+      capture_interface:
+        description: Exercise the picker and iOS host and upload screenshots alongside Apple Settings
+        type: boolean
+        default: false
       publish_hyperhle_release:
         description: Publish a HyperHLE release (after all builds succeed)
         type: boolean
@@ -235,6 +239,19 @@ jobs:
         with:
           name: HyperHLE_Linux_x86_64
           path: touchHLE_linux_bundle/
+
+      - name: Capture the SDL picker
+        if: inputs.capture_interface
+        run: |
+          sudo apt-get install -y xvfb xauth xdotool imagemagick python3-pil tesseract-ocr
+          xvfb-run -a -s "-screen 0 1280x1200x24" /usr/bin/python3 dev-scripts/interface/picker.py ui-capture/picker
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && inputs.capture_interface }}
+        with:
+          name: Picker-screenshots
+          path: ui-capture/picker
+          if-no-files-found: error
 
   build-android:
     runs-on: ubuntu-latest  
@@ -493,6 +510,47 @@ jobs:
         with:
           path: dist/HyperHLE-iOS-trollstore-permanent-jit.ipa
           archive: false
+
+      - name: Build the native simulator app
+        if: inputs.capture_interface
+        run: |
+          rustup target add aarch64-apple-ios-sim
+          sh platform/ios/scripts/build-sdl-shared.sh iphonesimulator
+          sh platform/ios/scripts/build-host.sh iphonesimulator Release
+
+      - name: Capture the native app and Apple Settings
+        if: inputs.capture_interface
+        run: bash dev-scripts/interface/ios.sh ui-capture/ios
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && inputs.capture_interface }}
+        with:
+          name: iOS-screenshots-and-reference
+          path: ui-capture/ios
+          if-no-files-found: error
+
+  compare-interface:
+    if: inputs.capture_interface
+    needs: [build-linux, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Picker-screenshots
+          path: ui-capture/picker
+      - uses: actions/download-artifact@v4
+        with:
+          name: iOS-screenshots-and-reference
+          path: ui-capture/ios
+      - run: |
+          sudo apt-get install -y python3-pil
+          /usr/bin/python3 dev-scripts/interface/compare.py ui-capture | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Interface-comparison
+          path: ui-capture/comparison
+          if-no-files-found: error
 
   build-win:
     # Like build-ios, this waits for check-hyperhle-release only to learn the
