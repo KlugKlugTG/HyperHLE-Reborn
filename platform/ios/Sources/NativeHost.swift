@@ -803,6 +803,11 @@ final class TouchHLENativeHost: NSObject {
 
 private struct LibraryView: View {
     @StateObject private var library = GameLibrary()
+    @AppStorage("showLockScreen") private var showLockScreen = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var didUnlock = false
+    @State private var editing = false
+    @State private var pendingDelete: GameFile?
     @State private var showingImporter = false
     @State private var showingSettings = false
     @State private var showingAbout = false
@@ -817,50 +822,77 @@ private struct LibraryView: View {
     private static let ipaType = UTType(filenameExtension: "ipa") ?? .archive
 
     var body: some View {
+        ZStack {
+            if didUnlock || !showLockScreen {
+                home
+                    .transition(.opacity)
+            } else {
+                ClassicLockScreen {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.32)) { didUnlock = true }
+                }
+                .transition(.move(edge: .top))
+            }
+        }
+    }
+
+    private var home: some View {
         TouchHLENavigationContainer {
             ClassicPage(title: "Library", leading: {
-                Button("About") { showingAbout = true }
+                Button(editing ? "Done" : "Edit") { editing.toggle() }
+                    .disabled(library.games.isEmpty)
             }, trailing: {
-                EnableJITButton()
                 Button("Settings") { showingSettings = true }
             }) {
                 VStack(spacing: 0) {
-                    if library.games.isEmpty {
-                        TouchHLEEmptyState(
-                            title: "No Games Yet", systemImage: "gamecontroller",
-                            description: "Import a 32-bit iPhone game to add it to your library."
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        List {
-                            ForEach(library.games) { game in
-                                GameRow(
-                                    game: game,
-                                    launch: {
+                    ScrollView {
+                        if library.games.isEmpty {
+                            Text("Import a 32-bit iPhone game to add it to your library.")
+                                .font(.custom("HelveticaNeue", size: 17, relativeTo: .body))
+                                .multilineTextAlignment(.center).padding(24)
+                        } else {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 64, maximum: 90), spacing: 8)],
+                                      alignment: .leading, spacing: 16) {
+                                ForEach(Array(library.games.enumerated()), id: \.element.id) { index, game in
+                                    GameRow(game: game, index: index, editing: editing,
+                                            edit: { editing = true }, launch: {
                                         library.launch(game, scaleHack: scaleHack, orientation: orientation,
                                                        networkAccess: networkAccess, analogTilt: analogTilt)
-                                    }, delete: { library.delete(game) }
-                                )
-                                .listRowBackground(ClassicChrome.cell)
+                                    }, delete: { pendingDelete = game })
+                                }
                             }
+                            .padding(.horizontal, 12).padding(.vertical, 16)
                         }
-                        .listStyle(.plain)
-                        .refreshable { library.reload() }
                     }
+                    .refreshable { library.reload() }
                     HStack {
+                        Button("About") { showingAbout = true }
                         Spacer()
-                        Button {
-                            showingImporter = true
-                        } label: {
-                            Label("Import Game", systemImage: "plus").labelStyle(.titleAndIcon)
+                        Button { showingImporter = true } label: {
+                            Label("Import Game", systemImage: "plus")
                         }
                         .buttonStyle(ClassicBarButton(prominent: true))
                         Spacer()
+                        EnableJITButton()
                     }
+                    .buttonStyle(ClassicBarButton())
+                    .padding(.horizontal, 5)
                     .frame(height: 44)
                     .background(ClassicChrome.navigation.ignoresSafeArea(edges: .bottom))
                 }
             }
+            .disabled(pendingDelete != nil)
+            .accessibilityHidden(pendingDelete != nil)
+            .overlay {
+                if let game = pendingDelete {
+                    ClassicDeleteAlert(name: game.displayName, cancel: { pendingDelete = nil }) {
+                        pendingDelete = nil
+                        library.delete(game)
+                        if library.games.isEmpty { editing = false }
+                    }
+                    .transition(.scale(scale: 0.86).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: pendingDelete?.id)
             .fileImporter(
                 isPresented: $showingImporter,
                 allowedContentTypes: [Self.ipaType],
@@ -875,10 +907,10 @@ private struct LibraryView: View {
                     library.importError = error.localizedDescription
                 }
             }
-            .sheet(isPresented: $showingSettings) {
+            .fullScreenCover(isPresented: $showingSettings) {
                 SettingsView()
             }
-            .sheet(isPresented: $showingAbout) {
+            .fullScreenCover(isPresented: $showingAbout) {
                 AboutView()
             }
             .alert("Couldn’t Import Game", isPresented: errorBinding(for: $library.importError)) {
@@ -1060,6 +1092,10 @@ private extension View {
 
 private struct GameRow: View {
     let game: GameFile
+    let index: Int
+    let editing: Bool
+    let edit: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let launch: () -> Void
     let delete: () -> Void
 
@@ -1086,56 +1122,60 @@ private struct GameRow: View {
     }
 
     var body: some View {
-        Button(action: launch) {
-            HStack(spacing: 12) {
-                Group {
-                    if let icon = game.icon {
-                        Image(uiImage: icon).resizable().scaledToFill()
-                    } else {
-                        ZStack {
-                            Color(uiColor: .tertiarySystemFill)
-                            Image(systemName: "gamecontroller.fill")
-                                .foregroundStyle(.secondary)
+        VStack(spacing: 3) {
+            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !editing || reduceMotion)) { tick in
+                let phase = tick.date.timeIntervalSinceReferenceDate * 30 + Double(index) * 1.7
+                ZStack(alignment: .topLeading) {
+                    VStack(spacing: 3) {
+                        Group {
+                            if let icon = game.icon {
+                                Image(uiImage: icon).resizable().scaledToFill()
+                            } else {
+                                ZStack {
+                                    ClassicChrome.navigation
+                                    Image(systemName: "gamecontroller.fill").foregroundStyle(.white)
+                                }
+                            }
                         }
+                        .frame(width: 57, height: 57)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .circular))
+                        .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
+                        Text(game.displayName)
+                            .font(.custom("HelveticaNeue-Bold", size: 12))
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(LongPressGesture(minimumDuration: 0.5).exclusively(before: TapGesture())
+                        .onEnded { result in
+                            switch result {
+                            case .first: edit()
+                            case .second: if !editing { launch() }
+                            }
+                        })
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(game.displayName).accessibilityAddTraits(.isButton)
+                    .accessibilityAction { if !editing { launch() } }
+                    .accessibilityAction(named: Text("Edit games")) { edit() }
+                    if editing {
+                        Button(action: delete) { ClassicRemoveBadge().padding(8) }
+                            .buttonStyle(.plain)
+                            .offset(x: -8, y: -15)
+                            .accessibilityLabel("Delete \(game.displayName)")
                     }
                 }
-                .frame(width: 48, height: 48)
-                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(game.displayName)
-                        .font(ClassicChrome.rowFont)
-                        .foregroundStyle(.primary)
-                    if CoreKind.installed.count > 1 {
-                        Text(core.displayName)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "play.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
+                .rotationEffect(.degrees(editing && !reduceMotion ? sin(phase) * 1.6 : 0))
             }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(game.displayName)
-        .accessibilityHint("Starts this game in \(core.displayName)")
-        .contextMenu {
             if CoreKind.installed.count > 1, game.bundleIdentifier != nil {
-                Picker("Core", selection: coreSelection) {
-                    Text("Default (\(defaultCore.displayName))")
-                        .tag(CoreKind?.none)
-                    ForEach(CoreKind.installed) { kind in
-                        Text(kind.displayName).tag(CoreKind?.some(kind))
+                Menu {
+                    Picker("Core", selection: coreSelection) {
+                        Text("Default (\(defaultCore.displayName))").tag(CoreKind?.none)
+                        ForEach(CoreKind.installed) { kind in Text(kind.displayName).tag(CoreKind?.some(kind)) }
                     }
+                } label: {
+                    Text(core.displayName).font(.custom("HelveticaNeue", size: 12))
                 }
-            }
-
-            Button(role: .destructive, action: delete) {
-                Label("Remove from Library", systemImage: "trash")
+                .accessibilityLabel("Core for \(game.displayName)")
             }
         }
         .onAppear {
@@ -1151,6 +1191,7 @@ private struct SettingsView: View {
     @AppStorage("networkAccess") private var networkAccess = false
     @AppStorage("analogTilt") private var analogTilt = true
     @AppStorage("defaultCore") private var defaultCoreRaw = ""
+    @AppStorage("showLockScreen") private var showLockScreen = true
 
     private var defaultCore: CoreKind {
         CoreSelection.kind(forStoredDefault: defaultCoreRaw)
@@ -1164,7 +1205,7 @@ private struct SettingsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         if CoreKind.installed.count > 1 {
-                            ClassicGroup(title: "Emulator Core", footer: "Games use this core unless you pick a different one for them. Touch and hold a game in your library to do that.") {
+                            ClassicGroup(title: "Emulator Core", footer: "Games use this core unless you pick a different one for them. Use the core selector below a game in your library to do that.") {
                                 ForEach(CoreKind.installed) { kind in
                                     if kind != CoreKind.installed.first { Divider() }
                                     CoreChoiceRow(kind: kind, isSelected: kind == defaultCore) {
@@ -1188,6 +1229,8 @@ private struct SettingsView: View {
                         }
                         ClassicGroup(title: "Controls") {
                             Toggle("Analog Sticks Control Tilt", isOn: $analogTilt)
+                            Divider()
+                            Toggle("Show Slide to Unlock", isOn: $showLockScreen)
                         }
                         ClassicGroup(title: "JIT", footer: JITMethod.current.footer) {
                             if JITMethod.current == .stikDebug { EnableJITButton().classicRow() }

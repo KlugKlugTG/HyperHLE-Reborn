@@ -15,6 +15,7 @@
 		A20000000000000000000003 /* touchHLE_dylibs in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000005 /* touchHLE_dylibs */; };
 		A20000000000000000000004 /* HyperHLE_apps in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000006 /* HyperHLE_apps */; };
 		A20000000000000000000005 /* touchHLE_default_options.txt in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000007 /* touchHLE_default_options.txt */; };
+		E60000000000000000000004 /* touchHLE_wallpaper.png in Resources */ = {isa = PBXBuildFile; fileRef = E60000000000000000000003 /* touchHLE_wallpaper.png */; };
 		A20000000000000000000006 /* HyperHLE_options.txt in Resources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000008 /* HyperHLE_options.txt */; };
 		A20000000000000000000007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A3000000000000000000000A /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -27,6 +28,7 @@
 		A30000000000000000000005 /* touchHLE_dylibs */ = {isa = PBXFileReference; lastKnownFileType = folder; path = touchHLE_dylibs; sourceTree = "<group>"; };
 		A30000000000000000000006 /* HyperHLE_apps */ = {isa = PBXFileReference; lastKnownFileType = folder; path = HyperHLE_apps; sourceTree = "<group>"; };
 		A30000000000000000000007 /* touchHLE_default_options.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = touchHLE_default_options.txt; sourceTree = "<group>"; };
+		E60000000000000000000003 /* touchHLE_wallpaper.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = touchHLE_wallpaper.png; sourceTree = "<group>"; };
 		A30000000000000000000008 /* HyperHLE_options.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = HyperHLE_options.txt; sourceTree = "<group>"; };
 		A30000000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A3000000000000000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -94,6 +96,7 @@
 				A30000000000000000000005 /* touchHLE_dylibs */,
 				A30000000000000000000006 /* HyperHLE_apps */,
 				A30000000000000000000007 /* touchHLE_default_options.txt */,
+				E60000000000000000000003 /* touchHLE_wallpaper.png */,
 				A30000000000000000000008 /* HyperHLE_options.txt */,
 			);
 			name = "touchHLE Resources";
@@ -163,6 +166,7 @@
 				A20000000000000000000003 /* touchHLE_dylibs in Resources */,
 				A20000000000000000000004 /* HyperHLE_apps in Resources */,
 				A20000000000000000000005 /* touchHLE_default_options.txt in Resources */,
+				E60000000000000000000004 /* touchHLE_wallpaper.png in Resources */,
 				A20000000000000000000006 /* HyperHLE_options.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

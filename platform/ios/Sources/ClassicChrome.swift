@@ -143,43 +143,77 @@ extension View {
 }
 
 struct ClassicToggle: ToggleStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            HStack {
-                configuration.label
-                Spacer(minLength: 6)
-                ZStack {
-                    Capsule().fill(LinearGradient(colors: configuration.isOn
-                        ? [ClassicChrome.color(30, 80, 155), ClassicChrome.color(74, 159, 235)]
-                        : [Color(white: 0.72), Color(white: 0.96)], startPoint: .top, endPoint: .bottom))
-                    Capsule().strokeBorder(.black.opacity(0.28))
-                    Text(configuration.isOn ? "ON" : "OFF")
-                        .font(.custom("HelveticaNeue-Bold", size: 16))
-                        .foregroundStyle(configuration.isOn ? .white : Color(white: 0.42))
-                        .offset(x: configuration.isOn ? -13 : 13)
-                    Circle()
-                        .fill(LinearGradient(colors: [.white, Color(white: 0.82), .white],
-                                             startPoint: .top, endPoint: .bottom))
-                        .overlay(Circle().strokeBorder(.gray))
-                        .frame(width: 27, height: 27)
-                        .offset(x: configuration.isOn ? 26 : -26)
-                }
-                .frame(width: 79, height: 27)
-                .opacity(enabled ? 1 : 0.5)
-                .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 390, damping: 38),
-                           value: configuration.isOn)
-                .accessibilityHidden(true)
+        HStack {
+            Button { configuration.isOn.toggle() } label: {
+                configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            .classicRow()
+            .buttonStyle(.plain)
+            SwitchThumb(isOn: Binding(get: { configuration.isOn }, set: { configuration.isOn = $0 }))
+                .opacity(enabled ? 1 : 0.5)
         }
-        .buttonStyle(.plain)
+        .classicRow()
         .accessibilityRepresentation {
-            Toggle(isOn: Binding(get: { configuration.isOn }, set: { configuration.isOn = $0 })) { configuration.label }.toggleStyle(.switch)
+            Toggle(isOn: Binding(get: { configuration.isOn }, set: { configuration.isOn = $0 })) {
+                configuration.label
+            }.toggleStyle(.switch)
+        }
+    }
+
+    // The track and its lettering travel under a stationary capsule mask.
+    // The colors at 2, 4 and 12 points come from the 2013 UIKit capture.
+    private struct SwitchThumb: View {
+        @Binding var isOn: Bool
+        @State private var delta: CGFloat?
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        private let travel: CGFloat = 52
+
+        var body: some View {
+            let offset = min(travel, max(0, (isOn ? travel : 0) + (delta ?? 0)))
+            ZStack(alignment: .leading) {
+                Capsule().fill(LinearGradient(colors: [Color(white: 0.63), Color(white: 0.96),
+                                                       Color(white: 0.96)], startPoint: .top, endPoint: .center))
+                Text("OFF").frame(width: 52).foregroundStyle(Color(white: 0.52))
+                    .shadow(color: .white, radius: 0, y: 1).offset(x: 27 + offset)
+                Capsule().fill(LinearGradient(stops: [
+                    .init(color: ClassicChrome.color(36, 98, 151), location: 0),
+                    .init(color: ClassicChrome.color(1, 114, 209), location: 0.08),
+                    .init(color: ClassicChrome.color(0, 127, 234), location: 0.16),
+                    .init(color: ClassicChrome.color(0, 127, 234), location: 0.47),
+                    .init(color: ClassicChrome.color(38, 146, 237), location: 0.55),
+                    .init(color: ClassicChrome.color(109, 181, 244), location: 1)
+                ], startPoint: .top, endPoint: .bottom)).offset(x: offset - travel)
+                Text("ON").frame(width: 52).foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.5), radius: 0, y: -1)
+                    .offset(x: offset - travel)
+                Circle()
+                    .fill(LinearGradient(colors: [Color(white: 0.82), Color(white: 0.996)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .overlay(Circle().strokeBorder(Color(white: 0.62), lineWidth: 1.5))
+                    .overlay(Circle().inset(by: 1.5).stroke(.white.opacity(0.82), lineWidth: 1))
+                    .frame(width: 27, height: 27)
+                    .shadow(color: .black.opacity(0.45), radius: 1)
+                    .offset(x: offset)
+            }
+            .environment(\.font, .custom("HelveticaNeue-Bold", size: 16))
+            .frame(width: 79, height: 27)
+            .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(.black.opacity(0.22), lineWidth: 0.5))
+            .frame(height: 36)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { delta = $0.translation.width }
+                .onEnded { value in
+                    let dx = value.translation.width
+                    let target = abs(dx) < 4 ? !isOn : (isOn ? travel : 0) + dx >= travel / 2
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+                        delta = nil
+                        isOn = target
+                    }
+                })
         }
     }
 }
@@ -249,5 +283,141 @@ struct ClassicChoiceRow: View {
                 Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.gray)
             }.classicRow()
         }.buttonStyle(.plain)
+    }
+}
+
+struct ClassicLockScreen: View {
+    let unlock: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drag: CGFloat = 0
+
+    private let glass = LinearGradient(stops: [
+        .init(color: .white.opacity(0.34), location: 0),
+        .init(color: .black.opacity(0.42), location: 0.50),
+        .init(color: .black.opacity(0.64), location: 0.51),
+        .init(color: .black.opacity(0.52), location: 1)
+    ], startPoint: .top, endPoint: .bottom)
+
+    var body: some View {
+        GeometryReader { bounds in
+            ZStack {
+                Color.black.ignoresSafeArea()
+                if let url = Bundle.main.url(forResource: "touchHLE_wallpaper", withExtension: "png"),
+                   let image = UIImage(contentsOfFile: url.path) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: bounds.size.width, height: bounds.size.height)
+                        .clipped().ignoresSafeArea()
+                }
+                VStack(spacing: 0) {
+                    TimelineView(.periodic(from: .now, by: 1)) { clock in
+                        VStack(spacing: 0) {
+                            Text(clock.date, format: .dateTime.hour().minute())
+                                .font(.custom("HelveticaNeue-Light", size: 66))
+                            Text(clock.date, format: .dateTime.weekday(.wide).month(.wide).day())
+                                .font(.custom("HelveticaNeue", size: 17))
+                        }
+                        .shadow(color: .black.opacity(0.75), radius: 1, y: -1)
+                    }
+                    .frame(maxWidth: .infinity).frame(height: 98)
+                    .background(glass).overlay(alignment: .bottom) { Color.white.opacity(0.35).frame(height: 1) }
+                    Spacer()
+                    GeometryReader { shelf in
+                        let thumb: CGFloat = 66
+                        let travel = max(1, shelf.size.width - thumb - 4)
+                        let x = min(travel, max(0, drag))
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(LinearGradient(colors: [.black, Color(white: 0.18)],
+                                                     startPoint: .top, endPoint: .bottom))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.55)))
+                            Text("slide to unlock")
+                                .font(.custom("HelveticaNeue", size: 23))
+                                .foregroundStyle(Color(white: 0.81))
+                                .frame(maxWidth: .infinity).padding(.leading, thumb)
+                                .opacity(1 - min(1, x / (travel * 0.55)))
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(LinearGradient(stops: [
+                                    .init(color: .white, location: 0), .init(color: Color(white: 0.85), location: 0.49),
+                                    .init(color: Color(white: 0.72), location: 0.50), .init(color: Color(white: 0.91), location: 1)
+                                ], startPoint: .top, endPoint: .bottom))
+                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.85)))
+                                .overlay(Image(systemName: "arrow.right").font(.system(size: 28, weight: .heavy))
+                                    .foregroundStyle(Color(white: 0.43)).shadow(color: .white, radius: 0, y: 1))
+                                .frame(width: thumb, height: 46)
+                                .offset(x: 2 + x)
+                                .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("lock-track"))
+                                    .onChanged { drag = $0.translation.width }
+                                    .onEnded { value in
+                                        if value.translation.width >= travel * 0.96 {
+                                            unlock()
+                                        } else {
+                                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { drag = 0 }
+                                        }
+                                    })
+                        }
+                        .coordinateSpace(name: "lock-track")
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Slide to unlock").accessibilityAddTraits(.isButton)
+                        .accessibilityAction { unlock() }
+                    }
+                    .frame(height: 50).padding(.horizontal, 18).padding(.vertical, 22)
+                    .background(glass.ignoresSafeArea(edges: .bottom))
+                    .overlay(alignment: .top) { Color.white.opacity(0.4).frame(height: 1) }
+                }
+            }
+        }.foregroundStyle(.white).preferredColorScheme(.dark)
+    }
+}
+
+struct ClassicRemoveBadge: View {
+    var body: some View {
+        Circle()
+            .fill(LinearGradient(colors: [Color(white: 0.33), .black, Color(white: 0.15)],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+            .overlay(Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white))
+            .frame(width: 23, height: 23)
+            .shadow(color: .black.opacity(0.65), radius: 1, y: 1)
+    }
+}
+
+struct ClassicDeleteAlert: View {
+    let name: String
+    let cancel: () -> Void
+    let delete: () -> Void
+    @AccessibilityFocusState private var focused: Bool
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture(perform: cancel)
+            VStack(spacing: 9) {
+                Text("Delete “\(name)”?").font(.custom("HelveticaNeue-Bold", size: 18))
+                    .accessibilityFocused($focused)
+                Text("Remove “\(name)” from your library?")
+                    .font(.custom("HelveticaNeue", size: 16))
+                HStack(spacing: 6) {
+                    Button(action: cancel) { Text("Cancel").fontWeight(.bold).frame(maxWidth: .infinity) }
+                    Button(action: delete) { Text("Delete").frame(maxWidth: .infinity) }
+                }
+                .buttonStyle(ClassicBarButton())
+            }
+            .multilineTextAlignment(.center).foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.65), radius: 0, y: -1)
+            .padding(.horizontal, 8).padding(.top, 18).padding(.bottom, 4).frame(width: 284)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(LinearGradient(stops: [
+                        .init(color: ClassicChrome.color(99, 116, 154).opacity(0.96), location: 0),
+                        .init(color: ClassicChrome.color(61, 80, 123).opacity(0.95), location: 0.34),
+                        .init(color: ClassicChrome.color(39, 57, 96).opacity(0.96), location: 0.35),
+                        .init(color: ClassicChrome.color(27, 43, 78).opacity(0.96), location: 1)
+                    ], startPoint: .top, endPoint: .bottom))
+            )
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.8), lineWidth: 2))
+            .shadow(color: .black.opacity(0.55), radius: 5, y: 3)
+            .accessibilityAddTraits(.isModal)
+        }
+        .onAppear { focused = true }
+        .accessibilityAction(.escape, cancel)
     }
 }
