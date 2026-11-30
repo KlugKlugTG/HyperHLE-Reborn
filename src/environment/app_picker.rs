@@ -2938,16 +2938,15 @@ fn run_lock_screen(
     // holding the unlock slider. Both gradients are pre-rendered
     // bitmaps — the compositor can't draw gradients, and the previous
     // strip-stacking approach produced visible banding.
-    let header_height = (size.height * 0.36).round();
+    let header_height = (size.height * 0.21).round();
     let header_image = make_vertical_gradient_image(
         env,
         size.width,
         header_height,
         &[
-            (0.0, (0.0, 0.0, 0.0, 0.62)),
-            (0.45, (0.0, 0.0, 0.0, 0.46)),
-            (0.85, (0.0, 0.0, 0.0, 0.32)),
-            (1.0, (0.0, 0.0, 0.0, 0.26)),
+            (0.0, (0.0, 0.0, 0.0, 0.34)),
+            (0.45, (0.0, 0.0, 0.0, 0.44)),
+            (1.0, (0.0, 0.0, 0.0, 0.62)),
         ],
     );
     let header_view: id = msg_class![env; UIImageView alloc];
@@ -2980,8 +2979,10 @@ fn run_lock_screen(
 
     let white: id = msg_class![env; UIColor whiteColor];
     let shadow = ui_color(env, 0.0, 0.0, 0.0, 0.55);
-    let clock_font_size = (size.height * 0.145).round();
-    let clock_top = (header_height * 0.24).round();
+    let clock_font_size = (size.height * 0.135).round();
+    // Text is drawn with its baseline at the frame's top plus the font's
+    // ascent, so the frame has to start above the cap line of the digits.
+    let clock_top = (header_height * 0.17 - clock_font_size * 0.24).max(0.0);
     let clock_height = (clock_font_size * 1.18).round();
     let clock = new_label(
         env,
@@ -2995,8 +2996,8 @@ fn run_lock_screen(
     () = msg![env; clock setShadowColor:shadow];
     () = msg![env; clock setShadowOffset:(CGSize { width: 0.0, height: 1.0 })];
     () = msg![env; lock addSubview:clock];
-    let date_font_size = (size.height * 0.043).round();
-    let date_top = clock_top + (clock_font_size * 1.02).round();
+    let date_font_size = (size.height * 0.042).round();
+    let date_top = (header_height * 0.755 - date_font_size * 0.24).round();
     let date = new_label(
         env,
         rect(8.0, date_top, size.width - 16.0, (date_font_size * 1.7).round()),
@@ -3034,37 +3035,61 @@ fn run_lock_screen(
     let bar_edge = new_view(env, rect(0.0, bar_top, size.width, 1.0), bar_edge_color);
     () = msg![env; lock addSubview:bar_edge];
 
-    // Black glass capsule holding the slider, centred in the bottom strip.
-    let track_inset = 12.0;
-    let track_height = (bar_height * 0.56).round();
-    let track_width = size.width - track_inset * 2.0;
-    let track_top = bar_top + ((bar_height - track_height) / 2.0).round();
-    let track_color = ui_color(env, 0.012, 0.016, 0.024, 0.92);
+    // iOS 6 slider: a wide rounded-glass capsule that stops short of the right
+    // edge, where the camera shortcut sits. It is a rounded rectangle with a
+    // brushed rim, not a fully round pill, and it hangs slightly above the
+    // centre of the strip.
+    let track_inset = 22.0;
+    let camera_width = 26.0;
+    let camera_height = 20.0;
+    let camera_right = 21.0;
+    let camera_x = size.width - camera_right - camera_width;
+    let track_right = camera_x - 20.0;
+    let track_width = (track_right - track_inset).max(40.0);
+    let track_height = (bar_height * 0.575).round();
+    let track_top = bar_top + (bar_height * 0.155).round();
+    let track_corner = ((track_height * 0.16).round() as f32).max(4.0);
     let track = new_view(
         env,
         rect(track_inset, track_top, track_width, track_height),
-        track_color,
+        clear,
     );
-    let track_layer: id = msg![env; track layer];
-    () = msg![env; track_layer setCornerRadius:((track_height / 2.0 - 3.0) as CGFloat)];
-    () = msg![env; track setClipsToBounds:true];
-    let track_edge = ui_color(env, 0.0, 0.0, 0.0, 0.85);
-    let track_edge_cg: id = msg![env; track_edge CGColor];
-    () = msg![env; track_layer setBorderColor:track_edge_cg];
-    () = msg![env; track_layer setBorderWidth:(1.0 as CGFloat)];
+    let track_background: id = msg_class![env; UIImageView alloc];
+    let track_background: id = msg![env; track_background initWithFrame:(rect(
+        0.0,
+        0.0,
+        track_width,
+        track_height,
+    ))];
+    let track_image = make_lock_track_image(env, track_width, track_height, track_corner);
+    () = msg![env; track_background setImage:track_image];
+    () = msg![env; track_background setUserInteractionEnabled:false];
+    let track_background_layer: id = msg![env; track_background layer];
+    () = msg![env; track_background_layer setContentsGravity:stretch];
+    () = msg![env; track addSubview:track_background];
     () = msg![env; lock addSubview:track];
-    // A single restrained top glint keeps the capsule glossy.
-    let track_glint_color = ui_color(env, 1.0, 1.0, 1.0, 0.13);
-    let track_glint = new_view(env, rect(10.0, 1.5, track_width - 20.0, 1.0), track_glint_color);
-    () = msg![env; track addSubview:track_glint];
-    let thumb_width = (track_width * 0.245).clamp(72.0, 96.0);
-    let label_x = thumb_width + 22.0;
-    let label_width = (track_width - label_x - 12.0).max(0.0);
+    let camera_image = make_lock_camera_image(env, camera_width, camera_height);
+    let camera_view: id = msg_class![env; UIImageView alloc];
+    let camera_view: id = msg![env; camera_view initWithImage:camera_image];
+    () = msg![env; camera_view setFrame:(rect(
+        camera_x,
+        track_top + ((track_height - camera_height) * 0.5).round(),
+        camera_width,
+        camera_height,
+    ))];
+    () = msg![env; camera_view setUserInteractionEnabled:false];
+    () = msg![env; lock addSubview:camera_view];
+    // The silver thumb nearly fills the capsule's height, as in iOS 6.
+    let thumb_margin = (track_height * 0.05).round();
+    let thumb_height = track_height - thumb_margin * 2.0;
+    let thumb_width = (thumb_height * 1.18).round();
+    let label_x = thumb_width + thumb_margin * 2.0 + 16.0;
+    let label_width = (track_width - label_x - 16.0).max(0.0);
     // Render one label per glyph. The custom renderer does not reliably clip
     // duplicate full-string labels, so animating individual glyph alpha gives
     // a clean left-to-right sheen without any overprinted text.
     let shimmer_text = "slide to unlock";
-    let label_font_size = (track_height * 0.40).round();
+    let label_font_size = (track_height * 0.37).round();
     let font: id = msg_class![env; UIFont systemFontOfSize:label_font_size];
     let whole_text = ns_string::from_rust_string(env, shimmer_text.to_string());
     let whole_size: CGSize = msg![env; whole_text sizeWithFont:font];
@@ -3094,13 +3119,10 @@ fn run_lock_screen(
         shimmer_letters.push(letter);
         prefix_width = size.width;
     }
-    // The classic iOS thumb is a wide silver pill, not a square tile.
-    // Keep its proportion tied to the track so it scales with device width.
-    let thumb_height = track_height - 8.0;
     let thumb_image = make_lock_thumb_image(env);
     let knob: id = msg_class![env; UIImageView alloc];
     let knob: id = msg![env; knob initWithImage:thumb_image];
-    () = msg![env; knob setFrame:(rect(4.0, 4.0, thumb_width, thumb_height))];
+    () = msg![env; knob setFrame:(rect(thumb_margin, thumb_margin, thumb_width, thumb_height))];
     () = msg![env; track addSubview:knob];
     let arrow_image = make_lock_arrow_image(env);
     let arrow_view: id = msg_class![env; UIImageView alloc];
@@ -3121,7 +3143,7 @@ fn run_lock_screen(
     let slider: id = msg_class![env; UISlider alloc];
     // Align UISlider's touch-value endpoints with the centers of the wide
     // custom thumb so the visual knob stays directly under the finger.
-    let slider_start = 4.0 + thumb_width * 0.5 - 11.5;
+    let slider_start = thumb_margin + thumb_width * 0.5 - 11.5;
     let slider_width = track_width - slider_start * 2.0;
     let slider: id = msg![env; slider initWithFrame:(rect(
         slider_start,
@@ -3182,8 +3204,8 @@ fn run_lock_screen(
         if progress != last_knob_progress {
             last_knob_progress = progress;
             let mut knob_frame: CGRect = msg![env; knob frame];
-            let travel = (track_width - thumb_width - 8.0).max(0.0);
-            knob_frame.origin.x = 4.0 + travel * progress as CGFloat;
+            let travel = (track_width - thumb_width - thumb_margin * 2.0).max(0.0);
+            knob_frame.origin.x = thumb_margin + travel * progress as CGFloat;
             () = msg![env; knob setFrame:knob_frame];
         }
         if clock_updated.elapsed() >= Duration::from_secs(1) {
@@ -3230,6 +3252,146 @@ fn make_lock_thumb_image(env: &mut Environment) -> id {
     let image = Image::from_bytes(bytes).unwrap();
     let cg_image = cg_image::from_image(env, image);
     let ui_image: id = msg_class![env; UIImage imageWithCGImage:cg_image];
+    release(env, cg_image);
+    ui_image
+}
+
+/// Signed distance from a pixel centre to a rounded rectangle. Negative inside,
+/// positive outside, in bitmap pixels.
+#[allow(clippy::too_many_arguments)]
+fn rounded_rect_distance(
+    x: f32,
+    y: f32,
+    origin_x: f32,
+    origin_y: f32,
+    width: f32,
+    height: f32,
+    radius: f32,
+) -> f32 {
+    let radius = radius.min(width * 0.5).min(height * 0.5).max(0.0);
+    let half_width = width * 0.5 - radius;
+    let half_height = height * 0.5 - radius;
+    let qx = (x - origin_x - width * 0.5).abs() - half_width;
+    let qy = (y - origin_y - height * 0.5).abs() - half_height;
+    let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
+    outside + qx.max(qy).min(0.0) - radius
+}
+
+/// Renders the lock screen's slider track: a dark glass capsule with a
+/// brushed-metal rim, brightest along its top edge. The compositor can't draw
+/// gradients or borders, so the whole shelf is baked into one bitmap.
+fn make_lock_track_image(
+    env: &mut Environment,
+    width: CGFloat,
+    height: CGFloat,
+    corner: f32,
+) -> id {
+    let ui_scale = env.options.ui_scale.get().max(1) as f32;
+    let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
+    let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
+    let radius = corner * ui_scale;
+    let rim = (1.2 * ui_scale).max(1.0);
+    let mut pixels = vec![0u8; (pixel_width * pixel_height * 4) as usize];
+    for y in 0..pixel_height {
+        let t = (y as f32 + 0.5) / pixel_height as f32;
+        for x in 0..pixel_width {
+            let distance = rounded_rect_distance(
+                x as f32 + 0.5,
+                y as f32 + 0.5,
+                0.0,
+                0.0,
+                pixel_width as f32,
+                pixel_height as f32,
+                radius,
+            );
+            let coverage = (0.5 - distance).clamp(0.0, 1.0);
+            if coverage <= 0.0 {
+                continue;
+            }
+            // Dark glass body, a touch lighter at the top where the light falls.
+            let shade = 0.055 + 0.05 * (1.0 - t).powf(1.6);
+            let (mut red, mut green, mut blue) = (shade * 0.94, shade * 0.96, shade);
+            let mut alpha = 0.94;
+            if distance > -rim {
+                // Brushed metal: bright along the top edge, dim at the bottom.
+                let light = 0.24 + 0.48 * (1.0 - t).powf(1.4);
+                red = light;
+                green = light;
+                blue = light;
+                alpha = 0.88;
+            }
+            let alpha = alpha * coverage;
+            let offset = ((y * pixel_width + x) * 4) as usize;
+            pixels[offset] = (red.clamp(0.0, 1.0) * alpha * 255.0).round() as u8;
+            pixels[offset + 1] = (green.clamp(0.0, 1.0) * alpha * 255.0).round() as u8;
+            pixels[offset + 2] = (blue.clamp(0.0, 1.0) * alpha * 255.0).round() as u8;
+            pixels[offset + 3] = (alpha * 255.0).round() as u8;
+        }
+    }
+    let image = Image::from_pixels(pixel_width, pixel_height, pixels);
+    let cg_image = cg_image::from_image(env, image);
+    let ui_image: id =
+        msg_class![env; UIImage imageWithCGImage:cg_image scale:(ui_scale as CGFloat)];
+    release(env, cg_image);
+    ui_image
+}
+
+/// White camera glyph for the lock screen's camera shortcut, baked to a bitmap
+/// for the same reason as the track.
+fn make_lock_camera_image(env: &mut Environment, width: CGFloat, height: CGFloat) -> id {
+    let ui_scale = env.options.ui_scale.get().max(1) as f32;
+    let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
+    let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
+    let bitmap_width = pixel_width as f32;
+    let bitmap_height = pixel_height as f32;
+    let body_top = 0.22 * bitmap_height;
+    let mut pixels = vec![0u8; (pixel_width * pixel_height * 4) as usize];
+    for y in 0..pixel_height {
+        for x in 0..pixel_width {
+            let fx = x as f32 + 0.5;
+            let fy = y as f32 + 0.5;
+            let body = rounded_rect_distance(
+                fx,
+                fy,
+                0.0,
+                body_top,
+                bitmap_width,
+                bitmap_height - body_top,
+                0.16 * bitmap_height,
+            );
+            let bump = rounded_rect_distance(
+                fx,
+                fy,
+                0.32 * bitmap_width,
+                0.04 * bitmap_height,
+                0.36 * bitmap_width,
+                body_top + 0.08 * bitmap_height,
+                0.05 * bitmap_height,
+            );
+            let coverage = (0.5 - body.min(bump)).clamp(0.0, 1.0);
+            if coverage <= 0.0 {
+                continue;
+            }
+            // Punch out a lens-shaped hole, leaving a white ring round a pupil.
+            let lens_x = fx - 0.5 * bitmap_width;
+            let lens_y = fy - (body_top + (bitmap_height - body_top) * 0.5);
+            let lens = (lens_x * lens_x + lens_y * lens_y).sqrt();
+            if lens > 0.14 * bitmap_height && lens < 0.31 * bitmap_height {
+                continue;
+            }
+            let alpha = coverage * 0.94;
+            let offset = ((y * pixel_width + x) * 4) as usize;
+            let value = (alpha * 255.0).round() as u8;
+            pixels[offset] = value;
+            pixels[offset + 1] = value;
+            pixels[offset + 2] = value;
+            pixels[offset + 3] = value;
+        }
+    }
+    let image = Image::from_pixels(pixel_width, pixel_height, pixels);
+    let cg_image = cg_image::from_image(env, image);
+    let ui_image: id =
+        msg_class![env; UIImage imageWithCGImage:cg_image scale:(ui_scale as CGFloat)];
     release(env, cg_image);
     ui_image
 }
