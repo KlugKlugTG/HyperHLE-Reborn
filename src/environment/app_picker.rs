@@ -2552,7 +2552,12 @@ const APP_PICKER_LABEL_HEIGHT: CGFloat = 14.0;
 const APP_PICKER_LABEL_TOP_GAP: CGFloat = 2.0;
 const APP_PICKER_ROW_GAP_MIN: CGFloat = 2.0;
 const APP_PICKER_CONTROLS_ROW_HEIGHT: CGFloat = 36.0;
-const APP_PICKER_DOCK_HEIGHT: CGFloat = 88.0;
+/// Total height of the dock area, from the top of the dock icons to the
+/// bottom of the screen. On iOS 6 the dock icons sit on the glass shelf:
+/// their tops are 79pt from the bottom of the screen (57pt icon plus
+/// 22pt below the icon), and the shelf itself is only the bottom 44pt
+/// of that area (see `DOCK_GLASS_HEIGHT`).
+const APP_PICKER_DOCK_HEIGHT: CGFloat = 79.0;
 const APP_PICKER_EDIT_DONE_HEIGHT: CGFloat = 28.0;
 
 const PAGE_DOT_SIZE: CGFloat = 7.0;
@@ -2677,6 +2682,75 @@ mod layout_tests {
         assert_eq!(compute_pages(16, 0), vec![0..0]);
         assert_eq!(compute_pages(16, 16), vec![0..16]);
         assert_eq!(compute_pages(16, 17), vec![0..16, 16..17]);
+    }
+
+    #[test]
+    fn dock_matches_ios6_springboard_geometry() {
+        // Measured on the iOS 6 reference screenshot (320pt wide screen):
+        // 57pt icons starting 16pt from the edge, the glass shelf's top
+        // edge 44pt from the bottom cutting across the icons 22pt above
+        // their bottoms, and the labels 16pt from the bottom.
+        assert_eq!(DOCK_ICON_SIZE, 57.0);
+        assert_eq!(DOCK_SIDE_MARGIN, 16.0);
+        assert_eq!(DOCK_GLASS_HEIGHT, 44.0);
+        assert_eq!(APP_PICKER_DOCK_HEIGHT, 79.0);
+
+        // The icons sit on the shelf: their tops are the top of the dock
+        // area, 22pt of each icon is inside the shelf and the rest
+        // protrudes above it.
+        assert_eq!(DOCK_ICON_TOP, 0.0);
+        let icon_bottom_from_dock_top = DOCK_ICON_TOP + DOCK_ICON_SIZE;
+        let glass_top_from_dock_top = APP_PICKER_DOCK_HEIGHT - DOCK_GLASS_HEIGHT;
+        assert_eq!(icon_bottom_from_dock_top - glass_top_from_dock_top, 22.0);
+        assert_eq!(glass_top_from_dock_top - DOCK_ICON_TOP, 35.0);
+
+        // Icon bottom, label and the bottom margin stack up to the dock
+        // height, with the label 16pt from the bottom of the screen.
+        let label_top = icon_bottom_from_dock_top + DOCK_LABEL_GAP;
+        assert_eq!(APP_PICKER_DOCK_HEIGHT - label_top, 16.0);
+        assert_eq!(
+            APP_PICKER_DOCK_HEIGHT - (label_top + DOCK_LABEL_HEIGHT),
+            4.0
+        );
+
+        // The reflection runs from the icon's bottom down to about 7pt
+        // from the bottom of the screen.
+        let reflection_height = DOCK_ICON_SIZE * DOCK_REFLECTION_FRACTION as CGFloat;
+        assert!((reflection_height - 15.0).abs() < 0.5);
+        let reflection_bottom_from_bottom =
+            APP_PICKER_DOCK_HEIGHT - (icon_bottom_from_dock_top + reflection_height);
+        assert!((reflection_bottom_from_bottom - 7.0).abs() < 0.5);
+    }
+
+    #[test]
+    fn dock_labels_stay_on_screen_and_do_not_overlap() {
+        // On a 320pt wide screen the four dock icons are 57pt with a
+        // 20pt gap, starting 16pt from the edge.
+        let width = 320.0;
+        let count = 4.0;
+        let gap =
+            ((width - DOCK_SIDE_MARGIN * 2.0 - DOCK_ICON_SIZE * count) / (count - 1.0)).max(0.0);
+        assert_eq!(gap, 20.0);
+        let step = DOCK_ICON_SIZE + gap;
+        // `make_dock` centres the row, which lands on the side margin
+        // when the gap is derived from it.
+        let row_width = DOCK_ICON_SIZE * count + gap * (count - 1.0);
+        let first_x = (width - row_width) / 2.0;
+        assert_eq!(first_x, DOCK_SIDE_MARGIN);
+
+        // Each label is only a little wider than its icon, so the
+        // rightmost label (the recent app's, with the longest name)
+        // stays on screen and neighbouring labels do not overlap.
+        let label_width = DOCK_ICON_SIZE + DOCK_LABEL_SIDE_EXTRA * 2.0;
+        assert_eq!(label_width, 77.0);
+        assert!(label_width <= step);
+        let last_icon_x = first_x + step * 3.0;
+        let last_label_left = last_icon_x - DOCK_LABEL_SIDE_EXTRA;
+        let last_label_right = last_label_left + label_width;
+        assert!(last_label_left >= 0.0);
+        assert!(last_label_right <= width);
+        let first_label_left = first_x - DOCK_LABEL_SIDE_EXTRA;
+        assert!(first_label_left >= 0.0);
     }
 }
 
@@ -3757,22 +3831,42 @@ fn rebuild_page_dots(
     *dots = make_page_dots(env, main_view, screen_size, page_count);
 }
 
-/// Side length of a dock icon. The iOS 6 springboard uses 57pt; a little less
-/// here leaves room for the labels *and* the reflection under each icon.
-const DOCK_ICON_SIZE: CGFloat = 55.0;
-/// Distance from the top edge of the dock to the top of the icons. The iOS 6
-/// springboard leaves a little more room, but the dock here also has to fit
-/// the icon labels.
-const DOCK_ICON_TOP: CGFloat = 8.0;
-const DOCK_LABEL_HEIGHT: CGFloat = 11.5;
-const DOCK_LABEL_FONT_SIZE: CGFloat = 10.0;
-/// Gap between the bottom of an icon and the top of its label.
-const DOCK_LABEL_GAP: CGFloat = 10.0;
+/// Side length of a dock icon. The iOS 6 springboard uses 57pt icons
+/// (measured on the reference screenshot: the Phone icon is 57pt wide,
+/// starting 16pt from the left edge).
+const DOCK_ICON_SIZE: CGFloat = 57.0;
+/// Distance from the top edge of the dock area to the top of the icons.
+/// The icons sit on the glass shelf, so their tops are the top of the
+/// dock area: most of each icon protrudes above the shelf, exactly as
+/// on iOS 6, where the shelf's top edge cuts across the lower third
+/// of the icons.
+const DOCK_ICON_TOP: CGFloat = 0.0;
+/// Height of the glass shelf at the bottom of the dock area. On iOS 6
+/// the shelf's top edge is 44pt from the bottom of the screen, 22pt
+/// above the bottoms of the icons (so 22pt of each 57pt icon is inside
+/// the shelf and 35pt protrudes above it).
+const DOCK_GLASS_HEIGHT: CGFloat = 44.0;
+const DOCK_LABEL_HEIGHT: CGFloat = 12.0;
+const DOCK_LABEL_FONT_SIZE: CGFloat = 11.0;
+/// Gap between the bottom of an icon and the top of its label. On iOS 6
+/// the icon bottoms are 22pt from the bottom of the screen and the
+/// labels start 16pt from the bottom, a 6pt gap; the reflection fills
+/// that gap and continues behind the label.
+const DOCK_LABEL_GAP: CGFloat = 6.0;
+/// How much wider a dock label is than its icon (10pt on each side).
+/// This is the same rule as the icon grid (`icon_size + icon_gap_x`,
+/// where the gap is at most 20pt), so neighbouring labels tile without
+/// overlapping and a long name truncates inside its own label instead
+/// of spilling over the neighbouring label or off the screen edge.
+const DOCK_LABEL_SIDE_EXTRA: CGFloat = 10.0;
 /// Horizontal margin between the screen edge and the outermost dock icon
 /// (16pt in the iOS 6 springboard).
 const DOCK_SIDE_MARGIN: CGFloat = 16.0;
-/// Height of the reflection under an icon, as a fraction of the icon size.
-const DOCK_REFLECTION_FRACTION: f32 = 0.36;
+/// Height of the reflection under an icon, as a fraction of the icon
+/// size. On iOS 6 the reflection runs from the icon's bottom (22pt
+/// from the bottom of the screen) down to about 7pt from the bottom,
+/// roughly 15pt tall.
+const DOCK_REFLECTION_FRACTION: f32 = 0.26;
 /// Opacity of the reflection immediately below the icon; it fades to zero
 /// over [DOCK_REFLECTION_FRACTION] of the icon's height.
 const DOCK_REFLECTION_OPACITY: f32 = 1.0;
@@ -3789,10 +3883,12 @@ const DOCK_REFLECTION_LIFT: f32 = 0.0;
 /// Builds the old-iOS dock at the bottom of the home screen. The shortcuts
 /// live outside the paged grid, so they stay in place while pages slide.
 ///
-/// The dock is a full-width pane of translucent "glass", exactly like the
-/// iOS 6 springboard: a dark vertical gradient, a bright lip along the top
-/// edge with a hairline shadow under it, and each icon mirrored and faded
-/// below itself so it appears to stand on the glass.
+/// The dock is a full-width pane of translucent "glass" at the bottom of
+/// the dock area, exactly like the iOS 6 springboard: a dark vertical
+/// gradient, a bright lip along the top edge of the shelf with a hairline
+/// shadow under it, and each icon mirrored and faded below itself so it
+/// appears to stand on the glass. The icons themselves sit on the shelf,
+/// protruding above it, so the wallpaper shows behind their upper parts.
 fn make_dock(
     env: &mut Environment,
     delegate: id,
@@ -3807,10 +3903,17 @@ fn make_dock(
     let dock = new_view(env, rect(0.0, top, width, height), clear);
 
     // The Core Animation compositor can't draw gradients, so the glass shelf
-    // is pre-rendered into a bitmap and stretched across the dock.
-    let glass_image = make_dock_glass_image(env, width, height);
+    // is pre-rendered into a bitmap and stretched across the bottom of the
+    // dock area. The area above the shelf stays transparent, so the icons
+    // protruding above it show the wallpaper behind them, as on iOS 6.
+    let glass_image = make_dock_glass_image(env, width, DOCK_GLASS_HEIGHT);
     let glass_view: id = msg_class![env; UIImageView alloc];
-    let glass_view: id = msg![env; glass_view initWithFrame:(rect(0.0, 0.0, width, height))];
+    let glass_view: id = msg![env; glass_view initWithFrame:(rect(
+        0.0,
+        height - DOCK_GLASS_HEIGHT,
+        width,
+        DOCK_GLASS_HEIGHT
+    ))];
     () = msg![env; glass_view setImage:glass_image];
     () = msg![env; glass_view setUserInteractionEnabled:false];
     let glass_layer: id = msg![env; glass_view layer];
@@ -3829,7 +3932,7 @@ fn make_dock(
     let recent_placeholder = make_icon_from_text(env, "↻", 34.0, 0.0, (0.25, 0.25, 0.25, 1.0));
     let browse_image = make_browse_app_icon(env);
     let step = DOCK_ICON_SIZE + gap;
-    make_dock_item(env, delegate, dock, first_x, plus_image, "Add .ipa", "addIpa");
+    make_dock_item(env, delegate, dock, first_x, plus_image, "Add .ipa", "addIpa", true);
     make_dock_item(
         env,
         delegate,
@@ -3838,10 +3941,16 @@ fn make_dock(
         settings_image,
         "Settings",
         "settingsShow",
+        true,
     );
     let (recent_label, recent_image) = recent_app
         .map(|(name, image)| (name, image))
         .unwrap_or(("Recent app", recent_placeholder));
+    // The recent-app shortcut is not a dock app of its own: on iOS 6 a
+    // dock icon's reflection is the springboard's mirror of a system
+    // dock icon, and mirroring a photographic app icon here only
+    // produced a bright, broken smear behind its label. It gets no
+    // reflection.
     make_dock_item(
         env,
         delegate,
@@ -3850,13 +3959,24 @@ fn make_dock(
         recent_image,
         recent_label,
         "openRecentApp",
+        false,
     );
-    make_dock_item(env, delegate, dock, first_x + step * 2.0, browse_image, "Browse", "addIpa");
+    make_dock_item(
+        env,
+        delegate,
+        dock,
+        first_x + step * 2.0,
+        browse_image,
+        "Browse",
+        "addIpa",
+        true,
+    );
     () = msg![env; main_view addSubview:dock];
     dock
 }
 
-/// Adds one icon + reflection + label shortcut to the dock.
+/// Adds one icon + label shortcut to the dock, with a mirrored reflection
+/// below the icon when `reflect` is set.
 fn make_dock_item(
     env: &mut Environment,
     delegate: id,
@@ -3865,10 +3985,15 @@ fn make_dock_item(
     image: id,
     label_text: &str,
     action: &str,
+    reflect: bool,
 ) {
     // The reflection goes in first so that the icon is composited over the
     // top edge of it, like a real reflection in a glass shelf.
-    let reflection_image = make_dock_reflection_image(env, image);
+    let reflection_image = if reflect {
+        make_dock_reflection_image(env, image)
+    } else {
+        nil
+    };
     if reflection_image != nil {
         let reflection_height = DOCK_ICON_SIZE * DOCK_REFLECTION_FRACTION as CGFloat;
         let reflection_view: id = msg_class![env; UIImageView alloc];
@@ -3905,7 +4030,10 @@ fn make_dock_item(
                         forControlEvents:UIControlEventTouchUpInside];
     () = msg![env; dock addSubview:icon_button];
 
-    let label_width = DOCK_ICON_SIZE + 34.0;
+    // The label is only a little wider than the icon (see
+    // `DOCK_LABEL_SIDE_EXTRA`), so even the rightmost label stays on
+    // screen and a long name truncates inside its own label.
+    let label_width = DOCK_ICON_SIZE + DOCK_LABEL_SIDE_EXTRA * 2.0;
     let white: id = msg_class![env; UIColor whiteColor];
     let label = new_label(
         env,
