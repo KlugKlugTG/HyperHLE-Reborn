@@ -406,22 +406,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         font
     };
 
-    let mut calculated_size: CGSize = if single_line {
+    let calculated_size: CGSize = if single_line {
         msg![env; text sizeWithFont:font]
     } else {
         msg![env; text sizeWithFont:font
               constrainedToSize:(bounds.size)
                   lineBreakMode:line_break_mode]
     };
-
-    if single_line {
-        // A single-line label is clipped to its bounds: a long name is
-        // truncated inside the label (with a tail ellipsis when
-        // `lineBreakMode` is tail truncation) instead of spilling over
-        // the neighbouring label or off the screen edge. Clamp the
-        // measured width so centring uses the truncated width.
-        calculated_size.width = calculated_size.width.min(bounds.size.width);
-    }
 
     let y_offset = match baseline_adjustment {
         0 => (bounds.size.height - calculated_size.height) / 2.0,
@@ -467,10 +458,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         };
 
         if single_line {
-            let _size: CGSize = msg![env; text drawAtPoint:shadow_point
-                                          forWidth:(bounds.size.width)
-                                          withFont:font
-                                     lineBreakMode:line_break_mode];
+            let _size: CGSize = msg![env; text drawAtPoint:shadow_point withFont:font];
         } else {
             let _size: CGSize = msg![env; text drawInRect:shadow_rect
                              withFont:font
@@ -484,10 +472,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     CGContextSetRGBFillColor(env, context, r, g, b, a);
 
     if single_line {
-        let _size: CGSize = msg![env; text drawAtPoint:base_point
-                                          forWidth:(bounds.size.width)
-                                          withFont:font
-                                     lineBreakMode:line_break_mode];
+        let _size: CGSize = msg![env; text drawAtPoint:base_point withFont:font];
     } else {
         let _size: CGSize = msg![env; text drawInRect:base_rect
                          withFont:font

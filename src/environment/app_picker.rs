@@ -3096,7 +3096,13 @@ fn update_icon_grid(
 
         let text = *app
             .display_name_ns_string
-            .get_or_insert_with(|| ns_string::from_rust_string(env, app.display_name.clone()));
+            .get_or_insert_with(|| {
+                let font: id = msg![env; label font];
+                let frame: CGRect = msg![env; label frame];
+                let truncated =
+                    truncate_label_text(env, &app.display_name, font, frame.size.width);
+                ns_string::from_rust_string(env, truncated)
+            });
         () = msg![env; label setText:text];
 
         let badge = icon_grid_stuff.badges[&icon_button];
@@ -4067,6 +4073,8 @@ fn make_dock_item(
     // `DOCK_LABEL_SIDE_EXTRA`), so even the rightmost label stays on
     // screen and a long name truncates inside its own label.
     let label_width = DOCK_ICON_SIZE + DOCK_LABEL_SIDE_EXTRA * 2.0;
+    let label_font: id = msg_class![env; UIFont boldSystemFontOfSize:DOCK_LABEL_FONT_SIZE];
+    let truncated_label = truncate_label_text(env, label_text, label_font, label_width);
     let white: id = msg_class![env; UIColor whiteColor];
     let label = new_label(
         env,
@@ -4076,7 +4084,7 @@ fn make_dock_item(
             label_width,
             DOCK_LABEL_HEIGHT,
         ),
-        label_text,
+        &truncated_label,
         DOCK_LABEL_FONT_SIZE,
         true,
         white,
@@ -4373,6 +4381,39 @@ fn new_label(
     let clear: id = msg_class![env; UIColor clearColor];
     () = msg![env; label setBackgroundColor:clear];
     label
+}
+
+/// Truncates `text` with a trailing horizontal ellipsis (`…`) when its
+/// rendered width in `font` exceeds `max_width`, matching the single-line
+/// tail truncation used on the iOS 6 SpringBoard for long app names.
+fn truncate_label_text(env: &mut Environment, text: &str, font: id, max_width: CGFloat) -> String {
+    if max_width <= 0.0 || text.chars().count() <= 1 {
+        return text.to_string();
+    }
+    let full_ns = ns_string::from_rust_string(env, text.to_string());
+    let full_size: CGSize = msg![env; full_ns sizeWithFont:font];
+    release(env, full_ns);
+    if full_size.width <= max_width {
+        return text.to_string();
+    }
+    let mut best = String::new();
+    let mut prefix = String::new();
+    for ch in text.chars() {
+        prefix.push(ch);
+        let candidate = format!("{}…", prefix);
+        let cand_ns = ns_string::from_rust_string(env, candidate.clone());
+        let cand_size: CGSize = msg![env; cand_ns sizeWithFont:font];
+        release(env, cand_ns);
+        if cand_size.width > max_width {
+            break;
+        }
+        best = candidate;
+    }
+    if best.is_empty() {
+        text.to_string()
+    } else {
+        best
+    }
 }
 
 fn set_view_x(env: &mut Environment, view: id, x: CGFloat) {
