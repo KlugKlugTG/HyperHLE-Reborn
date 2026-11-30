@@ -2265,7 +2265,11 @@ unsafe fn presentation_source_format(gles: &mut dyn GLES, renderbuffer: GLuint) 
         gles11::RGB565_OES => gles11::RGB565_OES,
         GL_RGBA4 => GL_RGBA4,
         GL_RGB5_A1 => GL_RGB5_A1,
-        _ => gles11::RGBA8_OES,
+        // The unsized `GL_RGBA`, not `GL_RGBA8_OES`: that is the pair the
+        // presenter used for years with an RGBA8 drawable (a 32-bit source with
+        // an unsized RGBA target), and `GL_RGBA8_OES` as a *texture* internal
+        // format needs `GL_OES_rgb8_rgba8`, which not every ES 2.0 host has.
+        _ => gles11::RGBA,
     }
 }
 
@@ -2281,9 +2285,10 @@ unsafe fn presentation_source_format(gles: &mut dyn GLES, renderbuffer: GLuint) 
 /// be compatible with the framebuffer's, and drivers do not always accept the
 /// format they themselves report for `GL_RENDERBUFFER_INTERNAL_FORMAT` (some
 /// report the unsized base format). So if the copy in the renderbuffer's own
-/// format is rejected, RGBA8 — what every build before the EAGL drawable format
-/// change used — is tried instead, and the working format is remembered for the
-/// next frames so the failing one is not retried every frame.
+/// format is rejected, the unsized `GL_RGBA` target — what every build before
+/// the EAGL drawable format change used — is tried instead, and the working
+/// format is remembered for the next frames so the failing one is not retried
+/// every frame.
 unsafe fn copy_present_texture(
     gles: &mut dyn GLES,
     width: GLint,
@@ -2323,9 +2328,10 @@ unsafe fn copy_present_texture(
                 LOGGED_FORMAT_FALLBACK.call_once(|| {
                     log!(
                         "GLES2 presenter: the drawable's renderbuffer format {:#x} cannot be \
-                         used as a copy source on this driver; presenting through an RGBA8 \
-                         copy texture instead.",
-                        source_format
+                         used as a CopyTex(Sub)Image2D target on this driver; presenting \
+                         through format {:#x} instead.",
+                        source_format,
+                        target
                     )
                 });
             }
@@ -2336,8 +2342,8 @@ unsafe fn copy_present_texture(
             first_error = error;
         }
         PRESENT_TEXTURE_SIZE.with(|cell| cell.set(None));
-        if attempt == 0 && target != gles11::RGBA8_OES {
-            target = gles11::RGBA8_OES;
+        if attempt == 0 && target != gles11::RGBA {
+            target = gles11::RGBA;
             continue;
         }
         break;
