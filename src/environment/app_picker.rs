@@ -1838,12 +1838,21 @@ fn app_picker_inner(
                 let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
                 (std::mem::take(&mut host.finish_icon_editing), host.remove_icon.take())
             };
-            if done { grid.set_editing(env, false); }
+            if done && pending_delete.is_none() {
+                grid.set_editing(env, false);
+            }
             if grid.editing_since.is_some() && pending_delete.is_none() {
                 grid.animate_editing(env);
                 if let Some(app) = remove.and_then(|i| apps.as_ref().ok()?.get(i)) {
                     pending_delete = Some(app.path.clone());
-                    show_delete_dialog(env, main_run_loop, delegate, &delete_dialog, &app.display_name);
+                    grid.update_edit_done_visibility(env, true);
+                    show_delete_dialog(
+                        env,
+                        main_run_loop,
+                        delegate,
+                        &delete_dialog,
+                        &app.display_name,
+                    );
                 }
             }
         }
@@ -2177,35 +2186,50 @@ fn app_picker_inner(
                 &language_label_for_tag(language_state.selected),
                 &language_state,
             );
-        } else if std::mem::take(&mut host_obj.delete_cancel) {
-            pending_delete = None;
-            hide_delete_dialog(env, main_run_loop, delegate, &delete_dialog);
-        } else if std::mem::take(&mut host_obj.delete_confirm) {
+        } else if host_obj.delete_cancel || host_obj.delete_confirm {
+            let confirm = host_obj.delete_confirm && !host_obj.delete_cancel;
+            host_obj.delete_cancel = false;
+            host_obj.delete_confirm = false;
             if let Some(path) = pending_delete.take() {
                 hide_delete_dialog(env, main_run_loop, delegate, &delete_dialog);
-                let result = match apps.as_ref().ok().and_then(|list| {
-                    list.iter().find(|app| app.path == path).map(|app| delete_app(app, list.as_slice()))
-                }) {
-                    Some(res) => res,
-                    None => Err("the app is no longer in the list".to_string()),
-                };
-                match result {
-                    Ok(()) => {
-                        if let Some(grid) = icon_grid_stuff.as_mut() {
-                            let page_count =
-                                reload_app_grid(env, grid, &mut apps, &mut current_page, &apps_dir);
-                            if apps.as_ref().is_ok_and(|list| list.is_empty()) { grid.set_editing(env, false); }
-                            rebuild_page_dots(
-                                env,
-                                main_view,
-                                app_frame.size,
-                                &mut page_dots,
-                                page_count,
-                            );
-                            update_page_dots(env, &page_dots, current_page);
+                if confirm {
+                    let result = apps
+                        .as_ref()
+                        .ok()
+                        .and_then(|list| {
+                            list.iter()
+                                .find(|app| app.path == path)
+                                .map(|app| delete_app(app, list))
+                        })
+                        .unwrap_or_else(|| Err("the app is no longer in the list".to_string()));
+                    match result {
+                        Ok(()) => {
+                            if let Some(grid) = icon_grid_stuff.as_mut() {
+                                let page_count = reload_app_grid(
+                                    env,
+                                    grid,
+                                    &mut apps,
+                                    &mut current_page,
+                                    &apps_dir,
+                                );
+                                if apps.as_ref().is_ok_and(|list| list.is_empty()) {
+                                    grid.set_editing(env, false);
+                                }
+                                rebuild_page_dots(
+                                    env,
+                                    main_view,
+                                    app_frame.size,
+                                    &mut page_dots,
+                                    page_count,
+                                );
+                                update_page_dots(env, &page_dots, current_page);
+                            }
                         }
+                        Err(e) => echo!("Couldn't delete app: {}", e),
                     }
-                    Err(e) => echo!("Couldn't delete app: {}", e),
+                }
+                if let Some(grid) = icon_grid_stuff.as_ref() {
+                    grid.update_edit_done_visibility(env, false);
                 }
             }
         } else if let Some(enabled) = std::mem::take(&mut host_obj.analog_stick_tilt_controls) {
@@ -2527,8 +2551,9 @@ const APP_PICKER_ICON_GAP_X_MAX: CGFloat = 20.0;
 const APP_PICKER_LABEL_HEIGHT: CGFloat = 14.0;
 const APP_PICKER_LABEL_TOP_GAP: CGFloat = 2.0;
 const APP_PICKER_ROW_GAP_MIN: CGFloat = 2.0;
-const APP_PICKER_DOTS_ROW_HEIGHT: CGFloat = 18.0;
+const APP_PICKER_CONTROLS_ROW_HEIGHT: CGFloat = 36.0;
 const APP_PICKER_DOCK_HEIGHT: CGFloat = 88.0;
+const APP_PICKER_EDIT_DONE_HEIGHT: CGFloat = 28.0;
 
 const PAGE_DOT_SIZE: CGFloat = 7.0;
 const PAGE_DOT_GAP: CGFloat = 9.0;
@@ -2540,14 +2565,27 @@ const ICON_SIZE: CGSize = CGSize {
     height: 72.0,
 };
 
-/// Vertical centre-line of the page-dot row, just above the dock.
+/// Top edge of a page dot in the row above the dock.
 fn app_picker_dots_top(app_height: CGFloat) -> CGFloat {
-    app_picker_grid_bottom(app_height) + (APP_PICKER_DOTS_ROW_HEIGHT - PAGE_DOT_SIZE) / 2.0
+    app_picker_grid_bottom(app_height) + (APP_PICKER_CONTROLS_ROW_HEIGHT - PAGE_DOT_SIZE) / 2.0
 }
 
-/// The bottom edge of the icon grid: the page-dot row sits below it.
+fn app_picker_edit_done_frame(screen_size: CGSize) -> CGRect {
+    let width = 48.0;
+    let right_margin = 5.0;
+    let top = app_picker_grid_bottom(screen_size.height)
+        + (APP_PICKER_CONTROLS_ROW_HEIGHT - APP_PICKER_EDIT_DONE_HEIGHT) / 2.0;
+    rect(
+        screen_size.width - right_margin - width,
+        top,
+        width,
+        APP_PICKER_EDIT_DONE_HEIGHT,
+    )
+}
+
+/// The page dots and the edit-mode Done button sit below the icon grid.
 fn app_picker_grid_bottom(app_height: CGFloat) -> CGFloat {
-    app_height - APP_PICKER_DOCK_HEIGHT - APP_PICKER_DOTS_ROW_HEIGHT
+    app_height - APP_PICKER_DOCK_HEIGHT - APP_PICKER_CONTROLS_ROW_HEIGHT
 }
 
 /// Geometry of the 4×4 icon grid.
@@ -2620,6 +2658,18 @@ mod layout_tests {
             + 3.0 * layout.icon_gap_y
             + 4.0 * (APP_PICKER_LABEL_TOP_GAP + APP_PICKER_LABEL_HEIGHT);
         assert!(last_row_bottom <= app_picker_grid_bottom(460.0) + 0.5);
+    }
+
+    #[test]
+    fn edit_done_fits_between_the_icon_grid_and_dock() {
+        for height in [460.0, 548.0] {
+            let frame = app_picker_edit_done_frame(CGSize {
+                width: 320.0,
+                height,
+            });
+            assert!(frame.origin.y > app_picker_grid_bottom(height));
+            assert!(frame.origin.y + frame.size.height < height - APP_PICKER_DOCK_HEIGHT);
+        }
     }
 
     #[test]
@@ -2793,9 +2843,15 @@ fn make_icon_grid(
     let total_slots = containers[0].cells.len();
     let pages = compute_pages(total_slots, total_app_count);
 
-    let edit_done = make_alert_button(env, delegate,
-        rect(app_frame.size.width - 53.0, app_picker_dots_top(app_frame.size.height) - 10.0, 48.0, 27.0),
-        "Done", classic::Finish::BarButton, true, "finishIconEditing");
+    let edit_done = make_alert_button(
+        env,
+        delegate,
+        app_picker_edit_done_frame(app_frame.size),
+        "Done",
+        classic::Finish::BarButton,
+        true,
+        "finishIconEditing",
+    );
     let label: id = msg![env; edit_done titleLabel];
     let font: id = msg_class![env; UIFont boldSystemFontOfSize:12.0f32];
     () = msg![env; label setFont:font];
@@ -2977,7 +3033,7 @@ impl IconGridStuff {
     fn set_editing(&mut self, env: &mut Environment, editing: bool) {
         self.editing_since = editing.then(Instant::now);
         self.jiggle_frame = u64::MAX;
-        () = msg![env; (self.edit_done) setHidden:(!editing)];
+        self.update_edit_done_visibility(env, false);
         for container in &self.containers {
             for &(icon, _) in &container.cells {
                 let badge = self.badges[&icon];
@@ -2987,6 +3043,11 @@ impl IconGridStuff {
                 }
             }
         }
+    }
+
+    fn update_edit_done_visibility(&self, env: &mut Environment, delete_dialog_open: bool) {
+        let hidden = self.editing_since.is_none() || delete_dialog_open;
+        () = msg![env; (self.edit_done) setHidden:hidden];
     }
 
     fn animate_editing(&mut self, env: &mut Environment) {
