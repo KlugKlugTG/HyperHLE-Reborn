@@ -557,6 +557,7 @@ jobs:
           path: ui-capture/reference
       - run: |
           sudo apt-get install -y python3-pil
+          set -o pipefail
           /usr/bin/python3 dev-scripts/interface/compare.py ui-capture | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

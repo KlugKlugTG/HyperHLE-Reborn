@@ -38,22 +38,50 @@ cat > "$flow" <<EOF
 appId: $app
 ---
 - launchApp
+- assertVisible: Slide to unlock
+- takeScreenshot: $out/native-lock
+- swipe:
+    start: 13%, 92%
+    end: 37%, 92%
+    duration: 500
+- assertVisible: Slide to unlock
+- swipe:
+    start: 13%, 92%
+    end: 96%, 92%
+    duration: 750
 - assertVisible: Library
 - assertVisible: Import Game
+- assertVisible: TestApp
 - takeScreenshot: $out/library
 - tapOn: Settings
 - assertVisible: Resolution Scale
 - waitForAnimationToEnd
 - takeScreenshot: $out/native-settings
 - tapOn: ".*Network Access.*"
+- waitForAnimationToEnd
 - takeScreenshot: $out/native-settings-toggled
+- tapOn: Resolution Scale
+- takeScreenshot: $out/native-choices
+- tapOn: Settings
 - tapOn: Done
-- assertVisible: Library
 - tapOn: About
 - assertVisible: About
 - takeScreenshot: $out/about
 - tapOn: Done
-- assertVisible: Library
+- longPressOn: TestApp
+- assertVisible: Delete TestApp
+- takeScreenshot: $out/native-edit-mode
+- tapOn: Delete TestApp
+- assertVisible: Cancel
+- takeScreenshot: $out/native-delete-alert
+- tapOn: Cancel
+- assertVisible: Delete TestApp
+- tapOn: Delete TestApp
+- tapOn: "^Delete$"
+- assertNotVisible: TestApp
 EOF
 "$maestro" --device "$device" test "$flow"
-for name in library native-settings native-settings-toggled about; do test -s "$out/$name.png"; done
+test ! -e "$documents/TestApp.app"
+for name in native-lock library native-settings native-settings-toggled native-choices about native-edit-mode native-delete-alert; do
+    test -s "$out/$name.png"
+done
