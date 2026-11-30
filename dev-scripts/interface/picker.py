@@ -77,7 +77,7 @@ with (out / "picker.log").open("w") as log:
             move(x, 430)
             time.sleep(0.014)
         command("xdotool", "mouseup", "1")
-        screen("home", "Test")
+        screen("home", "Settings")
         move(120, 428)
         command("xdotool", "click", "1")
         screen("settings", "Orientation")
@@ -86,16 +86,16 @@ with (out / "picker.log").open("w") as log:
         screen("settings-scrolled", "Settings")
         move(288, 43)
         command("xdotool", "click", "1")
-        screen("home", "Test")
+        screen("home", "Settings")
         move(40, 54)
         command("xdotool", "mousedown", "1")
         try:
             screen("delete-alert", "Cancel")
         finally:
             command("xdotool", "mouseup", "1")
-        move(95, 294)
+        move(95, 300)
         command("xdotool", "click", "1")
-        screen("home", "Test")
+        screen("home", "Settings")
     finally:
         process.terminate()
         process.wait(timeout=10)

@@ -1,32 +1,24 @@
 #!/usr/bin/env bash
-# Capture SpringBoard, Apple Settings and the installed production simulator app.
+# Exercise the installed production simulator app. Historical references are captured separately.
 set -euo pipefail
 out=$1
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-runtime18() {
-    xcrun simctl list runtimes available --json | jq -r '
-      [.runtimes[] | select(.identifier | startswith("com.apple.CoreSimulator.SimRuntime.iOS-18-"))]
-      | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty'
-}
-runtime=$(runtime18)
-if [ -z "$runtime" ]; then
-    xcodebuild -downloadPlatform iOS -buildVersion 18.5
-    runtime=$(runtime18)
-fi
+runtime=$(xcrun simctl list runtimes --json | jq -r '
+    [.runtimes[] | select(.isAvailable and (.identifier | contains(".iOS-")))]
+    | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty')
 test -n "$runtime"
-device=$(xcrun simctl create InterfaceReference com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$runtime")
-trap 'xcrun simctl delete "$device"' EXIT
+# Select an existing phone supported by this installed runtime.
+device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" '
+    [.devices[$rt][] | select(.name|startswith("iPhone"))] |
+    (map(select(.name|contains("SE")))[0] // .[0]).udid // empty')
+test -n "$device"
+trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl ui "$device" appearance light
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
-echo "Reference runtime $runtime on iPhone SE (3rd generation)" | tee "$out/runtime.txt"
-snap() { xcrun simctl io "$device" screenshot "$out/$1.png"; }
-snap springboard
-xcrun simctl launch "$device" com.apple.Preferences
-sleep 3
-snap apple-settings
+echo "Host simulator $runtime, device $device" | tee "$out/runtime.txt"
 maestro_dir="$RUNNER_TEMP/interface-maestro"
 mkdir -p "$maestro_dir"
 curl -fsSL --retry 3 -o "$maestro_dir/maestro.zip" \
@@ -51,7 +43,7 @@ appId: $app
 - assertVisible: Resolution Scale
 - waitForAnimationToEnd
 - takeScreenshot: $out/native-settings
-- tapOn: Network Access
+- tapOn: ".*Network Access.*"
 - takeScreenshot: $out/native-settings-toggled
 - tapOn: Done
 - assertVisible: Library

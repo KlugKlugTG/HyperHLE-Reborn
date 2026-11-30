@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       capture_interface:
-        description: Exercise the picker and iOS host and upload screenshots alongside Apple Settings
+        description: Exercise the picker and iOS host and upload screenshots against iOS 6 UIKit
         type: boolean
         default: false
       publish_hyperhle_release:
@@ -518,20 +518,24 @@ jobs:
           sh platform/ios/scripts/build-sdl-shared.sh iphonesimulator
           sh platform/ios/scripts/build-host.sh iphonesimulator Release
 
-      - name: Capture the native app and Apple Settings
+      - name: Capture the native iOS host
         if: inputs.capture_interface
         run: bash dev-scripts/interface/ios.sh ui-capture/ios
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && inputs.capture_interface }}
         with:
-          name: iOS-screenshots-and-reference
+          name: Native-iOS-screenshots
           path: ui-capture/ios
           if-no-files-found: error
 
+  ios6-reference:
+    if: inputs.capture_interface
+    uses: ./.github/workflows/ios6-reference.yml
+
   compare-interface:
     if: inputs.capture_interface
-    needs: [build-linux, build-ios]
+    needs: [build-linux, build-ios, ios6-reference]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -541,14 +545,19 @@ jobs:
           path: ui-capture/picker
       - uses: actions/download-artifact@v4
         with:
-          name: iOS-screenshots-and-reference
+          name: Native-iOS-screenshots
           path: ui-capture/ios
+      - uses: actions/download-artifact@v4
+        with:
+          name: iOS-6-UIKit-reference
+          path: ui-capture/reference
       - run: |
           sudo apt-get install -y python3-pil
           /usr/bin/python3 dev-scripts/interface/compare.py ui-capture | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
-          name: Interface-comparison
+          name: iOS6-interface-comparison
           path: ui-capture/comparison
           if-no-files-found: error
 
