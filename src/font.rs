@@ -81,6 +81,11 @@ pub struct RasterGlyph<'a> {
     origin: (f32, f32),
     dimensions: (i32, i32),
     pixels: &'a [f32],
+    /// How many glyph bitmap pixels one user-space unit covers. 1.0 for text
+    /// rasterised at its nominal size; 2.0 when the glyph was rasterised for a
+    /// context that is scaled up (e.g. touchHLE's `ui_scale` back buffer), so
+    /// small text stays sharp instead of being blown up pixel-by-pixel.
+    raster_scale: f32,
 }
 impl RasterGlyph<'_> {
     /// Get the x and y co-ordinates the glyph should be drawn at.
@@ -90,6 +95,10 @@ impl RasterGlyph<'_> {
     /// Get the dimensions, in pixels, of the glyph.
     pub fn dimensions(&self) -> (i32, i32) {
         self.dimensions
+    }
+    /// Get the rasterisation scale: glyph pixels per user-space unit.
+    pub fn raster_scale(&self) -> f32 {
+        self.raster_scale
     }
     /// Get the coverage at the given co-ordinates within the glyph.
     pub fn pixel_at(&self, coords: (i32, i32)) -> f32 {
@@ -690,11 +699,47 @@ impl Font {
         origin: (f32, f32),
         wrap: Option<(f32, WrapMode)>,
         alignment: TextAlignment,
+        draw_glyph: F,
+    ) {
+        self.draw_with_scale(font_size, text, origin, wrap, alignment, 1.0, draw_glyph);
+    }
+
+    /// Like [Self::draw], but rasterises each glyph at `raster_scale` times
+    /// its nominal size.
+    ///
+    /// Small text drawn into a context that is scaled up (touchHLE renders
+    /// every layer at [crate::Options::ui_scale] times the point size) would
+    /// otherwise be rasterised at one glyph pixel per point and then blown up,
+    /// which looks blocky. Rasterising at the target resolution and reporting
+    /// the glyph in user-space units keeps the text sharp.
+    ///
+    /// The reported [RasterGlyph] then has `raster_scale > 1`: `dimensions()`
+    /// is still in bitmap pixels while `origin()` is in user-space units, so
+    /// callers must divide the size by `raster_scale()` before drawing.
+    pub fn draw_with_scale<F: FnMut(RasterGlyph)>(
+        &self,
+        font_size: f32,
+        text: &str,
+        origin: (f32, f32),
+        wrap: Option<(f32, WrapMode)>,
+        alignment: TextAlignment,
+        raster_scale: f32,
         mut draw_glyph: F,
     ) {
+        let raster_scale = if raster_scale.is_finite() && raster_scale > 0.0 {
+            raster_scale
+        } else {
+            1.0
+        };
         let lines = self.break_lines(font_size, text, wrap);
 
-        let ascent = self.rt().v_metrics(scale(font_size)).ascent;
+        // Layout happens in bitmap pixels so that glyphs are rasterised at the
+        // full resolution they will occupy on screen; the resulting positions
+        // are converted back to user-space units (by dividing by
+        // `raster_scale`) when the glyph is reported. With `raster_scale` of
+        // 1.0 this is exactly the old behaviour.
+        let layout_font_size = font_size * raster_scale;
+        let layout_ascent = self.rt().v_metrics(scale(layout_font_size)).ascent;
         let (line_height, line_gap) = self.line_height_and_gap(font_size);
 
         // RustType requires a "draw pixel" callback that will be called for
@@ -705,8 +750,6 @@ impl Font {
         // a temporary bitmap for the glyph, and then the caller of this
         // function can provide a "draw glyph" callback that can do whatever it
         // wants with this bitmap.
-        // TODO: Do we need to increase the font size when scale transforms are
-        //       used, to avoid blurry text?
         let mut glyph_bitmap: Vec<f32> = Vec::new();
 
         for (line_idx, (line_width, line_text)) in lines.iter().enumerate() {
@@ -716,16 +759,17 @@ impl Font {
                 TextAlignment::Right => -line_width,
             };
 
-            let baseline = origin.1 + ascent + line_idx as f32 * (line_gap + line_height);
+            let baseline = (origin.1 + line_idx as f32 * (line_gap + line_height)) * raster_scale
+                + layout_ascent;
 
             // Reshape/reorder Arabic text into visual order before layout.
             let shaped_line = arabic::shape_line_for_display(line_text);
 
             for glyph in self.rt().layout(
                 &shaped_line,
-                scale(font_size),
+                scale(layout_font_size),
                 Point {
-                    x: origin.0 + line_x_offset,
+                    x: (origin.0 + line_x_offset) * raster_scale,
                     y: baseline,
                 },
             ) {
@@ -737,7 +781,7 @@ impl Font {
                 // It's not mandatory since the caller can do it, but it would
                 // be more efficient.
                 if let Some((wrap_width, _)) = wrap {
-                    if glyph_bounds.min.x as f32 > origin.0 + wrap_width {
+                    if glyph_bounds.min.x as f32 / raster_scale > origin.0 + wrap_width {
                         // Avoid wasting effort on glyphs that are entirely
                         // clipped. Partial clipping is the responsibility of
                         // the draw_glyph implementation.
@@ -757,9 +801,13 @@ impl Font {
                 });
 
                 let raster_glyph = RasterGlyph {
-                    origin: (glyph_bounds.min.x as f32, glyph_bounds.min.y as f32),
+                    origin: (
+                        glyph_bounds.min.x as f32 / raster_scale,
+                        glyph_bounds.min.y as f32 / raster_scale,
+                    ),
                     dimensions: (glyph_bitmap_bounds.0 as i32, glyph_bitmap_bounds.1 as i32),
                     pixels: &glyph_bitmap,
+                    raster_scale,
                 };
 
                 draw_glyph(raster_glyph);
@@ -913,6 +961,7 @@ impl Font {
                 origin: (x_offset as f32, y_offset as f32),
                 dimensions: (glyph_bitmap_bounds.0 as _, glyph_bitmap_bounds.1 as _),
                 pixels: &glyph_bitmap,
+                raster_scale: 1.0,
             };
 
             draw_glyph(raster_glyph);
@@ -966,6 +1015,7 @@ impl Font {
                 origin: (x_offset as f32, y_offset as f32),
                 dimensions: (glyph_bitmap_bounds.0 as _, glyph_bitmap_bounds.1 as _),
                 pixels: &glyph_bitmap,
+                raster_scale: 1.0,
             };
 
             draw_glyph(raster_glyph);
@@ -1026,6 +1076,7 @@ impl Font {
                 origin: (x_offset as f32, y_offset as f32),
                 dimensions: (glyph_bitmap_bounds.0 as _, glyph_bitmap_bounds.1 as _),
                 pixels: &glyph_bitmap,
+                raster_scale: 1.0,
             };
 
             draw_glyph(raster_glyph);

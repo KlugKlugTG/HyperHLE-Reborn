@@ -749,6 +749,15 @@ pub fn break_lines_with_font<'a>(
     font.break_lines(size, text, wrap)
 }
 
+/// Rasterisation resolution for text drawn through `drawer`.
+///
+/// touchHLE renders each layer into a bitmap that is `ui_scale` times its
+/// point size, so glyphs must be rasterised at that scale to stay sharp.
+/// Rotated or skewed text is clamped to the range the rasteriser handles well.
+fn text_raster_scale(drawer: &CGBitmapContextDrawer) -> f32 {
+    drawer.transform_scale().clamp(1.0, 4.0)
+}
+
 #[inline(always)]
 pub fn draw_font_glyph(
     drawer: &mut CGBitmapContextDrawer,
@@ -757,14 +766,18 @@ pub fn draw_font_glyph(
     clip_x: Option<Range<f32>>,
     clip_y: Option<Range<f32>>,
 ) {
+    // The glyph bitmap may be rasterised at a higher resolution than one
+    // pixel per point (see `Font::draw_with_scale` and `ui_scale`), so the
+    // quad it covers is in user-space units, not bitmap pixels.
+    let raster_scale = raster_glyph.raster_scale().max(f32::EPSILON);
+    let (glyph_pixels_w, glyph_pixels_h) = raster_glyph.dimensions();
     let mut glyph_rect = {
         let (x, y) = raster_glyph.origin();
-        let (width, height) = raster_glyph.dimensions();
         CGRect {
             origin: CGPoint { x, y },
             size: CGSize {
-                width: width as f32,
-                height: height as f32,
+                width: glyph_pixels_w as f32 / raster_scale,
+                height: glyph_pixels_h as f32 / raster_scale,
             },
         }
     };
@@ -786,9 +799,11 @@ pub fn draw_font_glyph(
     }
 
     for ((x, y), (tex_x, tex_y)) in drawer.iter_transformed_pixels(glyph_rect) {
+        // `glyph_rect.size` is in user-space units and may have been clipped,
+        // so multiply back by the raster scale to index the bitmap.
         let coverage = raster_glyph.pixel_at((
-            (tex_x * glyph_rect.size.width - 0.5).round() as i32,
-            (tex_y * glyph_rect.size.height - 0.5).round() as i32,
+            (tex_x * glyph_rect.size.width * raster_scale - 0.5).round() as i32,
+            (tex_y * glyph_rect.size.height * raster_scale - 0.5).round() as i32,
         ));
         let (r, g, b, a) = fill_color;
         let (r, g, b, a) = (r * coverage, g * coverage, b * coverage, a * coverage);
@@ -815,12 +830,14 @@ pub fn draw_at_point(
     let (width, height) = font.calculate_text_size(size, text, width_and_line_break_mode);
     let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
     let fill_color = drawer.rgb_fill_color();
-    font.draw(
+    let raster_scale = text_raster_scale(&drawer);
+    font.draw_with_scale(
         size,
         text,
         (point.x, point.y),
         width_and_line_break_mode,
         TextAlignment::Left,
+        raster_scale,
         |raster_glyph| draw_font_glyph(&mut drawer, raster_glyph, fill_color, clip_x.clone(), None),
     );
     CGSize { width, height }
@@ -850,12 +867,14 @@ pub fn draw_in_rect(
         UITextAlignmentRight => (rect.size.width, TextAlignment::Right),
         _ => (0.0, TextAlignment::Left),
     };
-    font.draw(
+    let raster_scale = text_raster_scale(&drawer);
+    font.draw_with_scale(
         size,
         text,
         (rect.origin.x + origin_x_offset, rect.origin.y),
         Some((rect.size.width, convert_line_break_mode(line_break_mode))),
         alignment,
+        raster_scale,
         |raster_glyph| {
             draw_font_glyph(
                 &mut drawer,
