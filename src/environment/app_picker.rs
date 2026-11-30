@@ -3083,7 +3083,11 @@ fn run_lock_screen(
     let mut shimmer_letters = Vec::new();
     let mut prefix = String::new();
     let mut prefix_width = 0.0 as CGFloat;
-    let text_start = ((track_width - whole_size.width) * 0.5).max(label_margin + 4.0);
+    // Centre the label in the space between the thumb and the capsule's far
+    // end, so the glass shows the same gap on either side of the text.
+    let text_left = thumb_margin + thumb_width + label_margin;
+    let text_right = (track_width - label_margin).max(text_left);
+    let text_start = text_left + ((text_right - text_left) - whole_size.width).max(0.0) * 0.5;
     for glyph in shimmer_text.chars() {
         prefix.push(glyph);
         let prefix_string = ns_string::from_rust_string(env, prefix.clone());
