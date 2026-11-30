@@ -24,3 +24,26 @@ jobs:
           name: iOS-6-UIKit-reference
           path: reference/
           if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        with:
+          name: Picker-screenshots
+          path: prior/
+          run-id: 46469308900
+          github-token: ${{ github.token }}
+      - name: Inspect picker captures and the original UIKit switch
+        run: |
+          for screen in prior/*.png; do
+            echo "OCR $screen"
+            tesseract "$screen" stdout --psm 11 tsv 2>/dev/null | awk -F '\t' '$12!="" {print $12,$7,$8,$9,$10}' | head -100
+          done
+          tail -50 prior/picker.log
+          /usr/bin/python3 - <<'PY'
+          import itertools
+          from PIL import Image
+          im=Image.open("reference/grouped-left.png").convert("RGB")
+          for y in (68,70,72,81,252,273,284,293,300,310,315,318,325,330):
+              runs=[(len(list(g)),v) for v,g in itertools.groupby(im.getpixel((x,y)) for x in range(320))]
+              print("scan",y,[(l,c) for l,c in runs if l>=4])
+          for x in (235,243,287,290):
+              print("switch",x,[(y,im.getpixel((x,y))) for y in range(290,320)])
+          PY
