@@ -131,18 +131,21 @@ pub(super) fn button(env: &mut Environment, button: id, finish: Finish, radius: 
 }
 
 pub(super) fn stripes(env: &mut Environment, parent: id, size: CGSize) {
-    // A single pre-rendered scanline stretches vertically behind the list.
+    // A short texture stretches vertically. Its eight-point repeat and the
+    // gradual darkening come from the exposed margins of the 2013 capture.
     let width = size.width.ceil() as u32;
-    let mut bytes = Vec::with_capacity(width as usize * 4);
-    for x in 0..width {
-        let color = match x % 7 {
-            0 | 1 => [205, 210, 219],
-            2 => [209, 214, 223],
-            _ => [214, 219, 228],
-        };
-        bytes.extend_from_slice(&[color[0], color[1], color[2], 255]);
+    let rows = (size.height / 17.0).ceil().max(2.0) as u32;
+    let mut bytes = Vec::with_capacity((width * rows * 4) as usize);
+    for row in 0..rows {
+        let y = size.height * row as CGFloat / (rows - 1) as CGFloat;
+        let shade = ((y - 70.0).max(0.0) / 34.0).round().min(20.0) as u8;
+        for x in 0..width {
+            let stripe = match x % 8 { 0 | 7 => 4, 6 => 2, _ => 0 };
+            let d = stripe + shade;
+            bytes.extend_from_slice(&[214 - d, 219 - d, 228 - d, 255]);
+        }
     }
-    let cg = cg_image::from_image(env, Image::from_pixels(width, 1, bytes));
+    let cg = cg_image::from_image(env, Image::from_pixels(width, rows, bytes));
     let image: id = msg_class![env; UIImage imageWithCGImage:cg];
     release(env, cg);
     picture(env, parent, rect(0.0, 0.0, size.width, size.height), image);

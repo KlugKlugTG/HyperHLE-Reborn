@@ -46,15 +46,25 @@ for label, path in sources.items():
                 inset_votes.append(x)
                 break
     inset = Counter(inset_votes).most_common(1)[0][0] if inset_votes else None
-    title = label.replace(" ", "-").lower()
+    # Sample across the unoccupied strip immediately below the bar. Compare
+    # the repeat distance separately from the vertical shade at one phase.
+    scan = [image.getpixel((x, after_bar + 3))[0] for x in range(32, 160)]
+    period = min(range(4, 13), key=lambda n: sum(abs(a-b) for a, b in zip(scan, scan[n:])) / (len(scan)-n))
+    y1, y2 = after_bar + 23, min(after_bar + 315, image.height - 2)
+    darkening = round(sum(image.getpixel((x, y1))[0] - image.getpixel((x, y2))[0] for x in range(2, 8)) / 6)
     panel = image.crop((0, max(0, bar_y - 20), image.width, min(image.height, bar_y + 440)))
     panels.append((label, panel))
-    report.append({"screen": label, "gradient_error_rgb": round(best / 3, 1), "cell_start_pt": inset, "pinstripe_rgb": bg})
+    report.append({"screen": label, "gradient_error_rgb": round(best / 3, 1), "cell_start_pt": inset, "pinstripe_rgb": bg,
+                   "stripe_period_pt": period, "margin_darkening": darkening})
     if best / 3 > 12: errors.append(f"{label}: navigation color")
 reference = report[0]
 for measurement in report[1:]:
     if reference["cell_start_pt"] is None or measurement["cell_start_pt"] is None or abs(measurement["cell_start_pt"] - reference["cell_start_pt"]) > 2:
         errors.append(measurement["screen"] + ": grouped inset")
+    if measurement["stripe_period_pt"] != reference["stripe_period_pt"]:
+        errors.append(measurement["screen"] + ": pinstripe repeat")
+    if abs(measurement["margin_darkening"] - reference["margin_darkening"]) > 5:
+        errors.append(measurement["screen"] + ": vertical shading")
     if max(abs(a-b) for a,b in zip(measurement["pinstripe_rgb"], reference["pinstripe_rgb"])) > 12:
         errors.append(measurement["screen"] + ": pinstripe color")
 sheet = Image.new("RGB", (sum(im.width for _, im in panels), max(im.height for _, im in panels) + 30), "white")
@@ -66,9 +76,9 @@ for label, im in panels:
     x += im.width
 sheet.save(out / "settings-side-by-side.png")
 (out / "measurements.json").write_text(json.dumps(report, indent=2))
-print("| Screen | Mean max-channel error at 3 bar stops | Cell start (pt) | Pinstripe RGB |")
-print("| --- | ---: | ---: | --- |")
+print("| Screen | Mean max-channel error at 3 bar stops | Cell start (pt) | Pinstripe RGB | Repeat (pt) | Darkening |")
+print("| --- | ---: | ---: | --- | ---: | ---: |")
 for item in report:
-    print("| {screen} | {gradient_error_rgb} | {cell_start_pt} | {pinstripe_rgb} |".format(**item))
+    print("| {screen} | {gradient_error_rgb} | {cell_start_pt} | {pinstripe_rgb} | {stripe_period_pt} | {margin_darkening} |".format(**item))
 if errors:
     raise SystemExit(", ".join(errors))

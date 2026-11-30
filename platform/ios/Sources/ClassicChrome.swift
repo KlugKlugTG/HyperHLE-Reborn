@@ -59,12 +59,17 @@ struct ClassicStripes: View {
     var body: some View {
         Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ClassicChrome.color(214, 219, 228)))
-            for x in stride(from: CGFloat.zero, to: size.width, by: 7) {
-                ctx.fill(Path(CGRect(x: x, y: 0, width: 2, height: size.height)),
-                         with: .color(ClassicChrome.color(205, 210, 219)))
-                ctx.fill(Path(CGRect(x: x + 2, y: 0, width: 1, height: size.height)),
-                         with: .color(ClassicChrome.color(209, 214, 223)))
+            // The original margin repeats every eight points. At the same
+            // phase it darkens by ten levels between rows 85 and 425.
+            for x in stride(from: CGFloat.zero, to: size.width, by: 8) {
+                for (offset, width, shade) in [(0, 1, 4), (6, 1, 2), (7, 1, 4)] {
+                    ctx.fill(Path(CGRect(x: x + CGFloat(offset), y: 0, width: CGFloat(width), height: size.height)),
+                             with: .color(ClassicChrome.color(214 - shade, 219 - shade, 228 - shade)))
+                }
             }
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+                Gradient(colors: [.clear, .black.opacity(min(0.08, Double(size.height) / 7400))]),
+                startPoint: CGPoint(x: 0, y: 70), endPoint: CGPoint(x: 0, y: size.height + 70)))
         }
         .accessibilityHidden(true)
     }
@@ -411,9 +416,9 @@ struct ClassicLockScreen: View {
                                     })
                         }
                         .coordinateSpace(name: "lock-track")
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Slide to unlock").accessibilityAddTraits(.isButton)
-                        .accessibilityAction { unlock() }
+                        .accessibilityRepresentation {
+                            Button("Slide to unlock", action: unlock)
+                        }
                     }
                     .frame(height: 50).padding(.horizontal, 18).padding(.vertical, 22)
                     .background(glass.ignoresSafeArea(edges: .bottom))
