@@ -19,10 +19,10 @@ if [ ! -f "$CORE_ENTRY" ]; then
 fi
 
 case "$TARGET" in
-    aarch64-apple-ios-sim|aarch64-apple-ios)
+    aarch64-apple-ios-sim|x86_64-apple-ios|aarch64-apple-ios)
         ;;
     *)
-        echo "Usage: $0 [aarch64-apple-ios-sim|aarch64-apple-ios]" >&2
+        echo "Usage: $0 [aarch64-apple-ios-sim|x86_64-apple-ios|aarch64-apple-ios]" >&2
         exit 2
         ;;
 esac
@@ -31,7 +31,7 @@ case "$CONFIGURATION" in
     Debug|Release)
         ;;
     *)
-        echo "Usage: $0 [aarch64-apple-ios-sim|aarch64-apple-ios] [Debug|Release]" >&2
+        echo "Usage: $0 [aarch64-apple-ios-sim|x86_64-apple-ios|aarch64-apple-ios] [Debug|Release]" >&2
         exit 2
         ;;
 esac
@@ -96,6 +96,11 @@ if [ ! -d "$TOUCHHLE_BOOST_ROOT/boost" ]; then
 fi
 
 case "$TARGET" in
+    x86_64-apple-ios)
+        SDKROOT=$(xcrun --sdk iphonesimulator --show-sdk-path)
+        CARGO_TARGET_X86_64_APPLE_IOS_RUSTFLAGS="$IOS_LINK_ARGS"
+        export SDKROOT CARGO_TARGET_X86_64_APPLE_IOS_RUSTFLAGS
+        ;;
     aarch64-apple-ios-sim)
         SDKROOT=$(xcrun --sdk iphonesimulator --show-sdk-path)
         CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUSTFLAGS="$IOS_LINK_ARGS"

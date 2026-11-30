@@ -7,6 +7,7 @@ TARGETED_DEVICE_FAMILY = 1,2
 SUPPORTED_PLATFORMS = iphoneos iphonesimulator
 SDKROOT = iphoneos
 ARCHS = arm64
+ARCHS[sdk=iphonesimulator*] = $(NATIVE_ARCH_ACTUAL)
 CLANG_ENABLE_MODULES = YES
 CLANG_C_LANGUAGE_STANDARD = gnu17
 SWIFT_VERSION = 5.0
@@ -24,8 +25,9 @@ TOUCHHLE_REPO = $(SRCROOT)/../..
 // library both the app and whichever core is loaded link against. Embed-Cores
 // (a shell script build phase) copies them into the bundle's Frameworks folder.
 RUST_BUILD_DIR = $(TOUCHHLE_REPO)/build/rust-ios-native
-RUST_LIB_DIR[config=Debug][sdk=iphonesimulator*] = $(RUST_BUILD_DIR)/aarch64-apple-ios-sim/debug
-RUST_LIB_DIR[config=Release][sdk=iphonesimulator*] = $(RUST_BUILD_DIR)/aarch64-apple-ios-sim/release
+SIMULATOR_RUST_TARGET = aarch64-apple-ios-sim
+RUST_LIB_DIR[config=Debug][sdk=iphonesimulator*] = $(RUST_BUILD_DIR)/$(SIMULATOR_RUST_TARGET)/debug
+RUST_LIB_DIR[config=Release][sdk=iphonesimulator*] = $(RUST_BUILD_DIR)/$(SIMULATOR_RUST_TARGET)/release
 RUST_LIB_DIR[config=Debug][sdk=iphoneos*] = $(RUST_BUILD_DIR)/aarch64-apple-ios/debug
 RUST_LIB_DIR[config=Release][sdk=iphoneos*] = $(RUST_BUILD_DIR)/aarch64-apple-ios/release
 SDL_SHARED_DIR[sdk=iphonesimulator*] = $(TOUCHHLE_REPO)/build/sdl-shared-iphonesimulator/install

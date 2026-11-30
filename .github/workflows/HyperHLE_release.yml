@@ -420,7 +420,7 @@ jobs:
     # manual runs, and the iOS build runs regardless.
     needs: [check-hyperhle-release]
     if: ${{ !cancelled() }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.capture_interface && 'macos-15-intel' || 'macos-latest' }}
     env:
       HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
 
@@ -514,7 +514,11 @@ jobs:
       - name: Build the native simulator app
         if: inputs.capture_interface
         run: |
-          rustup target add aarch64-apple-ios-sim
+          if [[ $(uname -m) == x86_64 ]]; then
+            rustup target add x86_64-apple-ios
+          else
+            rustup target add aarch64-apple-ios-sim
+          fi
           sh platform/ios/scripts/build-sdl-shared.sh iphonesimulator
           sh platform/ios/scripts/build-host.sh iphonesimulator Release
 

@@ -14,7 +14,9 @@ device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" '
     (map(select(.name|contains("SE")))[0] // .[0]).udid // empty')
 test -n "$device"
 trap 'xcrun simctl shutdown "$device" || true' EXIT
-xcrun simctl boot "$device"
+if ! xcrun simctl list devices booted -j | jq -e --arg id "$device" 'any(.devices[][]; .udid == $id)' >/dev/null; then
+    xcrun simctl boot "$device"
+fi
 xcrun simctl bootstatus "$device" -b
 xcrun simctl ui "$device" appearance light
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
