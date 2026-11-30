@@ -618,6 +618,41 @@ fn convert_line_break_mode(ui_mode: UILineBreakMode) -> WrapMode {
     }
 }
 
+/// Truncate `text` to `max_width` at `font_size`, appending a horizontal
+/// ellipsis when the text does not fit, as `UILineBreakModeTailTruncation`
+/// requires. Returns the text unchanged when it already fits.
+pub(crate) fn truncate_tail(
+    font: &Font,
+    font_size: f32,
+    text: &str,
+    max_width: f32,
+) -> String {
+    if max_width <= 0.0 {
+        return String::new();
+    }
+    if font.calculate_line_width(font_size, text) <= max_width {
+        return text.to_string();
+    }
+    let ellipsis = "…";
+    let ellipsis_width = font.calculate_line_width(font_size, ellipsis);
+    if ellipsis_width > max_width {
+        return String::new();
+    }
+    let budget = max_width - ellipsis_width;
+    let mut kept = String::new();
+    let mut width = 0.0;
+    for c in text.chars() {
+        let char_width = font.calculate_line_width(font_size, &c.to_string());
+        if width + char_width > budget {
+            break;
+        }
+        width += char_width;
+        kept.push(c);
+    }
+    kept.push_str(ellipsis);
+    kept
+}
+
 /// Returns `true` if the codepoint belongs to one of the CJK (Chinese,
 /// Japanese, Korean) Unicode blocks that the bundled Latin/serif fonts can't
 /// render and which require the Noto Sans CJK fallback.
@@ -824,6 +859,17 @@ pub fn draw_at_point(
         host_object.size
     };
     let font = font_for_text(env, font, text).unwrap_or_else(Font::sans_regular);
+    // `drawAtPoint` is inherently single-line: with tail truncation the
+    // text is cut to the width with a trailing ellipsis instead of
+    // wrapping onto further lines.
+    let truncated;
+    let text = match width_and_line_break_mode {
+        Some((width, UILineBreakModeTailTruncation)) => {
+            truncated = truncate_tail(&font, size, text, width);
+            truncated.as_str()
+        }
+        _ => text,
+    };
     let width_and_line_break_mode =
         width_and_line_break_mode.map(|(width, ui_mode)| (width, convert_line_break_mode(ui_mode)));
     let clip_x = width_and_line_break_mode.map(|(width, _)| point.x..(point.x + width));

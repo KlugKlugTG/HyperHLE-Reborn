@@ -514,7 +514,7 @@ impl Font {
     }
 
     /// Calculate the width of a line. This does not handle newlines!
-    fn calculate_line_width(&self, font_size: f32, line: &str) -> f32 {
+    pub fn calculate_line_width(&self, font_size: f32, line: &str) -> f32 {
         let mut line_x_min: f32 = 0.0;
         let mut line_x_max: f32 = 0.0;
 

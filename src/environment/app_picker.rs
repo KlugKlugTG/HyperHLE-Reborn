@@ -2692,8 +2692,19 @@ mod layout_tests {
         // their bottoms, and the labels 16pt from the bottom.
         assert_eq!(DOCK_ICON_SIZE, 57.0);
         assert_eq!(DOCK_SIDE_MARGIN, 16.0);
+        assert_eq!(DOCK_ICON_GAP, 20.0);
         assert_eq!(DOCK_GLASS_HEIGHT, 44.0);
         assert_eq!(APP_PICKER_DOCK_HEIGHT, 79.0);
+
+        // The shelf is a fixed 320pt wide: 16 + 57 + 20 + 57 + 20 + 57
+        // + 20 + 57 + 16. On a wider screen it stays 320pt wide and
+        // centred instead of stretching to fill the screen.
+        let shelf_width = DOCK_SIDE_MARGIN * 2.0
+            + DOCK_ICON_SIZE * 4.0
+            + DOCK_ICON_GAP * 3.0;
+        assert_eq!(shelf_width, 320.0);
+        let shelf_x = ((568.0 - shelf_width) / 2.0).max(0.0);
+        assert_eq!(shelf_x, 124.0);
 
         // The icons sit on the shelf: their tops are the top of the dock
         // area, 22pt of each icon is inside the shelf and the rest
@@ -2713,13 +2724,13 @@ mod layout_tests {
             4.0
         );
 
-        // The reflection runs from the icon's bottom down to about 7pt
-        // from the bottom of the screen.
+        // The reflection fills the 22pt of shelf below the icon down to
+        // the bottom of the dock.
         let reflection_height = DOCK_ICON_SIZE * DOCK_REFLECTION_FRACTION as CGFloat;
-        assert!((reflection_height - 15.0).abs() < 0.5);
+        assert!((reflection_height - 22.0).abs() < 0.5);
         let reflection_bottom_from_bottom =
             APP_PICKER_DOCK_HEIGHT - (icon_bottom_from_dock_top + reflection_height);
-        assert!((reflection_bottom_from_bottom - 7.0).abs() < 0.5);
+        assert!(reflection_bottom_from_bottom.abs() < 0.5);
     }
 
     #[test]
@@ -2728,14 +2739,17 @@ mod layout_tests {
         // 20pt gap, starting 16pt from the edge.
         let width = 320.0;
         let count = 4.0;
-        let gap =
-            ((width - DOCK_SIDE_MARGIN * 2.0 - DOCK_ICON_SIZE * count) / (count - 1.0)).max(0.0);
+        let gap = DOCK_ICON_GAP;
         assert_eq!(gap, 20.0);
         let step = DOCK_ICON_SIZE + gap;
         // `make_dock` centres the row, which lands on the side margin
         // when the gap is derived from it.
         let row_width = DOCK_ICON_SIZE * count + gap * (count - 1.0);
-        let first_x = (width - row_width) / 2.0;
+        let shelf_width = row_width + DOCK_SIDE_MARGIN * 2.0;
+        assert_eq!(shelf_width, 320.0);
+        let shelf_x = ((width - shelf_width) / 2.0).max(0.0);
+        assert_eq!(shelf_x, 0.0);
+        let first_x = shelf_x + DOCK_SIDE_MARGIN;
         assert_eq!(first_x, DOCK_SIDE_MARGIN);
 
         // Each label is only a little wider than its icon, so the
@@ -3859,26 +3873,40 @@ const DOCK_LABEL_GAP: CGFloat = 6.0;
 /// overlapping and a long name truncates inside its own label instead
 /// of spilling over the neighbouring label or off the screen edge.
 const DOCK_LABEL_SIDE_EXTRA: CGFloat = 10.0;
-/// Horizontal margin between the screen edge and the outermost dock icon
-/// (16pt in the iOS 6 springboard).
+/// Horizontal margin between the edge of the glass shelf and the
+/// outermost dock icon (16pt in the iOS 6 springboard).
 const DOCK_SIDE_MARGIN: CGFloat = 16.0;
+/// Horizontal gap between dock icons. On the 320pt wide iPhone the
+/// four 57pt icons with a 20pt gap fill the shelf exactly
+/// (16 + 57 + 20 + 57 + 20 + 57 + 20 + 57 + 16 = 320). The gap is
+/// fixed, not stretched to fill the screen: on a wider screen the
+/// shelf stays 320pt wide and centred, with the icons clustered
+/// in the middle, instead of being spread out to the edges.
+const DOCK_ICON_GAP: CGFloat = 20.0;
 /// Height of the reflection under an icon, as a fraction of the icon
-/// size. On iOS 6 the reflection runs from the icon's bottom (22pt
-/// from the bottom of the screen) down to about 7pt from the bottom,
-/// roughly 15pt tall.
-const DOCK_REFLECTION_FRACTION: f32 = 0.26;
-/// Opacity of the reflection immediately below the icon; it fades to zero
-/// over [DOCK_REFLECTION_FRACTION] of the icon's height.
-const DOCK_REFLECTION_OPACITY: f32 = 1.0;
+/// size. On iOS 6 the reflection fills the 22pt of shelf below the 57pt
+/// icon down to the bottom of the 79pt dock (`22.0 / 57.0`), so the
+/// icon's glyph is mirrored in the glass behind its label.
+const DOCK_REFLECTION_FRACTION: f32 = 22.0 / 57.0;
+/// Peak opacity of the reflection below the icon; it fades to zero over
+/// [DOCK_REFLECTION_FRACTION] of the icon's height.
+const DOCK_REFLECTION_OPACITY: f32 = 0.34;
 /// How much the reflection is weighted towards the icon's bright pixels. The
 /// dock icons are mostly dark, and a straight mirror of them reads as a black
 /// slab on the glass, so dark pixels are faded down (a floor of
 /// `1.0 - DOCK_REFLECTION_CONTRAST`) while bright pixels are kept.
-const DOCK_REFLECTION_CONTRAST: f32 = 0.65;
+const DOCK_REFLECTION_CONTRAST: f32 = 0.45;
 /// How far the reflected colour is lifted towards white. Zero keeps the
 /// icon's own colours (a dark icon reflects dark); raise it if the mirror
 /// should read as light bouncing off the glass instead.
 const DOCK_REFLECTION_LIFT: f32 = 0.0;
+/// Top horizontal inset (on each side) of the 3D perspective trapezoid
+/// dock shelf on iOS 6 (10pt at the back/top edge, tapering out to 0pt
+/// at the 4pt front bevel).
+const DOCK_SHELF_TOP_INSET: f32 = 10.0;
+/// Height of the vertical front bevel at the bottom of the iOS 6 dock
+/// shelf (4pt at the bottom of the 44pt shelf).
+const DOCK_SHELF_BEVEL_HEIGHT: f32 = 4.0;
 
 /// Builds the old-iOS dock at the bottom of the home screen. The shortcuts
 /// live outside the paged grid, so they stay in place while pages slide.
@@ -3902,16 +3930,27 @@ fn make_dock(
     let clear: id = msg_class![env; UIColor clearColor];
     let dock = new_view(env, rect(0.0, top, width, height), clear);
 
+    // The dock is a compact 320pt wide shelf centred on the screen,
+    // exactly as on the 320pt wide iPhone: four 57pt icons with a
+    // fixed 20pt gap and a 16pt margin inside the shelf. It is not
+    // stretched to fill a wider screen.
+    let count: CGFloat = 4.0;
+    let gap = DOCK_ICON_GAP;
+    let row_width = DOCK_ICON_SIZE * count + gap * (count - 1.0);
+    let shelf_width = row_width + DOCK_SIDE_MARGIN * 2.0;
+    let shelf_x = ((width - shelf_width) / 2.0).max(0.0);
+    let first_x = shelf_x + DOCK_SIDE_MARGIN;
+
     // The Core Animation compositor can't draw gradients, so the glass shelf
     // is pre-rendered into a bitmap and stretched across the bottom of the
     // dock area. The area above the shelf stays transparent, so the icons
     // protruding above it show the wallpaper behind them, as on iOS 6.
-    let glass_image = make_dock_glass_image(env, width, DOCK_GLASS_HEIGHT);
+    let glass_image = make_dock_glass_image(env, shelf_width, DOCK_GLASS_HEIGHT);
     let glass_view: id = msg_class![env; UIImageView alloc];
     let glass_view: id = msg![env; glass_view initWithFrame:(rect(
-        0.0,
+        shelf_x,
         height - DOCK_GLASS_HEIGHT,
-        width,
+        shelf_width,
         DOCK_GLASS_HEIGHT
     ))];
     () = msg![env; glass_view setImage:glass_image];
@@ -3920,12 +3959,6 @@ fn make_dock(
     let resize_gravity = ns_string::get_static_str(env, "resize");
     () = msg![env; glass_layer setContentsGravity:resize_gravity];
     () = msg![env; dock addSubview:glass_view];
-
-    let count: CGFloat = 4.0;
-    let gap =
-        ((width - DOCK_SIDE_MARGIN * 2.0 - DOCK_ICON_SIZE * count) / (count - 1.0)).max(0.0);
-    let row_width = DOCK_ICON_SIZE * count + gap * (count - 1.0);
-    let first_x = (width - row_width) / 2.0;
 
     let plus_image = make_icon_from_text(env, "+", 50.0, -6.0, (0.25, 0.25, 0.25, 1.0));
     let settings_image = make_settings_app_icon(env);
@@ -4123,79 +4156,98 @@ fn make_vertical_gradient_image(
     ui_image
 }
 
-/// Renders the iOS 6 dock's "glass" shelf into a bitmap.
+/// Renders the iOS 6 dock's 3D perspective trapezoid "glass" shelf into a
+/// bitmap.
 ///
-/// The Core Animation compositor can't draw gradients (and has no blur or
-/// masking support), so the whole look of the dock background is baked into
-/// one translucent image here: a dark blue-grey vertical gradient, a bright
-/// lip along the top edge with a hairline shadow beneath it, a soft sheen
-/// that reaches a little way down the pane, and a faint glow at the bottom
-/// edge. All colours are premultiplied, matching the compositor's blending.
+/// On iOS 6 (`SBDockView`), the dock is not a flat full-width bar: the top
+/// 40pt surface is a perspective trapezoid whose left and right edges are
+/// inset by 10pt at the back/top edge and slope outward to full width at
+/// the front, with a 1pt silver-white border along the top and both
+/// slanted sides, a horizontal radial spotlight, a diagonal specular gloss
+/// split across the pane, and a 4pt vertical front bevel along the bottom.
+/// All colours are premultiplied, matching the compositor's blending.
 fn make_dock_glass_image(env: &mut Environment, width: CGFloat, height: CGFloat) -> id {
     let ui_scale = env.options.ui_scale.get().max(1) as f32;
     let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
     let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
+    let width_points = (width as f32).max(1.0);
     let height_points = (height as f32).max(1.0);
-
-    /// Premultiplied RGBA accumulator.
-    struct Acc {
-        r: f32,
-        g: f32,
-        b: f32,
-        a: f32,
-    }
-    impl Acc {
-        fn blend(&mut self, r: f32, g: f32, b: f32, a: f32) {
-            let inv = 1.0 - a;
-            self.r = r * a + self.r * inv;
-            self.g = g * a + self.g * inv;
-            self.b = b * a + self.b * inv;
-            self.a = a + self.a * inv;
-        }
-    }
+    let bevel_top = (height_points - DOCK_SHELF_BEVEL_HEIGHT).max(1.0);
+    let half_width = (width_points * 0.5).max(1.0);
 
     let mut pixels = vec![0u8; (pixel_width * pixel_height * 4) as usize];
     for y in 0..pixel_height {
-        let y_points = y as f32 / ui_scale;
-        let t = (y_points / height_points).clamp(0.0, 1.0);
-
-        let mut acc = Acc {
-            r: 0.0,
-            g: 0.0,
-            b: 0.0,
-            a: 0.0,
-        };
-        // Body of the pane: cold dark glass that gets denser towards the
-        // bottom, so the shelf reads as a solid object rather than a tint.
-        let body_alpha = 0.32 + 0.26 * t;
-        acc.blend(0.020, 0.026, 0.040, body_alpha);
-        // Broad sheen along the top: the pane catching light from above.
-        let sheen_t = (y_points / (height_points * 0.24)).clamp(0.0, 1.0);
-        let sheen_alpha = 0.17 * (1.0 - sheen_t).powi(2);
-        if sheen_alpha > 0.0 {
-            acc.blend(1.0, 1.0, 1.0, sheen_alpha);
-        }
-        // The bright lip on the very top edge (1pt) and its softer echo.
-        if y_points < 1.0 {
-            acc.blend(1.0, 1.0, 1.0, 0.42);
-        } else if y_points < 1.6 {
-            acc.blend(1.0, 1.0, 1.0, 0.11);
-        } else if y_points < 2.6 {
-            // Hairline shadow separating the lip from the glass.
-            acc.blend(0.0, 0.0, 0.0, 0.22);
-        }
-        // Faint inner glow along the bottom edge.
-        let bottom_t = ((y_points - (height_points - 1.2)) / 1.2).clamp(0.0, 1.0);
-        if bottom_t > 0.0 {
-            acc.blend(1.0, 1.0, 1.0, 0.07 * bottom_t);
-        }
-
+        let y_points = (y as f32 + 0.5) / ui_scale;
         for x in 0..pixel_width {
+            let x_points = (x as f32 + 0.5) / ui_scale;
+            // Normalized distance from the horizontal centre of the shelf
+            // (`0.0` in the middle, `1.0` at the left/right edges).
+            let u = ((x_points - half_width).abs() / half_width).clamp(0.0, 1.0);
+            let spot = (1.0 - u).powf(1.15);
+
+            let (r, g, b, a) = if y_points < bevel_top {
+                // Upper slanted trapezoid surface (`0..40pt`): the side
+                // edges taper inward by `DOCK_SHELF_TOP_INSET` (10pt) at
+                // `y = 0` and reach full width at `y = bevel_top`.
+                let t_face = (y_points / bevel_top).clamp(0.0, 1.0);
+                let inset = DOCK_SHELF_TOP_INSET * (1.0 - t_face);
+                let dist_side = (x_points - inset).min(width_points - inset - x_points);
+                if dist_side < -0.5 / ui_scale {
+                    continue;
+                }
+                let edge_cov = ((dist_side + 0.5 / ui_scale) * ui_scale).clamp(0.0, 1.0);
+
+                let base_alpha = 0.62 + 0.08 * t_face;
+                let lum_below = 0.20 + 0.25 * spot;
+
+                // Diagonal specular gloss line running from the bottom-left
+                // of the upper face through `(width / 2, 21.3pt)` to the
+                // top-right, dividing the brighter frosted upper-left pane
+                // from the shaded lower-right pane.
+                let gloss_y = 21.3 - 0.147 * (x_points - half_width);
+                let gloss_mask = ((gloss_y - y_points + 0.4) / 0.8).clamp(0.0, 1.0);
+                let gloss_boost = gloss_mask * (0.04 + 0.10 * spot);
+
+                let lum = lum_below + gloss_boost;
+                let mut r = lum * 0.98;
+                let mut g = lum;
+                let mut b = lum * 1.02;
+                let mut a = base_alpha;
+
+                // Crisp 1pt silver-white border along the back (top) edge
+                // and down both slanted side edges of the trapezoid.
+                let top_border = (1.0 - y_points / 1.1).clamp(0.0, 1.0);
+                let side_border = (1.0 - dist_side.max(0.0) / 1.1).clamp(0.0, 1.0);
+                let border = top_border.max(side_border);
+                if border > 0.0 {
+                    let b_alpha = border * (0.22 + 0.22 * spot);
+                    r = r * (1.0 - b_alpha) + b_alpha;
+                    g = g * (1.0 - b_alpha) + b_alpha;
+                    b = b * (1.0 - b_alpha) + b_alpha;
+                    a += b_alpha * (1.0 - a);
+                }
+
+                (r, g, b, a * edge_cov)
+            } else {
+                // 4pt vertical front bevel at the bottom of the shelf
+                // (`40..44pt`), spanning the full width.
+                let bevel_y = y_points - bevel_top;
+                let mut lum = 0.30 + 0.32 * spot;
+                if bevel_y < 0.8 {
+                    lum += 0.05 * (1.0 - bevel_y / 0.8);
+                } else if bevel_y > DOCK_SHELF_BEVEL_HEIGHT - 0.8 {
+                    lum += 0.06 * ((bevel_y - (DOCK_SHELF_BEVEL_HEIGHT - 0.8)) / 0.8);
+                }
+                (lum * 0.98, lum, lum * 1.01, 0.72)
+            };
+
+            // Premultiply RGB by alpha for the compositor.
             let i = ((y * pixel_width + x) * 4) as usize;
-            pixels[i] = (acc.r.clamp(0.0, 1.0) * 255.0).round() as u8;
-            pixels[i + 1] = (acc.g.clamp(0.0, 1.0) * 255.0).round() as u8;
-            pixels[i + 2] = (acc.b.clamp(0.0, 1.0) * 255.0).round() as u8;
-            pixels[i + 3] = (acc.a.clamp(0.0, 1.0) * 255.0).round() as u8;
+            let a_clamped = a.clamp(0.0, 1.0);
+            pixels[i] = ((r.clamp(0.0, 1.0) * a_clamped) * 255.0).round() as u8;
+            pixels[i + 1] = ((g.clamp(0.0, 1.0) * a_clamped) * 255.0).round() as u8;
+            pixels[i + 2] = ((b.clamp(0.0, 1.0) * a_clamped) * 255.0).round() as u8;
+            pixels[i + 3] = (a_clamped * 255.0).round() as u8;
         }
     }
 
@@ -4235,7 +4287,11 @@ fn make_dock_reflection_image(env: &mut Environment, icon: id) -> id {
         // Row 0 of the reflection mirrors the bottom row of the icon.
         let source_y = height - 1 - y;
         let t = y as f32 / reflection_height as f32;
-        let fade = DOCK_REFLECTION_OPACITY * (1.0 - t).powf(1.8);
+        // A thin contact shadow along the very top of the reflection (`t < 0.08`)
+        // separates the bottom edge of the icon from its reflection in the
+        // glass shelf, as on iOS 6.
+        let contact = (t / 0.08).clamp(0.25, 1.0);
+        let fade = DOCK_REFLECTION_OPACITY * (1.0 - t).powf(1.35) * contact;
         let ghost_floor = 1.0 - DOCK_REFLECTION_CONTRAST;
         for x in 0..width {
             let src = ((source_y * width + x) * 4) as usize;
