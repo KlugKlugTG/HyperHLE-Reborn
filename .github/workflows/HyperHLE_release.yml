@@ -1,64 +1,41 @@
-name: Compare picker captures on GitHub
+name: Inspect iOS 6 interface on hosted runners
 on:
-  create:
   push:
     branches: [ui-check/ios6-samples]
-  workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  compare:
-    runs-on: ubuntu-latest
+  typecheck:
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
         with:
-          name: Picker-screenshots
-          run-id: 46480292087
-          github-token: ${{ github.token }}
-          path: ui-capture/picker
+          ref: 2e05ca171c37e93775d1494891483f68523c6787
+          sparse-checkout: platform/ios/Sources
+      - run: |
+          export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
+          xcrun --sdk iphonesimulator swiftc -typecheck -target "$(uname -m)-apple-ios15.0-simulator" \
+            -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+            -import-objc-header platform/ios/Sources/TouchHLEHost-Bridging-Header.h platform/ios/Sources/*.swift
+  sample-alert:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
       - uses: actions/download-artifact@v4
         with:
           name: iOS-6-UIKit-reference
           run-id: 46480292087
           github-token: ${{ github.token }}
-          path: ui-capture/reference
-      - name: Compare the grouped screens and individual controls in point space
-        run: |
-          set -o pipefail
-          sudo apt-get install -y python3-pil tesseract-ocr
-          sed -i '/"HyperHLE picker":/s/,$/}/;/"HyperHLE on iOS": root/d' dev-scripts/interface/compare.py
-          /usr/bin/python3 dev-scripts/interface/compare.py ui-capture | tee -a "$GITHUB_STEP_SUMMARY"
-      - if: always()
-        run: |
+          path: reference
+      - run: |
+          sudo apt-get install -y python3-pil
           /usr/bin/python3 - <<'PY'
-          from pathlib import Path
-          from PIL import Image
-          from collections import Counter
           import subprocess
-          root=Path('ui-capture')
-          for path in (root/'reference/grouped-left.png',root/'picker/settings-toggled.png',
-                       root/'picker/delete-alert.png',root/'reference/alert.png'):
-              raw=Image.open(path).convert('RGB')
-              im=raw.resize((320,round(raw.height*320/raw.width)),Image.Resampling.LANCZOS)
-              print(path,raw.size,im.size)
-              if 'alert' in path.name:
-                  print(subprocess.check_output(['tesseract',str(path),'stdout','--psm','11'],text=True))
-                  print('alert samples',[(y,im.getpixel((45,y)),im.getpixel((210,y))) for y in range(166,329,5)])
-                  continue
-              print('nav',[(y,im.getpixel((66,y))) for y in (20,21,30,42,52,62,63)])
-              y=68
-              print('stripes',[[im.getpixel((x,y))[0] for x in range(40)],
-                               [im.getpixel((4,yy)) for yy in (65,85,140,220,320,425)]])
-              rows=[]
-              for y in range(65,im.height):
-                  c=im.getpixel((235,y))
-                  if c[2]-c[0]>85 and c[1]>80 and c[2]>162: rows.append(y)
-              print('blue spans',[(r,im.getpixel((235,r)),im.getpixel((287,r))) for r in rows if 290<=r<=333 or 410<=r<=449])
+          from PIL import Image
+          im=Image.open('reference/alert.png').convert('RGB')
+          print(subprocess.check_output(['tesseract','reference/alert.png','stdout','--psm','11','tsv'],text=True))
+          print('RGB at the rim and header')
+          for y in range(130,184,2):
+              print('header',y,[im.getpixel((x,y)) for x in (16,17,18,22,28,40,60,90,130,160)])
           PY
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: UIKit-and-picker-side-by-side
-          path: ui-capture/comparison
