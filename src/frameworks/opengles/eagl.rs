@@ -1045,34 +1045,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let format_key = get_static_str(env, kEAGLDrawablePropertyColorFormat);
     let format_rgba8 = get_static_str(env, kEAGLColorFormatRGBA8);
-    // `kEAGLColorFormatRGB565` and `kEAGLColorFormatSRGBA8` are recognised only
-    // for logging; the storage is RGBA8 regardless (see below).
-
     let format: id = msg![env; props objectForKey:format_key];
-    // EAGLDrawable.h specifies RGBA8 as the default, RGB565 and (iOS 7+)
-    // SRGBA8, but this allocates RGBA8 storage for all of them.
-    //
-    // Every consumer of a drawable in HyperHLE speaks RGBA8: the ES 2.0
-    // presenter copies it into an RGBA8 texture with `glCopyTex(Sub)Image2D`,
-    // the ES 1.1 presenter copies it with the unsized `GL_RGBA` internal
-    // format, and the Core Animation compositor and snapshots read it back with
-    // `glReadPixels` (which always converts). Honouring a 16-bit or sRGB request
-    // therefore only works if the driver accepts the matching internal format
-    // as a *copy source*, and strict drivers don't: with an RGB565 drawable
-    // `glCopyTex(Sub)Image2D` fails with `GL_INVALID_OPERATION`, the present
-    // texture keeps its previous contents and the window stays black.
-    //
-    // That is exactly what broke Asphalt 8 on the iPad/iPod/older-iPhone
-    // profiles, which ask for `kEAGLColorFormatRGB565` (the game itself renders
-    // fine — a readback of the same renderbuffer showed the frame — but nothing
-    // reached the screen). The GLKit requirement that motivated matching the
-    // requested format is satisfied on the other side: GLKit's multisample
-    // buffer is allocated as RGBA8 too, so `GL_APPLE_framebuffer_multisample`
-    // resolves between matching formats.
-    //
-    // An unrecognised format string must not fail the call either: real iOS
-    // picks the closest format it supports and returns YES, and a failure here
-    // leaves the drawable without storage at all.
+    // Restore the historical RGBA8 drawable allocation, including for RGB565
+    // and SRGBA8 requests. This changes the requested precision and sRGB
+    // semantics, but keeps the existing presentation path compatible with
+    // drawables that previously used RGBA8. GLKit's multisample color buffer
+    // must match the actual resolve target's storage format.
     // https://developer.apple.com/documentation/opengles/eagldrawable
     let internalformat = gles11::RGBA8_OES;
     if format != nil && !msg![env; format isEqual:format_rgba8] {
@@ -1080,10 +1058,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         LOGGED_NON_RGBA8_DRAWABLE.call_once(|| {
             log!(
                 "[EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a \
-                 non-RGBA8 drawable ({:?}); allocating RGBA8 storage. HyperHLE presents and \
-                 composites drawables as RGBA8, and a 16-bit/sRGB drawable makes \
-                 glCopyTex(Sub)Image2D fail on drivers that reject the format match, which \
-                 reaches the user as a black screen.",
+                 non-RGBA8 drawable ({:?}); allocating RGBA8 storage instead.",
                 format
             )
         });
@@ -2218,32 +2193,11 @@ const GL_RGBA4: GLenum = 0x8056;
 /// `GL_RGB5_A1`. Required as both a renderbuffer and a texture format.
 const GL_RGB5_A1: GLenum = 0x8057;
 
-/// The internal format the ES 2.0 presenter must give its copy texture so that
-/// `glCopyTex(Sub)Image2D` can read the drawable's renderbuffer.
-///
-/// The copy is only reliable when the destination texture's internal format
-/// matches the framebuffer's; drivers that do not convert (Adreno, Mali, and
-/// ANGLE's ES 3 backends) report `GL_INVALID_OPERATION`, the texture keeps
-/// whatever it had, and the presented frame is black. HyperHLE always used an
-/// RGBA8 copy texture because it always used to force an RGBA8 drawable, but
-/// `-renderbufferStorage:fromDrawable:` now honours the layer's requested
-/// `kEAGLDrawablePropertyColorFormat`, so tablets and older iPhones — where
-/// Gameloft engines (Asphalt 8) and RenderWare titles (GTA: San Andreas) ask
-/// for 16-bit `kEAGLColorFormatRGB565` — hand the presenter an RGB565 (or, if
-/// the host rejected that, an RGBA4/RGB5_A1) renderbuffer.
-///
-/// Only the formats every ES 2.0 backend can also sample are mirrored. Everything
-/// else keeps the old RGBA8 copy, and that stays correct: RGB565/RGBA4/RGB5_A1 are
-/// *not* format-compatible with RGBA8 (a copy between them is the case that
-/// fails), while RGBA8 and sRGB8_alpha8 are compatible — and on an ES 2.0-only
-/// host `GL_SRGB8_ALPHA8` is not even an allocatable renderbuffer format, so an
-/// sRGB request already ends up as RGBA8 storage in
-/// `-renderbufferStorage:fromDrawable:`.
-///
-/// This must only be used with backends that forward `internalformat` verbatim
-/// (`is_es2() && !is_translator()`, which is what gates the ES 2.0 presenter).
-/// ES 1.1-shaped backends keep `GL_RGBA` for their copy: `gles1_on_gl2` asserts
-/// on anything but the five unsized ES 1.1 enums.
+/// Choose a copy texture format from the drawable's actual renderbuffer format.
+/// Drawables normally use RGBA8 storage; RGBA4 is a possible allocation fallback.
+/// A failed copy is retried using unsized GL_RGBA by `copy_present_texture`.
+/// This is used only by the native ES 2.0 presenter; ES 1.1-shaped backends keep
+/// their own GL_RGBA copy path.
 unsafe fn presentation_source_format(gles: &mut dyn GLES, renderbuffer: GLuint) -> GLenum {
     let old_renderbuffer = get_int(gles, gles11::RENDERBUFFER_BINDING_OES) as GLuint;
     if old_renderbuffer != renderbuffer {
