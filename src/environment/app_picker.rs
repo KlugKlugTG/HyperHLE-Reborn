@@ -2927,86 +2927,139 @@ fn run_lock_screen(
     let clear: id = msg_class![env; UIColor clearColor];
     let lock = new_view(env, rect(0.0, 0.0, size.width, size.height), clear);
     if let Some(bar) = status_bar {
-        let status_glass = ui_color(env, 0.02, 0.025, 0.04, 0.36);
-        () = msg![env; bar setBackgroundColor:status_glass];
+        // On the lock screen the status bar is transparent: the wallpaper and
+        // the clock panel's gradient show straight through it.
+        () = msg![env; bar setBackgroundColor:clear];
     }
 
-    // Layered translucent bands give the clock panel the soft glass gradient
-    // of the iOS 4 lock screen while keeping the wallpaper visible beneath it.
-    let top = new_view(env, rect(0.0, 0.0, size.width, 138.0), clear);
-    const GLASS_STEPS: usize = 48;
-    for band in 0..GLASS_STEPS {
-        let t = band as CGFloat / (GLASS_STEPS - 1) as CGFloat;
-        let y = 138.0 * t;
-        let band_height = 138.0 / GLASS_STEPS as CGFloat + 0.5;
-        let tint = ui_color(env, 0.025, 0.035, 0.06, 0.30 - 0.18 * t);
-        let strip = new_view(env, rect(0.0, y, size.width, band_height), tint);
-        () = msg![env; top addSubview:strip];
-    }
-    () = msg![env; lock addSubview:top];
-    let header_edge_color = ui_color(env, 1.0, 1.0, 1.0, 0.18);
-    let header_edge = new_view(env, rect(0.0, 137.0, size.width, 1.0), header_edge_color);
+    // iOS 6 lock screen proportions: a dark glass panel over the top of the
+    // screen holding the clock and date, and a glass strip along the bottom
+    // holding the unlock slider. Both gradients are pre-rendered
+    // bitmaps — the compositor can't draw gradients, and the previous
+    // strip-stacking approach produced visible banding.
+    let header_height = (size.height * 0.36).round();
+    let header_image = make_vertical_gradient_image(
+        env,
+        size.width,
+        header_height,
+        &[
+            (0.0, (0.0, 0.0, 0.0, 0.62)),
+            (0.45, (0.0, 0.0, 0.0, 0.46)),
+            (0.85, (0.0, 0.0, 0.0, 0.32)),
+            (1.0, (0.0, 0.0, 0.0, 0.26)),
+        ],
+    );
+    let header_view: id = msg_class![env; UIImageView alloc];
+    let header_view: id =
+        msg![env; header_view initWithFrame:(rect(0.0, 0.0, size.width, header_height))];
+    () = msg![env; header_view setImage:header_image];
+    () = msg![env; header_view setUserInteractionEnabled:false];
+    let header_layer: id = msg![env; header_view layer];
+    let stretch = ns_string::get_static_str(env, "resize");
+    () = msg![env; header_layer setContentsGravity:stretch];
+    () = msg![env; lock addSubview:header_view];
+    // Bright hairline along the panel's lower edge with a soft shadow under
+    // it, the way the iOS 6 lock screen separates the panel from the
+    // wallpaper.
+    let header_edge_color = ui_color(env, 1.0, 1.0, 1.0, 0.14);
+    let header_edge = new_view(
+        env,
+        rect(0.0, header_height - 1.0, size.width, 1.0),
+        header_edge_color,
+    );
     () = msg![env; lock addSubview:header_edge];
+    let header_shadow_color = ui_color(env, 0.0, 0.0, 0.0, 0.30);
+    let header_shadow = new_view(env, rect(0.0, header_height, size.width, 1.0), header_shadow_color);
+    () = msg![env; lock addSubview:header_shadow];
+
     let white: id = msg_class![env; UIColor whiteColor];
-    let clock = new_label(env, rect(0.0, 12.0, size.width, 82.0), &lock_screen_time_string(), 68.0, false, white);
+    let shadow = ui_color(env, 0.0, 0.0, 0.0, 0.55);
+    let clock_font_size = (size.height * 0.145).round();
+    let clock_top = (header_height * 0.24).round();
+    let clock_height = (clock_font_size * 1.18).round();
+    let clock = new_label(
+        env,
+        rect(0.0, clock_top, size.width, clock_height),
+        &lock_screen_time_string(),
+        clock_font_size,
+        false,
+        white,
+    );
     () = msg![env; clock setTextAlignment:UITextAlignmentCenter];
-    let shadow = ui_color(env, 0.0, 0.0, 0.0, 0.7);
     () = msg![env; clock setShadowColor:shadow];
-    () = msg![env; clock setShadowOffset:(CGSize { width: 0.0, height: 2.0 })];
+    () = msg![env; clock setShadowOffset:(CGSize { width: 0.0, height: 1.0 })];
     () = msg![env; lock addSubview:clock];
-    let date = new_label(env, rect(8.0, 91.0, size.width - 16.0, 32.0), &lock_screen_date_string(), 22.0, false, white);
+    let date_font_size = (size.height * 0.043).round();
+    let date_top = clock_top + (clock_font_size * 1.02).round();
+    let date = new_label(
+        env,
+        rect(8.0, date_top, size.width - 16.0, (date_font_size * 1.7).round()),
+        &lock_screen_date_string(),
+        date_font_size,
+        false,
+        white,
+    );
     () = msg![env; date setTextAlignment:UITextAlignmentCenter];
     () = msg![env; date setShadowColor:shadow];
     () = msg![env; date setShadowOffset:(CGSize { width: 0.0, height: 1.0 })];
     () = msg![env; lock addSubview:date];
 
-    let bottom = size.height - 116.0;
-    let shade = new_view(env, rect(0.0, bottom - 24.0, size.width, 140.0), clear);
-    for band in 0..GLASS_STEPS {
-        let t = band as CGFloat / (GLASS_STEPS - 1) as CGFloat;
-        let y = 140.0 * t;
-        let band_height = 140.0 / GLASS_STEPS as CGFloat + 0.5;
-        let tint = ui_color(env, 0.015, 0.02, 0.035, 0.035 + 0.20 * t);
-        let strip = new_view(env, rect(0.0, y, size.width, band_height), tint);
-        () = msg![env; shade addSubview:strip];
-    }
-    () = msg![env; lock addSubview:shade];
-    // Raised metal bezel around the black glass slider, like the inset 3D
-    // capsule on the reference iPhone OS lock screen.
-    let bezel_color = ui_color(env, 0.25, 0.26, 0.28, 1.0);
-    let bezel = new_view(env, rect(17.0, bottom + 10.0, size.width - 34.0, 68.0), bezel_color);
-    let bezel_layer: id = msg![env; bezel layer];
-    () = msg![env; bezel_layer setCornerRadius:(20.0 as CGFloat)];
-    let bezel_edge = ui_color(env, 0.62, 0.64, 0.67, 1.0);
-    let bezel_edge_cg: id = msg![env; bezel_edge CGColor];
-    () = msg![env; bezel_layer setBorderColor:bezel_edge_cg];
-    () = msg![env; bezel_layer setBorderWidth:(1.5 as CGFloat)];
-    () = msg![env; lock addSubview:bezel];
+    let bar_height = (size.height * 0.185).round();
+    let bar_top = size.height - bar_height;
+    let bar_image = make_vertical_gradient_image(
+        env,
+        size.width,
+        bar_height,
+        &[
+            (0.0, (0.06, 0.07, 0.08, 0.60)),
+            (0.10, (0.0, 0.0, 0.0, 0.50)),
+            (1.0, (0.0, 0.0, 0.0, 0.68)),
+        ],
+    );
+    let bar_view: id = msg_class![env; UIImageView alloc];
+    let bar_view: id =
+        msg![env; bar_view initWithFrame:(rect(0.0, bar_top, size.width, bar_height))];
+    () = msg![env; bar_view setImage:bar_image];
+    () = msg![env; bar_view setUserInteractionEnabled:false];
+    let bar_layer: id = msg![env; bar_view layer];
+    () = msg![env; bar_layer setContentsGravity:stretch];
+    () = msg![env; lock addSubview:bar_view];
+    let bar_edge_color = ui_color(env, 1.0, 1.0, 1.0, 0.18);
+    let bar_edge = new_view(env, rect(0.0, bar_top, size.width, 1.0), bar_edge_color);
+    () = msg![env; lock addSubview:bar_edge];
 
-    let track_color = ui_color(env, 0.008, 0.012, 0.02, 0.90);
-    let track = new_view(env, rect(21.0, bottom + 13.0, size.width - 42.0, 62.0), track_color);
+    // Black glass capsule holding the slider, centred in the bottom strip.
+    let track_inset = 12.0;
+    let track_height = (bar_height * 0.64).round();
+    let track_width = size.width - track_inset * 2.0;
+    let track_top = bar_top + ((bar_height - track_height) / 2.0).round();
+    let track_color = ui_color(env, 0.012, 0.016, 0.024, 0.92);
+    let track = new_view(
+        env,
+        rect(track_inset, track_top, track_width, track_height),
+        track_color,
+    );
     let track_layer: id = msg![env; track layer];
-    () = msg![env; track_layer setCornerRadius:(18.0 as CGFloat)];
+    () = msg![env; track_layer setCornerRadius:((track_height / 2.0 - 3.0) as CGFloat)];
     () = msg![env; track setClipsToBounds:true];
     let track_edge = ui_color(env, 0.0, 0.0, 0.0, 0.85);
     let track_edge_cg: id = msg![env; track_edge CGColor];
     () = msg![env; track_layer setBorderColor:track_edge_cg];
     () = msg![env; track_layer setBorderWidth:(1.0 as CGFloat)];
     () = msg![env; lock addSubview:track];
-    // A single restrained top glint keeps the capsule glossy without visible
-    // striping on renderers that do not composite translucent bands smoothly.
-    let track_glint_color = ui_color(env, 1.0, 1.0, 1.0, 0.11);
-    let track_glint = new_view(env, rect(14.0, 2.0, size.width - 70.0, 1.0), track_glint_color);
+    // A single restrained top glint keeps the capsule glossy.
+    let track_glint_color = ui_color(env, 1.0, 1.0, 1.0, 0.13);
+    let track_glint = new_view(env, rect(10.0, 1.5, track_width - 20.0, 1.0), track_glint_color);
     () = msg![env; track addSubview:track_glint];
-    let track_width = size.width - 42.0;
-    let thumb_width = (track_width * 0.245).clamp(76.0, 100.0);
-    let label_x = thumb_width + 24.0;
+    let thumb_width = (track_width * 0.245).clamp(72.0, 96.0);
+    let label_x = thumb_width + 22.0;
     let label_width = (track_width - label_x - 12.0).max(0.0);
     // Render one label per glyph. The custom renderer does not reliably clip
     // duplicate full-string labels, so animating individual glyph alpha gives
     // a clean left-to-right sheen without any overprinted text.
     let shimmer_text = "slide to unlock";
-    let font: id = msg_class![env; UIFont systemFontOfSize:(25.0 as CGFloat)];
+    let label_font_size = (track_height * 0.38).round();
+    let font: id = msg_class![env; UIFont systemFontOfSize:label_font_size];
     let whole_text = ns_string::from_rust_string(env, shimmer_text.to_string());
     let whole_size: CGSize = msg![env; whole_text sizeWithFont:font];
     release(env, whole_text);
@@ -3024,9 +3077,9 @@ fn run_lock_screen(
         let color = ui_color(env, 1.0, 1.0, 1.0, 0.86);
         let letter = new_label(
             env,
-            rect(text_start + prefix_width, 0.0, glyph_width + 0.5, 62.0),
+            rect(text_start + prefix_width, 0.0, glyph_width + 0.5, track_height),
             &glyph_text,
-            25.0,
+            label_font_size,
             false,
             color,
         );
@@ -3037,7 +3090,7 @@ fn run_lock_screen(
     }
     // The classic iOS thumb is a wide silver pill, not a square tile.
     // Keep its proportion tied to the track so it scales with device width.
-    let thumb_height = 54.0;
+    let thumb_height = track_height - 8.0;
     let thumb_image = make_lock_thumb_image(env);
     let knob: id = msg_class![env; UIImageView alloc];
     let knob: id = msg![env; knob initWithImage:thumb_image];
@@ -3046,8 +3099,8 @@ fn run_lock_screen(
     let arrow_image = make_lock_arrow_image(env);
     let arrow_view: id = msg_class![env; UIImageView alloc];
     let arrow_view: id = msg![env; arrow_view initWithImage:arrow_image];
-    let arrow_width = 52.0;
-    let arrow_height = 40.0;
+    let arrow_width = (thumb_width * 0.66).round();
+    let arrow_height = (thumb_height * 0.72).round();
     () = msg![env; arrow_view setFrame:(rect(
         (thumb_width - arrow_width) * 0.5,
         (thumb_height - arrow_height) * 0.5,
@@ -3068,7 +3121,7 @@ fn run_lock_screen(
         slider_start,
         0.0,
         slider_width,
-        62.0,
+        track_height,
     ))];
     () = msg![env; slider setValue:0.0f32];
     // Keep the control itself fully hit-testable, but hide its stock blue/gray
@@ -3429,12 +3482,35 @@ fn rebuild_page_dots(
     *dots = make_page_dots(env, main_view, screen_size, page_count);
 }
 
-const DOCK_ICON_SIZE: CGFloat = 60.0;
-const DOCK_ICON_TOP: CGFloat = 5.0;
-const DOCK_LABEL_HEIGHT: CGFloat = 12.0;
+/// Side length of a dock icon. The iOS 6 springboard uses 57pt; a little less
+/// here leaves room for the labels *and* the reflection under each icon.
+const DOCK_ICON_SIZE: CGFloat = 55.0;
+/// Distance from the top edge of the dock to the top of the icons. The iOS 6
+/// springboard leaves a little more room, but the dock here also has to fit
+/// the icon labels.
+const DOCK_ICON_TOP: CGFloat = 8.0;
+const DOCK_LABEL_HEIGHT: CGFloat = 11.5;
+const DOCK_LABEL_FONT_SIZE: CGFloat = 10.0;
+/// Gap between the bottom of an icon and the top of its label.
+const DOCK_LABEL_GAP: CGFloat = 10.0;
+/// Horizontal margin between the screen edge and the outermost dock icon
+/// (16pt in the iOS 6 springboard).
+const DOCK_SIDE_MARGIN: CGFloat = 16.0;
+/// Height of the reflection under an icon, as a fraction of the icon size.
+const DOCK_REFLECTION_FRACTION: f32 = 0.32;
+/// Opacity of the reflection immediately below the icon; it fades to zero
+/// over [DOCK_REFLECTION_FRACTION] of the icon's height.
+const DOCK_REFLECTION_OPACITY: f32 = 0.55;
+/// Opacity of the soft shadow the icon casts onto the glass, right below it.
+const DOCK_ICON_SHADOW_OPACITY: f32 = 0.3;
 
 /// Builds the old-iOS dock at the bottom of the home screen. The shortcuts
 /// live outside the paged grid, so they stay in place while pages slide.
+///
+/// The dock is a full-width pane of translucent "glass", exactly like the
+/// iOS 6 springboard: a dark vertical gradient, a bright lip along the top
+/// edge with a hairline shadow under it, and each icon mirrored and faded
+/// below itself so it appears to stand on the glass.
 fn make_dock(
     env: &mut Environment,
     delegate: id,
@@ -3443,22 +3519,28 @@ fn make_dock(
     recent_app: Option<(&str, id)>,
 ) -> id {
     let width = screen_size.width;
-    let dock_inset = 6.0;
-    let dock_width = width - dock_inset * 2.0;
-    let top = screen_size.height - APP_PICKER_DOCK_HEIGHT + 2.0;
-    let background = ui_color(env, 0.035, 0.045, 0.065, 0.62);
-    let dock = new_view(env, rect(dock_inset, top, dock_width, APP_PICKER_DOCK_HEIGHT - 4.0), background);
-    let dock_layer: id = msg![env; dock layer];
-    () = msg![env; dock_layer setCornerRadius:(12.0 as CGFloat)];
-    let hairline_color = ui_color(env, 1.0, 1.0, 1.0, 0.38);
-    let hairline = new_view(env, rect(12.0, 0.0, dock_width - 24.0, 1.0), hairline_color);
-    () = msg![env; dock addSubview:hairline];
+    let height = APP_PICKER_DOCK_HEIGHT;
+    let top = screen_size.height - height;
+    let clear: id = msg_class![env; UIColor clearColor];
+    let dock = new_view(env, rect(0.0, top, width, height), clear);
+
+    // The Core Animation compositor can't draw gradients, so the glass shelf
+    // is pre-rendered into a bitmap and stretched across the dock.
+    let glass_image = make_dock_glass_image(env, width, height);
+    let glass_view: id = msg_class![env; UIImageView alloc];
+    let glass_view: id = msg![env; glass_view initWithFrame:(rect(0.0, 0.0, width, height))];
+    () = msg![env; glass_view setImage:glass_image];
+    () = msg![env; glass_view setUserInteractionEnabled:false];
+    let glass_layer: id = msg![env; glass_view layer];
+    let resize_gravity = ns_string::get_static_str(env, "resize");
+    () = msg![env; glass_layer setContentsGravity:resize_gravity];
+    () = msg![env; dock addSubview:glass_view];
 
     let count: CGFloat = 4.0;
-    let side_inset: CGFloat = 8.0;
-    let gap = ((dock_width - side_inset * 2.0 - DOCK_ICON_SIZE * count) / (count - 1.0))
-        .clamp(2.0, 18.0);
-    let first_x = (dock_width - (DOCK_ICON_SIZE * count + gap * (count - 1.0))) / 2.0;
+    let gap =
+        ((width - DOCK_SIDE_MARGIN * 2.0 - DOCK_ICON_SIZE * count) / (count - 1.0)).max(0.0);
+    let row_width = DOCK_ICON_SIZE * count + gap * (count - 1.0);
+    let first_x = (width - row_width) / 2.0;
 
     let plus_image = make_icon_from_text(env, "+", 50.0, -6.0, (0.25, 0.25, 0.25, 1.0));
     let settings_image = make_settings_app_icon(env);
@@ -3492,7 +3574,7 @@ fn make_dock(
     dock
 }
 
-/// Adds one icon + label shortcut to the dock.
+/// Adds one icon + reflection + label shortcut to the dock.
 fn make_dock_item(
     env: &mut Environment,
     delegate: id,
@@ -3502,6 +3584,26 @@ fn make_dock_item(
     label_text: &str,
     action: &str,
 ) {
+    // The reflection goes in first so that the icon is composited over the
+    // top edge of it, like a real reflection in a glass shelf.
+    let reflection_image = make_dock_reflection_image(env, image);
+    if reflection_image != nil {
+        let reflection_height = DOCK_ICON_SIZE * DOCK_REFLECTION_FRACTION as CGFloat;
+        let reflection_view: id = msg_class![env; UIImageView alloc];
+        let reflection_view: id = msg![env; reflection_view initWithFrame:(rect(
+            x,
+            DOCK_ICON_TOP + DOCK_ICON_SIZE,
+            DOCK_ICON_SIZE,
+            reflection_height
+        ))];
+        () = msg![env; reflection_view setImage:reflection_image];
+        () = msg![env; reflection_view setUserInteractionEnabled:false];
+        let reflection_layer: id = msg![env; reflection_view layer];
+        let gravity = ns_string::get_static_str(env, "resize");
+        () = msg![env; reflection_layer setContentsGravity:gravity];
+        () = msg![env; dock addSubview:reflection_view];
+    }
+
     let icon_button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
     () = msg![env; icon_button setFrame:(rect(
         x,
@@ -3521,29 +3623,233 @@ fn make_dock_item(
                         forControlEvents:UIControlEventTouchUpInside];
     () = msg![env; dock addSubview:icon_button];
 
-    let label_width = DOCK_ICON_SIZE + 30.0;
+    let label_width = DOCK_ICON_SIZE + 34.0;
     let white: id = msg_class![env; UIColor whiteColor];
     let label = new_label(
         env,
         rect(
             x - (label_width - DOCK_ICON_SIZE) / 2.0,
-            DOCK_ICON_TOP + DOCK_ICON_SIZE + 3.0,
+            DOCK_ICON_TOP + DOCK_ICON_SIZE + DOCK_LABEL_GAP,
             label_width,
             DOCK_LABEL_HEIGHT,
         ),
         label_text,
-        10.5,
+        DOCK_LABEL_FONT_SIZE,
         true,
         white,
     );
     () = msg![env; label setTextAlignment:UITextAlignmentCenter];
-    let shadow = ui_color(env, 0.0, 0.0, 0.0, 0.65);
+    let shadow = ui_color(env, 0.0, 0.0, 0.0, 0.8);
     () = msg![env; label setShadowColor:shadow];
     () = msg![env; label setShadowOffset:(CGSize {
         width: 0.0,
         height: 1.0,
     })];
     () = msg![env; dock addSubview:label];
+}
+
+/// Renders a smooth vertical gradient into a `UIImage`, given colour stops as
+/// `(position, (r, g, b, a))` pairs with straight (non-premultiplied)
+/// colours, ordered by ascending position.
+///
+/// The Core Animation compositor can't draw gradients, and stacking dozens of
+/// translucent strips (as the lock screen used to) bands visibly, so panels
+/// like the lock screen's glass are baked into one bitmap instead.
+fn make_vertical_gradient_image(
+    env: &mut Environment,
+    width: CGFloat,
+    height: CGFloat,
+    stops: &[(f32, (f32, f32, f32, f32))],
+) -> id {
+    if stops.is_empty() {
+        return nil;
+    }
+    let ui_scale = env.options.ui_scale.get().max(1) as f32;
+    let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
+    let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
+    let last_stop = stops.len() - 1;
+
+    let mut pixels = vec![0u8; (pixel_width * pixel_height * 4) as usize];
+    for y in 0..pixel_height {
+        let t = y as f32 / (pixel_height.saturating_sub(1).max(1)) as f32;
+        let (r, g, b, a) = if last_stop == 0 {
+            stops[0].1
+        } else {
+            let mut lo = 0;
+            while lo < last_stop && stops[lo + 1].0 < t {
+                lo += 1;
+            }
+            let hi = (lo + 1).min(last_stop);
+            let (p0, c0) = stops[lo];
+            let (p1, c1) = stops[hi];
+            let span = (p1 - p0).max(f32::EPSILON);
+            let f = ((t - p0) / span).clamp(0.0, 1.0);
+            (
+                c0.0 + (c1.0 - c0.0) * f,
+                c0.1 + (c1.1 - c0.1) * f,
+                c0.2 + (c1.2 - c0.2) * f,
+                c0.3 + (c1.3 - c0.3) * f,
+            )
+        };
+        // The compositor blends premultiplied textures.
+        let (pr, pg, pb) = (r * a, g * a, b * a);
+        let bytes = [
+            (pr.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (pg.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (pb.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (a.clamp(0.0, 1.0) * 255.0).round() as u8,
+        ];
+        for x in 0..pixel_width {
+            let i = ((y * pixel_width + x) * 4) as usize;
+            pixels[i..i + 4].copy_from_slice(&bytes);
+        }
+    }
+
+    let image = Image::from_pixels(pixel_width, pixel_height, pixels);
+    let cg_image = cg_image::from_image(env, image);
+    let ui_image: id =
+        msg_class![env; UIImage imageWithCGImage:cg_image scale:(ui_scale as CGFloat)];
+    release(env, cg_image);
+    ui_image
+}
+
+/// Renders the iOS 6 dock's "glass" shelf into a bitmap.
+///
+/// The Core Animation compositor can't draw gradients (and has no blur or
+/// masking support), so the whole look of the dock background is baked into
+/// one translucent image here: a dark blue-grey vertical gradient, a bright
+/// lip along the top edge with a hairline shadow beneath it, a soft sheen
+/// that reaches a little way down the pane, and a faint glow at the bottom
+/// edge. All colours are premultiplied, matching the compositor's blending.
+fn make_dock_glass_image(env: &mut Environment, width: CGFloat, height: CGFloat) -> id {
+    let ui_scale = env.options.ui_scale.get().max(1) as f32;
+    let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
+    let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
+    let height_points = (height as f32).max(1.0);
+
+    /// Premultiplied RGBA accumulator.
+    struct Acc {
+        r: f32,
+        g: f32,
+        b: f32,
+        a: f32,
+    }
+    impl Acc {
+        fn blend(&mut self, r: f32, g: f32, b: f32, a: f32) {
+            let inv = 1.0 - a;
+            self.r = r * a + self.r * inv;
+            self.g = g * a + self.g * inv;
+            self.b = b * a + self.b * inv;
+            self.a = a + self.a * inv;
+        }
+    }
+
+    let mut pixels = vec![0u8; (pixel_width * pixel_height * 4) as usize];
+    for y in 0..pixel_height {
+        let y_points = y as f32 / ui_scale;
+        let t = (y_points / height_points).clamp(0.0, 1.0);
+
+        let mut acc = Acc {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        };
+        // Body of the pane: cold dark glass that gets denser towards the
+        // bottom, so the shelf reads as a solid object rather than a tint.
+        let body_alpha = 0.32 + 0.26 * t;
+        acc.blend(0.020, 0.026, 0.040, body_alpha);
+        // Broad sheen along the top: the pane catching light from above.
+        let sheen_t = (y_points / (height_points * 0.24)).clamp(0.0, 1.0);
+        let sheen_alpha = 0.17 * (1.0 - sheen_t).powi(2);
+        if sheen_alpha > 0.0 {
+            acc.blend(1.0, 1.0, 1.0, sheen_alpha);
+        }
+        // The bright lip on the very top edge (1pt) and its softer echo.
+        if y_points < 1.0 {
+            acc.blend(1.0, 1.0, 1.0, 0.42);
+        } else if y_points < 1.6 {
+            acc.blend(1.0, 1.0, 1.0, 0.11);
+        } else if y_points < 2.6 {
+            // Hairline shadow separating the lip from the glass.
+            acc.blend(0.0, 0.0, 0.0, 0.22);
+        }
+        // Faint inner glow along the bottom edge.
+        let bottom_t = ((y_points - (height_points - 1.2)) / 1.2).clamp(0.0, 1.0);
+        if bottom_t > 0.0 {
+            acc.blend(1.0, 1.0, 1.0, 0.07 * bottom_t);
+        }
+
+        for x in 0..pixel_width {
+            let i = ((y * pixel_width + x) * 4) as usize;
+            pixels[i] = (acc.r.clamp(0.0, 1.0) * 255.0).round() as u8;
+            pixels[i + 1] = (acc.g.clamp(0.0, 1.0) * 255.0).round() as u8;
+            pixels[i + 2] = (acc.b.clamp(0.0, 1.0) * 255.0).round() as u8;
+            pixels[i + 3] = (acc.a.clamp(0.0, 1.0) * 255.0).round() as u8;
+        }
+    }
+
+    let image = Image::from_pixels(pixel_width, pixel_height, pixels);
+    let cg_image = cg_image::from_image(env, image);
+    let ui_image: id = msg_class![env; UIImage imageWithCGImage:cg_image scale:(ui_scale as CGFloat)];
+    release(env, cg_image);
+    ui_image
+}
+
+/// Builds the faded, mirrored copy of a dock icon that sits under it, like
+/// the reflection the classic iOS dock gave its icons in the glass.
+///
+/// The compositor has no layer masking, so the fade is baked into the pixels:
+/// only the bottom part of the icon is mirrored and its alpha (including the
+/// premultiplied colour channels) is ramped down towards the bottom edge.
+fn make_dock_reflection_image(env: &mut Environment, icon: id) -> id {
+    if icon == nil {
+        return nil;
+    }
+    let cg_image_ref: cg_image::CGImageRef = msg![env; icon CGImage];
+    if cg_image_ref.is_null() {
+        return nil;
+    }
+    let (source_pixels, (width, height)) = {
+        let image = cg_image::borrow_image(&env.objc, cg_image_ref);
+        (image.pixels().to_vec(), image.dimensions())
+    };
+    if width == 0 || height == 0 {
+        return nil;
+    }
+
+    let reflection_height =
+        ((height as f32 * DOCK_REFLECTION_FRACTION).round() as u32).clamp(1, height);
+    // The shadow under the icon is soft, so fade it out over ~5pt worth of
+    // source pixels (the reflection starts right at the icon's bottom edge).
+    let shadow_fade_rows = (reflection_height as f32 * 0.45).max(1.0);
+    let mut pixels = vec![0u8; (width * reflection_height * 4) as usize];
+    for y in 0..reflection_height {
+        // Row 0 of the reflection mirrors the bottom row of the icon.
+        let source_y = height - 1 - y;
+        let t = y as f32 / reflection_height as f32;
+        let fade = DOCK_REFLECTION_OPACITY * (1.0 - t).powf(1.8);
+        let shadow = DOCK_ICON_SHADOW_OPACITY * (1.0 - y as f32 / shadow_fade_rows).max(0.0);
+        for x in 0..width {
+            let src = ((source_y * width + x) * 4) as usize;
+            let dst = ((y * width + x) * 4) as usize;
+            // Premultiplied: the faded icon is composited over a black
+            // shadow, which contributes alpha but no colour.
+            let icon_alpha = source_pixels[src + 3] as f32 / 255.0 * fade;
+            for channel in 0..3 {
+                pixels[dst + channel] = (source_pixels[src + channel] as f32 * fade).round() as u8;
+            }
+            let alpha = icon_alpha + shadow * (1.0 - icon_alpha);
+            pixels[dst + 3] = (alpha * 255.0).round().min(255.0) as u8;
+        }
+    }
+
+    let image = Image::from_pixels(width, reflection_height, pixels);
+    let cg_image = cg_image::from_image(env, image);
+    let scale: CGFloat = msg![env; icon scale];
+    let ui_image: id = msg_class![env; UIImage imageWithCGImage:cg_image scale:scale];
+    release(env, cg_image);
+    ui_image
 }
 
 /// Helper to build a `CGRect` from its components.

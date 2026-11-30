@@ -20,7 +20,7 @@ use super::cg_image::{
     kCGImageByteOrder16Little, kCGImageByteOrder32Big, kCGImageByteOrder32Little,
     kCGImageByteOrderDefault, CGBitmapInfo, CGImageAlphaInfo, CGImageRef,
 };
-use super::{CGFloat, CGPoint, CGRect};
+use super::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::image::{gamma_decode, gamma_encode, Image};
 use crate::mem::{GuestUSize, Mem, MutVoidPtr};
@@ -532,6 +532,24 @@ impl CGBitmapContextDrawer<'_> {
 
     pub fn width(&self) -> GuestUSize {
         self.bitmap_info.width
+    }
+
+    /// Effective scale of the context's current transform: how many bitmap
+    /// pixels one user-space unit covers. Text is rasterised at this
+    /// resolution so it isn't blown up from point-sized glyph bitmaps.
+    pub fn transform_scale(&self) -> f32 {
+        let unit_x = self.transform.apply_to_size(CGSize {
+            width: 1.0,
+            height: 0.0,
+        });
+        let unit_y = self.transform.apply_to_size(CGSize {
+            width: 0.0,
+            height: 1.0,
+        });
+        unit_x
+            .width
+            .hypot(unit_x.height)
+            .max(unit_y.width.hypot(unit_y.height))
     }
     pub fn height(&self) -> GuestUSize {
         self.bitmap_info.height
