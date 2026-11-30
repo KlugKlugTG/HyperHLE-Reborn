@@ -675,7 +675,8 @@ final class TouchHLENativeHost: NSObject {
 
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = UIHostingController(rootView: LibraryView())
-        window.tintColor = .systemBlue
+        window.overrideUserInterfaceStyle = .light
+        window.tintColor = UIColor(red: 56 / 255, green: 84 / 255, blue: 135 / 255, alpha: 1)
         window.makeKeyAndVisible()
         self.window = window
     }
@@ -817,62 +818,47 @@ private struct LibraryView: View {
 
     var body: some View {
         TouchHLENavigationContainer {
-            List {
-                if library.games.isEmpty {
-                    TouchHLEEmptyState(
-                        title: "No Games Yet",
-                        systemImage: "gamecontroller",
-                        description: "Import a 32-bit iPhone game to add it to your library."
-                    )
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-                } else {
-                    Section("Games") {
-                        ForEach(library.games) { game in
-                            GameRow(
-                                game: game,
-                                launch: {
-                                    library.launch(
-                                        game,
-                                        scaleHack: scaleHack,
-                                        orientation: orientation,
-                                        networkAccess: networkAccess,
-                                        analogTilt: analogTilt
-                                    )
-                                },
-                                delete: { library.delete(game) }
-                            )
+            ClassicPage(title: "Library", leading: {
+                Button("About") { showingAbout = true }
+            }, trailing: {
+                EnableJITButton()
+                Button("Settings") { showingSettings = true }
+            }) {
+                VStack(spacing: 0) {
+                    if library.games.isEmpty {
+                        TouchHLEEmptyState(
+                            title: "No Games Yet", systemImage: "gamecontroller",
+                            description: "Import a 32-bit iPhone game to add it to your library."
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        List {
+                            ForEach(library.games) { game in
+                                GameRow(
+                                    game: game,
+                                    launch: {
+                                        library.launch(game, scaleHack: scaleHack, orientation: orientation,
+                                                       networkAccess: networkAccess, analogTilt: analogTilt)
+                                    }, delete: { library.delete(game) }
+                                )
+                                .listRowBackground(ClassicChrome.cell)
+                            }
                         }
+                        .listStyle(.plain)
+                        .refreshable { library.reload() }
                     }
-                }
-            }
-            .listStyle(.insetGrouped)
-            .refreshable { library.reload() }
-            .navigationTitle("Library")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button {
-                        showingAbout = true
-                    } label: {
-                        Label("About", systemImage: "info.circle")
+                    HStack {
+                        Spacer()
+                        Button {
+                            showingImporter = true
+                        } label: {
+                            Label("Import Game", systemImage: "plus").labelStyle(.titleAndIcon)
+                        }
+                        .buttonStyle(ClassicBarButton(prominent: true))
+                        Spacer()
                     }
-                }
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    EnableJITButton()
-                    Button {
-                        showingSettings = true
-                    } label: {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-                }
-                ToolbarItem(placement: .bottomBar) {
-                    Button {
-                        showingImporter = true
-                    } label: {
-                        Label("Import Game", systemImage: "square.and.arrow.down")
-                            .labelStyle(.titleAndIcon)
-                    }
+                    .frame(height: 44)
+                    .background(ClassicChrome.navigation.ignoresSafeArea(edges: .bottom))
                 }
             }
             .fileImporter(
@@ -1066,16 +1052,9 @@ private struct EnableJITButton: View {
 }
 
 private extension View {
-    @ViewBuilder
     func touchHLELaunchOverlayStyle() -> some View {
-        if #available(iOS 26.0, *) {
-            glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        } else {
-            background(
-                .ultraThinMaterial,
-                in: RoundedRectangle(cornerRadius: 24, style: .continuous)
-            )
-        }
+        foregroundStyle(.white)
+            .background(Color(white: 0.10).opacity(0.84), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -1125,7 +1104,7 @@ private struct GameRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(game.displayName)
-                        .font(.body)
+                        .font(ClassicChrome.rowFont)
                         .foregroundStyle(.primary)
                     if CoreKind.installed.count > 1 {
                         Text(core.displayName)
@@ -1179,77 +1158,55 @@ private struct SettingsView: View {
 
     var body: some View {
         TouchHLENavigationContainer {
-            Form {
-                if CoreKind.installed.count > 1 {
-                    Section {
-                        ForEach(CoreKind.installed) { kind in
-                            CoreChoiceRow(kind: kind, isSelected: kind == defaultCore) {
-                                defaultCoreRaw = kind.rawValue
+            ClassicPage(title: "Settings", leading: { EmptyView() }, trailing: {
+                Button("Done") { dismiss() }.buttonStyle(ClassicBarButton(prominent: true))
+            }) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        if CoreKind.installed.count > 1 {
+                            ClassicGroup(title: "Emulator Core", footer: "Games use this core unless you pick a different one for them. Touch and hold a game in your library to do that.") {
+                                ForEach(CoreKind.installed) { kind in
+                                    if kind != CoreKind.installed.first { Divider() }
+                                    CoreChoiceRow(kind: kind, isSelected: kind == defaultCore) {
+                                        defaultCoreRaw = kind.rawValue
+                                    }.classicRow()
+                                }
                             }
                         }
-                    } header: {
-                        Text("Emulator Core")
-                    } footer: {
-                        Text("Games use this core unless you pick a different one for them. Touch and hold a game in your library to do that.")
+                        ClassicGroup(title: "Display") {
+                            ClassicChoiceRow(title: "Resolution Scale", selection: $scaleHack,
+                                choices: [("Off", 1), ("2×", 2), ("3×", 3), ("4×", 4)])
+                            Divider()
+                            ClassicChoiceRow(title: "Starting Orientation", selection: $orientation,
+                                choices: [("Automatic", OrientationSetting.automatic),
+                                          ("Portrait", OrientationSetting.portrait),
+                                          ("Landscape Left", OrientationSetting.landscapeLeft),
+                                          ("Landscape Right", OrientationSetting.landscapeRight)])
+                        }
+                        ClassicGroup(title: "Permissions", footer: "Some games need network access. Leave this off unless a game requires it.") {
+                            Toggle("Network Access", isOn: $networkAccess)
+                        }
+                        ClassicGroup(title: "Controls") {
+                            Toggle("Analog Sticks Control Tilt", isOn: $analogTilt)
+                        }
+                        ClassicGroup(title: "JIT", footer: JITMethod.current.footer) {
+                            if JITMethod.current == .stikDebug { EnableJITButton().classicRow() }
+                        }
+                        ClassicGroup(title: "Advanced", footer: "Settings apply the next time you start a game.") {
+                            NavigationLink {
+                                DeveloperToolsView()
+                            } label: {
+                                HStack {
+                                    Text("Developer Tools")
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.gray)
+                                }.classicRow()
+                            }.buttonStyle(.plain)
+                        }
                     }
-                }
-
-                Section("Display") {
-                    Picker("Resolution Scale", selection: $scaleHack) {
-                        Text("Off").tag(1)
-                        Text("2×").tag(2)
-                        Text("3×").tag(3)
-                        Text("4×").tag(4)
-                    }
-
-                    Picker("Starting Orientation", selection: $orientation) {
-                        Text("Automatic").tag(OrientationSetting.automatic)
-                        Text("Portrait").tag(OrientationSetting.portrait)
-                        Text("Landscape Left").tag(OrientationSetting.landscapeLeft)
-                        Text("Landscape Right").tag(OrientationSetting.landscapeRight)
-                    }
-                }
-
-                Section {
-                    Toggle("Network Access", isOn: $networkAccess)
-                } header: {
-                    Text("Permissions")
-                } footer: {
-                    Text("Some games need network access. Leave this off unless a game requires it.")
-                }
-
-                Section("Controls") {
-                    Toggle("Analog Sticks Control Tilt", isOn: $analogTilt)
-                }
-
-                Section {
-                    EnableJITButton()
-                } header: {
-                    Text("JIT")
-                } footer: {
-                    Text(JITMethod.current.footer)
-                }
-
-                Section("Advanced") {
-                    NavigationLink {
-                        DeveloperToolsView()
-                    } label: {
-                        Label("Developer Tools", systemImage: "wrench.and.screwdriver")
-                    }
-                }
-
-                Section {
-                    Text("Settings apply the next time you start a game.")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        dismiss()
-                    }
+                    .toggleStyle(ClassicToggle())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 13)
                 }
             }
         }
@@ -1305,17 +1262,14 @@ private struct DeveloperToolsView: View {
     @AppStorage("showFPSOverlay") private var showFPSOverlay = false
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("Show FPS During Games", isOn: $showFPSOverlay)
-            } header: {
-                Text("Performance")
-            } footer: {
-                Text("Displays a small frame-rate counter beside the exit button. This is intended for testing and is off by default.")
+        ClassicPage(title: "Developer Tools", leading: { ClassicBack(title: "Settings") }, trailing: { EmptyView() }) {
+            ScrollView {
+                ClassicGroup(title: "Performance", footer: "Displays a small frame-rate counter beside the exit button. This is intended for testing and is off by default.") {
+                    Toggle("Show FPS During Games", isOn: $showFPSOverlay)
+                        .toggleStyle(ClassicToggle())
+                }.padding(10)
             }
         }
-        .navigationTitle("Developer Tools")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -1352,8 +1306,12 @@ private struct AboutView: View {
 
     var body: some View {
         TouchHLENavigationContainer {
-            List {
-                Section {
+            ClassicPage(title: "About", leading: { EmptyView() }, trailing: {
+                Button("Done") { dismiss() }.buttonStyle(ClassicBarButton(prominent: true))
+            }) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                ClassicGroup {
                     VStack(spacing: 14) {
                         Group {
                             if let appIcon {
@@ -1392,52 +1350,44 @@ private struct AboutView: View {
                     .padding(.vertical, 18)
                 }
 
-                Section("About") {
+                ClassicGroup(title: "About") {
                     Text("HyperHLE plays older 32-bit iPhone games on modern devices, without including any Apple software. It is an experimental community project, and no games are included.")
+                        .font(.custom("HelveticaNeue", size: 16, relativeTo: .body)).padding(10)
 
                     Link(destination: URL(string: "https://github.com/KlugKlugTG/HyperHLE-Reborn")!) {
-                        Label("HyperHLE-Reborn on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                        Label("HyperHLE-Reborn on GitHub", systemImage: "chevron.left.forwardslash.chevron.right").classicRow()
                     }
                 }
 
-                Section {
+                ClassicGroup(title: "Credits", footer: "Licensed under MPL-2.0, subject to the existing third-party licence requirements.") {
                     Text("HyperHLE is a fork of touchHLE. This iOS app, its build system and its packaging come from Applesauce, an unaffiliated iOS port of touchHLE and HyperHLE.")
+                        .font(.custom("HelveticaNeue", size: 16, relativeTo: .body)).padding(10)
 
                     Text("None of those projects is connected to this build or endorses it, so please report problems here rather than to them.")
+                        .font(.custom("HelveticaNeue", size: 16, relativeTo: .body)).padding(10)
 
                     Link(destination: URL(string: "https://github.com/johnny901901901/Applesauce")!) {
-                        Label("Applesauce", systemImage: "chevron.left.forwardslash.chevron.right")
+                        Label("Applesauce", systemImage: "chevron.left.forwardslash.chevron.right").classicRow()
                     }
 
                     Link(destination: URL(string: "https://touchhle.org/")!) {
-                        Label("touchHLE Website", systemImage: "safari")
+                        Label("touchHLE Website", systemImage: "safari").classicRow()
                     }
 
                     Link(destination: URL(string: "https://github.com/touchHLE/touchHLE")!) {
-                        Label("touchHLE Upstream", systemImage: "chevron.left.forwardslash.chevron.right")
+                        Label("touchHLE Upstream", systemImage: "chevron.left.forwardslash.chevron.right").classicRow()
                     }
 
                     Link(destination: URL(string: "https://github.com/HyperHLE/HyperHLE")!) {
-                        Label("HyperHLE Core", systemImage: "chevron.left.forwardslash.chevron.right")
+                        Label("HyperHLE Core", systemImage: "chevron.left.forwardslash.chevron.right").classicRow()
                     }
 
                     Link(destination: URL(string: "https://appdb.touchhle.org/")!) {
-                        Label("Game Compatibility", systemImage: "checkmark.seal")
+                        Label("Game Compatibility", systemImage: "checkmark.seal").classicRow()
                     }
-                } header: {
-                    Text("Credits")
-                } footer: {
-                    Text("Licensed under MPL-2.0, subject to the existing third-party licence requirements.")
                 }
-            }
-            .listStyle(.insetGrouped)
-            .navigationTitle("About")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        dismiss()
                     }
+                    .padding(10)
                 }
             }
         }

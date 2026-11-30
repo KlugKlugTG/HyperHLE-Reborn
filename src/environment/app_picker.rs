@@ -2,6 +2,7 @@
 
 mod access_prompt;
 mod archive_store;
+mod classic;
 
 use crate::bundle::Bundle;
 use crate::frameworks::core_graphics::cg_affine_transform::{
@@ -487,6 +488,7 @@ const IPA_COPY_SETTLE_TIME: Duration = Duration::from_millis(500);
 
 #[derive(Default)]
 struct AppPickerDelegateHostObject {
+    switch_motions: Vec<classic::SwitchMotion>,
     icon_tapped: id,
     // Set by the add-app tile; kept separately from icon_tapped because the
     // picker needs to wait for a newly copied IPA to settle before reloading.
@@ -1117,48 +1119,48 @@ const CLASSES: ClassExports = objc_classes! {
 - (())orientationPortraitUpsideDown {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).orientation_portrait_upside_down = true;
 }
-- (())analogStickTiltControls:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())analogStickTiltControls:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).analog_stick_tilt_controls = Some(switch_state);
 }
-- (())network:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())network:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).network = Some(switch_state);
 }
-- (())gameCenterAuthenticated:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())gameCenterAuthenticated:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).game_center_authenticated = Some(switch_state);
 }
-- (())rotationFix:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())rotationFix:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).rotation_fix = Some(switch_state);
 }
-- (())moviePlayerFix:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())moviePlayerFix:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fix_movie_player = Some(switch_state);
 }
-- (())fixText:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())fixText:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fix_text = Some(switch_state);
 }
-- (())preserveAspectRatio:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())preserveAspectRatio:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).preserve_aspect_ratio = Some(switch_state);
 }
-- (())showLockScreen:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())showLockScreen:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).show_lock_screen = Some(switch_state);
 }
-- (())forceComposition:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())forceComposition:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).force_composition = Some(switch_state);
 }
-- (())glesNative:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())glesNative:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).gles_native = Some(switch_state);
 }
-- (())noGles3:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())noGles3:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).no_gles3 = Some(switch_state);
 }
 - (())overlayModeFull {
@@ -1216,29 +1218,29 @@ const CLASSES: ClassExports = objc_classes! {
 - (())memoryLimitCustomCancel {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).memory_limit_custom_cancel = true;
 }
-- (())showFPS:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())showFPS:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).show_fps = Some(switch_state);
     env.window_mut().set_show_fps_counter(switch_state);
 }
-- (())cheatEngine:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())cheatEngine:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).cheat_engine = Some(switch_state);
 }
-- (())quickMenu:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())quickMenu:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).quick_menu = Some(switch_state);
 }
-- (())bindButtons:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())bindButtons:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).bind_buttons = Some(switch_state);
 }
-- (())dladdr:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())dladdr:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).dladdr = Some(switch_state);
 }
-- (())fullscreen:(id)switch { // UISwitch*
-    let switch_state: bool = msg![env; switch isOn];
+- (())fullscreen:(id)switch {
+    let switch_state = classic::flip_switch(env, this, switch);
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fullscreen = Some(switch_state);
 }
 - (())deviceModel:(id)sender { // UIButton*
@@ -1431,6 +1433,9 @@ fn app_picker_inner(
     let main_view: id = msg_class![env; UIView alloc];
     let main_view: id = msg![env; main_view initWithFrame:app_frame];
     () = msg![env; window addSubview:main_view];
+    if let Some(bar) = status_bar {
+        () = msg![env; window bringSubviewToFront:bar];
+    }
 
     // Old-iOS home screen paging: swipe left/right anywhere on the home screen.
     // The recognizers are attached to the main view, so touches that land on
@@ -1668,6 +1673,8 @@ fn app_picker_inner(
     // process exits.
     let app_path = loop {
         run_run_loop_single_iteration(env, main_run_loop);
+
+        classic::advance_switches(env, delegate);
 
         if status_time_updated_at.elapsed() >= Duration::from_secs(10) {
             status_time_updated_at = Instant::now();
@@ -1933,6 +1940,7 @@ fn app_picker_inner(
                 echo!("Couldn't open IPA picker: {}", e);
             }
         } else if std::mem::take(&mut host_obj.settings_show) {
+            if let Some(bar) = status_bar { () = msg![env; bar setUserInteractionEnabled:false]; }
             show_settings_screen(env, main_run_loop, delegate, &settings);
         } else if std::mem::take(&mut host_obj.settings_hide) {
             if device_state.open {
@@ -1963,6 +1971,7 @@ fn app_picker_inner(
                 );
             }
             hide_settings_screen(env, main_run_loop, delegate, &settings);
+            if let Some(bar) = status_bar { () = msg![env; bar setUserInteractionEnabled:true]; }
         } else if std::mem::take(&mut host_obj.scale_hack_default) {
             quick_options_scale_hack = None;
             update_scale_hack_buttons(env, &settings.scale_hack_buttons, quick_options_scale_hack);
@@ -4376,7 +4385,7 @@ fn slide_to_page(
     () = msg![env; back_view setHidden:false];
 
     animate_for(env, run_loop, delegate, PAGE_SLIDE_DURATION, |env, t| {
-        let p = ease_out_cubic(t) as CGFloat;
+        let p = classic::spring(t) as CGFloat;
         set_view_x(env, front_view, -direction * width * p);
         set_view_x(env, back_view, direction * width * (1.0 - p));
     });
@@ -4392,9 +4401,9 @@ fn slide_to_page(
 fn pop_dialog_state_at(t: f64, open: bool) -> (CGFloat, CGFloat) {
     let t = t.clamp(0.0, 1.0);
     let visible = if open {
-        ease_out_cubic(t)
+        classic::spring(t)
     } else {
-        1.0 - ease_out_cubic(t)
+        1.0 - classic::spring(t)
     };
     let scale = DELETE_DIALOG_START_SCALE + (1.0 - DELETE_DIALOG_START_SCALE) * visible;
     (scale as CGFloat, visible as CGFloat)
@@ -4546,17 +4555,11 @@ fn make_browse_app_icon(env: &mut Environment) -> id {
 fn update_segment_buttons(env: &mut Environment, buttons: &[id], selected_idx: usize) {
     for (idx, &button) in buttons.iter().enumerate() {
         let selected = idx == selected_idx;
-        let bg = if selected {
-            ui_color(env, 0.0, 0.478, 1.0, 1.0)
-        } else {
-            ui_color(env, 0.87, 0.87, 0.89, 1.0)
-        };
-        let title_color: id = if selected {
-            msg_class![env; UIColor whiteColor]
-        } else {
-            msg_class![env; UIColor blackColor]
-        };
-        () = msg![env; button setBackgroundColor:bg];
+        () = msg![env; button setSelected:selected];
+        let title_color: id = if selected { msg_class![env; UIColor whiteColor] }
+            else { classic::rgb(env, classic::HEADER) };
+        let label: id = msg![env; button titleLabel];
+        classic::etch(env, label, !selected);
         () = msg![env; button setTitleColor:title_color forState:UIControlStateNormal];
     }
 }
@@ -4622,7 +4625,7 @@ fn make_segment_buttons(
     frame: CGRect,
     buttons: &[(&'static str, &'static str)],
 ) -> Vec<id> {
-    let gap: CGFloat = 4.0;
+    let gap: CGFloat = 0.0;
     let count = buttons.len() as CGFloat;
     let button_width = (frame.size.width - gap * (count - 1.0)) / count;
     let mut result = Vec::new();
@@ -4642,8 +4645,7 @@ fn make_segment_buttons(
         let label: id = msg![env; button titleLabel];
         let font: id = msg_class![env; UIFont systemFontOfSize:(13.0 as CGFloat)];
         () = msg![env; label setFont:font];
-        let layer: id = msg![env; button layer];
-        () = msg![env; layer setCornerRadius:(5.0 as CGFloat)];
+        classic::button(env, button, classic::Finish::Silver, 4.0);
         let selector = env.objc.lookup_selector(selector).unwrap();
         () = msg![env; button addTarget:delegate
                                  action:selector
@@ -4670,13 +4672,13 @@ enum SettingsRow {
 }
 
 const SETTINGS_NAV_BAR_HEIGHT: CGFloat = 44.0;
-const SETTINGS_TOP_PADDING: CGFloat = 12.0;
-const SETTINGS_GROUP_INSET: CGFloat = 16.0;
-const SETTINGS_ROW_SIDE_INSET: CGFloat = 16.0;
+const SETTINGS_TOP_PADDING: CGFloat = 13.0;
+const SETTINGS_GROUP_INSET: CGFloat = 10.0;
+const SETTINGS_ROW_SIDE_INSET: CGFloat = 10.0;
 const SETTINGS_ROW_HEIGHT: CGFloat = 44.0;
-const SETTINGS_SEGMENT_ROW_HEIGHT: CGFloat = 58.0;
+const SETTINGS_SEGMENT_ROW_HEIGHT: CGFloat = 71.0;
 const SETTINGS_HEADER_HEIGHT: CGFloat = 28.0;
-const SETTINGS_SECTION_GAP: CGFloat = 10.0;
+const SETTINGS_SECTION_GAP: CGFloat = 18.0;
 /// Width of the dropdown lists (list plus scrollbar).
 const SETTINGS_DROPDOWN_MENU_WIDTH: CGFloat = 280.0;
 
@@ -4776,8 +4778,7 @@ fn refresh_dropdown(
         state.scroll,
         dropdown.list_width,
     );
-    let arrow = if state.open { "▲" } else { "▼" };
-    let title = ns_string::from_rust_string(env, format!("{label} {arrow}"));
+    let title = ns_string::from_rust_string(env, format!("{label}  ›"));
     () = msg![env; (dropdown.button) setTitle:title forState:UIControlStateNormal];
     release(env, title);
 }
@@ -4829,75 +4830,46 @@ fn setup_settings(
     () = msg![env; dimmer setHidden:true];
     () = msg![env; super_view addSubview:dimmer];
 
-    let grouped_bg = ui_color(env, 0.79, 0.82, 0.85, 1.0);
+    let grouped_bg = classic::rgb(env, [211, 215, 224]);
     let settings_view = new_view(env, full_frame, grouped_bg);
     () = msg![env; settings_view setHidden:true];
     () = msg![env; super_view addSubview:settings_view];
-    let stripe = ui_color(env, 0.55, 0.58, 0.62, 0.10);
-    let mut stripe_x: CGFloat = 2.0;
-    while stripe_x < width {
-        let stripe_view = new_view(env, rect(stripe_x, 0.0, 1.0, height + status_offset), stripe);
-        () = msg![env; settings_view addSubview:stripe_view];
-        stripe_x += 5.0;
-    }
+    classic::stripes(env, settings_view, full_frame.size);
 
     let clear: id = msg_class![env; UIColor clearColor];
     let black: id = msg_class![env; UIColor blackColor];
     let white: id = msg_class![env; UIColor whiteColor];
-    let gray_text = ui_color(env, 0.43, 0.43, 0.45, 1.0);
-    // Navigation bar with the title and a "Done" button.
-    let nav_bar_bg = ui_color(env, 0.20, 0.34, 0.52, 1.0);
-    let nav_bar = new_view(
-        env,
-        rect(0.0, 0.0, width, SETTINGS_NAV_BAR_HEIGHT + status_offset),
-        nav_bar_bg,
-    );
+    let gray_text = classic::rgb(env, classic::HEADER);
+    let cell_fill = classic::rgb(env, classic::CELL);
+    let switch_images = classic::SwitchImages::new(env);
+    let status_color = classic::rgb(env, [70, 97, 131]);
+    let nav_bar = new_view(env, rect(0.0, 0.0, width, status_offset + SETTINGS_NAV_BAR_HEIGHT), status_color);
+    classic::bar(env, nav_bar, rect(0.0, status_offset, width, SETTINGS_NAV_BAR_HEIGHT), classic::Finish::Navigation);
     () = msg![env; settings_view addSubview:nav_bar];
-    let nav_height = SETTINGS_NAV_BAR_HEIGHT + status_offset;
-    const NAV_GRADIENT_STEPS: usize = 48;
-    for step in 0..NAV_GRADIENT_STEPS {
-        let t = step as CGFloat / (NAV_GRADIENT_STEPS - 1) as CGFloat;
-        let y = nav_height * t;
-        let band_height = nav_height / NAV_GRADIENT_STEPS as CGFloat + 0.5;
-        let color = ui_color(
-            env,
-            0.39 - 0.18 * t,
-            0.56 - 0.25 * t,
-            0.75 - 0.23 * t,
-            1.0,
-        );
-        let band = new_view(env, rect(0.0, y, width, band_height), color);
-        () = msg![env; nav_bar addSubview:band];
-    }
-    let nav_separator_color = ui_color(env, 0.12, 0.22, 0.36, 1.0);
-    let nav_separator = new_view(
-        env,
-        rect(0.0, SETTINGS_NAV_BAR_HEIGHT + status_offset - 1.0, width, 1.0),
-        nav_separator_color,
-    );
-    () = msg![env; settings_view addSubview:nav_separator];
 
-    let title_color = ui_color(env, 1.0, 1.0, 1.0, 1.0);
     let title = new_label(
         env,
         rect(60.0, status_offset, width - 120.0, SETTINGS_NAV_BAR_HEIGHT),
         "Settings",
-        17.0,
+        20.0,
         true,
-        title_color,
+        white,
     );
     () = msg![env; title setTextAlignment:UITextAlignmentCenter];
+    classic::etch(env, title, false);
     () = msg![env; settings_view addSubview:title];
 
     let done: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
-    () = msg![env; done setFrame:(rect(width - 72.0, status_offset, 64.0, SETTINGS_NAV_BAR_HEIGHT))];
+    () = msg![env; done setFrame:(rect(width - 57.0, status_offset + 7.0, 52.0, 30.0))];
     let done_text = ns_string::get_static_str(env, "Done");
     () = msg![env; done setTitle:done_text forState:UIControlStateNormal];
     // FIXME: manually calling layoutSubviews shouldn't be needed?
     () = msg![env; done layoutSubviews];
     () = msg![env; done setTitleColor:white forState:UIControlStateNormal];
     let done_label: id = msg![env; done titleLabel];
-    let done_font: id = msg_class![env; UIFont boldSystemFontOfSize:(17.0 as CGFloat)];
+    let done_font: id = msg_class![env; UIFont boldSystemFontOfSize:(12.0 as CGFloat)];
+    classic::button(env, done, classic::Finish::Selected, 5.0);
+    classic::etch(env, done_label, false);
     () = msg![env; done_label setFont:done_font];
     let hide_selector = env.objc.lookup_selector("settingsHide").unwrap();
     () = msg![env; done addTarget:delegate
@@ -4920,7 +4892,6 @@ fn setup_settings(
     () = msg![env; settings_view addSubview:scroll];
     // The navigation bar must stay on top of the scrolled content.
     () = msg![env; settings_view bringSubviewToFront:nav_bar];
-    () = msg![env; settings_view bringSubviewToFront:nav_separator];
     () = msg![env; settings_view bringSubviewToFront:title];
     () = msg![env; settings_view bringSubviewToFront:done];
 
@@ -4981,7 +4952,7 @@ fn setup_settings(
         picker_settings.rotation_fix.unwrap_or(false),
         true,
     ));
-    sections.push(("DISPLAY", display_rows));
+    sections.push(("Display", display_rows));
     let overlay_mode_options: &'static [(&'static str, &'static str)] =
         if cfg!(any(target_os = "android", target_os = "ios")) {
             &[("Full", "overlayModeFull"), ("Minimal", "overlayModeMinimal")]
@@ -5054,16 +5025,16 @@ fn setup_settings(
             true,
     ));
     }
-    sections.push(("GRAPHICS", graphics_rows));
+    sections.push(("Graphics", graphics_rows));
     sections.push((
-        "DEVICE",
+        "Device",
         vec![
             SettingsRow::DeviceDropdown,
             SettingsRow::LanguageDropdown,
         ],
     ));
     sections.push((
-        "EMULATION",
+        "Emulation",
         vec![
             SettingsRow::MemoryLimitDropdown,
             SettingsRow::Toggle("Cheat Engine", "cheatEngine:", picker_settings.cheat_engine, true),
@@ -5106,18 +5077,19 @@ fn setup_settings(
     for (header, rows) in sections {
         let header_label = new_label(
             env,
-            rect(SETTINGS_GROUP_INSET + 12.0, y, inner_width - 12.0, 18.0),
+            rect(SETTINGS_GROUP_INSET + 10.0, y, inner_width - 10.0, 23.0),
             header,
-            13.0,
-            false,
+            17.0,
+            true,
             gray_text,
         );
+        classic::etch(env, header_label, true);
         () = msg![env; scroll addSubview:header_label];
-        scroll_items.push((header_label, y, y + 18.0));
+        scroll_items.push((header_label, y, y + 23.0));
         y += SETTINGS_HEADER_HEIGHT;
 
         let group_height: CGFloat = rows.iter().map(settings_row_height).sum();
-        let outline_color = ui_color(env, 0.66, 0.67, 0.69, 1.0);
+        let outline_color = classic::rgb(env, classic::RULE);
         let outline = new_view(env, rect(SETTINGS_GROUP_INSET - 1.0, y - 1.0, inner_width + 2.0, group_height + 2.0), outline_color);
         let outline_layer: id = msg![env; outline layer];
         () = msg![env; outline_layer setCornerRadius:(11.0 as CGFloat)];
@@ -5126,7 +5098,7 @@ fn setup_settings(
         let group = new_view(
             env,
             rect(SETTINGS_GROUP_INSET, y, inner_width, group_height),
-            white,
+            cell_fill,
         );
         let group_layer: id = msg![env; group layer];
         () = msg![env; group_layer setCornerRadius:(10.0 as CGFloat)];
@@ -5140,10 +5112,10 @@ fn setup_settings(
                 SettingsRow::Segmented(label, buttons) => {
                     let label_view = new_label(
                         env,
-                        rect(side, row_y + 6.0, inner_width - 2.0 * side, 18.0),
+                        rect(side, row_y + 4.0, inner_width - 2.0 * side, 24.0),
                         label,
-                        15.0,
-                        false,
+                        17.0,
+                        true,
                         black,
                     );
                     () = msg![env; group addSubview:label_view];
@@ -5151,7 +5123,7 @@ fn setup_settings(
                         env,
                         delegate,
                         group,
-                        rect(side, row_y + 28.0, inner_width - 2.0 * side, 24.0),
+                        rect(side, row_y + 32.0, inner_width - 2.0 * side, 30.0),
                         buttons,
                     );
                     match buttons[0].1 {
@@ -5166,10 +5138,10 @@ fn setup_settings(
                 SettingsRow::DeviceDropdown => {
                     let label_view = new_label(
                         env,
-                        rect(side, row_y + 11.0, 150.0, 22.0),
+                        rect(side, row_y, inner_width * 0.43 - side, SETTINGS_ROW_HEIGHT),
                         "Device model",
-                        16.0,
-                        false,
+                        17.0,
+                        true,
                         black,
                     );
                     () = msg![env; group addSubview:label_view];
@@ -5178,7 +5150,7 @@ fn setup_settings(
                         delegate,
                         group,
                         settings_view,
-                        rect(inner_width - side - 170.0, row_y + 7.0, 170.0, 30.0),
+                        rect(inner_width * 0.43, row_y, inner_width * 0.57 - side, SETTINGS_ROW_HEIGHT),
                         menu_origin,
                         device_model_dropdown_spec(),
                     ));
@@ -5186,10 +5158,10 @@ fn setup_settings(
                 SettingsRow::MemoryLimitDropdown => {
                     let label_view = new_label(
                         env,
-                        rect(side, row_y + 11.0, 150.0, 22.0),
+                        rect(side, row_y, inner_width * 0.43 - side, SETTINGS_ROW_HEIGHT),
                         "RAM Limiter",
-                        16.0,
-                        false,
+                        17.0,
+                        true,
                         black,
                     );
                     () = msg![env; group addSubview:label_view];
@@ -5198,7 +5170,7 @@ fn setup_settings(
                         delegate,
                         group,
                         settings_view,
-                        rect(inner_width - side - 170.0, row_y + 7.0, 170.0, 30.0),
+                        rect(inner_width * 0.43, row_y, inner_width * 0.57 - side, SETTINGS_ROW_HEIGHT),
                         menu_origin,
                         memory_limit_dropdown_spec(),
                     ));
@@ -5206,10 +5178,10 @@ fn setup_settings(
                 SettingsRow::LanguageDropdown => {
                     let label_view = new_label(
                         env,
-                        rect(side, row_y + 11.0, 150.0, 22.0),
+                        rect(side, row_y, inner_width * 0.43 - side, SETTINGS_ROW_HEIGHT),
                         "Language",
-                        16.0,
-                        false,
+                        17.0,
+                        true,
                         black,
                     );
                     () = msg![env; group addSubview:label_view];
@@ -5218,24 +5190,24 @@ fn setup_settings(
                         delegate,
                         group,
                         settings_view,
-                        rect(inner_width - side - 170.0, row_y + 7.0, 170.0, 30.0),
+                        rect(inner_width * 0.43, row_y, inner_width * 0.57 - side, SETTINGS_ROW_HEIGHT),
                         menu_origin,
                         language_dropdown_spec(),
                     ));
                 }
                 SettingsRow::Toggle(label_text, selector, default_state, enabled) => {
-                    let switch_width: CGFloat = 94.0;
+                    let switch_width = classic::SWITCH_WIDTH;
                     let label_view = new_label(
                         env,
                         rect(
                             side,
-                            row_y + 4.0,
+                            row_y,
                             inner_width - 2.0 * side - switch_width - 8.0,
-                            36.0,
+                            SETTINGS_ROW_HEIGHT,
                         ),
                         label_text,
-                        16.0,
-                        false,
+                        17.0,
+                        true,
                         black,
                     );
                     () = msg![env; label_view setTextAlignment:UITextAlignmentLeft];
@@ -5243,29 +5215,23 @@ fn setup_settings(
                     () = msg![env; label_view setNumberOfLines:2];
                     () = msg![env; group addSubview:label_view];
 
-                    let switch: id = msg_class![env; UISwitch alloc];
-                    let switch: id = msg![env; switch initWithFrame:(rect(
-                        inner_width - side - switch_width,
-                        row_y + 8.5,
-                        switch_width,
-                        27.0,
-                    ))];
-                    () = msg![env; switch setOn:default_state];
-                    () = msg![env; switch setEnabled:enabled];
+                    let switch = classic::make_switch(
+                        env, rect(inner_width - side - switch_width, row_y, switch_width, SETTINGS_ROW_HEIGHT),
+                        &switch_images, label_text, default_state, enabled,
+                    );
                     let selector = env.objc.lookup_selector(selector).unwrap();
-                    () = msg![env; switch addTarget:delegate
-                                             action:selector
-                                   forControlEvents:UIControlEventValueChanged];
+                    () = msg![env; switch addTarget:delegate action:selector
+                                      forControlEvents:UIControlEventTouchUpInside];
                     () = msg![env; group addSubview:switch];
                 }
             }
             row_y += settings_row_height(row);
             // Hairline separator between rows, inset from the left like iOS.
             if index + 1 < row_count {
-                let separator_color = ui_color(env, 0.85, 0.85, 0.87, 1.0);
+                let separator_color = classic::rgb(env, [183, 183, 183]);
                 let separator = new_view(
                     env,
-                    rect(side, row_y - 1.0, inner_width - side, 1.0),
+                    rect(0.0, row_y - 1.0, inner_width, 1.0),
                     separator_color,
                 );
                 () = msg![env; group addSubview:separator];
@@ -5551,7 +5517,8 @@ fn make_settings_dropdown(
     // The toggle button, shown in the settings row. Its title is set by
     // `refresh_dropdown`.
     let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
-    let blue = ui_color(env, 0.0, 0.478, 1.0, 1.0);
+    let blue = classic::rgb(env, classic::VALUE);
+    () = msg![env; button setContentHorizontalAlignment:2i32];
     () = msg![env; button setTitleColor:blue forState:UIControlStateNormal];
     () = msg![env; button setFrame:button_frame];
     () = msg![env; button layoutSubviews];
@@ -5576,6 +5543,8 @@ fn make_settings_dropdown(
     let menu_view: id = msg_class![env; UIView alloc];
     let menu_view: id = msg![env; menu_view initWithFrame:menu_frame];
     () = msg![env; menu_view setBackgroundColor:dark_gray];
+    let layer: id = msg![env; menu_view layer];
+    () = msg![env; layer setCornerRadius:8.0f32];
     () = msg![env; menu_view setClipsToBounds:true];
     () = msg![env; menu_view setHidden:true];
     () = msg![env; root_view addSubview:menu_view];
@@ -5722,7 +5691,7 @@ fn make_alert_button(
     delegate: id,
     frame: CGRect,
     title: &str,
-    color: id,
+    finish: classic::Finish,
     bold: bool,
     selector: &str,
 ) -> id {
@@ -5733,7 +5702,8 @@ fn make_alert_button(
     let text = ns_string::from_rust_string(env, title.to_string());
     () = msg![env; button setTitle:text forState:UIControlStateNormal];
     release(env, text);
-    () = msg![env; button setTitleColor:color forState:UIControlStateNormal];
+    let white: id = msg_class![env; UIColor whiteColor];
+    () = msg![env; button setTitleColor:white forState:UIControlStateNormal];
     // FIXME: manually calling layoutSubviews shouldn't be needed?
     () = msg![env; button layoutSubviews];
     let label: id = msg![env; button titleLabel];
@@ -5743,6 +5713,8 @@ fn make_alert_button(
         msg_class![env; UIFont systemFontOfSize:(17.0 as CGFloat)]
     };
     () = msg![env; label setFont:font];
+    classic::button(env, button, finish, 6.0);
+    classic::etch(env, label, false);
     let sel = env.objc.lookup_selector(selector).unwrap();
     () = msg![env; button addTarget:delegate
                              action:sel
@@ -5750,8 +5722,7 @@ fn make_alert_button(
     button
 }
 
-/// Builds the delete dialog to match the old-iOS Settings screen: a white
-/// grouped card with a soft gray outline, separators, and blue/red text actions.
+/// Builds the glass alert shown above the home screen.
 /// It is hidden until [show_delete_dialog].
 fn make_delete_dialog(
     env: &mut Environment,
@@ -5777,30 +5748,24 @@ fn make_delete_dialog(
         DELETE_DIALOG_HEIGHT,
     );
     let white: id = msg_class![env; UIColor whiteColor];
-    let panel = new_view(env, panel_frame, white);
-    let panel_layer: id = msg![env; panel layer];
-    () = msg![env; panel_layer setCornerRadius:(12.0 as CGFloat)];
-    let border = ui_color(env, 0.70, 0.72, 0.75, 1.0);
-    let border_cg: id = msg![env; border CGColor];
-    () = msg![env; panel_layer setBorderColor:border_cg];
-    () = msg![env; panel_layer setBorderWidth:(1.0 as CGFloat)];
+    let panel = classic::alert_panel(env, panel_frame);
     () = msg![env; panel setHidden:true];
     () = msg![env; main_view addSubview:panel];
 
-    let black: id = msg_class![env; UIColor blackColor];
     let title = new_label(
         env,
         rect(12.0, 14.0, DELETE_DIALOG_WIDTH - 24.0, 44.0),
         "",
         17.0,
         true,
-        black,
+        white,
     );
+    classic::etch(env, title, false);
     () = msg![env; title setTextAlignment:UITextAlignmentCenter];
     () = msg![env; title setNumberOfLines:2];
     () = msg![env; panel addSubview:title];
 
-    let message_color = ui_color(env, 0.25, 0.25, 0.25, 1.0);
+    let message_color = white;
     let message = new_label(
         env,
         rect(12.0, 58.0, DELETE_DIALOG_WIDTH - 24.0, 52.0),
@@ -5809,34 +5774,19 @@ fn make_delete_dialog(
         false,
         message_color,
     );
+    classic::etch(env, message, false);
     () = msg![env; message setTextAlignment:UITextAlignmentCenter];
     () = msg![env; message setNumberOfLines:3];
     () = msg![env; panel addSubview:message];
 
-    let separator_color = ui_color(env, 0.82, 0.83, 0.85, 1.0);
-    let button_y = DELETE_DIALOG_HEIGHT - DELETE_DIALOG_BUTTON_HEIGHT;
+    let button_y = DELETE_DIALOG_HEIGHT - DELETE_DIALOG_BUTTON_HEIGHT - 6.0;
     let half = DELETE_DIALOG_WIDTH / 2.0;
-    let separator = new_view(
-        env,
-        rect(0.0, button_y, DELETE_DIALOG_WIDTH, 1.0),
-        separator_color,
-    );
-    () = msg![env; panel addSubview:separator];
-    let v_separator = new_view(
-        env,
-        rect(half, button_y, 1.0, DELETE_DIALOG_BUTTON_HEIGHT),
-        separator_color,
-    );
-    () = msg![env; panel addSubview:v_separator];
-
-    let blue = ui_color(env, 0.0, 0.478, 1.0, 1.0);
-    let red = ui_color(env, 0.88, 0.18, 0.20, 1.0);
     let cancel = make_alert_button(
         env,
         delegate,
-        rect(0.0, button_y, half, DELETE_DIALOG_BUTTON_HEIGHT),
+        rect(7.0, button_y, half - 10.0, DELETE_DIALOG_BUTTON_HEIGHT),
         "Cancel",
-        blue,
+        classic::Finish::BarButton,
         false,
         "deleteCancel",
     );
@@ -5844,9 +5794,9 @@ fn make_delete_dialog(
     let delete = make_alert_button(
         env,
         delegate,
-        rect(half, button_y, half, DELETE_DIALOG_BUTTON_HEIGHT),
+        rect(half + 3.0, button_y, half - 10.0, DELETE_DIALOG_BUTTON_HEIGHT),
         "Delete",
-        red,
+        classic::Finish::Destructive,
         true,
         "deleteConfirm",
     );
@@ -6004,7 +5954,7 @@ fn make_custom_limit_dialog(
         .min(CUSTOM_LIMIT_DIALOG_HEIGHT)
         .max(220.0);
     let white: id = msg_class![env; UIColor whiteColor];
-    let panel = new_view(
+    let panel = classic::alert_panel(
         env,
         rect(
             (screen_size.width - width) / 2.0,
@@ -6012,18 +5962,11 @@ fn make_custom_limit_dialog(
             width,
             height,
         ),
-        white,
     );
-    let panel_layer: id = msg![env; panel layer];
-    () = msg![env; panel_layer setCornerRadius:(12.0 as CGFloat)];
-    let border = ui_color(env, 0.70, 0.72, 0.75, 1.0);
-    let border_cg: id = msg![env; border CGColor];
-    () = msg![env; panel_layer setBorderColor:border_cg];
-    () = msg![env; panel_layer setBorderWidth:(1.0 as CGFloat)];
     () = msg![env; panel setHidden:true];
     () = msg![env; main_view addSubview:panel];
 
-    let black: id = msg_class![env; UIColor blackColor];
+    let black = white;
     let title = new_label(
         env,
         rect(10.0, 8.0, width - 20.0, 22.0),
@@ -6035,7 +5978,7 @@ fn make_custom_limit_dialog(
     () = msg![env; title setTextAlignment:UITextAlignmentCenter];
     () = msg![env; panel addSubview:title];
 
-    let hint_color = ui_color(env, 0.25, 0.25, 0.25, 1.0);
+    let hint_color = white;
     let hint = new_label(
         env,
         rect(10.0, 30.0, width - 20.0, 16.0),
@@ -6047,7 +5990,7 @@ fn make_custom_limit_dialog(
     () = msg![env; hint setTextAlignment:UITextAlignmentCenter];
     () = msg![env; panel addSubview:hint];
 
-    let blue = ui_color(env, 0.0, 0.478, 1.0, 1.0);
+    let blue = white;
     let value = new_label(
         env,
         rect(10.0, 48.0, width - 20.0, 30.0),
@@ -6111,9 +6054,9 @@ fn make_custom_limit_dialog(
     let cancel = make_alert_button(
         env,
         delegate,
-        rect(0.0, actions_top, half, CUSTOM_LIMIT_ACTION_HEIGHT),
+        rect(6.0, actions_top + 2.0, half - 9.0, CUSTOM_LIMIT_ACTION_HEIGHT - 6.0),
         "Cancel",
-        blue,
+        classic::Finish::BarButton,
         false,
         "memoryLimitCustomCancel",
     );
@@ -6121,9 +6064,9 @@ fn make_custom_limit_dialog(
     let set = make_alert_button(
         env,
         delegate,
-        rect(half, actions_top, half, CUSTOM_LIMIT_ACTION_HEIGHT),
+        rect(half + 3.0, actions_top + 2.0, half - 9.0, CUSTOM_LIMIT_ACTION_HEIGHT - 6.0),
         "Set",
-        blue,
+        classic::Finish::Selected,
         true,
         "memoryLimitCustomConfirm",
     );

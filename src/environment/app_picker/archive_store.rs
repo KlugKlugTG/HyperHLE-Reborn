@@ -8,6 +8,7 @@
 
 mod network;
 
+use super::classic;
 use super::{make_icon_from_text, new_label, new_view, rect, ui_color, AppPickerDelegateHostObject};
 use crate::frameworks::core_graphics::{cg_image, CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_run_loop::run_run_loop_single_iteration;
@@ -36,7 +37,7 @@ const DOWNLOAD_ROW_HEIGHT: CGFloat = 110.0;
 const TOOLBAR_HEIGHT: CGFloat = 48.0;
 const STATUS_HEIGHT: CGFloat = 30.0;
 const PAGER_HEIGHT: CGFloat = 36.0;
-const TAB_HEIGHT: CGFloat = 48.0;
+const TAB_HEIGHT: CGFloat = 49.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum CatalogSort {
@@ -576,6 +577,49 @@ struct DownloadProgressViews {
     width: CGFloat,
 }
 
+struct StoreTab {
+    selected: id,
+    caption: id,
+}
+
+#[derive(Clone, Copy)]
+enum StoreGlyph { Collections, Catalog, Downloads }
+
+/// Three tab silhouettes drawn at the UI scale. Use the same mask for the
+/// neutral metal and selected blue finish.
+fn tab_glyph(env: &mut Environment, glyph: StoreGlyph, selected: bool) -> id {
+    let scale = env.options.ui_scale.get();
+    let side = 26 * scale;
+    let mut pixels = Vec::with_capacity((side * side * 4) as usize);
+    for py in 0..side {
+        for px in 0..side {
+            let x = (px as f32 + 0.5) / scale as f32;
+            let y = (py as f32 + 0.5) / scale as f32;
+            let box_at = |left, top, w, h| super::rounded_rect_distance(x, y, left, top, w, h, 1.0);
+            let distance = match glyph {
+                StoreGlyph::Collections => box_at(2.0, 7.0, 22.0, 15.0).min(box_at(3.0, 4.0, 9.0, 8.0)),
+                StoreGlyph::Catalog => box_at(3.0, 3.0, 9.0, 9.0).min(box_at(14.0, 3.0, 9.0, 9.0))
+                    .min(box_at(3.0, 14.0, 9.0, 9.0)).min(box_at(14.0, 14.0, 9.0, 9.0)),
+                StoreGlyph::Downloads => {
+                    let arrow = (12.0 - y).max(((x - 13.0).abs() + y - 20.0) * 0.7071);
+                    box_at(10.0, 2.0, 6.0, 12.0).min(arrow).min(box_at(3.0, 21.0, 20.0, 3.0))
+                }
+            };
+            let a = (0.5 - distance * scale as f32).clamp(0.0, 1.0);
+            let t = y / 26.0;
+            let gray = 174.0 - 76.0 * t;
+            let color = if selected { [118.0 - 89.0 * t, 217.0 - 93.0 * t, 250.0 - 17.0 * t] }
+                else { [gray; 3] };
+            for c in color { pixels.push((a * c).round() as u8); }
+            pixels.push((a * 255.0).round() as u8);
+        }
+    }
+    let cg = cg_image::from_image(env, Image::from_pixels(side, side, pixels));
+    let image = msg_class![env; UIImage imageWithCGImage:cg scale:(scale as CGFloat)];
+    release(env, cg);
+    image
+}
+
 struct StoreViews {
     root: id,
     delegate: id,
@@ -594,9 +638,7 @@ struct StoreViews {
     previous_button: id,
     next_button: id,
     page_label: id,
-    collections_tab: id,
-    all_tab: id,
-    downloads_tab: id,
+    tabs: [StoreTab; 3],
     width: CGFloat,
     full_height: CGFloat,
     nav_height: CGFloat,
@@ -987,8 +1029,8 @@ fn build_store_views(
     let width = app_frame.size.width;
     let status_offset = app_frame.origin.y;
     let full_height = app_frame.size.height + status_offset;
-    let nav_height = 52.0 + status_offset;
-    let background = ui_color(env, 0.94, 0.95, 0.98, 1.0);
+    let nav_height = 44.0 + status_offset;
+    let background = classic::rgb(env, [211, 215, 224]);
     let root = new_view(
         env,
         rect(0.0, -status_offset, width, full_height),
@@ -996,25 +1038,28 @@ fn build_store_views(
     );
     () = msg![env; parent addSubview:root];
 
-    let nav_color = ui_color(env, 0.035, 0.10, 0.20, 1.0);
+    classic::stripes(env, root, CGSize { width, height: full_height });
+    let nav_color = classic::rgb(env, [69, 97, 131]);
     let nav = new_view(env, rect(0.0, 0.0, width, nav_height), nav_color);
+    classic::bar(env, nav, rect(0.0, status_offset, width, 44.0), classic::Finish::Navigation);
     () = msg![env; root addSubview:nav];
     let white: id = msg_class![env; UIColor whiteColor];
     let clear: id = msg_class![env; UIColor clearColor];
     let nav_title = new_label(
         env,
-        rect(60.0, status_offset + 3.0, width - 120.0, 24.0),
+        rect(66.0, status_offset, width - 132.0, 27.0),
         "IPA Store",
-        17.0,
+        19.0,
         true,
         white,
     );
     () = msg![env; nav_title setTextAlignment:UITextAlignmentCenter];
+    classic::etch(env, nav_title, false);
     () = msg![env; root addSubview:nav_title];
-    let subtitle_color = ui_color(env, 0.67, 0.77, 0.88, 1.0);
+    let subtitle_color = white;
     let nav_subtitle = new_label(
         env,
-        rect(60.0, status_offset + 28.0, width - 120.0, 17.0),
+        rect(57.0, status_offset + 25.0, width - 114.0, 16.0),
         "Internet Archive",
         10.0,
         false,
@@ -1027,8 +1072,8 @@ fn build_store_views(
         env,
         delegate,
         root,
-        rect(5.0, status_offset + 10.0, 56.0, 32.0),
-        "< Back",
+        rect(5.0, status_offset + 7.0, 56.0, 32.0),
+        "‹ Back",
         "archiveStoreBack",
         0,
         clear,
@@ -1039,7 +1084,7 @@ fn build_store_views(
         env,
         delegate,
         root,
-        rect(width - 59.0, status_offset + 10.0, 54.0, 32.0),
+        rect(width - 59.0, status_offset + 7.0, 54.0, 32.0),
         "Done",
         "archiveStoreClose",
         0,
@@ -1047,11 +1092,15 @@ fn build_store_views(
         white,
     );
 
+    classic::button(env, back_button, classic::Finish::BarButton, 5.0);
+    classic::button(env, done_button, classic::Finish::Selected, 5.0);
+
     let toolbar = new_view(
         env,
         rect(0.0, nav_height, width, TOOLBAR_HEIGHT),
         background,
     );
+    classic::bar(env, toolbar, rect(0.0, 0.0, width, TOOLBAR_HEIGHT), classic::Finish::Navigation);
     () = msg![env; root addSubview:toolbar];
     let field_width = (width - 194.0).max(90.0);
     let search_field: id = msg_class![env; UITextField alloc];
@@ -1072,14 +1121,14 @@ fn build_store_views(
     () = msg![env; search_field setPlaceholder:placeholder];
     release(env, placeholder);
     let field_layer: id = msg![env; search_field layer];
-    let field_border = ui_color(env, 0.78, 0.82, 0.88, 1.0);
+    let field_border = classic::rgb(env, classic::RULE);
     let field_border_cg: id = msg![env; field_border CGColor];
     () = msg![env; field_layer setBorderColor:field_border_cg];
     () = msg![env; field_layer setBorderWidth:(1.0 as CGFloat)];
-    () = msg![env; field_layer setCornerRadius:(8.0 as CGFloat)];
+    () = msg![env; field_layer setCornerRadius:16.0f32];
     () = msg![env; toolbar addSubview:search_field];
 
-    let blue = ui_color(env, 0.0, 0.40, 0.82, 1.0);
+    let blue = classic::rgb(env, classic::VALUE);
     let search_button = make_button(
         env,
         delegate,
@@ -1091,7 +1140,7 @@ fn build_store_views(
         blue,
         white,
     );
-    let sort_background = ui_color(env, 0.86, 0.91, 0.98, 1.0);
+    let sort_background = classic::rgb(env, classic::CELL);
     let fuzzy_button = make_button(
         env,
         delegate,
@@ -1115,7 +1164,10 @@ fn build_store_views(
         blue,
     );
 
-    let gray = ui_color(env, 0.32, 0.37, 0.44, 1.0);
+    let gray = classic::rgb(env, classic::HEADER);
+    classic::button(env, search_button, classic::Finish::Selected, 6.0);
+    classic::button(env, fuzzy_button, classic::Finish::Silver, 6.0);
+    classic::button(env, sort_button, classic::Finish::Silver, 6.0);
     let status_panel = new_view(
         env,
         rect(0.0, nav_height + TOOLBAR_HEIGHT, width, STATUS_HEIGHT),
@@ -1196,47 +1248,37 @@ fn build_store_views(
         rect(0.0, full_height - TAB_HEIGHT, width, TAB_HEIGHT),
         white,
     );
+    classic::bar(env, tab_bar, rect(0.0, 0.0, width, TAB_HEIGHT), classic::Finish::TabBar);
     () = msg![env; root addSubview:tab_bar];
-    let tab_separator_color = ui_color(env, 0.80, 0.83, 0.88, 1.0);
+    let tab_separator_color = classic::rgb(env, [82, 82, 83]);
     let tab_separator = new_view(
         env,
         rect(0.0, 0.0, width, 1.0),
         tab_separator_color,
     );
     () = msg![env; tab_bar addSubview:tab_separator];
-    let collections_tab = make_button(
-        env,
-        delegate,
-        tab_bar,
-        rect(0.0, 1.0, width / 3.0, TAB_HEIGHT - 1.0),
-        "Collections",
-        "archiveStoreTab:",
-        0,
-        clear,
-        blue,
-    );
-    let all_tab = make_button(
-        env,
-        delegate,
-        tab_bar,
-        rect(width / 3.0, 1.0, width / 3.0, TAB_HEIGHT - 1.0),
-        "All IPAs",
-        "archiveStoreTab:",
-        1,
-        clear,
-        blue,
-    );
-    let downloads_tab = make_button(
-        env,
-        delegate,
-        tab_bar,
-        rect(width * 2.0 / 3.0, 1.0, width / 3.0, TAB_HEIGHT - 1.0),
-        "Downloads",
-        "archiveStoreTab:",
-        2,
-        clear,
-        blue,
-    );
+    let tabs = [
+        ("Collections", StoreGlyph::Collections),
+        ("All IPAs", StoreGlyph::Catalog),
+        ("Downloads", StoreGlyph::Downloads),
+    ].map(|(title, glyph)| {
+        let tag = glyph as NSInteger;
+        let segment = width / 3.0;
+        let button = make_button(env, delegate, tab_bar,
+            rect(tag as CGFloat * segment, 0.0, segment, TAB_HEIGHT),
+            "", "archiveStoreTab:", tag, clear, white);
+        let name = ns_string::get_static_str(env, title);
+        () = msg![env; button setAccessibilityLabel:name];
+        let icon_frame = rect((segment - 26.0) / 2.0, 4.0, 26.0, 26.0);
+        let idle = tab_glyph(env, glyph, false);
+        classic::picture(env, button, icon_frame, idle);
+        let active = tab_glyph(env, glyph, true);
+        let selected = classic::picture(env, button, icon_frame, active);
+        let caption = new_label(env, rect(0.0, 31.0, segment, 16.0), title, 10.0, true, white);
+        () = msg![env; caption setTextAlignment:UITextAlignmentCenter];
+        () = msg![env; button addSubview:caption];
+        StoreTab { selected, caption }
+    });
 
     // UIScrollView clips hit-testing but the host compositor does not clip
     // every descendant. Keep opaque chrome above overflowing content.
@@ -1270,9 +1312,7 @@ fn build_store_views(
         previous_button,
         next_button,
         page_label,
-        collections_tab,
-        all_tab,
-        downloads_tab,
+        tabs,
         width,
         full_height,
         nav_height,
@@ -1377,7 +1417,7 @@ fn update_chrome(
     set_label(env, views.nav_title, title);
     set_button_title(env, views.sort_button, catalog.sort.label());
 
-    let blue = ui_color(env, 0.0, 0.40, 0.82, 1.0);
+    let blue = classic::rgb(env, classic::VALUE);
     let white: id = msg_class![env; UIColor whiteColor];
     let selected = ui_color(env, 0.86, 0.91, 0.98, 1.0);
     let (fuzzy_background, fuzzy_color) = if catalog.fuzzy {
@@ -1385,6 +1425,7 @@ fn update_chrome(
     } else {
         (selected, blue)
     };
+    () = msg![env; (views.fuzzy_button) setSelected:(catalog.fuzzy)];
     () = msg![env; (views.fuzzy_button) setBackgroundColor:fuzzy_background];
     () = msg![env; (views.fuzzy_button) setTitleColor:fuzzy_color forState:UIControlStateNormal];
     if browsing {
@@ -1469,28 +1510,14 @@ fn update_chrome(
     } else {
         format!("Downloads ({pending})")
     };
-    set_button_title(env, views.downloads_tab, &downloads_title);
-    let clear: id = msg_class![env; UIColor clearColor];
-    let collections_background = if screen != Screen::Downloads
-        && catalog.scope == CatalogScope::Collections
-    {
-        selected
-    } else {
-        clear
-    };
-    let all_background = if screen != Screen::Downloads && catalog.scope == CatalogScope::All {
-        selected
-    } else {
-        clear
-    };
-    let downloads_background = if screen == Screen::Downloads {
-        selected
-    } else {
-        clear
-    };
-    () = msg![env; (views.collections_tab) setBackgroundColor:collections_background];
-    () = msg![env; (views.all_tab) setBackgroundColor:all_background];
-    () = msg![env; (views.downloads_tab) setBackgroundColor:downloads_background];
+    set_label(env, views.tabs[2].caption, &downloads_title);
+    let active = if screen == Screen::Downloads { 2 } else if catalog.scope == CatalogScope::All { 1 } else { 0 };
+    let gray = classic::rgb(env, [150, 150, 150]);
+    for (index, tab) in views.tabs.iter().enumerate() {
+        () = msg![env; (tab.selected) setHidden:(index != active)];
+        let tint = if index == active { white } else { gray };
+        () = msg![env; (tab.caption) setTextColor:tint];
+    }
     update_nav_subtitle(env, views, screen, catalog, downloads);
 }
 
@@ -1713,7 +1740,7 @@ fn render_catalog(
     let row_width = views.width - 16.0;
     let dark: id = msg_class![env; UIColor blackColor];
     let white: id = msg_class![env; UIColor whiteColor];
-    let gray = ui_color(env, 0.38, 0.43, 0.50, 1.0);
+    let gray = classic::rgb(env, classic::HEADER);
     for (index, item) in page.items.iter().enumerate() {
         let y = 4.0 + index as CGFloat * CATALOG_ROW_HEIGHT;
         let row = new_view(env, rect(8.0, y, row_width, 80.0), white);
@@ -1734,7 +1761,7 @@ fn render_catalog(
             env,
             rect(76.0, 8.0, row_width - 102.0, 40.0),
             &item.title,
-            14.0,
+            17.0,
             true,
             dark,
         );
@@ -1744,7 +1771,7 @@ fn render_catalog(
             env,
             rect(76.0, 50.0, row_width - 102.0, 24.0),
             &catalog_subtitle(item),
-            10.0,
+            12.0,
             false,
             gray,
         );
@@ -1753,7 +1780,7 @@ fn render_catalog(
         let chevron = new_label(
             env,
             rect(row_width - 24.0, 25.0, 14.0, 30.0),
-            ">",
+            "›",
             20.0,
             false,
             gray,
@@ -1779,7 +1806,7 @@ fn render_details(
     let row_width = views.width - 16.0;
     let white: id = msg_class![env; UIColor whiteColor];
     let dark: id = msg_class![env; UIColor blackColor];
-    let gray = ui_color(env, 0.38, 0.43, 0.50, 1.0);
+    let gray = classic::rgb(env, classic::HEADER);
     let header = new_view(env, rect(8.0, 4.0, row_width, 188.0), white);
     () = msg![env; header setUserInteractionEnabled:false];
     let header_layer: id = msg![env; header layer];
@@ -1883,7 +1910,7 @@ fn render_details(
     let page = details.file_page.min(details.page_count());
     let start = (page - 1) * DETAIL_ROWS;
     let end = (start + DETAIL_ROWS).min(details.matching_files.len());
-    let blue = ui_color(env, 0.0, 0.40, 0.82, 1.0);
+    let blue = classic::rgb(env, classic::VALUE);
     let green = ui_color(env, 0.12, 0.58, 0.32, 1.0);
     let disabled = ui_color(env, 0.68, 0.73, 0.80, 1.0);
     for (row_index, file_index) in details.matching_files[start..end].iter().copied().enumerate() {
@@ -1955,8 +1982,8 @@ fn render_downloads(
     let row_width = views.width - 16.0;
     let white: id = msg_class![env; UIColor whiteColor];
     let dark: id = msg_class![env; UIColor blackColor];
-    let gray = ui_color(env, 0.38, 0.43, 0.50, 1.0);
-    let blue = ui_color(env, 0.0, 0.40, 0.82, 1.0);
+    let gray = classic::rgb(env, classic::HEADER);
+    let blue = classic::rgb(env, classic::VALUE);
     let red = ui_color(env, 0.82, 0.20, 0.24, 1.0);
     let green = ui_color(env, 0.12, 0.58, 0.32, 1.0);
     let track_color = ui_color(env, 0.84, 0.87, 0.91, 1.0);
@@ -2145,7 +2172,7 @@ fn add_message_at(
     () = msg![env; (views.scroll_view) addSubview:label];
     views.rows.push(label);
     if retry {
-        let blue = ui_color(env, 0.0, 0.40, 0.82, 1.0);
+        let blue = classic::rgb(env, classic::VALUE);
         let white: id = msg_class![env; UIColor whiteColor];
         let button = make_button(
             env,

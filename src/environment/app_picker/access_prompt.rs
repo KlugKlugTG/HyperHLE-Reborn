@@ -5,6 +5,7 @@
  */
 
 use super::{
+    classic,
     make_alert_button, new_label, new_view, rect, ui_color, AppPickerDelegateHostObject,
 };
 use crate::frameworks::core_graphics::{CGFloat, CGRect};
@@ -67,17 +68,7 @@ pub(super) fn run_access_prompt(
     let panel_x = (width - panel_width) / 2.0;
     let panel_y = ((full_height - PANEL_HEIGHT) * 0.30).max(status_offset + 8.0);
     let white: id = msg_class![env; UIColor whiteColor];
-    let panel = new_view(
-        env,
-        rect(panel_x, panel_y, panel_width, PANEL_HEIGHT),
-        white,
-    );
-    let panel_layer: id = msg![env; panel layer];
-    () = msg![env; panel_layer setCornerRadius:(12.0 as CGFloat)];
-    let border = ui_color(env, 0.70, 0.72, 0.75, 1.0);
-    let border_cg: id = msg![env; border CGColor];
-    () = msg![env; panel_layer setBorderColor:border_cg];
-    () = msg![env; panel_layer setBorderWidth:(1.0 as CGFloat)];
+    let panel = classic::alert_panel(env, rect(panel_x, panel_y, panel_width, PANEL_HEIGHT));
     () = msg![env; root addSubview:panel];
 
     let field_frame = rect(16.0, 18.0, panel_width - 32.0, 38.0);
@@ -123,13 +114,12 @@ pub(super) fn run_access_prompt(
         separator_color,
     );
     () = msg![env; panel addSubview:vertical_separator];
-    let blue = ui_color(env, 0.0, 0.478, 1.0, 1.0);
     let cancel = make_alert_button(
         env,
         delegate,
-        rect(0.0, 71.0, panel_width / 2.0, 55.0),
+        rect(7.0, 76.0, panel_width / 2.0 - 10.0, 43.0),
         "Cancel",
-        blue,
+        classic::Finish::BarButton,
         false,
         "accessPromptCancel",
     );
@@ -137,9 +127,9 @@ pub(super) fn run_access_prompt(
     let confirm = make_alert_button(
         env,
         delegate,
-        rect(panel_width / 2.0, 71.0, panel_width / 2.0, 55.0),
+        rect(panel_width / 2.0 + 3.0, 76.0, panel_width / 2.0 - 10.0, 43.0),
         "OK",
-        blue,
+        classic::Finish::Selected,
         true,
         "accessPromptConfirm",
     );
