@@ -31,8 +31,9 @@ impl Finish {
             Self::Selected => &[(0.,[111,161,220]),(0.48,[68,130,207]),(0.50,[44,108,192]),(1.,[29,88,170])],
             Self::Destructive => &[(0.,[218,142,143]),(0.49,[185,79,82]),(0.51,[164,55,58]),(1.,[130,34,41])],
             Self::Track => &[(0.,[160,162,164]),(0.14,[208,209,211]),(0.52,[230,230,231]),(1.,[248,248,248])],
-            Self::BlueTrack => &[(0.,[20,66,142]),(0.15,[34,97,186]),(0.58,[50,134,219]),(1.,[90,171,241])],
-            Self::Knob => &[(0.,[251,251,251]),(0.1,[213,213,213]),(0.72,[236,236,236]),(1.,[255,255,255])],
+            Self::BlueTrack => &[(0.,[36,98,151]),(0.08,[1,114,209]),(0.16,[0,127,234]),
+                (0.47,[0,127,234]),(0.55,[38,146,237]),(1.,[109,181,244])],
+            Self::Knob => &[(0.,[209,209,209]),(1.,[254,254,254])],
             Self::TabBar => &[(0.,[94,94,96]),(0.04,[54,54,55]),(0.49,[36,36,37]),(0.51,[9,9,10]),(1.,[0,0,0])],
             Self::Alert => &[(0.,[87,104,144]),(0.39,[55,73,115]),(0.41,[38,55,94]),(1.,[28,43,80])],
         }
@@ -63,7 +64,19 @@ pub(super) fn plate(env: &mut Environment, size: CGSize, radius: f32, finish: Fi
             let coverage = (0.5 - d).clamp(0.0, 1.0) * opacity;
             let rim = (d + scale + 0.5).clamp(0.0, 1.0);
             for c in color {
-                pixels.push((c * (1.0 - 0.33 * rim) * coverage).round() as u8);
+                // DCRoundSwitch uses a 1.5pt pencil edge and a separate white inner ring.
+                let face = match finish {
+                    Finish::Knob => {
+                        let depth = -d / scale;
+                        let edge = ((1.5 - depth) * scale + 0.5).clamp(0.0, 1.0);
+                        let highlight = ((2.5 - depth) * scale + 0.5).clamp(0.0, 1.0);
+                        let inner = super::lerp_f(c, 255.0, highlight * (1.0 - 0.5 * t));
+                        super::lerp_f(inner, 158.0, edge)
+                    }
+                    Finish::Alert => super::lerp_f(c, 230.0, (d + 2.0 * scale + 0.5).clamp(0.0, 1.0)),
+                    _ => c * (1.0 - 0.33 * rim),
+                };
+                pixels.push((face * coverage).round() as u8);
             }
             pixels.push((255.0 * coverage).round() as u8);
         }
@@ -219,4 +232,29 @@ pub(super) fn advance_switches(env: &mut Environment, delegate: id) {
         t < 1.0
     });
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate).switch_motions = motions;
+}
+
+pub(super) fn remove_badge_image(env: &mut Environment) -> id {
+    let scale = env.options.ui_scale.get() as f32;
+    let size = (23.0 * scale) as u32;
+    let mut pixels = Vec::with_capacity((size * size * 4) as usize);
+    for y in 0..size {
+        for x in 0..size {
+            let dx = (x as f32 + 0.5) / scale - 11.5;
+            let dy = (y as f32 + 0.5) / scale - 11.5;
+            let radius = dx.hypot(dy);
+            let coverage = ((11.5 - radius) * scale + 0.5).clamp(0.0, 1.0);
+            let rim = ((radius - 9.5) * scale + 0.5).clamp(0.0, 1.0);
+            let cross_distance = ((dx.abs() - dy.abs()).abs() * 0.7071 - 1.1)
+                .max(dx.abs().max(dy.abs()) - 4.6);
+            let cross = (0.5 - cross_distance * scale).clamp(0.0, 1.0);
+            let base = if dy < 0.0 { 35.0 - 3.0 * dy } else { 18.0 };
+            let c = (super::lerp_f(base, 255.0, cross.max(rim)) * coverage).round() as u8;
+            pixels.extend_from_slice(&[c, c, c, (255.0 * coverage).round() as u8]);
+        }
+    }
+    let cg = cg_image::from_image(env, Image::from_pixels(size, size, pixels));
+    let image: id = msg_class![env; UIImage imageWithCGImage:cg scale:scale];
+    release(env, cg);
+    image
 }

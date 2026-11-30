@@ -574,6 +574,8 @@ struct AppPickerDelegateHostObject {
     icon_touch_down: id,
     /// Set when a touch that started on an icon stops being a tap.
     icon_touch_cancelled: bool,
+    remove_icon: Option<usize>,
+    finish_icon_editing: bool,
     delete_cancel: bool,
     delete_confirm: bool,
     /// Set when the horizontal swipe recognizers fire (old-iOS page change).
@@ -581,6 +583,8 @@ struct AppPickerDelegateHostObject {
     swipe_right: bool,
     lock_screen_unlocked: bool,
     lock_slider_progress: f32,
+    lock_thumb_range: f32,
+    lock_slider_armed: bool,
 }
 impl HostObject for AppPickerDelegateHostObject {}
 
@@ -1273,6 +1277,13 @@ const CLASSES: ClassExports = objc_classes! {
 - (())iconTouchCancelled:(id)_sender { // UIButton*
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).icon_touch_cancelled = true;
 }
+- (())removeIcon:(id)sender {
+    let index: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).remove_icon = Some(index as usize);
+}
+- (())finishIconEditing {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).finish_icon_editing = true;
+}
 - (())deleteCancel {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).delete_cancel = true;
 }
@@ -1285,13 +1296,23 @@ const CLASSES: ClassExports = objc_classes! {
 - (())swipeRight {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).swipe_right = true;
 }
+- (())lockSliderDown:(id)sender {
+    let value: f32 = msg![env; sender value];
+    let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(this);
+    host.lock_slider_armed = (value - host.lock_slider_progress).abs() <= host.lock_thumb_range;
+}
 - (())lockSliderChanged:(id)sender {
-    let progress: f32 = msg![env; sender value]; // UISlider*
-    let mut host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(this);
-    host.lock_slider_progress = progress;
-    if progress >= 0.96 {
-        host.lock_screen_unlocked = true;
-    }
+    let value: f32 = msg![env; sender value];
+    let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(this);
+    if host.lock_slider_armed { host.lock_slider_progress = value; }
+}
+- (())lockSliderReleased {
+    let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(this);
+    host.lock_screen_unlocked = host.lock_slider_armed && host.lock_slider_progress >= 0.96;
+    host.lock_slider_armed = false;
+}
+- (())lockSliderCancelled {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).lock_slider_armed = false;
 }
 - (())openRecentApp {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).recent_app_tapped = true;
@@ -1627,8 +1648,8 @@ fn app_picker_inner(
     let mut press: Option<(id, Instant)> = None;
     // The icon of the last long press. The release that ends it is not a tap.
     let mut long_pressed_icon: Option<id> = None;
-    // Index of the app whose delete dialog is open, if any.
-    let mut pending_delete: Option<usize> = None;
+    // Resolve the actual path again at confirmation, even if an import refreshed the grid.
+    let mut pending_delete: Option<PathBuf> = None;
 
     // The status bar clock and battery only need refreshing now and then.
     let mut status_time = status_bar_time_string();
@@ -1792,37 +1813,32 @@ fn app_picker_inner(
         if touch_cancelled {
             press = None;
         }
-        // Holding an app icon long enough opens its delete dialog, as in the
-        // iOS icon menu. The dialog is shown while the finger is still down.
-        if let Some((button, pressed_at)) = press {
-            if pressed_at.elapsed() >= APP_LONG_PRESS_DURATION {
-                press = None;
-                let app_idx = icon_grid_stuff
-                    .as_ref()
-                    .and_then(|grid| grid.icon_map.get(&button).copied());
-                let name = app_idx.and_then(|app_idx| {
-                    apps.as_ref()
-                        .ok()
-                        .and_then(|list| list.get(app_idx))
-                        .map(|app| app.display_name.clone())
-                });
-                if let (Some(app_idx), Some(name)) = (app_idx, name) {
+        if let Some(grid) = icon_grid_stuff.as_mut() {
+            if let Some((button, pressed_at)) = press {
+                if pressed_at.elapsed() >= APP_LONG_PRESS_DURATION && grid.icon_map.contains_key(&button) {
+                    press = None;
                     long_pressed_icon = Some(button);
-                    pending_delete = Some(app_idx);
-                    show_delete_dialog(
-                        env,
-                        main_run_loop,
-                        delegate,
-                        &delete_dialog,
-                        &name,
-                    );
+                    grid.set_editing(env, true);
+                }
+            }
+            let (done, remove) = {
+                let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+                (std::mem::take(&mut host.finish_icon_editing), host.remove_icon.take())
+            };
+            if done { grid.set_editing(env, false); }
+            if grid.editing_since.is_some() && pending_delete.is_none() {
+                grid.animate_editing(env);
+                if let Some(app) = remove.and_then(|i| apps.as_ref().ok()?.get(i)) {
+                    pending_delete = Some(app.path.clone());
+                    show_delete_dialog(env, main_run_loop, delegate, &delete_dialog, &app.display_name);
                 }
             }
         }
         if icon_tapped != nil {
             press = None;
             // The release that ends a long press is not a tap.
-            if long_pressed_icon.take() == Some(icon_tapped) {
+            if long_pressed_icon.take() == Some(icon_tapped)
+                || icon_grid_stuff.as_ref().is_some_and(|grid| grid.editing_since.is_some()) {
                 continue;
             }
             match icon_grid_stuff
@@ -2152,10 +2168,10 @@ fn app_picker_inner(
             pending_delete = None;
             hide_delete_dialog(env, main_run_loop, delegate, &delete_dialog);
         } else if std::mem::take(&mut host_obj.delete_confirm) {
-            if let Some(app_idx) = pending_delete.take() {
+            if let Some(path) = pending_delete.take() {
                 hide_delete_dialog(env, main_run_loop, delegate, &delete_dialog);
                 let result = match apps.as_ref().ok().and_then(|list| {
-                    list.get(app_idx).map(|app| delete_app(app, list.as_slice()))
+                    list.iter().find(|app| app.path == path).map(|app| delete_app(app, list.as_slice()))
                 }) {
                     Some(res) => res,
                     None => Err("the app is no longer in the list".to_string()),
@@ -2165,6 +2181,7 @@ fn app_picker_inner(
                         if let Some(grid) = icon_grid_stuff.as_mut() {
                             let page_count =
                                 reload_app_grid(env, grid, &mut apps, &mut current_page, &apps_dir);
+                            if apps.as_ref().is_ok_and(|list| list.is_empty()) { grid.set_editing(env, false); }
                             rebuild_page_dots(
                                 env,
                                 main_view,
@@ -2618,6 +2635,10 @@ struct IconGridStuff {
     pages: Vec<std::ops::Range<usize>>,
     /// Maps an on-screen icon cell's button to the app it shows.
     icon_map: HashMap<id, usize>,
+    badges: HashMap<id, id>,
+    edit_done: id,
+    editing_since: Option<Instant>,
+    jiggle_frame: u64,
 }
 
 fn make_icon_grid(
@@ -2642,6 +2663,9 @@ fn make_icon_grid(
     let icon_touch_down_sel = env.objc.lookup_selector("iconTouchDown:").unwrap();
     let icon_touch_cancelled_sel = env.objc.lookup_selector("iconTouchCancelled:").unwrap();
 
+    let mut badges = HashMap::new();
+    let badge_image = classic::remove_badge_image(env);
+    let remove_selector = env.objc.lookup_selector("removeIcon:").unwrap();
     let mut containers = Vec::new();
     for container_idx in 0..2 {
         // The container is a full-screen view, so moving it slides all its cells.
@@ -2737,6 +2761,14 @@ fn make_icon_grid(
             () = msg![env; label setBackgroundColor:bg_color];
             () = msg![env; container addSubview:label];
 
+            // As in FJSpringBoard, center a 44pt hit area on the icon's upper-left corner.
+            let badge: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
+            () = msg![env; badge setFrame:(rect(icon_frame.origin.x - 19.0, icon_frame.origin.y - 19.0, 44.0, 44.0))];
+            () = msg![env; badge setImage:badge_image forState:UIControlStateNormal];
+            () = msg![env; badge addTarget:delegate action:remove_selector forControlEvents:UIControlEventTouchUpInside];
+            () = msg![env; badge setHidden:true];
+            () = msg![env; container addSubview:badge];
+            badges.insert(icon_button, badge);
             cells.push((icon_button, label));
         }
         containers.push(PageContainer {
@@ -2748,7 +2780,19 @@ fn make_icon_grid(
     let total_slots = containers[0].cells.len();
     let pages = compute_pages(total_slots, total_app_count);
 
+    let edit_done = make_alert_button(env, delegate,
+        rect(app_frame.size.width - 53.0, app_picker_dots_top(app_frame.size.height) - 10.0, 48.0, 27.0),
+        "Done", classic::Finish::BarButton, true, "finishIconEditing");
+    let label: id = msg![env; edit_done titleLabel];
+    let font: id = msg_class![env; UIFont boldSystemFontOfSize:12.0f32];
+    () = msg![env; label setFont:font];
+    () = msg![env; edit_done setHidden:true];
+    () = msg![env; main_view addSubview:edit_done];
     IconGridStuff {
+        badges,
+        edit_done,
+        editing_since: None,
+        jiggle_frame: u64::MAX,
         containers,
         visible: 0,
         screen_width: app_frame.size.width,
@@ -2898,17 +2942,57 @@ fn update_icon_grid(
             .get_or_insert_with(|| ns_string::from_rust_string(env, app.display_name.clone()));
         () = msg![env; label setText:text];
 
+        let badge = icon_grid_stuff.badges[&icon_button];
+        () = msg![env; badge setTag:(app_idx as NSInteger)];
+        let name = ns_string::from_rust_string(env, format!("Delete {}", app.display_name));
+        () = msg![env; badge setAccessibilityLabel:name];
+        release(env, name);
+        () = msg![env; badge setHidden:(icon_grid_stuff.editing_since.is_none())];
         icon_grid_stuff.icon_map.insert(icon_button, app_idx);
     }
 
     // Blank the unused cells at the end of the last page.
     for &(icon_button, label) in icon_iter {
+        let badge = icon_grid_stuff.badges[&icon_button];
+        () = msg![env; badge setHidden:true];
         () = msg![env; icon_button setImage:nil forState:UIControlStateNormal];
         () = msg![env; label setText:(ns_string::get_static_str(env, ""))];
     }
 }
 
-/// Construct and display the iPhone OS 4 lock screen over the picker wallpaper.
+impl IconGridStuff {
+    fn set_editing(&mut self, env: &mut Environment, editing: bool) {
+        self.editing_since = editing.then(Instant::now);
+        self.jiggle_frame = u64::MAX;
+        () = msg![env; (self.edit_done) setHidden:(!editing)];
+        for container in &self.containers {
+            for &(icon, _) in &container.cells {
+                let badge = self.badges[&icon];
+                () = msg![env; badge setHidden:(!editing || !self.icon_map.contains_key(&icon))];
+                if !editing {
+                    () = msg![env; icon setTransform:CGAffineTransformIdentity];
+                }
+            }
+        }
+    }
+
+    fn animate_editing(&mut self, env: &mut Environment) {
+        let Some(since) = self.editing_since else { return };
+        let elapsed = since.elapsed().as_secs_f32();
+        let frame = (elapsed * 30.0) as u64;
+        if self.jiggle_frame == frame { return; }
+        self.jiggle_frame = frame;
+        for &(icon, _) in &self.containers[self.visible].cells {
+            if let Some(&index) = self.icon_map.get(&icon) {
+                let phase = std::f32::consts::TAU * elapsed / 0.30 + index as f32 * 1.7;
+                let transform = CGAffineTransform::make_rotation(2.0f32.to_radians() * phase.sin());
+                () = msg![env; icon setTransform:transform];
+            }
+        }
+    }
+}
+
+/// Construct and display the iOS 6 lock screen over the picker wallpaper.
 /// A rightward swipe dismisses the lock screen; a pulsing label recreates the
 /// animated “slide to unlock” treatment.
 fn run_lock_screen(
@@ -3163,6 +3247,16 @@ fn run_lock_screen(
     () = msg![env; slider addTarget:delegate
                               action:slider_selector
                     forControlEvents:UIControlEventValueChanged];
+    for (name, events) in [
+        ("lockSliderDown:", UIControlEventTouchDown),
+        ("lockSliderReleased", UIControlEventTouchUpInside | UIControlEventTouchUpOutside),
+        ("lockSliderCancelled", UIControlEventTouchCancel),
+    ] {
+        let action = env.objc.lookup_selector(name).unwrap();
+        () = msg![env; slider addTarget:delegate action:action forControlEvents:events];
+    }
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate).lock_thumb_range =
+        thumb_width * 0.5 / (track_width - thumb_width - thumb_margin * 2.0).max(1.0);
     () = msg![env; track addSubview:slider];
     () = msg![env; parent addSubview:lock];
 
@@ -3197,7 +3291,7 @@ fn run_lock_screen(
             for (index, &letter) in shimmer_letters.iter().enumerate() {
                 let distance = (index as f64 - sweep).abs();
                 let glow = (1.0 - distance / 2.2).clamp(0.0, 1.0) as CGFloat;
-                () = msg![env; letter setAlpha:(0.58 + glow * 0.42)];
+                () = msg![env; letter setAlpha:((0.58 + glow * 0.42) * (1.0 - 3.5 * progress).max(0.0))];
             }
         }
         if progress != last_knob_progress {
@@ -5671,7 +5765,7 @@ fn reload_app_grid(
 
 /// Width and height of the delete dialog's box, and the height of its row of
 /// buttons at the bottom.
-const DELETE_DIALOG_WIDTH: CGFloat = 270.0;
+const DELETE_DIALOG_WIDTH: CGFloat = 284.0;
 const DELETE_DIALOG_HEIGHT: CGFloat = 166.0;
 const DELETE_DIALOG_BUTTON_HEIGHT: CGFloat = 44.0;
 
@@ -5787,7 +5881,7 @@ fn make_delete_dialog(
         rect(7.0, button_y, half - 10.0, DELETE_DIALOG_BUTTON_HEIGHT),
         "Cancel",
         classic::Finish::BarButton,
-        false,
+        true,
         "deleteCancel",
     );
     () = msg![env; panel addSubview:cancel];
@@ -5796,8 +5890,8 @@ fn make_delete_dialog(
         delegate,
         rect(half + 3.0, button_y, half - 10.0, DELETE_DIALOG_BUTTON_HEIGHT),
         "Delete",
-        classic::Finish::Destructive,
-        true,
+        classic::Finish::BarButton,
+        false,
         "deleteConfirm",
     );
     () = msg![env; panel addSubview:delete];
