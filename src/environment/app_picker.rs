@@ -2997,7 +2997,11 @@ fn run_lock_screen(
     () = msg![env; clock setShadowOffset:(CGSize { width: 0.0, height: 1.0 })];
     () = msg![env; lock addSubview:clock];
     let date_font_size = (size.height * 0.042).round();
-    let date_top = (header_height * 0.755 - date_font_size * 0.24).round();
+    // Cap line of the date: a little over one line above the panel's bottom
+    // edge, so the descenders keep a strip of glass below them. Text starts
+    // about half an em under its frame's top, hence the lift.
+    let date_cap_top = header_height - date_font_size * 1.3;
+    let date_top = (date_cap_top - date_font_size * 0.5).round();
     let date = new_label(
         env,
         rect(8.0, date_top, size.width - 16.0, (date_font_size * 1.7).round()),
@@ -3035,17 +3039,11 @@ fn run_lock_screen(
     let bar_edge = new_view(env, rect(0.0, bar_top, size.width, 1.0), bar_edge_color);
     () = msg![env; lock addSubview:bar_edge];
 
-    // iOS 6 slider: a wide rounded-glass capsule that stops short of the right
-    // edge, where the camera shortcut sits. It is a rounded rectangle with a
-    // brushed rim, not a fully round pill, and it hangs slightly above the
-    // centre of the strip.
+    // iOS 6 slider: a wide rounded-glass capsule centred in the strip. It is a
+    // rounded rectangle with a brushed rim, not a fully round pill, and it
+    // hangs slightly above the centre of the strip.
     let track_inset = 22.0;
-    let camera_width = 26.0;
-    let camera_height = 20.0;
-    let camera_right = 21.0;
-    let camera_x = size.width - camera_right - camera_width;
-    let track_right = camera_x - 20.0;
-    let track_width = (track_right - track_inset).max(40.0);
+    let track_width = (size.width - track_inset * 2.0).max(40.0);
     let track_height = (bar_height * 0.575).round();
     let track_top = bar_top + (bar_height * 0.155).round();
     let track_corner = ((track_height * 0.16).round() as f32).max(4.0);
@@ -3068,23 +3066,11 @@ fn run_lock_screen(
     () = msg![env; track_background_layer setContentsGravity:stretch];
     () = msg![env; track addSubview:track_background];
     () = msg![env; lock addSubview:track];
-    let camera_image = make_lock_camera_image(env, camera_width, camera_height);
-    let camera_view: id = msg_class![env; UIImageView alloc];
-    let camera_view: id = msg![env; camera_view initWithImage:camera_image];
-    () = msg![env; camera_view setFrame:(rect(
-        camera_x,
-        track_top + ((track_height - camera_height) * 0.5).round(),
-        camera_width,
-        camera_height,
-    ))];
-    () = msg![env; camera_view setUserInteractionEnabled:false];
-    () = msg![env; lock addSubview:camera_view];
     // The silver thumb nearly fills the capsule's height, as in iOS 6.
     let thumb_margin = (track_height * 0.05).round();
     let thumb_height = track_height - thumb_margin * 2.0;
     let thumb_width = (thumb_height * 1.18).round();
-    let label_x = thumb_width + thumb_margin * 2.0 + 16.0;
-    let label_width = (track_width - label_x - 16.0).max(0.0);
+    let label_margin = 16.0;
     // Render one label per glyph. The custom renderer does not reliably clip
     // duplicate full-string labels, so animating individual glyph alpha gives
     // a clean left-to-right sheen without any overprinted text.
@@ -3097,7 +3083,7 @@ fn run_lock_screen(
     let mut shimmer_letters = Vec::new();
     let mut prefix = String::new();
     let mut prefix_width = 0.0 as CGFloat;
-    let text_start = label_x + (label_width - whole_size.width) * 0.5;
+    let text_start = ((track_width - whole_size.width) * 0.5).max(label_margin + 4.0);
     for glyph in shimmer_text.chars() {
         prefix.push(glyph);
         let prefix_string = ns_string::from_rust_string(env, prefix.clone());
@@ -3326,66 +3312,6 @@ fn make_lock_track_image(
             pixels[offset + 1] = (green.clamp(0.0, 1.0) * alpha * 255.0).round() as u8;
             pixels[offset + 2] = (blue.clamp(0.0, 1.0) * alpha * 255.0).round() as u8;
             pixels[offset + 3] = (alpha * 255.0).round() as u8;
-        }
-    }
-    let image = Image::from_pixels(pixel_width, pixel_height, pixels);
-    let cg_image = cg_image::from_image(env, image);
-    let ui_image: id =
-        msg_class![env; UIImage imageWithCGImage:cg_image scale:(ui_scale as CGFloat)];
-    release(env, cg_image);
-    ui_image
-}
-
-/// White camera glyph for the lock screen's camera shortcut, baked to a bitmap
-/// for the same reason as the track.
-fn make_lock_camera_image(env: &mut Environment, width: CGFloat, height: CGFloat) -> id {
-    let ui_scale = env.options.ui_scale.get().max(1) as f32;
-    let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
-    let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
-    let bitmap_width = pixel_width as f32;
-    let bitmap_height = pixel_height as f32;
-    let body_top = 0.22 * bitmap_height;
-    let mut pixels = vec![0u8; (pixel_width * pixel_height * 4) as usize];
-    for y in 0..pixel_height {
-        for x in 0..pixel_width {
-            let fx = x as f32 + 0.5;
-            let fy = y as f32 + 0.5;
-            let body = rounded_rect_distance(
-                fx,
-                fy,
-                0.0,
-                body_top,
-                bitmap_width,
-                bitmap_height - body_top,
-                0.16 * bitmap_height,
-            );
-            let bump = rounded_rect_distance(
-                fx,
-                fy,
-                0.32 * bitmap_width,
-                0.04 * bitmap_height,
-                0.36 * bitmap_width,
-                body_top + 0.08 * bitmap_height,
-                0.05 * bitmap_height,
-            );
-            let coverage = (0.5 - body.min(bump)).clamp(0.0, 1.0);
-            if coverage <= 0.0 {
-                continue;
-            }
-            // Punch out a lens-shaped hole, leaving a white ring round a pupil.
-            let lens_x = fx - 0.5 * bitmap_width;
-            let lens_y = fy - (body_top + (bitmap_height - body_top) * 0.5);
-            let lens = (lens_x * lens_x + lens_y * lens_y).sqrt();
-            if lens > 0.14 * bitmap_height && lens < 0.31 * bitmap_height {
-                continue;
-            }
-            let alpha = coverage * 0.94;
-            let offset = ((y * pixel_width + x) * 4) as usize;
-            let value = (alpha * 255.0).round() as u8;
-            pixels[offset] = value;
-            pixels[offset + 1] = value;
-            pixels[offset + 2] = value;
-            pixels[offset + 3] = value;
         }
     }
     let image = Image::from_pixels(pixel_width, pixel_height, pixels);
