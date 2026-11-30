@@ -2927,9 +2927,10 @@ fn run_lock_screen(
     let clear: id = msg_class![env; UIColor clearColor];
     let lock = new_view(env, rect(0.0, 0.0, size.width, size.height), clear);
     if let Some(bar) = status_bar {
-        // On the lock screen the status bar is transparent: the wallpaper and
-        // the clock panel's gradient show straight through it.
-        () = msg![env; bar setBackgroundColor:clear];
+        // iOS 6 greys out the status strip on the lock screen. Use exactly the
+        // clock panel's top tint so the two blend into one pane of glass.
+        let status_glass = ui_color(env, 0.0, 0.0, 0.0, 0.62);
+        () = msg![env; bar setBackgroundColor:status_glass];
     }
 
     // iOS 6 lock screen proportions: a dark glass panel over the top of the
@@ -2958,6 +2959,11 @@ fn run_lock_screen(
     let stretch = ns_string::get_static_str(env, "resize");
     () = msg![env; header_layer setContentsGravity:stretch];
     () = msg![env; lock addSubview:header_view];
+    // Thin light line along the top of the panel, separating it from the
+    // (now grey) status strip above.
+    let top_edge_color = ui_color(env, 1.0, 1.0, 1.0, 0.10);
+    let top_edge = new_view(env, rect(0.0, 0.0, size.width, 1.0), top_edge_color);
+    () = msg![env; lock addSubview:top_edge];
     // Bright hairline along the panel's lower edge with a soft shadow under
     // it, the way the iOS 6 lock screen separates the panel from the
     // wallpaper.
@@ -3030,7 +3036,7 @@ fn run_lock_screen(
 
     // Black glass capsule holding the slider, centred in the bottom strip.
     let track_inset = 12.0;
-    let track_height = (bar_height * 0.64).round();
+    let track_height = (bar_height * 0.56).round();
     let track_width = size.width - track_inset * 2.0;
     let track_top = bar_top + ((bar_height - track_height) / 2.0).round();
     let track_color = ui_color(env, 0.012, 0.016, 0.024, 0.92);
@@ -3058,7 +3064,7 @@ fn run_lock_screen(
     // duplicate full-string labels, so animating individual glyph alpha gives
     // a clean left-to-right sheen without any overprinted text.
     let shimmer_text = "slide to unlock";
-    let label_font_size = (track_height * 0.38).round();
+    let label_font_size = (track_height * 0.40).round();
     let font: id = msg_class![env; UIFont systemFontOfSize:label_font_size];
     let whole_text = ns_string::from_rust_string(env, shimmer_text.to_string());
     let whole_size: CGSize = msg![env; whole_text sizeWithFont:font];
@@ -3501,8 +3507,14 @@ const DOCK_REFLECTION_FRACTION: f32 = 0.32;
 /// Opacity of the reflection immediately below the icon; it fades to zero
 /// over [DOCK_REFLECTION_FRACTION] of the icon's height.
 const DOCK_REFLECTION_OPACITY: f32 = 0.55;
-/// Opacity of the soft shadow the icon casts onto the glass, right below it.
-const DOCK_ICON_SHADOW_OPACITY: f32 = 0.3;
+/// How much the reflection is weighted towards the icon's bright pixels. The
+/// dock icons are mostly dark, and a straight mirror of them reads as a black
+/// slab on the glass, so dark pixels are faded out almost completely (a floor
+/// of `1.0 - DOCK_REFLECTION_CONTRAST`) and bright pixels are kept.
+const DOCK_REFLECTION_CONTRAST: f32 = 0.94;
+/// How far the reflected colour is lifted towards white, so the mirror looks
+/// like light bouncing off the glass rather than a second icon.
+const DOCK_REFLECTION_LIFT: f32 = 0.25;
 
 /// Builds the old-iOS dock at the bottom of the home screen. The shortcuts
 /// live outside the paged grid, so they stay in place while pages slide.
@@ -3820,26 +3832,37 @@ fn make_dock_reflection_image(env: &mut Environment, icon: id) -> id {
 
     let reflection_height =
         ((height as f32 * DOCK_REFLECTION_FRACTION).round() as u32).clamp(1, height);
-    // The shadow under the icon is soft, so fade it out over ~5pt worth of
-    // source pixels (the reflection starts right at the icon's bottom edge).
-    let shadow_fade_rows = (reflection_height as f32 * 0.45).max(1.0);
     let mut pixels = vec![0u8; (width * reflection_height * 4) as usize];
     for y in 0..reflection_height {
         // Row 0 of the reflection mirrors the bottom row of the icon.
         let source_y = height - 1 - y;
         let t = y as f32 / reflection_height as f32;
         let fade = DOCK_REFLECTION_OPACITY * (1.0 - t).powf(1.8);
-        let shadow = DOCK_ICON_SHADOW_OPACITY * (1.0 - y as f32 / shadow_fade_rows).max(0.0);
+        let ghost_floor = 1.0 - DOCK_REFLECTION_CONTRAST;
         for x in 0..width {
             let src = ((source_y * width + x) * 4) as usize;
             let dst = ((y * width + x) * 4) as usize;
-            // Premultiplied: the faded icon is composited over a black
-            // shadow, which contributes alpha but no colour.
-            let icon_alpha = source_pixels[src + 3] as f32 / 255.0 * fade;
-            for channel in 0..3 {
-                pixels[dst + channel] = (source_pixels[src + channel] as f32 * fade).round() as u8;
+            // Source pixels are premultiplied, so undo that to get the colours
+            // the icon actually shows.
+            let source_alpha = source_pixels[src + 3] as f32 / 255.0;
+            if source_alpha <= 0.0 {
+                continue;
             }
-            let alpha = icon_alpha + shadow * (1.0 - icon_alpha);
+            let mut lift = [0.0f32; 3];
+            let mut luma = 0.0f32;
+            for channel in 0..3 {
+                let straight =
+                    (source_pixels[src + channel] as f32 / 255.0 / source_alpha).min(1.0);
+                luma += straight * [0.299, 0.587, 0.114][channel];
+                lift[channel] = straight + (1.0 - straight) * DOCK_REFLECTION_LIFT;
+            }
+            // Dark pixels (the icon's body) fade out, bright ones (glyphs and
+            // the gloss) are mirrored, like a real reflection in glass.
+            let ghost = ghost_floor + DOCK_REFLECTION_CONTRAST * luma;
+            let alpha = source_alpha * fade * ghost;
+            for channel in 0..3 {
+                pixels[dst + channel] = (lift[channel] * alpha * 255.0).round().min(255.0) as u8;
+            }
             pixels[dst + 3] = (alpha * 255.0).round().min(255.0) as u8;
         }
     }
