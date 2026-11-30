@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2e05ca171c37e93775d1494891483f68523c6787
+          ref: ui/ios-system-interface
           sparse-checkout: platform/ios/Sources
       - run: |
           export DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer
@@ -29,7 +29,7 @@ jobs:
           github-token: ${{ github.token }}
           path: reference
       - run: |
-          sudo apt-get install -y python3-pil
+          sudo apt-get install -y python3-pil tesseract-ocr
           /usr/bin/python3 - <<'PY'
           import subprocess
           from PIL import Image
