@@ -4,8 +4,9 @@ set -euo pipefail
 out=$1
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-runtime=$(xcrun simctl list runtimes --json | jq -r '
-    [.runtimes[] | select(.isAvailable and (.identifier | contains(".iOS-")))]
+sdk_major=$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1)
+runtime=$(xcrun simctl list runtimes --json | jq -r --arg major "$sdk_major" '
+    [.runtimes[] | select(.isAvailable and (.identifier | contains(".iOS-")) and (.version | split(".")[0] == $major))]
     | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty')
 test -n "$runtime"
 # Select an existing phone supported by this installed runtime.
