@@ -370,11 +370,15 @@ fn bind_drawable(env: &mut Environment, view: id) -> bool {
                 gles.GenRenderbuffersOES(1, &mut drawable.multisample_color);
                 gles.BindFramebufferOES(gl::FRAMEBUFFER_OES, drawable.multisample_framebuffer);
                 gles.BindRenderbufferOES(gl::RENDERBUFFER_OES, drawable.multisample_color);
-                let color_format = match color {
-                    1 => 0x8d62,
-                    2 => 0x8c43,
-                    _ => gl::RGBA8_OES,
-                };
+                // The resolve target is the EAGL drawable, whose storage
+                // `-[EAGLContext renderbufferStorage:fromDrawable:]` always
+                // allocates as RGBA8, so the multisample buffer has to be
+                // RGBA8 as well: GL_APPLE_framebuffer_multisample only
+                // resolves between buffers with matching internal formats.
+                // (`drawableColorFormat` still selects the *requested* layer
+                // format above, and is what iPhones with a 16-bit drawable ask
+                // for.)
+                let color_format = gl::RGBA8_OES;
                 gles.RenderbufferStorageMultisampleAPPLE(
                     gl::RENDERBUFFER_OES,
                     4,

@@ -1045,36 +1045,49 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let format_key = get_static_str(env, kEAGLDrawablePropertyColorFormat);
     let format_rgba8 = get_static_str(env, kEAGLColorFormatRGBA8);
-    let format_rgb565 = get_static_str(env, kEAGLColorFormatRGB565);
-    let format_srgba8 = get_static_str(env, kEAGLColorFormatSRGBA8);
+    // `kEAGLColorFormatRGB565` and `kEAGLColorFormatSRGBA8` are recognised only
+    // for logging; the storage is RGBA8 regardless (see below).
 
     let format: id = msg![env; props objectForKey:format_key];
-    // EAGLDrawable.h specifies RGBA8 as the default, RGB565, and (iOS 7+)
-    // SRGBA8. Keep the resolve buffer's format consistent with GLKit's MSAA
-    // buffer; silently forcing RGBA8 makes RGB565/sRGB resolves invalid.
-    // https://developer.apple.com/documentation/opengles/eagldrawable
+    // EAGLDrawable.h specifies RGBA8 as the default, RGB565 and (iOS 7+)
+    // SRGBA8, but this allocates RGBA8 storage for all of them.
     //
-    // An unknown string must not fail the call: real iOS picks the closest
-    // format it supports and returns YES, and apps that expect a drawable
-    // (bundle-local engines hand over their own string constants) would
-    // otherwise end up with no storage at all, i.e. a black screen. RGBA8 is
-    // what these drawables always used to get.
-    let internalformat = if format == nil || msg![env; format isEqual:format_rgba8] {
-        gles11::RGBA8_OES
-    } else if msg![env; format isEqual:format_rgb565] {
-        gles11::RGB565_OES
-    } else if msg![env; format isEqual:format_srgba8] {
-        0x8c43 // GL_SRGB8_ALPHA8
-    } else {
-        if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+    // Every consumer of a drawable in HyperHLE speaks RGBA8: the ES 2.0
+    // presenter copies it into an RGBA8 texture with `glCopyTex(Sub)Image2D`,
+    // the ES 1.1 presenter copies it with the unsized `GL_RGBA` internal
+    // format, and the Core Animation compositor and snapshots read it back with
+    // `glReadPixels` (which always converts). Honouring a 16-bit or sRGB request
+    // therefore only works if the driver accepts the matching internal format
+    // as a *copy source*, and strict drivers don't: with an RGB565 drawable
+    // `glCopyTex(Sub)Image2D` fails with `GL_INVALID_OPERATION`, the present
+    // texture keeps its previous contents and the window stays black.
+    //
+    // That is exactly what broke Asphalt 8 on the iPad/iPod/older-iPhone
+    // profiles, which ask for `kEAGLColorFormatRGB565` (the game itself renders
+    // fine — a readback of the same renderbuffer showed the frame — but nothing
+    // reached the screen). The GLKit requirement that motivated matching the
+    // requested format is satisfied on the other side: GLKit's multisample
+    // buffer is allocated as RGBA8 too, so `GL_APPLE_framebuffer_multisample`
+    // resolves between matching formats.
+    //
+    // An unrecognised format string must not fail the call either: real iOS
+    // picks the closest format it supports and returns YES, and a failure here
+    // leaves the drawable without storage at all.
+    // https://developer.apple.com/documentation/opengles/eagldrawable
+    let internalformat = gles11::RGBA8_OES;
+    if format != nil && !msg![env; format isEqual:format_rgba8] {
+        static LOGGED_NON_RGBA8_DRAWABLE: std::sync::Once = std::sync::Once::new();
+        LOGGED_NON_RGBA8_DRAWABLE.call_once(|| {
             log!(
-                "EAGL drawable color format {:?} is not one of RGBA8/RGB565/SRGBA8; \
-                 using RGBA8 like older HyperHLE builds did.",
+                "[EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a \
+                 non-RGBA8 drawable ({:?}); allocating RGBA8 storage. HyperHLE presents and \
+                 composites drawables as RGBA8, and a 16-bit/sRGB drawable makes \
+                 glCopyTex(Sub)Image2D fail on drivers that reject the format match, which \
+                 reaches the user as a black screen.",
                 format
-            );
-        }
-        gles11::RGBA8_OES
-    };
+            )
+        });
+    }
 
     let (width, height) = {
         // ULTRAHLE_MINIONJUMP_RENDERBUFFER_BEGIN
@@ -2256,6 +2269,82 @@ unsafe fn presentation_source_format(gles: &mut dyn GLES, renderbuffer: GLuint) 
     }
 }
 
+/// Copies the currently bound framebuffer's colour attachment into the bound
+/// present texture, and returns the internal format that worked together with
+/// the first GL error seen (`0` on success, `None` format on failure).
+///
+/// The texture's storage is only reallocated when its size or format changed;
+/// otherwise `glCopyTexSubImage2D` updates it in place (`glCopyTexImage2D`
+/// reallocates on every frame, which is why it is not used unconditionally).
+///
+/// `glCopyTex(Sub)Image2D` require the destination texture's internal format to
+/// be compatible with the framebuffer's, and drivers do not always accept the
+/// format they themselves report for `GL_RENDERBUFFER_INTERNAL_FORMAT` (some
+/// report the unsized base format). So if the copy in the renderbuffer's own
+/// format is rejected, RGBA8 — what every build before the EAGL drawable format
+/// change used — is tried instead, and the working format is remembered for the
+/// next frames so the failing one is not retried every frame.
+unsafe fn copy_present_texture(
+    gles: &mut dyn GLES,
+    width: GLint,
+    height: GLint,
+    source_format: GLenum,
+) -> (Option<GLenum>, GLenum) {
+    use crate::gles::gles2_raw as gles2;
+
+    let mut target = match PRESENT_COPY_FALLBACK.with(|cell| cell.get()) {
+        Some((failed_format, working_format)) if failed_format == source_format => working_format,
+        _ => source_format,
+    };
+    let mut first_error: GLenum = 0;
+    for attempt in 0..2 {
+        if PRESENT_TEXTURE_SIZE.with(|cell| cell.get()) == Some((width, height, target)) {
+            gles.CopyTexSubImage2D(gles2::TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+        } else {
+            // Occupy the storage with the right format *and* perform the copy in
+            // one call: no format/type pair needs to be validated.
+            PRESENT_TEXTURE_SIZE.with(|cell| cell.set(None));
+            gles.CopyTexImage2D(gles2::TEXTURE_2D, 0, target, 0, 0, width, height, 0);
+        }
+        let mut error: GLenum = 0;
+        for _ in 0..8 {
+            let current = gles.GetError();
+            if current == 0 {
+                break;
+            }
+            if error == 0 {
+                error = current;
+            }
+        }
+        if error == 0 {
+            if target != source_format {
+                PRESENT_COPY_FALLBACK.with(|cell| cell.set(Some((source_format, target))));
+                static LOGGED_FORMAT_FALLBACK: std::sync::Once = std::sync::Once::new();
+                LOGGED_FORMAT_FALLBACK.call_once(|| {
+                    log!(
+                        "GLES2 presenter: the drawable's renderbuffer format {:#x} cannot be \
+                         used as a copy source on this driver; presenting through an RGBA8 \
+                         copy texture instead.",
+                        source_format
+                    )
+                });
+            }
+            PRESENT_TEXTURE_SIZE.with(|cell| cell.set(Some((width, height, target))));
+            return (Some(target), 0);
+        }
+        if first_error == 0 {
+            first_error = error;
+        }
+        PRESENT_TEXTURE_SIZE.with(|cell| cell.set(None));
+        if attempt == 0 && target != gles11::RGBA8_OES {
+            target = gles11::RGBA8_OES;
+            continue;
+        }
+        break;
+    }
+    (None, first_error)
+}
+
 /// Copies the selected colour renderbuffer to a provided [Vec], trying to avoid
 /// noticeably modifying OpenGL ES state while doing so.
 ///
@@ -2432,6 +2521,9 @@ unsafe fn present_renderbuffer_es2(
     let (width, height) = get_renderbuffer_size(gles, renderbuffer);
 
     let present_objects = ensure_present_objects(gles);
+    // Filled in by the copy step below (the source framebuffer is bound there)
+    // and consumed after the quad is drawn, for the GPU present check.
+    let mut probe_source_max: Option<u8> = None;
     if width > 0 && height > 0 {
         // Prefer the application's already-bound FBO as the copy source.
         // Switching away from it before CopyTexSubImage2D can discard
@@ -2508,64 +2600,38 @@ unsafe fn present_renderbuffer_es2(
         gles.Disable(gles2::SCISSOR_TEST);
         gles.ActiveTexture(gles2::TEXTURE0);
         gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
+        // Sample the source frame for the GPU present check below, while the
+        // framebuffer the copy reads from is still bound.
+        probe_source_max = if direct_present_probe_pending() {
+            Some(probe_max_channel(gles, 0, 0, width, height))
+        } else {
+            None
+        };
         // The copy texture must have the same internal format as the
         // renderbuffer it is copied from (see presentation_source_format);
         // a mismatch leaves it empty on strict drivers and the window black.
-        // `glCopyTexImage2D` allocates the storage *and* performs the first
-        // copy, so it needs no format/type pair to validate.
         let source_format = presentation_source_format(gles, renderbuffer);
-        let texture_key = Some((width, height, source_format));
-        if PRESENT_TEXTURE_SIZE.with(|cell| cell.get()) != texture_key {
-            gles.CopyTexImage2D(
-                gles2::TEXTURE_2D,
-                0,
-                source_format,
-                0,
-                0,
-                width,
-                height,
-                0,
-            );
-            PRESENT_TEXTURE_SIZE.with(|cell| cell.set(texture_key));
-        } else {
-            gles.CopyTexSubImage2D(
-                gles2::TEXTURE_2D,
-                0,
-                0,
-                0,
-                0,
-                0,
-                width,
-                height,
-            );
-        }
-        // A rejected copy is otherwise invisible: the texture keeps its old
-        // contents, the quad draws an empty (black) frame and nothing is
-        // logged. Surface it once when the user asked for present tracing.
-        if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
-            let mut copy_error = 0;
-            for _ in 0..8 {
-                let error = gles.GetError();
-                if error == 0 {
-                    break;
-                }
-                if copy_error == 0 {
-                    copy_error = error;
-                }
-            }
-            if copy_error != 0 {
-                static LOGGED_COPY_ERROR: std::sync::Once = std::sync::Once::new();
-                LOGGED_COPY_ERROR.call_once(|| {
-                    log!(
-                        "GLES2 presenter: copying the drawable's renderbuffer (internal format \
-                         {:#x}) into the present texture failed with GL error {:#x}; the frame \
-                         will be black. Use --present-mode=readback to check whether the app \
-                         rendered anything.",
-                        source_format,
-                        copy_error
-                    )
-                });
-            }
+        let (copied_format, copy_error) =
+            copy_present_texture(gles, width, height, source_format);
+        if copied_format.is_none() {
+            // A rejected copy used to be completely silent: the texture kept
+            // its previous contents, the quad drew an empty (black) frame and
+            // nothing was logged. Switch the rest of the session to the
+            // readback transport (the same mechanism the ES 1.1 present check
+            // uses) so the app is visible instead of permanently black.
+            static LOGGED_COPY_FAILURE: std::sync::Once = std::sync::Once::new();
+            LOGGED_COPY_FAILURE.call_once(|| {
+                log!(
+                    "GLES2 presenter: the GPU copy from the drawable's renderbuffer \
+                     (internal format {:#x}) failed with GL error {:#x}; falling back to \
+                     glReadPixels readback for the rest of this session. Use \
+                     --present-mode=direct to override it, or --present-mode=readback to \
+                     skip the GPU path entirely.",
+                    source_format,
+                    copy_error
+                )
+            });
+            DIRECT_PRESENT_BROKEN.store(true, Ordering::Relaxed);
         }
         if es2_scissor_was_on {
             gles.Enable(gles2::SCISSOR_TEST);
@@ -2708,6 +2774,13 @@ unsafe fn present_renderbuffer_es2(
     );
     gles.DrawArrays(gles2::TRIANGLES, 0, 6);
 
+    // GPU present check (shared with the ES 1.1 path): if the quad keeps
+    // producing a black window while the source frame has content, mark the
+    // GPU path as broken so the next frames present through readback.
+    if let Some(source_max) = probe_source_max {
+        probe_direct_present(gles, viewport, source_max);
+    }
+
     // Cheat Engine-style trainer overlay (floating button + panel), drawn
     // with a dedicated ES 2.0 shader so it also works on native ES 2.0
     // drivers (Android), where the fixed-function GLES 1.x path is unusable.
@@ -2847,6 +2920,11 @@ thread_local! {
     /// (EAGL drawables can be re-created as RGB565) needs a new copy texture.
     static PRESENT_TEXTURE_SIZE: std::cell::Cell<Option<(GLint, GLint, GLenum)>> =
         const { std::cell::Cell::new(None) };
+    /// (drawable renderbuffer format, copy texture format that worked for it).
+    /// Lets a driver that rejects the renderbuffer's own format be handled once
+    /// instead of on every frame. Cleared together with the present objects.
+    static PRESENT_COPY_FALLBACK: std::cell::Cell<Option<(GLenum, GLenum)>> =
+        const { std::cell::Cell::new(None) };
     // Cached texture for the ES 1.1 (fixed-function) present path. Keeping it
     // alive avoids per-frame allocation and storage redefinition.
     static PRESENT_ES1_TEXTURE: std::cell::Cell<Option<(GLuint, GLint, GLint)>> =
@@ -2879,6 +2957,7 @@ fn invalidate_present_cache_for_context(context_token: usize) {
         PRESENT_OBJECTS.with(|cell| cell.set(None));
         PRESENT_SOURCE_RENDERBUFFER.with(|cell| cell.set(0));
         PRESENT_TEXTURE_SIZE.with(|cell| cell.set(None));
+        PRESENT_COPY_FALLBACK.with(|cell| cell.set(None));
         PRESENT_ES1_TEXTURE.with(|cell| cell.set(None));
         PRESENT_ES1_REJECTED_CAPS.with(|cell| cell.set(None));
         PRESENT_ES1_TEXTURE_UNITS.with(|cell| cell.set(None));
@@ -3240,6 +3319,7 @@ unsafe fn ensure_present_objects(gles: &mut dyn GLES) -> PresentObjects {
     };
     PRESENT_SOURCE_RENDERBUFFER.with(|cell| cell.set(0));
     PRESENT_TEXTURE_SIZE.with(|cell| cell.set(None));
+    PRESENT_COPY_FALLBACK.with(|cell| cell.set(None));
     PRESENT_OBJECTS.with(|c| c.set(Some(result)));
     result
 }
