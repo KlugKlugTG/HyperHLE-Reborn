@@ -3075,7 +3075,7 @@ fn run_lock_screen(
     // duplicate full-string labels, so animating individual glyph alpha gives
     // a clean left-to-right sheen without any overprinted text.
     let shimmer_text = "slide to unlock";
-    let label_font_size = (track_height * 0.37).round();
+    let label_font_size = (track_height * 0.45).round();
     let font: id = msg_class![env; UIFont systemFontOfSize:label_font_size];
     let whole_text = ns_string::from_rust_string(env, shimmer_text.to_string());
     let whole_size: CGSize = msg![env; whole_text sizeWithFont:font];
@@ -3595,18 +3595,19 @@ const DOCK_LABEL_GAP: CGFloat = 10.0;
 /// (16pt in the iOS 6 springboard).
 const DOCK_SIDE_MARGIN: CGFloat = 16.0;
 /// Height of the reflection under an icon, as a fraction of the icon size.
-const DOCK_REFLECTION_FRACTION: f32 = 0.32;
+const DOCK_REFLECTION_FRACTION: f32 = 0.36;
 /// Opacity of the reflection immediately below the icon; it fades to zero
 /// over [DOCK_REFLECTION_FRACTION] of the icon's height.
-const DOCK_REFLECTION_OPACITY: f32 = 0.55;
+const DOCK_REFLECTION_OPACITY: f32 = 1.0;
 /// How much the reflection is weighted towards the icon's bright pixels. The
 /// dock icons are mostly dark, and a straight mirror of them reads as a black
-/// slab on the glass, so dark pixels are faded out almost completely (a floor
-/// of `1.0 - DOCK_REFLECTION_CONTRAST`) and bright pixels are kept.
-const DOCK_REFLECTION_CONTRAST: f32 = 0.94;
-/// How far the reflected colour is lifted towards white, so the mirror looks
-/// like light bouncing off the glass rather than a second icon.
-const DOCK_REFLECTION_LIFT: f32 = 0.25;
+/// slab on the glass, so dark pixels are faded down (a floor of
+/// `1.0 - DOCK_REFLECTION_CONTRAST`) while bright pixels are kept.
+const DOCK_REFLECTION_CONTRAST: f32 = 0.65;
+/// How far the reflected colour is lifted towards white. Zero keeps the
+/// icon's own colours (a dark icon reflects dark); raise it if the mirror
+/// should read as light bouncing off the glass instead.
+const DOCK_REFLECTION_LIFT: f32 = 0.0;
 
 /// Builds the old-iOS dock at the bottom of the home screen. The shortcuts
 /// live outside the paged grid, so they stay in place while pages slide.
