@@ -1,141 +1,118 @@
-name: Game performance capture
+name: Issue 504 runtime diagnostics
 
 on:
   workflow_dispatch:
     inputs:
-      cases:
-        description: "JSON array of cases with label, run, artifact and runner, optionally before_run + before_artifact for A/B/B/A or renderer=angle-metal on macOS"
-        required: true
+      build_run:
+        description: CI run that built the emulator
+        default: '46515142056'
         type: string
-      draft:
-        description: Draft release with game.ipa
-        required: true
+      artifact:
+        description: Linux emulator bundle
+        default: HyperHLE_Linux_x86_64
         type: string
-      sha256:
-        description: Expected SHA-256 of game.ipa
-        required: true
-        type: string
+      runner:
+        description: GitHub-hosted Linux runner for the bundle architecture
+        default: ubuntu-24.04
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
       steps:
-        description: Space-separated WAIT:X,Y steps for ai-tap-sequence.py
+        description: Space-separated WAIT:X,Y steps
+        default: '2:- 5:- 5:- 10:- 20:- 30:-'
         type: string
 
+permissions:
+  actions: read
+  contents: read
+
 jobs:
-  measure:
-    name: ${{ matrix.label }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
-    permissions:
-      actions: read
-      contents: write # Reading an unpublished draft release requires write access.
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(inputs.cases) }}
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Read attached Android log
+        run: |
+          curl -fLSs --retry 2 --connect-timeout 20 --max-time 180 \
+            https://github.com/user-attachments/files/35657681/HyperHLE_log.txt.zip \
+            -o "$RUNNER_TEMP/report.zip"
+          python3 - "$RUNNER_TEMP/report.zip" <<'PY'
+          import collections
+          import re
+          import sys
+          import zipfile
+
+          pattern = re.compile(r"panic|assertion|backtrace|fatal|stack trace|segfault|called exit|abort\(|error:|unrecognized selector|invalid memory|shader .*failed", re.I)
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              for entry in archive.infolist():
+                  if entry.is_dir() or not entry.filename.lower().endswith((".txt", ".log")):
+                      continue
+                  print(f"Report: {entry.filename!r}, {entry.file_size} bytes")
+                  first, last, matches = [], collections.deque(maxlen=95), collections.deque(maxlen=65)
+                  with archive.open(entry) as lines:
+                      for number, raw in enumerate(lines, 1):
+                          line = raw.decode("utf-8", "replace").strip()[:500]
+                          if number <= 16:
+                              first.append((number, line))
+                          if pattern.search(line):
+                              matches.append((number, line))
+                          last.append((number, line))
+                  for number, line in sorted(dict([*first, *matches, *last]).items()):
+                      print(f"{number}: {line}")
+          PY
+
+  runtime:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 21
     env:
-      BUILD_RUN: ${{ matrix.run }}
-      BEFORE_RUN: ${{ matrix.before_run }}
-      BEFORE_ARTIFACT: ${{ matrix.before_artifact }}
-      DRAFT: ${{ inputs.draft }}
-      FIXTURE_HASH: ${{ inputs.sha256 }}
-      STEPS: ${{ inputs.steps || '1:- 20:-' }}
-      RENDERER: ${{ matrix.renderer }}
-      EMULATOR_GL_OPTION: ''
       ALSOFT_DRIVERS: 'null'
-      TOUCHHLE_FRAME_TIMES: '1'
+      STEPS: ${{ inputs.steps }}
+      IPA_URL: https://archive.org/download/iklassika_archive/MMXRacingv111.ipa
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Identify build and verify private fixture
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p results "$RUNNER_TEMP/fixture"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" --jq '{id,head_sha,html_url}' > results/build.json
-          if [[ -n "$BEFORE_RUN" || -n "$BEFORE_ARTIFACT" ]]; then
-            test -n "$BEFORE_RUN" && test -n "$BEFORE_ARTIFACT"
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BEFORE_RUN" --jq '{id,head_sha,html_url}' > results/before-build.json
-          fi
-          test "$(gh release view "$DRAFT" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
-          gh release download "$DRAFT" --repo "$GITHUB_REPOSITORY" --pattern game.ipa --dir "$RUNNER_TEMP/fixture"
-          cd "$RUNNER_TEMP/fixture"
-          actual=$(shasum -a 256 game.ipa)
-          test "${actual%% *}" = "$FIXTURE_HASH"
-          echo "$actual" > "$GITHUB_WORKSPACE/results/source.sha256"
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ env.BUILD_RUN }}
-          name: ${{ matrix.artifact }}
+          run-id: ${{ inputs.build_run }}
+          name: ${{ inputs.artifact }}
           path: emulator
-      - uses: actions/download-artifact@v4
-        if: matrix.before_run
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ matrix.before_run }}
-          name: ${{ matrix.before_artifact }}
-          path: baseline
-      - name: Install Linux runtime tools and identify renderer
-        if: runner.os == 'Linux'
+      - name: Install Linux runtime tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xdotool x11-utils imagemagick mesa-utils libsndio-dev sysstat
-          if ! xdpyinfo >/dev/null 2>&1; then
-            export DISPLAY=:99
-            Xvfb "$DISPLAY" -screen 0 1280x960x24 -ac > results/xvfb.log 2>&1 &
-            for _ in {1..30}; do xdpyinfo >/dev/null 2>&1 && break; sleep 0.2; done
-          fi
-          echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
-          glxinfo -B | tee results/glxinfo.txt
-          ls -l /dev/dri > results/gpu-devices.txt 2>&1 || true
-          lscpu > results/cpu.txt
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev
           chmod +x emulator/touchHLE
-          if [[ -d baseline ]]; then chmod +x baseline/touchHLE; fi
-      - name: Prepare Apple Silicon emulator and record Metal hardware
-        if: runner.os == 'macOS'
+      - name: Download fixture into the runner
         run: |
-          mountpoint="$RUNNER_TEMP/emulator-disk"
-          for bundle in emulator baseline; do
-            if [[ ! -d "$bundle" ]]; then continue; fi
-            hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$bundle"/*.dmg
-            # Unbundled binaries use the per-launch working directory for user data.
-            cp "$mountpoint"/*.app/Contents/MacOS/touchHLE "$bundle/"
-            cp -R "$mountpoint"/*.app/Contents/Resources/touchHLE_* "$bundle/"
-            hdiutil detach "$mountpoint"
-          done
-          system_profiler SPDisplaysDataType SPHardwareDataType |
-            sed -E '/Serial Number|Hardware UUID|Provisioning UDID/d' > results/hardware.txt
-          swift -e 'import Metal; print("Default Metal device:", MTLCreateSystemDefaultDevice()?.name ?? "none"); for device in MTLCopyAllDevices() { print("Metal device:", device.name) }' | tee results/metal.txt
-          if [[ "$RENDERER" == angle-metal ]]; then
-            chrome="/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework"
-            libraries="$chrome/Versions/Current/Libraries"
-            test -f "$libraries/libEGL.dylib" && test -f "$libraries/libGLESv2.dylib"
-            # The release binary must request an ES-profile SDL window on Cocoa.
-            # Bootstrap the ES1-on-ES2 backend with ANGLE's ES2 entry points.
-            echo "SDL_VIDEO_EGL_DRIVER=$libraries/libEGL.dylib" >> "$GITHUB_ENV"
-            echo "SDL_VIDEO_GL_DRIVER=$libraries/libGLESv2.dylib" >> "$GITHUB_ENV"
-            echo "ANGLE_DEFAULT_PLATFORM=metal" >> "$GITHUB_ENV"
-            echo "TOUCHHLE_FORCE_GLES1=gles1_on_gles2" >> "$GITHUB_ENV"
-            echo "EMULATOR_GL_OPTION=--gles1=gles1_native" >> "$GITHUB_ENV"
-          fi
-          python3 -m venv "$RUNNER_TEMP/game-python"
-          "$RUNNER_TEMP/game-python/bin/pip" install --disable-pip-version-check pillow pyobjc-framework-Quartz
-          echo "$RUNNER_TEMP/game-python/bin" >> "$GITHUB_PATH"
-      - name: Capture comparable game launches
+          curl -fLSs --retry 2 --retry-connrefused --connect-timeout 25 --max-time 300 --retry-max-time 500 \
+            "$IPA_URL" -o "$RUNNER_TEMP/game.ipa" \
+            --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+          unzip -Z -1 "$RUNNER_TEMP/game.ipa" | awk '/^Payload\/[^/]+\.app\/Info\.plist$/ { print; found=1 } END { exit !found }'
+      - name: Launch through the intro and loading screen
         run: |
+          mkdir -p results
           read -r -a steps <<< "$STEPS"
           args=()
           for step in "${steps[@]}"; do args+=(--step "$step"); done
-          if [[ -d baseline ]]; then args+=(--before baseline); fi
-          if [[ -n "$EMULATOR_GL_OPTION" ]]; then args+=("--emulator-arg=$EMULATOR_GL_OPTION"); fi
-          if [[ "$RENDERER" == angle-metal ]]; then args+=(--require-metal); fi
-          if command -v pidstat >/dev/null; then
-            pidstat -h -u -w -r -t -C touchHLE 1 > results/pidstat.txt &
+          xvfb-run -a -s '-screen 0 1280x960x24' bash -euc '
+            glxinfo -B | tee results/renderer.txt
+            exec python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+              --exe emulator/touchHLE --cwd emulator --out results \
+              "$@" --final-wait 22 --require-frame-change --require-frame-content --require-eagl-frames \
+              -- --overlay=off --no-error-popup
+          ' bash "${args[@]}"
+      - name: Print runtime diagnostics
+        if: always()
+        run: |
+          if test -f results/emulator.log; then
+            sed -n '1,24p' results/emulator.log | cut -c 1-500
+            grep -inE 'panic|fatal|unrecognized selector|assertion|called exit|abort\(|backtrace|dyld:.*not found|Invalid memory|FPS:' results/emulator.log | tail -70 | cut -c 1-500 || true
+            tail -75 results/emulator.log | cut -c 1-500
           fi
-          python3 dev-scripts/game-performance.py --app "$RUNNER_TEMP/fixture/game.ipa" \
-            --candidate emulator --out results "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: game-performance-${{ matrix.label }}
+          name: issue-504-runtime
           path: results/
