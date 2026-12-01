@@ -3,6 +3,10 @@ name: Issue 504 runtime diagnostics
 on:
   workflow_dispatch:
     inputs:
+      inspect_run:
+        description: Analyze runtime logs from a prior Actions run
+        type: string
+        default: ''
       probe_only:
         description: Inspect fixture route without launching the game
         type: boolean
@@ -36,6 +40,37 @@ permissions:
   contents: read
 
 jobs:
+  inspect:
+    if: inputs.inspect_run != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.inspect_run }}
+          name: issue-504-runtime
+          path: results
+      - name: Read first failure and earlier warnings
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          lines = Path("results/emulator.log").read_text(errors="replace").splitlines()
+          abort = next((i for i, line in enumerate(lines) if "Guest received fatal signal" in line), len(lines))
+          trace = re.compile(r"error|except|assert|failed|warn|ignor|stub|unimplemented|not supported|not found|unrecognized|unknown|abort|__cxa", re.I)
+          seen = set()
+          for i, line in enumerate(lines[:abort]):
+              normalized = re.sub(r"0x[\da-f]+|\d+", "N", line, flags=re.I)
+              if trace.search(line) and normalized not in seen:
+                  seen.add(normalized)
+                  print(f"{i+1}: {line[:650]}")
+          print("=== FIRST ABORT ===")
+          for i in range(max(0, abort - 140), min(len(lines), abort + 64)):
+              print(f"{i+1}: {lines[i][:650]}")
+          PY
+
   archive-info:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
@@ -96,7 +131,7 @@ jobs:
           PY
 
   runtime:
-    if: ${{ !inputs.probe_only }}
+    if: ${{ !inputs.probe_only && inputs.inspect_run == '' }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 21
     env:
