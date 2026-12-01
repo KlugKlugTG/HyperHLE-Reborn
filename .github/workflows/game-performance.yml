@@ -199,7 +199,13 @@ jobs:
                 -ex "target remote 127.0.0.1:2345" \
                 -ex "continue" \
                 -ex "info registers" \
-                -ex "x/14i \$pc-12" \
+                -ex "set arm force-mode thumb" \
+                -ex "x/100i \$pc-128" \
+                -ex "x/42i 0x24359a0" \
+                -ex "x/55i 0x2435a10" \
+                -ex "x/40i 0x158b300" \
+                -ex "x/12wx \$r7" \
+                -ex "x/60wx \$sp" \
                 -ex "x/14i \$lr-13" \
                 -ex "x/24wx \$sp" \
                 -ex "backtrace" > results/gdb.txt 2>&1 &
@@ -257,7 +263,7 @@ jobs:
               "$nm_tool" --arch=armv7 -n "$RUNNER_TEMP/guest-macho" 2>&1 | \
                 grep -iE 'chartboostinit|CBAPIConnection|segv|mono_handle_native|0?158[b-d]' | head -70 || true
               if command -v llvm-objdump-21 >/dev/null; then
-                llvm-objdump-21 --macho --arch=armv7 --dis-symname='-[CBAPIConnection initWithEndpoint:identifier:]' \
+                llvm-objdump-21 --macho --arch=armv7 --disassemble-symbols='-[CBAPIConnection initWithEndpoint:identifier:]' \
                   "$RUNNER_TEMP/guest-macho" 2>&1 | head -120 || true
               fi
             fi
@@ -265,7 +271,10 @@ jobs:
       - name: Print runtime diagnostics
         if: always()
         run: |
-          if test -f results/gdb.txt; then cat results/gdb.txt; fi
+          if test -f results/gdb.txt; then
+            cat results/gdb.txt
+            grep -n -B 8 -A 34 -Ei 'Debuggable error|guest CPU fault|CPU exception|NULL-WRITE PROBE' results/emulator.log | head -110 || true
+          fi
           if test -f results/emulator.log; then
             sed -n '1,24p' results/emulator.log | cut -c 1-500
             grep -inE 'panic|fatal|unrecognized selector|assertion|called exit|abort\(|backtrace|dyld:.*not found|Invalid memory|FPS:' results/emulator.log | tail -70 | cut -c 1-500 || true
