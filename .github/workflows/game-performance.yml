@@ -7,6 +7,10 @@ on:
         description: Inspect fixture route without launching the game
         type: boolean
         default: false
+      report_log:
+        description: Read the Android attachment as well
+        type: boolean
+        default: false
       build_run:
         description: CI run that built the emulator
         default: '46515142056'
@@ -57,7 +61,7 @@ jobs:
     if: ${{ inputs.probe_only }}
 
   report:
-    if: ${{ !inputs.probe_only }}
+    if: ${{ inputs.report_log }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -112,13 +116,22 @@ jobs:
       - name: Install Linux runtime tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev aria2 tesseract-ocr
           chmod +x emulator/touchHLE
       - name: Download fixture into the runner
         run: |
-          curl -fLSs --retry 2 --retry-connrefused --connect-timeout 25 --max-time 300 --retry-max-time 500 \
-            "$IPA_URL" -o "$RUNNER_TEMP/game.ipa" \
-            --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+          if ! timeout 230s aria2c --dir="$RUNNER_TEMP" --out=game.ipa \
+            --max-connection-per-server=4 --split=8 --min-split-size=8M \
+            --timeout=30 --connect-timeout=18 --max-tries=2 \
+            --file-allocation=none --check-integrity=true --summary-interval=15 \
+            --checksum=sha-1=1712d9137ca33bfbfd9914e00167a8457e7be6f8 \
+            https://ia600508.us.archive.org/33/items/iklassika_archive/MMXRacingv111.ipa \
+            https://ia800508.us.archive.org/33/items/iklassika_archive/MMXRacingv111.ipa; then
+            curl -fLSs --retry 1 --connect-timeout 20 --max-time 360 \
+              "$IPA_URL" -o "$RUNNER_TEMP/game.ipa" \
+              --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+          fi
+          printf '%s  %s\n' 1712d9137ca33bfbfd9914e00167a8457e7be6f8 "$RUNNER_TEMP/game.ipa" | sha1sum --check
           unzip -Z -1 "$RUNNER_TEMP/game.ipa" | awk '/^Payload\/[^/]+\.app\/Info\.plist$/ { print; found=1 } END { exit !found }'
       - name: Launch through the intro and loading screen
         run: |
@@ -141,6 +154,11 @@ jobs:
             grep -inE 'panic|fatal|unrecognized selector|assertion|called exit|abort\(|backtrace|dyld:.*not found|Invalid memory|FPS:' results/emulator.log | tail -70 | cut -c 1-500 || true
             tail -75 results/emulator.log | cut -c 1-500
           fi
+          shopt -s nullglob
+          for frame in results/*.png; do
+            echo "Visible text in $frame"
+            tesseract "$frame" stdout --psm 11 2>/dev/null | awk '{print "  " $0}' || true
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
