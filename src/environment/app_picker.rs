@@ -3894,18 +3894,22 @@ const DOCK_ICON_GAP: CGFloat = 20.0;
 /// icon down to the bottom of the 79pt dock (`22.0 / 57.0`), so the
 /// icon's glyph is mirrored in the glass behind its label.
 const DOCK_REFLECTION_FRACTION: f32 = 22.0 / 57.0;
+/// Fraction of the source icon's height that is foreshortened into the
+/// [DOCK_REFLECTION_FRACTION] reflection on the tilted shelf, reaching
+/// far enough up the icon to mirror the `+`, gear, and folder glyphs.
+const DOCK_REFLECTION_SAMPLE_FRACTION: f32 = 0.56;
 /// Peak opacity of the reflection below the icon; it fades to zero over
 /// [DOCK_REFLECTION_FRACTION] of the icon's height.
-const DOCK_REFLECTION_OPACITY: f32 = 0.34;
+const DOCK_REFLECTION_OPACITY: f32 = 0.68;
 /// How much the reflection is weighted towards the icon's bright pixels. The
 /// dock icons are mostly dark, and a straight mirror of them reads as a black
 /// slab on the glass, so dark pixels are faded down (a floor of
 /// `1.0 - DOCK_REFLECTION_CONTRAST`) while bright pixels are kept.
-const DOCK_REFLECTION_CONTRAST: f32 = 0.45;
-/// How far the reflected colour is lifted towards white. Zero keeps the
-/// icon's own colours (a dark icon reflects dark); raise it if the mirror
-/// should read as light bouncing off the glass instead.
-const DOCK_REFLECTION_LIFT: f32 = 0.0;
+const DOCK_REFLECTION_CONTRAST: f32 = 0.40;
+/// How far the reflected colour is lifted towards white so that the dark
+/// grey dock icons (`0.25` luma) still read as a distinct glossy silver
+/// reflection against the grey glass shelf.
+const DOCK_REFLECTION_LIFT: f32 = 0.36;
 /// Top horizontal inset (on each side) of the 3D perspective trapezoid
 /// dock shelf on iOS 6 (10pt at the back/top edge, tapering out to 0pt
 /// at the 4pt front bevel).
@@ -4290,16 +4294,20 @@ fn make_dock_reflection_image(env: &mut Environment, icon: id) -> id {
 
     let reflection_height =
         ((height as f32 * DOCK_REFLECTION_FRACTION).round() as u32).clamp(1, height);
+    let sample_span = (height as f32 * DOCK_REFLECTION_SAMPLE_FRACTION).max(1.0);
     let mut pixels = vec![0u8; (width * reflection_height * 4) as usize];
     for y in 0..reflection_height {
-        // Row 0 of the reflection mirrors the bottom row of the icon.
-        let source_y = height - 1 - y;
         let t = y as f32 / reflection_height as f32;
-        // A thin contact shadow along the very top of the reflection (`t < 0.08`)
+        // Row 0 of the reflection mirrors the bottom row of the icon,
+        // foreshortening the bottom `DOCK_REFLECTION_SAMPLE_FRACTION` of
+        // the icon into the 22pt reflection on the tilted shelf.
+        let source_offset = ((t * sample_span).round() as u32).min(height - 1);
+        let source_y = height - 1 - source_offset;
+        // A thin contact shadow along the very top of the reflection (`t < 0.06`)
         // separates the bottom edge of the icon from its reflection in the
         // glass shelf, as on iOS 6.
-        let contact = (t / 0.08).clamp(0.25, 1.0);
-        let fade = DOCK_REFLECTION_OPACITY * (1.0 - t).powf(1.35) * contact;
+        let contact = (t / 0.06).clamp(0.35, 1.0);
+        let fade = DOCK_REFLECTION_OPACITY * (1.0 - t).powf(1.15) * contact;
         let ghost_floor = 1.0 - DOCK_REFLECTION_CONTRAST;
         for x in 0..width {
             let src = ((source_y * width + x) * 4) as usize;
