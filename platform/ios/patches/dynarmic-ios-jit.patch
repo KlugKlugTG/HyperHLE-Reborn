@@ -7,8 +7,13 @@ Changes needed to run dynarmic's arm64 backend inside a signed iOS app,
 where the JIT region must be mapped with MAP_JIT and toggled between
 writable and executable rather than being RWX.
 
-- oaknut CodeBlock: allocate with MAP_JIT and switch write/execute
-  protection around code generation on Apple platforms.
+- oaknut CodeBlock: pick how to get JIT memory at run time, because each
+  way of enabling JIT on iOS needs a different one: a region mapped by
+  the attached debugger through `brk #0xf00d` (StikDebug on iOS 26+), an
+  anonymous region flipped between RW and RX with mprotect (a CS_DEBUGGED
+  process: TrollStore's "Enable JIT", AltJIT, StikDebug before iOS 26),
+  or one MAP_JIT region (the dynamic-codesigning entitlement). Without
+  JIT the allocation throws bad_alloc instead of trapping on `brk`.
 - address_space / a32_address_space: apply the same protection dance
   around block emission and patching.
 - spin_lock_arm64: use the Apple-compatible sequence.
@@ -18,19 +23,19 @@ writable and executable rather than being RWX.
 
 Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 ---
- .../oaknut/include/oaknut/code_block.hpp      | 131 +++++++++++++++++-
+ .../oaknut/include/oaknut/code_block.hpp      | 257 +++++++++++++++++-
  .../backend/arm64/a32_address_space.cpp       |   1 +
  src/dynarmic/backend/arm64/address_space.cpp  |   6 +-
  .../backend/block_range_information.cpp       |  15 +-
  .../backend/block_range_information.h         |   6 +-
  src/dynarmic/common/spin_lock_arm64.cpp       |  20 +++
- 6 files changed, 162 insertions(+), 17 deletions(-)
+ 6 files changed, 288 insertions(+), 17 deletions(-)
 
 diff --git a/externals/oaknut/include/oaknut/code_block.hpp b/externals/oaknut/include/oaknut/code_block.hpp
-index bfa87d96..559f7caa 100644
+index bfa87d9..1ec129f 100644
 --- a/externals/oaknut/include/oaknut/code_block.hpp
 +++ b/externals/oaknut/include/oaknut/code_block.hpp
-@@ -14,6 +14,8 @@
+@@ -14,15 +14,138 @@
  #elif defined(__APPLE__)
  #    include <TargetConditionals.h>
  #    include <libkern/OSCacheControl.h>
@@ -39,17 +44,48 @@ index bfa87d96..559f7caa 100644
  #    include <pthread.h>
  #    include <sys/mman.h>
  #    include <unistd.h>
-@@ -23,6 +25,41 @@
++#    if TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
++#        include <cstdio>
++#        include <cstdlib>
++#        include <sys/sysctl.h>
++#        include <sys/types.h>
++// Not declared in the iOS SDK, but a stable libSystem syscall wrapper.
++extern "C" int csops(pid_t pid, unsigned int ops, void* useraddr, size_t usersize);
++#    endif
+ #else
+ #    include <sys/mman.h>
+ #endif
  
  namespace oaknut {
  
 +#if defined(__APPLE__) && TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
 +namespace detail {
 +
++// How this process gets memory that it may both write and execute. iOS only
++// allows that when something has granted JIT, and each kind of grant needs a
++// different approach:
++enum class JitMode {
++    // A debugger is attached on iOS 26+ and services `brk #0xf00d` requests
++    // (StikDebug's script): the debugger maps the region, because a
++    // CS_DEBUGGED process can no longer make anonymous memory executable
++    // itself there.
++    DebuggerServer,
++    // The process is CS_DEBUGGED on iOS 18 or older (TrollStore's
++    // "Enable JIT", AltJIT, StikDebug, Xcode), and nothing has to service
++    // `brk`: anonymous memory is flipped between RW and RX with mprotect.
++    Debugged,
++    // Neither, so the only remaining grant is the dynamic-codesigning
++    // entitlement (TrollStore's permanent JIT): one MAP_JIT RWX region. When
++    // JIT isn't enabled at all, this mmap fails and a bad_alloc is reported,
++    // instead of the process dying with SIGTRAP on an unserviced `brk`.
++    MapJit,
++};
++
 +struct ReusableJitRegion {
 +    std::uint32_t* memory = nullptr;
 +    std::uint32_t* writable_memory = nullptr;
 +    std::size_t size = 0;
++    JitMode mode = JitMode::MapJit;
 +    bool in_use = false;
 +};
 +
@@ -57,6 +93,63 @@ index bfa87d96..559f7caa 100644
 +{
 +    static ReusableJitRegion region;
 +    return region;
++}
++
++inline bool process_is_traced()
++{
++    struct kinfo_proc info {};
++    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()};
++    std::size_t size = sizeof(info);
++    if (sysctl(mib, 4, &info, &size, nullptr, 0) != 0)
++        return false;
++    return (info.kp_proc.p_flag & P_TRACED) != 0;
++}
++
++inline bool process_is_cs_debugged()
++{
++    constexpr unsigned int cs_ops_status = 0;
++    constexpr std::uint32_t cs_debugged = 0x10000000;
++    std::uint32_t flags = 0;
++    return csops(getpid(), cs_ops_status, &flags, sizeof(flags)) == 0
++        && (flags & cs_debugged) != 0;
++}
++
++inline int os_major_version()
++{
++    char version[32] = {};
++    std::size_t size = sizeof(version) - 1;
++    if (sysctlbyname("kern.osproductversion", version, &size, nullptr, 0) != 0)
++        return 0;
++    return std::atoi(version);
++}
++
++inline JitMode choose_jit_mode()
++{
++    const bool traced = process_is_traced();
++    if (os_major_version() >= 26) {
++        // Only a debugger that is still attached can answer `brk #0xf00d`.
++        // CS_DEBUGGED alone no longer lets anonymous memory be executed, so
++        // without a debugger only the entitlement is left to try.
++        return traced ? JitMode::DebuggerServer : JitMode::MapJit;
++    }
++    // Before iOS 26 the debugger isn't needed at all once the process is
++    // CS_DEBUGGED; it may have detached already, or not understand `brk`.
++    if (traced || process_is_cs_debugged())
++        return JitMode::Debugged;
++    return JitMode::MapJit;
++}
++
++inline const char* jit_mode_name(JitMode mode)
++{
++    switch (mode) {
++    case JitMode::DebuggerServer:
++        return "debugger-mapped region (brk #0xf00d)";
++    case JitMode::Debugged:
++        return "CS_DEBUGGED mprotect";
++    case JitMode::MapJit:
++        return "MAP_JIT (dynamic-codesigning)";
++    }
++    return "unknown";
 +}
 +
 +__attribute__((noinline, optnone, naked)) static void* prepare_jit_region(void*, std::size_t)
@@ -81,12 +174,15 @@ index bfa87d96..559f7caa 100644
  class CodeBlock {
  public:
      explicit CodeBlock(std::size_t size)
-@@ -31,7 +68,47 @@ public:
+@@ -31,7 +154,79 @@ public:
  #if defined(_WIN32)
          m_memory = (std::uint32_t*)VirtualAlloc(nullptr, size, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
  #elif defined(__APPLE__)
 -#    if TARGET_OS_IPHONE
 +#    if TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
++        // The region is kept for the life of the process and handed to the
++        // next CodeBlock: a debugger-mapped region can only be requested once,
++        // and iOS allows only one MAP_JIT region per process.
 +        auto& reusable_region = detail::reusable_jit_region();
 +        if (reusable_region.memory != nullptr) {
 +            if (reusable_region.in_use || reusable_region.size != size)
@@ -94,43 +190,72 @@ index bfa87d96..559f7caa 100644
 +
 +            m_memory = reusable_region.memory;
 +            m_wmemory = reusable_region.writable_memory;
++            m_mode = reusable_region.mode;
 +            reusable_region.in_use = true;
 +        } else {
-+            m_memory = (std::uint32_t*)detail::prepare_jit_region(nullptr, size);
-+            if (m_memory == nullptr)
-+                throw std::bad_alloc{};
++            m_mode = detail::choose_jit_mode();
++            std::fprintf(stderr, "oaknut: allocating JIT memory via %s\n", detail::jit_mode_name(m_mode));
 +
-+            vm_prot_t current_protection;
-+            vm_prot_t maximum_protection;
-+            kern_return_t result = vm_remap(mach_task_self(),
-+                                            reinterpret_cast<vm_address_t*>(&m_wmemory),
-+                                            size,
-+                                            0,
-+                                            VM_FLAGS_ANYWHERE | VM_FLAGS_RANDOM_ADDR,
-+                                            mach_task_self(),
-+                                            reinterpret_cast<mach_vm_address_t>(m_memory),
-+                                            false,
-+                                            &current_protection,
-+                                            &maximum_protection,
-+                                            VM_INHERIT_NONE);
-+            if (result != KERN_SUCCESS ||
-+                vm_protect(mach_task_self(),
-+                           reinterpret_cast<vm_address_t>(m_wmemory),
-+                           size,
-+                           false,
-+                           VM_PROT_READ | VM_PROT_WRITE) != KERN_SUCCESS) {
-+                munmap(m_memory, size);
-+                throw std::bad_alloc{};
++            switch (m_mode) {
++            case detail::JitMode::DebuggerServer: {
++                m_memory = (std::uint32_t*)detail::prepare_jit_region(nullptr, size);
++                if (m_memory == nullptr)
++                    throw std::bad_alloc{};
++
++                vm_prot_t current_protection;
++                vm_prot_t maximum_protection;
++                kern_return_t result = vm_remap(mach_task_self(),
++                                                reinterpret_cast<vm_address_t*>(&m_wmemory),
++                                                size,
++                                                0,
++                                                VM_FLAGS_ANYWHERE | VM_FLAGS_RANDOM_ADDR,
++                                                mach_task_self(),
++                                                reinterpret_cast<mach_vm_address_t>(m_memory),
++                                                false,
++                                                &current_protection,
++                                                &maximum_protection,
++                                                VM_INHERIT_NONE);
++                if (result != KERN_SUCCESS ||
++                    vm_protect(mach_task_self(),
++                               reinterpret_cast<vm_address_t>(m_wmemory),
++                               size,
++                               false,
++                               VM_PROT_READ | VM_PROT_WRITE) != KERN_SUCCESS) {
++                    munmap(m_memory, size);
++                    throw std::bad_alloc{};
++                }
++                m_should_detach_jit_server = true;
++                break;
++            }
++            case detail::JitMode::Debugged: {
++                void* memory = mmap(nullptr, size, PROT_READ | PROT_EXEC, MAP_ANON | MAP_PRIVATE, -1, 0);
++                if (memory == MAP_FAILED) {
++                    std::fprintf(stderr, "oaknut: mmap of the JIT region failed\n");
++                    throw std::bad_alloc{};
++                }
++                m_memory = (std::uint32_t*)memory;
++                m_wmemory = m_memory;
++                break;
++            }
++            case detail::JitMode::MapJit: {
++                void* memory = mmap(nullptr, size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_ANON | MAP_PRIVATE | MAP_JIT, -1, 0);
++                if (memory == MAP_FAILED) {
++                    std::fprintf(stderr, "oaknut: MAP_JIT failed; JIT is not enabled for this process\n");
++                    throw std::bad_alloc{};
++                }
++                m_memory = (std::uint32_t*)memory;
++                m_wmemory = m_memory;
++                break;
++            }
 +            }
 +
-+            reusable_region = {m_memory, m_wmemory, size, true};
-+            m_should_detach_jit_server = true;
++            reusable_region = {m_memory, m_wmemory, size, m_mode, true};
 +        }
 +#    elif TARGET_OS_IPHONE
          m_memory = (std::uint32_t*)mmap(nullptr, size, PROT_READ | PROT_EXEC, MAP_ANON | MAP_PRIVATE, -1, 0);
  #    else
          m_memory = (std::uint32_t*)mmap(nullptr, size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_ANON | MAP_PRIVATE | MAP_JIT, -1, 0);
-@@ -44,8 +121,18 @@ public:
+@@ -44,8 +239,18 @@ public:
          m_memory = (std::uint32_t*)mmap(nullptr, size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_ANON | MAP_PRIVATE, -1, 0);
  #endif
  
@@ -149,7 +274,7 @@ index bfa87d96..559f7caa 100644
      }
  
      ~CodeBlock()
-@@ -56,6 +143,14 @@ public:
+@@ -56,6 +261,15 @@ public:
  #if defined(_WIN32)
          VirtualFree((void*)m_memory, 0, MEM_RELEASE);
  #else
@@ -159,12 +284,13 @@ index bfa87d96..559f7caa 100644
 +            reusable_region.in_use = false;
 +            return;
 +        }
-+        munmap(m_wmemory, m_size);
++        if (m_wmemory != m_memory)
++            munmap(m_wmemory, m_size);
 +#    endif
          munmap(m_memory, m_size);
  #endif
      }
-@@ -70,11 +165,23 @@ public:
+@@ -70,11 +284,26 @@ public:
          return m_memory;
      }
  
@@ -183,17 +309,23 @@ index bfa87d96..559f7caa 100644
  #if defined(__APPLE__) && !TARGET_OS_IPHONE
          pthread_jit_write_protect_np(1);
 -#elif defined(__APPLE__) || defined(__NetBSD__) || defined(__OpenBSD__)
++#elif defined(__APPLE__) && TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
++        if (m_mode == detail::JitMode::Debugged)
++            mprotect(m_memory, m_size, PROT_READ | PROT_EXEC);
 +#elif defined(__APPLE__) && TARGET_OS_IPHONE && TARGET_OS_SIMULATOR
 +        mprotect(m_memory, m_size, PROT_READ | PROT_EXEC);
 +#elif defined(__NetBSD__) || defined(__OpenBSD__)
          mprotect(m_memory, m_size, PROT_READ | PROT_EXEC);
  #endif
      }
-@@ -83,11 +190,23 @@ public:
+@@ -83,11 +312,26 @@ public:
      {
  #if defined(__APPLE__) && !TARGET_OS_IPHONE
          pthread_jit_write_protect_np(0);
 -#elif defined(__APPLE__) || defined(__NetBSD__) || defined(__OpenBSD__)
++#elif defined(__APPLE__) && TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
++        if (m_mode == detail::JitMode::Debugged)
++            mprotect(m_memory, m_size, PROT_READ | PROT_WRITE);
 +#elif defined(__APPLE__) && TARGET_OS_IPHONE && TARGET_OS_SIMULATOR
 +        mprotect(m_memory, m_size, PROT_READ | PROT_WRITE);
 +#elif defined(__NetBSD__) || defined(__OpenBSD__)
@@ -214,7 +346,7 @@ index bfa87d96..559f7caa 100644
      void invalidate(std::uint32_t* mem, std::size_t size)
      {
  #if defined(__APPLE__)
-@@ -136,8 +255,12 @@ public:
+@@ -136,8 +380,13 @@ public:
      }
  
  protected:
@@ -223,6 +355,7 @@ index bfa87d96..559f7caa 100644
 +    std::uint32_t* m_wmemory = nullptr;
      std::size_t m_size = 0;
 +#if defined(__APPLE__) && TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
++    detail::JitMode m_mode = detail::JitMode::MapJit;
 +    bool m_should_detach_jit_server = false;
 +#endif
  };

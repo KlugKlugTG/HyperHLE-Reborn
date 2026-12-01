@@ -752,7 +752,18 @@ impl Mem {
     }
 
     pub(crate) fn enable_fastmem(&mut self) -> bool {
-        #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios"))]
+        // Not on iOS: guest null-pointer accesses would then be caught as
+        // EXC_BAD_ACCESS by dynarmic's in-process Mach exception port, which
+        // the debugger that grants JIT there (StikDebug, AltJIT, TrollStore's
+        // "Enable JIT") may also be holding, and which has not been verified
+        // on a device. A fault it misses kills the game. The page-table path
+        // sends null-segment accesses to the soft handler instead.
+        #[cfg(target_os = "ios")]
+        {
+            log!("Dynarmic Fastmem disabled on iOS; using page table.");
+            false
+        }
+        #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))]
         {
             if self.null_segment_size == 0 {
                 log!("Dynarmic Fastmem enabled (no reserved null segment).");

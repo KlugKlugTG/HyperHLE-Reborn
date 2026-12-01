@@ -608,8 +608,16 @@ extern "C" {
 DynarmicWrapper *touchHLE_DynarmicWrapper_new(void *direct_memory_access_ptr,
                                               size_t null_page_count,
                                               bool fastmem_enabled) {
-  return new DynarmicWrapper(direct_memory_access_ptr, null_page_count,
-                             fastmem_enabled);
+  // An exception must not unwind into Rust. The likely one is std::bad_alloc
+  // from dynarmic failing to get memory it may write and execute (on iOS:
+  // JIT isn't enabled), so return null and let the caller report it.
+  try {
+    return new DynarmicWrapper(direct_memory_access_ptr, null_page_count,
+                               fastmem_enabled);
+  } catch (const std::exception &e) {
+    fprintf(stderr, "Could not create the Dynarmic CPU: %s\n", e.what());
+    return nullptr;
+  }
 }
 void touchHLE_DynarmicWrapper_delete(DynarmicWrapper *cpu) { delete cpu; }
 

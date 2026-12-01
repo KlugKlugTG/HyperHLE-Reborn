@@ -191,7 +191,7 @@ index fb42d2202..4cae825f5 100644
 +        if (window.hidden || window.alpha == 0.0) {
 +            continue;
 +        }
-+        if ([window.accessibilityIdentifier isEqualToString:@"touchHLE.gameControls"]) {
++        if ([window.accessibilityIdentifier isEqualToString:@"HyperHLE.gameControls"]) {
 +            return [window.rootViewController supportedInterfaceOrientations];
 +        }
 +    }

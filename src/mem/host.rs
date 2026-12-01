@@ -35,7 +35,8 @@ pub(super) fn prepare_for_host_io(bytes: &[u8]) {
 /// # Safety
 /// `address` must point to a mapped region at least `size` bytes long. Both
 /// `address` and `size` must be aligned to the host page size.
-#[cfg(unix)]
+// Not built for iOS, where fastmem is off (see `Mem::enable_fastmem`).
+#[cfg(all(unix, not(target_os = "ios")))]
 pub(super) unsafe fn protect_guest_null_segment(
     address: *mut core::ffi::c_void,
     size: usize,
