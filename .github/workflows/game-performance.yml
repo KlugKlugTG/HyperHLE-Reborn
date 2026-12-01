@@ -3,6 +3,22 @@ name: Issue 504 runtime diagnostics
 on:
   workflow_dispatch:
     inputs:
+      patch:
+        description: gzip and base64 encoded unified diff for the issue 504 fix branch
+        type: string
+        default: ''
+      expected_head:
+        description: Expected commit on the issue 504 fix branch
+        type: string
+        default: ''
+      title:
+        description: Commit title
+        type: string
+        default: ''
+      notes:
+        description: Commit body
+        type: string
+        default: ''
       inspect_run:
         description: Analyze runtime logs from a prior Actions run
         type: string
@@ -48,6 +64,35 @@ permissions:
   contents: read
 
 jobs:
+  push-fix:
+    if: inputs.patch != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/issue-504-startup
+      - name: Push the reviewed patch
+        env:
+          PATCH_DATA: ${{ inputs.patch }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          COMMIT_TITLE: ${{ inputs.title }}
+          COMMIT_BODY: ${{ inputs.notes }}
+        run: |
+          test -n "$COMMIT_TITLE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          printf '%s' "$PATCH_DATA" | base64 -d | gzip -d > "$RUNNER_TEMP/fix.patch"
+          git apply --check --index "$RUNNER_TEMP/fix.patch"
+          git apply --index "$RUNNER_TEMP/fix.patch"
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "$COMMIT_TITLE" -m "$COMMIT_BODY"
+          git push origin HEAD:refs/heads/fix/issue-504-startup
+          git show --stat --oneline HEAD
+
   inspect:
     if: inputs.inspect_run != ''
     runs-on: ubuntu-24.04
@@ -139,7 +184,7 @@ jobs:
           PY
 
   runtime:
-    if: ${{ !inputs.probe_only && inputs.inspect_run == '' }}
+    if: ${{ !inputs.probe_only && inputs.inspect_run == '' && inputs.patch == '' }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 21
     env:
