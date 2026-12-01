@@ -7,6 +7,10 @@ on:
         description: Analyze runtime logs from a prior Actions run
         type: string
         default: ''
+      debug_runtime:
+        description: Stop in GDB at the guest CPU fault
+        type: boolean
+        default: false
       trace_runtime:
         description: Trace guest Objective-C calls and extract native frames
         type: boolean
@@ -142,6 +146,7 @@ jobs:
       ALSOFT_DRIVERS: 'null'
       STEPS: ${{ inputs.steps }}
       TRACE_RUNTIME: ${{ inputs.trace_runtime }}
+      DEBUG_RUNTIME: ${{ inputs.debug_runtime }}
       IPA_URL: https://archive.org/download/iklassika_archive/MMXRacingv111.ipa
     steps:
       - uses: actions/checkout@v4
@@ -157,6 +162,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev aria2 tesseract-ocr
+          if [[ "$DEBUG_RUNTIME" == true ]]; then sudo apt-get install -y -qq gdb-multiarch; fi
           chmod +x emulator/touchHLE
       - name: Download fixture into the runner
         run: |
@@ -184,10 +190,27 @@ jobs:
           fi
           xvfb-run -a -s '-screen 0 1280x960x24' bash -euc '
             glxinfo -B | tee results/renderer.txt
-            exec python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+            emulator_args=(--overlay=off --no-error-popup)
+            if [[ "$DEBUG_RUNTIME" == true ]]; then
+              timeout 80 gdb-multiarch -q -batch \
+                -ex "set architecture arm" \
+                -ex "set tcp auto-retry on" \
+                -ex "set tcp connect-timeout 25" \
+                -ex "target remote 127.0.0.1:2345" \
+                -ex "continue" \
+                -ex "info registers" \
+                -ex "x/14i \$pc-12" \
+                -ex "x/14i \$lr-13" \
+                -ex "x/24wx \$sp" \
+                -ex "backtrace" > results/gdb.txt 2>&1 &
+              debugger=$!
+              trap "kill $debugger 2>/dev/null || true" EXIT
+              emulator_args+=(--gdb=127.0.0.1:2345)
+            fi
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
               --exe emulator/touchHLE --cwd emulator --out results \
               "$@" --final-wait 22 --require-frame-change --require-frame-content --require-eagl-frames \
-              -- --overlay=off --no-error-popup
+              -- "${emulator_args[@]}"
           ' bash "${args[@]}"
       - name: Inspect first Unity failure and native symbol addresses
         if: always() && inputs.trace_runtime
@@ -214,13 +237,35 @@ jobs:
           command -v llvm-nm || command -v llvm-nm-21 || true
           nm_tool=$(command -v llvm-nm || command -v llvm-nm-21 || true)
           if [[ -n "$nm_tool" ]]; then
-            unzip -p "$RUNNER_TEMP/game.ipa" Payload/mud.app/mud > "$RUNNER_TEMP/guest-macho"
-            "$nm_tool" --arch=armv7 -n "$RUNNER_TEMP/guest-macho" 2>&1 | \
-              grep -iE 'chartboostinit|segv|mono_handle_native|0?158[b-d]' | head -65 || true
+            python3 - <<'PY'
+          import os
+          import plistlib
+          import shutil
+          import zipfile
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          with zipfile.ZipFile(root / "game.ipa") as archive:
+              app = "Payload/mud.app/"
+              info = plistlib.loads(archive.read(app + "Info.plist"))
+              print("Executable:", info["CFBundleExecutable"])
+              with archive.open(app + info["CFBundleExecutable"]) as source, (root / "guest-macho").open("wb") as target:
+                  shutil.copyfileobj(source, target)
+          PY
+            if [[ -s "$RUNNER_TEMP/guest-macho" ]]; then
+              file "$RUNNER_TEMP/guest-macho"
+              "$nm_tool" --arch=armv7 -n "$RUNNER_TEMP/guest-macho" 2>&1 | \
+                grep -iE 'chartboostinit|CBAPIConnection|segv|mono_handle_native|0?158[b-d]' | head -70 || true
+              if command -v llvm-objdump-21 >/dev/null; then
+                llvm-objdump-21 --macho --arch=armv7 --dis-symname='-[CBAPIConnection initWithEndpoint:identifier:]' \
+                  "$RUNNER_TEMP/guest-macho" 2>&1 | head -120 || true
+              fi
+            fi
           fi
       - name: Print runtime diagnostics
         if: always()
         run: |
+          if test -f results/gdb.txt; then cat results/gdb.txt; fi
           if test -f results/emulator.log; then
             sed -n '1,24p' results/emulator.log | cut -c 1-500
             grep -inE 'panic|fatal|unrecognized selector|assertion|called exit|abort\(|backtrace|dyld:.*not found|Invalid memory|FPS:' results/emulator.log | tail -70 | cut -c 1-500 || true
