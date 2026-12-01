@@ -7468,6 +7468,7 @@ int test_sys_icache_invalidate(void);
 int test_vm_remap_fixed_code_page(void);
 int test_NSUserDefaults_persistentDomain(void);
 int test_NSData_base64EncodedStringWithOptions(void);
+int test_NSPropertyListSerialization_write(void);
 int test_pthread_static_tls(void);
 int test_pthread_dynamic_tls(void);
 // clang-format on
@@ -7862,6 +7863,7 @@ struct {
     FUNC_DEF(test_NSPredicate_predicateWithBlock),
     FUNC_DEF(test_NSString_longLongValue),
     FUNC_DEF(test_NSData_base64EncodedStringWithOptions),
+    FUNC_DEF(test_NSPropertyListSerialization_write),
     FUNC_DEF(test_munmap_partial_mapping),
     FUNC_DEF(test_mmap_short_length),
     FUNC_DEF(test_munmap_rounded_tail),
@@ -8232,6 +8234,79 @@ int test_NSData_base64EncodedStringWithOptions(void) {
   else if (![[long_data base64EncodedStringWithOptions:(1 | 32)]
                  isEqualToString:lf])
     result = -4;
+  [pool drain];
+  return result;
+}
+// These selectors were introduced after the SDK used to build TestApp.
+@interface NSPropertyListSerialization (TestAppWriting)
++ (NSData *)dataWithPropertyList:(id)plist
+                           format:(NSPropertyListFormat)format
+                          options:(NSUInteger)options
+                            error:(NSError **)error;
++ (id)propertyListWithData:(NSData *)data
+                    options:(NSUInteger)options
+                     format:(NSPropertyListFormat *)format
+                      error:(NSError **)error;
+@end
+
+int test_NSPropertyListSerialization_write(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  int result = 0;
+  NSString *text = @"<é &>";
+  NSDate *date = [NSDate dateWithTimeIntervalSinceReferenceDate:-123.0];
+  NSArray *shared = [NSArray arrayWithObjects:text, date, [NSNumber numberWithBool:YES],
+                                              [NSData dataWithBytes:"test" length:4], nil];
+  NSDictionary *plist = [NSDictionary dictionaryWithObjectsAndKeys:
+      shared, @"first", shared, @"second", nil];
+  const NSPropertyListFormat formats[] = {NSPropertyListXMLFormat_v1_0,
+                                          NSPropertyListBinaryFormat_v1_0};
+  for (int i = 0; i < 2 && result == 0; i++) {
+    NSError *error = nil;
+    NSPropertyListFormat detected = 0;
+    NSData *data = [NSPropertyListSerialization dataWithPropertyList:plist
+                                                format:formats[i] options:0 error:&error];
+    if (!data || error) {
+      result = -1;
+      break;
+    }
+    id decoded = [NSPropertyListSerialization propertyListWithData:data
+                          options:NSPropertyListImmutable format:&detected error:&error];
+    if (![decoded isEqual:plist] || detected != formats[i] || error) {
+      result = -2;
+      break;
+    }
+    NSString *description = nil;
+    NSData *legacy = [NSPropertyListSerialization dataFromPropertyList:text
+                                        format:formats[i] errorDescription:&description];
+    if (!legacy || description ||
+        ![[NSPropertyListSerialization propertyListWithData:legacy
+                   options:NSPropertyListImmutable format:&detected error:&error] isEqual:text] ||
+        detected != formats[i]) {
+      [description release];
+      result = -3;
+    }
+  }
+  if (result == 0) {
+    NSDictionary *invalid = [NSDictionary dictionaryWithObject:text forKey:[NSNumber numberWithInt:1]];
+    NSError *error = nil;
+    NSData *data = [NSPropertyListSerialization dataWithPropertyList:invalid
+                                format:NSPropertyListBinaryFormat_v1_0 options:0 error:&error];
+    if (data || ![[error domain] isEqualToString:@"NSCocoaErrorDomain"] ||
+        [NSPropertyListSerialization propertyList:invalid isValidForFormat:NSPropertyListBinaryFormat_v1_0]) {
+      result = -4;
+    }
+    NSMutableArray *cycle = [NSMutableArray array];
+    [cycle performSelector:@selector(addObject:) withObject:cycle];
+    if ([NSPropertyListSerialization propertyList:cycle isValidForFormat:NSPropertyListXMLFormat_v1_0]) {
+      result = -5;
+    }
+    [cycle removeAllObjects];
+    if (![NSPropertyListSerialization propertyList:text isValidForFormat:NSPropertyListOpenStepFormat] ||
+        [NSPropertyListSerialization dataWithPropertyList:text
+                    format:NSPropertyListOpenStepFormat options:0 error:NULL]) {
+      result = -6;
+    }
+  }
   [pool drain];
   return result;
 }
