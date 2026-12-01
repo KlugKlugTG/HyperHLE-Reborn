@@ -3,6 +3,10 @@ name: Issue 504 runtime diagnostics
 on:
   workflow_dispatch:
     inputs:
+      probe_only:
+        description: Inspect fixture route without launching the game
+        type: boolean
+        default: false
       build_run:
         description: CI run that built the emulator
         default: '46515142056'
@@ -28,7 +32,32 @@ permissions:
   contents: read
 
 jobs:
+  archive-info:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Inspect archive metadata and route
+        run: |
+          curl -sSIL --connect-timeout 10 --max-time 25 \
+            'https://archive.org/download/iklassika_archive/MMXRacingv111.ipa' \
+            | grep -iE '^(HTTP/|location:|content-length:|content-type:)' || true
+          python3 - <<'PY'
+          import json
+          import urllib.request
+
+          url = "https://archive.org/metadata/iklassika_archive"
+          with urllib.request.urlopen(url, timeout=18) as response:
+              info = json.load(response)
+          print({k: info.get(k) for k in ("is_dark", "d1", "d2", "dir", "workable_servers")})
+          print({k: info.get("metadata", {}).get(k) for k in ("identifier", "access-restricted-item")})
+          for item in info.get("files", []):
+              if "mmx" in item["name"].lower():
+                  print({k: item.get(k) for k in ("name", "size", "private", "sha1")})
+          PY
+    if: ${{ inputs.probe_only }}
+
   report:
+    if: ${{ !inputs.probe_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -63,6 +92,7 @@ jobs:
           PY
 
   runtime:
+    if: ${{ !inputs.probe_only }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 21
     env:
