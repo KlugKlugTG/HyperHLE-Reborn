@@ -1,10 +1,24 @@
 # AGENTS.md
 
+## Owner's rules (highest priority)
+
+These rules come from the repo owner. They apply to every agent and every environment, and they override anything below that conflicts with them.
+
+1. **Choose where to build and test based on your environment.** First check what you have: CPU cores, RAM, free disk, network speed, and whether the toolchain is installed (for example `nproc`, `free -h`, `df -h`). If the local environment is strong and the connection is good, you may build and test locally for fast iteration. If it is weak, missing, slow, or has a poor connection, build and test in GitHub CI (GitHub Actions) instead: push the branch, let the workflow run, then read the results and logs on GitHub. You may also combine both: quick local checks for small changes, CI for full builds, TestApp and GPU runs. The owner's own setup is weak (slow container, about 500 kbit/s internet), so when in doubt, or when a local build would take very long, use CI. Whatever you choose, the final verification must be a green CI run.
+2. **Adapt downloads to your connection.** Before downloading anything large (repositories, packages, toolchains, SDKs, games such as `.ipa` files, assets), check the connection speed and the size. If the connection is slow or limited, do not download it locally: read code with `gh`, and let the CI runner download games, SDKs and tools. If the connection is good and the environment has space, local downloads are fine. When a task gives a link to a game (for example in an issue), prefer having the CI runner download it unless local download is clearly fine.
+3. **Every fix must improve the emulator as a whole.** The goal is for more games to work, not for one game to work. Prefer general fixes (missing or wrong frameworks, APIs, syscalls, graphics calls) over anything specific to a single game. Never add hacks or special cases for one game. When you fix a bug, also check nearby code for the same kind of problem (related functions, other code paths) and fix those too. A game that hits many bugs at once is a good chance to improve many things: fix all of the root causes, not only the first one that stops the game.
+4. **Use `gh search code` actively and often.** Before and while implementing anything, search GitHub for real implementations (touchHLE and other emulators or reference projects) to implement things correctly and to understand how the emulation works. Base your work on what you find, not on guesses.
+5. **Use the project's game tool.** `dev-scripts/ai-tap-sequence.py` launches games, manages them and sends taps. Use it to reproduce bugs (for example a crash after tapping a certain screen element) and to check each fix. Take screenshots at each step instead of relying on fixed tap coordinates.
+6. **Run and test games in CI, and locally when it makes sense.** CI can run the game itself, not only build it. Where the CI runner has a GPU (the owner's container has none), use it to test rendering and performance. If your own environment has a GPU or a display and is strong enough, you may also test locally. Save logs, screenshots, startup time and FPS/frame-time numbers (as workflow artifacts in CI), and compare them before and after each fix.
+7. **Read logs smartly.** Never read a large log in full. Look at the end first (crash signal, address, stack trace, last guest calls, last GL/audio/file calls). Then use `grep`, `sort | uniq -c | sort -rn | head` to find the most frequent errors, warnings and unimplemented or unsupported calls. Use timestamps to see where time is spent. Go through errors one by one and find the root cause of each.
+8. **Performance work must find real bottlenecks.** For lag, freezes and slow startup, profile first. Typical causes: host/guest transitions, interpreter or JIT overhead, JIT cache flushes, redundant buffer or texture copies, per-frame allocations, GL state thrashing, frame synchronization, locks, busy-waiting, wrong sleep durations, slow file or audio calls on the main thread, slow loading (IPA parsing, Mach-O loading, symbol lookup, asset loading). Use the available hardware properly (multiple CPU cores, GPU). Fix the causes; do not paper over the symptoms.
+9. **When working from an issue or an earlier PR,** read it fully first. Fix every problem it lists. If a previous PR already fixed part of the problem, continue from its branch and do not redo its work.
+
 ## Rules for emulator changes
 
 These rules come from bugs that reached trunk. They apply to every agent and environment.
 
-1. **Run the full test suite.** Run `cargo test` with `test_app` before you open a PR. TestApp needs LLVM 12 in `tests/llvm` and the common-3.0 SDK in `tests/common-3.0.sdk`; the macOS job in `.github/workflows/HyperHLE_release.yml` shows where to get them. If you cannot run TestApp, write "TestApp not run" in the PR. Never delete, skip or weaken a failing test or CI step to get a green run: fix the cause, or leave it failing and report it.
+1. **Run the full test suite.** Run it in CI, or locally if your environment is strong enough (see the owner's rules above). TestApp needs LLVM 12 in `tests/llvm` and the common-3.0 SDK in `tests/common-3.0.sdk`; the macOS job in `.github/workflows/HyperHLE_release.yml` shows where to get them. Run `cargo test` with `test_app` and check the result before you consider a PR done (CI is the final check). If CI cannot run TestApp, write "TestApp not run" in the PR. Never delete, skip or weaken a failing test or CI step to get a green run: fix the cause, or leave it failing and report it.
 2. **Do not change shared behavior for one game.** A change that affects every app must match real iOS. If one game needs different behavior, add a general option in `src/options.rs` and enable it for that bundle ID in `touchHLE_default_options.txt`. Do not add new `bundle_identifier()` checks in code.
 3. **When a game crashes, find and fix the root cause first.**
    - Investigate the last emulated API calls, loader, CPU, memory, audio or graphics state against Apple's documentation before considering any fallback.
@@ -16,6 +30,8 @@ These rules come from bugs that reached trunk. They apply to every agent and env
 
 ## Cursor Cloud specific instructions
 
+The build, lint and test commands in this section are what CI runs. Run them locally only if your environment is strong enough and has a good connection (see the owner's rules above); otherwise run them through GitHub CI.
+
 ### Overview
 
 This repo contains two products:
@@ -26,14 +42,14 @@ This repo contains two products:
 
 - **Git submodules must be initialized** before building: `git submodule update --init`
 - The build requires `libboost-dev`, `libstdc++-14-dev`, `libsndio-dev`, and X11 development headers (`libxext-dev`, `libx11-dev`, etc.) on Linux.
-- On this Cloud Agent VM (x86_64 Linux with clang), you **must** set `RUSTFLAGS="-C link-arg=-latomic"` for linking to succeed. OpenAL Soft's static build uses `std::atomic` operations that require `libatomic`, but the build scripts don't link it automatically.
+- On an x86_64 Linux machine with clang, `RUSTFLAGS="-C link-arg=-latomic"` must be set for linking to succeed. OpenAL Soft's static build uses `std::atomic` operations that require `libatomic`, but the build scripts don't link it automatically.
 - Build: `RUSTFLAGS="-C link-arg=-latomic" cargo build`
 - The emulator binary requires a display/window system (SDL2) to run graphically. In headless environments, use `--help`, `--copyright`, or `--info` flags to verify the binary works.
 
 ### Linting and testing
 
 - Lint: `dev-scripts/lint.sh` (runs comment-length check + `cargo clippy -- --deny warnings` + `cargo doc`). Note: the `t` branch has pre-existing long comment lines and clippy warnings with Rust 1.95+, so the full lint script will fail. Running `cargo clippy` alone (without `--deny warnings`) confirms no hard errors.
-- Tests: `RUSTFLAGS="-C link-arg=-latomic" cargo test -- --skip test_app` (the `test_app` integration tests require a custom LLVM/SDK toolchain not available in the Cloud VM). This is not a full check: say in the PR that TestApp was not run. CI runs it on macOS.
+- Tests: `RUSTFLAGS="-C link-arg=-latomic" cargo test -- --skip test_app` (the `test_app` integration tests require a custom LLVM/SDK toolchain not available on the Linux VM). This is not a full check: say in the PR that TestApp was not run. CI runs it on macOS.
 - Format: `dev-scripts/format.sh` (requires `clang-format` for C/C++ files).
 
 ### Running the AppDB
