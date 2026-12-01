@@ -26,6 +26,7 @@ unsafe impl SafeRead for DIR {}
 pub const MAXPATHLEN: usize = 1024;
 
 type DirentFileType = u8;
+const DT_CHR: DirentFileType = 2;
 const DT_DIR: DirentFileType = 4;
 const DT_REG: DirentFileType = 8;
 
@@ -116,6 +117,7 @@ fn next_dirent(env: &mut Environment, dirp: MutPtr<DIR>) -> Option<dirent> {
     let d_type = match type_ {
         FsNodeType::File => DT_REG,
         FsNodeType::Directory => DT_DIR,
+        FsNodeType::CharacterDevice => DT_CHR,
     };
     // Fill fields other than the name with values matching Apple's
     // dirent layout: a plausible inode (derived from the entry name),

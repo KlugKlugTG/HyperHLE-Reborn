@@ -7458,6 +7458,7 @@ int test_CFRunLoopContainsTimer(void);
 int test_CFURLCreatePropertyFromResource(void);
 int test_stat_inode_identifies_file(void);
 int test_access_mode_bits_and_TMPDIR(void);
+int test_random_device_filesystem(void);
 int test_NSPredicate_predicateWithBlock(void);
 int test_NSString_longLongValue(void);
 int test_munmap_partial_mapping(void);
@@ -7860,6 +7861,7 @@ struct {
     FUNC_DEF(test_CFURLCreatePropertyFromResource),
     FUNC_DEF(test_stat_inode_identifies_file),
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
+    FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),
     FUNC_DEF(test_NSString_longLongValue),
     FUNC_DEF(test_NSData_base64EncodedStringWithOptions),
@@ -8143,6 +8145,59 @@ static BOOL predicate_test_invoke(const struct PredicateTestBlock *block,
                                   id object, id bindings) {
   predicate_test_last_bindings = bindings;
   return object == block->expected;
+}
+
+int test_random_device_filesystem(void) {
+  const char *paths[] = {"/dev/random", "/dev/urandom"};
+  for (int i = 0; i < 2; i++) {
+    const char *path = paths[i];
+    if (access(path, F_OK) != 0 || access(path, R_OK | W_OK) != 0 ||
+        access(path, X_OK) != -1 || errno != EACCES)
+      return -1;
+
+    struct stat by_path, by_fd;
+    if (stat(path, &by_path) != 0 || !S_ISCHR(by_path.st_mode) || by_path.st_size != 0)
+      return -2;
+
+    int fd = open(path, O_RDONLY | O_NONBLOCK);
+    if (fd < 0)
+      return -3;
+    if (fstat(fd, &by_fd) != 0 || by_path.st_mode != by_fd.st_mode ||
+        by_path.st_ino != by_fd.st_ino || by_path.st_rdev != by_fd.st_rdev) {
+      close(fd);
+      return -4;
+    }
+    unsigned char bytes[32];
+    if (read(fd, bytes, sizeof(bytes)) != sizeof(bytes)) {
+      close(fd);
+      return -5;
+    }
+    int result = write(fd, bytes, sizeof(bytes)) == -1 && errno == EBADF;
+    close(fd);
+    if (!result)
+      return -6;
+
+    fd = open(path, O_RDONLY | O_CREAT | O_EXCL, 0600);
+    if (fd >= 0) {
+      close(fd);
+      return -7;
+    }
+    if (errno != EEXIST)
+      return -7;
+  }
+
+  DIR *dir = opendir("/dev");
+  if (dir == NULL)
+    return -8;
+  int found = 0;
+  struct dirent *entry;
+  while ((entry = readdir(dir)) != NULL) {
+    if ((strcmp(entry->d_name, "random") == 0 ||
+         strcmp(entry->d_name, "urandom") == 0) && entry->d_type == DT_CHR)
+      found++;
+  }
+  closedir(dir);
+  return found == 2 ? 0 : -9;
 }
 
 int test_NSPredicate_predicateWithBlock(void) {

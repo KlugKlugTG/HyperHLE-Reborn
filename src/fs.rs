@@ -49,6 +49,8 @@ enum FileLocation {
     IpaFileRef(IpaFileRef),
     /// Name of a resource file bundled with touchHLE. Read only.
     ResourceFilePath(String),
+    /// Emulated random character device, identified by its Darwin minor number.
+    RandomDevice(i32),
 }
 
 #[derive(Debug)]
@@ -65,6 +67,7 @@ pub enum FsError {
 #[derive(Debug)]
 pub enum FsNodeType {
     File,
+    CharacterDevice,
     Directory,
 }
 
@@ -138,6 +141,28 @@ impl FsNode {
         assert!(children.insert(String::from(name), child).is_none());
         self
     }
+    fn dev_dir() -> Self {
+        // Darwin registers two character devices with the same implementation.
+        // https://github.com/apple-oss-distributions/xnu/blob/main/bsd/dev/random/randomdev.c
+        let random_device = |minor| FsNode::File {
+            location: FileLocation::RandomDevice(minor),
+            writeable: true,
+        };
+        Self::dir()
+            .with_child("random", random_device(0))
+            .with_child("urandom", random_device(1))
+    }
+
+    fn node_type(&self) -> FsNodeType {
+        match self {
+            FsNode::File { location: FileLocation::RandomDevice(_), .. } => {
+                FsNodeType::CharacterDevice
+            }
+            FsNode::File { .. } => FsNodeType::File,
+            FsNode::Directory { .. } => FsNodeType::Directory,
+        }
+    }
+
     fn bundle_zip_file(file_ref: IpaFileRef) -> Self {
         FsNode::File {
             location: FileLocation::IpaFileRef(file_ref),
@@ -537,79 +562,12 @@ fn open_backing_file(
     }
 }
 
-/// Backing for the guest's `/dev/random` and `/dev/urandom` character devices.
-///
-/// On Apple platforms (iOS/macOS) both device nodes are identical: a
-/// non-blocking kernel CSPRNG that draws from a single entropy pool and never
-/// returns an error or a short read (see the `random(4)` manual page). We
-/// mirror that behaviour by pulling bytes from the host operating system's own
-/// `/dev/urandom` when it exists (Android, Linux and macOS — touchHLE's primary
-/// targets), falling back to a seeded xorshift64* generator on hosts that lack
-/// the device (e.g. Windows) so a read can never fail.
-#[derive(Debug)]
+/// An open descriptor for a guest random character device.
+#[derive(Debug, Clone, Copy)]
 pub struct RandomFile {
-    /// Host `/dev/urandom` handle, when available, for genuine OS entropy.
-    host_source: Option<File>,
-    /// State for the portable fallback generator. Never zero.
-    prng_state: u64,
-}
-
-impl RandomFile {
-    fn new() -> RandomFile {
-        // Seed the fallback generator from several host entropy sources so it
-        // is still well-varied on platforms without a host random device.
-        let mut seed: u64 = 0x9E37_79B9_7F4A_7C15; // fractional bits of phi
-        if let Ok(dur) = std::time::SystemTime::now().duration_since(UNIX_EPOCH) {
-            seed ^= dur.as_nanos() as u64;
-        }
-        // Mix in an address that varies with ASLR each run.
-        let local = 0u8;
-        seed ^= (&local as *const u8) as u64;
-        RandomFile {
-            host_source: File::open("/dev/urandom").ok(),
-            prng_state: seed | 1,
-        }
-    }
-
-    /// xorshift64* — a fast, well-distributed non-cryptographic generator used
-    /// only as a fallback when the host has no random device.
-    fn next_u64(&mut self) -> u64 {
-        let mut x = self.prng_state;
-        x ^= x >> 12;
-        x ^= x << 25;
-        x ^= x >> 27;
-        self.prng_state = x;
-        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    fn fill_from_prng(&mut self, buf: &mut [u8]) {
-        for chunk in buf.chunks_mut(8) {
-            let bytes = self.next_u64().to_le_bytes();
-            chunk.copy_from_slice(&bytes[..chunk.len()]);
-        }
-    }
-
-    /// Fill `buf` completely with random bytes, matching the Apple semantics of
-    /// never returning a short read.
-    fn fill(&mut self, buf: &mut [u8]) -> usize {
-        if let Some(file) = self.host_source.as_mut() {
-            match file.read(buf) {
-                Ok(n) if n == buf.len() => return n,
-                Ok(n) => {
-                    // The host `/dev/urandom` should never short-read, but be
-                    // defensive and top up the remainder from the fallback.
-                    self.fill_from_prng(&mut buf[n..]);
-                    return buf.len();
-                }
-                Err(_) => {
-                    // Stop using the broken handle and fall back below.
-                    self.host_source = None;
-                }
-            }
-        }
-        self.fill_from_prng(buf);
-        buf.len()
-    }
+    pub(crate) minor: i32,
+    readable: bool,
+    writeable: bool,
 }
 
 /// Like [File] but for the guest filesystem.
@@ -686,9 +644,12 @@ impl GuestFile {
         GuestFile::Directory
     }
 
-    /// Construct a `/dev/random` / `/dev/urandom` character device.
-    pub fn random() -> GuestFile {
-        GuestFile::Random(RandomFile::new())
+    fn random(minor: i32, readable: bool, writeable: bool) -> GuestFile {
+        GuestFile::Random(RandomFile {
+            minor,
+            readable,
+            writeable,
+        })
     }
 
     pub fn sync_all(&self) -> std::io::Result<()> {
@@ -776,10 +737,7 @@ impl GuestFile {
                 ))
             }
             GuestFile::Directory => Ok(GuestFile::Directory),
-            // A fresh, independent random source is an acceptable duplicate:
-            // both handles yield unrelated random bytes, just like the kernel
-            // device.
-            GuestFile::Random(_) => Ok(GuestFile::random()),
+            GuestFile::Random(device) => Ok(GuestFile::Random(*device)),
             GuestFile::PipeRead(pipe) => {
                 pipe.borrow_mut().read_handles += 1;
                 Ok(GuestFile::PipeRead(pipe.clone()))
@@ -818,7 +776,15 @@ impl Read for GuestFile {
             GuestFile::File(file) => file.read(buf),
             GuestFile::IpaBundleFile(file) => file.read(buf),
             GuestFile::ResourceFile(file) => file.get().read(buf),
-            GuestFile::Random(random) => Ok(random.fill(buf)),
+            GuestFile::Random(device) => {
+                if !device.readable {
+                    return Err(std::io::Error::from_raw_os_error(::libc::EBADF));
+                }
+                // Get all requested bytes from the host OS CSPRNG on every platform.
+                getrandom::getrandom(buf)
+                    .map_err(|error| std::io::Error::other(error.to_string()))?;
+                Ok(buf.len())
+            },
             GuestFile::PipeRead(pipe) => {
                 let mut pipe = pipe.borrow_mut();
                 if buf.is_empty() {
@@ -866,10 +832,13 @@ impl Write for GuestFile {
                 std::io::ErrorKind::PermissionDenied,
                 "Attempt to write to a read-only file",
             )),
-            // Writing to the random device is permitted on Apple platforms
-            // (it stirs the entropy pool). We accept and discard the bytes so
-            // apps that write a seed never fail.
-            GuestFile::Random(_) => Ok(buf.len()),
+            GuestFile::Random(device) => {
+                if !device.writeable {
+                    return Err(std::io::Error::from_raw_os_error(::libc::EBADF));
+                }
+                // Consume writes without passing guest input to the host entropy pool.
+                Ok(buf.len())
+            },
             GuestFile::PipeRead(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::BrokenPipe,
                 "attempt to write to the read end of a pipe",
@@ -1224,7 +1193,7 @@ impl Fs {
         };
 
         let fs = Fs {
-            root,
+            root: root.with_child("dev", FsNode::dev_dir()),
             working_directory,
             home_directory,
             cow_dir,
@@ -1267,7 +1236,7 @@ impl Fs {
     /// Create a fake filesystem (see [crate::Environment::new_without_app]).
     pub fn new_fake_fs() -> Fs {
         Fs {
-            root: FsNode::dir(),
+            root: FsNode::dir().with_child("dev", FsNode::dev_dir()),
             working_directory: GuestPathBuf::from(String::new()),
             home_directory: GuestPathBuf::from(String::new()),
             cow_dir: None,
@@ -1466,12 +1435,23 @@ impl Fs {
 
     /// Like [Path::is_file] but for the guest filesystem.
     pub fn is_file(&self, path: &GuestPath) -> bool {
-        matches!(self.lookup_node(path), Some(FsNode::File { .. }))
+        self.lookup_node(path)
+            .is_some_and(|node| matches!(node.node_type(), FsNodeType::File))
     }
 
     /// Like [Path::is_dir] but for the guest dirsystem.
     pub fn is_dir(&self, path: &GuestPath) -> bool {
         matches!(self.lookup_node(path), Some(FsNode::Directory { .. }))
+    }
+
+    pub(crate) fn random_device_minor(&self, path: &GuestPath) -> Option<i32> {
+        match self.lookup_node(path) {
+            Some(FsNode::File {
+                location: FileLocation::RandomDevice(minor),
+                ..
+            }) => Some(*minor),
+            _ => None,
+        }
     }
 
     pub fn modified(&self, path: &GuestPath) -> Result<i64, ()> {
@@ -1504,7 +1484,7 @@ impl Fs {
                         })
                         .map_err(|_| ())
                 }
-                FileLocation::ResourceFilePath(_) => Ok(0),
+                FileLocation::ResourceFilePath(_) | FileLocation::RandomDevice(_) => Ok(0),
             },
             FsNode::Directory { writeable, .. } => {
                 if let Some(host_path) = writeable {
@@ -1530,6 +1510,7 @@ impl Fs {
         let node = self.lookup_node(path).ok_or(())?;
         match node {
             FsNode::File { location, .. } => match location {
+                FileLocation::RandomDevice(_) => Ok(0),
                 FileLocation::IpaFileRef(ipa_file_ref) => Ok(ipa_file_ref.get_size()),
                 FileLocation::Path(path) => {
                     fs::metadata(path).map(|meta| meta.len()).map_err(|_| ())
@@ -1576,15 +1557,7 @@ impl Fs {
         };
         Ok(ordered_directory_entries(children)
             .into_iter()
-            .map(|(name, node)| {
-                (
-                    name,
-                    match node {
-                        FsNode::File { .. } => FsNodeType::File,
-                        FsNode::Directory { .. } => FsNodeType::Directory,
-                    },
-                )
-            }))
+            .map(|(name, node)| (name, node.node_type())))
     }
 
     /// Recursively list the paths of files/directories in a directory.
@@ -1629,13 +1602,16 @@ impl Fs {
     /// Borrow the IPA cache's verified bytes for whole-file consumers such as
     /// the Mach-O loader. Other files get a snapshot for this read.
     pub fn read_shared<P: AsRef<GuestPath>>(&self, path: P) -> Result<Rc<Vec<u8>>, ()> {
-        let mut file = self.open(path.as_ref())?;
-        if let GuestFile::IpaBundleFile(file) = file {
-            return Ok(file.into_bytes());
+        match self.open(path.as_ref())? {
+            GuestFile::IpaBundleFile(file) => Ok(file.into_bytes()),
+            // A random device has no end of file to read to.
+            GuestFile::Random(_) => Err(()),
+            mut file => {
+                let mut result = Vec::new();
+                file.read_to_end(&mut result).map_err(|_| ())?;
+                Ok(Rc::new(result))
+            }
         }
-        let mut result = Vec::new();
-        file.read_to_end(&mut result).map_err(|_| ())?;
-        Ok(Rc::new(result))
     }
 
     /// Like [std::fs::write] but for the guest filesystem.
@@ -1665,6 +1641,7 @@ impl Fs {
                     let host_file = handle_open_err(File::open(host_path), host_path);
                     Ok(GuestFile::from_host_file(host_file))
                 }
+                FileLocation::RandomDevice(minor) => Ok(GuestFile::random(*minor, true, false)),
                 FileLocation::IpaFileRef(file) => Ok(GuestFile::from_ipa_file(file)),
                 FileLocation::ResourceFilePath(name) => {
                     let resource_file = handle_open_err(paths::ResourceFile::open(name), name);
@@ -1752,6 +1729,7 @@ impl Fs {
             create_new,
             truncate,
         } = options;
+        let requested_write = write;
 
         // ИСПРАВЛЕНИЕ: Мягкий перехват вместо вызова panic!.
         // Если запрашивается создание или очистка файла без права записи,
@@ -1781,6 +1759,7 @@ impl Fs {
             OpenIpa,
             /// Open a resource file by name.
             OpenResource(String),
+            OpenRandom(i32),
             /// Open a directory.
             OpenDir,
             /// Reject the request.
@@ -1869,6 +1848,7 @@ impl Fs {
                             match location {
                                 FileLocation::Path(p) => OpenAction::OpenPath(p.clone()),
                                 FileLocation::IpaFileRef(_) => OpenAction::OpenIpa,
+                                FileLocation::RandomDevice(minor) => OpenAction::OpenRandom(*minor),
                                 FileLocation::ResourceFilePath(n) => {
                                     OpenAction::OpenResource(n.clone())
                                 }
@@ -1915,6 +1895,9 @@ impl Fs {
             OpenAction::OpenResource(name) => {
                 let resource_file = handle_open_err(paths::ResourceFile::open(&name), &name);
                 return Ok(GuestFile::from_resource_file(resource_file));
+            }
+            OpenAction::OpenRandom(minor) => {
+                return Ok(GuestFile::random(minor, read, requested_write));
             }
             OpenAction::OpenDir => {
                 return Ok(GuestFile::from_directory());
@@ -2059,6 +2042,7 @@ impl Fs {
 
                 let host_path = match location {
                     FileLocation::Path(host_path) => host_path,
+                    FileLocation::RandomDevice(_) => return Err(FsError::AccessDenied),
                     FileLocation::IpaFileRef(_) | FileLocation::ResourceFilePath(_) => panic!(),
                 };
                 handle_open_err(std::fs::remove_file(host_path), host_path);
