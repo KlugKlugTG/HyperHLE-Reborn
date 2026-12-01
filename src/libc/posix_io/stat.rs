@@ -178,6 +178,17 @@ fn inode_for_path(env: &Environment, path: &str) -> ino_t {
     hash.max(1)
 }
 
+/// Darwin encodes the driver major in the high byte of the device number.
+fn random_device_stat(minor: dev_t) -> stat {
+    stat {
+        st_mode: S_IFCHR | 0o666,
+        st_nlink: 1,
+        st_rdev: (1 << 24) | minor,
+        st_blksize: 4096,
+        ..stat::default()
+    }
+}
+
 /// Helper for [stat()] and [fstat()] that fills the data in the stat struct
 fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> i32 {
     // Apple `man 2 fstat`: the standard streams (stdin/stdout/stderr) are
@@ -212,7 +223,8 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
         GuestFile::File(_)
         | GuestFile::IpaBundleFile(_)
         | GuestFile::ResourceFile(_)
-        | GuestFile::Directory => file.path.clone(),
+        | GuestFile::Directory
+        | GuestFile::Random(_) => file.path.clone(),
         _ => None,
     };
 
@@ -238,9 +250,8 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
             stat.st_mode |= S_IFDIR;
             // TODO: st_size
         }
-        GuestFile::Random(_) => {
-            // `/dev/random` and `/dev/urandom` are character devices.
-            stat.st_mode |= S_IFCHR;
+        GuestFile::Random(device) => {
+            stat = random_device_stat(device.minor);
         }
         _ => {
             // Socket / pipe / other non-file kinds: fstat() on a socket on
@@ -299,51 +310,55 @@ pub(crate) fn stat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>)
     let guest_path = GuestPath::new(&resolved_path);
 
     let mut st = stat::default();
-    st.st_dev = GUEST_DEVICE;
-    st.st_ino = inode_for_path(env, &resolved_path);
 
-    if env.fs.is_dir(guest_path) {
-        st.st_mode = S_IFDIR | 0o755;
-        st.st_nlink = 2;
+    if let Some(minor) = env.fs.random_device_minor(guest_path) {
+        st = random_device_stat(minor);
     } else {
-        st.st_mode = S_IFREG | 0o644;
-        st.st_nlink = 1;
-    }
+        if env.fs.is_dir(guest_path) {
+            st.st_mode = S_IFDIR | 0o755;
+            st.st_nlink = 2;
+        } else {
+            st.st_mode = S_IFREG | 0o644;
+            st.st_nlink = 1;
+        }
 
-    match env.fs.size(guest_path) {
-        Ok(size) => {
-            // A zero-byte data.unity3d is just as unusable as a missing one.
-            // This happens when a corrupt IPA entry could be listed but not
-            // decompressed. Record it before Unity reaches fatal exit().
-            if size == 0 {
+        match env.fs.size(guest_path) {
+            Ok(size) => {
+                // A zero-byte data.unity3d is just as unusable as a missing one.
+                // This happens when a corrupt IPA entry could be listed but not
+                // decompressed. Record it before Unity reaches fatal exit().
+                if size == 0 {
+                    env.note_missing_unity_player_archive(&path_str);
+                }
+                st.st_size = size as off_t;
+                st.st_blksize = 4096;
+                st.st_blocks = size.div_ceil(512) as blkcnt_t;
+            }
+            Err(()) => {
+                // Preserve the historical best-effort stat result while ensuring
+                // an unreadable mandatory Unity archive cannot be frame-recovered.
                 env.note_missing_unity_player_archive(&path_str);
             }
-            st.st_size = size as off_t;
-            st.st_blksize = 4096;
-            st.st_blocks = size.div_ceil(512) as blkcnt_t;
         }
-        Err(()) => {
-            // Preserve the historical best-effort stat result while ensuring
-            // an unreadable mandatory Unity archive cannot be frame-recovered.
-            env.note_missing_unity_player_archive(&path_str);
-        }
-    }
 
-    if let Ok(mtime) = env.fs.modified(guest_path) {
-        let sec = mtime as i32;
-        st.st_mtimespec = timespec {
-            tv_sec: sec,
-            tv_nsec: 0,
-        };
-        st.st_atimespec = timespec {
-            tv_sec: sec,
-            tv_nsec: 0,
-        };
-        st.st_ctimespec = timespec {
-            tv_sec: sec,
-            tv_nsec: 0,
-        };
+        if let Ok(mtime) = env.fs.modified(guest_path) {
+            let sec = mtime as i32;
+            st.st_mtimespec = timespec {
+                tv_sec: sec,
+                tv_nsec: 0,
+            };
+            st.st_atimespec = timespec {
+                tv_sec: sec,
+                tv_nsec: 0,
+            };
+            st.st_ctimespec = timespec {
+                tv_sec: sec,
+                tv_nsec: 0,
+            };
+        }
     }
+    st.st_dev = GUEST_DEVICE;
+    st.st_ino = inode_for_path(env, &resolved_path);
 
     // env.mem свободен для записи: path_str — это String, а не ссылка.
     env.mem.write(buf, st);

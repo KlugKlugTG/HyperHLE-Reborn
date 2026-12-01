@@ -7458,6 +7458,7 @@ int test_CFRunLoopContainsTimer(void);
 int test_CFURLCreatePropertyFromResource(void);
 int test_stat_inode_identifies_file(void);
 int test_access_mode_bits_and_TMPDIR(void);
+int test_random_device_filesystem(void);
 int test_NSPredicate_predicateWithBlock(void);
 int test_NSString_longLongValue(void);
 int test_munmap_partial_mapping(void);
@@ -7468,6 +7469,7 @@ int test_sys_icache_invalidate(void);
 int test_vm_remap_fixed_code_page(void);
 int test_NSUserDefaults_persistentDomain(void);
 int test_NSData_base64EncodedStringWithOptions(void);
+int test_NSPropertyListSerialization_write(void);
 int test_pthread_static_tls(void);
 int test_pthread_dynamic_tls(void);
 // clang-format on
@@ -7859,9 +7861,11 @@ struct {
     FUNC_DEF(test_CFURLCreatePropertyFromResource),
     FUNC_DEF(test_stat_inode_identifies_file),
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
+    FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),
     FUNC_DEF(test_NSString_longLongValue),
     FUNC_DEF(test_NSData_base64EncodedStringWithOptions),
+    FUNC_DEF(test_NSPropertyListSerialization_write),
     FUNC_DEF(test_munmap_partial_mapping),
     FUNC_DEF(test_mmap_short_length),
     FUNC_DEF(test_munmap_rounded_tail),
@@ -8143,6 +8147,59 @@ static BOOL predicate_test_invoke(const struct PredicateTestBlock *block,
   return object == block->expected;
 }
 
+int test_random_device_filesystem(void) {
+  const char *paths[] = {"/dev/random", "/dev/urandom"};
+  for (int i = 0; i < 2; i++) {
+    const char *path = paths[i];
+    if (access(path, F_OK) != 0 || access(path, R_OK | W_OK) != 0 ||
+        access(path, X_OK) != -1 || errno != EACCES)
+      return -1;
+
+    struct stat by_path, by_fd;
+    if (stat(path, &by_path) != 0 || !S_ISCHR(by_path.st_mode) || by_path.st_size != 0)
+      return -2;
+
+    int fd = open(path, O_RDONLY | O_NONBLOCK);
+    if (fd < 0)
+      return -3;
+    if (fstat(fd, &by_fd) != 0 || by_path.st_mode != by_fd.st_mode ||
+        by_path.st_ino != by_fd.st_ino || by_path.st_rdev != by_fd.st_rdev) {
+      close(fd);
+      return -4;
+    }
+    unsigned char bytes[32];
+    if (read(fd, bytes, sizeof(bytes)) != sizeof(bytes)) {
+      close(fd);
+      return -5;
+    }
+    int result = write(fd, bytes, sizeof(bytes)) == -1 && errno == EBADF;
+    close(fd);
+    if (!result)
+      return -6;
+
+    fd = open(path, O_RDONLY | O_CREAT | O_EXCL, 0600);
+    if (fd >= 0) {
+      close(fd);
+      return -7;
+    }
+    if (errno != EEXIST)
+      return -7;
+  }
+
+  DIR *dir = opendir("/dev");
+  if (dir == NULL)
+    return -8;
+  int found = 0;
+  struct dirent *entry;
+  while ((entry = readdir(dir)) != NULL) {
+    if ((strcmp(entry->d_name, "random") == 0 ||
+         strcmp(entry->d_name, "urandom") == 0) && entry->d_type == DT_CHR)
+      found++;
+  }
+  closedir(dir);
+  return found == 2 ? 0 : -9;
+}
+
 int test_NSPredicate_predicateWithBlock(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
   id expected = [[NSObject alloc] init];
@@ -8232,6 +8289,93 @@ int test_NSData_base64EncodedStringWithOptions(void) {
   else if (![[long_data base64EncodedStringWithOptions:(1 | 32)]
                  isEqualToString:lf])
     result = -4;
+  [pool drain];
+  return result;
+}
+// The common-3.0 SDK omits this interface. Look up the real class at runtime
+// and declare the selectors here to preserve their ABI in the test.
+@class NSError;
+@interface NSObject (TestAppPropertyListSerialization)
++ (NSData *)dataWithPropertyList:(id)plist
+                         format:(NSUInteger)format
+                        options:(NSUInteger)options
+                          error:(NSError **)error;
++ (NSData *)dataFromPropertyList:(id)plist
+                         format:(NSUInteger)format
+               errorDescription:(NSString **)description;
++ (id)propertyListWithData:(NSData *)data
+                  options:(NSUInteger)options
+                   format:(NSUInteger *)format
+                    error:(NSError **)error;
++ (BOOL)propertyList:(id)plist isValidForFormat:(NSUInteger)format;
+@end
+
+int test_NSPropertyListSerialization_write(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  Class serialization = objc_getClass("NSPropertyListSerialization");
+  enum {
+    NSPropertyListOpenStepFormat = 1,
+    NSPropertyListXMLFormat_v1_0 = 100,
+    NSPropertyListBinaryFormat_v1_0 = 200,
+    NSPropertyListImmutable = 0
+  };
+  int result = 0;
+  NSString *text = @"<é &>";
+  NSDate *date = [NSDate dateWithTimeIntervalSinceReferenceDate:-123.0];
+  NSArray *shared = [NSArray arrayWithObjects:text, date, [NSNumber numberWithBool:YES],
+                                              [NSData dataWithBytes:"test" length:4], nil];
+  NSDictionary *plist = [NSDictionary dictionaryWithObjectsAndKeys:
+      shared, @"first", shared, @"second", nil];
+  const NSUInteger formats[] = {NSPropertyListXMLFormat_v1_0,
+                                          NSPropertyListBinaryFormat_v1_0};
+  for (int i = 0; i < 2 && result == 0; i++) {
+    NSError *error = nil;
+    NSUInteger detected = 0;
+    NSData *data = [serialization dataWithPropertyList:plist
+                                                format:formats[i] options:0 error:&error];
+    if (!data || error) {
+      result = -1;
+      break;
+    }
+    id decoded = [serialization propertyListWithData:data
+                          options:NSPropertyListImmutable format:&detected error:&error];
+    if (![decoded isEqual:plist] || detected != formats[i] || error) {
+      result = -2;
+      break;
+    }
+    NSString *description = nil;
+    NSData *legacy = [serialization dataFromPropertyList:text
+                                        format:formats[i] errorDescription:&description];
+    if (!legacy || description ||
+        ![[serialization propertyListWithData:legacy
+                   options:NSPropertyListImmutable format:&detected error:&error] isEqual:text] ||
+        detected != formats[i]) {
+      [description release];
+      result = -3;
+    }
+  }
+  if (result == 0) {
+    NSDictionary *invalid = [NSDictionary dictionaryWithObject:text forKey:[NSNumber numberWithInt:1]];
+    NSError *error = nil;
+    NSData *data = [serialization dataWithPropertyList:invalid
+                                format:NSPropertyListBinaryFormat_v1_0 options:0 error:&error];
+    if (data || ![[error domain] isEqualToString:@"NSCocoaErrorDomain"] ||
+        [serialization propertyList:invalid isValidForFormat:NSPropertyListBinaryFormat_v1_0]) {
+      result = -4;
+    }
+    Class mutable_array = objc_getClass("NSMutableArray");
+    id cycle = [mutable_array array];
+    [cycle performSelector:@selector(addObject:) withObject:cycle];
+    if ([serialization propertyList:cycle isValidForFormat:NSPropertyListXMLFormat_v1_0]) {
+      result = -5;
+    }
+    [cycle removeAllObjects];
+    if (![serialization propertyList:text isValidForFormat:NSPropertyListOpenStepFormat] ||
+        [serialization dataWithPropertyList:text
+                    format:NSPropertyListOpenStepFormat options:0 error:NULL]) {
+      result = -6;
+    }
+  }
   [pool drain];
   return result;
 }
