@@ -50,7 +50,7 @@ enum FileLocation {
     /// Name of a resource file bundled with touchHLE. Read only.
     ResourceFilePath(String),
     /// Emulated random character device, identified by its Darwin minor number.
-    RandomDevice(i32),
+    RandomDevice(u32),
 }
 
 #[derive(Debug)]
@@ -565,7 +565,7 @@ fn open_backing_file(
 /// An open descriptor for a guest random character device.
 #[derive(Debug, Clone, Copy)]
 pub struct RandomFile {
-    pub(crate) minor: i32,
+    pub(crate) minor: u32,
     readable: bool,
     writeable: bool,
 }
@@ -644,7 +644,7 @@ impl GuestFile {
         GuestFile::Directory
     }
 
-    fn random(minor: i32, readable: bool, writeable: bool) -> GuestFile {
+    fn random(minor: u32, readable: bool, writeable: bool) -> GuestFile {
         GuestFile::Random(RandomFile {
             minor,
             readable,
@@ -1444,7 +1444,7 @@ impl Fs {
         matches!(self.lookup_node(path), Some(FsNode::Directory { .. }))
     }
 
-    pub(crate) fn random_device_minor(&self, path: &GuestPath) -> Option<i32> {
+    pub(crate) fn random_device_minor(&self, path: &GuestPath) -> Option<u32> {
         match self.lookup_node(path) {
             Some(FsNode::File {
                 location: FileLocation::RandomDevice(minor),
@@ -1759,7 +1759,7 @@ impl Fs {
             OpenIpa,
             /// Open a resource file by name.
             OpenResource(String),
-            OpenRandom(i32),
+            OpenRandom(u32),
             /// Open a directory.
             OpenDir,
             /// Reject the request.
