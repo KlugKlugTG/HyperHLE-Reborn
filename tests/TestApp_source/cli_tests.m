@@ -8237,20 +8237,33 @@ int test_NSData_base64EncodedStringWithOptions(void) {
   [pool drain];
   return result;
 }
-// These selectors were introduced after the SDK used to build TestApp.
-@interface NSPropertyListSerialization (TestAppWriting)
+// The common-3.0 SDK omits this interface. Look up the real class at runtime
+// and declare the selectors here to preserve their ABI in the test.
+@class NSError;
+@interface NSObject (TestAppPropertyListSerialization)
 + (NSData *)dataWithPropertyList:(id)plist
-                           format:(NSPropertyListFormat)format
-                          options:(NSUInteger)options
-                            error:(NSError **)error;
+                         format:(NSUInteger)format
+                        options:(NSUInteger)options
+                          error:(NSError **)error;
++ (NSData *)dataFromPropertyList:(id)plist
+                         format:(NSUInteger)format
+               errorDescription:(NSString **)description;
 + (id)propertyListWithData:(NSData *)data
-                    options:(NSUInteger)options
-                     format:(NSPropertyListFormat *)format
-                      error:(NSError **)error;
+                  options:(NSUInteger)options
+                   format:(NSUInteger *)format
+                    error:(NSError **)error;
++ (BOOL)propertyList:(id)plist isValidForFormat:(NSUInteger)format;
 @end
 
 int test_NSPropertyListSerialization_write(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  Class serialization = objc_getClass("NSPropertyListSerialization");
+  enum {
+    NSPropertyListOpenStepFormat = 1,
+    NSPropertyListXMLFormat_v1_0 = 100,
+    NSPropertyListBinaryFormat_v1_0 = 200,
+    NSPropertyListImmutable = 0
+  };
   int result = 0;
   NSString *text = @"<é &>";
   NSDate *date = [NSDate dateWithTimeIntervalSinceReferenceDate:-123.0];
@@ -8258,28 +8271,28 @@ int test_NSPropertyListSerialization_write(void) {
                                               [NSData dataWithBytes:"test" length:4], nil];
   NSDictionary *plist = [NSDictionary dictionaryWithObjectsAndKeys:
       shared, @"first", shared, @"second", nil];
-  const NSPropertyListFormat formats[] = {NSPropertyListXMLFormat_v1_0,
+  const NSUInteger formats[] = {NSPropertyListXMLFormat_v1_0,
                                           NSPropertyListBinaryFormat_v1_0};
   for (int i = 0; i < 2 && result == 0; i++) {
     NSError *error = nil;
-    NSPropertyListFormat detected = 0;
-    NSData *data = [NSPropertyListSerialization dataWithPropertyList:plist
+    NSUInteger detected = 0;
+    NSData *data = [serialization dataWithPropertyList:plist
                                                 format:formats[i] options:0 error:&error];
     if (!data || error) {
       result = -1;
       break;
     }
-    id decoded = [NSPropertyListSerialization propertyListWithData:data
+    id decoded = [serialization propertyListWithData:data
                           options:NSPropertyListImmutable format:&detected error:&error];
     if (![decoded isEqual:plist] || detected != formats[i] || error) {
       result = -2;
       break;
     }
     NSString *description = nil;
-    NSData *legacy = [NSPropertyListSerialization dataFromPropertyList:text
+    NSData *legacy = [serialization dataFromPropertyList:text
                                         format:formats[i] errorDescription:&description];
     if (!legacy || description ||
-        ![[NSPropertyListSerialization propertyListWithData:legacy
+        ![[serialization propertyListWithData:legacy
                    options:NSPropertyListImmutable format:&detected error:&error] isEqual:text] ||
         detected != formats[i]) {
       [description release];
@@ -8289,20 +8302,20 @@ int test_NSPropertyListSerialization_write(void) {
   if (result == 0) {
     NSDictionary *invalid = [NSDictionary dictionaryWithObject:text forKey:[NSNumber numberWithInt:1]];
     NSError *error = nil;
-    NSData *data = [NSPropertyListSerialization dataWithPropertyList:invalid
+    NSData *data = [serialization dataWithPropertyList:invalid
                                 format:NSPropertyListBinaryFormat_v1_0 options:0 error:&error];
     if (data || ![[error domain] isEqualToString:@"NSCocoaErrorDomain"] ||
-        [NSPropertyListSerialization propertyList:invalid isValidForFormat:NSPropertyListBinaryFormat_v1_0]) {
+        [serialization propertyList:invalid isValidForFormat:NSPropertyListBinaryFormat_v1_0]) {
       result = -4;
     }
     NSMutableArray *cycle = [NSMutableArray array];
     [cycle performSelector:@selector(addObject:) withObject:cycle];
-    if ([NSPropertyListSerialization propertyList:cycle isValidForFormat:NSPropertyListXMLFormat_v1_0]) {
+    if ([serialization propertyList:cycle isValidForFormat:NSPropertyListXMLFormat_v1_0]) {
       result = -5;
     }
     [cycle removeAllObjects];
-    if (![NSPropertyListSerialization propertyList:text isValidForFormat:NSPropertyListOpenStepFormat] ||
-        [NSPropertyListSerialization dataWithPropertyList:text
+    if (![serialization propertyList:text isValidForFormat:NSPropertyListOpenStepFormat] ||
+        [serialization dataWithPropertyList:text
                     format:NSPropertyListOpenStepFormat options:0 error:NULL]) {
       result = -6;
     }
