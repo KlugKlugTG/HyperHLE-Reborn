@@ -242,20 +242,18 @@ jobs:
                 -ex "set tcp auto-retry on" \
                 -ex "set tcp connect-timeout 25" \
                 -ex "target remote 127.0.0.1:2345" \
+                -ex "set arm force-mode thumb" \
+                -ex "break *0x240682c" \
+                -ex "continue" \
+                -ex "info registers r0 r1 r2 r3 r4 sp lr pc" \
+                -ex "x/4wx 0x29a948c" \
+                -ex "x/12wx \$r4" \
+                -ex "x/48i 0x2435914" \
+                -ex "delete breakpoints" \
                 -ex "continue" \
                 -ex "info registers" \
-                -ex "set arm force-mode thumb" \
-                -ex "x/100i \$pc-128" \
-                -ex "x/115i 0x2435ae0" \
-                -ex "x/72i 0x24067d0" \
-                -ex "x/60i 0x2402af0" \
-                -ex "x/55i 0x24029b0" \
-                -ex "set arm force-mode arm" \
-                -ex "x/55i 0x158b2d0" \
-                -ex "x/12wx \$r7" \
-                -ex "x/60wx \$sp" \
-                -ex "x/14i \$lr-13" \
-                -ex "x/24wx \$sp" \
+                -ex "x/16wx \$r7-20" \
+                -ex "x/10i \$pc-6" \
                 -ex "backtrace" > results/gdb.txt 2>&1 &
               debugger=$!
               trap "kill $debugger 2>/dev/null || true" EXIT
