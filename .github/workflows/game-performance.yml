@@ -7,6 +7,10 @@ on:
         description: Analyze runtime logs from a prior Actions run
         type: string
         default: ''
+      trace_runtime:
+        description: Trace guest Objective-C calls and extract native frames
+        type: boolean
+        default: false
       probe_only:
         description: Inspect fixture route without launching the game
         type: boolean
@@ -65,10 +69,10 @@ jobs:
               normalized = re.sub(r"0x[\da-f]+|\d+", "N", line, flags=re.I)
               if trace.search(line) and normalized not in seen:
                   seen.add(normalized)
-                  print(f"{i+1}: {line[:650]}")
+                  print(f"{i+1}: {line[:600]}")
           print("=== FIRST ABORT ===")
-          for i in range(max(0, abort - 140), min(len(lines), abort + 64)):
-              print(f"{i+1}: {lines[i][:650]}")
+          for i in range(max(0, abort - 105), min(len(lines), abort + 64)):
+              print(f"{i+1}: {lines[i][:600]}")
           PY
 
   archive-info:
@@ -137,6 +141,7 @@ jobs:
     env:
       ALSOFT_DRIVERS: 'null'
       STEPS: ${{ inputs.steps }}
+      TRACE_RUNTIME: ${{ inputs.trace_runtime }}
       IPA_URL: https://archive.org/download/iklassika_archive/MMXRacingv111.ipa
     steps:
       - uses: actions/checkout@v4
@@ -174,6 +179,9 @@ jobs:
           read -r -a steps <<< "$STEPS"
           args=()
           for step in "${steps[@]}"; do args+=(--step "$step"); done
+          if [[ "$TRACE_RUNTIME" == true ]]; then
+            export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_STALL_DIAG=1
+          fi
           xvfb-run -a -s '-screen 0 1280x960x24' bash -euc '
             glxinfo -B | tee results/renderer.txt
             exec python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
@@ -181,6 +189,35 @@ jobs:
               "$@" --final-wait 22 --require-frame-change --require-frame-content --require-eagl-frames \
               -- --overlay=off --no-error-popup
           ' bash "${args[@]}"
+      - name: Inspect first Unity failure and native symbol addresses
+        if: always() && inputs.trace_runtime
+        run: |
+          if ! test -f results/emulator.log; then exit 0; fi
+          python3 - <<'PY'
+          import collections
+          import re
+          from pathlib import Path
+
+          prior = collections.deque(maxlen=160)
+          with Path("results/emulator.log").open(errors="replace") as log:
+              for line in log:
+                  if "Stacktrace:" in line or "Guest received fatal signal" in line:
+                      print("Calls before the first fatal guest trace")
+                      for row in prior:
+                          print(row.rstrip()[:500])
+                      print(line.strip())
+                      for _, row in zip(range(18), log):
+                          print(row.rstrip()[:500])
+                      break
+                  prior.append(line)
+          PY
+          command -v llvm-nm || command -v llvm-nm-21 || true
+          nm_tool=$(command -v llvm-nm || command -v llvm-nm-21 || true)
+          if [[ -n "$nm_tool" ]]; then
+            unzip -p "$RUNNER_TEMP/game.ipa" Payload/mud.app/mud > "$RUNNER_TEMP/guest-macho"
+            "$nm_tool" --arch=armv7 -n "$RUNNER_TEMP/guest-macho" 2>&1 | \
+              grep -iE 'chartboostinit|segv|mono_handle_native|0?158[b-d]' | head -65 || true
+          fi
       - name: Print runtime diagnostics
         if: always()
         run: |
