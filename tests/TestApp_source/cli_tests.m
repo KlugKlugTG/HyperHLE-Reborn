@@ -8363,7 +8363,8 @@ int test_NSPropertyListSerialization_write(void) {
         [serialization propertyList:invalid isValidForFormat:NSPropertyListBinaryFormat_v1_0]) {
       result = -4;
     }
-    NSMutableArray *cycle = [NSMutableArray array];
+    Class mutable_array = objc_getClass("NSMutableArray");
+    id cycle = [mutable_array array];
     [cycle performSelector:@selector(addObject:) withObject:cycle];
     if ([serialization propertyList:cycle isValidForFormat:NSPropertyListXMLFormat_v1_0]) {
       result = -5;
