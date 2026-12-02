@@ -1,9 +1,0 @@
-{
-  "id": "hab",
-  "name": "HAB",
-  "menu": "unknown",
-  "gameplay": "unknown",
-  "visual_review": "pending",
-  "status": "skipped",
-  "reason": "Download failed or is not a valid IPA zip"
-}
