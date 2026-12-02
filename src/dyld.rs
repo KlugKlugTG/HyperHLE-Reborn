@@ -2280,7 +2280,17 @@ fn is_gles_function_symbol(symbol: &str) -> bool {
 ///
 /// On ARM32 the return value is placed in `r0`, which matches the C ABI for
 /// `int`/`uid_t`/`pid_t`/pointer return types.
-fn unimplemented_function_stub(_env: &mut Environment) -> i32 {
+///
+/// The stub yields the guest thread (zero-duration sleep) so that a game
+/// polling an unimplemented function in a busy loop (e.g. FMOD's async file
+/// loader waiting on a completion flag) does not starve other guest threads
+/// under the cooperative scheduler. Without the yield, the polling thread
+/// holds 100% of the scheduler and worker threads blocked on semaphores
+/// never run, deadlocking the game (observed in First Touch Soccer, where
+/// the main thread spins calling unimplemented stubs while FMOD workers
+/// wait for signals that never arrive).
+fn unimplemented_function_stub(env: &mut Environment) -> i32 {
+    env.sleep(std::time::Duration::ZERO);
     0
 }
 
