@@ -524,6 +524,10 @@ pub trait GLES {
     fn supports_framebuffer_invalidation(&self) -> bool {
         self.is_es3()
     }
+    /// Whether the host has independent read and draw framebuffer bindings.
+    fn supports_separate_framebuffer_bindings(&self) -> bool {
+        self.is_es3()
+    }
     // Generic state manipulation
     unsafe fn GetError(&mut self) -> GLenum {
         gles_unimplemented!(self, "GetError not implemented by this backend")

@@ -286,6 +286,9 @@ impl GLES for GLES3OnGL3<'_> {
     fn supports_framebuffer_invalidation(&self) -> bool {
         self.invalidate_supported
     }
+    fn supports_separate_framebuffer_bindings(&self) -> bool {
+        true
+    }
     unsafe fn driver_description(&self) -> String {
         let version = CStr::from_ptr(gl33::GetString(gl33::VERSION) as *const _);
         let vendor = CStr::from_ptr(gl33::GetString(gl33::VENDOR) as *const _);
