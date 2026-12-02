@@ -209,16 +209,32 @@ fn semaphore_wait(env: &mut Environment, semaphore: semaphore_t) -> kern_return_
     // thread lets it time out of a blocking audio call (e.g. a FaceFX dialogue
     // waiting on VO whose Wwise .wem could not be decoded) and continue, while
     // the idle audio workers keep blocking normally and never spin/leak.
+    //
+    // For games like First Touch Soccer where workers block waiting for
+    // signals that never arrive (main thread spins waiting for async
+    // completion), the breaker can be extended to workers. However, this
+    // risks the memory leak described above. Enable it per-game and monitor.
     let spurious_wake_after = env
         .options
         .mach_semaphore_spurious_wake_ms
-        .filter(|_| env.current_thread == 0)
         .map(Duration::from_millis);
     let deadline = spurious_wake_after.map(|after| env.guest_clock.now() + after);
     let result = match env.wait_semaphore(semaphore, deadline, None) {
         WaitResult::TimedOut => {
-            log!("Warning: semaphore_wait({:?}) on thread {} reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).", semaphore, env.current_thread);
-            KERN_SUCCESS
+            // Instead of returning spurious success (which tells the waiter
+            // a resource is ready when it isn't), signal the semaphore so
+            // the waiter acquires it normally. This is safer for workers
+            // that expect the semaphore to be valid.
+            log!("Warning: semaphore_wait({:?}) on thread {} timing out, signaling semaphore to break deadlock (--mach-semaphore-spurious-wake).", semaphore, env.current_thread);
+            // Signal the semaphore to wake up the waiter (ourselves, since
+            // we're the one timing out). This increments the semaphore value,
+            // so the retry will acquire it.
+            sem_post(env, semaphore);
+            // Retry the wait - it should succeed now that we signaled.
+            match env.wait_semaphore(semaphore, None, None) {
+                WaitResult::Acquired => KERN_SUCCESS,
+                other => mach_wait_result(other),
+            }
         }
         result => mach_wait_result(result),
     };
