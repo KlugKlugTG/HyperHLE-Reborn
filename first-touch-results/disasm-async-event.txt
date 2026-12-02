@@ -6612,3 +6612,1545 @@ Disassembly of section __TEXT,__text:
   2b7ff4:      	strmi	r4, [r0], r10, lsl #13
   2b7ff8:      	qsubhs	r4, r0, lr
   2b7ffc:      	ldr	pc, [r6, #-0x119]
+
+extracted/Payload/FTS 14.app/FTS 14:	file format mach-o arm
+
+Disassembly of section __TEXT,__text:
+
+002a9580 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataEC2E13EXGSEventTypebb>:
+  2aa000:      	andle	r0, r11, r0, lsr r0
+  2aa004:      	eorhs	r4, r0, #84934656
+  2aa008:      	ldrbt	pc, [r8], #295
+  2aa00c:      	<unknown>
+  2aa010:      	<unknown>
+  2aa014:      	ldrbtmi	r0, [r8], #-128
+  2aa018:      	and	r6, r7, r6, lsl #16
+  2aa01c:      	andvc	r2, r1, r0, lsl #2
+  2aa020:      	svceq	#0x1f1b8
+  2aa024:      	strtmi	r11, [r0], -r4, lsl #30
+  2aa028:      	rsc	pc, r8, #-1073741815
+  2aa02c:      	pop	{r4, r5, r9, r10, lr}
+  2aa030:      	ldcllt	p13, c0, [r0, #0]!
+  2aa034:      	<unknown>
+  2aa038:      	bl	0x2ae670 <__ZN14CXGSAsyncEventIP7CXGSJobED2Ev+0x604> @ imm = #0x4630
+  2aa03c:      	<unknown>
+  2aa040:      	strbtmi	r1, [pc], -r9, lsl #2
+  2aa044:      	bl	0x2fb230 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x465a4> @ imm = #0x511e4
+  2aa048:      	<unknown>
+  2aa04c:      	ldrdhs	lr, pc, [r1], -r8
+  2aa050:      	svclt	#0xbd80
+  2aa054:      	cmnne	r0, r4, asr #12
+  2aa058:      	addeq	lr, r0, r0, lsl #22
+  2aa05c:      	<unknown>
+  2aa060:      	bl	0x2fb24c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x465c0> @ imm = #0x511e4
+  2aa064:      	<unknown>
+  2aa068:      	svclt	#0xb207
+  2aa06c:      	svcge	#0x3b5f0
+  2aa070:      	stceq	p9, c14, [r0, #-180]
+  2aa074:      	strbeq	pc, [r0], #-429
+  2aa078:      	streq	pc, [pc], #-36
+  2aa07c:      	<unknown>
+  2aa080:      	<unknown>
+  2aa084:      	addslt	r12, r8, pc, ror #5
+  2aa088:      	strmi	r9, [r5], -r3, lsl #4
+  2aa08c:      	subeq	pc, r0, r10, asr #4
+  2aa090:      	<unknown>
+  2aa094:      	bmi	0x142a244 <dyld_stub_binder+0x142a244> @ imm = #0x11801a8
+  2aa098:      	ssub16mi	r4, r12, r8
+  2aa09c:      	stmdavs	r1, {r1, r3, r4, r5, r6, r10, lr}
+  2aa0a0:      	<unknown>
+  2aa0a4:      	<unknown>
+  2aa0a8:      	ldrbtmi	r0, [r8], #-106
+  2aa0ac:      	tstls	r7, r9, lsl #16
+  2aa0b0:      	stmdavs	r0, {r6, r8, r11, lr}
+  2aa0b4:      	stmdage	r7, {r0, r2, r3, r12, pc}
+  2aa0b8:      	<unknown>
+  2aa0bc:      	strls	r9, [pc, -lr, lsl #4]
+  2aa0c0:      	<unknown>
+  2aa0c4:      	tstls	r0, r4, asr #32
+  2aa0c8:      	strb	pc, [r8], #-294
+  2aa0cc:      	andseq	pc, r0, r5, lsl #2
+  2aa0d0:      	strtmi	r11, [r1], -r4, lsr #2
+  2aa0d4:      	<unknown>
+  2aa0d8:      	<unknown>
+  2aa0dc:      	andvc	r2, r1, r0, lsl #2
+  2aa0e0:      	subhs	pc, lr, r10, asr #4
+  2aa0e4:      	ldrbtlo	pc, [pc], #79
+  2aa0e8:      	rsbeq	pc, r10, r0, asr #5
+  2aa0ec:      	ldrbtmi	r4, [r8], #-1577
+  2aa0f0:      	ldrtmi	r2, [r3], -r0, lsl #4
+  2aa0f4:      	stmdavs	r0, {r11, sp, lr}
+  2aa0f8:      	strls	r9, [r5, #-0x408]
+  2aa0fc:      	<unknown>
+  2aa100:      	subhs	lr, r12, lr, lsr r3
+  2aa104:      	andhs	r2, r0, #0, #2
+  2aa108:      	strls	r2, [r8], #-768
+  2aa10c:      	<unknown>
+  2aa110:      	andhs	r9, r1, r6
+  2aa114:      	ldmdage	r4, {r3, r12, pc}
+  2aa118:      	add	pc, r8, #-1073741815
+  2aa11c:      	andls	r2, r8, r2
+  2aa120:      	<unknown>
+  2aa124:      	add	pc, r10, #-1073741815
+  2aa128:      	stmdals	r6, {r0, r1, r8, sp}
+  2aa12c:      	ldmdbge	r4, {r3, r8, r12, pc}
+  2aa130:      	subs	pc, r12, #-1073741815
+  2aa134:      	andhs	r9, r0, #393216
+  2aa138:      	<unknown>
+  2aa13c:      	eorhs	pc, r12, r1, lsl #17
+  2aa140:      	stmdals	r2, {r5, r6, sp, lr}
+  2aa144:      	stmdals	r3, {r5, r7, sp, lr}
+  2aa148:      	stmdage	r7, {r5, r6, r7, sp, lr}
+  2aa14c:      	ldr	pc, [r6], #-294
+  2aa150:      	stmdbls	r4, {r0, r1, r2, r4, r11, r12, pc}
+  2aa154:      	bne	0x4c4180 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x20f4f4> @ imm = #0x21a024
+  2aa158:      	strtmi	sp, [r0], -r11, lsl #2
+  2aa15c:      	<unknown>
+  2aa160:      	<unknown>
+  2aa164:      	<unknown>
+  2aa168:      	<unknown>
+  2aa16c:      	stceq	p8, c14, [r0, #-756]
+  2aa170:      	<unknown>
+  2aa174:      	stmdals	r8, {r2, r3, r5, r7, r10, sp, lr, pc}
+  2aa178:      	ldmdale	r3, {r2, r11, sp}
+  2aa17c:      	<unknown>
+  2aa180:      	<unknown>
+  2aa184:      	<unknown>
+  2aa188:      	stmdals	r6, {r0, r2, r12, pc}
+  2aa18c:      	<unknown>
+  2aa190:      	<unknown>
+  2aa194:      	<unknown>
+  2aa198:      	rscslo	pc, pc, pc, asr #32
+  2aa19c:      	stmdals	r5, {r3, r12, pc}
+  2aa1a0:      	<unknown>
+  2aa1a4:      	stmdals	r9, {r1, r2, r3, r4, r5, r6, r7, r9, r10, r11, r12, lr, pc}
+  2aa1a8:      	<unknown>
+  2aa1ac:      	svclt	#0xf917
+  2aa1b0:      	subseq	r11, sp, r8, lsl r4
+  2aa1b4:      	strheq	r0, [r0], -r2
+  2aa1b8:      	svcge	#0x1b590
+  2aa1bc:      	strmi	r11, [r4], -r1, lsl #1
+  2aa1c0:      	<unknown>
+  2aa1c4:      	andlt	r4, r1, r0, lsr #12
+  2aa1c8:      	svclt	#0xbd90
+  2aa1cc:      	svcge	#0x3b5f0
+  2aa1d0:      	stceq	p9, c14, [r0, #-180]
+  2aa1d4:      	strbeq	pc, [r0], #-429
+  2aa1d8:      	streq	pc, [pc], #-36
+  2aa1dc:      	<unknown>
+  2aa1e0:      	<unknown>
+  2aa1e4:      	addslt	r12, r0, pc, ror #5
+  2aa1e8:      	<unknown>
+  2aa1ec:      	<unknown>
+  2aa1f0:      	stmdavs	r9!, {r1, r3, r5, r6} ^
+  2aa1f4:      	<unknown>
+  2aa1f8:      	stmdavs	r0, {r0, r2, r5, r8, r11, lr}
+  2aa1fc:      	<unknown>
+  2aa200:      	<unknown>
+  2aa204:      	andls	r4, r9, r9, ror r4
+  2aa208:      	ldrbtmi	r10, [r10], #-2051
+  2aa20c:      	strls	r9, [r11, -r10, lsl #4]
+  2aa210:      	eorsle	pc, r4, sp, asr #17
+  2aa214:      	<unknown>
+  2aa218:      	<unknown>
+  2aa21c:      	strls	r2, [r1, #-0x101]
+  2aa220:      	<unknown>
+  2aa224:      	bics	pc, r10, r7, lsr #2
+  2aa228:      	<unknown>
+  2aa22c:      	<unknown>
+  2aa230:      	rscseq	pc, lr, r10, asr #4
+  2aa234:      	rscslo	pc, pc, #79
+  2aa238:      	rsbeq	pc, r10, r0, asr #5
+  2aa23c:      	ldrbtmi	r6, [r8], #-2089
+  2aa240:      	stmdavs	r0, {r11, sp, lr}
+  2aa244:      	<unknown>
+  2aa248:      	stmdage	r3, {r1, r5, r7, r9, sp, lr, pc}
+  2aa24c:      	orrs	pc, r6, #-2147483639
+  2aa250:      	qadd16mi	r10, r8, r0
+  2aa254:      	rschi	pc, sp, #36, #18
+  2aa258:      	rscgt	pc, pc, #36, #18
+  2aa25c:      	ldreq	pc, [r8], #-423
+  2aa260:      	pop	{r0, r2, r5, r7, r9, r10, lr}
+  2aa264:      	ldcllt	p13, c0, [r0, #0]!
+  2aa268:      	stmdahs	r1, {r2, r11, r12, pc}
+  2aa26c:      	cdple	p9, #0xf, c13, c14, c0, #0x0
+  2aa270:      	<unknown>
+  2aa274:      	<unknown>
+  2aa278:      	<unknown>
+  2aa27c:      	<unknown>
+  2aa280:      	strdls	r3, r4, [r4], -pc
+  2aa284:      	<unknown>
+  2aa288:      	svclt	#0xe372
+  2aa28c:      	ldrheq	r11, [sp], #-46
+  2aa290:      	andeq	r0, r0, r0, rrx
+  2aa294:      	<unknown>
+  2aa298:      	<unknown>
+  2aa29c:      	ldrshle	r3, [sp], -pc
+  2aa2a0:      	sbcspl	pc, r3, r4, asr #12
+  2aa2a4:      	rsbeq	pc, r2, r1, asr #5
+  2aa2a8:      	<unknown>
+  2aa2ac:      	bl	0x32e8bc <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x79c30> @ imm = #0x84608
+  2aa2b0:      	<unknown>
+  2aa2b4:      	<unknown>
+  2aa2b8:      	blx	0x3866be <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xd1a32> @ imm = #0xdc3fe
+  2aa2bc:      	<unknown>
+  2aa2c0:      	<unknown>
+  2aa2c4:      	blx	0x2aa70a <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataEC2E13EXGSEventTypebb+0x118a> @ imm = #0x43e
+  2aa2c8:      	stmdavs	r0!, {r0, r9, r12, sp, lr, pc}
+  2aa2cc:      	<unknown>
+  2aa2d0:      	ldmdahs	r1!, {r1, r2, r3, r5, r6, r9, sp, lr, pc}
+  2aa2d4:      	andhs	r11, r0, r4, lsl #30
+  2aa2d8:      	<unknown>
+  2aa2dc:      	<unknown>
+  2aa2e0:      	stmdavs	r0!, {r1, r2, r3, r5, r6, r9, sp, lr, pc} ^
+  2aa2e4:      	orr	pc, r10, r7, lsr #2
+  2aa2e8:      	stmdalo	r1, {r5, r7, r11, sp, lr}
+  2aa2ec:      	stmdavs	r0!, {r5, r7, sp, lr} ^
+  2aa2f0:      	orr	pc, r12, r7, lsr #2
+  2aa2f4:      	ldclt	p0, c2, [r0, #4]
+  2aa2f8:      	svcge	#0x2b5b0
+  2aa2fc:      	<unknown>
+  2aa300:      	svclt	#0xb84605
+  2aa304:      	stmdavs	r8!, {r4, r5, r7, r8, r10, r11, r12, sp, pc}
+  2aa308:      	sub	pc, r8, #-1073741815
+  2aa30c:      	<unknown>
+  2aa310:      	stmvs	r8!, {r1, r2, r4, r5, r6, r8, sp, lr, pc}
+  2aa314:      	adcvs	r3, r8, r1
+  2aa318:      	<unknown>
+  2aa31c:      	<unknown>
+  2aa320:      	ldclt	p1, c13, [r0, #964]!
+  2aa324:      	svcge	#0x3b5f0
+  2aa328:      	streq	lr, [r0, #-0x92d]
+  2aa32c:      	<unknown>
+  2aa330:      	strbtmi	r5, [r12], -r0, lsr #1
+  2aa334:      	rsbeq	pc, r10, r0, asr #5
+  2aa338:      	<unknown>
+  2aa33c:      	<unknown>
+  2aa340:      	andls	r0, r3, r0
+  2aa344:      	<unknown>
+  2aa348:      	qsub16mi	lr, r0, r2
+  2aa34c:      	<unknown>
+  2aa350:      	<unknown>
+  2aa354:      	<unknown>
+  2aa358:      	strbtne	pc, [r5], -r0, asr #5
+  2aa35c:      	shsub16mi	r4, r0, lr
+  2aa360:      	<unknown>
+  2aa364:      	teqne	r12, r2, asr #4
+  2aa368:      	eoreq	pc, r12, r6, lsl #2
+  2aa36c:      	cmpeq	r5, r0, asr #5
+  2aa370:      	ldrbtmi	r2, [r9], #-544
+  2aa374:      	<unknown>
+  2aa378:      	subpl	pc, r10, r9, asr #12
+  2aa37c:      	<unknown>
+  2aa380:      	<unknown>
+  2aa384:      	ldrbtmi	r7, [r8], #-2265
+  2aa388:      	ldmvc	pc!, {r0, r1, r2, r3, r6, r7, r9, r10, r12, sp, lr, pc} ^
+  2aa38c:      	stmdavs	r4, {r3, r4, r5, r6, r7, r10, lr}
+  2aa390:      	strtmi	r4, [r2], -r0, asr #12
+  2aa394:      	<unknown>
+  2aa398:      	ldrtmi	r4, [r0], -lr, ror #12
+  2aa39c:      	<unknown>
+  2aa3a0:      	<unknown>
+  2aa3a4:      	<unknown>
+  2aa3a8:      	ldrpl	pc, [r2, #0x242]!
+  2aa3ac:      	<unknown>
+  2aa3b0:      	ldrbtmi	r1, [sp], #-1381
+  2aa3b4:      	<unknown>
+  2aa3b8:      	<unknown>
+  2aa3bc:      	<unknown>
+  2aa3c0:      	<unknown>
+  2aa3c4:      	eorhs	r0, r0, #1073741845
+  2aa3c8:      	<unknown>
+  2aa3cc:      	<unknown>
+  2aa3d0:      	strtmi	r4, [r2], -r9, lsr #12
+  2aa3d4:      	rsc	pc, r2, #-2147483639
+  2aa3d8:      	<unknown>
+  2aa3dc:      	bne	0x4ae3e4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x1f9758> @ imm = #0x204000
+  2aa3e0:      	andlt	sp, r4, r3, lsl #2
+  2aa3e4:      	streq	lr, [r0, #-0x8bd]
+  2aa3e8:      	<unknown>
+  2aa3ec:      	<unknown>
+  2aa3f0:      	rfeda	#0x3!
+  2aa3f4:      	bhs	0x2b6004 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x1378> @ imm = #0xbc08
+  2aa3f8:      	bne	0x4debec <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x229f60> @ imm = #0x2347ec
+  2aa3fc:      	ldrbmi	r1, [r0, -r0, asr #32]!
+  2aa400:      	andhi	r8, r2, r10, lsl #16
+  2aa404:      	svclt	#0x82a00
+  2aa408:      	<unknown>
+  2aa40c:      	rfeda	#0x3!
+  2aa410:      	<unknown>
+  2aa414:      	blhs	0x2b9024 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x4398> @ imm = #0xec08
+  2aa418:      	<unknown>
+  2aa41c:      	cmnlt	r2, r11, lsl #12
+  2aa420:      	andeq	pc, r1, #-2147483600
+  2aa424:      	<unknown>
+  2aa428:      	blls	0x3684fc <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3870> @ imm = #0xbe0cc
+  2aa42c:      	<unknown>
+  2aa430:      	<unknown>
+  2aa434:      	mvnsle	r0, r0, lsl #30
+  2aa438:      	andhs	lr, r0, #5
+  2aa43c:      	rfeda	#0x3!
+  2aa440:      	stmdahs	r0, {r1, r8, r9, r11}
+  2aa444:      	bne	0x18dec38 <dyld_stub_binder+0x18dec38> @ imm = #0x16347ec
+  2aa448:      	mvnslo	pc, pc, asr #32
+  2aa44c:      	rsbeq	lr, r0, r1, lsl #22
+  2aa450:      	svclt	#0x4770
+  2aa454:      	rfeda	#0x3!
+  2aa458:      	blhs	0x2ba068 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x53dc> @ imm = #0xfc08
+  2aa45c:      	bl	0xfeb5ec50 <dyld_stub_binder+0xfffffffffeb5ec50> @ imm = #-0x174b814
+  2aa460:      	stmdahi	r11, {r8, r11}
+  2aa464:      	andeq	pc, r1, #41
+  2aa468:      	addpl	r2, r3, #0, #22
+  2aa46c:      	ldrbmi	r11, [r0, -r8, lsl #30]!
+  2aa470:      	rsbeq	lr, r9, #323584
+  2aa474:      	bl	0x2b6884 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x1bf8> @ imm = #0xc408
+  2aa478:      	andlo	r0, r2, #536870916
+  2aa47c:      	bllo	0x368548 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb38bc> @ imm = #0xbe0c4
+  2aa480:      	bllo	0x368510 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3884> @ imm = #0xbe088
+  2aa484:      	mvnsle	r2, r0, lsl #22
+  2aa488:      	svclt	#0x4770
+  2aa48c:      	strmi	r11, [r6], r0, lsl #11
+  2aa490:      	cmplt	r2, pc, ror #12
+  2aa494:      	<unknown>
+  2aa498:      	rfeda	#0x3!
+  2aa49c:      	blhs	0x2b90ac <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x4420> @ imm = #0xec08
+  2aa4a0:      	<unknown>
+  2aa4a4:      	strbtmi	r0, [r6], r1, lsl #18
+  2aa4a8:      	bl	0xfee5ec88 <dyld_stub_binder+0xfffffffffee5ec88> @ imm = #-0x144b828
+  2aa4ac:      	b	0x166a4b4 <dyld_stub_binder+0x166a4b4> @ imm = #0x13c0000
+  2aa4b0:      	bl	0xfef2ca38 <dyld_stub_binder+0xfffffffffef2ca38> @ imm = #-0x137da80
+  2aa4b4:      	<unknown>
+  2aa4b8:      	rfeda	#0x3!
+  2aa4bc:      	bhs	0x2b60cc <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x1440> @ imm = #0xbc08
+  2aa4c0:      	bne	0x12decb4 <dyld_stub_binder+0x12decb4> @ imm = #0x10347ec
+  2aa4c4:      	rsbeq	lr, r0, r9, lsl #22
+  2aa4c8:      	stmdahi	r8, {r7, r8, r10, r11, r12, sp, pc}
+  2aa4cc:      	andsle	r2, r0, r0, lsl #16
+  2aa4d0:      	<unknown>
+  2aa4d4:      	<unknown>
+  2aa4d8:      	svclt	#0x1a0f01
+  2aa4dc:      	bleq	0x36859c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3910> @ imm = #0xbe0b8
+  2aa4e0:      	<unknown>
+  2aa4e4:      	<unknown>
+  2aa4e8:      	svceq	#0x2f832
+  2aa4ec:      	mvnsle	r2, r0, lsl #16
+  2aa4f0:      	strmi	lr, [r10], -r0
+  2aa4f4:      	<unknown>
+  2aa4f8:      	bne	0x16aa500 <dyld_stub_binder+0x16aa500> @ imm = #0x1400000
+  2aa4fc:      	rsbeq	lr, r0, r9, lsl #22
+  2aa500:      	svclt	#0xbd80
+  2aa504:      	stmdahi	r11, {r1, r9, r10, lr}
+  2aa508:      	orrlt	r8, r11, r0, lsl r8
+  2aa50c:      	<unknown>
+  2aa510:      	addlt	r11, r0, #-1342177271
+  2aa514:      	svclt	#0x3c4298
+  2aa518:      	rscslo	pc, pc, pc, asr #32
+  2aa51c:      	svclt	#0x844770
+  2aa520:      	ldrbmi	r2, [r0, -r1]!
+  2aa524:      	bleq	0x3685f4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3968> @ imm = #0xbe0c8
+  2aa528:      	bllo	0x3685f4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3968> @ imm = #0xbe0c4
+  2aa52c:      	mvnle	r2, r0, lsl #22
+  2aa530:      	svclt	#0x182800
+  2aa534:      	ldrbmi	r2, [r0, -r1]!
+  2aa538:      	<unknown>
+  2aa53c:      	stmdahi	r11, {r1, r12, sp}
+  2aa540:      	eorle	r2, sp, r0, lsl #22
+  2aa544:      	strhgt	pc, [r0], -r0
+  2aa548:      	andle	r4, r2, #156, #10
+  2aa54c:      	ldmiblo	pc!, {r0, r1, r2, r3, r6, r12, sp, lr, pc} ^
+  2aa550:      	ldrmi	lr, [r12, #0x5]
+  2aa554:      	stmdbeq	r0, {r0, r1, r2, r3, r6, r12, sp, lr, pc}
+  2aa558:      	<unknown>
+  2aa55c:      	<unknown>
+  2aa560:      	ldmdale	r3, {r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11}
+  2aa564:      	svceq	#0xf1b9
+  2aa568:      	<unknown>
+  2aa56c:      	addslt	r0, r2, #268435460
+  2aa570:      	stmdale	r2, {r0, r3, r4, r9, r11, sp}
+  2aa574:      	eoreq	pc, r0, #12, #2
+  2aa578:      	<unknown>
+  2aa57c:      	addslt	r0, r2, #268435462
+  2aa580:      	stmdale	r3, {r0, r3, r4, r9, r11, sp}
+  2aa584:      	eoreq	pc, r0, #172, #2
+  2aa588:      	<unknown>
+  2aa58c:      	svceq	#0xf1b9
+  2aa590:      	<unknown>
+  2aa594:      	svclt	#0xbc0f00
+  2aa598:      	rscslo	pc, pc, pc, asr #32
+  2aa59c:      	and	r4, r1, r0, ror r7
+  2aa5a0:      	stmdbeq	r0, {r0, r1, r2, r3, r6, r12, sp, lr, pc}
+  2aa5a4:      	svceq	#0x1f1b9
+  2aa5a8:      	<unknown>
+  2aa5ac:      	strbmi	r0, [r8], -r1, lsl #18
+  2aa5b0:      	svclt	#0x4770
+  2aa5b4:      	svcge	#0x3b5f0
+  2aa5b8:      	stchi	p8, c15, [r4, #-308]
+  2aa5bc:      	strmi	r4, [r4], -r8, lsl #13
+  2aa5c0:      	andeq	pc, r2, r8, lsr #3
+  2aa5c4:      	svcne	#0x2f830
+  2aa5c8:      	mvnsle	r2, r0, lsl #18
+  2aa5cc:      	streq	lr, [r8], -r0, lsr #23
+  2aa5d0:      	rfeda	#0x3!
+  2aa5d4:      	stmdbhs	r0, {r1, r8, r9, r10, r11, r12}
+  2aa5d8:      	<unknown>
+  2aa5dc:      	bl	0xfeaf11e4 <dyld_stub_binder+0xfffffffffeaf11e4> @ imm = #-0x17b9400
+  2aa5e0:      	bl	0x2eab80 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x35ef4> @ imm = #0x40598
+  2aa5e4:      	stchs	p5, c0, [r1, #-384]
+  2aa5e8:      	strtmi	sp, [r0], -r12, lsl #22
+  2aa5ec:      	ldrtmi	r4, [r2], -r1, asr #12
+  2aa5f0:      	ldrbt	pc, [r4], r6, lsr #2
+  2aa5f4:      	andle	r2, r6, r0, lsl #16
+  2aa5f8:      	strlo	r3, [r2], #-3329
+  2aa5fc:      	ble	0xfffb5a08 <dyld_stub_binder+0xfffffffffffb5a08> @ imm = #-0x2f4bfc
+  2aa600:      	and	r2, r0, r0, lsl #8
+  2aa604:      	strtmi	r2, [r0], -r0, lsl #8
+  2aa608:      	blhi	0x3e8784 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x133af8> @ imm = #0x13e174
+  2aa60c:      	svclt	#0xbdf0
+  2aa610:      	rfeda	#0x3!
+  2aa614:      	blhs	0x2ba224 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x5598> @ imm = #0xfc08
+  2aa618:      	bne	0x79ee0c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x4ea180> @ imm = #0x4f47ec
+  2aa61c:      	blhs	0x2b2e24 <__ZN14CXGSAsyncEventIP7CXGSJobED2Ev+0x4db8> @ imm = #0x8800
+  2aa620:      	b	0x16a1a58 <dyld_stub_binder+0x16a1a58> @ imm = #0x13f7430
+  2aa624:      	stmdahi	r3, {r0, r1, r5, r6, r8, r11}
+  2aa628:      	andle	r4, r6, r11, lsl #5
+  2aa62c:      	andlo	r3, r2, r1, lsl #4
+  2aa630:      	blle	0xbbb60 <__text+0xb1f20> @ imm = #-0x1eead8
+  2aa634:      	ldrmi	r2, [r0], -r0, lsl #4
+  2aa638:      	<unknown>
+  2aa63c:      	<unknown>
+  2aa640:      	<unknown>
+  2aa644:      	<unknown>
+  2aa648:      	andsle	r0, r1, r0, lsl #30
+  2aa64c:      	bhs	0x33c064 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x873d8> @ imm = #0x91a10
+  2aa650:      	<unknown>
+  2aa654:      	strmi	r3, [r4], r1, lsl #20
+  2aa658:      	<unknown>
+  2aa65c:      	bllo	0x368714 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3a88> @ imm = #0xbe0b0
+  2aa660:      	blls	0x3286ac <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x73a20> @ imm = #0x7e044
+  2aa664:      	svceq	#0xf1b9
+  2aa668:      	<unknown>
+  2aa66c:      	ldmle	r3!, {r0, r9} ^
+  2aa670:      	<unknown>
+  2aa674:      	ldrbmi	r1, [r0, -r0]!
+  2aa678:      	strhls	pc, [r0], -r1
+  2aa67c:      	<unknown>
+  2aa680:      	andle	r0, pc, r0, lsl #30
+  2aa684:      	bhs	0x33be98 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x8720c> @ imm = #0x9180c
+  2aa688:      	<unknown>
+  2aa68c:      	strmi	r3, [r3], -r1, lsl #20
+  2aa690:      	blls	0x3286a4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x73a18> @ imm = #0x7e00c
+  2aa694:      	blls	0x368760 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3ad4> @ imm = #0xbe0c4
+  2aa698:      	svceq	#0xf1b9
+  2aa69c:      	<unknown>
+  2aa6a0:      	ldmle	r5!, {r0, r9} ^
+  2aa6a4:      	andsvc	r2, r9, r0, lsl #2
+  2aa6a8:      	svclt	#0x4770
+  2aa6ac:      	svcge	#0x3b5f0
+  2aa6b0:      	stceq	p9, c14, [r0, #-180]
+  2aa6b4:      	<unknown>
+  2aa6b8:      	cdphs	p9, #0x0, c0, c0, c0, #0x0
+  2aa6bc:      	addhi	pc, r0, r0
+  2aa6c0:      	<unknown>
+  2aa6c4:      	mrcne	p0, #0x2, r8, c3, c15, #0x3
+  2aa6c8:      	ldcleq	p0, c15, [r4], #444
+  2aa6cc:      	cdpvs	p4, #0xf, c15, c8, c15, #0x2
+  2aa6d0:      	ldmdavs	r12!, {r0, r1, r2, r3, r6, r10, r12, sp, lr, pc} ^
+  2aa6d4:      	bne	0xffae7818 <dyld_stub_binder+0xffffffffffae7818> @ imm = #-0x7c2ec4
+  2aa6d8:      	<unknown>
+  2aa6dc:      	<unknown>
+  2aa6e0:      	rsbshi	pc, r1, r0, asr #1
+  2aa6e4:      	ldrbteq	pc, [lr], #6
+  2aa6e8:      	svclt	#0x1c2cc0
+  2aa6ec:      	strbeq	pc, [r0], #6
+  2aa6f0:      	rsble	r2, r8, r0, lsl #25
+  2aa6f4:      	rscslt	r1, r2, #76, #24
+  2aa6f8:      	<unknown>
+  2aa6fc:      	stcle	p15, c3, [r1, #-1020]
+  2aa700:      	subs	r4, r3, r1, lsr #12
+  2aa704:      	ldreq	pc, [lr, #-0x106]!
+  2aa708:      	ldchs	p2, c11, [sp, #-948]
+  2aa70c:      	stmdavc	r4!, {r0, r2, r3, r11, r12, lr, pc}
+  2aa710:      	subsle	r2, lr, r0, lsl #24
+  2aa714:      	strbeq	pc, [r0, #0x4]
+  2aa718:      	cmple	r12, r0, lsl #27
+  2aa71c:      	addne	lr, r2, #57344
+  2aa720:      	ldrteq	pc, [pc], #-4
+  2aa724:      	<unknown>
+  2aa728:      	<unknown>
+  2aa72c:      	stclhs	p5, c0, [r0, #960]!
+  2aa730:      	stmdavc	r4!, {r0, r2, r4, r8, r12, lr, pc}
+  2aa734:      	subsle	r2, r0, r0, lsl #24
+  2aa738:      	stchs	p8, c7, [r0, #-564]
+  2aa73c:      	<unknown>
+  2aa740:      	cdphs	p6, #0x8, c0, c0, c0, #0x6
+  2aa744:      	<unknown>
+  2aa748:      	cdphs	p6, #0x8, c0, c0, c0, #0x6
+  2aa74c:      	tsteq	r2, #1073741844
+  2aa750:      	addslt	r3, r2, #-1073741824
+  2aa754:      	addne	pc, r11, #100, #6
+  2aa758:      	ldrteq	pc, [pc], #-5
+  2aa75c:      	<unknown>
+  2aa760:      	rsclt	r0, sp, #16, #10
+  2aa764:      	ldmdale	r10!, {r2, r8, r10, r11, sp}
+  2aa768:      	<unknown>
+  2aa76c:      	svceq	#0xf1bb
+  2aa770:      	stmvc	sp, {r0, r3, r4, r5, r12, lr, pc}
+  2aa774:      	eorsle	r2, r10, r0, lsl #26
+  2aa778:      	<unknown>
+  2aa77c:      	<unknown>
+  2aa780:      	cdphs	p6, #0x8, c0, c0, c0, #0x6
+  2aa784:      	<unknown>
+  2aa788:      	cdphs	p6, #0x8, c0, c0, c0, #0x6
+  2aa78c:      	<unknown>
+  2aa790:      	cdphs	p6, #0x8, c0, c0, c0, #0x6
+  2aa794:      	b	0x55ec70 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x2a9fe4> @ imm = #0x2b44d4
+  2aa798:      	b	0x4bb1a8 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x20651c> @ imm = #0x210a08
+  2aa79c:      	<unknown>
+  2aa7a0:      	<unknown>
+  2aa7a4:      	<unknown>
+  2aa7a8:      	<unknown>
+  2aa7ac:      	blhs	0x368834 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3ba8> @ imm = #0xbe080
+  2aa7b0:      	stmdavc	lr, {r9, sp}
+  2aa7b4:      	svclt	#0x182e00
+  2aa7b8:      	<unknown>
+  2aa7bc:      	and	sp, r2, r12, lsl #17
+  2aa7c0:      	and	r2, r0, r0, lsl #4
+  2aa7c4:      	<unknown>
+  2aa7c8:      	ldrmi	r9, [r0], -r0
+  2aa7cc:      	stceq	p8, c14, [r0, #-756]
+  2aa7d0:      	andhs	r11, r2, #240, #26
+  2aa7d4:      	andhs	lr, r2, #64749568
+  2aa7d8:      	andhs	lr, r2, #64225280
+  2aa7dc:      	andhs	lr, r2, #63700992
+  2aa7e0:      	andhs	lr, r2, #63176704
+  2aa7e4:      	andhs	lr, r2, #62652416
+  2aa7e8:      	andhs	lr, r2, #62128128
+  2aa7ec:      	andhs	lr, r2, #61603840
+  2aa7f0:      	andhs	lr, r2, #61079552
+  2aa7f4:      	andhs	lr, r2, #60555264
+  2aa7f8:      	andhs	lr, r2, #60030976
+  2aa7fc:      	andhs	lr, r2, #59506688
+  2aa800:      	andhs	lr, r2, #58982400
+  2aa804:      	svclt	#0xe7df
+  2aa808:      	svcge	#0x3b5f0
+  2aa80c:      	stceq	p9, c14, [r0, #-180]
+  2aa810:      	stmdahi	lr, {r0, r7, r12, sp, pc}
+  2aa814:      	subsle	r2, r3, r0, lsl #28
+  2aa818:      	cmple	r4, #8192
+  2aa81c:      	<unknown>
+  2aa820:      	<unknown>
+  2aa824:      	<unknown>
+  2aa828:      	<unknown>
+  2aa82c:      	<unknown>
+  2aa830:      	<unknown>
+  2aa834:      	ldclhs	p2, c11, [pc], #-720
+  2aa838:      	<unknown>
+  2aa83c:      	strhs	r6, [r1, #-0x0]
+  2aa840:      	<unknown>
+  2aa844:      	bl	0xff23c22c <dyld_stub_binder+0xffffffffff23c22c> @ imm = #-0x106e620
+  2aa848:      	<unknown>
+  2aa84c:      	strhs	r0, [r2, #-0x9a6]
+  2aa850:      	ldrbne	pc, [pc], -r8, ror #6
+  2aa854:      	andvs	pc, r0, sp, lsl #17
+  2aa858:      	ldrne	pc, [pc], #869
+  2aa85c:      	andmi	pc, r1, sp, lsl #17
+  2aa860:      	stmibeq	r5!, {r0, r2, r3, sp, lr, pc}
+  2aa864:      	ldrlo	lr, [r4], -r10, asr #20
+  2aa868:      	ldrne	pc, [pc, #0x36b]        @ 0x2aabdb <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataEC2E13EXGSEventTypebb+0x165b>
+  2aa86c:      	andvs	pc, r0, sp, lsl #17
+  2aa870:      	andpl	pc, r1, sp, lsl #17
+  2aa874:      	<unknown>
+  2aa878:      	<unknown>
+  2aa87c:      	stclne	p0, c4, [r12], #-8
+  2aa880:      	ldmdble	r10, {r1, r5, r7, r9, lr}
+  2aa884:      	strtmi	r2, [r12], r1, lsl #26
+  2aa888:      	<unknown>
+  2aa88c:      	<unknown>
+  2aa890:      	and	r0, r2, r0, lsl #18
+  2aa894:      	andvs	pc, r9, r3, lsl r8
+  2aa898:      	<unknown>
+  2aa89c:      	<unknown>
+  2aa8a0:      	adcmi	r6, r12, #9
+  2aa8a4:      	stmdahi	lr, {r1, r2, r4, r5, r6, r7, r8, r9, r11, r12, lr, pc}
+  2aa8a8:      	<unknown>
+  2aa8ac:      	cdphs	p12, #0x0, c0, c0, c0, #0x0
+  2aa8b0:      	blne	0x175a528 <dyld_stub_binder+0x175a528> @ imm = #0x14afc70
+  2aa8b4:      	ldmle	r12!, {r0, r9, r11, sp}
+  2aa8b8:      	<unknown>
+  2aa8bc:      	and	r0, r4, r1, lsl #24
+  2aa8c0:      	<unknown>
+  2aa8c4:      	<unknown>
+  2aa8c8:      	<unknown>
+  2aa8cc:      	strbtmi	r7, [r0], -r1
+  2aa8d0:      	pop	{r0, r12, sp, pc}
+  2aa8d4:      	ldcllt	p13, c0, [r0, #0]!
+  2aa8d8:      	andhs	r11, r8, #240, #10
+  2aa8dc:      	cdpeq	p0, #0x0, c15, c0, c15, #0x2
+  2aa8e0:      	strmi	r6, [r10], -r10, lsl #4
+  2aa8e4:      	ldmiblo	pc!, {r0, r1, r2, r3, r6, r12, sp, lr, pc} ^
+  2aa8e8:      	<unknown>
+  2aa8ec:      	strhs	lr, [r1], #-40
+  2aa8f0:      	svc	#0x24f842
+  2aa8f4:      	<unknown>
+  2aa8f8:      	eorls	pc, r12, r1, asr #17
+  2aa8fc:      	<unknown>
+  2aa900:      	andvc	r9, r11, r0, lsr r0
+  2aa904:      	and	r7, r3, r6, lsl #16
+  2aa908:      	stmdbeq	r1, {r0, r3, r5, r7, r8, r12, sp, lr, pc}
+  2aa90c:      	<unknown>
+  2aa910:      	streq	lr, [r12, #-0xb01]
+  2aa914:      	<unknown>
+  2aa918:      	mcrhs	p2, #0x1, r11, c10, c6, #0x3
+  2aa91c:      	cdphs	p12, #0x2, c13, c0, c3, #0x0
+  2aa920:      	andsvc	sp, r4, r8, lsl #2
+  2aa924:      	mcrhs	p0, #0x1, lr, c11, c2, #0x0
+  2aa928:      	cdphs	p0, #0x2, c13, c13, c9, #0x0
+  2aa92c:      	<unknown>
+  2aa930:      	and	r4, r11, r6, lsr #32
+  2aa934:      	tstle	r1, r3, lsr #28
+  2aa938:      	eor	pc, r7, r1, lsl #17
+  2aa93c:      	<unknown>
+  2aa940:      	and	r4, r3, r5, lsr #32
+  2aa944:      	<unknown>
+  2aa948:      	eormi	pc, r8, r1, lsl #17
+  2aa94c:      	rsbvc	r7, lr, lr, lsl r8
+  2aa950:      	mcrhs	p8, #0x0, r7, c0, c14, #0x2
+  2aa954:      	strlo	sp, [r2, #-0x1d8]
+  2aa958:      	and	r3, r0, r1, lsl #6
+  2aa95c:      	ldmdavc	r10, {r0, r8, r10, r12, sp}
+  2aa960:      	subslt	r2, r6, #0
+  2aa964:      	mcrhs	p14, #0x0, r3, c9, c0, #0x1
+  2aa968:      	strtpl	sp, [r10], #-2060
+  2aa96c:      	ldmdavc	r2, {r1, r3, r4, r11, r12} ^
+  2aa970:      	mcrrne	p3, #0x4, r11, r6, c10
+  2aa974:      	ldrtmi	r4, [r0], -r1, lsl #11
+  2aa978:      	stmibne	r12!, {r0, r1, r4, r5, r6, r7, r8, r12, lr, pc}
+  2aa97c:      	<unknown>
+  2aa980:      	and	r0, r3, r0, lsl #18
+  2aa984:      	bl	0x5b0a3c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x2fbdb0> @ imm = #0x3060b0
+  2aa988:      	ldrmi	r0, [r8], #-2304
+  2aa98c:      	blhs	0xe574e0 <dyld_stub_binder+0xe574e0> @ imm = #0xbacb4c
+  2aa990:      	eorhs	sp, lr, #-1073741819
+  2aa994:      	<unknown>
+  2aa998:      	<unknown>
+  2aa99c:      	stmdavc	r2, {r0, r8, r11} ^
+  2aa9a0:      	ldmdalo	r0!, {r4, r6, r9, r12, sp, pc}
+  2aa9a4:      	ldmdale	r3, {r0, r3, r11, sp}
+  2aa9a8:      	<unknown>
+  2aa9ac:      	stmdavc	r10!, {r0, r8, r9, r11, sp}
+  2aa9b0:      	strlo	r11, [r1, #-0x182]
+  2aa9b4:      	stmdbeq	r1, {r0, r3, r4, r8, r12, sp, lr, pc}
+  2aa9b8:      	mvnsle	r4, r12, lsl r6
+  2aa9bc:      	stmdbeq	r0, {r0, r1, r2, r3, r6, r12, sp, lr, pc}
+  2aa9c0:      	strtmi	lr, [r3], -r10
+  2aa9c4:      	bl	0x5e29ec <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x32dd60> @ imm = #0x338020
+  2aa9c8:      	strtmi	r0, [r8], #-2304
+  2aa9cc:      	and	r1, r2, r3, asr #24
+  2aa9d0:      	and	r4, r1, r3, lsr #12
+  2aa9d4:      	andhs	r1, r0, #25344
+  2aa9d8:      	stmdahs	r0, {r4, r6, r9, r12, sp, pc} ^
+  2aa9dc:      	stmdahs	r5!, {r2, r10, r11, r12, lr, pc}
+  2aa9e0:      	andsvc	sp, r10, r0, lsr r1
+  2aa9e4:      	eor	r2, pc, r7
+  2aa9e8:      	<unknown>
+  2aa9ec:      	stmdahs	r6, {r0, r6, r11, r12, sp}
+  2aa9f0:      	ldm	pc, {r3, r5, r11, r12, lr, pc} ^
+  2aa9f4:      	strhs	pc, [pc, -r0]!
+  2aa9f8:      	strhs	r2, [pc, -r4, lsl #14]!
+  2aa9fc:      	andsvc	r0, r10, pc, lsr #32
+  2aaa00:      	eor	r2, r1, r1
+  2aaa04:      	<unknown>
+  2aaa08:      	tstle	r11, r3, asr r8
+  2aaa0c:      	andhs	r7, r4, r10, lsl r0
+  2aaa10:      	ldmdalo	r8, {r1, r3, r4, sp, lr, pc} ^
+  2aaa14:      	ldmdale	r5, {r5, r11, sp}
+  2aaa18:      	<unknown>
+  2aaa1c:      	ldrne	r1, [r4], #-1041
+  2aaa20:      	ldrne	r1, [r4], #-1044
+  2aaa24:      	svcne	#0x141c14
+  2aaa28:      	<unknown>
+  2aaa2c:      	ldrne	r1, [r4], #-276
+  2aaa30:      	<unknown>
+  2aaa34:      	ldmdahs	r4, {r0, r2, r5, r10, r12}
+  2aaa38:      	ldrne	r1, [r4], #-276
+  2aaa3c:      	andsvc	r0, r10, r1, lsl r0
+  2aaa40:      	and	r2, r1, r0
+  2aaa44:      	andsvc	r2, r10, r8
+  2aaa48:      	andhs	r6, r0, r8, lsl #4
+  2aaa4c:      	<unknown>
+  2aaa50:      	ldcllt	p0, c0, [r0, #4]!
+  2aaa54:      	andhs	r7, r3, r10, lsl r0
+  2aaa58:      	ldrshvc	lr, [r10], -r6
+  2aaa5c:      	ldrb	r2, [r3, r2]!
+  2aaa60:      	andhs	r7, r9, r10, lsl r0
+  2aaa64:      	ldrshvc	lr, [r10], -r0
+  2aaa68:      	strb	r2, [sp, r6]!
+  2aaa6c:      	andhs	r7, r5, r10, lsl r0
+  2aaa70:      	svclt	#0xe7ea
+  2aaa74:      	andhs	r11, r8, #240, #10
+  2aaa78:      	<unknown>
+  2aaa7c:      	strmi	r6, [r11], -r10, lsl #4
+  2aaa80:      	ldmiblo	pc!, {r0, r1, r2, r3, r6, r12, sp, lr, pc} ^
+  2aaa84:      	<unknown>
+  2aaa88:      	<unknown>
+  2aaa8c:      	<unknown>
+  2aaa90:      	svcge	#0x3cf24
+  2aaa94:      	eorls	pc, r12, r1, asr #17
+  2aaa98:      	eorsls	pc, r0, r1, asr #17
+  2aaa9c:      	andhs	r7, r0, #10
+  2aaaa0:      	blmi	0x368b68 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb3edc> @ imm = #0xbe0c0
+  2aaaa4:      	<unknown>
+  2aaaa8:      	andlo	r0, r2, r1, lsl #18
+  2aaaac:      	stmne	sp, {r0, r9, r12, sp}
+  2aaab0:      	cdphs	p2, #0x2, c11, c10, c6, #0x5
+  2aaab4:      	cdphs	p12, #0x2, c13, c0, c4, #0x0
+  2aaab8:      	<unknown>
+  2aaabc:      	ands	lr, r2, r0
+  2aaac0:      	andle	r2, r9, r11, lsr #28
+  2aaac4:      	<unknown>
+  2aaac8:      	eor	pc, r6, r1, lsl #17
+  2aaacc:      	cdphs	p0, #0x2, c14, c3, c11, #0x0
+  2aaad0:      	<unknown>
+  2aaad4:      	and	r12, r6, r7, lsr #32
+  2aaad8:      	eor	pc, r5, r1, lsl #17
+  2aaadc:      	cdphs	p0, #0x3, c14, c0, c3, #0x0
+  2aaae0:      	<unknown>
+  2aaae4:      	rsbvc	lr, r12, r8, lsr #32
+  2aaae8:      	<unknown>
+  2aaaec:      	stcne	p1, c13, [r12], #876
+  2aaaf0:      	stclne	p0, c14, [r12], #-4
+  2aaaf4:      	stmdahi	r3, {r1, r11, r12, sp}
+  2aaaf8:      	<unknown>
+  2aaafc:      	blx	0x9adbc0 <dyld_stub_binder+0x9adbc0> @ imm = #0x7030bc
+  2aab00:      	stchs	p5, c15, [r9, #-524]
+  2aab04:      	strpl	sp, [r3, #0x80a]!
+  2aab08:      	svclo	#0x2f830
+  2aab0c:      	ldclne	p3, c11, [r5], #-140
+  2aab10:      	<unknown>
+  2aab14:      	strtmi	sp, [r12], #-499
+  2aab18:      	and	r2, r1, r0, lsl #4
+  2aab1c:      	ldrtmi	r4, [r2], #-1076
+  2aab20:      	mcrhs	p2, #0x1, r11, c14, c14, #0x4
+  2aab24:      	<unknown>
+  2aab28:      	<unknown>
+  2aab2c:      	andlo	r3, r1, #1024
+  2aab30:      	<unknown>
+  2aab34:      	blx	0x8ecff8 <dyld_stub_binder+0x8ecff8> @ imm = #0x6424bc
+  2aab38:      	stmdahs	r9, {r0, r1, r7, r12, sp, lr, pc}
+  2aab3c:      	qadd16mi	sp, r0, r0
+  2aab40:      	bllo	0x328b48 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x73ebc> @ imm = #0x7e000
+  2aab44:      	<unknown>
+  2aab48:      	andlo	r3, r1, #8388608
+  2aab4c:      	mvnsle	r4, r4, lsl #12
+  2aab50:      	and	r2, r9, r0, lsl #4
+  2aab54:      	and	r4, r7, r0, lsr #12
+  2aab58:      	ldrtmi	r1, [r2], #-2464
+  2aab5c:      	and	r3, r2, r1
+  2aab60:      	and	r4, r1, r0, lsr #12
+  2aab64:      	<unknown>
+  2aab68:      	mcrhs	p2, #0x2, r11, c0, c14, #0x4
+  2aab6c:      	cdphs	p12, #0x2, c13, c5, c4, #0x0
+  2aab70:      	andvc	sp, r3, r0, lsr r1
+  2aab74:      	eor	r2, pc, r7, lsl #6
+  2aab78:      	<unknown>
+  2aab7c:      	cdphs	p14, #0x0, c3, c6, c1, #0x2
+  2aab80:      	ldm	pc, {r3, r5, r11, r12, lr, pc} ^
+  2aab84:      	strhs	pc, [lr, -r6]!
+  2aab88:      	strhs	r2, [lr, -r4, lsl #14]!
+  2aab8c:      	andvc	r0, r3, lr, lsr #32
+  2aab90:      	eor	r2, r1, r1, lsl #6
+  2aab94:      	<unknown>
+  2aab98:      	tstle	r11, r3, asr lr
+  2aab9c:      	<unknown>
+  2aaba0:      	mrclo	p0, #0x2, lr, c8, c10, #0x0
+  2aaba4:      	ldmdale	r5, {r5, r9, r10, r11, sp}
+  2aaba8:      	<unknown>
+  2aabac:      	ldrne	r1, [r4], #-1041
+  2aabb0:      	ldrne	r1, [r4], #-1044
+  2aabb4:      	<unknown>
+  2aabb8:      	blne	0x971804 <dyld_stub_binder+0x971804> @ imm = #0x6c6c44
+  2aabbc:      	ldrne	r1, [r4], #-276
+  2aabc0:      	<unknown>
+  2aabc4:      	ldrhs	r1, [r4, -r4, lsr #8]
+  2aabc8:      	ldrne	r1, [r4], #-276
+  2aabcc:      	andvc	r0, r3, r1, lsl r0
+  2aabd0:      	and	r2, r1, r0, lsl #6
+  2aabd4:      	<unknown>
+  2aabd8:      	<unknown>
+  2aabdc:      	mrrcne	p0, #0x4, r7, r0, c1
+  2aabe0:      	strdvc	r11, r12, [r3], -r0
+  2aabe4:      	ldrb	r2, [r7, r3, lsl #6]!
+  2aabe8:      	<unknown>
+  2aabec:      	strdvc	lr, pc, [r3], -r4
+  2aabf0:      	ldrb	r2, [r1, r9, lsl #6]!
+  2aabf4:      	<unknown>
+  2aabf8:      	andvc	lr, r3, lr, ror #15
+  2aabfc:      	strb	r2, [r11, r5, lsl #6]!
+  2aac00:      	svcge	#0x3b5f0
+  2aac04:      	stceq	p9, c14, [r0, #-180]
+  2aac08:      	stcpl	p5, c15, [r2, #692]
+  2aac0c:      	strmi	r11, [r5], -r1, lsl #1
+  2aac10:      	adcsmi	pc, r12, r9, asr #4
+  2aac14:      	rsbeq	pc, r10, r0, asr #5
+  2aac18:      	ldmdaeq	r12!, {r0, r2, r3, r8, r12, sp, lr, pc}
+  2aac1c:      	<unknown>
+  2aac20:      	ldrmi	r0, [r2], r8, lsl #22
+  2aac24:      	stmdavs	r0, {r1, r2, r3, r9, r10, lr}
+  2aac28:      	andls	r2, r0, r0, lsl #8
+  2aac2c:      	<unknown>
+  2aac30:      	<unknown>
+  2aac34:      	andls	r0, r1, r1
+  2aac38:      	sublt	lr, r9, #4
+  2aac3c:      	<unknown>
+  2aac40:      	strmi	r1, [r6], -r2, lsl #22
+  2aac44:      	<unknown>
+  2aac48:      	stmdbhs	r5!, {r0, r8, r9, r11, r12}
+  2aac4c:      	ldrbmi	sp, [r9], -r1, lsr #2
+  2aac50:      	mcr2	p7, #0x2, pc, c2, c15, #0x7
+  2aac54:      	stmdals	r10, {r0, r7, r8, r11, r12}
+  2aac58:      	stmdahs	r7, {r1, r2, r3, r6, r10, r11, r12}
+  2aac5c:      	ldm	pc, {r1, r4, r5, r6, r7, r11, r12, lr, pc} ^
+  2aac60:      	andvs	pc, r4, #0
+  2aac64:      	eorsmi	r1, r3, #100352
+  2aac68:      	<unknown>
+  2aac6c:      	strbmi	r2, [r0], -r4, lsl #22
+  2aac70:      	<unknown>
+  2aac74:      	<unknown>
+  2aac78:      	stmdbls	r1, {r2, r3, r4, r5}
+  2aac7c:      	rscle	r2, r1, r0, lsl #16
+  2aac80:      	strlo	r11, [r1], #-576
+  2aac84:      	bleq	0x368d20 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb4094> @ imm = #0xbe094
+  2aac88:      	bleq	0x328cd4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x74048> @ imm = #0x7e044
+  2aac8c:      	mvnsle	r2, r0, lsl #16
+  2aac90:      	stmdbhs	r0, {r3, r4, r6, r7, r8, r9, r10, sp, lr, pc}
+  2aac94:      	ldrd	sp, lr, [lr], #-17
+  2aac98:      	bleq	0x2e6408 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x3177c> @ imm = #0x3b768
+  2aac9c:      	ldrbmi	r4, [r9], -r0, asr #12
+  2aaca0:      	blhs	0xee5df4 <dyld_stub_binder+0xee5df4> @ imm = #0xc3b14c
+  2aaca4:      	str	pc, [r10], -r6, lsr #2
+  2aaca8:      	<unknown>
+  2aacac:      	beq	0x4e70dc <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x232450> @ imm = #0x23c428
+  2aacb0:      	stmdahs	r0, {r0, r8, r11, r12, pc}
+  2aacb4:      	sublt	sp, r0, #198
+  2aacb8:      	<unknown>
+  2aacbc:      	<unknown>
+  2aacc0:      	stmdahs	r0, {r0, r8, r9, r11}
+  2aacc4:      	<unknown>
+  2aacc8:      	blne	0x3e8e38 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x1341ac> @ imm = #0x13e168
+  2aaccc:      	stmdahs	r0, {r3, r11, r12, sp, lr}
+  2aacd0:      	strhlo	sp, [r1, -r8]
+  2aacd4:      	strlo	r11, [r1], #-576
+  2aacd8:      	bleq	0x368d74 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb40e8> @ imm = #0xbe094
+  2aacdc:      	bleq	0x328d28 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7409c> @ imm = #0x7e044
+  2aace0:      	mvnsle	r2, r0, lsl #16
+  2aace4:      	<unknown>
+  2aace8:      	stmdahi	r8, {r2, r8, r9, r11, r12}
+  2aacec:      	adcle	r2, r9, r0, lsl #16
+  2aacf0:      	<unknown>
+  2aacf4:      	strlo	r0, [r1], #-2818
+  2aacf8:      	bleq	0x368dc4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb4138> @ imm = #0xbe0c4
+  2aacfc:      	mvnsle	r2, r0, lsl #16
+  2aad00:      	<unknown>
+  2aad04:      	strbmi	r2, [r0], -r4, lsl #22
+  2aad08:      	<unknown>
+  2aad0c:      	<unknown>
+  2aad10:      	stmdals	r1, {r2, r3, r4, r5, r12}
+  2aad14:      	sublt	r11, r9, #1073741838
+  2aad18:      	<unknown>
+  2aad1c:      	<unknown>
+  2aad20:      	stmdbhs	r0, {r0, r8, r9, r11, r12}
+  2aad24:      	<unknown>
+  2aad28:      	and	r0, r0, r4, lsl #22
+  2aad2c:      	<unknown>
+  2aad30:      	strlo	r0, [r1], #-2818
+  2aad34:      	andhs	lr, r0, r6, lsl #15
+  2aad38:      	<unknown>
+  2aad3c:      	stmdbls	r0, {r5, r10, r11}
+  2aad40:      	bne	0x4c4d6c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x2100e0> @ imm = #0x21a024
+  2aad44:      	strtmi	sp, [r0], -r6, lsl #2
+  2aad48:      	stcpl	p5, c15, [r2, #52]
+  2aad4c:      	pop	{r0, r12, sp, pc}
+  2aad50:      	ldcllt	p13, c0, [r0, #0]!
+  2aad54:      	ldrt	pc, [r10], r5, lsr #2
+  2aad58:      	svcge	#0x3b5f0
+  2aad5c:      	stceq	p9, c14, [r0, #-180]
+  2aad60:      	stcpl	p5, c15, [r2, #692]
+  2aad64:      	strmi	r11, [r5], -r1, lsl #1
+  2aad68:      	rsblo	pc, r4, r9, asr #4
+  2aad6c:      	rsbeq	pc, r10, r0, asr #5
+  2aad70:      	ldmdaeq	r12!, {r0, r2, r3, r8, r12, sp, lr, pc}
+  2aad74:      	<unknown>
+  2aad78:      	ldrmi	r0, [r2], r8, lsl #22
+  2aad7c:      	stmdavs	r0, {r1, r2, r3, r9, r10, lr}
+  2aad80:      	andls	r2, r0, r0, lsl #8
+  2aad84:      	<unknown>
+  2aad88:      	<unknown>
+  2aad8c:      	andls	r0, r1, r1
+  2aad90:      	<unknown>
+  2aad94:      	strlo	r1, [r1], #-2818
+  2aad98:      	ldrtmi	r4, [r0], -r6, lsl #12
+  2aad9c:      	blne	0x368e64 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb41d8> @ imm = #0xbe0c0
+  2aada0:      	<unknown>
+  2aada4:      	<unknown>
+  2aada8:      	bl	0x46a744 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x1b5ab8> @ imm = #0x1bf994
+  2aadac:      	stmdals	r10, {r6, r8}
+  2aadb0:      	stmdahs	r7, {r1, r2, r3, r7, r10, r11, r12}
+  2aadb4:      	ldm	pc, {r0, r4, r5, r6, r7, r11, r12, lr, pc} ^
+  2aadb8:      	andvs	pc, r4, #0
+  2aadbc:      	eorsmi	r1, r3, #100352
+  2aadc0:      	<unknown>
+  2aadc4:      	strbmi	r2, [r0], -r4, lsl #22
+  2aadc8:      	<unknown>
+  2aadcc:      	<unknown>
+  2aadd0:      	stmdbls	r1, {r2, r3, r4, r5}
+  2aadd4:      	rscle	r2, r0, r0, lsl #16
+  2aadd8:      	strlo	r11, [r1], #-576
+  2aaddc:      	bleq	0x368e78 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb41ec> @ imm = #0xbe094
+  2aade0:      	bleq	0x328e2c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x741a0> @ imm = #0x7e044
+  2aade4:      	mvnsle	r2, r0, lsl #16
+  2aade8:      	stmdbhs	r0, {r0, r1, r2, r4, r6, r7, r8, r9, r10, sp, lr, pc}
+  2aadec:      	ldrd	sp, lr, [lr], #-17
+  2aadf0:      	bleq	0x2e6560 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x318d4> @ imm = #0x3b768
+  2aadf4:      	ldrbmi	r4, [r9], -r0, asr #12
+  2aadf8:      	blhs	0xee5f4c <dyld_stub_binder+0xee5f4c> @ imm = #0xc3b14c
+  2aadfc:      	ldrb	pc, [lr, #-0x126]
+  2aae00:      	<unknown>
+  2aae04:      	beq	0x4e7234 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x2325a8> @ imm = #0x23c428
+  2aae08:      	stmdahs	r0, {r0, r8, r11, r12, pc}
+  2aae0c:      	sublt	sp, r0, #197
+  2aae10:      	<unknown>
+  2aae14:      	<unknown>
+  2aae18:      	stmdahs	r0, {r0, r8, r9, r11}
+  2aae1c:      	<unknown>
+  2aae20:      	blne	0x3e8f90 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x134304> @ imm = #0x13e168
+  2aae24:      	stmdahs	r0, {r3, r11, r12, sp, lr}
+  2aae28:      	strhlo	sp, [r1, -r7]
+  2aae2c:      	strlo	r11, [r1], #-576
+  2aae30:      	bleq	0x368ecc <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb4240> @ imm = #0xbe094
+  2aae34:      	bleq	0x328e80 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x741f4> @ imm = #0x7e044
+  2aae38:      	mvnsle	r2, r0, lsl #16
+  2aae3c:      	<unknown>
+  2aae40:      	stmdahi	r8, {r2, r8, r9, r11, r12}
+  2aae44:      	adcle	r2, r8, r0, lsl #16
+  2aae48:      	<unknown>
+  2aae4c:      	strlo	r0, [r1], #-2818
+  2aae50:      	bleq	0x368f1c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb4290> @ imm = #0xbe0c4
+  2aae54:      	mvnsle	r2, r0, lsl #16
+  2aae58:      	<unknown>
+  2aae5c:      	strbmi	r2, [r0], -r4, lsl #22
+  2aae60:      	<unknown>
+  2aae64:      	<unknown>
+  2aae68:      	stmdals	r1, {r2, r3, r4, r5, r12}
+  2aae6c:      	sublt	r11, r9, #1073741838
+  2aae70:      	<unknown>
+  2aae74:      	<unknown>
+  2aae78:      	stmdbhs	r0, {r0, r8, r9, r11, r12}
+  2aae7c:      	<unknown>
+  2aae80:      	and	r0, r0, r4, lsl #22
+  2aae84:      	<unknown>
+  2aae88:      	strlo	r0, [r1], #-2818
+  2aae8c:      	andhs	lr, r0, r5, lsl #15
+  2aae90:      	<unknown>
+  2aae94:      	stmdbls	r0, {r5, r10, r11}
+  2aae98:      	bne	0x4c4ec4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x210238> @ imm = #0x21a024
+  2aae9c:      	strtmi	sp, [r0], -r6, lsl #2
+  2aaea0:      	stcpl	p5, c15, [r2, #52]
+  2aaea4:      	pop	{r0, r12, sp, pc}
+  2aaea8:      	ldcllt	p13, c0, [r0, #0]!
+  2aaeac:      	str	pc, [lr], -r5, lsr #2
+  2aaeb0:      	strlt	r11, [r0, #0x82]
+  2aaeb4:      	addlt	r4, r1, pc, ror #12
+  2aaeb8:      	ldrshtvs	r6, [r10], r11
+  2aaebc:      	andeq	pc, r8, #-1073741823
+  2aaec0:      	<unknown>
+  2aaec4:      	<unknown>
+  2aaec8:      	strhmi	lr, [r0], sp
+  2aaecc:      	ldrbmi	r11, [r0, -r2]!
+  2aaed0:      	strlt	r11, [r0, #0x82]
+  2aaed4:      	addlt	r4, r1, pc, ror #12
+  2aaed8:      	ldrshtvs	r6, [r10], r11
+  2aaedc:      	andeq	pc, r8, #-1073741823
+  2aaee0:      	<unknown>
+  2aaee4:      	andlt	pc, r1, r9, lsr pc
+  2aaee8:      	strhmi	lr, [r0], sp
+  2aaeec:      	ldrbmi	r11, [r0, -r2]!
+  2aaef0:      	svcge	#0x3b5f0
+  2aaef4:      	stceq	p9, c14, [r0, #-180]
+  2aaef8:      	stcpl	p5, c15, [r2, #692]
+  2aaefc:      	strmi	r11, [r4], -r1, lsl #1
+  2aaf00:      	sbcne	pc, lr, r9, asr #4
+  2aaf04:      	rsbeq	pc, r10, r0, asr #5
+  2aaf08:      	ldrbtmi	r4, [r8], #-1557
+  2aaf0c:      	beq	0x327598 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7290c> @ imm = #0x7c684
+  2aaf10:      	svcpl	#0x80f5b1
+  2aaf14:      	stmdavs	r0, {r3, r4, r7, r9, r10, lr}
+  2aaf18:      	stmdavs	r0, {r0, r12, pc}
+  2aaf1c:      	stceq	p8, c15, [r0], #-284
+  2aaf20:      	<unknown>
+  2aaf24:      	stmdahi	r9!, {r0, r1, r2, r3, r4, r5, r6, r7, r9, r11, r12, sp, lr}
+  2aaf28:      	<unknown>
+  2aaf2c:      	<unknown>
+  2aaf30:      	<unknown>
+  2aaf34:      	<unknown>
+  2aaf38:      	stmdage	pc, {r3, r8, r9, r11}
+  2aaf3c:      	<unknown>
+  2aaf40:      	andls	r0, r0, r1
+  2aaf44:      	addlt	r1, r10, #168, #24
+  2aaf48:      	<unknown>
+  2aaf4c:      	<unknown>
+  2aaf50:      	bl	0x42a59c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x175910> @ imm = #0x17f644
+  2aaf54:      	stmdals	r10, {r6, r8}
+  2aaf58:      	stmdahs	r7, {r0, r2, r3, r7, r10, r11, r12}
+  2aaf5c:      	rsbshi	pc, pc, r0, lsl #4
+  2aaf60:      	<unknown>
+  2aaf64:      	cmnhs	r6, #4, #12
+  2aaf68:      	stmdbvc	r1!, {r0, r1, r2, r3, r4, r5, r8, r12, lr} ^
+  2aaf6c:      	blhs	0x3e90d4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x134448> @ imm = #0x13e160
+  2aaf70:      	ldrbmi	r10, [r9], -pc, lsl #16
+  2aaf74:      	strt	pc, [r2], #294
+  2aaf78:      	<unknown>
+  2aaf7c:      	<unknown>
+  2aaf80:      	ldrbmi	r8, [r6, #-0x6e]
+  2aaf84:      	rsbhi	pc, r11, r0, lsl #1
+  2aaf88:      	sublt	r9, r0, #0, #18
+  2aaf8c:      	<unknown>
+  2aaf90:      	<unknown>
+  2aaf94:      	stmdahs	r0, {r0, r8, r9, r11}
+  2aaf98:      	ldrbmi	sp, [r6, #-0x61]
+  2aaf9c:      	ldrsh	sp, [lr], #-53
+  2aafa0:      	blne	0x369038 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb43ac> @ imm = #0xbe090
+  2aafa4:      	strmi	r3, [r5], -r1, lsl #12
+  2aafa8:      	ldcl	p0, c14, [r8, #356]
+  2aafac:      	stmdage	pc, {r8, r9, r11}
+  2aafb0:      	mrrc	p6, #0x5, r4, r3, c9
+  2aafb4:      	<unknown>
+  2aafb8:      	<unknown>
+  2aafbc:      	<unknown>
+  2aafc0:      	stmdahs	r0, {r3, r11}
+  2aafc4:      	ldrbmi	sp, [r6, #-0x4b]
+  2aafc8:      	stmdbls	r0, {r0, r3, r6, r9, r12, lr, pc}
+  2aafcc:      	strlo	r11, [r1], -r0, asr #4
+  2aafd0:      	bleq	0x369068 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb43dc> @ imm = #0xbe090
+  2aafd4:      	bleq	0x329020 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x74394> @ imm = #0x7e044
+  2aafd8:      	suble	r2, r0, r0, lsl #16
+  2aafdc:      	<unknown>
+  2aafe0:      	<unknown>
+  2aafe4:      	stmdavc	r8, {r2, r8, r9, r11, r12}
+  2aafe8:      	eorsle	r2, r8, r0, lsl #16
+  2aafec:      	eorsle	r4, r6, #360710144
+  2aaff0:      	sbclt	r3, r0, #1073741824
+  2aaff4:      	<unknown>
+  2aaff8:      	<unknown>
+  2aaffc:      	cmnlt	r0, #1024
+  2ab000:      	<unknown>
+  2ab004:      	<unknown>
+  2ab008:      	stmdahi	r8, {r2, r8, r9, r11, r12}
+  2ab00c:      	ldrbmi	r11, [r6, #-0x338]
+  2ab010:      	<unknown>
+  2ab014:      	bleq	0x3690ac <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb4420> @ imm = #0xbe090
+  2ab018:      	rfeda	#0x3!
+  2ab01c:      	mvnslt	r0, r2, lsl #22
+  2ab020:      	<unknown>
+  2ab024:      	<unknown>
+  2ab028:      	stmdage	pc, {r2, r8, r9, r11, sp}
+  2ab02c:      	<unknown>
+  2ab030:      	<unknown>
+  2ab034:      	cmplt	r8, r12, lsr r0
+  2ab038:      	ldrbmi	r9, [r6, #-0x900]
+  2ab03c:      	sublt	sp, r0, #8, #4
+  2ab040:      	<unknown>
+  2ab044:      	<unknown>
+  2ab048:      	<unknown>
+  2ab04c:      	<unknown>
+  2ab050:      	bleq	0x3e91b8 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x13452c> @ imm = #0x13e160
+  2ab054:      	eorhs	lr, r5, r0
+  2ab058:      	bleq	0x3690f0 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0xb4464> @ imm = #0xbe090
+  2ab05c:      	stmdahi	r9!, {r0, r9, r10, r12, sp}
+  2ab060:      	ldrbmi	r11, [r6, #-0x131]
+  2ab064:      	svcge	#0x6ef4ff
+  2ab068:      	strhs	lr, [r0], -r2
+  2ab06c:      	strhs	lr, [r0], -r0
+  2ab070:      	eorhi	r2, r0, r0
+  2ab074:      	stceq	p8, c15, [r0], #-348
+  2ab078:      	stmdavs	r9, {r0, r8, r11, r12, pc}
+  2ab07c:      	<unknown>
+  2ab080:      	<unknown>
+  2ab084:      	andlt	r5, r1, r2, lsl #27
+  2ab088:      	stceq	p8, c14, [r0, #-756]
+  2ab08c:      	<unknown>
+  2ab090:      	svclt	#0xe51e
+  2ab094:      	strlt	r11, [r0, #0x81]
+  2ab098:      	addlt	r4, r1, pc, ror #12
+  2ab09c:      	<unknown>
+  2ab0a0:      	<unknown>
+  2ab0a4:      	<unknown>
+  2ab0a8:      	pop	{r0, r12, sp, pc}
+  2ab0ac:      	andlt	r4, r1, r0, lsl #1
+  2ab0b0:      	svclt	#0x4770
+  2ab0b4:      	svcge	#0x3b5f0
+  2ab0b8:      	streq	lr, [r0, #-0x92d]
+  2ab0bc:      	<unknown>
+  2ab0c0:      	andsne	pc, r2, r0, asr #12
+  2ab0c4:      	rsbeq	pc, r11, r0, asr #5
+  2ab0c8:      	ldrbtmi	r4, [r8], #-1682
+  2ab0cc:      	eorvs	r3, r0, r8
+  2ab0d0:      	<unknown>
+  2ab0d4:      	<unknown>
+  2ab0d8:      	ldrmi	r6, [r8], -r0, ror #2
+  2ab0dc:      	<unknown>
+  2ab0e0:      	<unknown>
+  2ab0e4:      	<unknown>
+  2ab0e8:      	str	pc, [r8, r5, lsr #2]
+  2ab0ec:      	stmdahs	r0, {r5, r7, sp, lr}
+  2ab0f0:      	stmibvs	r5!, {r0, r5, r8, r12, lr, pc}
+  2ab0f4:      	ldrbt	pc, [r2], #-293
+  2ab0f8:      	cdphs	p8, #0x0, c6, c1, c6, #0x0
+  2ab0fc:      	stmdbvs	r0!, {r2, r8, r12, lr, pc} ^
+  2ab100:      	stmdahs	r2, {r0, r9, r10, sp}
+  2ab104:      	ldrhs	r11, [r12], -r8, lsl #30
+  2ab108:      	<unknown>
+  2ab10c:      	tsths	r2, r1, lsl #2
+  2ab110:      	cdphs	p0, #0x1, c14, c12, c3, #0x0
+  2ab114:      	<unknown>
+  2ab118:      	qadd16mi	r2, r8, r3
+  2ab11c:      	qasxmi	r4, r3, r2
+  2ab120:      	andge	pc, r0, sp, asr #17
+  2ab124:      	<unknown>
+  2ab128:      	cdphs	p6, #0x0, c4, c0, c6, #0x0
+  2ab12c:      	stmvs	r0!, {r1, r3, r4, r6, r7, r12, lr, pc}
+  2ab130:      	mrsle	r2, apsr
+  2ab134:      	<unknown>
+  2ab138:      	stmdaeq	r4, {r0, r2, r3, r8, r12, sp, lr, pc}
+  2ab13c:      	stmvs	r0!, {r0, sp, lr, pc}
+  2ab140:      	<unknown>
+  2ab144:      	strbmi	lr, [r1], -r12, lsr #14
+  2ab148:      	str	pc, [r0, r5, lsr #2]!
+  2ab14c:      	svclo	#0xfff1b0
+  2ab150:      	stmibvs	r5!, {r1, r2, r3, r4, r10, r11, r12, lr, pc}
+  2ab154:      	strb	pc, [r2], #-293
+  2ab158:      	cdphs	p8, #0x0, c6, c1, c6, #0x0
+  2ab15c:      	stmdbvs	r0!, {r2, r8, r12, lr, pc} ^
+  2ab160:      	stmdahs	r2, {r0, r9, r10, sp}
+  2ab164:      	ldrhs	r11, [r12], -r8, lsl #30
+  2ab168:      	<unknown>
+  2ab16c:      	tsths	r2, r1, lsl #2
+  2ab170:      	cdphs	p0, #0x1, c14, c12, c3, #0x0
+  2ab174:      	<unknown>
+  2ab178:      	qadd16mi	r2, r8, r3
+  2ab17c:      	qasxmi	r4, r3, r2
+  2ab180:      	andge	pc, r0, sp, asr #17
+  2ab184:      	mrc2	p7, #0x6, apsr_nzcv, c12, c11, #0x7
+  2ab188:      	cdphs	p6, #0x0, c4, c0, c6, #0x0
+  2ab18c:      	ldrd	sp, lr, [r0], -r7
+  2ab190:      	stmvs	r0!, {r1, r2, r3, r4, r8, r12, sp, pc}
+  2ab194:      	ldrb	pc, [r2], r5, lsr #2
+  2ab198:      	andhs	lr, r1, r10
+  2ab19c:      	<unknown>
+  2ab1a0:      	ldmdbls	r1, {r4, r11, r12, pc}
+  2ab1a4:      	mvnvs	r6, r1, lsr #4
+  2ab1a8:      	rsbvs	r9, r0, #655360
+  2ab1ac:      	adcvs	r1, r0, #192, #14
+  2ab1b0:      	strtmi	r6, [r0], -r6, rrx
+  2ab1b4:      	pop	{r2, r3, r4, r12, sp, pc}
+  2ab1b8:      	ldcllt	p5, c0, [r0, #0]!
+  2ab1bc:      	svcge	#0x3b5f0
+  2ab1c0:      	strmi	r11, [r4], -r1, lsl #1
+  2ab1c4:      	andseq	pc, r0, r0, asr #12
+  2ab1c8:      	rsbeq	pc, r11, r0, asr #5
+  2ab1cc:      	andlo	r4, r8, r8, ror r4
+  2ab1d0:      	blvc	0xac3258 <dyld_stub_binder+0xac3258> @ imm = #0x818080
+  2ab1d4:      	strhs	r11, [r0], -r0, lsr #6
+  2ab1d8:      	<unknown>
+  2ab1dc:      	strhlt	lr, [r8, #96]!
+  2ab1e0:      	<unknown>
+  2ab1e4:      	stmdavs	r2, {r2, r3, r4, r5, r6, r7, r8, r9, sp, lr, pc}
+  2ab1e8:      	<unknown>
+  2ab1ec:      	andhs	r6, r1, #96, #18
+  2ab1f0:      	svclt	#0x82802
+  2ab1f4:      	bhs	0x333a6c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7ede0> @ imm = #0x88870
+  2ab1f8:      	<unknown>
+  2ab1fc:      	and	r2, r3, r2, lsl r1
+  2ab200:      	svclt	#0x142a1c
+  2ab204:      	tsths	r3, lr, lsl #2
+  2ab208:      	strtmi	r4, [r3], -r8, lsr #12
+  2ab20c:      	<unknown>
+  2ab210:      	<unknown>
+  2ab214:      	sbcsle	r2, pc, r0, lsl #20
+  2ab218:      	and	r6, r1, r2, rrx
+  2ab21c:      	<unknown>
+  2ab220:      	andlt	r4, r1, r0, lsr #12
+  2ab224:      	svclt	#0xbdf0
+  2ab228:      	svcge	#0x3b5f0
+  2ab22c:      	stceq	p9, c14, [r0, #-180]
+  2ab230:      	strbeq	pc, [r0], #-429
+  2ab234:      	streq	pc, [pc], #-36
+  2ab238:      	<unknown>
+  2ab23c:      	<unknown>
+  2ab240:      	addslt	r12, r0, pc, ror #5
+  2ab244:      	orrvc	pc, r8, r0, asr #4
+  2ab248:      	<unknown>
+  2ab24c:      	stmdals	r2, {r1, r12, pc}
+  2ab250:      	rsbsvs	pc, r8, #72, #12
+  2ab254:      	<unknown>
+  2ab258:      	<unknown>
+  2ab25c:      	andvs	r4, r1, r10, ror r4
+  2ab260:      	stmdbmi	lr!, {r1, r11, r12, pc}
+  2ab264:      	ldrbtmi	r6, [r9], #-2066
+  2ab268:      	andls	r7, r9, #4, #22
+  2ab26c:      	<unknown>
+  2ab270:      	strls	r4, [r11, -r11, lsr #18]
+  2ab274:      	<unknown>
+  2ab278:      	eorsle	pc, r4, sp, asr #17
+  2ab27c:      	<unknown>
+  2ab280:      	msr	SPSR_fs, #1073741833
+  2ab284:      	stmdals	r2, {r2, r6, r8, r9, r12, sp, pc}
+  2ab288:      	<unknown>
+  2ab28c:      	tstlt	r8, #88, #12
+  2ab290:      	stmibvs	r0, {r1, r11, r12, pc}
+  2ab294:      	andhs	r9, r1, r1
+  2ab298:      	<unknown>
+  2ab29c:      	stmdavs	r2, {r5, r7, r8, r9, sp, lr, pc}
+  2ab2a0:      	<unknown>
+  2ab2a4:      	andhs	r9, r1, #131072
+  2ab2a8:      	stmdahs	r2, {r6, r8, r11, sp, lr}
+  2ab2ac:      	andshs	r11, r12, #8, #30
+  2ab2b0:      	<unknown>
+  2ab2b4:      	tsths	r2, r1, lsl #2
+  2ab2b8:      	bhs	0x9e32cc <dyld_stub_binder+0x9e32cc> @ imm = #0x73800c
+  2ab2bc:      	<unknown>
+  2ab2c0:      	andhs	r2, r2, r3, lsl r1
+  2ab2c4:      	andls	r9, r4, r2, lsl #22
+  2ab2c8:      	andls	r2, r0, r0
+  2ab2cc:      	<unknown>
+  2ab2d0:      	<unknown>
+  2ab2d4:      	sbcsle	r2, r6, r0, lsl #20
+  2ab2d8:      	<unknown>
+  2ab2dc:      	stmdage	r3, {r0, r1, r2, r9, r11, r12, sp, lr, pc}
+  2ab2e0:      	<unknown>
+  2ab2e4:      	<unknown>
+  2ab2e8:      	<unknown>
+  2ab2ec:      	<unknown>
+  2ab2f0:      	<unknown>
+  2ab2f4:      	stceq	p8, c14, [r0, #-756]
+  2ab2f8:      	stmdals	r4, {r4, r5, r6, r7, r8, r10, r11, r12, sp, pc}
+  2ab2fc:      	stmdble	r0, {r1, r11, sp}
+  2ab300:      	ldm	pc, {r1, r2, r3, r4, r5, r6, r7, r9, r10, r11, r12, lr, pc} ^
+  2ab304:      	mrseq	pc, apsr
+  2ab308:      	stmdals	r2, {r0, r2, r10, r11, r12, pc}
+  2ab30c:      	<unknown>
+  2ab310:      	rscslo	pc, pc, pc, asr #32
+  2ab314:      	strtmi	r9, [r0], -r4
+  2ab318:      	msr	APSR_nzcvq, #1073741833
+  2ab31c:      	subseq	r10, sp, r10, ror #4
+  2ab320:      	andeq	r0, r0, r10, ror r0
+  2ab324:      	svcge	#0x3b5f0
+  2ab328:      	streq	lr, [r0, #-0x92d]
+  2ab32c:      	strmi	r11, [r4], -r1, lsl #1
+  2ab330:      	blvc	0xabcb8c <__ZTI16CXGSFileIterator+0x6354> @ imm = #0x811854
+  2ab334:      	teqlt	r0, r8, lsl #13
+  2ab338:      	blle	0x3b5f40 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x1012b4> @ imm = #0x10ac00
+  2ab33c:      	<unknown>
+  2ab340:      	stmdahs	r2, {r0, r1}
+  2ab344:      	andhs	sp, lr, r10, lsl #2
+  2ab348:      	<unknown>
+  2ab34c:      	<unknown>
+  2ab350:      	shsub8mi	r3, r0, pc
+  2ab354:      	pop	{r0, r12, sp, pc}
+  2ab358:      	ldcllt	p5, c0, [r0, #0]!
+  2ab35c:      	stmdahs	r2, {r5, r6, r8, r11, sp, lr}
+  2ab360:      	stmdavs	r0!, {r1, r3, r8, r12, lr, pc}
+  2ab364:      	andhs	r2, r0, #0, #2
+  2ab368:      	stmdbvs	r6, {r0, r8, r9, sp} ^
+  2ab36c:      	ldrmi	r4, [r0, r0, lsr #12]!
+  2ab370:      	<unknown>
+  2ab374:      	<unknown>
+  2ab378:      	<unknown>
+  2ab37c:      	<unknown>
+  2ab380:      	strbmi	r6, [r0], -r3, lsr #17
+  2ab384:      	strtmi	r2, [r10], -r1, lsl #2
+  2ab388:      	ldrb	pc, [r8], -r5, lsr #2
+  2ab38c:      	adcmi	r4, lr, #6291456
+  2ab390:      	stmvs	r0!, {r0, r1, r5, r12, lr, pc}
+  2ab394:      	strb	pc, [r2, #0x125]!
+  2ab398:      	stmvs	r0!, {r8, r9, r11, r12, sp, pc}
+  2ab39c:      	<unknown>
+  2ab3a0:      	strmi	lr, [r2], -r6, ror #11
+  2ab3a4:      	<unknown>
+  2ab3a8:      	andhs	r6, r1, #96, #18
+  2ab3ac:      	svclt	#0x82802
+  2ab3b0:      	bhs	0x333c28 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7ef9c> @ imm = #0x88870
+  2ab3b4:      	<unknown>
+  2ab3b8:      	and	r2, r3, r2, lsl r1
+  2ab3bc:      	svclt	#0x142a1c
+  2ab3c0:      	tsths	r3, lr, lsl #2
+  2ab3c4:      	qasxmi	r4, r3, r0
+  2ab3c8:      	andge	pc, r0, sp, asr #17
+  2ab3cc:      	ldc2	p7, c15, [r8, #1004]!
+  2ab3d0:      	bhs	0x2bcbe0 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7f54> @ imm = #0x11808
+  2ab3d4:      	<unknown>
+  2ab3d8:      	<unknown>
+  2ab3dc:      	ldr	r2, [r8, r0, lsl #2]!
+  2ab3e0:      	svcge	#0x3b5f0
+  2ab3e4:      	streq	lr, [r0, #-0x92d]
+  2ab3e8:      	strmi	r11, [r5], -r1, lsl #1
+  2ab3ec:      	blvc	0xcbcc44 <dyld_stub_binder+0xcbcc44> @ imm = #0xa11850
+  2ab3f0:      	teqlt	r0, r8, lsl #13
+  2ab3f4:      	blle	0x3b5ffc <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x101370> @ imm = #0x10ac00
+  2ab3f8:      	<unknown>
+  2ab3fc:      	stmdahs	r1, {r0, r1}
+  2ab400:      	andhs	sp, lr, r10, lsl #2
+  2ab404:      	<unknown>
+  2ab408:      	<unknown>
+  2ab40c:      	qsub8mi	r3, r0, pc
+  2ab410:      	pop	{r0, r12, sp, pc}
+  2ab414:      	ldcllt	p5, c0, [r0, #0]!
+  2ab418:      	stmdahs	r1, {r3, r5, r6, r8, r11, sp, lr}
+  2ab41c:      	stmdavs	r8!, {r1, r3, r8, r12, lr, pc}
+  2ab420:      	andhs	r2, r0, #0, #2
+  2ab424:      	stmdbvs	r6, {r0, r8, r9, sp} ^
+  2ab428:      	ldrmi	r4, [r0, r8, lsr #12]!
+  2ab42c:      	<unknown>
+  2ab430:      	<unknown>
+  2ab434:      	<unknown>
+  2ab438:      	<unknown>
+  2ab43c:      	strbmi	r6, [r0], -r11, lsr #17
+  2ab440:      	strtmi	r2, [r2], -r1, lsl #2
+  2ab444:      	ldrt	pc, [r10], -r5, lsr #2
+  2ab448:      	andsle	r4, pc, r0, lsr #5
+  2ab44c:      	stmibvs	lr!, {r3, r5, r7, r11, sp, lr}
+  2ab450:      	str	pc, [r12, #0x125]
+  2ab454:      	bhs	0x2fcc64 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x47fd8> @ imm = #0x51808
+  2ab458:      	stmdbvs	r8!, {r2, r8, r12, lr, pc} ^
+  2ab45c:      	stmdahs	r2, {r0, r9, sp}
+  2ab460:      	andshs	r11, r12, #8, #30
+  2ab464:      	<unknown>
+  2ab468:      	tsths	r2, r1, lsl #2
+  2ab46c:      	bhs	0x9e3480 <dyld_stub_binder+0x9e3480> @ imm = #0x73800c
+  2ab470:      	<unknown>
+  2ab474:      	shadd16mi	r2, r0, r3
+  2ab478:      	<unknown>
+  2ab47c:      	<unknown>
+  2ab480:      	<unknown>
+  2ab484:      	sbcsle	r2, r9, r0, lsl #20
+  2ab488:      	ldr	r6, [r12, r10, rrx]!
+  2ab48c:      	ldr	r2, [lr, r0, lsl #2]!
+  2ab490:      	svcge	#0x3b5f0
+  2ab494:      	strmi	r11, [r4], -r1, lsl #1
+  2ab498:      	<unknown>
+  2ab49c:      	stmvs	r0!, {r9, r10, sp}
+  2ab4a0:      	ldrb	pc, [r12, #0x125]!
+  2ab4a4:      	svclo	#0xfff1b0
+  2ab4a8:      	stmibvs	r5!, {r0, r2, r5, r10, r11, r12, lr, pc}
+  2ab4ac:      	adds	pc, r6, #1073741833
+  2ab4b0:      	bhs	0x3054c0 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x50834> @ imm = #0x5a008
+  2ab4b4:      	stmdbvs	r0!, {r2, r8, r12, lr, pc} ^
+  2ab4b8:      	stmdahs	r2, {r0, r9, sp}
+  2ab4bc:      	andshs	r11, r12, #8, #30
+  2ab4c0:      	<unknown>
+  2ab4c4:      	tsths	r2, r1, lsl #2
+  2ab4c8:      	bhs	0x9e34dc <dyld_stub_binder+0x9e34dc> @ imm = #0x73800c
+  2ab4cc:      	<unknown>
+  2ab4d0:      	qadd16mi	r2, r8, r3
+  2ab4d4:      	strls	r4, [r0], -r3, lsr #12
+  2ab4d8:      	ldc2	p7, c15, [r2, #-1004]!
+  2ab4dc:      	bhs	0x2bccec <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x8060> @ imm = #0x11808
+  2ab4e0:      	<unknown>
+  2ab4e4:      	andhs	lr, lr, r1
+  2ab4e8:      	<unknown>
+  2ab4ec:      	<unknown>
+  2ab4f0:      	strdlt	r3, r4, [r1], -pc
+  2ab4f4:      	<unknown>
+  2ab4f8:      	ldcllt	p0, c11, [r0, #4]!
+  2ab4fc:      	svcge	#0x3b5f0
+  2ab500:      	streq	lr, [r0, #-0x92d]
+  2ab504:      	strmi	r11, [r4], -r1, lsl #1
+  2ab508:      	blvc	0xabcf70 <__ZTI16CXGSFileIterator+0x6738> @ imm = #0x811a60
+  2ab50c:      	stmdahs	r0, {r1, r2, r3, r9, r10, lr}
+  2ab510:      	<unknown>
+  2ab514:      	<unknown>
+  2ab518:      	stmvs	r0!, {r2, r4, sp, pc}
+  2ab51c:      	<unknown>
+  2ab520:      	str	pc, [r12, #0x125]!
+  2ab524:      	eorle	r2, r0, r0, lsl #16
+  2ab528:      	<unknown>
+  2ab52c:      	stmdavs	r2, {r3, r4, r6, r9, sp, lr, pc}
+  2ab530:      	<unknown>
+  2ab534:      	andhs	r6, r1, #96, #18
+  2ab538:      	svclt	#0x82802
+  2ab53c:      	bhs	0x333db4 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7f128> @ imm = #0x88870
+  2ab540:      	<unknown>
+  2ab544:      	and	r2, r3, r2, lsl r1
+  2ab548:      	svclt	#0x142a1c
+  2ab54c:      	tsths	r3, lr, lsl #2
+  2ab550:      	strtmi	r4, [r3], -r8, lsr #12
+  2ab554:      	andge	pc, r0, sp, asr #17
+  2ab558:      	ldc2l	p7, c15, [r2], #1004
+  2ab55c:      	bhs	0x2bcd6c <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x80e0> @ imm = #0x11808
+  2ab560:      	<unknown>
+  2ab564:      	rsbvs	r2, r0, lr
+  2ab568:      	strhs	lr, [r0], -r3, lsr #32
+  2ab56c:      	<unknown>
+  2ab570:      	<unknown>
+  2ab574:      	stcle	p15, c3, [r4], #-1020
+  2ab578:      	<unknown>
+  2ab57c:      	stmdavs	r2, {r4, r5, r9, sp, lr, pc}
+  2ab580:      	<unknown>
+  2ab584:      	andhs	r6, r1, #96, #18
+  2ab588:      	svclt	#0x82802
+  2ab58c:      	bhs	0x333e04 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7f178> @ imm = #0x88870
+  2ab590:      	<unknown>
+  2ab594:      	and	r2, r3, r2, lsl r1
+  2ab598:      	svclt	#0x142a1c
+  2ab59c:      	tsths	r3, lr, lsl #2
+  2ab5a0:      	strtmi	r4, [r3], -r8, lsr #12
+  2ab5a4:      	<unknown>
+  2ab5a8:      	strmi	pc, [r2], -r11, asr #25
+  2ab5ac:      	sbcsle	r2, sp, r0, lsl #20
+  2ab5b0:      	<unknown>
+  2ab5b4:      	<unknown>
+  2ab5b8:      	strdlt	r3, r4, [r1], -pc
+  2ab5bc:      	streq	lr, [r0, #-0x8bd]
+  2ab5c0:      	<unknown>
+  2ab5c4:      	svclt	#0xe7f9
+  2ab5c8:      	<unknown>
+  2ab5cc:      	svcge	#0x3b5f0
+  2ab5d0:      	strmi	r11, [r4], -r1, lsl #1
+  2ab5d4:      	blvc	0xaf35e0 <dyld_stub_binder+0xaf35e0> @ imm = #0x848004
+  2ab5d8:      	<unknown>
+  2ab5dc:      	<unknown>
+  2ab5e0:      	mvnslt	lr, lr, lsr #9
+  2ab5e4:      	<unknown>
+  2ab5e8:      	stmdavs	r2, {r1, r3, r4, r5, r6, r7, r8, sp, lr, pc}
+  2ab5ec:      	<unknown>
+  2ab5f0:      	andhs	r6, r1, #96, #18
+  2ab5f4:      	svclt	#0x82802
+  2ab5f8:      	bhs	0x333e70 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7f1e4> @ imm = #0x88870
+  2ab5fc:      	<unknown>
+  2ab600:      	and	r2, r3, r2, lsl r1
+  2ab604:      	svclt	#0x142a1c
+  2ab608:      	tsths	r3, lr, lsl #2
+  2ab60c:      	strtmi	r4, [r3], -r8, lsr #12
+  2ab610:      	<unknown>
+  2ab614:      	<unknown>
+  2ab618:      	sbcsle	r2, pc, r0, lsl #20
+  2ab61c:      	andhs	r6, r0, r2, rrx
+  2ab620:      	ldcllt	p0, c11, [r0, #4]!
+  2ab624:      	<unknown>
+  2ab628:      	andlt	r2, r1, r1
+  2ab62c:      	svclt	#0xbdf0
+  2ab630:      	ldrbmi	r7, [r0, -r0, lsl #22]!
+  2ab634:      	rsbslo	pc, r4, r1, asr #4
+  2ab638:      	rsbne	pc, r5, r0, asr #5
+  2ab63c:      	stmdavs	r0, {r3, r4, r5, r6, r10, lr}
+  2ab640:      	svclt	#0x4770
+  2ab644:      	ldrbmi	r6, [r0, -r0, lsl #18]!
+  2ab648:      	svcge	#0x3b5f0
+  2ab64c:      	stceq	p9, c14, [r0, #-180]
+  2ab650:      	strbeq	pc, [r0], #-429
+  2ab654:      	streq	pc, [pc], #-36
+  2ab658:      	<unknown>
+  2ab65c:      	<unknown>
+  2ab660:      	adcslt	r12, r4, pc, ror #5
+  2ab664:      	strhs	r9, [r0, #-0x20a]
+  2ab668:      	ldrmi	r9, [r8], r8, lsl #2
+  2ab66c:      	<unknown>
+  2ab670:      	<unknown>
+  2ab674:      	<unknown>
+  2ab678:      	ldmvs	r10!, {r0, r1, r3, r5, r6}
+  2ab67c:      	<unknown>
+  2ab680:      	eorsvs	r0, r4, r8, lsl #8
+  2ab684:      	stmdbls	r6!, {r1, r2, r5, r11, r12, pc}
+  2ab688:      	strls	r9, [r1, #-0x500]
+  2ab68c:      	andls	r9, r3, #8388608
+  2ab690:      	eoreq	pc, r0, #1073741824
+  2ab694:      	andls	r2, r7, #0, #2
+  2ab698:      	blx	0x18e9692 <dyld_stub_binder+0x18e9692> @ imm = #0x163dff2
+  2ab69c:      	stmdals	r6!, {r2, r4, r5, sp, lr}
+  2ab6a0:      	<unknown>
+  2ab6a4:      	<unknown>
+  2ab6a8:      	ldrbtmi	r4, [r9], #-2681
+  2ab6ac:      	ldrbtmi	r6, [r10], #-453
+  2ab6b0:      	stmdavs	r9, {r1, r2, r5, r11, r12, pc}
+  2ab6b4:      	stmdage	r7!, {r0, r2, r6, sp, lr}
+  2ab6b8:      	ldmdbmi	r6!, {r0, r2, r3, r5, r8, r12, pc} ^
+  2ab6bc:      	<unknown>
+  2ab6c0:      	strls	r0, [pc, -r1, lsl #2]!
+  2ab6c4:      	<unknown>
+  2ab6c8:      	teqls	r0, r4, asr #1
+  2ab6cc:      	<unknown>
+  2ab6d0:      	<unknown>
+  2ab6d4:      	<unknown>
+  2ab6d8:      	<unknown>
+  2ab6dc:      	eorls	r2, r8, r2
+  2ab6e0:      	stmdbls	r9, {r1, r3, r11, r12, pc}
+  2ab6e4:      	str	pc, [r10], #293
+  2ab6e8:      	stmdahs	r0, {r1, r2, r5, r8, r11, r12, pc}
+  2ab6ec:      	<unknown>
+  2ab6f0:      	eorls	r2, r8, r3
+  2ab6f4:      	cmn	r2, r5, lsr #2
+  2ab6f8:      	bhs	0x305708 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x50a7c> @ imm = #0x5a008
+  2ab6fc:      	andshs	sp, r4, r5, lsl #2
+  2ab700:      	stmdavs	r0, {r0, r9, sp}
+  2ab704:      	svclt	#0x82802
+  2ab708:      	bhs	0x333f80 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7f2f4> @ imm = #0x88870
+  2ab70c:      	<unknown>
+  2ab710:      	and	r2, r3, r2, lsl r1
+  2ab714:      	svclt	#0x142a1c
+  2ab718:      	tsths	r3, lr, lsl #2
+  2ab71c:      	eorls	r2, r8, r4
+  2ab720:      	<unknown>
+  2ab724:      	stmdals	r8, {r12, pc}
+  2ab728:      	<unknown>
+  2ab72c:      	stmdals	r6!, {r1, r9, r10, lr}
+  2ab730:      	subvs	r2, r2, r0, lsl #20
+  2ab734:      	stmdals	r6!, {r1, r4, r6, r7, r12, lr, pc}
+  2ab738:      	stmdahs	r0, {r6, r7, r8, r11, sp, lr}
+  2ab73c:      	rsbs	sp, r7, r2, lsl #2
+  2ab740:      	stmibvs	r0, {r1, r2, r5, r11, r12, pc} ^
+  2ab744:      	strt	pc, [r10], #-293
+  2ab748:      	<unknown>
+  2ab74c:      	<unknown>
+  2ab750:      	<unknown>
+  2ab754:      	stcle	p15, c3, [r3], #-1020
+  2ab758:      	eorls	r2, r8, r6
+  2ab75c:      	teq	lr, r5, lsr #2
+  2ab760:      	bhs	0x305770 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x50ae4> @ imm = #0x5a008
+  2ab764:      	andshs	sp, r4, r5, lsl #2
+  2ab768:      	stmdavs	r0, {r0, r9, sp}
+  2ab76c:      	svclt	#0x82802
+  2ab770:      	bhs	0x333fe8 <__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_+0x7f35c> @ imm = #0x88870
+  2ab774:      	<unknown>
+  2ab778:      	and	r2, r3, r2, lsl r1
+  2ab77c:      	svclt	#0x142a1c
+  2ab780:      	tsths	r3, lr, lsl #2
+  2ab784:      	eorls	r2, r8, r7
+  2ab788:      	<unknown>
+  2ab78c:      	stmdals	r8, {r12, pc}
+  2ab790:      	blx	0xff869786 <dyld_stub_binder+0xffffffffff869786> @ imm = #-0xa42012
+  2ab794:      	stmdals	r6!, {r1, r9, r10, lr}
+  2ab798:      	subvs	r2, r2, r0, lsl #20
+  2ab79c:      	ldrd	sp, lr, [r3], #-0
+  2ab7a0:      	stmdavs	r0, {r1, r2, r5, r11, r12, pc} ^
+  2ab7a4:      	teqle	pc, r0, lsl #16
+  2ab7a8:      	<unknown>
+  2ab7ac:      	stmib	r4, {r1, r3, r4, r11, r12, pc} ^
+  2ab7b0:      	ldmdals	r4, {r8}
+  2ab7b4:      	strbne	r9, [r3, r6, lsr #18]
+  2ab7b8:      	sbcvs	r6, r11, #136, #4
+  2ab7bc:      	stmibvs	r0, {r1, r2, r5, r11, r12, pc} ^
+  2ab7c0:      	<unknown>
+  2ab7c4:      	stmdavs	r1!, {r0, r3, r9, sp}
+  2ab7c8:      	andhs	r9, r0, #40, #4
+  2ab7cc:      	stm	sp, {r0, r8, r9, sp}
+  2ab7d0:      	andhs	r0, r0, r5
+  2ab7d4:      	andhs	r9, r1, #536870912
+  2ab7d8:      	strb	pc, [r0], -r5, lsr #2
+  2ab7dc:      	<unknown>
+  2ab7e0:      	<unknown>
+  2ab7e4:      	andhs	sp, r10, r4, lsr #2
+  2ab7e8:      	<unknown>
+  2ab7ec:      	stmdavs	r2, {r3, r4, r5, r6, r7, sp, lr, pc}
+  2ab7f0:      	<unknown>
+  2ab7f4:      	andhs	r2, r1, #20
+  2ab7f8:      	stmdahs	r2, {r11, sp, lr}
+  2ab7fc:      	andshs	r11, r12, #8, #30
