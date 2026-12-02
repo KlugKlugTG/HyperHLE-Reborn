@@ -1,0 +1,41 @@
+AppLovinSdkKey: 'XnWZ_WRymOcz3K7CGgQA6TeuQfrodJcA47k4eA1PZdMczTpE8EOFn17Bhz-KGaULiDQMNSmx47T2bMGlaf-Mh6'
+AppLovinVerboseLoggingOn: 'false'
+BuildMachineOSBuild: '13E28'
+CFBundleDevelopmentRegion: 'en'
+CFBundleDisplayName: 'FTS 14'
+CFBundleExecutable: 'FTS 14'
+CFBundleIconFile: '57x57.png'
+CFBundleIconFiles: ['29x29.png', '50x50.png', '57x57.png', '58x58.png', '72x72.png', '76x76.png', '114x114.png', '120x120.png', '144x144.png', '152x152.png']
+CFBundleIcons: {'CFBundlePrimaryIcon': {'CFBundleIconFiles': ['29x29.png', '50x50.png', '57x57.png', '58x58.png', '72x72.png', '76x76.png', '114x114.png', '120x120.png', '144x144.png', '152x152.png'], 'UIPrerenderedIcon': True}}
+CFBundleIdentifier: 'com.firsttouch.fts2012'
+CFBundleInfoDictionaryVersion: '6.0'
+CFBundleLocalizations: ['en', 'es', 'fr', 'de', 'it', 'ja', 'pt', 'nl', 'ko']
+CFBundleName: 'FTS 14'
+CFBundlePackageType: 'APPL'
+CFBundleResourceSpecification: 'ResourceRules.plist'
+CFBundleShortVersionString: '1.21'
+CFBundleSignature: '????'
+CFBundleSupportedPlatforms: ['iPhoneOS']
+CFBundleURLTypes: [{'CFBundleURLName': 'com.firsttouch.fts2012', 'CFBundleURLSchemes': ['com.firsttouch.fts2012']}, {'CFBundleURLName': '', 'CFBundleURLSchemes': ['fb568029253317027']}]
+CFBundleVersion: '1.21'
+DTCompiler: 'com.apple.compilers.llvm.clang.1_0'
+DTPlatformBuild: '12A365'
+DTPlatformName: 'iphoneos'
+DTPlatformVersion: '8.0'
+DTSDKBuild: '12A365'
+DTSDKName: 'iphoneos8.0'
+DTXcode: '0600'
+DTXcodeBuild: '6A313'
+FacebookAppID: '568029253317027'
+LSHasLocalizedDisplayName: True
+LSRequiresIPhoneOS: True
+MinimumOSVersion: '5.0'
+NSMainNibFile: 'MainWindow'
+NSMainNibFile~ipad: 'MainWindow_iPad'
+UIDeviceFamily: [1, 2]
+UIInterfaceOrientation: 'UIInterfaceOrientationLandscapeRight'
+UIPrerenderedIcon: True
+UIStatusBarHidden: True
+UISupportedInterfaceOrientations: ['UIInterfaceOrientationLandscapeRight', 'UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft']
+UISupportedInterfaceOrientations~ipad: ['UIInterfaceOrientationLandscapeRight', 'UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft']
+UIViewControllerBasedStatusBarAppearance: False

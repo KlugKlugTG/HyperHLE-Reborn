@@ -1,0 +1,71 @@
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (d38ccb9)
+Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46933214131.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: FTS 14
+- Version: 1.21
+- Identifier: com.firsttouch.fts2012
+- Internal name (canonical): FTS 14.app
+- Minimum OS version: 5.0
+- Required device capabilities: (not specified)
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "FTS 14"
+HyperHLE::environment: Warning: app binary depends on unimplemented or missing dylib "/System/Library/Frameworks/MultipeerConnectivity.framework/MultipeerConnectivity"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 459 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
+HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
+HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
+HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _NSIntersectionRange; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import ___fpclassify; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _sys_dcache_flush; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/FTS 14.app/FTS 14"]
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x007fcf7a	 R1: 0x00000000	 R2: 0xffffebac	 R3: 0x00000000
+	 R4: 0xffffebb0	 R5: 0x007fcf7a	 R6: 0xffffebac	 R7: 0xffffefcc
+	 R8: 0x30024e90	 R9: 0x374da490	R10: 0x00ab4674	R11: 0x00000000
+	R12: 0x00956ccc	 SP: 0xffffeba8	 LR: 0x002156d9	 PC: 0x30021d14
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30021d14 (PC)
+ 1. 0x2156d9 (LR)
+Next FP (0xffffefcc) is outside the stack.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!

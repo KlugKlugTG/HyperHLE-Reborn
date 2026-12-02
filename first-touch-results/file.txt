@@ -1,0 +1,1 @@
+extracted/Payload/FTS 14.app/FTS 14: Mach-O armv7 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|WEAK_DEFINES|BINDS_TO_WEAK|PIE>
