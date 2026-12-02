@@ -1691,6 +1691,24 @@ impl Environment {
             }
             echo_no_panic!("STALL-DIAG code@{pc:#x}: {hex}");
         }
+        for (name, val) in [
+            ("r0", regs[0]),
+            ("r1", regs[1]),
+            ("r4", regs[4]),
+            ("r5", regs[5]),
+        ] {
+            if val >= 0x1000 {
+                let bytes = self.mem.bytes_at(mem::ConstPtr::<u8>::from_bits(val), 32);
+                let mut hex = String::new();
+                for (i, byte) in bytes.iter().enumerate() {
+                    if i > 0 && i % 4 == 0 {
+                        hex.push(' ');
+                    }
+                    hex.push_str(&format!("{byte:02x}"));
+                }
+                echo_no_panic!("STALL-DIAG *{name}@{val:#x}: {hex}");
+            }
+        }
         // Log the next host calls so a guest spin that still SVCs is visible.
         crate::dyld::TRACE_HOST_CALLS.store(32, std::sync::atomic::Ordering::Relaxed);
         for (tid, thread) in self.threads.iter().enumerate() {

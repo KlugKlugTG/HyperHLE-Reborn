@@ -14,6 +14,7 @@ use crate::dyld::FunctionExports;
 use crate::export_c_func;
 use crate::mem::{MutPtr, MutVoidPtr};
 use crate::Environment;
+use std::time::Duration;
 
 // =========================================================================
 // MARK: - OSAtomicAdd
@@ -303,16 +304,36 @@ fn OSMemoryBarrier(_env: &mut Environment) {
 // OS_SPINLOCK_INIT = 0 (unlocked); any non-zero value = locked.
 
 fn OSSpinLockLock(env: &mut Environment, lock: MutPtr<i32>) {
-    // Single-threaded guest: just set to locked.
-    // If already locked this would spin forever in a real implementation;
-    // log a warning instead of hanging.
-    if env.mem.read(lock) != 0 {
-        log!(
-            "Warning: OSSpinLockLock called on already-locked spinlock {:?}",
-            lock
-        );
+    // Guest threads are cooperatively scheduled. Taking a held lock without
+    // yielding starves the holder, which is how a real OSSpinLockLock waits.
+    // https://developer.apple.com/documentation/kernel/osspinlock
+    let mut waits = 0u32;
+    loop {
+        if env.mem.read(lock) == 0 {
+            env.mem.write(lock, 1);
+            return;
+        }
+        waits += 1;
+        if waits == 1 {
+            log_dbg!(
+                "OSSpinLockLock waiting on {:?} (thread {})",
+                lock,
+                env.current_thread
+            );
+        }
+        // Same-thread reentry deadlocks on iOS. After many yields the holder
+        // is not runnable, so take the lock rather than hang the emulator.
+        if waits > 10_000 {
+            log!(
+                "Warning: OSSpinLockLock {:?} still held after {} yields; taking it",
+                lock,
+                waits
+            );
+            env.mem.write(lock, 1);
+            return;
+        }
+        env.sleep(Duration::ZERO);
     }
-    env.mem.write(lock, 1);
 }
 
 fn OSSpinLockUnlock(env: &mut Environment, lock: MutPtr<i32>) {
