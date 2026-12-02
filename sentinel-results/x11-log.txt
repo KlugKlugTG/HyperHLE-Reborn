@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (792c801)
-Built from branch "arena/0546ef5d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46895137815.
+HyperHLE UNOFFICIAL v0.2.3 (89b0f96)
+Built from branch "arena/0546ef5d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46896213699.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -70,18 +70,15 @@ HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching ev
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
-HyperHLE: EAGLContext 0x30027dd0 FPS: 61.80
+HyperHLE: EAGLContext 0x30027dd0 FPS: 60.98
 HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
 HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
 HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
-HyperHLE: EAGLContext 0x30027dd0 FPS: 3.93
-HyperHLE: EAGLContext 0x30027dd0 FPS: 59.56
-HyperHLE: EAGLContext 0x30027dd0 FPS: 60.42
+HyperHLE: EAGLContext 0x30027dd0 FPS: 1.77
+HyperHLE: EAGLContext 0x30027dd0 FPS: 60.56
+HyperHLE: EAGLContext 0x30027dd0 FPS: 60.51
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
 HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
-HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
-HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
-HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
+HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
+HyperHLE: EAGLContext 0x30027dd0 FPS: 59.97
 HyperHLE: EAGLContext 0x30027dd0 FPS: 59.97
