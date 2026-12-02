@@ -142,6 +142,16 @@ jobs:
           echo "--- ObjC metadata ---"
           llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1
           wc -l "$GITHUB_WORKSPACE/results/objc-metadata.txt"
+          echo "--- symbol table ---"
+          llvm-nm -n --defined-only "$exe" > "$GITHUB_WORKSPACE/results/symbols.txt" 2>&1
+          wc -l "$GITHUB_WORKSPACE/results/symbols.txt"
+          echo "--- resolve interesting addresses ---"
+          for addr in 2ab6f0 2ab6f9 2ab6e9 2abe6f 2abf3f 2a554b 2b7def 28e533 28bb8b 2f82d 42b3d 475e1 47189 480d5 9c68 7d09dc 7d0ffc 2aa2e3 2adbc3 2a9b87 2a8755 2a9dfb 2a4200 50bad; do
+            echo "== $addr =="
+            llvm-symbolizer --obj="$exe" "0x$addr" 2>&1 | head -5
+          done | tee "$GITHUB_WORKSPACE/results/symbolized.txt"
+          echo "--- symbols near the spin loop ---"
+          awk '$1 >= "002a0000" && $1 <= "002c0000" {print}' "$GITHUB_WORKSPACE/results/symbols.txt" | head -400 | tee "$GITHUB_WORKSPACE/results/symbols-near-spin.txt"
 
       - name: Record headless diagnostic
         if: always()
@@ -262,6 +272,7 @@ jobs:
           [[ -f results/trace-stdout.txt ]] && tail -3000 results/trace-stdout.txt > first-touch-results/trace-stdout.txt || true
           [[ -f results/trace-log.txt ]] && tail -3000 results/trace-log.txt > first-touch-results/trace-log.txt || true
           cp results/undefined-symbols.txt results/objc-metadata.txt first-touch-results/ 2>/dev/null || true
+          cp results/symbols.txt results/symbolized.txt results/symbols-near-spin.txt first-touch-results/ 2>/dev/null || true
           head -300 results/objc-metadata.txt > first-touch-results/objc-metadata-head.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
