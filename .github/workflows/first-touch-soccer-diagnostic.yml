@@ -184,8 +184,12 @@ jobs:
           llvm-objdump -d --no-show-raw-insn --arch=thumb --start-address=0x2a8f00 --stop-address=0x2ac100 "$exe" > "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
           llvm-objdump -d --no-show-raw-insn --arch=thumb --start-address=0x2b4b00 --stop-address=0x2b8000 "$exe" >> "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
           llvm-objdump -d --no-show-raw-insn --arch=thumb --start-address=0x2aa000 --stop-address=0x2ab800 "$exe" >> "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
+          echo "--- ARM helper at the spinning PC ---"
+          llvm-objdump -d --no-show-raw-insn --start-address=0x7d0800 --stop-address=0x7d1200 "$exe" > "$GITHUB_WORKSPACE/results/disasm-arm-helper.txt" 2>&1
+          llvm-objdump -h "$exe" > "$GITHUB_WORKSPACE/results/sections.txt" 2>&1
           wc -l "$GITHUB_WORKSPACE/results/disasm-async-event.txt"
-          grep -n -A80 "<__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_>:" "$GITHUB_WORKSPACE/results/disasm-async-event.txt" | head -120
+          sed -n '/2ab6c0:/,/2ab730:/p' "$GITHUB_WORKSPACE/results/disasm-async-event.txt" | head -160
+          head -120 "$GITHUB_WORKSPACE/results/disasm-arm-helper.txt"
 
       - name: Record headless diagnostic
         if: always()
@@ -257,6 +261,9 @@ jobs:
           TOUCHHLE_STALL_DIAG: "1"
           TOUCHHLE_TRACE_MSGS: "1"
           TOUCHHLE_TRACE_GUEST_THREADS: "1"
+          TOUCHHLE_TRACE_MACHSEM: "1"
+          TOUCHHLE_TRACE_DISPATCHSEM: "1"
+          TOUCHHLE_TRACE_COND: "1"
         run: |
           mkdir -p results
           rm -rf run-trace && cp -r emulator run-trace
@@ -308,6 +315,7 @@ jobs:
           cp results/undefined-symbols.txt results/objc-metadata.txt first-touch-results/ 2>/dev/null || true
           cp results/symbols.txt results/symbolized.txt results/symbols-near-spin.txt first-touch-results/ 2>/dev/null || true
           cp results/containing-symbols.txt results/disasm-async-event.txt first-touch-results/ 2>/dev/null || true
+          cp results/disasm-arm-helper.txt results/sections.txt first-touch-results/ 2>/dev/null || true
           head -300 results/objc-metadata.txt > first-touch-results/objc-metadata-head.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
