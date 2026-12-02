@@ -613,7 +613,11 @@ fn load_nib_file(env: &mut Environment, ui_nib: id, path: GuestPathBuf) -> Resul
         for i in 0..visibles_count {
             let visible: id = msg![env; visibles objectAtIndex:i];
             if visible != nil {
-                () = msg![env; visible setHidden:false];
+                // Making an archived launch window visible also makes it key.
+                // Otherwise apps querying UIApplication.keyWindow at launch
+                // get nil even though the window is in the compositor tree.
+                // https://github.com/ipasimulator/WinObjC/blob/45d57d87212071fdd8405b5ced4ddef1bfb12eda/Frameworks/UIKit/UINib.mm
+                () = msg![env; visible makeKeyAndVisible];
             }
         }
     }

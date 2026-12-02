@@ -178,7 +178,7 @@ jobs:
           rm -rf run-headless && cp -r emulator run-headless
           cd run-headless
           set +e
-          timeout "${{ inputs.run_seconds || '90' }}"s ./touchHLE \
+          timeout "${{ inputs.run_seconds || '15' }}"s ./touchHLE \
             "$RUNNER_TEMP/sentinel/game.ipa" --headless --no-error-popup \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
           echo "headless exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
@@ -193,7 +193,7 @@ jobs:
           rm -rf run-x11 && cp -r emulator run-x11
           cd run-x11
           set +e
-          timeout "${{ inputs.run_seconds || '90' }}"s \
+          timeout "${{ inputs.run_seconds || '15' }}"s \
             xvfb-run -a -s '-screen 0 1280x960x24' \
             ./touchHLE "$RUNNER_TEMP/sentinel/game.ipa" \
             --no-error-popup --overlay=off --print-fps \
@@ -214,7 +214,7 @@ jobs:
               --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
               --cwd "$GITHUB_WORKSPACE/run-shots" \
               --out "$GITHUB_WORKSPACE/results/shots" \
-              --step "5:-" --step "15:-" --step "30:-" \
+              --step "5:-" --step "15:-" --step "10:-" \
               --final-wait 5 \
               -- --no-error-popup --overlay=off \
             2>&1 | tail -30
@@ -248,7 +248,7 @@ jobs:
         if: always()
         run: |
           mkdir -p sentinel-results
-          cp results/info-plist.txt results/nibs.txt results/file.txt results/objc-metadata.txt results/strings.txt results/disassembly.txt sentinel-results/ 2>/dev/null || true
+          cp results/info-plist.txt results/nibs.txt results/file.txt sentinel-results/ 2>/dev/null || true
           for f in results/*log.txt results/*stdout.txt; do
             [ -f "$f" ] && tail -c 100000 "$f" > "sentinel-results/$(basename "$f")"
           done
