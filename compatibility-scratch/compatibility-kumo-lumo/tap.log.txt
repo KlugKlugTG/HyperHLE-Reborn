@@ -1,5 +1,0 @@
---- tail ---
-step 0: screenshot step00.png
-step 1: screenshot step01.png
-Render FPS reports: 78, last: [40.18, 40.83, 40.11, 40.76, 37.67]
-PASS
