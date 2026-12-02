@@ -146,13 +146,51 @@ jobs:
           strings -a -n 6 "$exe" | grep -iE 'unity|il2cpp|metal|opengl|gles' \
             | sort | uniq -c | sort -rn | head -80 | tee "$GITHUB_WORKSPACE/results/engine-strings.txt"
           echo "--- symbolize stall PCs ---"
-          {
-            echo "EXE=$exe"
-            for addr in fcdeb1 fcd509 fcd35d fccc39 fc597f fc5945 fc0c83 fc1037 fcd4c7 fcd4ca fcd4ef fcd520 fcdea4 fcded2 2130c9 213469 36a1a1 bd0663 18252f5 13b9a35 13b9de9 13b12f1 137420f 13743dd 1375865 12aebdd c04609 72b7df 7264b3 726afd 107fb 2cc23 2a811 180e2dd 17e9d09 18094cf 1810dd1 15c0ee0 137f73f e683 2c9c5 2af95; do
-              echo "== 0x$addr =="
-              llvm-symbolizer --obj="$exe" --functions --inlining "0x$addr" 2>/dev/null | head -8
-            done
-          } | tee "$GITHUB_WORKSPACE/results/stall-symbols.txt"
+          python3 - "$exe" <<'PY' | tee "$GITHUB_WORKSPACE/results/stall-symbols.txt"
+          import subprocess, sys
+          exe = sys.argv[1]
+          addrs = [
+            0xfcdeb1, 0xfcd509, 0xfcd35d, 0xfccc39, 0xfc597f, 0xfc5945,
+            0xfc0c83, 0xfc1037, 0xfcd4c7, 0xfcd4ca, 0xfcd4ef, 0xfcd520,
+            0xfcdea4, 0xfcded2, 0x2130c9, 0x213469, 0x36a1a1, 0xbd0663,
+            0x18252f5, 0x13b9a35, 0x13b9de9, 0x13b12f1, 0x137420f,
+            0x13743dd, 0x1375865, 0x12aebdd, 0xc04609, 0x72b7df,
+            0x7264b3, 0x726afd, 0x107fb, 0x2cc23, 0x2a811, 0x180e2dd,
+            0x17e9d09, 0x18094cf, 0x1810dd1, 0x15c0ee0, 0x137f73f,
+            0xe683, 0x2c9c5, 0x2af95,
+          ]
+          print("EXE", exe)
+          nm = subprocess.run(
+              ["llvm-nm", "-n", "--defined-only", exe],
+              capture_output=True, text=True, errors="replace",
+          )
+          syms = []
+          for line in nm.stdout.splitlines():
+              parts = line.split()
+              if len(parts) >= 3:
+                  try:
+                      syms.append((int(parts[0], 16), parts[-1]))
+                  except ValueError:
+                      pass
+          for addr in addrs:
+              print(f"== {addr:#x} ==")
+              best = None
+              for s, n in syms:
+                  if s <= addr:
+                      best = (s, n)
+                  else:
+                      break
+              if best:
+                  print(f"nm <= {best[0]:#x} {best[1]}  +{addr-best[0]:#x}")
+              out = subprocess.run(
+                  ["llvm-symbolizer", f"--obj={exe}", "--functions", "--inlining", hex(addr)],
+                  capture_output=True, text=True, errors="replace",
+              )
+              print("".join(out.stdout.splitlines(True)[:8]), end="")
+          PY
+          echo "--- objdump stall range 0xfc4000-0xfce000 ---"
+          llvm-objdump --macho --arch arm -d --start-address=0xfc4000 --stop-address=0xfce000 "$exe" 2>/dev/null \
+            | head -250 | tee "$GITHUB_WORKSPACE/results/stall-objdump.txt" || true
           echo "--- emulator --info ---"
           cd "$GITHUB_WORKSPACE/emulator"
           ./touchHLE "$RUNNER_TEMP/game/game.ipa" --info | tee "$GITHUB_WORKSPACE/results/touchhle-info.txt"
@@ -282,7 +320,7 @@ jobs:
         if: always()
         run: |
           mkdir -p csr2-results/shots csr2-results/shots-nogles3
-          cp results/summary.txt results/info-plist.txt results/dylibs.txt results/file.txt results/binary.txt results/touchhle-info.txt results/engine-strings.txt results/stall-symbols.txt csr2-results/ 2>/dev/null || true
+          cp results/summary.txt results/info-plist.txt results/dylibs.txt results/file.txt results/binary.txt results/touchhle-info.txt results/engine-strings.txt results/stall-symbols.txt results/stall-objdump.txt csr2-results/ 2>/dev/null || true
           cp results/headless-stdout.txt results/headless-nogles3-stdout.txt results/tap-output.txt results/tap-nogles3-output.txt results/stall-stdout.txt csr2-results/ 2>/dev/null || true
           cp results/shots-small/*.png csr2-results/shots/ 2>/dev/null || true
           cp results/shots-nogles3-small/*.png csr2-results/shots-nogles3/ 2>/dev/null || true
@@ -292,10 +330,9 @@ jobs:
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "${GITHUB_REF_NAME}"
-          git reset --soft "origin/${GITHUB_REF_NAME}"
           git add -f csr2-results
           git commit -m "CSR2 diagnostic results [skip ci]" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - uses: actions/upload-artifact@v4
@@ -405,18 +442,6 @@ jobs:
             clippy-output.log
             doc-output.log
 
-      - name: Push test output back to the branch
+      - name: Keep test logs as artifacts only
         if: always()
-        run: |
-          mkdir -p csr2-results
-          for f in test-app-output.log clippy-output.log doc-output.log; do
-            [[ -f "$f" ]] || continue
-            tail -400 "$f" > "csr2-results/test-$(basename "$f")"
-          done
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "${GITHUB_REF_NAME}"
-          git reset --soft "origin/${GITHUB_REF_NAME}"
-          git add -f csr2-results
-          git commit -m "CSR2 test output [skip ci]" || exit 0
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+        run: echo "test-app logs are uploaded as artifacts; not committed"

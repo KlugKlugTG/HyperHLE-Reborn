@@ -1562,6 +1562,25 @@ impl Environment {
         )
     }
 
+    /// Device family for `uname` / `sysctl` / `UIDevice`. Headless sessions
+    /// have no SDL window, so this uses `--device-family` or iPhone 3GS.
+    /// https://developer.apple.com/documentation/uikit/uidevice
+    pub fn guest_device_family(&self) -> window::DeviceFamily {
+        self.window
+            .as_ref()
+            .map(|window| window.device_family())
+            .or(self.options.device_family)
+            .unwrap_or(window::DeviceFamily::iPhone3GS)
+    }
+
+    /// Current device orientation, or `--orientation` when headless.
+    pub fn guest_rotation(&self) -> window::DeviceOrientation {
+        self.window
+            .as_ref()
+            .map(|window| window.current_rotation())
+            .unwrap_or(self.options.initial_orientation)
+    }
+
     /// Get a mutable reference to the window. Panics if touchHLE is running
     /// in headless mode.
     pub fn window_mut(&mut self) -> &mut window::Window {
@@ -1635,6 +1654,45 @@ impl Environment {
             regs[abi::FRAME_POINTER],
             regs[cpu::Cpu::SP],
         );
+        echo_no_panic!(
+            "STALL-DIAG r0={:#x} r1={:#x} r2={:#x} r3={:#x} r4={:#x} r5={:#x}",
+            regs[0],
+            regs[1],
+            regs[2],
+            regs[3],
+            regs[4],
+            regs[5],
+        );
+        {
+            use std::sync::atomic::Ordering;
+            let ptr = LAST_HOST_CALL_SYMBOL_PTR.load(Ordering::Relaxed);
+            let len = LAST_HOST_CALL_SYMBOL_LEN.load(Ordering::Relaxed);
+            if ptr != 0 && len != 0 && len <= 512 {
+                // SAFETY: dyld stores a &'static str from the host-function table.
+                let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len) };
+                if let Ok(symbol) = std::str::from_utf8(bytes) {
+                    echo_no_panic!(
+                        "STALL-DIAG last host call: {} (thread {})",
+                        symbol,
+                        LAST_HOST_CALL_THREAD.load(Ordering::Relaxed)
+                    );
+                }
+            }
+        }
+        {
+            let pc = regs[cpu::Cpu::PC] & !1;
+            let bytes = self.mem.bytes_at(mem::ConstPtr::<u8>::from_bits(pc), 32);
+            let mut hex = String::new();
+            for (i, byte) in bytes.iter().enumerate() {
+                if i > 0 && i % 2 == 0 {
+                    hex.push(' ');
+                }
+                hex.push_str(&format!("{byte:02x}"));
+            }
+            echo_no_panic!("STALL-DIAG code@{pc:#x}: {hex}");
+        }
+        // Log the next host calls so a guest spin that still SVCs is visible.
+        crate::dyld::TRACE_HOST_CALLS.store(32, std::sync::atomic::Ordering::Relaxed);
         for (tid, thread) in self.threads.iter().enumerate() {
             if thread.active {
                 echo_no_panic!(

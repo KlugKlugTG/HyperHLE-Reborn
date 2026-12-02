@@ -45,22 +45,12 @@ pub type UIUserInterfaceIdiom = NSInteger;
 pub const UIUserInterfaceIdiomPhone: UIUserInterfaceIdiom = 0;
 pub const UIUserInterfaceIdiomPad: UIUserInterfaceIdiom = 1;
 
-/// Device identity must work in headless sessions, which have no SDL window.
-/// Fall back to the selected `--device-family` (or iPhone 3GS).
-/// https://developer.apple.com/documentation/uikit/uidevice
 fn guest_device_family(env: &crate::Environment) -> DeviceFamily {
-    env.window
-        .as_ref()
-        .map(|window| window.device_family())
-        .or(env.options.device_family)
-        .unwrap_or(DeviceFamily::iPhone3GS)
+    env.guest_device_family()
 }
 
 fn guest_rotation(env: &crate::Environment) -> DeviceOrientation {
-    env.window
-        .as_ref()
-        .map(|window| window.current_rotation())
-        .unwrap_or(env.options.initial_orientation)
+    env.guest_rotation()
 }
 
 #[derive(Default)]

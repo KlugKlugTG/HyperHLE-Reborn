@@ -1004,6 +1004,15 @@ pub const CLASSES: ClassExports = objc_classes! {
                fromDrawable:(id)drawable { // EAGLDrawable (always CAEAGLayer*)
     log!("[EAGLContext renderbufferStorage:{:#x} fromDrawable:{:?}]", target, drawable);
 
+    if env.window.is_none() {
+        log!(
+            "[EAGLContext renderbufferStorage:{:#x} fromDrawable:{:?}] ignored in headless mode",
+            target,
+            drawable
+        );
+        return true;
+    }
+
     if target != gles11::RENDERBUFFER_OES {
         log!(
             "[EAGLContext renderbufferStorage:{:#x} fromDrawable:{:?}] invalid target; returning NO",
