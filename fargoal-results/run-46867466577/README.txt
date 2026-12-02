@@ -1,0 +1,13 @@
+run: 46867466577 (25c83b8f112f75c751dfcef20d5ee962af54b7bd)
+profile: debug, run_seconds: 90, extra_args: 
+--- fargoal-results/run-46867466577/README.txt (106 bytes)
+--- fargoal-results/run-46867466577/dylibs.txt (1545 bytes)
+--- fargoal-results/run-46867466577/file.txt (109 bytes)
+--- fargoal-results/run-46867466577/headless-log.txt (2007 bytes)
+--- fargoal-results/run-46867466577/headless-stdout.txt (1579 bytes)
+--- fargoal-results/run-46867466577/info-plist.txt (781 bytes)
+--- fargoal-results/run-46867466577/objc-metadata.txt (15521 bytes)
+--- fargoal-results/run-46867466577/strings.txt (31143 bytes)
+--- fargoal-results/run-46867466577/undefined-symbols.txt (2670 bytes)
+--- fargoal-results/run-46867466577/x11-log.txt (2572 bytes)
+--- fargoal-results/run-46867466577/x11-stdout.txt (2144 bytes)

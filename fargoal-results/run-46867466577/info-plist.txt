@@ -1,0 +1,24 @@
+CFBundleDevelopmentRegion: 'English'
+CFBundleDisplayName: 'Fargoal'
+CFBundleExecutable: 'FargoalRetro'
+CFBundleIconFile: 'sof-icon-purple-flat-sm04.png'
+CFBundleIdentifier: 'com.fargoal.Fargoal'
+CFBundleInfoDictionaryVersion: '6.0'
+CFBundleName: 'FargoalRetro'
+CFBundlePackageType: 'APPL'
+CFBundleResourceSpecification: 'ResourceRules.plist'
+CFBundleSignature: '????'
+CFBundleSupportedPlatforms: ['iPhoneOS']
+CFBundleVersion: '1.5'
+DTCompiler: '4.2'
+DTPlatformName: 'iphoneos'
+DTPlatformVersion: '4.0 GM'
+DTSDKName: 'iphoneos4.0'
+DTXcode: '0323'
+LSRequiresIPhoneOS: False
+MinimumOSVersion: '2.2'
+SignerIdentity: 'Apple iPhone OS Application Signing'
+UIDeviceFamily: [1]
+UIInterfaceOrientation: 'UIInterfaceOrientationLandscapeRight'
+UIPrerenderedIcon: True
+UIStatusBarHidden: True
