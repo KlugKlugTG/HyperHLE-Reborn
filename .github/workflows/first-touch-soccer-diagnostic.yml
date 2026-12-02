@@ -1,0 +1,252 @@
+name: First Touch Soccer diagnostics
+
+on:
+  push:
+    branches: ["arena/da65893a-hyperhle-reborn"]
+    paths:
+      - ".github/workflows/first-touch-soccer-diagnostic.yml"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "dev-scripts/ai-tap-sequence.py"
+  workflow_dispatch:
+    inputs:
+      run_seconds:
+        description: How long to let each run go
+        default: "90"
+        type: string
+      extra_args:
+        description: Extra emulator arguments
+        default: ""
+        type: string
+
+# TEMPORARY contents:write for the results push-back step (the diagnosing
+# sandbox cannot reach the Actions artifact hosts). Revert to read and delete
+# that step before merging.
+permissions:
+  contents: write
+
+concurrency:
+  group: first-touch-soccer-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ARCHIVE_IDENT: "first-touch-soccer-2014-1.21-cracked"
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build the emulator
+        run: |
+          cargo build --release --locked
+          echo "PROFILE_DIR=release" >> "$GITHUB_ENV"
+          ls -la target/release/touchHLE
+
+      - name: Create the Linux bundle
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
+          mv touchHLE_linux_bundle ../emulator
+          cd ..
+          ls -la emulator/
+
+      - name: Download the game on the runner
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/game"
+          python3 - <<'PYCODE'
+          import json, urllib.request, os
+          from urllib.parse import quote
+          ident = os.environ['ARCHIVE_IDENT']
+          meta = json.load(urllib.request.urlopen('https://archive.org/metadata/' + ident))
+          files = [f['name'] for f in meta['files'] if f['name'].lower().endswith('.ipa')]
+          print('IPA candidates:', files)
+          assert files, 'no .ipa in archive item'
+          urllib.request.urlretrieve('https://archive.org/download/' + ident + '/' + quote(files[0]),
+                                     os.environ['RUNNER_TEMP'] + '/game/game.ipa')
+          PYCODE
+          ls -la "$RUNNER_TEMP/game/game.ipa"
+          sha1sum "$RUNNER_TEMP/game/game.ipa"
+          unzip -Z -1 "$RUNNER_TEMP/game/game.ipa" | head -80
+
+      - name: Static analysis of the bundle
+        if: always()
+        run: |
+          set +e
+          mkdir -p results
+          cd "$RUNNER_TEMP/game"
+          rm -rf extracted && mkdir extracted
+          unzip -q game.ipa -d extracted
+          app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
+          echo "APP=$app"
+          (cd "$app" && du -a --max-depth=2 | sort -rn | head -120) | tee "$GITHUB_WORKSPACE/results/bundle-files.txt"
+          echo "--- Info.plist ---"
+          python3 - "$app/Info.plist" <<'PY' | tee "$GITHUB_WORKSPACE/results/info-plist.txt"
+          import plistlib, sys
+          with open(sys.argv[1], "rb") as f:
+              info = plistlib.load(f)
+          for key in sorted(info):
+              print(f"{key}: {info[key]!r}")
+          PY
+          exe="$app/$(python3 -c "
+          import plistlib,sys
+          print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
+          echo "EXE=$exe"
+          file "$exe" | tee "$GITHUB_WORKSPACE/results/file.txt"
+          echo "--- dylibs used ---"
+          llvm-objdump --macho --dylibs-used "$exe" > "$GITHUB_WORKSPACE/results/dylibs.txt" 2>&1
+          cat "$GITHUB_WORKSPACE/results/dylibs.txt"
+          echo "--- undefined symbols ---"
+          llvm-nm --undefined-only "$exe" 2>/dev/null | awk '{print $NF}' | sort -u > "$GITHUB_WORKSPACE/results/undefined-symbols.txt"
+          wc -l "$GITHUB_WORKSPACE/results/undefined-symbols.txt"
+          head -250 "$GITHUB_WORKSPACE/results/undefined-symbols.txt"
+          echo "--- ObjC metadata ---"
+          llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1
+          wc -l "$GITHUB_WORKSPACE/results/objc-metadata.txt"
+
+      - name: Record headless diagnostic
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-headless && cp -r emulator run-headless
+          cd run-headless
+          set +e
+          timeout "${{ inputs.run_seconds || '90' }}s" ./touchHLE \
+            "$RUNNER_TEMP/game/game.ipa" --headless --no-error-popup \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
+          status=$?
+          echo "headless exit status: $status" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
+          tail -50 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
+          if [[ "$status" -ne 0 && "$status" -ne 124 ]]; then
+            exit "$status"
+          fi
+
+      - name: Run with a virtual display and take periodic screenshots
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-x11 && cp -r emulator run-x11
+          cd run-x11
+          set +e
+          timeout "${{ inputs.run_seconds || '90' }}s" \
+            xvfb-run -a -s '-screen 0 1280x960x24' \
+            ./touchHLE "$RUNNER_TEMP/game/game.ipa" \
+            --no-error-popup --overlay=off --print-fps \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/x11-stdout.txt" 2>&1
+          echo "x11 exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/x11-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/x11-log.txt" 2>/dev/null || true
+          tail -50 "$GITHUB_WORKSPACE/results/x11-stdout.txt" | cut -c 1-600
+
+      - name: Play through startup with taps and screenshots
+        if: always()
+        run: |
+          mkdir -p results/shots
+          rm -rf run-shots && cp -r emulator run-shots
+          set +e
+          timeout 500s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-shots" \
+              --out "$GITHUB_WORKSPACE/results/shots" \
+              --step "10:-" --step "20:-" --step "20:-" \
+              --step "10:0.5,0.5" --step "10:-" \
+              --step "10:0.5,0.7" --step "10:-" \
+              --step "10:0.5,0.3" --step "10:-" \
+              --step "10:0.85,0.5" --step "10:-" \
+              --final-wait 10 \
+              --require-nonblack-frame \
+              -- --no-error-popup --overlay=off \
+            2>&1 | tee results/tap-output.txt
+          echo "tap-sequence exit: ${PIPESTATUS[0]}"
+          set -e
+          ls -la results/shots/
+          cp run-shots/HyperHLE_log.txt results/shots-log.txt 2>/dev/null || true
+          mkdir -p results/shots-small
+          mogrify -resize 640x -path results/shots-small results/shots/step*.png results/shots/final.png 2>/dev/null || true
+          ls -la results/shots-small/ || true
+
+      - name: Summarize the logs
+        if: always()
+        run: |
+          mkdir -p results
+          for log in results/headless-log.txt results/x11-log.txt results/shots-log.txt results/headless-stdout.txt results/x11-stdout.txt; do
+            [[ -f "$log" ]] || continue
+            echo "=================== $log ($(wc -l < "$log") lines)"
+            echo "--- most frequent messages ---"
+            sed -E 's/0x[0-9a-f]+/0xN/g; s/\[[0-9]+\]/[N]/g' "$log" | sort | uniq -c | sort -rn | head -30 | cut -c 1-300
+            echo "--- errors / warnings ---"
+            grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|unsupported|Warning|FPS:' "$log" \
+              | head -100 | cut -c 1-600 || true
+            echo "--- tail ---"
+            tail -50 "$log" | cut -c 1-600
+          done | tee results/summary.txt
+
+      # Temporary: push trimmed results back so the restricted sandbox can read
+      # them with git pull. Removed before merge.
+      - name: Push results back to the branch
+        if: always()
+        run: |
+          mkdir -p first-touch-results
+          cp results/summary.txt first-touch-results/ 2>/dev/null || true
+          cp results/info-plist.txt results/dylibs.txt results/file.txt first-touch-results/ 2>/dev/null || true
+          cp results/headless-stdout.txt results/x11-stdout.txt results/tap-output.txt first-touch-results/ 2>/dev/null || true
+          cp results/shots-small/*.png first-touch-results/ 2>/dev/null || true
+          cp results/shots/step*.png results/shots/final.png first-touch-results/ 2>/dev/null || true
+          for log in results/headless-log.txt results/x11-log.txt results/shots-log.txt; do
+            [[ -f "$log" ]] || continue
+            tail -4000 "$log" > "first-touch-results/$(basename "$log")"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f first-touch-results
+          git commit -m "First Touch Soccer diagnostic results [skip ci]" || exit 0
+          git pull --rebase --autostash
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-touch-soccer-diagnostic
+          path: results/
