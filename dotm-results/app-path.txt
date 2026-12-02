@@ -1,0 +1,1 @@
+APP=extracted/Payload/Transformers HD.app

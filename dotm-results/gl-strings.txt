@@ -1,0 +1,41 @@
+      1 varying lowp float	outFog;
+      1 uniform mediump vec4 inSpecular;
+      1 uniform mediump vec4 inMaterialSpecular;
+      1 uniform mediump vec4 inMaterialDiffuse;
+      1 uniform mediump vec4 inDiffuse;
+      1 uniform mediump vec3 inSpecularHalfVec;
+      1 uniform mediump vec3 inDiffuseDir;
+      1 uniform mediump vec2	inUVScale;
+      1 uniform mediump vec2	inUVOffset;
+      1 uniform mediump vec2	inUV1Scale;
+      1 uniform mediump float inFogRange;
+      1 uniform mediump float inFogNear;
+      1 uniform lowp vec4 inEmissive;
+      1 uniform lowp vec4 inAmbient;
+      1 uniform lowp vec4	inMaterialAmbient;
+      1 uniform highp mat4	inSkinMats[32];
+      1 uniform highp mat4	inPMVMat;
+      1 attributesOfItemAtPath:error:
+      1 attribute mediump vec4	inTangent;
+      1 attribute mediump vec4	inNorm;
+      1 attribute mediump vec4	inBiTangent;
+      1 attribute mediump vec4		inSkinWeights;
+      1 attribute mediump vec4		inSkinIndices;
+      1 attribute mediump vec2	inUV1;
+      1 attribute mediump vec2	inUV0;
+      1 attribute lowp vec4	inCol;
+      1 attribute highp vec4	inVert;
+      1 GL_S3E_async
+      1 GL_OES_matrix_palette
+      1 GL_OES_framebuffer_object
+      1 GL_OES_draw_texture
+      1 GL_OES_compressed_ETC1_RGB8_texture
+      1 GL_IMG_user_clip_planes
+      1 GL_IMG_texture_env_enhanced_fixed_function
+      1 GL_IMG_texture_compression_pvrtc
+      1 GL_EXT_texture_compression_s3tc
+      1 GL_EXT_texture_compression_dxt1
+      1 GL_ATI_texture_compression_atitc
+      1 GL_ATI_extended_texture_coordinate_data_formats
+      1 GL_ARB_texture_env_combine
+      1 GL_AMD_compressed_ATC_texture

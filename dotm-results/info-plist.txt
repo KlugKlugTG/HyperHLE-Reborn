@@ -1,0 +1,30 @@
+CFBundleDevelopmentRegion: 'English'
+CFBundleDisplayName: 'Transformers'
+CFBundleExecutable: 'Transformers HD'
+CFBundleIconFile: 'Icon.png'
+CFBundleIconFiles: ['Icon.png', 'Icon-72.png', 'Icon@2x.png', 'Icon-Small.png', 'Icon-Small@2x.png', 'Icon-Small-50.png']
+CFBundleIdentifier: 'com.ea.transformers3.ipad.bv'
+CFBundleInfoDictionaryVersion: '6.0'
+CFBundleLocalizations: ['en', 'fr', 'it', 'de', 'es', 'zh', 'ko']
+CFBundleName: 'Transformers HD'
+CFBundlePackageType: 'APPL'
+CFBundleResourceSpecification: 'ResourceRules.plist'
+CFBundleSignature: '????'
+CFBundleVersion: '1.0.0'
+DTCompiler: '4.2'
+DTPlatformBuild: '8F192'
+DTPlatformName: 'iphoneos'
+DTPlatformVersion: '4.3'
+DTSDKBuild: '8F191m'
+DTSDKName: 'iphoneos4.3'
+DTXcode: '0400'
+DTXcodeBuild: '4A1006'
+DebugEnabled: 'TRUE'
+IpspSdkVer: '3.6.0'
+LSRequiresIPhoneOS: True
+MinimumOSVersion: '3.2'
+NSMainNibFile: 'MainWindow'
+ServerEnvironment: 'live'
+UIDeviceFamily: ['2']
+UIPrerenderedIcon: True
+UIStatusBarHidden: True

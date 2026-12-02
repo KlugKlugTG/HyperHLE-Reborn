@@ -1,0 +1,59 @@
+	varying mediump vec2	outUV;
+	varying mediump vec2	outUV1;
+		#pragma profilepragma blendoperation(gl_FragColor, GL_FUNC_ADD, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)		
+		#pragma profilepragma blendoperation(gl_FragColor, GL_FUNC_ADD, GL_SRC_ALPHA, GL_ONE)
+		#pragma profilepragma blendoperation(gl_FragColor, GL_FUNC_ADD, GL_ZERO, GL_ONE_MINUS_SRC_COLOR)
+		#pragma profilepragma blendoperation(gl_FragColor, GL_FUNC_ADD, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+void performAlphaTest(mediump float val)
+	#define TERM0	VERT_COL * texture2D(inSampler0, vec2(0,0))
+			#define PRECALC mediump float dotresult = 4.0 * dot(VERT_COL.rgb - vec3(0.5), texture2D(inSampler0, OUT_UV0).rgb - vec3(0.5));
+			#define TERM0 vec4(VERT_COL.rgb, texture2D(inSampler0, OUT_UV0).a)
+			#define TERM0 VERT_COL * texture2D(inSampler0, OUT_UV0)
+		#define TERM0	VERT_COL * texture2D(inSampler0, OUT_UV0)
+		#define TERM1 * texture2D(inSampler1, OUT_UV1)
+			#define PRECALC lowp vec4 col1 = texture2D(inSampler1, OUT_UV1)
+			#define TERM1 + texture2D(inSampler1, OUT_UV1)
+			#define TERM1 texture2D(inSampler1, OUT_UV1)
+			#define TERM1 * texture2D(inSampler1, OUT_UV1)*2.0
+			#define TERM1 * texture2D(inSampler1, OUT_UV1)*4.0
+	gl_FragColor = 
+	performAlphaTest(gl_FragColor.a);
+	gl_FragColor = mix(fragColor, vec4(inFogColour.xyz, fragColor.a), clamp(outFog, 0.0, 1.0));
+	gl_FragColor = fragColor;
+attribute highp vec4	inVert;
+uniform highp mat4	inPMVMat;
+attribute mediump vec2	inUV0;
+uniform mediump vec2	inUVOffset;
+uniform mediump vec2	inUVScale;
+attribute mediump vec2	inUV1;
+uniform mediump vec2	inUV1Scale;
+uniform mediump float inFogNear;
+uniform mediump float inFogRange;
+attribute mediump vec4	inNorm;
+attribute mediump vec4	inTangent;
+attribute mediump vec4	inBiTangent;
+attribute mediump vec4		inSkinWeights;
+attribute mediump vec4		inSkinIndices;
+uniform highp mat4	inSkinMats[32];
+uniform mediump vec4 inDiffuse;
+uniform mediump vec3 inDiffuseDir;
+uniform mediump vec4 inMaterialDiffuse;
+uniform mediump vec4 inSpecular;
+uniform mediump vec3 inSpecularHalfVec;
+uniform mediump vec4 inMaterialSpecular;
+	gl_Position = (inVert * inSkinMats[int(inSkinIndices.x)]) * inSkinWeights.x; 
+	gl_Position += (inVert * inSkinMats[int(inSkinIndices.y)]) * inSkinWeights.y; 
+	gl_Position += (inVert * inSkinMats[int(inSkinIndices.z)]) * inSkinWeights.z; 
+	gl_Position += (inVert * inSkinMats[int(inSkinIndices.w)]) * inSkinWeights.w; 
+	gl_Position = inPMVMat * gl_Position;
+	gl_Position = inPMVMat * inVert;
+	outFogCol = inFogColour * clamp((gl_Position.z - inFogNear) / inFogRange, 0.0, 1.0);
+	outFog = (gl_Position.z - inFogNear) / inFogRange;
+	mediump vec4 baseCol = 
+					mediump vec3 norm = normalize(vec4(inNorm.xyz, 0.0) * inSkinMats[int(inSkinIndices.x)]).xyz;
+					mediump vec4 normWZ = vec4(inNorm.xyz, 0.0);
+					mediump vec3 norm = (normWZ * inSkinMats[int(inSkinIndices.x)]).xyz * inSkinWeights.x;
+				mediump vec3 norm = normalize(inNorm.xyz);
+			mediump vec3 norm = inNorm.xyz / 4096.0;
+		mediump vec4 matDif = 
+		mediump float spec = max(dot(inSpecularHalfVec, norm), 0.0);

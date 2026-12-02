@@ -1,0 +1,70 @@
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (acc9166)
+Built from branch "arena/0feeab70-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46929597798.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Transformers
+- Version: 1.0.0
+- Identifier: com.ea.transformers3.ipad.bv
+- Internal name (canonical): Transformers HD.app
+- Minimum OS version: 3.2
+- Required device capabilities: (not specified)
+- Device family: iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPad2 device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPad2 model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "Transformers HD"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFNetServiceGetAddressing; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFNetServiceGetTXTData; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFNetServiceGetTargetHost; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGBitmapContextGetBitmapInfo; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGBitmapContextGetBitsPerPixel; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getdomainname; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _glGetAttachedShaders; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _glGetUniformfv; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _glGetUniformiv; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNodeDumpOutput; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferClose; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferCreateIO; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferFlush; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Transformers HD.app/Transformers HD"]
+Transformers HD[0] Airplay v4.3.15 [264599]: main thread r9 = 0x374da490
+
+Transformers HD[0] 
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: s3eAppDelegate (original: UICustomObject)
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x300293f0	 R1: 0x000a8afc	 R2: 0x30029470	 R3: 0x3fa99999
+	 R4: 0x000a935b	 R5: 0x300247e0	 R6: 0x000a8afc	 R7: 0xffeffe50
+	 R8: 0x30029470	 R9: 0x374da490	R10: 0x000a9439	R11: 0x300248c0
+	R12: 0x00a01620	 SP: 0xffeffda4	 LR: 0x0003ee34	 PC: 0x30026574
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30026574 (PC)
+ 1. 0x3ee34 (LR)
+ 2. 0x3d0b0
+ 3. [host function]
+ 4. 0x32e4
+Next FP is null.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!

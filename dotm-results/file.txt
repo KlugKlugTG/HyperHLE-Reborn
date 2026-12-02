@@ -1,0 +1,1 @@
+extracted/Payload/Transformers HD.app/Transformers HD: Mach-O armv6 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|BINDS_TO_WEAK>

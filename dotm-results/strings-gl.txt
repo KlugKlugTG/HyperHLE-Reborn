@@ -1,0 +1,91 @@
+//IwGxDefaultFragmentShader
+//IwGxDefaultVertexShader
+//NB. Mali r0p1 can't handle this much vertex shader work
+16CIwGxShaderCache
+17CIwGxProgramCache
+18CIwUIFocusResolver
+20CIwGxShaderTechnique
+29CIwGxContextShadowEntryShader
+@"EAGLContext"
+CIwGxShaderTechnique
+CompileShaders
+Could not load shader binary %s
+DisableCustomShaders
+EGL_SAMPLES
+Failed to compile shader '%s': %s
+Failed to link program. Log:
+N44_GLOBAL__N__20_IwUIFocusHandler_cpp_2d7499b414CFocusResolverE
+N46_GLOBAL__N__22_IwUIFocusHandler2D_cpp_7af6fd6d16CFocusResolver2DE
+N47_GLOBAL__N__23_IwUIFocusHandlerTab_cpp_5f30b25f17CFocusResolverTabE
+ShaderUniformShadowMem
+T@"EAGLContext",&,N,Vm_Context
+UserShaderEnvironment
+_CFNetServiceResolveWithTimeout
+_OBJC_CLASS_$_CAEAGLLayer
+_OBJC_CLASS_$_EAGLContext
+_glAttachShader
+_glBindRenderbuffer
+_glBindRenderbufferOES
+_glCompileShader
+_glCreateProgram
+_glCreateShader
+_glDeleteProgram
+_glDeleteRenderbuffers
+_glDeleteRenderbuffersOES
+_glDeleteShader
+_glDetachShader
+_glFramebufferRenderbuffer
+_glFramebufferRenderbufferOES
+_glGenRenderbuffers
+_glGenRenderbuffersOES
+_glGetAttachedShaders
+_glGetProgramInfoLog
+_glGetProgramiv
+_glGetRenderbufferParameteriv
+_glGetRenderbufferParameterivOES
+_glGetShaderInfoLog
+_glGetShaderPrecisionFormat
+_glGetShaderSource
+_glGetShaderiv
+_glGetString
+_glIsProgram
+_glIsRenderbuffer
+_glIsRenderbufferOES
+_glIsShader
+_glLinkProgram
+_glReleaseShaderCompiler
+_glRenderbufferStorage
+_glRenderbufferStorageMultisampleAPPLE
+_glRenderbufferStorageOES
+_glResolveMultisampleFramebufferAPPLE
+_glShaderBinary
+_glShaderSource
+_glUseProgram
+_glValidateProgram
+_kEAGLColorFormatRGBA8
+_kEAGLDrawablePropertyColorFormat
+_kEAGLDrawablePropertyRetainedBacking
+can't find extension: %#x
+can't find extension: %s
+class CIwVertexShader*
+fragment_shader.txt
+glBindRenderbufferOES
+glDeleteRenderbuffersOES
+glFramebufferRenderbufferOES
+glGenRenderbuffersOES
+glGetRenderbufferParameterivOES
+glIsRenderbufferOES
+glRenderbufferStorageOES
+m_DepthRenderbuffer
+m_MSAAFramebuffer
+m_MSAARenderbuffer
+m_UseMSAA
+m_ViewRenderbuffer
+pGCIwGxShaderTechnique
+post resolve:
+presentRenderbuffer:
+renderbufferStorage:fromDrawable:
+resolved: '%s' '%s' '%s' '%s' %d
+shader
+shader_bin/%08x.bin
+vertex_shader.txt
