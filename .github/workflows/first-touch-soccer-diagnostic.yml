@@ -151,7 +151,40 @@ jobs:
             llvm-symbolizer --obj="$exe" "0x$addr" 2>&1 | head -5
           done | tee "$GITHUB_WORKSPACE/results/symbolized.txt"
           echo "--- symbols near the spin loop ---"
-          awk '$1 >= "002a0000" && $1 <= "002c0000" {print}' "$GITHUB_WORKSPACE/results/symbols.txt" | head -400 | tee "$GITHUB_WORKSPACE/results/symbols-near-spin.txt"
+          llvm-nm -n -S --defined-only "$exe" > "$GITHUB_WORKSPACE/results/symbols-sized.txt" 2>&1
+          python3 - "$GITHUB_WORKSPACE/results/symbols-sized.txt" <<'PY2' | tee "$GITHUB_WORKSPACE/results/containing-symbols.txt"
+          import sys
+          entries=[]
+          for line in open(sys.argv[1], errors='replace'):
+              parts=line.split()
+              if len(parts)>=4:
+                  try:
+                      addr=int(parts[0],16); size=int(parts[1],16)
+                  except ValueError:
+                      continue
+                  entries.append((addr,size,parts[3]))
+          entries.sort()
+          targets=[0x2ab6f0,0x2ab6f9,0x2ab6e9,0x2abe6f,0x2abf3f,0x2a554b,0x2b7def,0x28e533,
+                   0x28bb8b,0x2f82d,0x42b3d,0x475e1,0x47189,0x480d5,0x9c68,0x7d09dc,0x7d0ffc,
+                   0x2aa2e3,0x2adbc3,0x2a9b87,0x2a8755,0x2a9dfb,0x2a4200,0x50bad,0x2b4c8c,0x2a9580,
+                   0x2a90e8]
+          for t in targets:
+              best=None
+              for addr,size,name in entries:
+                  if addr<=t and (size==0 or t<addr+size):
+                      best=(addr,size,name)
+                  elif addr>t:
+                      break
+              if best:
+                  print(f"{t:#x} -> {best[2]} (+{t-best[0]:#x}, size {best[1]:#x})")
+              else:
+                  print(f"{t:#x} -> ?")
+          PY2
+          echo "--- disassembly around async file events ---"
+          llvm-objdump -d --no-show-raw-insn --start-address=0x2a8f00 --stop-address=0x2ac100 "$exe" > "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
+          llvm-objdump -d --no-show-raw-insn --start-address=0x2b4b00 --stop-address=0x2b8000 "$exe" >> "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
+          wc -l "$GITHUB_WORKSPACE/results/disasm-async-event.txt"
+          head -150 "$GITHUB_WORKSPACE/results/disasm-async-event.txt"
 
       - name: Record headless diagnostic
         if: always()
@@ -273,6 +306,7 @@ jobs:
           [[ -f results/trace-log.txt ]] && tail -3000 results/trace-log.txt > first-touch-results/trace-log.txt || true
           cp results/undefined-symbols.txt results/objc-metadata.txt first-touch-results/ 2>/dev/null || true
           cp results/symbols.txt results/symbolized.txt results/symbols-near-spin.txt first-touch-results/ 2>/dev/null || true
+          cp results/containing-symbols.txt results/disasm-async-event.txt first-touch-results/ 2>/dev/null || true
           head -300 results/objc-metadata.txt > first-touch-results/objc-metadata-head.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
