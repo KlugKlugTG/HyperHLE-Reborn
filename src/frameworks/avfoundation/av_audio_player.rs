@@ -1291,14 +1291,27 @@ fn _touchHLE_AVAudioPlayerOutputBufferHelper(
                 .objc
                 .borrow::<AVAudioPlayerHostObject>(av_audio_player)
                 .delegate;
+            // `audioPlayerDidFinishPlaying:successfully:` is an optional
+            // `AVAudioPlayerDelegate` method: like Apple, only send it
+            // when the delegate actually implements it. Many games set a
+            // delegate without implementing this method (and then their
+            // binary never references the selector at all).
+            // https://developer.apple.com/documentation/avfoundation/avaudioplayerdelegate/audioplayerdidfinishplaying(_:successfully:)
             if delegate != nil {
-                let successfully: bool = true;
-                () = msg![
-                    env;
-                    delegate
-                    audioPlayerDidFinishPlaying:av_audio_player
-                    successfully:successfully
-                ];
+                let sel = env.objc.lookup_selector_or_register(
+                    "audioPlayerDidFinishPlaying:successfully:",
+                    &mut env.mem,
+                );
+                let responds: bool = msg![env; delegate respondsToSelector:sel];
+                if responds {
+                    let successfully: bool = true;
+                    () = msg![
+                        env;
+                        delegate
+                        audioPlayerDidFinishPlaying:av_audio_player
+                        successfully:successfully
+                    ];
+                }
             }
         } else {
             if number_of_loops > 0 {
