@@ -19,8 +19,11 @@ on:
         default: ""
         type: string
 
+# TEMPORARY contents:write for the results push-back step (the diagnosing
+# sandbox cannot reach the Actions artifact hosts). Revert to read and delete
+# that step before merging.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: csr2-diagnostic-${{ github.ref }}
@@ -36,10 +39,6 @@ jobs:
   reproduce:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    permissions:
-      # TEMPORARY (agent sandbox cannot reach the Actions artifact hosts):
-      # lets the job commit trimmed logs and screenshots back to the branch.
-      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -147,7 +146,7 @@ jobs:
           with open(sys.argv[1], "rb") as f:
               info = plistlib.load(f)
           for key in sorted(info):
-              print(f"{key}: {info[key]!r}")
+              print("%s: %r" % (key, info[key]))
           PY
           cat "$GITHUB_WORKSPACE/results/static-info-plist.txt"
           exe="$app/$(python3 -c "
@@ -320,9 +319,6 @@ jobs:
   test-app:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
-    permissions:
-      # TEMPORARY, see the reproduce job.
-      contents: write
     env:
       ALSOFT_DRIVERS: "null"
     steps:
