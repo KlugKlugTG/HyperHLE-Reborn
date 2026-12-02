@@ -348,7 +348,17 @@ jobs:
           git reset --soft "origin/${GITHUB_REF_NAME}"
           git add -f first-touch-results
           git commit -m "First Touch Soccer diagnostic results [skip ci]" || exit 0
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          for attempt in 1 2 3 4 5; do
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              break
+            fi
+            echo "push attempt $attempt failed; rebasing and retrying"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --soft "origin/${GITHUB_REF_NAME}"
+            git add -f first-touch-results
+            git commit -m "First Touch Soccer diagnostic results [skip ci]" || true
+            sleep 5
+          done
 
       - uses: actions/upload-artifact@v4
         if: always()
