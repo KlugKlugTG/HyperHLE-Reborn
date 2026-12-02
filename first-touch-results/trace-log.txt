@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b9f3848)
-Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46959847269.
+HyperHLE UNOFFICIAL v0.2.3 (bbbc078)
+Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46963886834.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -12,7 +12,7 @@ App bundle info:
 - Required device capabilities: (not specified)
 - Device family: iPhone, iPad
 
-No options found for this app in touchHLE_default_options.txt
+Using options from touchHLE_default_options.txt for this app: --mach-semaphore-spurious-wake=100
 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 
 HyperHLE::environment: iPhone3GS device family is chosen.
@@ -33,17 +33,17 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 459 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
 HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
 HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
 HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
 HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
+HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
 HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -1390,10 +1390,173 @@ HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, 
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
 HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-enter sem=0x300254d0 value=Some(0) waiters=Some(0) lr=0x2aa2e3
 HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-enter sem=0x30047780 value=Some(0) waiters=Some(0) lr=0x2aa2e3
-STALL-DIAG no frame presented for 2092 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-exit sem=0x300254d0 result=0 returning-to-lr=0x2aa2e3 pc=0x30021a14
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000004 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000008 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000000c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x1) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000000 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 5/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000014 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 6/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000018 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 7/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000001c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 8/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000020 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 9/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000024 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 10/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000028 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 11/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000002c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 12/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000030 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 13/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000034 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 14/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000038 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 15/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000003c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 16/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000040 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 17/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000044 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 18/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000048 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 19/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000004c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 20/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000050 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 21/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000054 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 22/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000058 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 23/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000005c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 24/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000060 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 25/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000064 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 26/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000068 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 27/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000006c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 28/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000070 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 29/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000074 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 30/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000078 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 31/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000007c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 32/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000080 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 33/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000084 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 34/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000088 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 35/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000008c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 36/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000090 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 37/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000094 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 38/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000098 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 39/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000009c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 40/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000a0 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 41/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000a4 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 42/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000a8 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 43/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000ac (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 44/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000b0 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 45/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000b4 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 46/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000b8 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 47/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000bc (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 48/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000c0 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 49/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000c4 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 50/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000c8 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 51/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000cc (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 52/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000d0 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 53/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000d4 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 54/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000d8 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 55/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000dc (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 56/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000e0 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 57/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000e4 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 58/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000e8 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 59/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000ec (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 60/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000f0 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 61/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000f4 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 62/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000f8 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 63/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000fc (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 64/64)
+HyperHLE::mem: touchHLE::mem: further NULL-PAGE READ warnings silenced after 64 unique sites
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2adc0d) to bypass the guest trap. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-enter sem=0x300254d0 value=Some(0) waiters=Some(0) lr=0x2aa2e3
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-exit sem=0x30047780 result=0 returning-to-lr=0x2aa2e3 pc=0x30021a14
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a8795) to bypass the guest trap. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a87bd) to bypass the guest trap. LR=0x2a87bd cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000020 (size: 0x8) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x4004 LR=0x2a87bd (thread 2); host fn _pthread_mutex_unlock called with: r0=0x302094e0 r1=0xffffffff r2=0x2a873d r3=0x30209490 r4=0x302094a4 r5=0x0 r6=0x0 r7=0x3004ffc4; code at PC: [0c000000 09000000 02000000 35000000 60160000 85802100 01000000 38000000 ]; code at LR: [e000eae1 7001eae1 71c6e908 013146b0 6a26f166 e3504601 f094fb40 463146f5 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u64
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite64Ejm
+   3: <unknown>
+
+HyperHLE::environment: NULL-WRITE PROBE: the guest stored into the null page. PC=0x7cee9c LR=0x2a87d3 (thread 2, thumb=false). Code at PC: [c004e59f c00ce08f f000e59c 730c0018 c004e59f c00ce08f f000e59c 73000018 ]
+Dumping registers for current thread (#2)
+	 R0: 0x00000000	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
+	 R4: 0x30209490	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x3004ffe4
+	 R8: 0x018fc8b4	 R9: 0x00000000	R10: 0x018fc8c0	R11: 0x302094a4
+	R12: 0x00956b90	 SP: 0x3004ffcc	 LR: 0x002a87d3	 PC: 0x007cee9c
+Dumping registers for thread #0 (blocked by NotBlocked)
+	 R0: 0x320025e0	 R1: 0x320025e0	 R2: 0x00000000	 R3: 0x00000001
+	 R4: 0x0095ba28	 R5: 0x00000000	 R6: 0x320025e0	 R7: 0xffeff318
+	 R8: 0x00000001	 R9: 0x01d56880	R10: 0x007d5e50	R11: 0xffeff8dc
+	R12: 0x00956884	 SP: 0xffeff1f0	 LR: 0x002ab6f9	 PC: 0x002ab6dc
+Dumping registers for thread #1 (blocked by Semaphore(SemaphoreWaiter { thread: 1, deadline: Some(Instant { tv_sec: 843, tv_nsec: 279077964 }), result: Cell { value: None } }))
+	 R0: 0x300254d0	 R1: 0xffffffff	 R2: 0x00000000	 R3: 0x30025f40
+	 R4: 0x30025f50	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x30046fbc
+	 R8: 0x30025f44	 R9: 0x00000000	R10: 0x00000000	R11: 0x018fc9b8
+	R12: 0x00956bfc	 SP: 0x30046fb8	 LR: 0x002aa2e3	 PC: 0x30021a14
+Attempting to produce stack trace for thread 2:
+ 0. 0x7cee9c (PC)
+ 1. 0x2a87d3 (LR)
+ 2. 0x2a9dfb
+ 3. [host function]
+ 4. [thread exit]
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000005c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30022760 LR=0x30008454 (thread 2); host fn _pthread_setspecific called with: r0=0x100 r1=0x3004ff2c r2=0x30051000 r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x3004ff18; code at PC: [1eff2fe1 00000000 00000000 00000000 5d0300ef 1eff2fe1 00000000 00000000 ]; code at LR: [8080bde8 b0402de9 08708de2 44409fe5 0050a0e1 04408fe0 003094e5 000053e3 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
+
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000060 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000004c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000050 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 5/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000054 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 6/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000058 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 7/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000003c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 8/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000040 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 9/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000044 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 10/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000048 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 11/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x1) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 12/64)
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiters=None lr=0x2aa30d
+HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000010 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 13/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30021864 LR=0x2aa313 (thread 2); host fn _pthread_mutex_lock called with: r0=0x0 r1=0x8 r2=0x1 r3=0x0 r4=0x8 r5=0x8 r6=0x0 r7=0x3004ff18; code at PC: [1eff2fe1 00000000 00000000 740200ef 1eff2fe1 00000000 00000000 750200ef ]; code at LR: [680130a8 60686827 f178e101 3cf1d1b0 bdf0b503 af2de900 0584b049 f6a0506c ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
+
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiters=None lr=0x2aa30d
+HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiters=None lr=0x2aa30d
+HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiters=None lr=0x2aa30d
+HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiters=None lr=0x2aa30d
+HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiters=None lr=0x2aa30d
+HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiters=None lr=0x2aa30d
+HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiters=None lr=0x2aa30d
+HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-enter sem=0x30047780 value=Some(0) waiters=Some(0) lr=0x2aa2e3
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-exit sem=0x300254d0 result=0 returning-to-lr=0x2aa2e3 pc=0x30021a14
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x30046fe4 (saved r7=0x30046ff0, saved LR=0x2a9b87, caller SP=0x30046fec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-exit sem=0x30047780 result=0 returning-to-lr=0x2aa2e3 pc=0x30021a14
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x3004ffe4 (saved r7=0x3004fff0, saved LR=0x2a9dfb, caller SP=0x3004ffec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+STALL-DIAG no frame presented for 2117 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1412,24 +1575,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 4385 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 4412 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -1448,24 +1595,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 6714 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 6726 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1484,24 +1615,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 9013 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 9032 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -1520,24 +1635,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 11349 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 11342 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1556,24 +1655,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 13705 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 13650 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -1592,24 +1675,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 16061 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 15961 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1628,24 +1695,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 18412 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 18269 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -1664,24 +1715,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 20763 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 20575 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1700,24 +1735,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 23118 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 22882 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -1736,24 +1755,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 25459 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 25185 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1772,24 +1775,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 27759 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 27491 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -1808,24 +1795,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 30077 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 29796 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1844,24 +1815,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 32385 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 32100 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -1880,24 +1835,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 34691 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 34413 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1916,24 +1855,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 37001 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 36721 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -1952,24 +1875,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 39326 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 39021 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -1988,24 +1895,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 41633 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 41327 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -2024,24 +1915,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 43944 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 43630 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -2060,24 +1935,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 46251 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 45936 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -2096,24 +1955,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 48565 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 48241 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -2132,24 +1975,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 50871 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 50549 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -2168,24 +1995,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 53180 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 52857 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -2204,24 +2015,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 55492 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 55161 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -2240,24 +2035,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 57806 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 57463 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -2276,24 +2055,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 60111 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 59767 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -2312,24 +2075,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 62416 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 62069 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -2348,24 +2095,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 64726 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 64376 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -2384,24 +2115,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 67034 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 66681 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -2420,24 +2135,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 69364 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 68990 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -2456,24 +2155,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 71678 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 71294 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
@@ -2492,24 +2175,8 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 73985 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 73596 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
@@ -2528,17 +2195,3 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]

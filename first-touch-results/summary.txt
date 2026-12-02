@@ -4,8 +4,8 @@
       2 HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
       2 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
       1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+      1 Using options from touchHLE_default_options.txt for this app: --mach-semaphore-spurious-wake=100
       1 Register state immediately after panic:
-      1 No options found for this app in touchHLE_default_options.txt
       1 Next FP (0xN) is outside the stack.
       1 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
       1 HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
@@ -34,17 +34,17 @@
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 21:HyperHLE::environment: Warning: app binary depends on unimplemented or missing dylib "/System/Library/Frameworks/MultipeerConnectivity.framework/MultipeerConnectivity"
 25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-29:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
+29:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
 30:HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-31:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-32:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-33:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-34:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+31:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+32:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+33:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+34:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
 35:HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-36:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-37:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
-38:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-39:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+38:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+39:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
 40:HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 41:HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 42:HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -71,17 +71,17 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 459 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
 HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
 HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
 HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -114,53 +114,53 @@ Attempting to produce stack trace for current thread (#0):
  1. 0x2156d9 (LR)
 Next FP (0xffffefcc) is outside the stack.
 Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
-=================== results/x11-log.txt (86 lines)
+=================== results/x11-log.txt (229 lines)
 --- most frequent messages ---
-      5 
+      8 HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+      8 
+      5 HyperHLE::environment: Guest trap diagnostics: bytes from 0xN: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+      3 HyperHLE::mem: touchHLE::mem:   host backtrace:
+      3 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0xN (PC is outside any code section). Faking function return to LR (0xN) to bypass the guest trap. LR=0xN cpsr=0xN thumb=false instruction_len=4 (occurrence 1 of at most 256)
+      3    3: <unknown>
+      3    0: <touchHLE::mem::Mem>::null_check_fail
+      3 	R12: 0xN	 SP: 0xN	 LR: 0xN	 PC: 0xN
+      3 	 R8: 0xN	 R9: 0xN	R10: 0xN	R11: 0xN
+      3 	 R4: 0xN	 R5: 0xN	 R6: 0xN	 R7: 0xN
+      3 	 R0: 0xN	 R1: 0xN	 R2: 0xN	 R3: 0xN
+      2 HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0xN) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+      2 HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0xN) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
       2 HyperHLE::gles: => Success!
+      2 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0xN (PC is outside any code section). Unwinding the frame record at r7=0xN (saved r7=0xN, saved LR=0xN, caller SP=0xN) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0xN 
+      2    2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+      2    1: touchHLE_cpu_write_u32
       1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-      1 No options found for this app in touchHLE_default_options.txt
+      1 Using options from touchHLE_default_options.txt for this app: --mach-semaphore-spurious-wake=100
       1 HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
       1 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-      1 HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0xN; the guest heap now holds 30 MiB
-      1 HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-      1 HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0xN
-      1 HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "FTS 14"
-      1 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-      1 HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
-      1 HyperHLE::gles: Trying: Native OpenGL ES 2.0
-      1 HyperHLE::gles: Trying: Native OpenGL ES 1.1
-      1 HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-      1 HyperHLE::gles: Creating an OpenGL ES 1.1 context:
-      1 HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0xN frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
-      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0xN frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsViewController (original: UIViewController)
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsAppDelegate (original: UICustomObject)
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
-      1 HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 460) [this log will only be shown once]
-      1 HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xN, pname=0xN, param=0xN) [this log will only be shown once]
-      1 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0xN, format=0xN, type=0xN) (app uploading texture data) [this log will only be shown once]
-      1 HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 460) [this log will only be shown once]
+      1 HyperHLE::mem: touchHLE::mem: further NULL-PAGE READ warnings silenced after 64 unique sites
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 9/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 8/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 7/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 6/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 5/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 4/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 3/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
 --- errors / warnings ---
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 28:HyperHLE::environment: Warning: app binary depends on unimplemented or missing dylib "/System/Library/Frameworks/MultipeerConnectivity.framework/MultipeerConnectivity"
 32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-36:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-37:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
-38:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-39:HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-40:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-41:HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-42:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-43:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+36:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+37:HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
+38:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+40:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+42:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
+43:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
 44:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-45:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-46:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+45:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+46:HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
 47:HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 48:HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 49:HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -175,103 +175,124 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
 58:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
 59:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
 66:HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0x002a9a4b; the guest heap now holds 30 MiB
+87:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+152:HyperHLE::mem: touchHLE::mem: further NULL-PAGE READ warnings silenced after 64 unique sites
+153:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2adc0d) to bypass the guest trap. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+155:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+156:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a8795) to bypass the guest trap. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+158:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a87bd) to bypass the guest trap. LR=0x2a87bd cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+162:HyperHLE::mem: touchHLE::mem:   host backtrace:
+192:HyperHLE::mem: touchHLE::mem:   host backtrace:
+208:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+211:HyperHLE::mem: touchHLE::mem:   host backtrace:
+217:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+218:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+219:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+220:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+221:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+222:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+223:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+224:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+225:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x30046fe4 (saved r7=0x30046ff0, saved LR=0x2a9b87, caller SP=0x30046fec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+227:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+228:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x3004ffe4 (saved r7=0x3004fff0, saved LR=0x2a9dfb, caller SP=0x3004ffec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
 --- tail ---
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
-HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _NSIntersectionRange; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import ___fpclassify; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _sys_dcache_flush; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
-HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-CPU emulation begins now.
-HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/FTS 14.app/FTS 14"]
-HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0x002a9a4b; the guest heap now holds 30 MiB
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsAppDelegate (original: UICustomObject)
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsViewController (original: UIViewController)
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30026aa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
-HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-HyperHLE::gles: Trying: Native OpenGL ES 2.0
-HyperHLE::gles: => Success!
-HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0x300475f0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30047640]
-HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30047640 -> 320x460 (contents_scale=1, scale_hack=1)
-FTS 14[0] Frame Buffer Size: (320, 460)
+	 R0: 0x300254d0	 R1: 0xffffffff	 R2: 0x00000000	 R3: 0x30025f40
+	 R4: 0x30025f50	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x30046fbc
+	 R8: 0x30025f44	 R9: 0x00000000	R10: 0x00000000	R11: 0x018fc9b8
+	R12: 0x00956bfc	 SP: 0x30046fb8	 LR: 0x002aa2e3	 PC: 0x30021a14
+Attempting to produce stack trace for thread 2:
+ 0. 0x7cee9c (PC)
+ 1. 0x2a87d3 (LR)
+ 2. 0x2a9dfb
+ 3. [host function]
+ 4. [thread exit]
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000005c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30022760 LR=0x30008454 (thread 2); host fn _pthread_setspecific called with: r0=0x100 r1=0x3004ff2c r2=0x30051000 r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x3004ff18; code at PC: [1eff2fe1 00000000 00000000 00000000 5d0300ef 1eff2fe1 00000000 00000000 ]; code at LR: [8080bde8 b0402de9 08708de2 44409fe5 0050a0e1 04408fe0 003094e5 000053e3 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
 
-FTS 14[0] Create Depth and Stencil Buffers
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000060 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000004c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000050 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 5/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000054 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 6/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000058 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 7/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000003c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 8/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000040 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 9/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000044 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 10/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000048 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 11/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x1) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 12/64)
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000010 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 13/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30021864 LR=0x2aa313 (thread 2); host fn _pthread_mutex_lock called with: r0=0x0 r1=0x8 r2=0x1 r3=0x0 r4=0x8 r5=0x8 r6=0x0 r7=0x3004ff18; code at PC: [1eff2fe1 00000000 00000000 740200ef 1eff2fe1 00000000 00000000 750200ef ]; code at LR: [680130a8 60686827 f178e101 3cf1d1b0 bdf0b503 af2de900 0584b049 f6a0506c ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
 
-HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 460) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 460) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2802, param=0x2901) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
-=================== results/shots-log.txt (86 lines)
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x30046fe4 (saved r7=0x30046ff0, saved LR=0x2a9b87, caller SP=0x30046fec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x3004ffe4 (saved r7=0x3004fff0, saved LR=0x2a9dfb, caller SP=0x3004ffec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+=================== results/shots-log.txt (229 lines)
 --- most frequent messages ---
-      5 
+      8 HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+      8 
+      5 HyperHLE::environment: Guest trap diagnostics: bytes from 0xN: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+      3 HyperHLE::mem: touchHLE::mem:   host backtrace:
+      3 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0xN (PC is outside any code section). Faking function return to LR (0xN) to bypass the guest trap. LR=0xN cpsr=0xN thumb=false instruction_len=4 (occurrence 1 of at most 256)
+      3    3: <unknown>
+      3    0: <touchHLE::mem::Mem>::null_check_fail
+      3 	R12: 0xN	 SP: 0xN	 LR: 0xN	 PC: 0xN
+      3 	 R8: 0xN	 R9: 0xN	R10: 0xN	R11: 0xN
+      3 	 R4: 0xN	 R5: 0xN	 R6: 0xN	 R7: 0xN
+      3 	 R0: 0xN	 R1: 0xN	 R2: 0xN	 R3: 0xN
+      2 HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0xN) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+      2 HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0xN) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
       2 HyperHLE::gles: => Success!
+      2 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0xN (PC is outside any code section). Unwinding the frame record at r7=0xN (saved r7=0xN, saved LR=0xN, caller SP=0xN) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0xN 
+      2    2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+      2    1: touchHLE_cpu_write_u32
       1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-      1 No options found for this app in touchHLE_default_options.txt
+      1 Using options from touchHLE_default_options.txt for this app: --mach-semaphore-spurious-wake=100
       1 HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
       1 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-      1 HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0xN; the guest heap now holds 30 MiB
-      1 HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-      1 HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0xN
-      1 HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "FTS 14"
-      1 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-      1 HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
-      1 HyperHLE::gles: Trying: Native OpenGL ES 2.0
-      1 HyperHLE::gles: Trying: Native OpenGL ES 1.1
-      1 HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-      1 HyperHLE::gles: Creating an OpenGL ES 1.1 context:
-      1 HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0xN frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
-      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0xN frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsViewController (original: UIViewController)
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsAppDelegate (original: UICustomObject)
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
-      1 HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 460) [this log will only be shown once]
-      1 HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xN, pname=0xN, param=0xN) [this log will only be shown once]
-      1 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0xN, format=0xN, type=0xN) (app uploading texture data) [this log will only be shown once]
-      1 HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 460) [this log will only be shown once]
+      1 HyperHLE::mem: touchHLE::mem: further NULL-PAGE READ warnings silenced after 64 unique sites
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 9/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 8/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 7/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 6/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 5/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 4/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 3/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
 --- errors / warnings ---
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 28:HyperHLE::environment: Warning: app binary depends on unimplemented or missing dylib "/System/Library/Frameworks/MultipeerConnectivity.framework/MultipeerConnectivity"
 32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-36:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-37:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-38:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
-39:HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-40:HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-41:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+36:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+37:HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
+38:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+41:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
 42:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-43:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-44:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-45:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+43:HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
+44:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
+45:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
 46:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
 47:HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 48:HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
@@ -287,64 +308,85 @@ HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalform
 58:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
 59:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
 66:HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0x002a9a4b; the guest heap now holds 30 MiB
+87:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+152:HyperHLE::mem: touchHLE::mem: further NULL-PAGE READ warnings silenced after 64 unique sites
+153:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2adc0d) to bypass the guest trap. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+155:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+156:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a8795) to bypass the guest trap. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+158:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a87bd) to bypass the guest trap. LR=0x2a87bd cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+162:HyperHLE::mem: touchHLE::mem:   host backtrace:
+192:HyperHLE::mem: touchHLE::mem:   host backtrace:
+208:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+211:HyperHLE::mem: touchHLE::mem:   host backtrace:
+217:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+218:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+219:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+220:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+221:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+222:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+223:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+224:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+225:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x30046fe4 (saved r7=0x30046ff0, saved LR=0x2a9b87, caller SP=0x30046fec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+227:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+228:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x3004ffe4 (saved r7=0x3004fff0, saved LR=0x2a9dfb, caller SP=0x3004ffec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
 --- tail ---
-HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
-HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _NSIntersectionRange; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import ___fpclassify; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _sys_dcache_flush; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
-HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-CPU emulation begins now.
-HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/FTS 14.app/FTS 14"]
-HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0x002a9a4b; the guest heap now holds 30 MiB
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsAppDelegate (original: UICustomObject)
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsViewController (original: UIViewController)
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30026aa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
-HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-HyperHLE::gles: Trying: Native OpenGL ES 2.0
-HyperHLE::gles: => Success!
-HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0x300475f0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30047640]
-HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30047640 -> 320x460 (contents_scale=1, scale_hack=1)
-FTS 14[0] Frame Buffer Size: (320, 460)
+	 R0: 0x300254d0	 R1: 0xffffffff	 R2: 0x00000000	 R3: 0x30025f40
+	 R4: 0x30025f50	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x30046fbc
+	 R8: 0x30025f44	 R9: 0x00000000	R10: 0x00000000	R11: 0x018fc9b8
+	R12: 0x00956bfc	 SP: 0x30046fb8	 LR: 0x002aa2e3	 PC: 0x30021a14
+Attempting to produce stack trace for thread 2:
+ 0. 0x7cee9c (PC)
+ 1. 0x2a87d3 (LR)
+ 2. 0x2a9dfb
+ 3. [host function]
+ 4. [thread exit]
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000005c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30022760 LR=0x30008454 (thread 2); host fn _pthread_setspecific called with: r0=0x100 r1=0x3004ff2c r2=0x30051000 r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x3004ff18; code at PC: [1eff2fe1 00000000 00000000 00000000 5d0300ef 1eff2fe1 00000000 00000000 ]; code at LR: [8080bde8 b0402de9 08708de2 44409fe5 0050a0e1 04408fe0 003094e5 000053e3 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
 
-FTS 14[0] Create Depth and Stencil Buffers
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000060 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000004c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000050 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 5/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000054 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 6/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000058 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 7/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000003c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 8/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000040 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 9/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000044 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 10/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000048 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 11/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x1) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 12/64)
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000010 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 13/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30021864 LR=0x2aa313 (thread 2); host fn _pthread_mutex_lock called with: r0=0x0 r1=0x8 r2=0x1 r3=0x0 r4=0x8 r5=0x8 r6=0x0 r7=0x3004ff18; code at PC: [1eff2fe1 00000000 00000000 740200ef 1eff2fe1 00000000 00000000 750200ef ]; code at LR: [680130a8 60686827 f178e101 3cf1d1b0 bdf0b503 af2de900 0584b049 f6a0506c ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
 
-HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 460) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 460) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2802, param=0x2901) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x30046fe4 (saved r7=0x30046ff0, saved LR=0x2a9b87, caller SP=0x30046fec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x3004ffe4 (saved r7=0x3004fff0, saved LR=0x2a9dfb, caller SP=0x3004ffec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
 =================== results/headless-stdout.txt (71 lines)
 --- most frequent messages ---
       3 
       1 headless exit status: 1
       1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+      1 Using options from touchHLE_default_options.txt for this app: --mach-semaphore-spurious-wake=100
       1 Register state immediately after panic:
-      1 No options found for this app in touchHLE_default_options.txt
       1 Next FP (0xN) is outside the stack.
       1 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
       1 HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
@@ -374,17 +416,17 @@ HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalform
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 21:HyperHLE::environment: Warning: app binary depends on unimplemented or missing dylib "/System/Library/Frameworks/MultipeerConnectivity.framework/MultipeerConnectivity"
 25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-29:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
+29:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
 30:HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-31:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-32:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-33:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-34:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+31:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+32:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+33:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+34:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
 35:HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-36:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-37:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
-38:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-39:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+38:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+39:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
 40:HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 41:HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 42:HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -409,17 +451,17 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 459 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
 HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
 HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
 HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -452,53 +494,53 @@ Next FP (0xffffefcc) is outside the stack.
 Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 HyperHLE failed: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 headless exit status: 1
-=================== results/x11-stdout.txt (88 lines)
+=================== results/x11-stdout.txt (231 lines)
 --- most frequent messages ---
-      5 
+      8 HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+      8 
+      5 HyperHLE::environment: Guest trap diagnostics: bytes from 0xN: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+      3 HyperHLE::mem: touchHLE::mem:   host backtrace:
+      3 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0xN (PC is outside any code section). Faking function return to LR (0xN) to bypass the guest trap. LR=0xN cpsr=0xN thumb=false instruction_len=4 (occurrence 1 of at most 256)
+      3    3: <unknown>
+      3    0: <touchHLE::mem::Mem>::null_check_fail
+      3 	R12: 0xN	 SP: 0xN	 LR: 0xN	 PC: 0xN
+      3 	 R8: 0xN	 R9: 0xN	R10: 0xN	R11: 0xN
+      3 	 R4: 0xN	 R5: 0xN	 R6: 0xN	 R7: 0xN
+      3 	 R0: 0xN	 R1: 0xN	 R2: 0xN	 R3: 0xN
+      2 HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0xN) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+      2 HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0xN) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
       2 HyperHLE::gles: => Success!
+      2 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0xN (PC is outside any code section). Unwinding the frame record at r7=0xN (saved r7=0xN, saved LR=0xN, caller SP=0xN) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0xN 
+      2    2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+      2    1: touchHLE_cpu_write_u32
       1 x11 exit status: 124
       1 X connection to :99 broken (explicit kill or server shutdown).
       1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-      1 No options found for this app in touchHLE_default_options.txt
+      1 Using options from touchHLE_default_options.txt for this app: --mach-semaphore-spurious-wake=100
       1 HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
       1 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-      1 HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0xN; the guest heap now holds 30 MiB
-      1 HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-      1 HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0xN
-      1 HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-      1 HyperHLE::mach_o: Loading armv7 slice for "FTS 14"
-      1 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-      1 HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
-      1 HyperHLE::gles: Trying: Native OpenGL ES 2.0
-      1 HyperHLE::gles: Trying: Native OpenGL ES 1.1
-      1 HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-      1 HyperHLE::gles: Creating an OpenGL ES 1.1 context:
-      1 HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0xN frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
-      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0xN frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsViewController (original: UIViewController)
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsAppDelegate (original: UICustomObject)
-      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
-      1 HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 460) [this log will only be shown once]
-      1 HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xN, pname=0xN, param=0xN) [this log will only be shown once]
+      1 HyperHLE::mem: touchHLE::mem: further NULL-PAGE READ warnings silenced after 64 unique sites
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 9/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 8/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 7/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 6/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 5/64)
+      1 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0xN (size: 0xN) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 4/64)
 --- errors / warnings ---
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 28:HyperHLE::environment: Warning: app binary depends on unimplemented or missing dylib "/System/Library/Frameworks/MultipeerConnectivity.framework/MultipeerConnectivity"
 32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-36:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-37:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
-38:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
-39:HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-40:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-41:HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-42:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-43:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+36:HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+37:HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
+38:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+40:HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+42:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
+43:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
 44:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-45:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-46:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+45:HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+46:HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
 47:HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 48:HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 49:HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -513,54 +555,75 @@ headless exit status: 1
 58:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
 59:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
 66:HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0x002a9a4b; the guest heap now holds 30 MiB
+87:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+152:HyperHLE::mem: touchHLE::mem: further NULL-PAGE READ warnings silenced after 64 unique sites
+153:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2adc0d) to bypass the guest trap. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+155:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+156:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a8795) to bypass the guest trap. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+158:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a87bd) to bypass the guest trap. LR=0x2a87bd cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+162:HyperHLE::mem: touchHLE::mem:   host backtrace:
+192:HyperHLE::mem: touchHLE::mem:   host backtrace:
+208:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+211:HyperHLE::mem: touchHLE::mem:   host backtrace:
+217:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+218:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+219:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+220:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+221:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+222:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+223:HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+224:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+225:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x30046fe4 (saved r7=0x30046ff0, saved LR=0x2a9b87, caller SP=0x30046fec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+227:HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+228:HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x3004ffe4 (saved r7=0x3004fff0, saved LR=0x2a9dfb, caller SP=0x3004ffec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
 --- tail ---
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
-HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
-HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _NSIntersectionRange; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import ___fpclassify; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _sys_dcache_flush; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
-HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-CPU emulation begins now.
-HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/FTS 14.app/FTS 14"]
-HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0x002a9a4b; the guest heap now holds 30 MiB
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsAppDelegate (original: UICustomObject)
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsViewController (original: UIViewController)
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30026aa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
-HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-HyperHLE::gles: Trying: Native OpenGL ES 2.0
-HyperHLE::gles: => Success!
-HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0x300475f0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30047640]
-HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30047640 -> 320x460 (contents_scale=1, scale_hack=1)
-FTS 14[0] Frame Buffer Size: (320, 460)
+	 R8: 0x30025f44	 R9: 0x00000000	R10: 0x00000000	R11: 0x018fc9b8
+	R12: 0x00956bfc	 SP: 0x30046fb8	 LR: 0x002aa2e3	 PC: 0x30021a14
+Attempting to produce stack trace for thread 2:
+ 0. 0x7cee9c (PC)
+ 1. 0x2a87d3 (LR)
+ 2. 0x2a9dfb
+ 3. [host function]
+ 4. [thread exit]
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000005c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30022760 LR=0x30008454 (thread 2); host fn _pthread_setspecific called with: r0=0x100 r1=0x3004ff2c r2=0x30051000 r3=0x0 r4=0x0 r5=0x0 r6=0x0 r7=0x3004ff18; code at PC: [1eff2fe1 00000000 00000000 00000000 5d0300ef 1eff2fe1 00000000 00000000 ]; code at LR: [8080bde8 b0402de9 08708de2 44409fe5 0050a0e1 04408fe0 003094e5 000053e3 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
 
-FTS 14[0] Create Depth and Stencil Buffers
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000060 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000004c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000050 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 5/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000054 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 6/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000058 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 7/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x0000003c (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 8/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000040 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 9/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000044 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 10/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000048 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 11/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x1) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 12/64)
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000010 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 13/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30021864 LR=0x2aa313 (thread 2); host fn _pthread_mutex_lock called with: r0=0x0 r1=0x8 r2=0x1 r3=0x0 r4=0x8 r5=0x8 r6=0x0 r7=0x3004ff18; code at PC: [1eff2fe1 00000000 00000000 740200ef 1eff2fe1 00000000 00000000 750200ef ]; code at LR: [680130a8 60686827 f178e101 3cf1d1b0 bdf0b503 af2de900 0584b049 f6a0506c ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
 
-HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 460) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 460) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2802, param=0x2901) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x30046fe4 (saved r7=0x30046ff0, saved LR=0x2a9b87, caller SP=0x30046fec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x3004ffe4 (saved r7=0x3004fff0, saved LR=0x2a9dfb, caller SP=0x3004ffec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
 x11 exit status: 124
 X connection to :99 broken (explicit kill or server shutdown).
