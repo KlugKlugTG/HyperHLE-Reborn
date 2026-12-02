@@ -295,7 +295,7 @@ pub(super) fn make_switch(
         ("switchUp:withEvent:", UIControlEventTouchUpInside | UIControlEventTouchUpOutside),
         ("switchCancel:", UIControlEventTouchCancel),
     ] {
-        let selector = env.objc.lookup_selector(name).unwrap();
+        let selector = env.objc.lookup_selector_or_register(name, &mut env.mem);
         () = msg![env; control addTarget:delegate action:selector forControlEvents:events];
     }
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate).switches.insert(

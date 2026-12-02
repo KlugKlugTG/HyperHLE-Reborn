@@ -74,7 +74,7 @@ fn CFRunLoopTimerCreate(
     let target: id = msg_class![env; _touchHLE_CFTimerTarget alloc];
     let target: id = msg![env; target initWithCallout:callout info:info];
 
-    let selector = env.objc.lookup_selector("timerFireMethod:").unwrap();
+    let selector = env.objc.lookup_selector_or_register("timerFireMethod:", &mut env.mem);
 
     let repeats = interval > 0.0;
     let timer: id = msg_class![env; NSTimer timerWithTimeInterval:interval

@@ -198,8 +198,7 @@ fn perform_selector_on_thread(
     let user_info = dict_from_keys_and_objects(env, &[(sel_key, sel_str), (arg_key, argument)]);
     let fire_selector = env
         .objc
-        .lookup_selector("_touchHLE_timerFireMethod:")
-        .unwrap();
+        .lookup_selector_or_register("_touchHLE_timerFireMethod:", &mut env.mem);
     let timer: id = msg_class![env;
         NSTimer timerWithTimeInterval:(0.0 as NSTimeInterval)
                                target:receiver
@@ -825,7 +824,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let arg_key: id = get_static_str(env, "arg");
     let dict = dict_from_keys_and_objects(env, &[(sel_key, sel_str), (arg_key, arg)]);
 
-    let selector = env.objc.lookup_selector("_touchHLE_timerFireMethod:").unwrap();
+    let selector = env.objc.lookup_selector_or_register("_touchHLE_timerFireMethod:", &mut env.mem);
     let timer:id = msg_class![env;
         NSTimer timerWithTimeInterval:delay
                                target:this
@@ -886,16 +885,20 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
 
+    // Compare by the already-decoded selector name: `sel_name` borrows
+    // `env.mem`, so the register-on-demand lookup cannot be used here, and
+    // `lookup_selector(...).unwrap()` would panic with "Unknown selector"
+    // when the binary never references these methods.
     if env.bundle.bundle_identifier().starts_with("com.gameloft.Ferrari") && wait
-        && (sel == env.objc.lookup_selector("initTextInput:").unwrap() ||
-           sel == env.objc.lookup_selector("removeTextField:").unwrap()) {
+        && (sel_name == "initTextInput:" ||
+           sel_name == "removeTextField:") {
             log!("Applying game-specific hack for Ferrari GT: performing performSelectorOnMainThread:SEL({}) waitUntilDone:true on thread {}", sel_name, env.current_thread);
             () = msg_send(env, (this, sel, arg));
             return;
         }
 
     if env.bundle.bundle_identifier().starts_with("com.gameloft.HOS2") && wait
-        && (sel == env.objc.lookup_selector("sendGameInfo").unwrap() || sel == env.objc.lookup_selector("setStatusBar:").unwrap()) {
+        && (sel_name == "sendGameInfo" || sel_name == "setStatusBar:") {
             log!("Applying game-specific hack for HOS2: performing performSelectorOnMainThread:SEL({}) waitUntilDone:true on thread {}", sel_name, env.current_thread);
             if sel_name.ends_with(':') {
                 () = msg_send(env, (this, sel, arg));
@@ -928,7 +931,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         let arg_key: id = get_static_str(env, "arg");
         let dict = dict_from_keys_and_objects(env, &[(sel_key, sel_str), (arg_key, arg)]);
 
-        let fire_selector = env.objc.lookup_selector("_touchHLE_timerFireMethod:").unwrap();
+        let fire_selector = env
+            .objc
+            .lookup_selector_or_register("_touchHLE_timerFireMethod:", &mut env.mem);
         let timer: id = msg_class![env;
             NSTimer timerWithTimeInterval:(0.0 as NSTimeInterval)
                                    target:this
@@ -995,7 +1000,9 @@ pub const CLASSES: ClassExports = objc_classes! {
                 .borrow::<crate::frameworks::foundation::ns_timer::NSTimerHostObject>(which);
             (host.target, host.selector, host.repeats, host.due_by.is_some())
         };
-        let fire_sel = env.objc.lookup_selector("_touchHLE_timerFireMethod:").unwrap();
+        let fire_sel = env
+            .objc
+            .lookup_selector_or_register("_touchHLE_timerFireMethod:", &mut env.mem);
         if t_valid && t_target != nil && !t_selector.is_null() && t_selector != fire_sel {
             log_dbg!(
                 "_touchHLE_timerFireMethod: timer {:?} has no userInfo selector; \

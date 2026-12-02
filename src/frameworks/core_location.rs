@@ -326,8 +326,7 @@ const CLASSES: ClassExports = objc_classes! {
     let delegate = env.objc.borrow::<CLLocationManagerHostObject>(this).delegate;
     if delegate != nil {
         let sel = env.objc
-            .lookup_selector("locationManager:didFailWithError:")
-            .unwrap();
+            .lookup_selector_or_register("locationManager:didFailWithError:", &mut env.mem);
         let responds: bool = msg![env; delegate respondsToSelector:sel];
         if responds {
             let domain = ns_string::get_static_str(env, "kCLErrorDomain");
@@ -384,8 +383,10 @@ const CLASSES: ClassExports = objc_classes! {
     let delegate = env.objc.borrow::<CLLocationManagerHostObject>(this).delegate;
     if delegate != nil {
         let sel = env.objc
-            .lookup_selector("locationManager:didChangeAuthorizationStatus:")
-            .unwrap();
+            .lookup_selector_or_register(
+                "locationManager:didChangeAuthorizationStatus:",
+                &mut env.mem,
+            );
         let responds: bool = msg![env; delegate respondsToSelector:sel];
         if responds {
             let _: () = msg![env;

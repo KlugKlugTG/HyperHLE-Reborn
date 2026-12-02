@@ -328,6 +328,13 @@ forControlEvents:(UIControlEvents)events {
 - (())sendAction:(SEL)action
               to:(id)target
         forEvent:(id)event { // UIEvent*
+    // A NULL action (e.g. a `UIBarButtonItem` with no action set) is a
+    // no-op: there is nothing to send, and reading the name of a null
+    // SEL would fault on the unmapped guest null page.
+    if action.is_null() {
+        log_dbg!("UIControl::sendAction: NULL action, nothing to send.");
+        return;
+    }
     let sel_str = action.as_str(&env.mem);
     let colon_count = sel_str.bytes().filter(|&b| b == b':').count();
     match colon_count {

@@ -312,16 +312,16 @@ fn init_visuals(env: &mut Environment, this: id) {
             } else if msg![env; item isKindOfClass:image_class] {
                 actual_image = item;
             } else if msg![env; item isKindOfClass:segment_class] {
-                let sel_title = env.objc.lookup_selector("title").unwrap();
+                let sel_title = env.objc.lookup_selector_or_register("title", &mut env.mem);
                 if msg![env; item respondsToSelector:sel_title] {
                     actual_text = msg![env; item title];
                 }
-                let sel_image = env.objc.lookup_selector("image").unwrap();
+                let sel_image = env.objc.lookup_selector_or_register("image", &mut env.mem);
                 if msg![env; item respondsToSelector:sel_image] {
                     actual_image = msg![env; item image];
                 }
             } else {
-                let sel_t = env.objc.lookup_selector("title").unwrap();
+                let sel_t = env.objc.lookup_selector_or_register("title", &mut env.mem);
                 if msg![env; item respondsToSelector:sel_t] {
                     actual_text = msg![env; item title];
                 }

@@ -2838,7 +2838,8 @@ where
 ///
 /// ```ignore
 /// {
-///     let sel = env.objc.lookup_selector("setFoo:withBar").unwrap();
+///     let sel = env.objc.lookup_selector_or_register(
+///         "setFoo:withBar", &mut env.mem);
 ///     msg_send(env, (foo, sel, bar, qux))
 /// }
 /// ```
@@ -2852,8 +2853,7 @@ macro_rules! msg {
     [$env:expr; $receiver:tt $name:ident $(: $arg1:tt $($($namen:ident)?: $argn:tt)*)?] => {
         {
             let sel = $crate::objc::selector!($($arg1;)? $name $($(, $($namen)?)*)?);
-            let sel = $env.objc.lookup_selector(sel)
-                .expect("Unknown selector");
+            let sel = $env.objc.lookup_selector_or_register(sel, &mut $env.mem);
             let args = ($receiver, sel, $($arg1, $($argn),*)?);
             $crate::objc::msg_send($env, args)
         }
@@ -2880,7 +2880,8 @@ pub use crate::msg;
 ///         receiver: this,
 ///         class: env.objc.get_known_class("SomeClass", &mut env.mem),
 ///     });
-///     let sel = env.objc.lookup_selector("init").unwrap();
+///     let sel = env.objc.lookup_selector_or_register(
+///         "init", &mut env.mem);
 ///     let res = msg_send_super2(env, (super_arg_ptr, sel));
 ///     pop_from_stack::<objc_super>(env);
 ///     res
@@ -2895,8 +2896,7 @@ macro_rules! msg_super {
                 &mut $env.mem
             );
             let sel = $crate::objc::selector!($($arg1;)? $name $($(, $($namen)?)*)?);
-            let sel = $env.objc.lookup_selector(sel)
-                .expect("Unknown selector");
+            let sel = $env.objc.lookup_selector_or_register(sel, &mut $env.mem);
             let sp = &mut $env.cpu.regs_mut()[$crate::cpu::Cpu::SP];
             let old_sp = *sp;
             *sp -= $crate::mem::guest_size_of::<$crate::objc::objc_super>();
@@ -2968,6 +2968,34 @@ pub fn autorelease(env: &mut Environment, object: id) -> id {
         return nil;
     }
     msg![env; object autorelease]
+}
+
+#[cfg(test)]
+mod unregistered_selector_tests {
+    // End-to-end regression test for issue #465 ("Unknown selector"
+    // crash): a host `msg!` send of a selector the app binary never
+    // referenced must degrade gracefully (warn + return 0) instead of
+    // panicking.
+    #[test]
+    fn msg_send_with_unregistered_selector_returns_nil() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env =
+            crate::environment::Environment::new_without_app(options, icon).unwrap();
+        let env = &mut env;
+        assert!(env
+            .objc
+            .lookup_selector("fargoalNeverReferencedSelector")
+            .is_none());
+        let obj: crate::objc::id = crate::msg_class![env; NSObject new];
+        let result: crate::objc::id = crate::msg![env; obj fargoalNeverReferencedSelector];
+        assert_eq!(result, crate::objc::nil);
+    }
 }
 
 #[cfg(test)]

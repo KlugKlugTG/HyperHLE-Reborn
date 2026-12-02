@@ -1198,7 +1198,7 @@ fn build_store_views(
     () = msg![env; scroll_view setClipsToBounds:true];
     () = msg![env; scroll_view setShowsHorizontalScrollIndicator:false];
     () = msg![env; root addSubview:scroll_view];
-    let tap_selector = env.objc.lookup_selector("archiveStoreTap:").unwrap();
+    let tap_selector = env.objc.lookup_selector_or_register("archiveStoreTap:", &mut env.mem);
     let tap: id = msg_class![env; UITapGestureRecognizer alloc];
     let tap: id = msg![env; tap initWithTarget:delegate action:tap_selector];
     () = msg![env; tap setCancelsTouchesInView:false];
@@ -1346,7 +1346,7 @@ fn make_button(
     () = msg![env; label setFont:font];
     let layer: id = msg![env; button layer];
     () = msg![env; layer setCornerRadius:(7.0 as CGFloat)];
-    let selector = env.objc.lookup_selector(action).unwrap();
+    let selector = env.objc.lookup_selector_or_register(action, &mut env.mem);
     () = msg![env; button addTarget:delegate
                               action:selector
                     forControlEvents:UIControlEventTouchUpInside];

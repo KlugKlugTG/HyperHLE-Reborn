@@ -497,6 +497,11 @@ pub const CLASSES: ClassExports = objc_classes! {
                 to:(id)target
               from:(id)sender
           forEvent:(id)event { // UIEvent*
+    // A NULL action can never be responded to; report failure without
+    // touching the selector's (nonexistent) name string.
+    if action.is_null() {
+        return false;
+    }
     let has_event_argument = action.as_str(&env.mem).bytes().filter(|&c| c == b':').count() == 2;
     if target != nil {
         let responds: bool = msg![env; target respondsToSelector:action];

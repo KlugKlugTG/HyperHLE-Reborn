@@ -269,8 +269,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let delegate = env.objc.borrow::<UIPopoverControllerHostObject>(this).delegate;
     if delegate != nil {
         let sel = env.objc
-            .lookup_selector("popoverControllerDidDismissPopover:")
-            .unwrap();
+            .lookup_selector_or_register("popoverControllerDidDismissPopover:", &mut env.mem);
         let responds: bool = msg![env; delegate respondsToSelector:sel];
         if responds {
             let _: () = msg![env; delegate popoverControllerDidDismissPopover:this];
