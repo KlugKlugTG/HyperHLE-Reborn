@@ -1,8 +1,8 @@
-=================== results/headless-log.txt (131 lines)
+=================== results/headless-log.txt (132 lines)
 --- most frequent messages ---
       4 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0xN (class NSNumber); continuing anyway.
       4 
-      2 HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check 
+      2 HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
       2 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
       2  3. 0xN
       2  2. 0xN
@@ -26,6 +26,7 @@
       1 HyperHLE::mach_o: Loading armv7 slice for "customstreetracer2"
       1 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
       1 HyperHLE::libc::posix_io: lseek(1, 0xN, 1) => -1
+      1 HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
       1 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
       1 HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0xN
       1 HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
@@ -39,39 +40,38 @@
       1 HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
       1 HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
       1 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
-      1 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 --- errors / warnings ---
 11:- Required device capabilities: opengles-3, armv7, gamekit
 14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-29:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-30:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-31:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
-32:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-33:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
-34:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-35:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
-36:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-37:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
-38:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
-40:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-41:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-42:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-43:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-44:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-46:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-47:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
-48:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
-49:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-50:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
-51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-52:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
-53:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-54:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-55:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+29:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+30:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+31:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+32:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+33:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+34:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+35:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+36:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+37:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+39:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+42:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+44:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+45:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+46:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+47:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+48:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+50:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+52:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+54:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+55:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
 56:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 57:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 58:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -106,16 +106,16 @@
 91:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
 92:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
 93:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
-101:HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-102:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-103:HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-104:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-105:Register state immediately after panic:
+101:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
+102:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+103:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+104:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+105:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+106:Register state immediately after panic:
 --- tail ---
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
-HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
 HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -161,16 +161,17 @@ customstreetracer2[0] -> registered mono modules 0x1b7dbe0
 
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
 HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
-HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x369dc220	 R1: 0x01b1a473	 R2: 0x00000003	 R3: 0x00000001
-	 R4: 0x00000003	 R5: 0xffeffe19	 R6: 0x00000001	 R7: 0xffeffdf0
-	 R8: 0x01d780c8	 R9: 0xffffffff	R10: 0x01b7dc10	R11: 0x01b7dc1c
-	R12: 0x01d77140	 SP: 0xffeffdec	 LR: 0x000108dd	 PC: 0x364765d4
+	 R0: 0x3647e330	 R1: 0x01b19d7f	 R2: 0x01b19d7f	 R3: 0x023ab094
+	 R4: 0x01b19d7f	 R5: 0x01b19b54	 R6: 0x023ab0a8	 R7: 0xffeffdec
+	 R8: 0x01b19d71	 R9: 0x02685db0	R10: 0x00000010	R11: 0x01b180b2
+	R12: 0x01d77140	 SP: 0xffeffd80	 LR: 0x0000e683	 PC: 0x364765d4
 Dumping registers for thread #1 (blocked by Condition(0x364840f0, None))
 	 R0: 0x364840f0	 R1: 0x364840c4	 R2: 0x36966000	 R3: 0x00000001
 	 R4: 0xffffffff	 R5: 0x364840c0	 R6: 0x374cc989	 R7: 0x36965f18
@@ -178,9 +179,9 @@ Dumping registers for thread #1 (blocked by Condition(0x364840f0, None))
 	R12: 0x01d76824	 SP: 0x36965e60	 LR: 0x0180e2dd	 PC: 0x364779a4
 Attempting to produce stack trace for current thread (#0):
  0. 0x364765d4 (PC)
- 1. 0x108dd (LR)
- 2. 0x10523
- 3. 0x2aebf
+ 1. 0xe683 (LR)
+ 2. 0x2c9c5
+ 3. 0x2af95
  4. [host function]
  5. [thread exit]
 Attempting to produce stack trace for thread #1:
@@ -191,12 +192,12 @@ Attempting to produce stack trace for thread #1:
  4. 0x1810dd1
  5. [host function]
  6. [thread exit]
-Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-=================== results/headless-nogles3-log.txt (132 lines)
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+=================== results/headless-nogles3-log.txt (133 lines)
 --- most frequent messages ---
       4 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0xN (class NSNumber); continuing anyway.
       4 
-      2 HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check 
+      2 HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
       2 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
       2  3. 0xN
       2  2. 0xN
@@ -220,6 +221,7 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
       1 HyperHLE::mach_o: Loading armv7 slice for "customstreetracer2"
       1 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
       1 HyperHLE::libc::posix_io: lseek(1, 0xN, 1) => -1
+      1 HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
       1 HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
       1 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
       1 HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0xN
@@ -233,39 +235,38 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
       1 HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
       1 HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
       1 HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
-      1 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
 --- errors / warnings ---
 11:- Required device capabilities: opengles-3, armv7, gamekit
 14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-29:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
-30:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-31:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
-32:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+29:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+30:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+31:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+32:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
 33:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-34:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
-35:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-36:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
-37:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-38:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-39:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-40:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
-41:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
-42:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
-44:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-45:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-46:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
-47:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-48:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-49:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-50:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+34:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+35:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+36:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+39:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+40:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+44:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+47:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+50:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
 52:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-54:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-55:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+53:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+54:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+55:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
 56:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 57:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 58:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -301,15 +302,15 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
 92:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
 93:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
 101:HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
-102:HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-103:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-104:HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-105:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-106:Register state immediately after panic:
+102:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
+103:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+104:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+105:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+106:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+107:Register state immediately after panic:
 --- tail ---
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
 HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -356,16 +357,17 @@ customstreetracer2[0] -> registered mono modules 0x1b7dbe0
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
 HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
 HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
-HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x369afff0	 R1: 0x01b1a473	 R2: 0x00000002	 R3: 0x00000001
-	 R4: 0x00000002	 R5: 0xffeffe19	 R6: 0x00000002	 R7: 0xffeffdf0
-	 R8: 0x01d780c8	 R9: 0xffffffff	R10: 0x01b7dc10	R11: 0x01b7dc1c
-	R12: 0x01d77140	 SP: 0xffeffdec	 LR: 0x000108dd	 PC: 0x364765d4
+	 R0: 0x3647e330	 R1: 0x01b19d7f	 R2: 0x01b19d7f	 R3: 0x023ab094
+	 R4: 0x01b19d7f	 R5: 0x01b19b54	 R6: 0x023ab0a8	 R7: 0xffeffdec
+	 R8: 0x01b19d71	 R9: 0x02685db0	R10: 0x00000010	R11: 0x01b180b2
+	R12: 0x01d77140	 SP: 0xffeffd80	 LR: 0x0000e683	 PC: 0x364765d4
 Dumping registers for thread #1 (blocked by Condition(0x364840f0, None))
 	 R0: 0x364840f0	 R1: 0x364840c4	 R2: 0x36966000	 R3: 0x00000001
 	 R4: 0xffffffff	 R5: 0x364840c0	 R6: 0x374cc989	 R7: 0x36965f18
@@ -373,9 +375,9 @@ Dumping registers for thread #1 (blocked by Condition(0x364840f0, None))
 	R12: 0x01d76824	 SP: 0x36965e60	 LR: 0x0180e2dd	 PC: 0x364779a4
 Attempting to produce stack trace for current thread (#0):
  0. 0x364765d4 (PC)
- 1. 0x108dd (LR)
- 2. 0x10523
- 3. 0x2aebf
+ 1. 0xe683 (LR)
+ 2. 0x2c9c5
+ 3. 0x2af95
  4. [host function]
  5. [thread exit]
 Attempting to produce stack trace for thread #1:
@@ -386,7 +388,7 @@ Attempting to produce stack trace for thread #1:
  4. 0x1810dd1
  5. [host function]
  6. [thread exit]
-Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 =================== results/shots-log.txt (182 lines)
 --- most frequent messages ---
      17 
@@ -439,33 +441,33 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
 24:HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
 25:HyperHLE::gles: => Success!
 32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-36:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
-37:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
-38:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-40:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-42:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
-43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
-44:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-45:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
-46:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-47:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-48:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-49:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
-50:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-51:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-52:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-53:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
-54:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-55:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-56:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-57:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
-58:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
-59:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-60:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-61:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-62:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+39:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+43:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+44:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+50:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+51:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+52:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+54:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+55:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+56:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+57:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+58:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+59:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+60:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+61:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+62:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
 63:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 64:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 65:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -654,33 +656,33 @@ System.Collections.Generic.Enumerator:get_Current()
 24:HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
 25:HyperHLE::gles: => Success!
 32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-36:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-37:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-38:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
-39:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-40:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
-41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-42:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-43:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-44:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
-45:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-46:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-47:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-48:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-49:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-50:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
-51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
-52:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-53:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-54:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
-55:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
-56:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
-57:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-58:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-59:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-60:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-61:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
-62:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+36:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+37:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+39:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+41:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+42:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+44:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+46:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+50:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+52:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+54:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+55:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+56:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+57:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+58:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+59:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+60:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+61:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+62:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
 63:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 64:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 65:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -819,7 +821,222 @@ System.Collections.Generic.Enumerator:get_Current()
 (Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
 
 
-=================== results/headless-stdout.txt (133 lines)
+=================== results/stall-log.txt (2120 lines)
+--- most frequent messages ---
+    145  0. 0xN (PC)
+    121  1. 0xN (LR)
+    120  2. 0xN
+     72  3. 0xN
+     49  4. 0xN
+     48  4. [thread exit]
+     48  3. [host function]
+     47  5. [host function]
+     25 STALL-DIAG thread #0 blocked_by=NotBlocked
+     25 Attempting to produce stack trace for current thread (#0):
+     25  6. 0xN
+     24 STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
+     24 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+     24 STALL-DIAG thread #1 blocked_by=Condition(0xN, None)
+     24 Attempting to produce stack trace for thread #5:
+     24 Attempting to produce stack trace for thread #4:
+     24 Attempting to produce stack trace for thread #3:
+     24 Attempting to produce stack trace for thread #2:
+     24 Attempting to produce stack trace for thread #1:
+     24 24. 0xN
+     24 23. 0xN
+     24 22. 0xN
+     24 21. 0xN
+     24 20. 0xN
+     24 19. 0xN
+     24 18. 0xN
+     24 17. 0xN
+     24 16. 0xN
+     24 15. 0xN
+     24 14. 0xN
+     24 13. 0xN
+     24 12. 0xN
+     24 11. 0xN
+     24 10. 0xN
+     24  9. 0xN
+     24  8. 0xN
+     24  7. [host function]
+     24  6. [thread exit]
+     24  2. [thread exit]
+     24  1. [host function] (LR)
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+21:HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+22:HyperHLE::gles: Trying: Native OpenGL ES 1.1
+23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+24:HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+25:HyperHLE::gles: => Success!
+32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+38:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+43:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+44:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+45:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+46:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+49:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+50:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+51:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+52:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+53:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+54:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+55:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+56:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+57:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+58:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+59:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+60:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+61:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+62:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+63:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+86:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+87:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+88:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+89:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+90:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+91:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+92:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+97:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+98:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+99:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+100:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+114:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+115:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+116:HyperHLE::gles: => Success!
+117:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+118:HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+126:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+127:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+128:HyperHLE::gles: => Success!
+129:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+140:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+141:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 320x480 (contents_scale=1, scale_hack=1)
+144:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+145:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+146:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
+147:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+148:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 480x320 (contents_scale=1, scale_hack=1)
+226:HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 4096, 4096) [this log will only be shown once]
+227:HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+228:HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+229:HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 480, 320) [this log will only be shown once]
+230:HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+--- tail ---
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Condition(0x364840f0, None)
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 1175, tv_nsec: 61915629 })
+STALL-DIAG thread #5 blocked_by=Semaphore(SemaphoreWaiter { thread: 5, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0xfcdea5 (PC)
+ 1. 0xfcd4c7 (LR)
+ 2. 0xfcd35d
+ 3. 0xfccc39
+ 4. 0xfc597f
+ 5. [host function]
+ 6. 0xfc5945
+ 7. [host function]
+ 8. 0xfc0c83
+ 9. 0xfc1037
+10. 0x2130c9
+11. 0x213469
+12. 0x36a1a1
+13. 0xbd0663
+14. 0x18252f5
+15. 0x13b9a35
+16. 0x13b9de9
+17. 0x13b12f1
+18. 0x13b32ff
+19. 0x13b3489
+20. 0x137420f
+21. 0x13743dd
+22. 0x1375865
+23. 0x12aebdd
+24. 0xc04609
+25. 0x72b7df
+26. 0x7264b3
+27. 0x726afd
+28. 0xbd0679
+29. 0x18252f5
+30. 0x13b9a35
+31. 0x13b99b7
+32. 0x13b0309
+33. 0x13b015b
+34. 0x1301d39
+35. 0x137d39b
+36. 0x11ae80d
+37. 0x107fb
+38. 0x2cc23
+39. 0x2a811
+40. [host function]
+41. [thread exit]
+Attempting to produce stack trace for thread #1:
+ 0. 0x364779a4 (PC)
+ 1. 0x180e2dd (LR)
+ 2. 0x17e9d09
+ 3. 0x18094cf
+ 4. 0x1810dd1
+ 5. [host function]
+ 6. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x369fa584 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x36477d14 (PC)
+ 1. 0x15c0ee0 (LR)
+ 2. 0x15debac
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x36478174 (PC)
+ 1. 0x15c0a64 (LR)
+ 2. 0x15deb90
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #5:
+ 0. 0x36477d14 (PC)
+ 1. 0x137f73f (LR)
+ 2. 0x137f3dd
+ 3. 0x13de5ef
+ 4. [host function]
+ 5. [thread exit]
+=================== results/headless-stdout.txt (134 lines)
 --- most frequent messages ---
       5 
       4 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0xN (class NSNumber); continuing anyway.
@@ -846,6 +1063,7 @@ System.Collections.Generic.Enumerator:get_Current()
       1 HyperHLE::mach_o: Loading armv7 slice for "customstreetracer2"
       1 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
       1 HyperHLE::libc::posix_io: lseek(1, 0xN, 1) => -1
+      1 HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
       1 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
       1 HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0xN
       1 HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
@@ -860,39 +1078,38 @@ System.Collections.Generic.Enumerator:get_Current()
       1 HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
       1 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
       1 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
-      1 HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
 --- errors / warnings ---
 11:- Required device capabilities: opengles-3, armv7, gamekit
 14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-29:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-30:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-31:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
-32:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-33:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
-34:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-35:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
-36:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-37:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
-38:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
-40:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-41:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-42:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-43:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-44:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-46:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-47:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
-48:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
-49:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-50:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
-51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-52:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
-53:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-54:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-55:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+29:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+30:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+31:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+32:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+33:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+34:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+35:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+36:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+37:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+39:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+42:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+44:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+45:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+46:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+47:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+48:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+50:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+52:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+54:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+55:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
 56:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 57:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 58:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -927,12 +1144,12 @@ System.Collections.Generic.Enumerator:get_Current()
 91:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
 92:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
 93:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
-103:HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-104:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-105:Register state immediately after panic:
+103:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
+104:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+105:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+106:Register state immediately after panic:
 --- tail ---
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
 HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -980,14 +1197,15 @@ customstreetracer2[0] -> registered mono modules 0x1b7dbe0
 -> applicationDidFinishLaunching()
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
 HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
-HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x369dc220	 R1: 0x01b1a473	 R2: 0x00000003	 R3: 0x00000001
-	 R4: 0x00000003	 R5: 0xffeffe19	 R6: 0x00000001	 R7: 0xffeffdf0
-	 R8: 0x01d780c8	 R9: 0xffffffff	R10: 0x01b7dc10	R11: 0x01b7dc1c
-	R12: 0x01d77140	 SP: 0xffeffdec	 LR: 0x000108dd	 PC: 0x364765d4
+	 R0: 0x3647e330	 R1: 0x01b19d7f	 R2: 0x01b19d7f	 R3: 0x023ab094
+	 R4: 0x01b19d7f	 R5: 0x01b19b54	 R6: 0x023ab0a8	 R7: 0xffeffdec
+	 R8: 0x01b19d71	 R9: 0x02685db0	R10: 0x00000010	R11: 0x01b180b2
+	R12: 0x01d77140	 SP: 0xffeffd80	 LR: 0x0000e683	 PC: 0x364765d4
 Dumping registers for thread #1 (blocked by Condition(0x364840f0, None))
 	 R0: 0x364840f0	 R1: 0x364840c4	 R2: 0x36966000	 R3: 0x00000001
 	 R4: 0xffffffff	 R5: 0x364840c0	 R6: 0x374cc989	 R7: 0x36965f18
@@ -995,9 +1213,9 @@ Dumping registers for thread #1 (blocked by Condition(0x364840f0, None))
 	R12: 0x01d76824	 SP: 0x36965e60	 LR: 0x0180e2dd	 PC: 0x364779a4
 Attempting to produce stack trace for current thread (#0):
  0. 0x364765d4 (PC)
- 1. 0x108dd (LR)
- 2. 0x10523
- 3. 0x2aebf
+ 1. 0xe683 (LR)
+ 2. 0x2c9c5
+ 3. 0x2af95
  4. [host function]
  5. [thread exit]
 Attempting to produce stack trace for thread #1:
@@ -1008,10 +1226,10 @@ Attempting to produce stack trace for thread #1:
  4. 0x1810dd1
  5. [host function]
  6. [thread exit]
-Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+HyperHLE failed: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 headless exit status: 1
-=================== results/headless-nogles3-stdout.txt (134 lines)
+=================== results/headless-nogles3-stdout.txt (135 lines)
 --- most frequent messages ---
       5 
       4 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0xN (class NSNumber); continuing anyway.
@@ -1038,6 +1256,7 @@ headless exit status: 1
       1 HyperHLE::mach_o: Loading armv7 slice for "customstreetracer2"
       1 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
       1 HyperHLE::libc::posix_io: lseek(1, 0xN, 1) => -1
+      1 HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
       1 HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
       1 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
       1 HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0xN
@@ -1052,39 +1271,38 @@ headless exit status: 1
       1 HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
       1 HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
       1 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
-      1 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 --- errors / warnings ---
 11:- Required device capabilities: opengles-3, armv7, gamekit
 14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-29:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
-30:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-31:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
-32:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+29:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+30:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+31:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+32:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
 33:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-34:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
-35:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-36:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
-37:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-38:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-39:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-40:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
-41:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
-42:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
-44:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-45:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-46:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
-47:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-48:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-49:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-50:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+34:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+35:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+36:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+39:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+40:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+44:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+47:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+50:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
 52:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-54:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-55:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+53:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+54:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+55:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
 56:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 57:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 58:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -1120,12 +1338,12 @@ headless exit status: 1
 92:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
 93:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
 103:HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
-104:HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-105:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-106:Register state immediately after panic:
-134:headless --no-gles3 exit status: 1
+104:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
+105:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+106:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+107:Register state immediately after panic:
+135:headless --no-gles3 exit status: 1
 --- tail ---
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
 HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -1174,14 +1392,15 @@ customstreetracer2[0] -> registered mono modules 0x1b7dbe0
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
 HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
 HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
-HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x369afff0	 R1: 0x01b1a473	 R2: 0x00000002	 R3: 0x00000001
-	 R4: 0x00000002	 R5: 0xffeffe19	 R6: 0x00000002	 R7: 0xffeffdf0
-	 R8: 0x01d780c8	 R9: 0xffffffff	R10: 0x01b7dc10	R11: 0x01b7dc1c
-	R12: 0x01d77140	 SP: 0xffeffdec	 LR: 0x000108dd	 PC: 0x364765d4
+	 R0: 0x3647e330	 R1: 0x01b19d7f	 R2: 0x01b19d7f	 R3: 0x023ab094
+	 R4: 0x01b19d7f	 R5: 0x01b19b54	 R6: 0x023ab0a8	 R7: 0xffeffdec
+	 R8: 0x01b19d71	 R9: 0x02685db0	R10: 0x00000010	R11: 0x01b180b2
+	R12: 0x01d77140	 SP: 0xffeffd80	 LR: 0x0000e683	 PC: 0x364765d4
 Dumping registers for thread #1 (blocked by Condition(0x364840f0, None))
 	 R0: 0x364840f0	 R1: 0x364840c4	 R2: 0x36966000	 R3: 0x00000001
 	 R4: 0xffffffff	 R5: 0x364840c0	 R6: 0x374cc989	 R7: 0x36965f18
@@ -1189,9 +1408,9 @@ Dumping registers for thread #1 (blocked by Condition(0x364840f0, None))
 	R12: 0x01d76824	 SP: 0x36965e60	 LR: 0x0180e2dd	 PC: 0x364779a4
 Attempting to produce stack trace for current thread (#0):
  0. 0x364765d4 (PC)
- 1. 0x108dd (LR)
- 2. 0x10523
- 3. 0x2aebf
+ 1. 0xe683 (LR)
+ 2. 0x2c9c5
+ 3. 0x2af95
  4. [host function]
  5. [thread exit]
 Attempting to produce stack trace for thread #1:
@@ -1202,6 +1421,221 @@ Attempting to produce stack trace for thread #1:
  4. 0x1810dd1
  5. [host function]
  6. [thread exit]
-Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+HyperHLE failed: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 headless --no-gles3 exit status: 1
+=================== results/stall-stdout.txt (2162 lines)
+--- most frequent messages ---
+    145  0. 0xN (PC)
+    121  1. 0xN (LR)
+    120  2. 0xN
+     72  3. 0xN
+     49  4. 0xN
+     48  4. [thread exit]
+     48  3. [host function]
+     47  5. [host function]
+     25 STALL-DIAG thread #0 blocked_by=NotBlocked
+     25 Attempting to produce stack trace for current thread (#0):
+     25  6. 0xN
+     24 STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
+     24 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+     24 STALL-DIAG thread #1 blocked_by=Condition(0xN, None)
+     24 Attempting to produce stack trace for thread #5:
+     24 Attempting to produce stack trace for thread #4:
+     24 Attempting to produce stack trace for thread #3:
+     24 Attempting to produce stack trace for thread #2:
+     24 Attempting to produce stack trace for thread #1:
+     24 24. 0xN
+     24 23. 0xN
+     24 22. 0xN
+     24 21. 0xN
+     24 20. 0xN
+     24 19. 0xN
+     24 18. 0xN
+     24 17. 0xN
+     24 16. 0xN
+     24 15. 0xN
+     24 14. 0xN
+     24 13. 0xN
+     24 12. 0xN
+     24 11. 0xN
+     24 10. 0xN
+     24  9. 0xN
+     24  8. 0xN
+     24  7. [host function]
+     24  6. [thread exit]
+     24  2. [thread exit]
+     24  1. [host function] (LR)
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+21:HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+22:HyperHLE::gles: Trying: Native OpenGL ES 1.1
+23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+24:HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+25:HyperHLE::gles: => Success!
+32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+38:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+43:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+44:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+45:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+46:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+49:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+50:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+51:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+52:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+53:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+54:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+55:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+56:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+57:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+58:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+59:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+60:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+61:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+62:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+63:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+86:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+87:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+88:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+89:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+90:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+91:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+92:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+97:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+98:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+99:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+100:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+116:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+117:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+118:HyperHLE::gles: => Success!
+119:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+120:HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+130:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+131:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+132:HyperHLE::gles: => Success!
+133:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+149:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+150:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 320x480 (contents_scale=1, scale_hack=1)
+154:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+155:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+157:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
+158:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+159:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 480x320 (contents_scale=1, scale_hack=1)
+244:HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 4096, 4096) [this log will only be shown once]
+245:HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+246:HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+247:HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 480, 320) [this log will only be shown once]
+248:HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+--- tail ---
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 1175, tv_nsec: 61915629 })
+STALL-DIAG thread #5 blocked_by=Semaphore(SemaphoreWaiter { thread: 5, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0xfcdea5 (PC)
+ 1. 0xfcd4c7 (LR)
+ 2. 0xfcd35d
+ 3. 0xfccc39
+ 4. 0xfc597f
+ 5. [host function]
+ 6. 0xfc5945
+ 7. [host function]
+ 8. 0xfc0c83
+ 9. 0xfc1037
+10. 0x2130c9
+11. 0x213469
+12. 0x36a1a1
+13. 0xbd0663
+14. 0x18252f5
+15. 0x13b9a35
+16. 0x13b9de9
+17. 0x13b12f1
+18. 0x13b32ff
+19. 0x13b3489
+20. 0x137420f
+21. 0x13743dd
+22. 0x1375865
+23. 0x12aebdd
+24. 0xc04609
+25. 0x72b7df
+26. 0x7264b3
+27. 0x726afd
+28. 0xbd0679
+29. 0x18252f5
+30. 0x13b9a35
+31. 0x13b99b7
+32. 0x13b0309
+33. 0x13b015b
+34. 0x1301d39
+35. 0x137d39b
+36. 0x11ae80d
+37. 0x107fb
+38. 0x2cc23
+39. 0x2a811
+40. [host function]
+41. [thread exit]
+Attempting to produce stack trace for thread #1:
+ 0. 0x364779a4 (PC)
+ 1. 0x180e2dd (LR)
+ 2. 0x17e9d09
+ 3. 0x18094cf
+ 4. 0x1810dd1
+ 5. [host function]
+ 6. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x369fa584 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x36477d14 (PC)
+ 1. 0x15c0ee0 (LR)
+ 2. 0x15debac
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x36478174 (PC)
+ 1. 0x15c0a64 (LR)
+ 2. 0x15deb90
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #5:
+ 0. 0x36477d14 (PC)
+ 1. 0x137f73f (LR)
+ 2. 0x137f3dd
+ 3. 0x13de5ef
+ 4. [host function]
+ 5. [thread exit]
+stall exit status: 124
+X connection to :99 broken (explicit kill or server shutdown).
