@@ -180,11 +180,12 @@ jobs:
               else:
                   print(f"{t:#x} -> ?")
           PY2
-          echo "--- disassembly around async file events ---"
-          llvm-objdump -d --no-show-raw-insn --start-address=0x2a8f00 --stop-address=0x2ac100 "$exe" > "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
-          llvm-objdump -d --no-show-raw-insn --start-address=0x2b4b00 --stop-address=0x2b8000 "$exe" >> "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
+          echo "--- disassembly around async file events (Thumb) ---"
+          llvm-objdump -d --no-show-raw-insn --arch=thumb --start-address=0x2a8f00 --stop-address=0x2ac100 "$exe" > "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
+          llvm-objdump -d --no-show-raw-insn --arch=thumb --start-address=0x2b4b00 --stop-address=0x2b8000 "$exe" >> "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
+          llvm-objdump -d --no-show-raw-insn --arch=thumb --start-address=0x2aa000 --stop-address=0x2ab800 "$exe" >> "$GITHUB_WORKSPACE/results/disasm-async-event.txt" 2>&1
           wc -l "$GITHUB_WORKSPACE/results/disasm-async-event.txt"
-          head -150 "$GITHUB_WORKSPACE/results/disasm-async-event.txt"
+          grep -n -A80 "<__ZN14CXGSAsyncEventI22TXGSFileAsyncEventDataE17WaitForCompletionEPS0_>:" "$GITHUB_WORKSPACE/results/disasm-async-event.txt" | head -120
 
       - name: Record headless diagnostic
         if: always()
