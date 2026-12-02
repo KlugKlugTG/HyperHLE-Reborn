@@ -1,120 +1,143 @@
 [   0.01] HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-[   0.01] HyperHLE UNOFFICIAL v0.2.3 (44c64b4)
-[   0.01] Built from branch "arena/0546ef5d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46897922568.
+[   0.01] HyperHLE UNOFFICIAL v0.2.3 (43de3bf)
+[   0.01] Built from branch "arena/0546ef5d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46899298788.
 [   0.01] 
 [   0.01] HyperHLE: Base path for HyperHLE files: .
-[   0.02] App bundle info:
-[   0.02] - Display name: Sentinel
-[   0.02] - Version: 1.8.3
-[   0.02] - Identifier: com.Origin8.Sentinel
-[   0.02] - Internal name (canonical): Sentinel.app
-[   0.02] - Minimum OS version: 3.0
-[   0.02] - Required device capabilities: (not specified)
-[   0.02] - Device family: iPhone
-[   0.02] 
-[   0.02] No options found for this app in touchHLE_default_options.txt
-[   0.02] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-[   0.02] 
-[   0.02] HyperHLE::environment: iPhone3GS device family is chosen.
-[   0.13] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sentinel.app/Default.png
-[   0.19] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
-[   0.19] HyperHLE::gles: Trying: Native OpenGL ES 1.1
-[   0.19] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-[   0.19] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
-[   0.20] HyperHLE::gles: => Success!
-[   0.20] HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-[   0.21] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-[   0.21] HyperHLE::mach_o: Loading armv7 slice for "Sentinel"
-[   0.25] HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
-[   0.26] HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
-[   0.26] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-[   0.28] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-[   0.28] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-[   0.28] HyperHLE::dyld: Guest C++ SjLj runtime available: true
-[   0.28] HyperHLE::dyld: Guest C++ ABI implementations: 479 symbols will bypass host stubs
-[   0.38] HyperHLE::dyld: Warning: unimplemented import _CFStringCreateFromExternalRepresentation; binding existing return-0 handler
-[   0.39] HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
-[   0.39] HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
-[   0.39] HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-[   0.41] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-[   0.41] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
-[   0.43] CPU emulation begins now.
-[   0.43] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sentinel.app/Sentinel"]
-[   0.48] HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: AppDelegate (original: UICustomObject)
-[   0.48] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30027d00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
-[   0.49] HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 22050 Гц
-[   0.49] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
-[   0.49] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
-[   0.49] HyperHLE::gles: Trying: Native OpenGL ES 1.1
-[   0.50] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-[   0.50] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
-[   0.50] HyperHLE::gles: => Success!
-[   0.51] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-[   0.51] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-[   0.65] HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
-[   0.65] HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(512x512, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
-[   0.87] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-[   0.96] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30027d20]
-[   0.96] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x300260b0); allocating RGBA8 storage instead.
-[   0.96] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30027d20 -> 320x480 (contents_scale=1, scale_hack=1)
-[   0.97] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
-[   0.97] HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
-[   0.97] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
-[   0.97] HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
-[   0.98] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
-[   0.98] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
-[   0.98] HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30027d20 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=false) [this log will only be shown once]
-[   0.98] HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-[   0.98] HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=320x480 (npot_w=true npot_h=true) [this log will only be shown once]
-[   0.98] Sentinel[0] App activated
-[   0.98] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-[   0.98] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-[   1.11] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
-[   1.94] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
-[   1.97] HyperHLE: EAGLContext 0x30027dd0 FPS: 61.96
-[   2.97] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[   3.01] HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
-[   4.02] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
-[   4.03] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
-[   4.03] HyperHLE: EAGLContext 0x30027dd0 FPS: 1.90
-[   5.03] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.76
-[   6.04] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.51
-[   6.94] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
-[   7.06] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[   8.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[   9.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.96
-[  10.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
-[  11.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  12.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.97
-[  13.09] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  14.09] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  15.09] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.97
-[  16.11] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  17.11] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.97
-[  18.11] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
-[  19.13] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  20.14] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
-[  21.16] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  21.81] HyperHLE::objc::messages: Warning: receiver 0x30027c20 has nil isa! Ignoring message "isEqual:". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
-[  21.81] HyperHLE::objc::messages: Warning: receiver 0x30027c20 has nil isa! Ignoring message "isEqual:". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
-[  23.57] HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
-[  24.58] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
-[  24.58] HyperHLE::objc::messages: Call to faked class "OpenFeint" (0x18cd80) class method "initializeWithProductKey:andSecret:andDisplayName:andSettings:andDelegates:". Behaving as if message was sent to nil.
-[  24.60] HyperHLE: EAGLContext 0x30027dd0 FPS: 11.33
-[  25.60] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.90
-[  26.61] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
-[  27.61] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  28.62] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
-[  29.64] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
-[  30.66] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  31.66] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.95
-[  32.67] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
-[  33.69] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
-[  34.71] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  34.72] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
-[  35.72] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
-[  36.72] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
-[  37.72] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
-[  38.74] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
-[  39.74] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
-[  40.76] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
+[   0.03] App bundle info:
+[   0.03] - Display name: Sentinel
+[   0.03] - Version: 1.8.3
+[   0.03] - Identifier: com.Origin8.Sentinel
+[   0.03] - Internal name (canonical): Sentinel.app
+[   0.03] - Minimum OS version: 3.0
+[   0.03] - Required device capabilities: (not specified)
+[   0.03] - Device family: iPhone
+[   0.03] 
+[   0.03] No options found for this app in touchHLE_default_options.txt
+[   0.03] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   0.03] 
+[   0.03] HyperHLE::environment: iPhone3GS device family is chosen.
+[   0.16] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sentinel.app/Default.png
+[   0.22] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+[   0.22] HyperHLE::gles: Trying: Native OpenGL ES 1.1
+[   0.23] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   0.23] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+[   0.24] HyperHLE::gles: => Success!
+[   0.24] HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   0.25] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+[   0.25] HyperHLE::mach_o: Loading armv7 slice for "Sentinel"
+[   0.31] HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+[   0.32] HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+[   0.32] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+[   0.35] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   0.35] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+[   0.35] HyperHLE::dyld: Guest C++ SjLj runtime available: true
+[   0.36] HyperHLE::dyld: Guest C++ ABI implementations: 479 symbols will bypass host stubs
+[   0.49] HyperHLE::dyld: Warning: unimplemented import _CFStringCreateFromExternalRepresentation; binding existing return-0 handler
+[   0.49] HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+[   0.49] HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+[   0.49] HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+[   0.52] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+[   0.52] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+[   0.54] CPU emulation begins now.
+[   0.54] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sentinel.app/Sentinel"]
+[   0.61] HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: AppDelegate (original: UICustomObject)
+[   0.61] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30027d00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+[   0.62] HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 22050 Гц
+[   0.62] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[   0.62] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+[   0.62] HyperHLE::gles: Trying: Native OpenGL ES 1.1
+[   0.63] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   0.63] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+[   0.64] HyperHLE::gles: => Success!
+[   0.64] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   0.64] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+[   0.85] HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+[   0.85] HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(512x512, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+[   1.18] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+[   1.28] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30027d20]
+[   1.28] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x300260b0); allocating RGBA8 storage instead.
+[   1.28] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30027d20 -> 320x480 (contents_scale=1, scale_hack=1)
+[   1.29] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+[   1.29] HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+[   1.29] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+[   1.29] HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
+[   1.30] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+[   1.30] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+[   1.30] HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30027d20 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=false) [this log will only be shown once]
+[   1.30] HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+[   1.30] HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=320x480 (npot_w=true npot_h=true) [this log will only be shown once]
+[   1.30] Sentinel[0] App activated
+[   1.30] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+[   1.30] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+[   1.43] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+[   2.27] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+[   2.30] HyperHLE: EAGLContext 0x30027dd0 FPS: 61.76
+[   3.30] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[   3.33] HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
+[   4.97] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
+[   4.98] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[   4.98] HyperHLE: EAGLContext 0x30027dd0 FPS: 1.19
+[   5.99] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.41
+[   7.00] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.58
+[   7.90] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+[   8.00] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
+[   9.01] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  10.01] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
+[  11.02] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.90
+[  12.03] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.87
+[  13.05] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.09
+[  14.05] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
+[  15.07] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.02
+[  16.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.04
+[  17.10] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
+[  18.10] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.97
+[  19.10] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.97
+[  20.12] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
+[  20.78] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
+[  20.78] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30027d00 view=0x30028270 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+[  20.78] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30028270 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+[  20.78] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+[  20.83] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+[  21.13] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
+[  21.83] HyperHLE::objc::messages: Warning: receiver 0x30027c20 has nil isa! Ignoring message "isEqual:". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
+[  21.83] HyperHLE::objc::messages: Warning: receiver 0x30027c20 has nil isa! Ignoring message "isEqual:". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
+[  24.43] HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
+[  26.06] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
+[  26.06] HyperHLE::objc::messages: Call to faked class "OpenFeint" (0x18cd80) class method "initializeWithProductKey:andSecret:andDisplayName:andSettings:andDelegates:". Behaving as if message was sent to nil.
+[  26.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 8.49
+[  27.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.95
+[  28.10] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  29.10] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  30.10] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
+[  31.05] HyperHLE::window: SDL mouse-down delivered at (427, 32) -> (288.0, 427.0)
+[  31.05] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30027d00 view=0x30028270 class=EAGLView point=CGPoint { x: 288.0, y: 427.0 }
+[  31.05] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30028270 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+[  31.05] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
+[  31.12] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
+[  31.12] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.64
+[  32.14] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.36
+[  33.13] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  34.13] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
+[  35.15] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
+[  36.15] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  36.25] HyperHLE::window: SDL mouse-down delivered at (240, 288) -> (32.0, 240.0)
+[  36.25] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30027d00 view=0x30028270 class=EAGLView point=CGPoint { x: 32.0, y: 240.0 }
+[  36.25] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30028270 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+[  36.25] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #3 delivered to UIKit (1 touch(es))
+[  36.33] HyperHLE::objc::messages: Warning: receiver 0x30027c20 has nil isa! Ignoring message "isEqual:". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
+[  36.34] HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c02, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+[  39.36] HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
+[  40.96] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
+[  40.96] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #3 delivered to UIKit (1 touch(es))
+[  40.97] HyperHLE: EAGLContext 0x30027dd0 FPS: 2.28
+[  41.77] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
+[  41.99] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.25
+[  43.00] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.03
+[  44.00] HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
+[  45.02] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
+[  46.02] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  47.03] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  48.05] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  49.07] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  50.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
+[  51.08] HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00

@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (44c64b4)
-Built from branch "arena/0546ef5d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46897922568.
+HyperHLE UNOFFICIAL v0.2.3 (43de3bf)
+Built from branch "arena/0546ef5d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46899298788.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -74,13 +74,8 @@ HyperHLE: EAGLContext 0x30027dd0 FPS: 60.96
 HyperHLE: EAGLContext 0x30027dd0 FPS: 60.00
 HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
 HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
-HyperHLE: EAGLContext 0x30027dd0 FPS: 2.78
-HyperHLE: EAGLContext 0x30027dd0 FPS: 61.61
-HyperHLE: EAGLContext 0x30027dd0 FPS: 60.02
+HyperHLE: EAGLContext 0x30027dd0 FPS: 1.22
+HyperHLE: EAGLContext 0x30027dd0 FPS: 60.99
+HyperHLE: EAGLContext 0x30027dd0 FPS: 60.57
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
-HyperHLE: EAGLContext 0x30027dd0 FPS: 59.97
-HyperHLE: EAGLContext 0x30027dd0 FPS: 60.01
-HyperHLE: EAGLContext 0x30027dd0 FPS: 59.96
-HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
 HyperHLE: EAGLContext 0x30027dd0 FPS: 59.99
-HyperHLE: EAGLContext 0x30027dd0 FPS: 59.98
