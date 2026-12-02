@@ -200,8 +200,9 @@ jobs:
               --out "$GITHUB_WORKSPACE/results/shots" \
               --step "8:-" --step "30:-" \
               --step "8:0.5,0.5" --step "5:0.5,0.5" \
-              --step "5:0.5,0.65" --step "5:0.5,0.35" \
-              --step "5:0.5,0.5" --step "5:-" \
+              --step "5:0.5,0.65" --step "5:0.72,0.21" \
+              --step "5:0.72,0.21" --step "5:0.5,0.5" \
+              --step "5:-" \
               --final-wait 5 \
               -- --no-error-popup --overlay=off \
             2>&1 | tail -30
