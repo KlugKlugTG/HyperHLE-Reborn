@@ -1,9 +1,0 @@
-FAIL: fatal guest or OpenGL diagnostics were logged:
---- tail ---
-step 0: screenshot step00.png
-step 1: screenshot step01.png
-Render FPS reports: 0, last: []
-FAIL: frames are not being presented
-FAIL: fatal guest or OpenGL diagnostics were logged:
-[   6.46] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0xb5a4 (PC is inside a code section but the bytes there are not an instruction stream — a literal pool, switch table or other data; encoding 0xffffffff). Faking function return to LR (0xbbb5) to bypass the guest trap. LR=0xbbb5 cpsr=0x60000030 thumb=true instruction_len=4 (occurrence 1 of at most 256)
-FAIL
