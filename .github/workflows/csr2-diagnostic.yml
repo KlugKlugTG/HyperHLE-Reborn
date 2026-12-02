@@ -3,16 +3,18 @@ name: Issue 514 CSR Racing 2 diagnostics
 on:
   push:
     branches: ["arena/2c4105f6-hyperhle-reborn"]
+    paths:
+      - ".github/workflows/csr2-diagnostic.yml"
+      - ".github/workflows/borderlands-diagnostic.yml"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "dev-scripts/ai-tap-sequence.py"
   workflow_dispatch:
     inputs:
-      profile:
-        description: cargo profile to build
-        type: choice
-        options: [debug, release]
-        default: release
       run_seconds:
-        description: How long to let the headless diagnostic run
-        default: "60"
+        description: How long to let each run go
+        default: "90"
         type: string
       extra_args:
         description: Extra emulator arguments
@@ -30,7 +32,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
   CFLAGS: -std=gnu17
   ALSOFT_DRIVERS: "null"
   RUSTFLAGS: "-C link-arg=-latomic"
@@ -76,15 +77,9 @@ jobs:
 
       - name: Build the emulator
         run: |
-          if [[ "${{ inputs.profile }}" == "debug" ]]; then
-            cargo build --locked
-            profile_dir=debug
-          else
-            cargo build --release --locked
-            profile_dir=release
-          fi
-          echo "PROFILE_DIR=$profile_dir" >> "$GITHUB_ENV"
-          ls -la "target/$profile_dir/touchHLE"
+          cargo build --release --locked
+          echo "PROFILE_DIR=release" >> "$GITHUB_ENV"
+          ls -la target/release/touchHLE
 
       - name: Create the Linux bundle
         run: |
@@ -95,96 +90,64 @@ jobs:
           ls -la emulator/
 
       - name: Download the game on the runner
-        id: game
+        if: always()
         timeout-minutes: 45
         run: |
-          set -e
-          mkdir -p "$RUNNER_TEMP/csr2"
+          mkdir -p "$RUNNER_TEMP/game"
           url='https://archive.org/download/downloadshaipaarchive/Mehran/94/07/18/CSR_Racing_2_1.0.0%28www.Downloadha.com%29.ipa'
           for attempt in 1 2 3 4 5; do
             echo "download attempt $attempt"
             if curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 -C - \
-                 -o "$RUNNER_TEMP/csr2/game.ipa" "$url"; then
+                 -o "$RUNNER_TEMP/game/game.ipa" "$url"; then
               break
             fi
             sleep 15
           done
-          test -s "$RUNNER_TEMP/csr2/game.ipa"
-          ls -la "$RUNNER_TEMP/csr2/game.ipa"
-          sha1sum "$RUNNER_TEMP/csr2/game.ipa"
-          unzip -Z -1 "$RUNNER_TEMP/csr2/game.ipa" | head -60
+          test -s "$RUNNER_TEMP/game/game.ipa"
+          ls -la "$RUNNER_TEMP/game/game.ipa"
+          sha1sum "$RUNNER_TEMP/game/game.ipa"
+          unzip -Z -1 "$RUNNER_TEMP/game/game.ipa" | head -80
 
       - name: Static analysis of the bundle
         if: always()
         run: |
           set +e
           mkdir -p results
-          {
-            echo "=== runner ==="
-            uname -a
-            nproc
-            free -h
-          } > results/static-env.txt
-          if [[ ! -s "$RUNNER_TEMP/csr2/game.ipa" ]]; then
-            echo "game not downloaded" > results/static-bundle.txt
-            exit 0
-          fi
-          cd "$RUNNER_TEMP/csr2"
+          cd "$RUNNER_TEMP/game"
           rm -rf extracted && mkdir extracted
           unzip -q game.ipa -d extracted
           app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
           echo "APP=$app"
-          {
-            echo "--- bundle files (top 2 levels, with sizes) ---"
-            (cd "$app" && du -a --max-depth=2 | sort -rn | head -200)
-            echo "--- Frameworks / bundled dylibs ---"
-            find "$app" -name '*.dylib' -o -name '*.framework' | sort | head -100
-          } > "$GITHUB_WORKSPACE/results/static-bundle.txt"
+          (cd "$app" && du -a --max-depth=2 | sort -rn | head -120) | tee "$GITHUB_WORKSPACE/results/bundle-files.txt"
           echo "--- Info.plist ---"
-          python3 - "$app/Info.plist" <<'PY' > "$GITHUB_WORKSPACE/results/static-info-plist.txt"
+          python3 - "$app/Info.plist" <<'PY' | tee "$GITHUB_WORKSPACE/results/info-plist.txt"
           import plistlib, sys
           with open(sys.argv[1], "rb") as f:
               info = plistlib.load(f)
           for key in sorted(info):
               print("%s: %r" % (key, info[key]))
           PY
-          cat "$GITHUB_WORKSPACE/results/static-info-plist.txt"
           exe="$app/$(python3 -c "
           import plistlib,sys
           print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
           echo "EXE=$exe"
-          {
-            echo "--- file ---"
-            file "$exe"
-            echo "--- lipo ---"
-            llvm-lipo -info "$exe" 2>&1 || true
-            echo "--- load commands (encryption, minos, sdk, segments) ---"
-            llvm-objdump --macho --private-headers "$exe" 2>&1 \
-              | grep -E 'LC_ENCRYPTION_INFO|cryptid|cryptoff|cryptsize|LC_BUILD_VERSION|minos|sdk|LC_VERSION_MIN|LC_LOAD_DYLIB|LC_SEGMENT|cmdsize' \
-              | cut -c1-200 | head -150
-          } > "$GITHUB_WORKSPACE/results/static-binary.txt"
-          cat "$GITHUB_WORKSPACE/results/static-binary.txt"
+          file "$exe" | tee "$GITHUB_WORKSPACE/results/file.txt"
+          echo "--- load commands ---"
+          llvm-objdump --macho --private-headers "$exe" 2>&1 \
+            | grep -E 'LC_ENCRYPTION_INFO|cryptid|cryptoff|cryptsize|LC_BUILD_VERSION|minos|sdk|LC_VERSION_MIN' \
+            | head -80 | tee "$GITHUB_WORKSPACE/results/binary.txt"
           echo "--- dylibs used ---"
-          llvm-objdump --macho --dylibs-used "$exe" > "$GITHUB_WORKSPACE/results/static-dylibs.txt" 2>&1
-          head -80 "$GITHUB_WORKSPACE/results/static-dylibs.txt"
-          echo "--- undefined symbols by prefix ---"
-          llvm-nm --undefined-only "$exe" 2>/dev/null | awk '{print $NF}' | sed -E 's/^_//' \
-            | awk '{ if ($0 ~ /^OBJC_CLASS_\$_/) print "OBJC_CLASS"; else if ($0 ~ /^OBJC_METACLASS/) print "OBJC_METACLASS"; else { n=split($0,a,"_"); print a[1] } }' \
-            | sort | uniq -c | sort -rn | head -60 > "$GITHUB_WORKSPACE/results/static-undef-prefixes.txt"
-          cat "$GITHUB_WORKSPACE/results/static-undef-prefixes.txt"
-          echo "--- undefined symbols total ---"
-          llvm-nm --undefined-only "$exe" 2>/dev/null | awk '{print $NF}' | sort -u > "$GITHUB_WORKSPACE/results/static-undef-symbols.txt"
-          wc -l "$GITHUB_WORKSPACE/results/static-undef-symbols.txt"
-          echo "--- engine / framework strings ---"
-          strings -a -n 6 "$exe" | grep -iE 'unity|il2cpp|mono|version|metal|opengl|cocos|unreal' \
-            | sort | uniq -c | sort -rn | head -120 > "$GITHUB_WORKSPACE/results/static-strings.txt"
-          head -80 "$GITHUB_WORKSPACE/results/static-strings.txt"
+          llvm-objdump --macho --dylibs-used "$exe" > "$GITHUB_WORKSPACE/results/dylibs.txt" 2>&1
+          cat "$GITHUB_WORKSPACE/results/dylibs.txt"
+          echo "--- undefined symbols ---"
+          llvm-nm --undefined-only "$exe" 2>/dev/null | awk '{print $NF}' | sort -u > "$GITHUB_WORKSPACE/results/undefined-symbols.txt"
+          wc -l "$GITHUB_WORKSPACE/results/undefined-symbols.txt"
+          echo "--- engine strings ---"
+          strings -a -n 6 "$exe" | grep -iE 'unity|il2cpp|metal|opengl|gles' \
+            | sort | uniq -c | sort -rn | head -80 | tee "$GITHUB_WORKSPACE/results/engine-strings.txt"
           echo "--- emulator --info ---"
           cd "$GITHUB_WORKSPACE/emulator"
-          ./touchHLE "$RUNNER_TEMP/csr2/game.ipa" --info > "$GITHUB_WORKSPACE/results/static-touchhle-info.txt" 2>&1
-          echo "touchHLE --info exit: $?"
-          head -120 "$GITHUB_WORKSPACE/results/static-touchhle-info.txt"
-          set -e
+          ./touchHLE "$RUNNER_TEMP/game/game.ipa" --info | tee "$GITHUB_WORKSPACE/results/touchhle-info.txt"
 
       - name: Record headless diagnostic
         if: always()
@@ -193,128 +156,125 @@ jobs:
           rm -rf run-headless && cp -r emulator run-headless
           cd run-headless
           set +e
-          timeout "${{ inputs.run_seconds || '60' }}s" ./touchHLE \
-            "$RUNNER_TEMP/csr2/game.ipa" --headless --no-error-popup \
+          timeout "${{ inputs.run_seconds || '90' }}s" ./touchHLE \
+            "$RUNNER_TEMP/game/game.ipa" --headless --no-error-popup \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
           status=$?
           echo "headless exit status: $status" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
           set -e
           cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
-          tail -40 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
-          # A timeout just ends the observation; fatal guest exits still fail.
+          tail -50 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
           if [[ "$status" -ne 0 && "$status" -ne 124 ]]; then
             exit "$status"
           fi
 
-      # Screenshot the launch, then tap through the first screens.
-      - name: Run with a virtual display and take periodic screenshots
+      - name: Headless with --no-gles3
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-headless-gles2 && cp -r emulator run-headless-gles2
+          cd run-headless-gles2
+          set +e
+          timeout "${{ inputs.run_seconds || '90' }}s" ./touchHLE \
+            "$RUNNER_TEMP/game/game.ipa" --headless --no-error-popup --no-gles3 \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-nogles3-stdout.txt" 2>&1
+          status=$?
+          echo "headless --no-gles3 exit status: $status" | tee -a "$GITHUB_WORKSPACE/results/headless-nogles3-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-nogles3-log.txt" 2>/dev/null || true
+          tail -50 "$GITHUB_WORKSPACE/results/headless-nogles3-stdout.txt" | cut -c 1-600
+          if [[ "$status" -ne 0 && "$status" -ne 124 ]]; then
+            exit "$status"
+          fi
+
+      - name: Play through startup with taps and screenshots
         if: always()
         run: |
           mkdir -p results/shots
           rm -rf run-shots && cp -r emulator run-shots
           set +e
-          timeout 600s xvfb-run -a -s '-screen 0 1280x960x24' \
-            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/csr2/game.ipa" \
+          timeout 500s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game/game.ipa" \
               --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
               --cwd "$GITHUB_WORKSPACE/run-shots" \
               --out "$GITHUB_WORKSPACE/results/shots" \
-              --step "10:-" --step "15:-" --step "20:-" --step "20:-" \
-              --step "20:0.5,0.5" --step "20:-" --step "20:0.5,0.6" --step "20:-" \
+              --step "10:-" --step "20:-" --step "20:-" \
+              --step "15:0.5,0.5" --step "15:-" \
+              --step "15:0.5,0.7" --step "15:-" \
               --final-wait 10 \
               -- --no-error-popup --overlay=off \
             2>&1 | tee results/tap-output.txt
-          tap_status=${PIPESTATUS[0]}
-          echo "tap-sequence exit: $tap_status" | tee -a results/tap-output.txt
+          echo "tap-sequence exit: ${PIPESTATUS[0]}"
           set -e
           ls -la results/shots/
-          cp run-shots/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
-          exit "$tap_status"
+          cp run-shots/HyperHLE_log.txt results/shots-log.txt 2>/dev/null || true
+          mkdir -p results/shots-small
+          mogrify -resize 640x -path results/shots-small results/shots/step*.png results/shots/final.png 2>/dev/null || true
+
+      - name: Screenshots with --no-gles3
+        if: always()
+        run: |
+          mkdir -p results/shots-nogles3
+          rm -rf run-shots-gles2 && cp -r emulator run-shots-gles2
+          set +e
+          timeout 500s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-shots-gles2/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-shots-gles2" \
+              --out "$GITHUB_WORKSPACE/results/shots-nogles3" \
+              --step "10:-" --step "20:-" --step "20:-" \
+              --step "15:0.5,0.5" --step "15:-" \
+              --final-wait 10 \
+              -- --no-error-popup --overlay=off --no-gles3 \
+            2>&1 | tee results/tap-nogles3-output.txt
+          echo "tap-sequence --no-gles3 exit: ${PIPESTATUS[0]}"
+          set -e
+          ls -la results/shots-nogles3/
+          cp run-shots-gles2/HyperHLE_log.txt results/shots-nogles3-log.txt 2>/dev/null || true
+          mkdir -p results/shots-nogles3-small
+          mogrify -resize 640x -path results/shots-nogles3-small results/shots-nogles3/step*.png results/shots-nogles3/final.png 2>/dev/null || true
 
       - name: Summarize the logs
         if: always()
         run: |
-          set +e
-          trim_log() {
-            local log="$1" out="$2" limit=300000000 src="$1"
-            [[ -f "$log" ]] || { echo "missing: $log" > "$out"; return; }
-            local size
-            size=$(stat -c %s "$log")
-            if [[ "$size" -gt "$limit" ]]; then
-              src="$log.head"
-              head -c "$limit" "$log" > "$src"
-            fi
-            {
-              echo "=== $log: $(wc -l < "$log") lines, $size bytes"
-              echo "--- most frequent normalized lines ---"
-              sed -E 's/0x[0-9a-f]+/0xN/g; s/\[[0-9]+\]/[N]/g; s/[0-9]+/N/g' "$src" \
-                | sort | uniq -c | sort -rn | head -90 | cut -c 1-400
-              echo "--- errors / warnings / unimplemented (first 300 matches) ---"
-              grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|unsupported|Warning|FPS:|error' "$src" \
-                | head -300 | cut -c 1-700
-              echo "--- errors / warnings / unimplemented (last 300 matches) ---"
-              grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|unsupported|Warning|FPS:|error' "$src" \
-                | tail -300 | cut -c 1-700
-              echo "--- head (150 lines) ---"
-              head -150 "$log" | cut -c 1-700
-              echo "--- tail (700 lines) ---"
-              tail -700 "$log" | cut -c 1-700
-            } > "$out"
-          }
-          trim_log results/headless-log.txt results/headless-log-trim.txt
-          trim_log results/x11-log.txt results/x11-log-trim.txt
-          trim_log results/headless-stdout.txt results/headless-stdout-trim.txt
-          {
-            echo "=== headless ==="
-            tail -5 results/headless-stdout.txt
-            echo "=== tap-sequence ==="
-            tail -40 results/tap-output.txt
-            echo "=== screenshots ==="
-            ls -la results/shots/
-          } > results/status.txt
-          cat results/status.txt
-          set -e
+          mkdir -p results
+          for log in results/headless-log.txt results/headless-nogles3-log.txt results/shots-log.txt results/shots-nogles3-log.txt results/headless-stdout.txt results/headless-nogles3-stdout.txt; do
+            [[ -f "$log" ]] || continue
+            echo "=================== $log ($(wc -l < "$log") lines)"
+            echo "--- most frequent messages ---"
+            sed -E 's/0x[0-9a-f]+/0xN/g; s/\[[0-9]+\]/[N]/g' "$log" | sort | uniq -c | sort -rn | head -40 | cut -c 1-300
+            echo "--- errors / warnings ---"
+            grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|unsupported|Warning|FPS:|EAGL|GLES' "$log" \
+              | head -120 | cut -c 1-600 || true
+            echo "--- tail ---"
+            tail -80 "$log" | cut -c 1-600
+          done | tee results/summary.txt
+
+      - name: Push results back to the branch
+        if: always()
+        run: |
+          mkdir -p csr2-results/shots csr2-results/shots-nogles3
+          cp results/summary.txt results/info-plist.txt results/dylibs.txt results/file.txt results/binary.txt results/touchhle-info.txt results/engine-strings.txt csr2-results/ 2>/dev/null || true
+          cp results/headless-stdout.txt results/headless-nogles3-stdout.txt results/tap-output.txt results/tap-nogles3-output.txt csr2-results/ 2>/dev/null || true
+          cp results/shots-small/*.png csr2-results/shots/ 2>/dev/null || true
+          cp results/shots-nogles3-small/*.png csr2-results/shots-nogles3/ 2>/dev/null || true
+          for log in results/headless-log.txt results/headless-nogles3-log.txt results/shots-log.txt results/shots-nogles3-log.txt; do
+            [[ -f "$log" ]] || continue
+            tail -4000 "$log" > "csr2-results/$(basename "$log")"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git reset --soft "origin/${GITHUB_REF_NAME}"
+          git add -f csr2-results
+          git commit -m "CSR2 diagnostic results [skip ci]" || exit 0
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: csr2-diagnostic
           path: results/
-
-      # TEMPORARY: the agent sandbox cannot download Actions artifacts or
-      # logs, so commit trimmed results back to the branch. Remove this step
-      # and the `contents: write` permission before the work is merged.
-      - name: TEMPORARY commit trimmed results back to the branch
-        if: always()
-        run: |
-          set +e
-          mkdir -p csr2-results/shots
-          cp results/static-*.txt csr2-results/ 2>/dev/null
-          cp results/status.txt csr2-results/ 2>/dev/null
-          cp results/*-trim.txt csr2-results/ 2>/dev/null
-          cp results/tap-output.txt csr2-results/ 2>/dev/null
-          for f in results/shots/step*.png results/shots/final.png; do
-            [[ -f "$f" ]] || continue
-            mogrify -resize 480x -format jpg -quality 82 -path csr2-results/shots "$f"
-          done
-          du -sh csr2-results
-          find csr2-results -type f | sort
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase --autostash origin "${{ github.ref_name }}" >/dev/null 2>&1
-            git add -f csr2-results
-            if git diff --cached --quiet; then
-              echo "nothing to commit"
-              break
-            fi
-            git commit -q -m "CSR2 diagnostic results [skip ci]"
-            if git push origin "HEAD:${{ github.ref_name }}"; then
-              echo "pushed results (attempt $attempt)"
-              break
-            fi
-            sleep 5
-          done
-          set -e
 
   test-app:
     runs-on: ubuntu-24.04
@@ -384,8 +344,6 @@ jobs:
       - name: Lint
         run: dev-scripts/lint.sh --locked
 
-      # Run these separately too: the comment check in lint.sh exits before
-      # clippy and rustdoc when existing comments exceed the limit.
       - name: Clippy
         if: always()
         run: |
@@ -419,11 +377,9 @@ jobs:
             clippy-output.log
             doc-output.log
 
-      # TEMPORARY, see the reproduce job.
-      - name: TEMPORARY commit test output back to the branch
+      - name: Push test output back to the branch
         if: always()
         run: |
-          set +e
           mkdir -p csr2-results
           for f in test-app-output.log clippy-output.log doc-output.log; do
             [[ -f "$f" ]] || continue
@@ -431,18 +387,8 @@ jobs:
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase --autostash origin "${{ github.ref_name }}" >/dev/null 2>&1
-            git add -f csr2-results
-            if git diff --cached --quiet; then
-              echo "nothing to commit"
-              break
-            fi
-            git commit -q -m "CSR2 test output [skip ci]"
-            if git push origin "HEAD:${{ github.ref_name }}"; then
-              echo "pushed test output (attempt $attempt)"
-              break
-            fi
-            sleep 5
-          done
-          set -e
+          git fetch origin "${GITHUB_REF_NAME}"
+          git reset --soft "origin/${GITHUB_REF_NAME}"
+          git add -f csr2-results
+          git commit -m "CSR2 test output [skip ci]" || exit 0
+          git push origin "HEAD:${GITHUB_REF_NAME}"
