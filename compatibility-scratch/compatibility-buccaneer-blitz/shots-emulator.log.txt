@@ -1,0 +1,78 @@
+[   0.01] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   2.15] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   2.17] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   2.17] HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "Game" at 0x1fe0dc
+[   2.17] HyperHLE::dyld: Warning: unhandled external relocation "_CFErrorGetCode" in "Game" at 0x1fe048
+[   2.17] HyperHLE::dyld: Warning: unimplemented import _CFErrorGetCode; binding existing return-0 handler
+[   2.17] HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+[   2.17] HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+[   2.17] HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+[   2.17] HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+[   2.17] HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+[   2.17] HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+[   2.25] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   3.65] HyperHLE: EAGLContext 0x36484810 FPS: 55.74
+[   4.65] HyperHLE: EAGLContext 0x36484810 FPS: 60.00
+[   5.66] HyperHLE: EAGLContext 0x36484810 FPS: 60.00
+[   5.92] HyperHLE::frameworks::uikit::ui_view::ui_alert_view: UIAlertView init title="Game Center Error" message="Reason: The requested operation could not be completed because local player has not been authenticated. (touchHLE: Game Center is offline)"
+--- tail ---
+[   4.98] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.00] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.01] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.03] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.05] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.06] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.09] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.10] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.11] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.13] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.15] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.16] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.18] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.20] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.21] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.23] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.25] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.26] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.29] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.30] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.31] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.33] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.35] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.36] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.38] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.40] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.41] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.43] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.45] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.46] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.49] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.50] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.51] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.53] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.55] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.56] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.58] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.60] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.61] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.63] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.65] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.66] HyperHLE: EAGLContext 0x36484810 FPS: 60.00
+[   5.66] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.69] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.70] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.71] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.73] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.75] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.76] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.78] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.80] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.81] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.83] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.85] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+[   5.85] HyperHLE::frameworks::foundation::ns_string: Warning: lossy conversion requested for 'iPhone'
+[   5.85] HyperHLE::frameworks::foundation::ns_string: Warning: lossy conversion requested for 'iPhone'
+[   5.90] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.91] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[   5.92] HyperHLE::frameworks::uikit::ui_view::ui_alert_view: UIAlertView init title="Game Center Error" message="Reason: The requested operation could not be completed because local player has not been authenticated. (touchHLE: Game Center is offline)"
+[   5.92] HyperHLE::frameworks::uikit::ui_view::ui_alert_view: UIAlertView show

@@ -1,0 +1,24 @@
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+HyperHLE failed: Could not load executable: The executable is encrypted. touchHLE can't run encrypted apps!
+--- tail ---
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0d6df91)
+Built from branch "arena/6f9a0831-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46980318560.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: JellyCar
+- Version: 1.0
+- Identifier: com.walaber.jellycar
+- Internal name (canonical): JellyCar.app
+- Minimum OS version: 2.1
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "JellyCar"
+HyperHLE failed: Could not load executable: The executable is encrypted. touchHLE can't run encrypted apps!

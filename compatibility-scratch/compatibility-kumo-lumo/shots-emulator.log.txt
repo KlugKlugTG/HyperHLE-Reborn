@@ -1,0 +1,101 @@
+[  24.44] HyperHLE: Core Animation compositor FPS: 41.31
+[  24.73] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.50
+[  25.46] HyperHLE: Core Animation compositor FPS: 41.40
+[  25.75] HyperHLE: EAGLContext 0x300a89c0 FPS: 41.36
+[  26.47] HyperHLE: Core Animation compositor FPS: 41.70
+[  26.75] HyperHLE: EAGLContext 0x300a89c0 FPS: 38.97
+[  27.48] HyperHLE: Core Animation compositor FPS: 41.50
+[  27.76] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.35
+[  28.49] HyperHLE: Core Animation compositor FPS: 41.68
+[  28.79] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.00
+[  29.50] HyperHLE: Core Animation compositor FPS: 41.51
+[  29.80] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.43
+[  30.51] HyperHLE: Core Animation compositor FPS: 41.37
+[  30.83] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.15
+[  31.53] HyperHLE: Core Animation compositor FPS: 41.50
+[  31.84] HyperHLE: EAGLContext 0x300a89c0 FPS: 41.55
+[  32.53] HyperHLE: Core Animation compositor FPS: 40.63
+[  32.85] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.58
+[  33.55] HyperHLE: Core Animation compositor FPS: 41.44
+[  33.85] HyperHLE: EAGLContext 0x300a89c0 FPS: 38.83
+[  34.56] HyperHLE: Core Animation compositor FPS: 41.57
+[  34.86] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.48
+[  35.56] HyperHLE: Core Animation compositor FPS: 41.75
+[  35.87] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.71
+[  36.57] HyperHLE: Core Animation compositor FPS: 41.65
+[  36.88] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.71
+[  37.58] HyperHLE: Core Animation compositor FPS: 41.87
+[  37.88] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.73
+[  38.59] HyperHLE: Core Animation compositor FPS: 41.50
+[  38.90] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.47
+[  39.59] HyperHLE: Core Animation compositor FPS: 40.83
+[  39.90] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.83
+[  40.61] HyperHLE: Core Animation compositor FPS: 41.32
+[  40.92] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.44
+[  41.62] HyperHLE: Core Animation compositor FPS: 41.45
+[  41.94] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.18
+[  42.63] HyperHLE: Core Animation compositor FPS: 40.83
+[  42.96] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.11
+[  43.63] HyperHLE: Core Animation compositor FPS: 40.76
+[  43.97] HyperHLE: EAGLContext 0x300a89c0 FPS: 37.67
+--- tail ---
+[  14.31] HyperHLE: Core Animation compositor FPS: 36.85
+[  14.61] HyperHLE: EAGLContext 0x300a89c0 FPS: 37.67
+[  15.32] HyperHLE: Core Animation compositor FPS: 40.40
+[  15.62] HyperHLE: EAGLContext 0x300a89c0 FPS: 38.60
+[  16.33] HyperHLE: Core Animation compositor FPS: 41.51
+[  16.63] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.92
+[  17.34] HyperHLE: Core Animation compositor FPS: 41.54
+[  17.63] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.72
+[  18.36] HyperHLE: Core Animation compositor FPS: 41.28
+[  18.65] HyperHLE: EAGLContext 0x300a89c0 FPS: 41.28
+[  19.37] HyperHLE: Core Animation compositor FPS: 41.83
+[  19.66] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.76
+[  20.38] HyperHLE: Core Animation compositor FPS: 41.36
+[  20.67] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.50
+[  21.40] HyperHLE: Core Animation compositor FPS: 41.26
+[  21.69] HyperHLE: EAGLContext 0x300a89c0 FPS: 41.18
+[  22.41] HyperHLE: Core Animation compositor FPS: 41.72
+[  22.70] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.67
+[  23.43] HyperHLE: Core Animation compositor FPS: 41.11
+[  23.72] HyperHLE: EAGLContext 0x300a89c0 FPS: 41.02
+[  24.44] HyperHLE: Core Animation compositor FPS: 41.31
+[  24.73] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.50
+[  25.46] HyperHLE: Core Animation compositor FPS: 41.40
+[  25.75] HyperHLE: EAGLContext 0x300a89c0 FPS: 41.36
+[  26.47] HyperHLE: Core Animation compositor FPS: 41.70
+[  26.75] HyperHLE: EAGLContext 0x300a89c0 FPS: 38.97
+[  27.48] HyperHLE: Core Animation compositor FPS: 41.50
+[  27.76] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.35
+[  28.49] HyperHLE: Core Animation compositor FPS: 41.68
+[  28.79] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.00
+[  29.50] HyperHLE: Core Animation compositor FPS: 41.51
+[  29.80] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.43
+[  30.51] HyperHLE: Core Animation compositor FPS: 41.37
+[  30.83] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.15
+[  31.53] HyperHLE: Core Animation compositor FPS: 41.50
+[  31.84] HyperHLE: EAGLContext 0x300a89c0 FPS: 41.55
+[  32.53] HyperHLE: Core Animation compositor FPS: 40.63
+[  32.85] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.58
+[  33.55] HyperHLE: Core Animation compositor FPS: 41.44
+[  33.85] HyperHLE: EAGLContext 0x300a89c0 FPS: 38.83
+[  34.56] HyperHLE: Core Animation compositor FPS: 41.57
+[  34.86] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.48
+[  35.56] HyperHLE: Core Animation compositor FPS: 41.75
+[  35.87] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.71
+[  36.57] HyperHLE: Core Animation compositor FPS: 41.65
+[  36.88] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.71
+[  37.58] HyperHLE: Core Animation compositor FPS: 41.87
+[  37.88] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.73
+[  38.59] HyperHLE: Core Animation compositor FPS: 41.50
+[  38.90] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.47
+[  39.59] HyperHLE: Core Animation compositor FPS: 40.83
+[  39.90] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.83
+[  40.61] HyperHLE: Core Animation compositor FPS: 41.32
+[  40.92] HyperHLE: EAGLContext 0x300a89c0 FPS: 39.44
+[  41.62] HyperHLE: Core Animation compositor FPS: 41.45
+[  41.94] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.18
+[  42.63] HyperHLE: Core Animation compositor FPS: 40.83
+[  42.96] HyperHLE: EAGLContext 0x300a89c0 FPS: 40.11
+[  43.63] HyperHLE: Core Animation compositor FPS: 40.76
+[  43.97] HyperHLE: EAGLContext 0x300a89c0 FPS: 37.67
