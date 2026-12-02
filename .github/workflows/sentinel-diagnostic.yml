@@ -214,16 +214,18 @@ jobs:
               --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
               --cwd "$GITHUB_WORKSPACE/run-shots" \
               --out "$GITHUB_WORKSPACE/results/shots" \
-              --step "5:-" --step "15:0.5,0.5" --step "10:0.89,0.10" --step "5:-" \
-              --final-wait 5 \
+              --step "5:-" --step "15:0.5,0.5" --step "10:0.89,0.10" --step "5:0.5,0.90" --step "10:-" \
+              --final-wait 5 --require-nonblack-frame --require-frame-change --require-eagl-frames --require-touch-delivery \
               -- --no-error-popup --overlay=off \
             2>&1 | tail -30
-          echo "tap-sequence pipeline exit: ${PIPESTATUS[0]}"
+          tap_status=${PIPESTATUS[0]}
+          echo "tap-sequence exit: $tap_status"
           set -e
           ls -la results/shots/
           mkdir -p results/shots-small
           mogrify -resize 640x -path results/shots-small results/shots/step*.png results/shots/final.png
           ls -la results/shots-small/
+          exit "$tap_status"
 
       - name: Summarize the logs
         if: always()
