@@ -1,0 +1,1 @@
+extracted/Payload/Sentinel.app/Sentinel: Mach-O universal binary with 2 architectures: [armv6:\012- Mach-O armv6 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|BINDS_TO_WEAK>] [\012- armv7:\012- Mach-O armv7 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|BINDS_TO_WEAK>]

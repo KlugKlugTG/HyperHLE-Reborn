@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (833bd00)
-Built from branch "arena/0546ef5d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46891235564.
+HyperHLE UNOFFICIAL v0.2.3 (b2960b8)
+Built from branch "arena/0546ef5d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46893247294.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -49,41 +49,13 @@ HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred la
 Sentinel[0] App activated
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-HyperHLE: Core Animation compositor FPS: 52.79
+HyperHLE: Core Animation compositor FPS: 51.99
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
 HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
-HyperHLE: Core Animation compositor FPS: 7.24
-HyperHLE: Core Animation compositor FPS: 60.85
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.01
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 59.99
-HyperHLE: Core Animation compositor FPS: 60.01
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 59.99
-HyperHLE: Core Animation compositor FPS: 60.01
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 59.99
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.01
-HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 5.43
+HyperHLE: Core Animation compositor FPS: 60.38
+HyperHLE: Core Animation compositor FPS: 60.16
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -101,7 +73,35 @@ HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.01
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.01
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 59.99
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 59.99
+HyperHLE: Core Animation compositor FPS: 60.01
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -112,10 +112,8 @@ HyperHLE::objc::messages: Warning: receiver 0x30027d20 has nil isa! Ignoring mes
 HyperHLE::frameworks::audio_toolbox::audio_file: Ignoring 'caff' file type hint for AudioFileOpenURL()
 HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
 HyperHLE::objc::messages: Call to faked class "OpenFeint" (0x18cd80) class method "initializeWithProductKey:andSecret:andDisplayName:andSettings:andDelegates:". Behaving as if message was sent to nil.
-HyperHLE: Core Animation compositor FPS: 10.07
-HyperHLE: Core Animation compositor FPS: 60.38
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.01
+HyperHLE: Core Animation compositor FPS: 8.51
+HyperHLE: Core Animation compositor FPS: 60.26
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -124,7 +122,7 @@ HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 59.99
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -134,5 +132,9 @@ HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.01
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 59.99
+HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
