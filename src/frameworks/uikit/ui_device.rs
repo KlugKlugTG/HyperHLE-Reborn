@@ -10,7 +10,7 @@
 use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::foundation::{ns_string, NSInteger};
 use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, TrivialHostObject};
-use crate::window::{get_battery_status, BatteryState, DeviceOrientation};
+use crate::window::{get_battery_status, BatteryState, DeviceFamily, DeviceOrientation};
 
 pub const UIDeviceOrientationDidChangeNotification: &str =
     "UIDeviceOrientationDidChangeNotification";
@@ -44,6 +44,24 @@ pub const UIDeviceBatteryStateFull: UIDeviceBatteryState = 3;
 pub type UIUserInterfaceIdiom = NSInteger;
 pub const UIUserInterfaceIdiomPhone: UIUserInterfaceIdiom = 0;
 pub const UIUserInterfaceIdiomPad: UIUserInterfaceIdiom = 1;
+
+/// Device identity must work in headless sessions, which have no SDL window.
+/// Fall back to the selected `--device-family` (or iPhone 3GS).
+/// https://developer.apple.com/documentation/uikit/uidevice
+fn guest_device_family(env: &crate::Environment) -> DeviceFamily {
+    env.window
+        .as_ref()
+        .map(|window| window.device_family())
+        .or(env.options.device_family)
+        .unwrap_or(DeviceFamily::iPhone3GS)
+}
+
+fn guest_rotation(env: &crate::Environment) -> DeviceOrientation {
+    env.window
+        .as_ref()
+        .map(|window| window.current_rotation())
+        .unwrap_or(env.options.initial_orientation)
+}
 
 #[derive(Default)]
 pub struct State {
@@ -138,7 +156,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_DEVICE_ORIENTATION_END
 
-    match env.window().current_rotation() {
+    match guest_rotation(env) {
         DeviceOrientation::Portrait      => UIDeviceOrientationPortrait,
         DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
         DeviceOrientation::LandscapeLeft  => UIDeviceOrientationLandscapeLeft,
@@ -147,7 +165,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setOrientation:(UIDeviceOrientation)orientation {
-    env.window_mut().rotate_device(match orientation {
+    let Some(window) = env.window.as_mut() else {
+        return;
+    };
+    window.rotate_device(match orientation {
         UIDeviceOrientationPortrait      => DeviceOrientation::Portrait,
         UIDeviceOrientationPortraitUpsideDown => DeviceOrientation::PortraitUpsideDown,
         UIDeviceOrientationLandscapeLeft  => DeviceOrientation::LandscapeLeft,
@@ -175,7 +196,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_MODEL_END
 
-    let family = env.window().device_family();
+    let family = guest_device_family(env);
     let model = if family.is_ipad() {
         "iPad"
     } else if family.is_ipod_touch() {
@@ -198,7 +219,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_NAME_END
 
-    let family = env.window().device_family();
+    let family = guest_device_family(env);
     let name = if family.is_ipad() {
         "iPad"
     } else if family.is_ipod_touch() {
@@ -280,7 +301,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_IDIOM_END
 
-    if env.window().device_family().is_ipad() {
+    if guest_device_family(env).is_ipad() {
         UIUserInterfaceIdiomPad
     } else {
         UIUserInterfaceIdiomPhone
@@ -352,7 +373,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // This must agree with sysctl/uname: apps with device whitelists (e.g.
     // BioShock) check the model through UIDevice categories like this one
     // and refuse to start the engine if they see an unsupported device.
-    let machine_name = env.window().device_family().machine_name();
+    let machine_name = guest_device_family(env).machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 
@@ -366,7 +387,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_HWMODEL_END
 
-    let machine_name = env.window().device_family().machine_name();
+    let machine_name = guest_device_family(env).machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 

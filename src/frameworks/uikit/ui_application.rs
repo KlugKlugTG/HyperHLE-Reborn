@@ -231,7 +231,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_STATUSBAR_END
 
-    match env.window().current_rotation() {
+    match env
+        .window
+        .as_ref()
+        .map(|window| window.current_rotation())
+        .unwrap_or(env.options.initial_orientation)
+    {
         DeviceOrientation::Portrait => UIDeviceOrientationPortrait,
         DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
         DeviceOrientation::LandscapeLeft => UIDeviceOrientationLandscapeLeft,
@@ -268,6 +273,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         );
         return;
     }
+    if env.window.is_none() {
+        return;
+    }
     match orientation {
         UIDeviceOrientationUnknown => {
             // Per Apple docs UIDeviceOrientationUnknown (0) means the
@@ -298,9 +306,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)isIdleTimerDisabled {
-    !env.window().is_screen_saver_enabled()
+    env.window
+        .as_ref()
+        .map(|window| !window.is_screen_saver_enabled())
+        .unwrap_or(false)
 }
 - (())setIdleTimerDisabled:(bool)disabled {
+    if env.window.is_none() {
+        return;
+    }
     env.on_parent_stack_in_coroutine(|window, _| window.set_screen_saver_enabled(!disabled))
 }
 
