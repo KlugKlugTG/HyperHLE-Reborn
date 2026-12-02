@@ -130,6 +130,65 @@ pub(super) fn button(env: &mut Environment, button: id, finish: Finish, radius: 
     }
 }
 
+/// Rasterize an iOS 6 pointed navigation-bar back button (`< General`).
+pub(super) fn back_plate(env: &mut Environment, size: CGSize, radius: f32, finish: Finish) -> id {
+    let scale = env.options.ui_scale.get() as f32;
+    let w = (size.width * scale).round().max(1.0) as u32;
+    let h = (size.height * scale).round().max(1.0) as u32;
+    let half_h = h as f32 * 0.5;
+    let tip_x = 0.5 * scale;
+    let arrow_w = (12.5 * scale).min(w as f32 * 0.45).max(tip_x + 1.0);
+    let wedge_dx = arrow_w - tip_x;
+    let wedge_norm = wedge_dx.hypot(half_h).max(1.0);
+    let stops = finish.stops();
+    let mut pixels = Vec::with_capacity(w as usize * h as usize * 4);
+    for y in 0..h {
+        let t = y as f32 / h.saturating_sub(1).max(1) as f32;
+        let hi = stops.partition_point(|(p, _)| *p < t).clamp(1, stops.len() - 1);
+        let (a, c0) = stops[hi - 1];
+        let (b, c1) = stops[hi];
+        let mix = (t - a) / (b - a);
+        let color = std::array::from_fn::<_, 3, _>(|i| super::lerp_f(c0[i] as f32, c1[i] as f32, mix));
+        let py = y as f32 + 0.5;
+        let dy = (py - half_h).abs();
+        for x in 0..w {
+            let px = x as f32 + 0.5;
+            let d_rect = rounded_rect_distance(
+                px,
+                py,
+                0.0,
+                0.0,
+                w as f32,
+                h as f32,
+                radius * scale,
+            );
+            let d_wedge = (dy * wedge_dx - (px - tip_x) * half_h) / wedge_norm;
+            let d = d_rect.max(d_wedge);
+            let coverage = (0.5 - d).clamp(0.0, 1.0);
+            let rim = (d + scale + 0.5).clamp(0.0, 1.0);
+            for c in color {
+                let face = c * (1.0 - 0.33 * rim);
+                pixels.push((face * coverage).round() as u8);
+            }
+            pixels.push((255.0 * coverage).round() as u8);
+        }
+    }
+    let cg = cg_image::from_image(env, Image::from_pixels(w, h, pixels));
+    let result: id = msg_class![env; UIImage imageWithCGImage:cg scale:scale];
+    release(env, cg);
+    result
+}
+
+pub(super) fn back_button(env: &mut Environment, button: id, finish: Finish, radius: CGFloat) {
+    let frame: CGRect = msg![env; button bounds];
+    let face = back_plate(env, frame.size, radius, finish);
+    let pressed = back_plate(env, frame.size, radius, Finish::Selected);
+    () = msg![env; button setBackgroundImage:face forState:0u32];
+    for state in [1u32, 4, 5] {
+        () = msg![env; button setBackgroundImage:pressed forState:state];
+    }
+}
+
 pub(super) fn stripes(env: &mut Environment, parent: id, size: CGSize) {
     // A short texture stretches vertically. Its eight-point repeat and the
     // gradual darkening come from the exposed margins of the 2013 capture.

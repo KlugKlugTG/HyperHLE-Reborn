@@ -31,6 +31,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Needed by the built-in Software Update screen to launch the Android
+         package installer after downloading a trunk update APK. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- mDNS/Bonjour LAN discovery: MainActivity.onCreate() acquires a Wi-Fi
          multicast lock, because Android Wi-Fi drivers drop multicast unless
          an app holds one (GameKit / NSNetService / Gameloft LAN servers need

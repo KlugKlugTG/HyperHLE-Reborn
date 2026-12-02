@@ -254,7 +254,9 @@ jobs:
           if-no-files-found: error
 
   build-android:
-    runs-on: ubuntu-latest  
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:  
     - name: Checkout touchHLE
@@ -409,6 +411,36 @@ jobs:
       with:  
         name: HyperHLE_Android_AArch64  
         path: HyperHLE-Reborn.apk
+
+    - name: Publish trunk Android APK for in-app Software Update
+      if: github.event_name == 'push' && github.ref == 'refs/heads/trunk'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        short_sha="$(git rev-parse --short=7 HEAD)"
+        notes_file="$(mktemp)"
+        {
+          printf 'HyperHLE trunk (%s)\n\n## Changelog\n\n' "$short_sha"
+          git log -n 6 --format='- `%h` **%an**: %s' HEAD
+        } > "$notes_file"
+        git tag -f trunk-latest HEAD
+        git push -f origin refs/tags/trunk-latest
+        if gh release view trunk-latest >/dev/null 2>&1; then
+          gh release edit trunk-latest \
+            --title "HyperHLE trunk ($short_sha)" \
+            --notes-file "$notes_file" \
+            --prerelease \
+            --latest=false
+          gh release upload trunk-latest HyperHLE-Reborn.apk --clobber
+        else
+          gh release create trunk-latest HyperHLE-Reborn.apk \
+            --target "$GITHUB_SHA" \
+            --title "HyperHLE trunk ($short_sha)" \
+            --notes-file "$notes_file" \
+            --prerelease \
+            --latest=false
+        fi
 
   build-ios:
     # The iOS app (platform/ios) and its packaging come from Applesauce

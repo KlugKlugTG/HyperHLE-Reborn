@@ -3,6 +3,7 @@
 mod access_prompt;
 mod archive_store;
 mod classic;
+mod software_update;
 
 use crate::bundle::Bundle;
 use crate::frameworks::core_graphics::cg_affine_transform::{
@@ -516,6 +517,10 @@ struct AppPickerDelegateHostObject {
     archive_store_tap: Option<CGPoint>,
     settings_show: bool,
     settings_hide: bool,
+    software_update_show: bool,
+    software_update_back: bool,
+    software_update_action: bool,
+    software_update_learn_more: bool,
     scale_hack_default: bool,
     scale_hack1: bool,
     scale_hack2: bool,
@@ -1096,6 +1101,18 @@ const CLASSES: ClassExports = objc_classes! {
 }
 - (())settingsHide {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).settings_hide = true;
+}
+- (())softwareUpdateShow {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).software_update_show = true;
+}
+- (())softwareUpdateBack {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).software_update_back = true;
+}
+- (())softwareUpdateAction {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).software_update_action = true;
+}
+- (())softwareUpdateLearnMore {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).software_update_learn_more = true;
 }
 - (())scaleHackDefault {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).scale_hack_default = true;
@@ -2010,6 +2027,14 @@ fn app_picker_inner(
             }
             hide_settings_screen(env, main_run_loop, delegate, &settings);
             if let Some(bar) = status_bar { () = msg![env; bar setUserInteractionEnabled:true]; }
+        } else if std::mem::take(&mut host_obj.software_update_show) {
+            software_update::run_software_update(
+                env,
+                main_run_loop,
+                delegate,
+                main_view,
+                app_frame,
+            );
         } else if std::mem::take(&mut host_obj.scale_hack_default) {
             quick_options_scale_hack = None;
             update_scale_hack_buttons(env, &settings.scale_hack_buttons, quick_options_scale_hack);
@@ -5070,6 +5095,8 @@ enum SettingsRow {
     MemoryLimitDropdown,
     /// Label and switch: (label, selector, initial state, enabled).
     Toggle(&'static str, &'static str, bool, bool),
+    /// Tappable navigation row: (left label, right detail label, action selector).
+    Navigation(&'static str, &'static str, &'static str),
 }
 
 const SETTINGS_NAV_BAR_HEIGHT: CGFloat = 44.0;
@@ -5456,6 +5483,16 @@ fn setup_settings(
             ),
         ],
     ));
+    if cfg!(target_os = "android") {
+        sections.push((
+            "General",
+            vec![SettingsRow::Navigation(
+                "Software Update",
+                "Check Updates  ›",
+                "softwareUpdateShow",
+            )],
+        ));
+    }
 
     let inner_width = width - 2.0 * SETTINGS_GROUP_INSET;
     let side = SETTINGS_ROW_SIDE_INSET;
@@ -5622,6 +5659,35 @@ fn setup_settings(
                         &switch_images, label_text, selector, default_state, enabled,
                     );
                     () = msg![env; group addSubview:switch];
+                }
+                SettingsRow::Navigation(label_text, detail_text, selector) => {
+                    let label_view = new_label(
+                        env,
+                        rect(side, row_y, inner_width * 0.52 - side, SETTINGS_ROW_HEIGHT),
+                        label_text,
+                        17.0,
+                        true,
+                        black,
+                    );
+                    () = msg![env; label_view setTextAlignment:UITextAlignmentLeft];
+                    () = msg![env; group addSubview:label_view];
+
+                    let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
+                    let blue = classic::rgb(env, classic::VALUE);
+                    () = msg![env; button setContentHorizontalAlignment:2i32];
+                    () = msg![env; button setTitleColor:blue forState:UIControlStateNormal];
+                    () = msg![env; button setFrame:(rect(0.0, row_y, inner_width - side, SETTINGS_ROW_HEIGHT))];
+                    let title = ns_string::get_static_str(env, detail_text);
+                    () = msg![env; button setTitle:title forState:UIControlStateNormal];
+                    () = msg![env; button layoutSubviews];
+                    let button_label: id = msg![env; button titleLabel];
+                    let button_font: id = msg_class![env; UIFont systemFontOfSize:(16.0 as CGFloat)];
+                    () = msg![env; button_label setFont:button_font];
+                    let action_sel = env.objc.lookup_selector(selector).unwrap();
+                    () = msg![env; button addTarget:delegate
+                                             action:action_sel
+                                   forControlEvents:UIControlEventTouchUpInside];
+                    () = msg![env; group addSubview:button];
                 }
             }
             row_y += settings_row_height(row);
