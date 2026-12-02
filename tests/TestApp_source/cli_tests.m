@@ -140,6 +140,53 @@ int test_UINib_top_level_objects_exclude_proxies(void) {
   return result;
 }
 
+@interface UIApplication (NibWindowTest)
+- (UIWindow *)keyWindow;
+@end
+@interface UIWindow (NibWindowTest)
+- (BOOL)isKeyWindow;
+@end
+
+static int nibWindowAwakes;
+static int nibWindowAwakeVisible;
+@interface NibWindowProbe : UIWindow
+@end
+@implementation NibWindowProbe
+- (void)awakeFromNib {
+  nibWindowAwakes++;
+  if (![self isHidden] || [self isKeyWindow])
+    nibWindowAwakeVisible++;
+}
+@end
+
+// Launch-visible windows must become key after outlets and awakeFromNib,
+// while windows omitted from UINibVisibleWindowsKey must remain hidden.
+// https://github.com/OdNairy/UINibDecoder/blob/1421faf6cfa6a2f47729e02c5a3d116b529d44d4/TestNib/TestNib/NibDecoder/AANib.m
+int test_UINib_visible_windows_become_key(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  NSObject *owner = [NSObject new];
+  nibWindowAwakes = nibWindowAwakeVisible = 0;
+  NSArray *objects = [[NSBundle mainBundle] loadNibNamed:@"LaunchWindows" owner:owner options:nil];
+  int result = 0;
+  if ([objects count] != 2) {
+    result = -1;
+  } else {
+    UIWindow *visible = [objects objectAtIndex:0];
+    UIWindow *hidden = [objects objectAtIndex:1];
+    if ([visible isHidden] || ![visible isKeyWindow])
+      result = -2;
+    else if ([[UIApplication sharedApplication] keyWindow] != visible)
+      result = -3;
+    else if (![hidden isHidden] || [hidden isKeyWindow])
+      result = -4;
+    else if (nibWindowAwakes != 2 || nibWindowAwakeVisible != 0)
+      result = -5;
+  }
+  [owner release];
+  [pool drain];
+  return result;
+}
+
 @interface UIViewController : NSObject
 - (BOOL)shouldAutorotateToInterfaceOrientation:(int)orientation;
 - (instancetype)initWithNibName:(id)name bundle:(id)bundle;
@@ -7854,6 +7901,7 @@ struct {
     FUNC_DEF(test_UIViewController_nib_name_selection),
     FUNC_DEF(test_UINavigationController_modal_layout),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
+    FUNC_DEF(test_UINib_visible_windows_become_key),
     FUNC_DEF(test_UITableViewCell_nib_controls),
     XFUNC_DEF(test_CFRunLoopTimerCreate_callout),
     XFUNC_DEF(test_CFRunLoopTimerSetNextFireDate_NSTimer),

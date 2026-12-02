@@ -83,6 +83,35 @@ def generate_cell_controls():
     output.write_bytes(plistlib.dumps(archive, fmt=plistlib.FMT_BINARY, sort_keys=False))
 
 
+def generate_launch_windows():
+    uid = plistlib.UID
+    objects = [
+        "$null",
+        {"$class": uid(3), "UIHidden": True, "UIBounds": uid(7), "UICenter": uid(8)},
+        {"$class": uid(3), "UIHidden": True, "UIBounds": uid(7), "UICenter": uid(8)},
+        {"$classname": "NibWindowProbe", "$classes": ["NibWindowProbe", "UIWindow", "UIView", "UIResponder", "NSObject"]},
+        {"$class": uid(9), "NS.objects": [uid(1), uid(2)]},
+        {"$class": uid(9), "NS.objects": [uid(1)]},
+        {"$class": uid(9), "NS.objects": []},
+        "{{0, 0}, {320, 480}}",
+        "{160, 240}",
+        {"$classname": "NSArray", "$classes": ["NSArray", "NSObject"]},
+    ]
+    archive = {
+        "$archiver": "NSKeyedArchiver",
+        "$version": 100000,
+        "$objects": objects,
+        "$top": {
+            "UINibObjectsKey": uid(4),
+            "UINibTopLevelObjectsKey": uid(4),
+            "UINibConnectionsKey": uid(6),
+            "UINibVisibleWindowsKey": uid(5),
+        },
+    }
+    output = Path(__file__).resolve().parent.parent / "TestApp.app" / "LaunchWindows.nib"
+    output.write_bytes(plistlib.dumps(archive, fmt=plistlib.FMT_BINARY, sort_keys=False))
+
+
 def generate_lookup_fixtures():
     directory = Path(__file__).resolve().parent.parent / "TestApp.app" / "TestResources.bundle"
     for name in [
@@ -99,3 +128,4 @@ if __name__ == "__main__":
     generate()
     generate_cell_controls()
     generate_lookup_fixtures()
+    generate_launch_windows()

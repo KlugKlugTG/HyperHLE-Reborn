@@ -1,0 +1,269 @@
+name: Issue 505 Sentinel diagnostics
+
+on:
+  push:
+    branches: ["arena/0546ef5d-hyperhle-reborn"]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: cargo profile to build
+        type: choice
+        options: [debug, release]
+        default: debug
+      run_seconds:
+        description: How long to let the game run
+        default: "15"
+        type: string
+      extra_args:
+        description: Extra emulator arguments
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentinel-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+  RUSTFLAGS: "-C link-arg=-latomic"
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build the emulator
+        run: |
+          if [[ "${{ inputs.profile }}" == "release" ]]; then
+            cargo build --release --locked
+            profile_dir=release
+          else
+            cargo build --locked
+            profile_dir=debug
+          fi
+          echo "PROFILE_DIR=$profile_dir" >> "$GITHUB_ENV"
+          ls -la "target/$profile_dir/touchHLE"
+
+      - name: Create the Linux bundle
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
+          mv touchHLE_linux_bundle ../emulator
+          cd ..
+          ls -la emulator/
+
+      - name: Run Rust unit tests
+        run: |
+          set -o pipefail
+          mkdir -p results
+          cargo test --lib --locked 2>&1 | tee results/unit-tests.log
+
+      - name: Download the game on the runner
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/sentinel"
+          python3 - <<'PYCODE'
+          import json, urllib.request
+          ident = 'Sentinel__Mars_Defense_1.8.3_ios_3.0'
+          meta = json.load(urllib.request.urlopen('https://archive.org/metadata/' + ident))
+          files = [f['name'] for f in meta['files'] if f['name'].lower().endswith('.ipa')]
+          print(files)
+          from urllib.parse import quote
+          urllib.request.urlretrieve('https://archive.org/download/' + ident + '/' + quote(files[0]),
+                                     __import__('os').environ['RUNNER_TEMP'] + '/sentinel/game.ipa')
+          PYCODE
+          ls -la "$RUNNER_TEMP/sentinel/game.ipa"
+          sha1sum "$RUNNER_TEMP/sentinel/game.ipa"
+          unzip -Z -1 "$RUNNER_TEMP/sentinel/game.ipa" | head -80
+
+      # This is diagnostic only: the app currently calls a window-only
+      # orientation API in headless mode. Keep the failure in the artifacts;
+      # rendering/input gates run under Xvfb below. TestApp remains strict.
+      - name: Record headless diagnostic
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-headless && cp -r emulator run-headless
+          cd run-headless
+          set +e
+          timeout "${{ inputs.run_seconds || '15' }}"s ./touchHLE \
+            "$RUNNER_TEMP/sentinel/game.ipa" --headless --no-error-popup \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
+          status=$?
+          echo "headless exit status: $status" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
+          if [[ "$status" != 124 ]]; then
+            echo "::warning::Headless diagnostic exited with $status; see headless logs (window-only API limitation)."
+          fi
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
+          tail -60 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
+
+      - name: Run with a virtual display
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-x11 && cp -r emulator run-x11
+          cd run-x11
+          set +e
+          timeout "${{ inputs.run_seconds || '15' }}"s \
+            xvfb-run -a -s '-screen 0 1280x960x24' \
+            ./touchHLE "$RUNNER_TEMP/sentinel/game.ipa" \
+            --no-error-popup --overlay=off --print-fps \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/x11-stdout.txt" 2>&1
+          status=$?
+          echo "x11 exit status: $status" | tee -a "$GITHUB_WORKSPACE/results/x11-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/x11-log.txt" 2>/dev/null || true
+          tail -60 "$GITHUB_WORKSPACE/results/x11-stdout.txt" | cut -c 1-600
+          test "$status" = 124
+
+      - name: Play through the intro with taps and screenshots
+        if: always()
+        run: |
+          mkdir -p results/shots
+          rm -rf run-shots && cp -r emulator run-shots
+          set +e
+          timeout 400s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/sentinel/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-shots" \
+              --out "$GITHUB_WORKSPACE/results/shots" \
+              --step "5:-" --step "15:0.5,0.5" --step "10:0.89,0.10" --step "5:0.5,0.90" --step "10:-" \
+              --final-wait 5 --require-nonblack-frame --require-frame-change --require-eagl-frames --require-touch-delivery \
+              -- --no-error-popup --overlay=off \
+            2>&1 | tail -30
+          tap_status=${PIPESTATUS[0]}
+          echo "tap-sequence exit: $tap_status"
+          set -e
+          ls -la results/shots/
+          mkdir -p results/shots-small
+          mogrify -resize 640x -path results/shots-small results/shots/step*.png results/shots/final.png
+          ls -la results/shots-small/
+          exit "$tap_status"
+
+      - name: Summarize the logs
+        if: always()
+        run: |
+          for log in results/headless-log.txt results/x11-log.txt results/headless-stdout.txt results/x11-stdout.txt; do
+            [[ -f "$log" ]] || continue
+            echo "=================== $log ($(wc -l < "$log") lines)"
+            grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|FPS:' "$log" \
+              | head -80 | cut -c 1-600 || true
+            echo "--- tail ---"
+            tail -50 "$log" | cut -c 1-600
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sentinel-diagnostic
+          path: results/
+
+  # Full test suite including TestApp (mirrors the minecraft-diagnostic
+  # job): builds TestApp with LLVM 12 against the common-3.0 SDK and runs
+  # `cargo test`. Required by AGENTS.md as final verification.
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      - name: Full test suite including TestApp
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee test-app-output.log
+          grep -E "^(test result|error|failures:)" test-app-output.log | tail -20 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sentinel-test-app-output
+          path: test-app-output.log
