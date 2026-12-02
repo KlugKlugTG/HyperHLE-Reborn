@@ -91,6 +91,12 @@ jobs:
           cd ..
           ls -la emulator/
 
+      - name: Run Rust unit tests
+        run: |
+          set -o pipefail
+          mkdir -p results
+          cargo test --lib --locked 2>&1 | tee results/unit-tests.log
+
       - name: Download the game on the runner
         run: |
           mkdir -p "$RUNNER_TEMP/fargoal"
@@ -219,6 +225,7 @@ jobs:
           trim results/x11-stdout.txt "$dest/x11-stdout.txt" 1024
           trim results/headless-log.txt "$dest/headless-log.txt" 1024
           trim results/x11-log.txt "$dest/x11-log.txt" 1024
+          trim results/unit-tests.log "$dest/unit-tests.log" 512
           {
             echo "run: ${{ github.run_id }} (${{ github.sha }})"
             echo "profile: ${{ inputs.profile || 'debug' }}, run_seconds: ${{ inputs.run_seconds || '90' }}, extra_args: ${{ inputs.extra_args }}"
@@ -232,5 +239,102 @@ jobs:
             exit 0
           fi
           git commit -m "[skip ci] fargoal diagnostic results for run ${{ github.run_id }}"
-          git pull --rebase origin "${{ github.ref_name }}" || true
-          git push origin "HEAD:${{ github.ref_name }}"
+          # Another job in this run may push concurrently; retry on
+          # non-fast-forward rejections.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${{ github.ref_name }}" || true
+            if git push origin "HEAD:${{ github.ref_name }}"; then
+              break
+            fi
+            sleep 10
+          done
+
+  # Full test suite including TestApp (mirrors the minecraft-diagnostic
+  # job): builds TestApp with LLVM 12 against the common-3.0 SDK and runs
+  # `cargo test`. Required by AGENTS.md as final verification.
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      - name: Full test suite including TestApp
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee test-app-output.log
+          grep -E "^(test result|error|failures:)" test-app-output.log | tail -20 || true
+
+      - name: Push test output to the branch
+        if: always()
+        run: |
+          dest="fargoal-results/run-${{ github.run_id }}"
+          mkdir -p "$dest"
+          if [[ -f test-app-output.log ]]; then
+            head -c 1048576 test-app-output.log > "$dest/test-app-output.log" || true
+          else
+            echo "(missing test output)" > "$dest/test-app-output.log"
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f "$dest/test-app-output.log"
+          if git diff --cached --quiet; then
+            echo "No result changes to push."
+            exit 0
+          fi
+          git commit -m "[skip ci] fargoal test-app results for run ${{ github.run_id }}"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${{ github.ref_name }}" || true
+            if git push origin "HEAD:${{ github.ref_name }}"; then
+              break
+            fi
+            sleep 10
+          done
