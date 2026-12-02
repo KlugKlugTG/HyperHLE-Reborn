@@ -234,11 +234,31 @@ jobs:
           mkdir -p results/shots-nogles3-small
           mogrify -resize 640x -path results/shots-nogles3-small results/shots-nogles3/step*.png results/shots-nogles3/final.png 2>/dev/null || true
 
+      - name: Stall diagnostic
+        if: always()
+        env:
+          TOUCHHLE_STALL_DIAG: "1"
+          TOUCHHLE_TRACE_GUEST_THREADS: "1"
+        run: |
+          mkdir -p results
+          rm -rf run-stall && cp -r emulator run-stall
+          cd run-stall
+          set +e
+          timeout 50s xvfb-run -a -s '-screen 0 1280x960x24' \
+            ./touchHLE "$RUNNER_TEMP/game/game.ipa" \
+            --no-error-popup --overlay=off --print-fps \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/stall-stdout.txt" 2>&1
+          echo "stall exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/stall-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/stall-log.txt" 2>/dev/null || true
+          grep -n "STALL-DIAG" "$GITHUB_WORKSPACE/results/stall-stdout.txt" | head -40 | cut -c 1-900 || true
+          tail -40 "$GITHUB_WORKSPACE/results/stall-stdout.txt" | cut -c 1-600
+
       - name: Summarize the logs
         if: always()
         run: |
           mkdir -p results
-          for log in results/headless-log.txt results/headless-nogles3-log.txt results/shots-log.txt results/shots-nogles3-log.txt results/headless-stdout.txt results/headless-nogles3-stdout.txt; do
+          for log in results/headless-log.txt results/headless-nogles3-log.txt results/shots-log.txt results/shots-nogles3-log.txt results/stall-log.txt results/headless-stdout.txt results/headless-nogles3-stdout.txt results/stall-stdout.txt; do
             [[ -f "$log" ]] || continue
             echo "=================== $log ($(wc -l < "$log") lines)"
             echo "--- most frequent messages ---"
@@ -255,10 +275,10 @@ jobs:
         run: |
           mkdir -p csr2-results/shots csr2-results/shots-nogles3
           cp results/summary.txt results/info-plist.txt results/dylibs.txt results/file.txt results/binary.txt results/touchhle-info.txt results/engine-strings.txt csr2-results/ 2>/dev/null || true
-          cp results/headless-stdout.txt results/headless-nogles3-stdout.txt results/tap-output.txt results/tap-nogles3-output.txt csr2-results/ 2>/dev/null || true
+          cp results/headless-stdout.txt results/headless-nogles3-stdout.txt results/tap-output.txt results/tap-nogles3-output.txt results/stall-stdout.txt csr2-results/ 2>/dev/null || true
           cp results/shots-small/*.png csr2-results/shots/ 2>/dev/null || true
           cp results/shots-nogles3-small/*.png csr2-results/shots-nogles3/ 2>/dev/null || true
-          for log in results/headless-log.txt results/headless-nogles3-log.txt results/shots-log.txt results/shots-nogles3-log.txt; do
+          for log in results/headless-log.txt results/headless-nogles3-log.txt results/shots-log.txt results/shots-nogles3-log.txt results/stall-log.txt; do
             [[ -f "$log" ]] || continue
             tail -4000 "$log" > "csr2-results/$(basename "$log")"
           done

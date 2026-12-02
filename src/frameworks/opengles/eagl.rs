@@ -208,6 +208,36 @@ fn rejects_gles3_request(requested: EAGLRenderingAPI, no_gles3: bool) -> bool {
     no_gles3 && requested == kEAGLRenderingAPIOpenGLES3
 }
 
+/// Finish `-[EAGLContext initWithAPI:]` without creating a host GL context.
+///
+/// Headless sessions have no window, and `create_gles*_ctx` always goes
+/// through `on_parent_stack_in_coroutine`, which panics when `env.window`
+/// is `None`. `presentRenderbuffer:` and `renderbufferStorage:fromDrawable:`
+/// already no-op in headless; init must match so GLES apps can get past
+/// `applicationDidFinishLaunching` under `--headless`.
+fn finish_headless_eagl_init(
+    env: &mut Environment,
+    this: id,
+    api: EAGLRenderingAPI,
+    group: id,
+) -> id {
+    let effective_api = effective_eagl_api(
+        api,
+        env.options.prefer_gles2_context,
+        env.options.force_gles1_context,
+        env.options.no_gles3,
+    );
+    env.objc.borrow_mut::<EAGLContextHostObject>(this).api = effective_api;
+    attach_sharegroup(&mut env.objc, &mut env.mem, this, group);
+    let token = env.objc.borrow::<EAGLContextHostObject>(this).resource_group_token;
+    crate::gles::perf_overlay::register_gl_resource_context(token);
+    log!(
+        "[EAGLContext initWithAPI:{}] skipped GL context creation in headless mode",
+        api
+    );
+    this
+}
+
 #[cfg(test)]
 mod no_gles3_tests {
     use super::*;
@@ -803,6 +833,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         return msg![env; this initWithAPI:api];
     }
 
+    if env.window.is_none() {
+        return finish_headless_eagl_init(env, this, api, group);
+    }
+
     let group_host = env.objc.borrow::<EAGLSharegroupHostObject>(group);
     let resource_group_token = group_host.resource_group_token;
     let representative = group_host.contexts.first().copied();
@@ -885,6 +919,10 @@ pub const CLASSES: ClassExports = objc_classes! {
              --no-gles3 reports that the GPU has no OpenGL ES 3.0 support"
         );
         return nil;
+    }
+
+    if env.window.is_none() {
+        return finish_headless_eagl_init(env, this, api, nil);
     }
 
     let resource_group_token = env.objc.borrow::<EAGLContextHostObject>(this).present_token;
