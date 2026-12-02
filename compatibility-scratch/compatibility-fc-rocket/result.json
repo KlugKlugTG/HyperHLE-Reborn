@@ -1,0 +1,11 @@
+{
+  "id": "fc-rocket",
+  "name": "FC Rocket",
+  "menu": "unknown",
+  "gameplay": "unknown",
+  "visual_review": "pending",
+  "download_url": "https://archive.org/download/random-ipa-collection/random-ipa-collection/com.ea.fca.inc_1.0.1_ios-4.0_fc-rocket_154f10c6.ipa",
+  "headless_exit": 1,
+  "tap_exit": 0,
+  "status": "captured"
+}

@@ -1,0 +1,54 @@
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+--- tail ---
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (6fcdce6)
+Built from branch "arena/6f9a0831-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46975586177.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: ToyStory3
+- Version: 1.0.1
+- Identifier: com.griffintechnology.toystory3
+- Internal name (canonical): ToyStory3.app
+- Minimum OS version: 3.1.3
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "ToyStory3"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "ToyStory3" at 0xf0e4
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/ToyStory3.app/ToyStory3"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: MemoryAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30028c50 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UINavigationBar 0x30028fa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 44.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: MenuViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x30029240 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30029360 frame=CGRect { origin: CGPoint { x: -124.0, y: 214.0 }, size: CGSize { width: 124.0, height: 90.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30029680 frame=CGRect { origin: CGPoint { x: -140.0, y: 207.0 }, size: CGSize { width: 140.0, height: 101.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30029820 frame=CGRect { origin: CGPoint { x: -130.0, y: 210.0 }, size: CGSize { width: 130.0, height: 94.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x300291b0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=4
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30029360 addTarget:0x30029030 action:startFreeplay: forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30029680 addTarget:0x30029030 action:startBeatTheClock: forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30029820 addTarget:0x30029030 action:viewHighScores: forControlEvents:0x40]
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]

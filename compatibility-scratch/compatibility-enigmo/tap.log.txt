@@ -1,0 +1,3 @@
+--- tail ---
+FAIL: emulator exited during step 0 (code 1)
+FAIL

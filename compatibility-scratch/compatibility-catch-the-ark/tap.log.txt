@@ -1,0 +1,11 @@
+FAIL: fatal guest or OpenGL diagnostics were logged:
+[   7.67] HyperHLE::frameworks::opengles::gles_guest: Shader 11 compile failed: 0:3(306): error: syntax error, unexpected HIGHP
+[   7.69] HyperHLE::frameworks::opengles::gles_guest: Shader 46 compile failed: 0:3(247): error: syntax error, unexpected HIGHP
+--- tail ---
+step 0: screenshot step00.png
+step 1: screenshot step01.png
+Render FPS reports: 76, last: [60.02, 60.02, 60.0, 60.0, 60.0]
+FAIL: fatal guest or OpenGL diagnostics were logged:
+[   7.67] HyperHLE::frameworks::opengles::gles_guest: Shader 11 compile failed: 0:3(306): error: syntax error, unexpected HIGHP
+[   7.69] HyperHLE::frameworks::opengles::gles_guest: Shader 46 compile failed: 0:3(247): error: syntax error, unexpected HIGHP
+FAIL

@@ -1,0 +1,101 @@
+[   1.83] PaperTitans_iOS[0] Error: HTTP status code: 200
+[   1.98] HyperHLE: EAGLContext 0x365022d0 FPS: 12.29
+[   2.53] HyperHLE: Core Animation compositor FPS: 26.25
+[   3.55] HyperHLE: Core Animation compositor FPS: 29.51
+[   4.55] HyperHLE: Core Animation compositor FPS: 30.00
+[   5.58] HyperHLE: Core Animation compositor FPS: 30.00
+[   6.58] HyperHLE: Core Animation compositor FPS: 30.00
+[   7.58] HyperHLE: Core Animation compositor FPS: 30.00
+[   8.62] HyperHLE: Core Animation compositor FPS: 30.00
+[   9.65] HyperHLE: Core Animation compositor FPS: 30.00
+[  10.65] HyperHLE: Core Animation compositor FPS: 30.00
+[  11.68] HyperHLE: Core Animation compositor FPS: 30.00
+[  12.68] HyperHLE: Core Animation compositor FPS: 30.00
+[  13.72] HyperHLE: Core Animation compositor FPS: 30.01
+[  14.75] HyperHLE: Core Animation compositor FPS: 30.00
+[  15.78] HyperHLE: Core Animation compositor FPS: 30.00
+[  16.78] HyperHLE: Core Animation compositor FPS: 30.00
+[  17.78] HyperHLE: Core Animation compositor FPS: 30.00
+[  18.78] HyperHLE: Core Animation compositor FPS: 30.00
+[  19.82] HyperHLE: Core Animation compositor FPS: 30.00
+[  20.82] HyperHLE: Core Animation compositor FPS: 30.00
+[  21.85] HyperHLE: Core Animation compositor FPS: 30.00
+[  22.88] HyperHLE: Core Animation compositor FPS: 30.00
+[  23.92] HyperHLE: Core Animation compositor FPS: 30.00
+[  24.95] HyperHLE: Core Animation compositor FPS: 30.00
+[  25.98] HyperHLE: Core Animation compositor FPS: 30.00
+[  27.02] HyperHLE: Core Animation compositor FPS: 30.00
+[  28.05] HyperHLE: Core Animation compositor FPS: 30.00
+[  29.08] HyperHLE: Core Animation compositor FPS: 30.00
+[  30.12] HyperHLE: Core Animation compositor FPS: 30.00
+[  31.15] HyperHLE: Core Animation compositor FPS: 30.00
+[  32.18] HyperHLE: Core Animation compositor FPS: 30.00
+[  33.22] HyperHLE: Core Animation compositor FPS: 30.00
+[  34.22] HyperHLE: Core Animation compositor FPS: 30.00
+[  35.22] HyperHLE: Core Animation compositor FPS: 30.00
+[  36.25] HyperHLE: Core Animation compositor FPS: 30.00
+[  37.28] HyperHLE: Core Animation compositor FPS: 30.00
+[  38.28] HyperHLE: Core Animation compositor FPS: 30.00
+[  39.32] HyperHLE: Core Animation compositor FPS: 30.00
+[  40.35] HyperHLE: Core Animation compositor FPS: 30.00
+--- tail ---
+[   0.87] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+[   0.87] PaperTitans_iOS[0] Disabling Input
+[   0.87] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+[   0.91] PaperTitans_iOS[0] Game Center NOT Authenticated
+[   0.91] PaperTitans_iOS[0] Enabling Input
+[   0.92] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+[   0.92] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+[   0.92] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x36502420 via RAM readback (slow path). [this log will only be shown once]
+[   0.95] HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+[   0.95] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+[   1.36] HyperHLE::frameworks::opengles::gles_guest: Warning: image_size_estimate(): unsupported format/type combination (format=0x84f9, type=0x84fa); treating as 0 bytes.
+[   1.36] HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(128x128, internalformat=0x8c02, image_size=8192) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+[   1.50] HyperHLE: Core Animation compositor FPS: 8.82
+[   1.77] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+[   1.83] PaperTitans_iOS[0] Error: HTTP status code: 200
+[   1.98] HyperHLE: EAGLContext 0x365022d0 FPS: 12.29
+[   2.15] PaperTitans_iOS[0] file path: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/PaperTitans_iOS.app/PT_Ident.mp4
+[   2.16] HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoding 1280x720 H.264 movie with OpenH264 (looping: false)
+[   2.17] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 48000.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+[   2.17] HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x364856a0 play]
+[   2.17] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[   2.19] HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoded first frame at 0.000s
+[   2.53] HyperHLE: Core Animation compositor FPS: 26.25
+[   3.55] HyperHLE: Core Animation compositor FPS: 29.51
+[   4.55] HyperHLE: Core Animation compositor FPS: 30.00
+[   5.58] HyperHLE: Core Animation compositor FPS: 30.00
+[   6.58] HyperHLE: Core Animation compositor FPS: 30.00
+[   7.58] HyperHLE: Core Animation compositor FPS: 30.00
+[   8.62] HyperHLE: Core Animation compositor FPS: 30.00
+[   9.65] HyperHLE: Core Animation compositor FPS: 30.00
+[  10.65] HyperHLE: Core Animation compositor FPS: 30.00
+[  11.68] HyperHLE: Core Animation compositor FPS: 30.00
+[  12.68] HyperHLE: Core Animation compositor FPS: 30.00
+[  13.72] HyperHLE: Core Animation compositor FPS: 30.01
+[  14.75] HyperHLE: Core Animation compositor FPS: 30.00
+[  15.78] HyperHLE: Core Animation compositor FPS: 30.00
+[  16.78] HyperHLE: Core Animation compositor FPS: 30.00
+[  17.78] HyperHLE: Core Animation compositor FPS: 30.00
+[  18.78] HyperHLE: Core Animation compositor FPS: 30.00
+[  19.82] HyperHLE: Core Animation compositor FPS: 30.00
+[  20.82] HyperHLE: Core Animation compositor FPS: 30.00
+[  21.85] HyperHLE: Core Animation compositor FPS: 30.00
+[  22.88] HyperHLE: Core Animation compositor FPS: 30.00
+[  23.92] HyperHLE: Core Animation compositor FPS: 30.00
+[  24.95] HyperHLE: Core Animation compositor FPS: 30.00
+[  25.98] HyperHLE: Core Animation compositor FPS: 30.00
+[  27.02] HyperHLE: Core Animation compositor FPS: 30.00
+[  28.05] HyperHLE: Core Animation compositor FPS: 30.00
+[  29.08] HyperHLE: Core Animation compositor FPS: 30.00
+[  30.12] HyperHLE: Core Animation compositor FPS: 30.00
+[  31.15] HyperHLE: Core Animation compositor FPS: 30.00
+[  32.18] HyperHLE: Core Animation compositor FPS: 30.00
+[  33.22] HyperHLE: Core Animation compositor FPS: 30.00
+[  34.22] HyperHLE: Core Animation compositor FPS: 30.00
+[  35.22] HyperHLE: Core Animation compositor FPS: 30.00
+[  36.25] HyperHLE: Core Animation compositor FPS: 30.00
+[  37.28] HyperHLE: Core Animation compositor FPS: 30.00
+[  38.28] HyperHLE: Core Animation compositor FPS: 30.00
+[  39.32] HyperHLE: Core Animation compositor FPS: 30.00
+[  40.35] HyperHLE: Core Animation compositor FPS: 30.00

@@ -1,0 +1,87 @@
+[   0.02] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   6.54] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   6.69] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   6.70] HyperHLE::dyld: Warning: unhandled external relocation "_SCErrorString" in "BridgyJones" at 0x30f124
+[   6.70] HyperHLE::dyld: Warning: unhandled external relocation "_SCError" in "BridgyJones" at 0x30f120
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageAddAuthentication; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _SCError; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _SCErrorString; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _mig_put_reply_port; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _strsignal; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _thread_set_state; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _tmpnam; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _CFDateCreate; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _CFDateGetTimeIntervalSinceDate; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+[   6.70] HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+[   6.80] HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x259c85
+--- tail ---
+[   6.80] HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x259c85
+[   6.80] HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x1, keyLen=16, dataLen=157)
+[   6.80] HyperHLE::objc::messages: Call to faked class "Flurry" (0x386fbc) class method "logEvent:withParameters:". Behaving as if message was sent to nil.
+[   6.80] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   6.80] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   6.81] HyperHLE::gles: => Success!
+[   6.81] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   6.81] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+[   6.81] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   6.81] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   6.82] HyperHLE::gles: => Success!
+[   6.82] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   6.83] HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x3, keyLen=32, dataLen=286)
+[   6.83] HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+[   6.83] HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(256x32, internalformat=0x1908, format=0x1908, type=0x8033) (app uploading texture data) [this log will only be shown once]
+[   6.87] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+[   6.87] HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+[   6.87] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x301ddcf0]
+[   6.87] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x301ddcf0 -> 320x436 (contents_scale=1, scale_hack=1)
+[   6.87] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x301ddcf0]
+[   6.87] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x301ddcf0 -> 320x436 (contents_scale=1, scale_hack=1)
+[   6.87] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x301ddcf0]
+[   6.87] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x301ddcf0 -> 320x436 (contents_scale=1, scale_hack=1)
+[   6.87] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x301ddcf0]
+[   6.87] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x301ddcf0 -> 320x480 (contents_scale=1, scale_hack=1)
+[   6.87] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x301ddcf0]
+[   6.87] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x301ddcf0 -> 320x480 (contents_scale=1, scale_hack=1)
+[   6.91] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+[   6.96] HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
+[   7.00] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+[   7.00] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+[   7.00] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x301ddcf0 via RAM readback (slow path). [this log will only be shown once]
+[   7.00] BridgyJones[0] [OffersAPI]  initWithDelegate [del <AppDelegate: 0x30026f20>][theme cartoon][mask 24]
+[   7.00] BridgyJones[0] [OffersSDK] *** v1.3 build 222 (release) ***
+[   7.00] BridgyJones[0] [OffersSDK] *** Session initialised with bundle ID 'com.chillingo.bridgyjones' ***
+[   7.00] HyperHLE::frameworks::foundation::ns_dictionary: Warning: +[NSMutableDictionary allocWithZone:] called on subclass 0x3839e8; treating as NSMutableDictionary.
+[   7.00] HyperHLE::frameworks::foundation::ns_object: Warning: Object 0x301e7df0 of class "RKObjectManager" does not have a getter for client.reachabilityObserver (valueForUndefinedKey:) — returning nil
+[   7.01] HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+[   7.02] BridgyJones[0] [OffersAPI]  setUpdateMethod - [1]
+[   7.02] HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+[   7.02] HyperHLE::frameworks::store_kit::sk_product: SKProductsRequest initWithProductIdentifiers: stubbed (IAP emulation off)
+[   7.02] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x301ddcf0]
+[   7.02] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x301ddcf0 -> 320x480 (contents_scale=1, scale_hack=1)
+[   7.02] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x301ddcf0]
+[   7.02] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x301ddcf0 -> 320x480 (contents_scale=1, scale_hack=1)
+[   7.02] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+[   7.02] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+[   7.02] HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x301ddcf0 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
+[   7.02] HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+[   7.02] HyperHLE::frameworks::opengles::eagl: GLES2 presenter: copying from the guest's bound FBO to preserve Adreno tile contents
+[   7.02] HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
+[   7.06] HyperHLE::frameworks::core_foundation::cf_host: CFHost: "s3.amazonaws.com" resolved to 8 address(es)
+[   7.06] HyperHLE::objc::messages: Warning: receiver 0x3002fe40 has nil isa! Ignoring message "bytes". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
+[   7.06] HyperHLE::objc::messages: Warning: receiver 0x3002fe40 has nil isa! Ignoring message "bytes". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
+[   7.06] HyperHLE::objc::messages: Warning: receiver 0x3002fe40 has nil isa! Ignoring message "bytes". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
+[   7.06] HyperHLE::objc::messages: Warning: receiver 0x3002fe40 has nil isa! Ignoring message "bytes". (This usually means the object was already freed — use-after-free in guest code.) [4/8]
+[   7.06] HyperHLE::objc::messages: Warning: receiver 0x3002fe40 has nil isa! Ignoring message "bytes". (This usually means the object was already freed — use-after-free in guest code.) [5/8]
+[   7.06] HyperHLE::objc::messages: Warning: receiver 0x3002fe40 has nil isa! Ignoring message "bytes". (This usually means the object was already freed — use-after-free in guest code.) [6/8]
+[   7.06] HyperHLE::objc::messages: Warning: receiver 0x3002fe40 has nil isa! Ignoring message "bytes". (This usually means the object was already freed — use-after-free in guest code.) [7/8]
+[   7.06] HyperHLE::objc::messages: Warning: receiver 0x3002fe40 has nil isa! Ignoring message "bytes". (This usually means the object was already freed — use-after-free in guest code.) [8/8]

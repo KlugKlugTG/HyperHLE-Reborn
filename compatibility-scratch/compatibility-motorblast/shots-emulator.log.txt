@@ -1,0 +1,101 @@
+[   0.54] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   0.93] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   0.94] HyperHLE::dyld: Warning: unimplemented import _tmpnam; binding existing return-0 handler
+[   1.31] ERROR: Red:LoadFromFile(mpud) - could not open file!
+[   4.34] HyperHLE: EAGLContext 0x30029f30 FPS: 7.87
+[   5.34] HyperHLE: EAGLContext 0x30029f30 FPS: 6.95
+[   6.35] HyperHLE: EAGLContext 0x30029f30 FPS: 13.87
+[   7.38] HyperHLE: EAGLContext 0x30029f30 FPS: 29.23
+[   8.38] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[   9.38] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  10.41] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  11.45] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  12.45] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  13.48] HyperHLE: EAGLContext 0x30029f30 FPS: 30.01
+[  14.48] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  15.51] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  16.55] HyperHLE: EAGLContext 0x30029f30 FPS: 30.01
+[  17.58] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  18.58] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  19.61] HyperHLE: EAGLContext 0x30029f30 FPS: 30.02
+[  20.65] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  21.68] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  22.71] HyperHLE: EAGLContext 0x30029f30 FPS: 30.01
+[  23.71] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  24.71] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  25.71] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  26.75] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  27.78] HyperHLE: EAGLContext 0x30029f30 FPS: 30.01
+[  28.78] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  29.78] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  30.81] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  31.81] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  32.85] HyperHLE: EAGLContext 0x30029f30 FPS: 30.02
+[  33.85] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  34.85] HyperHLE: EAGLContext 0x30029f30 FPS: 29.98
+[  35.85] HyperHLE: EAGLContext 0x30029f30 FPS: 29.98
+[  36.88] HyperHLE: EAGLContext 0x30029f30 FPS: 30.03
+[  37.88] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  38.91] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  39.95] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+--- tail ---
+[   2.56] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30029ef0 via RAM readback (slow path). [this log will only be shown once]
+[   2.56] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+[   2.56] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30029ef0]
+[   2.56] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30029ef0 -> 480x320 (contents_scale=1, scale_hack=1)
+[   2.65] HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30029ef0 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
+[   2.65] HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+[   2.65] HyperHLE::frameworks::opengles::eagl: GLES2 presenter: copying from the guest's bound FBO to preserve Adreno tile contents
+[   2.65] HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
+[   2.70] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+[   2.70] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+[   2.71] HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
+[   3.21] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+[   3.84] HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=66, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+[   4.34] HyperHLE: EAGLContext 0x30029f30 FPS: 7.87
+[   5.34] HyperHLE: EAGLContext 0x30029f30 FPS: 6.95
+[   5.81] HyperHLE::mem: Warning: guest heap attribution: 256 MiB in large allocations (38 MiB live in the heap)
+[   5.81] HyperHLE::mem: Warning:   returns to 0x374cd325: 208683 KiB in 7169 allocations
+[   5.81] HyperHLE::mem: Warning:   returns to 0x0006f83b: 24426 KiB in 63 allocations
+[   5.81] HyperHLE::mem: Warning:   returns to 0x000afb13: 14697 KiB in 2115 allocations
+[   5.81] HyperHLE::mem: Warning:   returns to 0x0003ddcb: 6938 KiB in 10 allocations
+[   5.81] HyperHLE::mem: Warning:   returns to 0x000875dd: 5608 KiB in 288 allocations
+[   5.81] HyperHLE::mem: Warning:   returns to 0x0009e29d: 1303 KiB in 133 allocations
+[   5.81] HyperHLE::mem: Warning:   returns to 0x00087651: 1152 KiB in 144 allocations
+[   6.35] HyperHLE: EAGLContext 0x30029f30 FPS: 13.87
+[   6.43] clamping suspension: -0.102722
+[   7.21] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+[   7.38] HyperHLE: EAGLContext 0x30029f30 FPS: 29.23
+[   8.38] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[   9.38] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  10.41] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  11.45] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  12.45] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  13.48] HyperHLE: EAGLContext 0x30029f30 FPS: 30.01
+[  14.48] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  15.21] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+[  15.51] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  16.55] HyperHLE: EAGLContext 0x30029f30 FPS: 30.01
+[  17.58] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  18.58] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  19.61] HyperHLE: EAGLContext 0x30029f30 FPS: 30.02
+[  20.65] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  21.68] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  22.71] HyperHLE: EAGLContext 0x30029f30 FPS: 30.01
+[  23.71] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  24.71] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  25.71] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  26.75] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  27.78] HyperHLE: EAGLContext 0x30029f30 FPS: 30.01
+[  28.78] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  29.78] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  30.81] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  31.81] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  32.85] HyperHLE: EAGLContext 0x30029f30 FPS: 30.02
+[  33.85] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  34.85] HyperHLE: EAGLContext 0x30029f30 FPS: 29.98
+[  35.85] HyperHLE: EAGLContext 0x30029f30 FPS: 29.98
+[  36.88] HyperHLE: EAGLContext 0x30029f30 FPS: 30.03
+[  37.88] HyperHLE: EAGLContext 0x30029f30 FPS: 29.99
+[  38.91] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00
+[  39.95] HyperHLE: EAGLContext 0x30029f30 FPS: 30.00

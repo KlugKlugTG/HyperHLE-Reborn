@@ -1,0 +1,66 @@
+[   0.01] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   6.16] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   6.29] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   6.35] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   9.73]    3: <unknown>
+--- tail ---
+[   6.46] HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000000 (size: 0x1) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+[   6.46] HyperHLE::objc::messages: Warning: Object 0x301e9f20 (class "UIImage", 0x30026a60) does not respond to selector ""! Returning 0.
+[   6.46] HyperHLE::objc::messages: Warning: Object 0x301e9f10 (class "NSData", 0x30026d70) does not respond to selector ""! Returning 0.
+[   6.46] HyperHLE::objc::messages: Warning: Object 0x301e9940 (class "_touchHLE_NSString", 0x30027a40) does not respond to selector ""! Returning 0.
+[   6.46] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0xb5a4 (PC is inside a code section but the bytes there are not an instruction stream — a literal pool, switch table or other data; encoding 0xffffffff). Faking function return to LR (0xbbb5) to bypass the guest trap. LR=0xbbb5 cpsr=0x60000030 thumb=true instruction_len=4 (occurrence 1 of at most 256)
+[   6.46] HyperHLE::environment: Guest trap diagnostics: bytes from 0xb594: ffff ffff ffff ffff ffff ffff ffff ffff [ffff] ffff ffff ffff ffff ffff ffff ffff. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
+[   6.46] Attempting to produce stack trace for main thread:
+[   6.46]  0. 0xb5a5 (PC)
+[   6.46]  1. 0xbbb5 (LR)
+[   6.46]  2. 0xbbb5
+[   6.46]  3. 0xbc0b
+[   6.46]  4. 0xda37
+[   6.46]  5. 0x178d7
+[   6.46]  6. 0xc22b
+[   6.46]  7. 0xa835
+[   6.46]  8. 0xa8c7
+[   6.46]  9. 0x3925
+[   6.46] 10. 0x2c75
+[   6.46] 11. [host function]
+[   6.46] 12. 0x2ac4
+[   6.46] Next FP is null.
+[   6.46] HyperHLE::environment: Warning: UndefinedInstruction at 0x8618 (encoding 0xffffffff, thumb=true, 4 bytes) is inside a code section but is not a trap instruction, so dynarmic could not decode it. Skipping it as a no-op and continuing at 0x861c. LR=0x374b8905. (seen 1 times at this site)
+[   6.46] HyperHLE::environment: Undecodable instruction diagnostics: bytes from 0x8608: 0000 0000 0000 0000 0000 0000 6b6b 6b6b [ffff] ffff f6fe fff0 5cf1 ff2a 3aee ff00. LR comes from a call at 0x374b8900 to 0x374ceddc, which is the symbol stub for _memcmp.
+[   6.46] Attempting to produce stack trace for main thread:
+[   6.46]  0. 0x8619 (PC)
+[   6.46]  1. 0x374b8905 (LR)
+[   6.46]  2. 0x8665
+[   6.46]  3. 0x8b01
+[   6.46]  4. 0xbc25
+[   6.46]  5. 0xda37
+[   6.46]  6. 0x178d7
+[   6.46]  7. 0xc22b
+[   6.46]  8. 0xa835
+[   6.46]  9. 0xa8c7
+[   6.46] 10. 0x3925
+[   6.46] 11. 0x2c75
+[   6.46] 12. [host function]
+[   6.46] 13. 0x2ac4
+[   6.46] Next FP is null.
+[   9.73] HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000120 (size: 0x2) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
+[   9.73] HyperHLE::mem: touchHLE::mem:   guest PC=0x861c LR=0x374b8905 (thread 0); host fn _memcmp called with: r0=0x301e99fc r1=0x301e9fcc r2=0xb r3=0x1 r4=0xb r5=0xb r6=0x3002b020 r7=0xffeffa78; code at PC: [fef6f0ff f15c2aff ee3a00ff ef4600ff ef4500ff ef4500ff ef4500ff ef4500ff ]; code at LR: [b9a54201 d9013002 e038bf4f f0ff30a7 f1080db0 bd00bff0 b503af4d f8048d82 ]
+[   9.73] HyperHLE::mem: touchHLE::mem:   host backtrace:
+[   9.73]    0: <touchHLE::mem::Mem>::null_check_fail
+[   9.73]    1: touchHLE_cpu_write_u16
+[   9.73]    2: _ZN8touchHLE3cpu11Environment13MemoryWrite16Ejt
+[   9.73]    3: <unknown>
+[   9.73] 
+[   9.73] HyperHLE::environment: NULL-WRITE PROBE: the guest stored into the null page. PC=0xffffec76 LR=0x8621 (thread 0, thumb=true). Code at PC: [0000006c 0000001b 0000c99f 374b0001 00000001 00009fc4 374d001c 000096a4 ]
+[   9.73] Dumping registers for current thread (#0)
+[   9.73] 	 R0: 0x00000000	 R1: 0x657074db	 R2: 0x0079656b	 R3: 0x657074db
+[   9.73] 	 R4: 0xffffee74	 R5: 0xffeffad8	 R6: 0x3002b020	 R7: 0x0000012f
+[   9.73] 	 R8: 0x3002aac0	 R9: 0xffeffb30	R10: 0xffeffbe8	R11: 0x00000010
+[   9.73] 	R12: 0x374d5da0	 SP: 0xffeffa80	 LR: 0x00008621	 PC: 0xffffec76
+[   9.73] Attempting to produce stack trace for main thread:
+[   9.73]  0. 0xffffec77 (PC)
+[   9.73]  1. 0x8621 (LR)
+[   9.73] Next FP (0x12f) is null or unaligned.
+[   9.73] HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000000c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+[   9.73] HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 3/64)
+[   9.73] HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000014 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 4/64)

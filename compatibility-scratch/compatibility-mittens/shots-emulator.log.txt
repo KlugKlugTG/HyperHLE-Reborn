@@ -1,0 +1,101 @@
+[   7.88] Mittens[0] [Burstly]d t=1i, m=0x301342c0, AdPipeline=0x301343c0, Generating failed to receive ad callback.
+[   7.88] Mittens[0] [Burstly]d t=1i, m=0x300331e0, AdPipeline=0x30033e70, Failed to retrieve ad data from the server on the main thread.
+[   7.88] Mittens[0] [Burstly]d t=1i, m=0x300331e0, AdPipeline=0x30033e70, Generating failed to receive ad callback.
+[   8.83] HyperHLE: EAGLContext 0x30027730 FPS: 58.24
+[   9.85] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  10.85] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  11.85] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  12.86] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  13.86] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  14.88] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  15.88] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  16.88] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  17.90] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  18.91] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  19.91] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  20.93] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  21.93] HyperHLE: EAGLContext 0x30027730 FPS: 59.99
+[  22.93] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  23.95] HyperHLE: EAGLContext 0x30027730 FPS: 60.01
+[  24.95] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  25.96] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  26.98] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  27.98] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  28.98] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  30.00] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  31.01] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  32.03] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  33.05] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  34.05] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  35.06] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  36.06] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  37.06] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  38.06] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  39.08] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  40.08] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  41.08] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  42.10] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  43.10] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  44.11] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  45.13] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+--- tail ---
+[  44.80] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.81] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.83] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.85] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.86] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.88] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.90] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.91] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.93] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.95] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.96] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  44.98] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.00] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.01] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.03] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.05] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.06] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.08] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.10] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.11] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.13] HyperHLE: EAGLContext 0x30027730 FPS: 60.00
+[  45.13] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.15] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.16] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.18] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.20] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.21] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.23] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.25] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.26] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.28] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.30] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.31] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.33] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.35] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.36] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.38] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.40] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.41] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.43] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.45] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.46] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.48] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.50] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.51] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.53] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.55] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.56] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.58] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.60] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.61] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.63] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.65] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.66] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.68] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.70] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.71] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.73] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.75] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).
+[  45.76] HyperHLE::gles::util: Warning: ParamTable::get_type_info: unhandled parameter name 0x8caa; defaulting to (Float, 1).

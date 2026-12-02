@@ -1,0 +1,70 @@
+[   0.01] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   0.44] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   0.55] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   0.56] HyperHLE::dyld: Warning: unimplemented import _ABMultiValueCopyArrayOfAllValues; binding existing return-0 handler
+[   0.63] HyperHLE: PANIC in thread "main" at src/fs.rs:519: Unexpected I/O failure when trying to access real path "./HyperHLE_sandbox/com.clickgamer.helsingsfire/Documents/crystal_themes/hellsings_fire_01/hellsing_os3": Is a directory (os error 21). This might indicate that files needed by touchHLE are missing, or were moved while it was running.
+[   0.63] (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+[   0.63] Register state immediately after panic:
+[   0.63] Guest application stopped: Unexpected I/O failure when trying to access real path "./HyperHLE_sandbox/com.clickgamer.helsingsfire/Documents/crystal_themes/hellsings_fire_01/hellsing_os3": Is a directory (os error 21). This might indicate that files needed by touchHLE are missing, or were moved while it was running.
+[   0.63] HyperHLE failed: Unexpected I/O failure when trying to access real path "./HyperHLE_sandbox/com.clickgamer.helsingsfire/Documents/crystal_themes/hellsings_fire_01/hellsing_os3": Is a directory (os error 21). This might indicate that files needed by touchHLE are missing, or were moved while it was running.
+--- tail ---
+[   0.55] HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+[   0.55] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   0.55] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+[   0.55] HyperHLE::dyld: Guest C++ SjLj runtime available: false
+[   0.56] HyperHLE::dyld: Warning: unimplemented import _ABMultiValueCopyArrayOfAllValues; binding existing return-0 handler
+[   0.56] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+[   0.57] CPU emulation begins now.
+[   0.57] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/HelsingsFire.app/HelsingsFire"]
+[   0.60] HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: KillerShadowAppDelegate (original: UICustomObject)
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30026f60 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: DialogView (original: UIView)
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x30027f60 frame=CGRect { origin: CGPoint { x: 0.0, y: 179.0 }, size: CGSize { width: 200.0, height: 51.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b050 frame=CGRect { origin: CGPoint { x: 0.0, y: 179.0 }, size: CGSize { width: 200.0, height: 32.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x30027ef0 frame=CGRect { origin: CGPoint { x: 60.0, y: 250.0 }, size: CGSize { width: 200.0, height: 230.0 } } userInteraction=true hidden=false subviews=2
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x3002b150 frame=CGRect { origin: CGPoint { x: -60.0, y: 10.0 }, size: CGSize { width: 320.0, height: 28.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x3002b0e0 frame=CGRect { origin: CGPoint { x: 60.0, y: 0.0 }, size: CGSize { width: 200.0, height: 54.0 } } userInteraction=true hidden=false subviews=1
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b270 frame=CGRect { origin: CGPoint { x: 60.0, y: 0.0 }, size: CGSize { width: 200.0, height: 32.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3002b2b0 frame=CGRect { origin: CGPoint { x: 210.0, y: 434.0 }, size: CGSize { width: 52.0, height: 39.0 } } userInteraction=true hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b5e0 frame=CGRect { origin: CGPoint { x: 286.0, y: 412.0 }, size: CGSize { width: 34.0, height: 68.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b680 frame=CGRect { origin: CGPoint { x: 60.0, y: 374.0 }, size: CGSize { width: 200.0, height: 16.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3002b6c0 frame=CGRect { origin: CGPoint { x: 60.0, y: 390.0 }, size: CGSize { width: 200.0, height: 40.0 } } userInteraction=true hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x3002b850 frame=CGRect { origin: CGPoint { x: 70.0, y: 260.0 }, size: CGSize { width: 180.0, height: 122.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b8f0 frame=CGRect { origin: CGPoint { x: 60.0, y: 50.0 }, size: CGSize { width: 200.0, height: 200.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b930 frame=CGRect { origin: CGPoint { x: 24.0, y: 0.0 }, size: CGSize { width: 45.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b9c0 frame=CGRect { origin: CGPoint { x: 251.0, y: 0.0 }, size: CGSize { width: 45.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002ba50 frame=CGRect { origin: CGPoint { x: 0.0, y: 412.0 }, size: CGSize { width: 34.0, height: 68.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: DialogView 0x30027dd0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=12
+[   0.60] HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: RootViewController (original: UIViewController)
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x3002bbc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: AchievementView (original: UIView)
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002bd40 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 50.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x3002bdd0 frame=CGRect { origin: CGPoint { x: 94.0, y: 7.0 }, size: CGSize { width: 178.0, height: 29.0 } } userInteraction=false hidden=false subviews=0
+[   0.60] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: AchievementView 0x3002bca0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 50.0 } } userInteraction=false hidden=false subviews=2
+[   0.60] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3002b2b0 addTarget:0x30027dd0 action:skipButtonClicked: forControlEvents:0x1]
+[   0.60] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3002b6c0 addTarget:0x30027dd0 action:nextButtonClicked: forControlEvents:0x1]
+[   0.61] HelsingsFire[0] [CCPrivateSession] didFinishLaunchingWithOptions 02: {
+[   0.61] }
+[   0.62] HelsingsFire[0] *** appId 309885153 version 1.000000 theme hellsings_fire_01 crystal 1.3 build 0145 ***
+[   0.63] HyperHLE: PANIC in thread "main" at src/fs.rs:519: Unexpected I/O failure when trying to access real path "./HyperHLE_sandbox/com.clickgamer.helsingsfire/Documents/crystal_themes/hellsings_fire_01/hellsing_os3": Is a directory (os error 21). This might indicate that files needed by touchHLE are missing, or were moved while it was running.
+[   0.63] (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+[   0.63] Register state immediately after panic:
+[   0.63] Dumping registers for current thread (#0)
+[   0.63] 	 R0: 0x30029870	 R1: 0x00089880	 R2: 0x300298f0	 R3: 0x00000076
+[   0.63] 	 R4: 0x300295e0	 R5: 0x000ac7cc	 R6: 0x00000000	 R7: 0xffeffd90
+[   0.63] 	 R8: 0x30029860	 R9: 0x30029670	R10: 0x00000001	R11: 0x00000000
+[   0.63] 	R12: 0x0009b3a4	 SP: 0xffefecf4	 LR: 0x00047e0d	 PC: 0x300258f4
+[   0.63] Attempting to produce stack trace for current thread (#0):
+[   0.63]  0. 0x300258f4 (PC)
+[   0.63]  1. 0x47e0d (LR)
+[   0.63]  2. 0x548ed
+[   0.63]  3. 0x54d41
+[   0.63]  4. 0x503c1
+[   0.63]  5. 0x538b9
+[   0.63]  6. 0x3e94
+[   0.63]  7. 0x3aa4
+[   0.63]  8. [host function]
+[   0.63]  9. 0x2cc4
+[   0.63] Next FP is null.
+[   0.63] Guest application stopped: Unexpected I/O failure when trying to access real path "./HyperHLE_sandbox/com.clickgamer.helsingsfire/Documents/crystal_themes/hellsings_fire_01/hellsing_os3": Is a directory (os error 21). This might indicate that files needed by touchHLE are missing, or were moved while it was running.
+[   0.63] HyperHLE failed: Unexpected I/O failure when trying to access real path "./HyperHLE_sandbox/com.clickgamer.helsingsfire/Documents/crystal_themes/hellsings_fire_01/hellsing_os3": Is a directory (os error 21). This might indicate that files needed by touchHLE are missing, or were moved while it was running.

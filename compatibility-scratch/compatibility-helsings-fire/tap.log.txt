@@ -1,0 +1,9 @@
+FAIL: fatal guest or OpenGL diagnostics were logged:
+[   0.63] HyperHLE: PANIC in thread "main" at src/fs.rs:519: Unexpected I/O failure when trying to access real path "./HyperHLE_sandbox/com.clickgamer.helsingsfire/Documents/crystal_themes/hellsings_fire_01/hellsing_os3": Is a directory (os error 21). This might indicate that files needed by touchHLE are missing, or were moved while it was running.
+[   0.63] (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+--- tail ---
+FAIL: emulator exited during step 0 (code 1)
+FAIL: fatal guest or OpenGL diagnostics were logged:
+[   0.63] HyperHLE: PANIC in thread "main" at src/fs.rs:519: Unexpected I/O failure when trying to access real path "./HyperHLE_sandbox/com.clickgamer.helsingsfire/Documents/crystal_themes/hellsings_fire_01/hellsing_os3": Is a directory (os error 21). This might indicate that files needed by touchHLE are missing, or were moved while it was running.
+[   0.63] (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+FAIL
