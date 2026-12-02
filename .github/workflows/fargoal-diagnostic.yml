@@ -75,12 +75,21 @@ jobs:
         run: |
           if [[ "${{ inputs.profile }}" == "release" ]]; then
             cargo build --release --locked
-            cp target/release/touchHLE ./touchHLE
+            profile_dir=release
           else
             cargo build --locked
-            cp target/debug/touchHLE ./touchHLE
+            profile_dir=debug
           fi
-          ls -la ./touchHLE
+          echo "PROFILE_DIR=$profile_dir" >> "$GITHUB_ENV"
+          ls -la "target/$profile_dir/touchHLE"
+
+      - name: Create the Linux bundle
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
+          mv touchHLE_linux_bundle ../emulator
+          cd ..
+          ls -la emulator/
 
       - name: Download the game on the runner
         run: |
@@ -138,13 +147,14 @@ jobs:
       - name: Run headless
         if: always()
         run: |
-          mkdir -p results runtime-headless
-          cd runtime-headless
+          mkdir -p results
+          rm -rf run-headless && cp -r emulator run-headless
+          cd run-headless
           set +e
-          timeout "${{ inputs.run_seconds || '90' }}"s "$GITHUB_WORKSPACE/touchHLE" \
+          timeout "${{ inputs.run_seconds || '90' }}"s ./touchHLE \
             "$RUNNER_TEMP/fargoal/game.ipa" --headless --no-error-popup \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
-          echo "headless exit status: $?"
+          echo "headless exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
           set -e
           cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
           tail -60 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
@@ -152,15 +162,16 @@ jobs:
       - name: Run with a virtual display
         if: always()
         run: |
-          mkdir -p results runtime-x11
-          cd runtime-x11
+          mkdir -p results
+          rm -rf run-x11 && cp -r emulator run-x11
+          cd run-x11
           set +e
           timeout "${{ inputs.run_seconds || '90' }}"s \
             xvfb-run -a -s '-screen 0 1280x960x24' \
-            "$GITHUB_WORKSPACE/touchHLE" "$RUNNER_TEMP/fargoal/game.ipa" \
+            ./touchHLE "$RUNNER_TEMP/fargoal/game.ipa" \
             --no-error-popup --overlay=off --print-fps \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/x11-stdout.txt" 2>&1
-          echo "x11 exit status: $?"
+          echo "x11 exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/x11-stdout.txt"
           set -e
           cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/x11-log.txt" 2>/dev/null || true
           tail -60 "$GITHUB_WORKSPACE/results/x11-stdout.txt" | cut -c 1-600
