@@ -208,6 +208,33 @@ jobs:
           PY3
           arm-none-eabi-objdump -D -b binary -marm -M force-thumb --adjust-vma=0x2ab6c0 /tmp/spin.bin > "$GITHUB_WORKSPACE/results/spin-thumb.txt" 2>&1 || true
           cat "$GITHUB_WORKSPACE/results/spin-thumb.txt"
+          echo "--- capstone disassembly of worker / wait routines ---"
+          python3 -m pip install --quiet capstone 2>&1 | tail -2 || true
+          llvm-objcopy --dump-section __TEXT,__text=/tmp/text.bin "$exe" 2>&1 || true
+          ls -la /tmp/text.bin || true
+          python3 - /tmp/text.bin <<'PY4' | tee "$GITHUB_WORKSPACE/results/capstone-disasm.txt"
+          import sys
+          try:
+              from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB, CS_MODE_ARM
+          except Exception as e:
+              print('capstone unavailable:', e)
+              sys.exit(0)
+          text_addr = 0x9c40
+          data = open(sys.argv[1],'rb').read()
+          def dis(start, end, mode, name):
+              md = Cs(CS_ARCH_ARM, mode)
+              md.detail = False
+              print(f'===== {name} {start:#x}-{end:#x} =====')
+              code = data[start-text_addr:end-text_addr]
+              for ins in md.disasm(code, start):
+                  print(f'{ins.address:08x}: {ins.mnemonic:<10} {ins.op_str}')
+          dis(0x2a9f00, 0x2aa400, CS_MODE_THUMB, 'worker start / semaphore creation')
+          dis(0x2aa180, 0x2aa400, CS_MODE_THUMB, 'worker wait')
+          dis(0x2ab600, 0x2ab780, CS_MODE_THUMB, 'main spin loop')
+          dis(0x2ad800, 0x2adc80, CS_MODE_THUMB, 'worker thread funcs')
+          dis(0x2b4c8c, 0x2b4e60, CS_MODE_THUMB, 'WaitForCompletion')
+          dis(0x7d0800, 0x7d1100, CS_MODE_ARM, 'ARM helper')
+          PY4
           wc -l "$GITHUB_WORKSPACE/results/disasm-async-event.txt"
           sed -n '/2ab6c0:/,/2ab730:/p' "$GITHUB_WORKSPACE/results/disasm-async-event.txt" | head -160
           head -120 "$GITHUB_WORKSPACE/results/disasm-arm-helper.txt"
@@ -338,6 +365,7 @@ jobs:
           cp results/containing-symbols.txt results/disasm-async-event.txt first-touch-results/ 2>/dev/null || true
           cp results/disasm-arm-helper.txt results/sections.txt first-touch-results/ 2>/dev/null || true
           cp results/spin-thumb.txt results/thumb-probe-wrong.txt first-touch-results/ 2>/dev/null || true
+          cp results/capstone-disasm.txt first-touch-results/ 2>/dev/null || true
           head -300 results/objc-metadata.txt > first-touch-results/objc-metadata-head.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
