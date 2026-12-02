@@ -1,0 +1,2678 @@
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (841c7b3)
+Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46934080016.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: FTS 14
+- Version: 1.21
+- Identifier: com.firsttouch.fts2012
+- Internal name (canonical): FTS 14.app
+- Minimum OS version: 5.0
+- Required device capabilities: (not specified)
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/FTS 14.app/Default@2x.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "FTS 14"
+HyperHLE::environment: Warning: app binary depends on unimplemented or missing dylib "/System/Library/Frameworks/MultipeerConnectivity.framework/MultipeerConnectivity"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 459 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
+HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _NSIntersectionRange; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import ___fpclassify; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _sys_dcache_flush; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSObject initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSValue initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber initWithBool:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNull null]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNull initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber initWithDouble:]
+CPU emulation begins now.
+HyperHLE::objc::messages: MSGTRACE t0 [GDataObject load]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableDictionary alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableDictionary initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableDictionary allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 UTF8String]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSGarbageCollector performSelector:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSGarbageCollector initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSGarbageCollector defaultCollector]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContact load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContact registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataObject initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryBase initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactBase initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContact initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContact standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContact registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool init]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContact classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary objectForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 hash]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString stringWithFormat:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 description]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 length]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 characterAtIndex:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString stringWithString:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString hash]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 isEqual:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary setValue:forKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary setObject:forKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContact retain]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool drain]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool release]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContact standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSitemap load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSitemap registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedBase initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSitemap initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSitemap standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSitemap registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSitemap classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSitemap retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSitemap standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [MRUseCustomCloseCommand load]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCommand registerCommand:]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCommand initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCommand sharedCommandClassMap]
+HyperHLE::objc::messages: MSGTRACE t0 [MRUseCustomCloseCommand commandType]
+HyperHLE::objc::messages: MSGTRACE t0 [MRUseCustomCloseCommand initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [MRUseCustomCloseCommand retain]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCreateCalendarEventCommand load]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCreateCalendarEventCommand commandType]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCreateCalendarEventCommand initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCreateCalendarEventCommand retain]
+HyperHLE::objc::messages: MSGTRACE t0 [MRPlayVideoCommand load]
+HyperHLE::objc::messages: MSGTRACE t0 [MRPlayVideoCommand commandType]
+HyperHLE::objc::messages: MSGTRACE t0 [MRPlayVideoCommand initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [MRPlayVideoCommand retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedACL load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedACL registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedACL initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedACL standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedACL registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedACL classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedACL retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedACL standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapVersion load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapVersion registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapVersion initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapVersion standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapVersion registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapVersion classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapVersion retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapVersion standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideo load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideo registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideo initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideo standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideo registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideo classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideo retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideo standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryVolume load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryVolume registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryVolume initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryVolume standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryVolume registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryVolume classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryVolume retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryVolume standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFileDoc load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFileDoc registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocBase initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFileDoc initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFileDoc standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFileDoc registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFileDoc classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFileDoc retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFileDoc standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendar load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendar registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendar initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendar standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendar standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendar registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendar classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendar retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetCell load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetCell class]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetCell initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryBase registerEntryClass:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryBase registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryBase classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetCell retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComplaint load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComplaint registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComplaint initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComplaint standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComplaint registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComplaint classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComplaint retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComplaint standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocRevision load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocRevision registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocRevision initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocRevision standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocRevision registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocRevision classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocRevision retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocRevision standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMessage load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMessage registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMessage initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMessage standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMessage registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMessage classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMessage retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMessage standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetTable load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetTable registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetTable initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetTable standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetTable registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetTable classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetTable retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetTable standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarSettings load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarSettings registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarSettings initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarSettings standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarSettings standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarSettings registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarSettings classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarSettings retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapFeature load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapFeature registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapFeature initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapFeature standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapFeature registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapFeature classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapFeature retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMapFeature standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheet load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheet class]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheet initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheet retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapRegular load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapRegular registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapBase initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapRegular initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapRegular standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapRegular registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapRegular classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapRegular retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapRegular standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [MPSessionTracker load]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter defaultCenter]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter new]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter init]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter addObserver:selector:name:object:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePortfolio load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePortfolio registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePortfolio initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePortfolio standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePortfolio registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePortfolio classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePortfolio retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePortfolio standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylistLink load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylistLink registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylistLink initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylistLink standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylistLink registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylistLink classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylistLink retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylistLink standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarEvent load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarEvent registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedEvent initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarEvent initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarEvent standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarEvent standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarEvent registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarEvent classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCalendarEvent retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCodeSearch load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCodeSearch registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCodeSearch initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCodeSearch standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCodeSearch registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCodeSearch classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCodeSearch retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCodeSearch standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSite load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSite registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSite initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSite standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSite registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSite classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSite retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSite standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocRevision load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocRevision registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocRevision initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocRevision standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocRevision registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocRevision classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocRevision retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocRevision standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheet load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheet class]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheet initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedBase registerFeedClass:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedBase registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedBase classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheet retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetRecord load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetRecord registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetRecord initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetRecord standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetRecord registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetRecord classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetRecord retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetRecord standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinanceTransaction load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinanceTransaction registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinanceTransaction initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinanceTransaction standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinanceTransaction registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinanceTransaction classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinanceTransaction retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinanceTransaction standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePortfolio load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePortfolio registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePortfolio initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePortfolio standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePortfolio registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePortfolio classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePortfolio retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePortfolio standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetCell load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetCell class]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetCell initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetCell retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocListMetadata load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocListMetadata registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocListMetadata initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocListMetadata standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocListMetadata registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocListMetadata classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocListMetadata retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryDocListMetadata standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePosition load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePosition registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePosition initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePosition standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePosition registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePosition classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePosition retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFinancePosition standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapFeature load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapFeature registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapFeature initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapFeature standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapFeature registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapFeature classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapFeature retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapFeature standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetTable load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetTable registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetTable initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetTable standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetTable registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetTable classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetTable retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetTable standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteMessage load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteMessage registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteMessage initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteMessage standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteMessage registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteMessage classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteMessage retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteMessage standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylistLink load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylistLink registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFeedLinkBase initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylistLink initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylistLink standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylistLink registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylistLink classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylistLink retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylistLink standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetList load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetList class]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetList initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSpreadsheetList retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendar load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendar registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendar initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendar standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendar standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendar registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendar classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendar retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCollection load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCollection registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCollection initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCollection standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCollection registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCollection classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCollection retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCollection standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoUser load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoUser registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoBase initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoUser initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoUser standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoUser registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoUser classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoUser retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoUser standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideo load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideo registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideo initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideo standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideo registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideo classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideo retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideo standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylist load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylist registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylist initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylist standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylist registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylist classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylist retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubePlaylist standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComment load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComment registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComment initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComment standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComment registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComment classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComment retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComment standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteKeyword load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteKeyword registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteKeyword initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteKeyword standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteKeyword registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteKeyword classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteKeyword retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteKeyword standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthRegister load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthRegister registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthRegister initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthRegister standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthRegister registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthRegister classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthRegister retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthRegister standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthRegister load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthRegister registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthRegister initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthRegister standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthRegister registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthRegister classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthRegister retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthRegister standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapVersion load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapVersion registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapVersion initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapVersion standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapVersion registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapVersion classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapVersion retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMapVersion standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeCaptionTrack load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeCaptionTrack registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeCaptionTrack initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeCaptionTrack standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeCaptionTrack registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeCaptionTrack classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeCaptionTrack retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeCaptionTrack standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPDFDoc load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPDFDoc registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPDFDoc initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPDFDoc standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPDFDoc registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPDFDoc classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPDFDoc retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPDFDoc standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFavorite load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFavorite registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFavorite initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFavorite standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFavorite registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFavorite classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFavorite retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFavorite standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoTag load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoTag registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoBase initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoTag initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoTag standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoTag registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoTag classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoTag retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoTag standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySite load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySite registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySite initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySite standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySite registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySite classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySite retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySite standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComment load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComment registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComment initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComment standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComment registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComment classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComment retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeComment standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFriend load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFriend registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFriend initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFriend standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFriend registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFriend classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFriend retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeFriend standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeRating load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeRating registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeRating initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeRating standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeRating registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeRating classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeRating retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeRating standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetDoc load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetDoc registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetDoc initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetDoc standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetDoc registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetDoc classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetDoc retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetDoc standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContact load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContact registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContact initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContact standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContact registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContact classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContact retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContact standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactProfile load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactProfile registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactProfile initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactProfile standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactProfile registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactProfile classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactProfile retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactProfile standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeChannel load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeChannel registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeChannel initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeChannel standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeChannel registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeChannel classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeChannel retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeChannel standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedVolume load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedVolume registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedVolume initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedVolume standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedVolume registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedVolume classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedVolume retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedVolume standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocList load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocList registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocList initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocList standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocList registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocList classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocList retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedDocList standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhoto load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhoto registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhoto initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhoto standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhoto registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhoto classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhoto retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhoto standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMap load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMap registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMap initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMap standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMap registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMap classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMap retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedMap standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarSettings load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarSettings registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarSettings initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarSettings standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarSettings standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarSettings registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarSettings classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarSettings retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoComment load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoComment registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoComment initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoComment standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoComment registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoComment classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoComment retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoComment standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataXMLNode load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserEvent load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserEvent registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserEvent initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserEvent standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserEvent registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserEvent classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserEvent retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserEvent standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetList load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetList class]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetList initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetList retain]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCloseCommand load]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCloseCommand commandType]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCloseCommand initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [MRCloseCommand retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserProfile load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserProfile registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserProfile initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserProfile standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserProfile registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserProfile classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserProfile retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserProfile standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapMobile load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapMobile registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapMobile initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapMobile standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapMobile registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapMobile classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapMobile retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapMobile standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylist load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylist registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylist initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylist standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylist registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylist classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylist retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubePlaylist standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthProfile load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthProfile registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthProfile initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthProfile standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthProfile registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthProfile classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthProfile retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedHealthProfile standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [MROpenCommand load]
+HyperHLE::objc::messages: MSGTRACE t0 [MROpenCommand commandType]
+HyperHLE::objc::messages: MSGTRACE t0 [MROpenCommand initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [MROpenCommand retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedTranslationMemory load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedTranslationMemory registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedTranslationMemory initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedTranslationMemory standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedTranslationMemory standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedTranslationMemory registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedTranslationMemory classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedTranslationMemory retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserEvent load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserEvent registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserEvent initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserEvent standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserEvent registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserEvent classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserEvent retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeUserEvent standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryWorksheet load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryWorksheet class]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryWorksheet initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 isKindOfClass:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryWorksheet retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComplaint load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComplaint registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComplaint initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComplaint standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComplaint registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComplaint classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComplaint retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeComplaint standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapNews load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapNews registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapNews initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapNews standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapNews registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapNews classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapNews retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySitemapNews standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserProfile load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserProfile registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserProfile initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserProfile standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserProfile registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserProfile classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserProfile retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeUserProfile standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoUser load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoUser registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoUser initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoUser standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoUser registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoUser classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoUser retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoUser standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeRating load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeRating registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeRating initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeRating standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeRating registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeRating classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeRating retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeRating standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoAlbum load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoAlbum registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoAlbum initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoAlbum standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoAlbum registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoAlbum classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoAlbum retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedPhotoAlbum standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFavorite load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFavorite registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFavorite initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFavorite standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFavorite registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFavorite classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFavorite retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFavorite standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthProfile load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthProfile registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthProfile initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthProfile standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthProfile registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthProfile classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthProfile retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryHealthProfile standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsData load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsData registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsData initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsData standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsData standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsData registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsData classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsData retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMessage load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMessage registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMessage initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMessage standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMessage registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMessage classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMessage retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMessage standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeSubscription load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeSubscription registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeSubscription initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeSubscription standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeSubscription registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeSubscription classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeSubscription retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeSubscription standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFriend load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFriend registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFriend initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFriend standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFriend registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFriend classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFriend retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeFriend standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryACL load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryACL registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryACL initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryACL standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryACL registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryACL classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryACL retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryACL standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMap load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMap registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMap initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMap standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMap registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMap classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMap retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryMap standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [MRStorePictureCommand load]
+HyperHLE::objc::messages: MSGTRACE t0 [MRStorePictureCommand commandType]
+HyperHLE::objc::messages: MSGTRACE t0 [MRStorePictureCommand initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [MRStorePictureCommand retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactGroup load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactGroup registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactGroup initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactGroup standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactGroup registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactGroup classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactGroup retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactGroup standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteMessage load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteMessage registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteMessage initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteMessage standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteMessage registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteMessage classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteMessage retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteMessage standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeChannel load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeChannel registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeChannel initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeChannel standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeChannel registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeChannel classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeChannel retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeChannel standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteCrawlIssue load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteCrawlIssue registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteCrawlIssue initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteCrawlIssue standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteCrawlIssue registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteCrawlIssue classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteCrawlIssue retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedSiteCrawlIssue standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideoMessage load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideoMessage registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideoMessage initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideoMessage standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideoMessage registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideoMessage classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideoMessage retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryYouTubeVideoMessage standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoAlbum load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoAlbum registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoAlbum initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoAlbum standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoAlbum registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoAlbum classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoAlbum retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhotoAlbum standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactGroup load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactGroup registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactGroup initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactGroup standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactGroup registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactGroup classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactGroup retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedContactGroup standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideoMessage load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideoMessage registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideoMessage initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideoMessage standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideoMessage registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideoMessage classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideoMessage retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeVideoMessage standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsData load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsData registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsData initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsData standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsData standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsData registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsData classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsData retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFolderDoc load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFolderDoc registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFolderDoc initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFolderDoc standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFolderDoc registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFolderDoc classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFolderDoc retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryFolderDoc standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedWorksheet load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedWorksheet class]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedWorksheet initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedWorksheet retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePosition load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePosition registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePosition initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePosition standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePosition registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePosition classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePosition retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinancePosition standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetRecord load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetRecord registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetRecord initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetRecord standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetRecord registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetRecord classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetRecord retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySpreadsheetRecord standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeSubscription load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeSubscription registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeSubscription initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeSubscription standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeSubscription registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeSubscription classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeSubscription retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeSubscription standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [MRExpandCommand load]
+HyperHLE::objc::messages: MSGTRACE t0 [MRExpandCommand commandType]
+HyperHLE::objc::messages: MSGTRACE t0 [MRExpandCommand initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [MRExpandCommand retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinanceTransaction load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinanceTransaction registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinanceTransaction initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinanceTransaction standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinanceTransaction registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinanceTransaction classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinanceTransaction retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedFinanceTransaction standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsAccount load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsAccount registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsAccount initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsAccount standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsAccount standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsAccount registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsAccount classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedAnalyticsAccount retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCodeSearch load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCodeSearch registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCodeSearch initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCodeSearch standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCodeSearch registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCodeSearch classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCodeSearch retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCodeSearch standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhoto load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhoto registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhoto initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhoto standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhoto registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhoto classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhoto retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPhoto standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCollection load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCollection registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCollection initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCollection standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCollection registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCollection classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCollection retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedCollection standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactProfile load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactProfile registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactProfile initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactProfile standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactProfile registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactProfile classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactProfile retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryContactProfile standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryStandardDoc load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryStandardDoc registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryStandardDoc initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryStandardDoc standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryStandardDoc registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryStandardDoc classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryStandardDoc retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryStandardDoc standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPresentationDoc load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPresentationDoc registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPresentationDoc initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPresentationDoc standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPresentationDoc registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPresentationDoc classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPresentationDoc retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryPresentationDoc standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteCrawlIssue load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteCrawlIssue registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteCrawlIssue initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteCrawlIssue standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteCrawlIssue registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteCrawlIssue classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteCrawlIssue retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntrySiteCrawlIssue standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarEvent load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarEvent registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryEvent initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarEvent initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarEvent standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarEvent standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarEvent registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarEvent classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryCalendarEvent retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeCaptionTrack load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeCaptionTrack registerFeedClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeCaptionTrack initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeCaptionTrack standardFeedKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeCaptionTrack registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeCaptionTrack classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeCaptionTrack retain]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataFeedYouTubeCaptionTrack standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsAccount load]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsAccount registerEntryClass]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsAccount initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsAccount standardEntryKind]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsAccount standardKindAttributeValue]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsAccount registerClass:inMap:forCategoryWithScheme:term:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsAccount classForCategoryWithScheme:term:fromMap:]
+HyperHLE::objc::messages: MSGTRACE t0 [GDataEntryAnalyticsAccount retain]
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/FTS 14.app/FTS 14"]
+STALL-DIAG no frame presented for 0 ms; current thread #0 PC=0x2a4200 LR=0x50bad FP=0xffffefe4 SP=0xffffebd4
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2a4201 (PC)
+ 1. 0x50bad (LR)
+Next FP (0xffffefe4) is outside the stack.
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults standardUserDefaults]
+HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults init]
+HyperHLE::objc::messages: MSGTRACE t0 [NSLocale preferredLanguages]
+HyperHLE::objc::messages: MSGTRACE t0 [NSLocale initialize]
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::objc::messages: MSGTRACE t0 [NSArray alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSArray initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSArray allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray retain]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableDictionary new]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static hash]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary dictionaryWithContentsOfFile:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary initWithContentsOfFile:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults boolForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults objectForKey:]
+HyperHLE::mem: Warning: 30 MiB requested by guest code returning to 0x002a9a4b; the guest heap now holds 30 MiB
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool new]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication new]
+HyperHLE::objc::messages: MSGTRACE t0 [UIResponder initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication init]
+HyperHLE::objc::messages: MSGTRACE t0 [NSBundle mainBundle]
+HyperHLE::objc::messages: MSGTRACE t0 [NSBundle initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static pathForResource:ofType:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static pathForResource:ofType:inDirectory:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static resourcePath]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static bundlePath]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByAppendingPathComponent:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByAppendingPathExtension:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager defaultManager]
+HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager new]
+HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager init]
+HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager fileExistsAtPath:]
+HyperHLE::objc::messages: MSGTRACE t0 [UINib nibWithNibName:bundle:]
+HyperHLE::objc::messages: MSGTRACE t0 [UINib initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UINib autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UINib instantiateWithOwner:options:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSData dataWithContentsOfFile:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSData initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSData alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSData allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSData initWithContentsOfFile:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSData autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [NSData length]
+HyperHLE::objc::messages: MSGTRACE t0 [NSData bytes]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSCoder initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver initForReadingWithData:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeObjectForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray initWithCoder:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver class]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NIBArchiveDecoder class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NIBArchiveDecoder initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject initWithCoder:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver delegate]
+HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper initWithCoder:]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsAppDelegate (original: UICustomObject)
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate init]
+HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate retain]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: XGSIPhoneGraphicsViewController (original: UIViewController)
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIViewController initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController initWithCoder:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController setView:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initWithCoder:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer layer]
+HyperHLE::objc::messages: MSGTRACE t0 [CALayer initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer init]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen mainScreen]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen scale]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver containsValueForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeCGRectForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeCGPointForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeBoolForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor initWithCoder:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeFloatForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeIntegerForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor initWithRed:green:blue:alpha:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setBounds:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setBounds:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setCenter:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setPosition:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setHidden:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setHidden:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter postNotificationName:object:userInfo:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotification alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotification initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotification allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotification initWithName:object:userInfo:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow retain]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter postNotification:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotification name]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotification object]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotification release]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNotification dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setBackgroundColor:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor CGColor]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setBackgroundColor:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer backgroundColor]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setAlpha:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setOpacity:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setClipsToBounds:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setTag:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setContentMode:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setContentsGravity:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setAutoresizingMask:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setAutoresizesSubviews:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setMultipleTouchEnabled:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow frame]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer frame]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow isUserInteractionEnabled]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow isHidden]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer isHidden]
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30026aa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeConnection initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection initWithCoder:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection retain]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray count]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray objectAtIndex:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection connect]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication setValue:forKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate setValue:forKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController class]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate setViewController:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate setWindow:]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate awakeFromNib]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController awakeFromNib]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext initWithAPI:]
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext setCurrentContext:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext retain]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController view]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController loadView]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController nibName]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController nibBundle]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView initWithCoder:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView class]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer class]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setBounds:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setCenter:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setHidden:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setBackgroundColor:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setAlpha:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setClipsToBounds:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setTag:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setContentMode:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setAutoresizingMask:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setAutoresizesSubviews:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setMultipleTouchEnabled:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView frame]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView isUserInteractionEnabled]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView isHidden]
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0x300475f0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen respondsToSelector:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView respondsToSelector:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setContentScaleFactor:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setContentsScale:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView layer]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber numberWithBool:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary dictionaryWithObjectsAndKeys:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setDrawableProperties:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary objectForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNumber boolValue]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView retain]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController setValue:forKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView awakeFromNib]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableArray new]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableArray initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableArray alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableArray allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray addObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver release]
+HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray release]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject release]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper release]
+HyperHLE::objc::messages: MSGTRACE t0 [NSArray release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection release]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsViewController viewDidLoad]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setContext:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView deleteFramebuffer]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext release]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setFramebuffer]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView createFramebuffer]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext renderbufferStorage:fromDrawable:]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30047640]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer drawableProperties]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static isEqual:]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30047640 -> 320x460 (contents_scale=1, scale_hack=1)
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer retain]
+FTS 14[0] Frame Buffer Size: (320, 460)
+
+FTS 14[0] Create Depth and Stencil Buffers
+
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setupView]
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 460) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 460) [this log will only be shown once]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication sharedApplication]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication delegate]
+HyperHLE::objc::messages: MSGTRACE t0 [XGSIPhoneGraphicsAppDelegate viewController]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView backingWidth]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView backingHeight]
+HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults stringForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static resourceURL]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static bundleURL]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL initFileURLWithPath:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL initFileURLWithPath:isDirectory:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByExpandingTildeInPath]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL copy]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL retain]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL path]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString getCString:maxLength:encoding:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSURL release]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2802, param=0x2901) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+STALL-DIAG no frame presented for 2321 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d09dc (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 4411 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d0ffc (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 6437 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 8473 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6f1 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 10512 ms; current thread #0 PC=0x2ab6dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6dd (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 12535 ms; current thread #0 PC=0x30020d64 LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30020d64 (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 14586 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 16616 ms; current thread #0 PC=0x2ab72e LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab72f (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 18655 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d09dc (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 20687 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d0ffc (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 22726 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 24746 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6f1 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 26753 ms; current thread #0 PC=0x2ab6dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6dd (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 28784 ms; current thread #0 PC=0x30020d64 LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30020d64 (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 30835 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 32868 ms; current thread #0 PC=0x2ab72e LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab72f (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 34868 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d09dc (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 36873 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d0ffc (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 38893 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 40908 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6f1 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 42937 ms; current thread #0 PC=0x2ab6dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6dd (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 44950 ms; current thread #0 PC=0x30020d64 LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30020d64 (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 46968 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 48996 ms; current thread #0 PC=0x2ab72e LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab72f (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 51014 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d09dc (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 53045 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d0ffc (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 55082 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 57111 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6f1 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 59172 ms; current thread #0 PC=0x2ab6dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6dd (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 61205 ms; current thread #0 PC=0x30020d64 LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30020d64 (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 63241 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 65275 ms; current thread #0 PC=0x2ab72e LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab72f (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 67300 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d09dc (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 69324 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x7d0ffc (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 71363 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 73398 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab6f1 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]

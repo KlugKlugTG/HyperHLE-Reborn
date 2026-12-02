@@ -1,0 +1,300 @@
+extracted/Payload/FTS 14.app/FTS 14:
+Contents of (__DATA,__objc_classlist) section
+0098b3cc 0xa91a74
+           isa 0xa91a88
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x98ebf8 (struct class_ro_t *)
+                    flags 0x0
+            instanceStart 4
+             instanceSize 1116
+               ivarLayout 0x0
+                     name 0x92c59f CFERSSReader
+              baseMethods 0x98e8a4 (struct method_list_t *)
+		   entsize 12
+		     count 26
+		      name 0x88e2f3 init
+		     types 0x942a69 @8@0:4
+		       imp 0x4183d
+		      name 0x88e519 parseXMLFileWithData:
+		     types 0x942a70 v12@0:4@8
+		       imp 0x418a9
+		      name 0x88e52f parseXMLFileAtURL:
+		     types 0x942a7a v12@0:4r^i8
+		       imp 0x41985
+		      name 0x88e542 process
+		     types 0x942a86 v8@0:4
+		       imp 0x41b19
+		      name 0x88e421 forceNextFeed
+		     types 0x942a86 v8@0:4
+		       imp 0x41db1
+		      name 0x88e54a render
+		     types 0x942a86 v8@0:4
+		       imp 0x41ecd
+		      name 0x88e551 parser:didStartElement:namespaceURI:qualifiedName:attributes:
+		     types 0x942a8d v28@0:4@8@12@16@20@24
+		       imp 0x420a1
+		      name 0x88e58f parser:didEndElement:namespaceURI:qualifiedName:
+		     types 0x942aa3 v24@0:4@8@12@16@20
+		       imp 0x42231
+		      name 0x88e5c0 parser:foundCharacters:
+		     types 0x942ab6 v16@0:4@8@12
+		       imp 0x4241d
+		      name 0x88e5d8 parserDidEndDocument:
+		     types 0x942a70 v12@0:4@8
+		       imp 0x42555
+		      name 0x88e400 getNextTitleFeed
+		     types 0x942ac3 r^i8@0:4
+		       imp 0x42569
+		      name 0x88e411 getChannelTitle
+		     types 0x942ac3 r^i8@0:4
+		       imp 0x42649
+		      name 0x88e4ae dealloc
+		     types 0x942a86 v8@0:4
+		       imp 0x426c1
+		      name 0x88e4da terminateConnection:
+		     types 0x942a70 v12@0:4@8
+		       imp 0x427e5
+		      name 0x88e5ee connection:didReceiveResponse:
+		     types 0x942ab6 v16@0:4@8@12
+		       imp 0x42839
+		      name 0x88e60d connection:didReceiveData:
+		     types 0x942ab6 v16@0:4@8@12
+		       imp 0x42975
+		      name 0x88e628 connection:didFailWithError:
+		     types 0x942ab6 v16@0:4@8@12
+		       imp 0x429c9
+		      name 0x88e645 connectionDidFinishLoading:
+		     types 0x942a70 v12@0:4@8
+		       imp 0x429e5
+		      name 0x88e3d7 NextStoryElementDelayTime
+		     types 0x942acc Q8@0:4
+		       imp 0x42a2d
+		      name 0x88e661 setNextStoryElementDelayTime:
+		     types 0x942ad3 v16@0:4Q8
+		       imp 0x42a61
+		      name 0x88e3f1 RSSDisplayMode
+		     types 0x942add i8@0:4
+		       imp 0x42a95
+		      name 0x88e2e0 setRSSDisplayMode:
+		     types 0x942ae4 v12@0:4i8
+		       imp 0x42aa9
+		      name 0x88e67f IsAnimating
+		     types 0x942aee B8@0:4
+		       imp 0x42ac1
+		      name 0x88e68b setIsAnimating:
+		     types 0x942af5 v12@0:4B8
+		       imp 0x42ad9
+		      name 0x88e69b TickerTextPosY
+		     types 0x942aff f8@0:4
+		       imp 0x42af1
+		      name 0x88e6aa setTickerTextPosY:
+		     types 0x942b06 v12@0:4f8
+		       imp 0x42b05
+            baseProtocols 0x0
+                    ivars 0x98e9e4
+                    entsize 20
+                      count 24
+			   offset 0xa8b29c 4
+			     name 0x88e6bd rssParser
+			     type 0x942b10 @"NSXMLParser"
+			alignment 2
+			     size 4
+			   offset 0xa8b298 8
+			     name 0x88e6c7 stories
+			     type 0x942b1f @"NSMutableArray"
+			alignment 2
+			     size 4
+			   offset 0xa8b2c0 12
+			     name 0x88e6cf item
+			     type 0x942b31 @"NSMutableDictionary"
+			alignment 2
+			     size 4
+			   offset 0xa8b2bc 16
+			     name 0x88e6d4 currentElement
+			     type 0x942b48 @"NSString"
+			alignment 2
+			     size 4
+			   offset 0xa8b2c4 20
+			     name 0x88e6e3 currentTitle
+			     type 0x942b54 @"NSMutableString"
+			alignment 2
+			     size 4
+			   offset 0xa8b2c8 24
+			     name 0x88e6f0 currentDate
+			     type 0x942b54 @"NSMutableString"
+			alignment 2
+			     size 4
+			   offset 0xa8b2cc 28
+			     name 0x88e6fc currentSummary
+			     type 0x942b54 @"NSMutableString"
+			alignment 2
+			     size 4
+			   offset 0xa8b2d0 32
+			     name 0x88e70b currentLink
+			     type 0x942b54 @"NSMutableString"
+			alignment 2
+			     size 4
+			   offset 0xa8b2d4 36
+			     name 0x88e717 channelTitle
+			     type 0x942b54 @"NSMutableString"
+			alignment 2
+			     size 4
+			   offset 0xa8b2a8 40
+			     name 0x88e724 m_pConnection
+			     type 0x942b67 @"NSURLConnection"
+			alignment 2
+			     size 4
+			   offset 0xa8b2a0 44
+			     name 0x88e732 m_pRSSData
+			     type 0x942b7a @"NSMutableData"
+			alignment 2
+			     size 4
+			   offset 0xa8b2a4 48
+			     name 0x88e73d m_uRSSDataSize
+			     type 0x942b8b I
+			alignment 2
+			     size 4
+			   offset 0xa8b28c 52
+			     name 0x88e74c m_bDocumentReceived
+			     type 0x942b8d B
+			alignment 0
+			     size 1
+			   offset 0xa8b290 53
+			     name 0x88e760 m_bChannelTitleIsCurrElement
+			     type 0x942b8d B
+			alignment 0
+			     size 1
+			   offset 0xa8b294 54
+			     name 0x88e77d m_bChannelTitleIsSet
+			     type 0x942b8d B
+			alignment 0
+			     size 1
+			   offset 0xa8b2d8 56
+			     name 0x88e792 m_lastFetchedStory
+			     type 0x942b8f i
+			alignment 2
+			     size 4
+			   offset 0xa8b288 60
+			     name 0x88e7a5 m_fTickerTextPosX
+			     type 0x942b91 f
+			alignment 2
+			     size 4
+			   offset 0xa8b2ac 64
+			     name 0x88e7b7 m_uLastStoryUpdateTime
+			     type 0x942b93 Q
+			alignment 3
+			     size 8
+			   offset 0xa8b2b0 72
+			     name 0x88e7ce m_RSSItemTitleBuf
+			     type 0x942b95 [256i]
+			alignment 1
+			     size 512
+			   offset 0xa8b2b4 584
+			     name 0x88e7e0 m_RSSChannelTitleBuf
+			     type 0x942b95 [256i]
+			alignment 1
+			     size 512
+			   offset 0xa8b2dc 1096
+			     name 0x88e7f5 m_uNextStoryElementDelayTime
+			     type 0x942b93 Q
+			alignment 3
+			     size 8
+			   offset 0xa8b2e0 1104
+			     name 0x88e812 m_eRSSDisplayMode
+			     type 0x942b8f i
+			alignment 2
+			     size 4
+			   offset 0xa8b2b8 1108
+			     name 0x88e824 m_IsAnimating
+			     type 0x942b8d B
+			alignment 0
+			     size 1
+			   offset 0xa8b284 1112
+			     name 0x88e832 m_fTickerTextPosY
+			     type 0x942b91 f
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x98ebd0
+                    entsize 8
+                      count 4
+			     name 0x7d6487 NextStoryElementDelayTime
+			attributes 0x7d64a1 TQ,Vm_uNextStoryElementDelayTime
+			     name 0x7d64c2 RSSDisplayMode
+			attributes 0x7d64d1 Ti,Vm_eRSSDisplayMode
+			     name 0x7d64e7 IsAnimating
+			attributes 0x7d64f3 TB,Vm_IsAnimating
+			     name 0x7d6505 TickerTextPosY
+			attributes 0x7d6514 Tf,Vm_fTickerTextPosY
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x98e87c (struct class_ro_t *)
+                    flags 0x1 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x92c59f CFERSSReader
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+0098b3d0 0xa91ab0
+           isa 0xa91a9c
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x98f068 (struct class_ro_t *)
+                    flags 0x0
+            instanceStart 4
+             instanceSize 25
+               ivarLayout 0x0
+                     name 0x92c5ac XGSIPhoneMultiPeerDelegate
+              baseMethods 0x98ee9c (struct method_list_t *)
+		   entsize 12
+		     count 21
+		      name 0x88eaf6 session:peer:didChangeState:
+		     types 0x942b9c v20@0:4@8@12i16
+		       imp 0x452c5
+		      name 0x88eb13 session:didReceiveData:fromPeer:
+		     types 0x942bd1 v20@0:4@8@12@16
+		       imp 0x452dd
+		      name 0x88eb34 session:didReceiveStream:withName:fromPeer:
+		     types 0x942aa3 v24@0:4@8@12@16@20
+		       imp 0x452f5
+		      name 0x88ebe6 session:didReceiveCertificate:fromPeer:certificateHandler:
+		     types 0x942cd2 v24@0:4@8@12@16@?20
+		       imp 0x452f9
+		      name 0x88eb60 session:didStartReceivingResourceWithName:fromPeer:withProgress:
+		     types 0x942aa3 v24@0:4@8@12@16@20
+		       imp 0x45301
+		      name 0x88eba1 session:didFinishReceivingResourceWithName:fromPeer:atURL:withError:
+		     types 0x942a8d v28@0:4@8@12@16@20@24
+		       imp 0x45305
+		      name 0x88edae SetConnectionClass:
+		     types 0x942e20 v12@0:4^{CXGSNetConn_IPhoneMultiPeer=^^?ii(TXGSNetGameID=IQI)i^i@[2{TXGSNetConnMultiPeer_Player=C[32i]}]III*[32i]{TXGSNetConnMultiPeer_DeviceIDHashInfo=Ci}{TXGSNetConnMultiPeer_StartPacket=C}^{CXGSRingBuffer}^{CXGSRingBuffer}}8
+		       imp 0x45309
+		      name 0x88edc2 SetupMultiPeer
+		     types 0x942aee B8@0:4
+		       imp 0x45319
+		      name 0x88edd1 ShowBrowserVC
+		     types 0x942a86 v8@0:4
+		       imp 0x454d5
+		      name 0x88eada DismissBrowserVC
+		     types 0x942a86 v8@0:4
+		       imp 0x45575
+		      name 0x88eddf ShutdownGameSession
+		     types 0x942a86 v8@0:4
+		       imp 0x455b9
+		      name 0x88ed2a browserViewControllerDidFinish:
+		     types 0x942a70 v12@0:4@8
+		       imp 0x45611
+		      name 0x88ed4a browserViewControllerWasCancelled:
+		     types 0x942a70 v12@0:4@8
+		       imp 0x45621
+		      name 0x88edf3 m_pMCSession
