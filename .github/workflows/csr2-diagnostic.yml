@@ -161,9 +161,10 @@ jobs:
           ]
           print("EXE", exe)
           nm = subprocess.run(
-              ["llvm-nm", "-n", "--defined-only", exe],
+              ["llvm-nm", "--arch=armv7", "-n", "--defined-only", exe],
               capture_output=True, text=True, errors="replace",
           )
+          print("nm stderr:", nm.stderr[:400])
           syms = []
           for line in nm.stdout.splitlines():
               parts = line.split()
@@ -172,6 +173,10 @@ jobs:
                       syms.append((int(parts[0], 16), parts[-1]))
                   except ValueError:
                       pass
+          print("--- armv7 symbols in 0xfb0000-0xfd0000 ---")
+          for s, n in syms:
+              if 0xfb0000 <= s <= 0xfd0000:
+                  print(f"{s:#x} {n}")
           for addr in addrs:
               print(f"== {addr:#x} ==")
               best = None
@@ -180,16 +185,13 @@ jobs:
                       best = (s, n)
                   else:
                       break
-              if best:
+              if best and addr - best[0] < 0x10000:
                   print(f"nm <= {best[0]:#x} {best[1]}  +{addr-best[0]:#x}")
-              out = subprocess.run(
-                  ["llvm-symbolizer", f"--obj={exe}", "--functions", "--inlining", hex(addr)],
-                  capture_output=True, text=True, errors="replace",
-              )
-              print("".join(out.stdout.splitlines(True)[:8]), end="")
+              elif best:
+                  print(f"nm nearest {best[0]:#x} {best[1]}  +{addr-best[0]:#x} (far)")
           PY
           echo "--- objdump stall range 0xfc4000-0xfce000 ---"
-          llvm-objdump --macho --arch arm -d --start-address=0xfc4000 --stop-address=0xfce000 "$exe" 2>/dev/null \
+          llvm-objdump --macho --arch armv7 -d --start-address=0xfc4000 --stop-address=0xfce000 "$exe" 2>/dev/null \
             | head -250 | tee "$GITHUB_WORKSPACE/results/stall-objdump.txt" || true
           echo "--- emulator --info ---"
           cd "$GITHUB_WORKSPACE/emulator"

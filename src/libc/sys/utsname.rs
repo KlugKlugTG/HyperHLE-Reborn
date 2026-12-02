@@ -24,7 +24,6 @@ struct utsname {
     machine: [u8; SYS_NAMELEN],
 }
 unsafe impl SafeRead for utsname {}
-unsafe impl crate::mem::SafeWrite for utsname {}
 
 fn uname(env: &mut Environment, name: MutPtr<utsname>) -> i32 {
     // TODO: handle errno properly
