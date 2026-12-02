@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (c9e291c)
-Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46954303386.
+HyperHLE UNOFFICIAL v0.2.3 (b9f3848)
+Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46959847269.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -33,17 +33,17 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 459 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
-HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
 HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
 HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
 HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
 HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
 HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
