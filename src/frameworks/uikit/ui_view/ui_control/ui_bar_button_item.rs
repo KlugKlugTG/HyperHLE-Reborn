@@ -702,10 +702,13 @@ forControlEvents:(UIControlEvents)events {
 - (SEL)action {
     match env.objc.borrow::<UIBarButtonItemHostObject>(this).action {
         Some(sel) => sel,
-        None => {
-            log!("Warning: UIBarButtonItem has no action set!");
-            env.objc.lookup_selector("undefinedSelector").unwrap()
-        }
+        // Apple's docs declare `action` nullable (`SEL _Nullable`):
+        // a button with no target action reads back as NULL. (The old
+        // fallback looked up a bogus "undefinedSelector" that no binary
+        // references, so any read of an unset action panicked with
+        // "Unknown selector".)
+        // https://developer.apple.com/documentation/uikit/uibarbuttonitem/action
+        None => SEL::null(),
     }
 }
 

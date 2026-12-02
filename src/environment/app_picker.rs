@@ -1491,8 +1491,8 @@ fn app_picker_inner(
     // Old-iOS home screen paging: swipe left/right anywhere on the home screen.
     // The recognizers are attached to the main view, so touches that land on
     // icons or on the dock are seen too.
-    let swipe_left_selector = env.objc.lookup_selector("swipeLeft").unwrap();
-    let swipe_right_selector = env.objc.lookup_selector("swipeRight").unwrap();
+    let swipe_left_selector = env.objc.lookup_selector_or_register("swipeLeft", &mut env.mem);
+    let swipe_right_selector = env.objc.lookup_selector_or_register("swipeRight", &mut env.mem);
     let swipe_left: id = msg_class![env; UISwipeGestureRecognizer alloc];
     let swipe_left: id = msg![env;
         swipe_left initWithTarget:delegate action:swipe_left_selector];
@@ -2835,13 +2835,15 @@ fn make_icon_grid(
     // clipped.
     let icon_inset = (layout.icon_size * 0.03).max(0.0);
 
-    let icon_tapped_sel = env.objc.lookup_selector("iconTapped:").unwrap();
-    let icon_touch_down_sel = env.objc.lookup_selector("iconTouchDown:").unwrap();
-    let icon_touch_cancelled_sel = env.objc.lookup_selector("iconTouchCancelled:").unwrap();
+    let icon_tapped_sel = env.objc.lookup_selector_or_register("iconTapped:", &mut env.mem);
+    let icon_touch_down_sel = env.objc.lookup_selector_or_register("iconTouchDown:", &mut env.mem);
+    let icon_touch_cancelled_sel = env
+        .objc
+        .lookup_selector_or_register("iconTouchCancelled:", &mut env.mem);
 
     let mut badges = HashMap::new();
     let badge_image = classic::remove_badge_image(env);
-    let remove_selector = env.objc.lookup_selector("removeIcon:").unwrap();
+    let remove_selector = env.objc.lookup_selector_or_register("removeIcon:", &mut env.mem);
     let mut containers = Vec::new();
     for container_idx in 0..2 {
         // The container is a full-screen view, so moving it slides all its cells.
@@ -3436,7 +3438,7 @@ fn run_lock_screen(
         let part: id = msg![env; slider_parts objectAtIndex:(index as usize)];
         () = msg![env; part setAlpha:(0.0 as CGFloat)];
     }
-    let slider_selector = env.objc.lookup_selector("lockSliderChanged:").unwrap();
+    let slider_selector = env.objc.lookup_selector_or_register("lockSliderChanged:", &mut env.mem);
     () = msg![env; slider addTarget:delegate
                               action:slider_selector
                     forControlEvents:UIControlEventValueChanged];
@@ -3445,7 +3447,7 @@ fn run_lock_screen(
         ("lockSliderReleased", UIControlEventTouchUpInside | UIControlEventTouchUpOutside),
         ("lockSliderCancelled", UIControlEventTouchCancel),
     ] {
-        let action = env.objc.lookup_selector(name).unwrap();
+        let action = env.objc.lookup_selector_or_register(name, &mut env.mem);
         () = msg![env; slider addTarget:delegate action:action forControlEvents:events];
     }
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate).lock_thumb_range =
@@ -4092,7 +4094,7 @@ fn make_dock_item(
     let layer: id = msg![env; image_view layer];
     let gravity = ns_string::get_static_str(env, "resizeAspect");
     () = msg![env; layer setContentsGravity:gravity];
-    let selector = env.objc.lookup_selector(action).unwrap();
+    let selector = env.objc.lookup_selector_or_register(action, &mut env.mem);
     () = msg![env; icon_button addTarget:delegate
                                   action:selector
                         forControlEvents:UIControlEventTouchUpInside];
@@ -5072,7 +5074,7 @@ fn make_segment_buttons(
         let font: id = msg_class![env; UIFont systemFontOfSize:(13.0 as CGFloat)];
         () = msg![env; label setFont:font];
         classic::button(env, button, classic::Finish::Silver, 4.0);
-        let selector = env.objc.lookup_selector(selector).unwrap();
+        let selector = env.objc.lookup_selector_or_register(selector, &mut env.mem);
         () = msg![env; button addTarget:delegate
                                  action:selector
                        forControlEvents:UIControlEventTouchUpInside];
@@ -5299,7 +5301,7 @@ fn setup_settings(
     classic::button(env, done, classic::Finish::Selected, 5.0);
     classic::etch(env, done_label, false);
     () = msg![env; done_label setFont:done_font];
-    let hide_selector = env.objc.lookup_selector("settingsHide").unwrap();
+    let hide_selector = env.objc.lookup_selector_or_register("settingsHide", &mut env.mem);
     () = msg![env; done addTarget:delegate
                            action:hide_selector
                  forControlEvents:UIControlEventTouchUpInside];
@@ -5653,7 +5655,7 @@ fn setup_settings(
                     () = msg![env; label_view setNumberOfLines:2];
                     () = msg![env; group addSubview:label_view];
 
-                    let selector = env.objc.lookup_selector(selector).unwrap();
+                    let selector = env.objc.lookup_selector_or_register(selector, &mut env.mem);
                     let switch = classic::make_switch(
                         env, delegate, rect(inner_width - side - switch_width, row_y, switch_width, SETTINGS_ROW_HEIGHT),
                         &switch_images, label_text, selector, default_state, enabled,
@@ -5683,7 +5685,7 @@ fn setup_settings(
                     let button_label: id = msg![env; button titleLabel];
                     let button_font: id = msg_class![env; UIFont systemFontOfSize:(16.0 as CGFloat)];
                     () = msg![env; button_label setFont:button_font];
-                    let action_sel = env.objc.lookup_selector(selector).unwrap();
+                    let action_sel = env.objc.lookup_selector_or_register(selector, &mut env.mem);
                     () = msg![env; button addTarget:delegate
                                              action:action_sel
                                    forControlEvents:UIControlEventTouchUpInside];
@@ -5973,8 +5975,10 @@ fn make_settings_dropdown(
     () = msg![env; dimmer setFrame:(rect(0.0, 0.0, root_size.width, root_size.height))];
     let dim_color = ui_color(env, 0.0, 0.0, 0.0, 0.35);
     () = msg![env; dimmer setBackgroundColor:dim_color];
+    let toggle_action =
+        env.objc.lookup_selector_or_register(toggle_selector, &mut env.mem);
     () = msg![env; dimmer addTarget:delegate
-                             action:(env.objc.lookup_selector(toggle_selector).unwrap())
+                             action:toggle_action
                    forControlEvents:UIControlEventTouchUpInside];
     () = msg![env; dimmer setHidden:true];
     () = msg![env; root_view addSubview:dimmer];
@@ -5991,7 +5995,7 @@ fn make_settings_dropdown(
     let button_font: id = msg_class![env; UIFont systemFontOfSize:(16.0 as CGFloat)];
     () = msg![env; button_label setFont:button_font];
     () = msg![env; button addTarget:delegate
-                             action:(env.objc.lookup_selector(toggle_selector).unwrap())
+                             action:toggle_action
                    forControlEvents:UIControlEventTouchUpInside];
     () = msg![env; group_view addSubview:button];
 
@@ -6017,7 +6021,7 @@ fn make_settings_dropdown(
     // List items: one button per choice. Items that fall outside the initially
     // visible window are hidden; scrolling reveals them (see
     // `update_dropdown_menu`).
-    let item_selector = env.objc.lookup_selector(item_selector).unwrap();
+    let item_selector = env.objc.lookup_selector_or_register(item_selector, &mut env.mem);
     let white: id = msg_class![env; UIColor whiteColor];
     let mut items: Vec<id> = Vec::new();
     for (j, (title, tag)) in entries.into_iter().enumerate() {
@@ -6087,8 +6091,10 @@ fn make_settings_dropdown(
         let scroll_btn: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
         () = msg![env; scroll_btn setFrame:track_frame];
         () = msg![env; scroll_btn setBackgroundColor:clear];
+        let scroll_action =
+            env.objc.lookup_selector_or_register(scroll_selector, &mut env.mem);
         () = msg![env; scroll_btn addTarget:delegate
-                                   action:(env.objc.lookup_selector(scroll_selector).unwrap())
+                                   action:scroll_action
                          forControlEvents:(UIControlEventTouchDown | UIControlEventTouchDragInside | UIControlEventTouchDragExit | UIControlEventTouchDragOutside)];
         () = msg![env; menu_view addSubview:scroll_btn];
 
@@ -6180,7 +6186,7 @@ fn make_alert_button(
     () = msg![env; label setFont:font];
     classic::button(env, button, finish, 6.0);
     classic::etch(env, label, false);
-    let sel = env.objc.lookup_selector(selector).unwrap();
+    let sel = env.objc.lookup_selector_or_register(selector, &mut env.mem);
     () = msg![env; button addTarget:delegate
                              action:sel
                    forControlEvents:UIControlEventTouchUpInside];
@@ -6199,7 +6205,7 @@ fn make_delete_dialog(
     () = msg![env; dimmer setFrame:(rect(0.0, 0.0, screen_size.width, screen_size.height))];
     let dim_color = ui_color(env, 0.0, 0.0, 0.0, 0.4);
     () = msg![env; dimmer setBackgroundColor:dim_color];
-    let cancel_sel = env.objc.lookup_selector("deleteCancel").unwrap();
+    let cancel_sel = env.objc.lookup_selector_or_register("deleteCancel", &mut env.mem);
     () = msg![env; dimmer addTarget:delegate
                              action:cancel_sel
                    forControlEvents:UIControlEventTouchUpInside];
@@ -6385,7 +6391,7 @@ fn make_custom_limit_key(
     // The key's meaning travels as the button's tag, so one delegate method
     // handles every digit plus Delete.
     () = msg![env; button setTag:tag];
-    let sel = env.objc.lookup_selector("memoryLimitCustomKey:").unwrap();
+    let sel = env.objc.lookup_selector_or_register("memoryLimitCustomKey:", &mut env.mem);
     () = msg![env; button addTarget:delegate
                              action:sel
                    forControlEvents:UIControlEventTouchUpInside];
@@ -6403,7 +6409,7 @@ fn make_custom_limit_dialog(
     () = msg![env; dimmer setFrame:(rect(0.0, 0.0, screen_size.width, screen_size.height))];
     let dim_color = ui_color(env, 0.0, 0.0, 0.0, 0.4);
     () = msg![env; dimmer setBackgroundColor:dim_color];
-    let cancel_sel = env.objc.lookup_selector("memoryLimitCustomCancel").unwrap();
+    let cancel_sel = env.objc.lookup_selector_or_register("memoryLimitCustomCancel", &mut env.mem);
     () = msg![env; dimmer addTarget:delegate
                              action:cancel_sel
                    forControlEvents:UIControlEventTouchUpInside];

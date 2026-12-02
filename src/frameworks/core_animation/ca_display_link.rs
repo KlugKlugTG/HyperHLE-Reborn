@@ -73,7 +73,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Because the timer will pass itself as a second arg in ns_timer::handle_timer,
     // we need a re-direction: the timer fires on the display link, which then
     // calls the original selector, passing the link as a second argument.
-    let redirect_sel: SEL = env.objc.lookup_selector("_touchHLE_displayLinkTimerDidFire:").unwrap();
+    let redirect_sel: SEL = env
+        .objc
+        .lookup_selector_or_register("_touchHLE_displayLinkTimerDidFire:", &mut env.mem);
     let ns_timer = msg_class![env; NSTimer timerWithTimeInterval:(1.0/60.0)
                      target:display_link
                    selector:redirect_sel

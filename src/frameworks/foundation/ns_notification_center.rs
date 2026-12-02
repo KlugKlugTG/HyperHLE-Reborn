@@ -111,9 +111,12 @@ pub const CLASSES: ClassExports = objc_classes! {
          selector:(SEL)selector
              name:(NSNotificationName)name
            object:(id)object {
+    // Compare by selector name rather than `lookup_selector(...).unwrap()`:
+    // the binary is not guaranteed to reference this selector, and looking
+    // it up would panic with "Unknown selector" when it doesn't.
     if name == nil &&
         env.bundle.bundle_identifier().starts_with("com.chillingo.cuttherope") &&
-        selector == env.objc.lookup_selector("fetchUpdateNotification:").unwrap() {
+        selector.as_str(&env.mem) == "fetchUpdateNotification:" {
         // As we nullified Flurry SDK, we also need to no-op
         // related notifications
         log!("Applying game-specific hack for Cut the Rope: ignoring addObserver:selector:name:object: for fetchUpdateNotification:");

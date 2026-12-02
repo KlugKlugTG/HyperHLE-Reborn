@@ -109,6 +109,41 @@ impl ObjC {
         self.selectors.get(name).copied()
     }
 
+    /// Look up a selector by name, registering it on demand if nothing has
+    /// referenced it yet.
+    ///
+    /// Host code (notably the [super::msg], [super::msg_super] and
+    /// [super::msg_class] macros) must use this instead of
+    /// `lookup_selector(...).unwrap()`: a guest app
+    /// is never required to reference every selector the host might send
+    /// (optional delegate callbacks, storyboard-only actions, messages to
+    /// system objects the app barely touches, ...), so unwrapping turns
+    /// such apps into unconditional "Unknown selector" crashes. A freshly
+    /// registered selector simply resolves to no implementation, so the
+    /// send follows the normal graceful path: a `respondsToSelector:` probe
+    /// returns false, and an actual send logs "does not respond to
+    /// selector" and returns 0 — exactly as if the app had referenced the
+    /// selector but no class implemented it.
+    ///
+    /// Callers that need to distinguish "absent" from "present" (e.g. to
+    /// pick a default code path) should keep using [ObjC::lookup_selector].
+    pub fn lookup_selector_or_register(&mut self, name: &str, mem: &mut Mem) -> SEL {
+        if let Some(sel) = self.lookup_selector(name) {
+            return sel;
+        }
+        // This fires at most once per selector name per run (registration
+        // deduplicates), and only where the old code would have crashed the
+        // emulator, so an always-on warning is appropriate: it names the
+        // exact selector a game was missing.
+        log!(
+            "Warning: host code referenced the unregistered selector \"{name}\", \
+             which no class implements and the app binary never references. \
+             Registering it on demand; sends of it warn and return 0 unless \
+             some class implements it."
+        );
+        self.register_host_selector(name.to_string(), mem)
+    }
+
     /// Register a selector using a Rust [String]. Despite the name
     /// there is no inherent "host" quality of the resulting selector,
     /// but because this function will allocate a new C string, this
@@ -401,5 +436,51 @@ fn warn_non_utf8_selector_once(sel_cstr: ConstPtr<u8>) {
              (further occurrences at this address will be silenced)",
             sel_cstr
         );
+    }
+}
+
+#[cfg(test)]
+mod selector_lookup_tests {
+    use super::*;
+
+    fn runtime() -> (ObjC, Mem) {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        let mut objc = ObjC::new();
+        objc.register_host_selectors(&mut mem);
+        (objc, mem)
+    }
+
+    // Regression test for issue #465 ("Unknown selector" crash): a
+    // selector no host class implements and no binary referenced must be
+    // registered on demand instead of panicking the host.
+    #[test]
+    fn lookup_or_register_registers_unknown_selector_on_demand() {
+        let (mut objc, mut mem) = runtime();
+        assert!(objc
+            .lookup_selector("fargoalNeverReferencedSelector:")
+            .is_none());
+        let sel =
+            objc.lookup_selector_or_register("fargoalNeverReferencedSelector:", &mut mem);
+        assert!(!sel.is_null());
+        assert_eq!(sel.as_str(&mem), "fargoalNeverReferencedSelector:");
+        // Registration deduplicates: repeat lookups return the same SEL.
+        assert_eq!(
+            objc.lookup_selector_or_register("fargoalNeverReferencedSelector:", &mut mem),
+            sel
+        );
+        assert_eq!(
+            objc.lookup_selector("fargoalNeverReferencedSelector:"),
+            Some(sel)
+        );
+    }
+
+    #[test]
+    fn lookup_or_register_leaves_registered_selector_untouched() {
+        let (mut objc, mut mem) = runtime();
+        let direct = objc
+            .lookup_selector("retain")
+            .expect("host selectors registered");
+        assert_eq!(objc.lookup_selector_or_register("retain", &mut mem), direct);
     }
 }

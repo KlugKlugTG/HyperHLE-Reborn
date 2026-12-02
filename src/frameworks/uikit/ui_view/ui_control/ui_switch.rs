@@ -143,8 +143,7 @@ fn init_common(env: &mut Environment, this: id) -> id {
 
     let selector = env
         .objc
-        .lookup_selector("_touchHLE_flipAction:forEvent:")
-        .unwrap();
+        .lookup_selector_or_register("_touchHLE_flipAction:forEvent:", &mut env.mem);
     () = msg![env; this addTarget:this
                            action:selector
                  forControlEvents:UIControlEventTouchUpInside];

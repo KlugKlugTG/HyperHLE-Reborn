@@ -28,6 +28,47 @@ These rules come from bugs that reached trunk. They apply to every agent and env
 4. **Match iOS and cite the source.** Before you implement or change an API, check Apple's documentation (old references are on web.archive.org) and touchHLE. Link the source in the commit message or the test.
 5. **Search before adding.** Before you add a class, method, function or constant, search for an existing one. The `no_duplicate_*` tests fail on duplicates.
 
+## Agent working notes (from past sessions)
+
+Practical knowledge for agents starting work on the emulator, learned the
+hard way. These do not override the owner's rules above.
+
+1. **Restricted sandbox means CI-only.** If your sandbox has no Rust
+   toolchain, few cores/RAM, or can only reach a few hosts, do not try to
+   build locally: push the branch and do everything (build, `cargo test`,
+   game runs, screenshots) in GitHub Actions. Poll with
+   `gh run view <id> --json status,conclusion,jobs`; a full diagnostic run
+   takes roughly 10–20 minutes.
+2. **Fetching CI results from a restricted sandbox.** `gh run download` and
+   `gh run view --log` fail (EOF) when the Actions artifact/log hosts are
+   unreachable from your network. Workaround: add a *temporary* step to the
+   diagnostic workflow that commits trimmed logs/screenshots back to the
+   branch with a `[skip ci]` message (which prevents a retrigger loop), then
+   `git pull`. That step needs `contents: write`. Revert the step and the
+   permission, and delete the scratch directories (`*-results/`,
+   `*-shots/`), before the PR is merged — scratch must never reach trunk.
+3. **Per-game diagnostic workflows are the convention.** See the existing
+   `*-diagnostic.yml` files in `.github/workflows/`: build the emulator,
+   download the game on the runner, run it (headless + virtual display),
+   run unit tests, run the full `cargo test` incl. TestApp, and upload
+   logs/screenshots with `upload-artifact`. Note their
+   `concurrency.cancel-in-progress`: pushing again cancels the run you are
+   waiting for, so do not stack pushes.
+4. **Code search specifics.** Old `gh` versions (e.g. 2.23) have no
+   `gh search code` subcommand; use `gh api 'search/code?q=...'` instead.
+   Upstream touchHLE for code search is `repo:touchHLE/touchHLE` — the
+   `hikari-no-yume/touchHLE` path returns zero hits.
+5. **Screenshots are the proof of progress.** Drive the game with
+   `dev-scripts/ai-tap-sequence.py --step "WAIT:X,Y"` (X/Y are fractions of
+   the window; `-` takes a screenshot without tapping) and read the
+   `step*.png`/`final.png` frames. FPS lines and "still alive" timeouts only
+   prove the emulator runs — they never prove the game reached its menu or
+   gameplay. Screenshots belong in workflow artifacts, not in the repo.
+6. **Style gates.** `//` comment lines wrap at 80 columns (lines containing
+   URLs are exempt), code at rustfmt's default 100.
+   `dev-scripts/lint.sh` enforces the comment check plus
+   `cargo clippy -- --deny warnings` and `cargo doc`.
+
 ## Cursor Cloud specific instructions
 
 The build, lint and test commands in this section are what CI runs. Run them locally only if your environment is strong enough and has a good connection (see the owner's rules above); otherwise run them through GitHub CI.

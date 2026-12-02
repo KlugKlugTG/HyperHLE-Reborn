@@ -506,8 +506,7 @@ fn start_display_link(env: &mut Environment, controller: id) {
         .controller = controller;
     let selector = env
         .objc
-        .lookup_selector("_touchHLE_glkDisplayLink:")
-        .unwrap();
+        .lookup_selector_or_register("_touchHLE_glkDisplayLink:", &mut env.mem);
     let link: id = msg_class![env; CADisplayLink displayLinkWithTarget:messenger selector:selector];
     release(env, messenger);
     retain(env, link);
@@ -786,7 +785,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // A subclass drawRect: takes precedence over the delegate (GLKView.h).
     let class = ObjC::read_isa(this, &env.mem);
     let base = env.objc.get_known_class("UIView", &mut env.mem);
-    let selector = env.objc.lookup_selector("drawRect:").unwrap();
+    let selector = env.objc.lookup_selector_or_register("drawRect:", &mut env.mem);
     let delegate = env.objc.borrow::<GLKViewHostObject>(this).delegate;
     if env.objc.class_overrides_method_of_superclass(class, selector, base) {
         () = msg![env; this drawRect:bounds];
@@ -981,8 +980,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     if !env.objc.borrow::<GLKViewControllerHostObject>(this).observing {
         env.objc.borrow_mut::<GLKViewControllerHostObject>(this).observing = true;
         let center: id = msg_class![env; NSNotificationCenter defaultCenter];
-        let pause = env.objc.lookup_selector("_touchHLE_glkResignActive:").unwrap();
-        let resume = env.objc.lookup_selector("_touchHLE_glkBecomeActive:").unwrap();
+        let pause = env
+            .objc
+            .lookup_selector_or_register("_touchHLE_glkResignActive:", &mut env.mem);
+        let resume = env
+            .objc
+            .lookup_selector_or_register("_touchHLE_glkBecomeActive:", &mut env.mem);
         let pause_name = get_static_str(env, "UIApplicationWillResignActiveNotification");
         let resume_name = get_static_str(env, "UIApplicationDidBecomeActiveNotification");
         () = msg![env; center addObserver:this selector:pause name:pause_name object:nil];

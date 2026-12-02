@@ -227,7 +227,7 @@ pub(super) fn add_status_target(env: &mut Environment, delegate: id, bar: id, wi
     ))];
     let clear: id = msg_class![env; UIColor clearColor];
     () = msg![env; target setBackgroundColor:clear];
-    let selector = env.objc.lookup_selector("statusAccessoryTapped").unwrap();
+    let selector = env.objc.lookup_selector_or_register("statusAccessoryTapped", &mut env.mem);
     () = msg![env; target addTarget:delegate
                              action:selector
                    forControlEvents:UIControlEventTouchUpInside];

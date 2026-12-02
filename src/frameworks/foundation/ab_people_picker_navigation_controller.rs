@@ -201,8 +201,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     if delegate != nil {
         // iOS 8+ delegate method.
         let sel_cancel = env.objc
-            .lookup_selector("peoplePickerNavigationControllerDidCancel:")
-            .unwrap();
+            .lookup_selector_or_register(
+                "peoplePickerNavigationControllerDidCancel:",
+                &mut env.mem,
+            );
         let responds: bool = msg![env; delegate respondsToSelector:sel_cancel];
         if responds {
             let _: () = msg![env; delegate peoplePickerNavigationControllerDidCancel:this];

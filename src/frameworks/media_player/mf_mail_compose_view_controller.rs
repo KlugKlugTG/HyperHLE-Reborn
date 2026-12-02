@@ -238,8 +238,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         .mail_compose_delegate;
     if delegate != nil {
         let sel = env.objc
-            .lookup_selector("mailComposeController:didFinishWithResult:error:")
-            .unwrap();
+            .lookup_selector_or_register(
+                "mailComposeController:didFinishWithResult:error:",
+                &mut env.mem,
+            );
         let responds: bool = msg![env; delegate respondsToSelector:sel];
         if responds {
             let error: id = nil;
@@ -418,8 +420,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         .message_compose_delegate;
     if delegate != nil {
         let sel = env.objc
-            .lookup_selector("messageComposeViewController:didFinishWithResult:")
-            .unwrap();
+            .lookup_selector_or_register(
+                "messageComposeViewController:didFinishWithResult:",
+                &mut env.mem,
+            );
         let responds: bool = msg![env; delegate respondsToSelector:sel];
         if responds {
             let _: () = msg![env; delegate messageComposeViewController:this

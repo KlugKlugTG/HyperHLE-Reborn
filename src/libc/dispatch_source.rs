@@ -95,7 +95,7 @@ fn schedule_timer(
     let source_number: id = msg_class![env; NSNumber numberWithUnsignedInt:source];
     let key: id = get_static_str(env, SOURCE_ID_KEY);
     let user_info = dict_from_keys_and_objects(env, &[(key, source_number)]);
-    let selector = env.objc.lookup_selector(selector_name).unwrap();
+    let selector = env.objc.lookup_selector_or_register(selector_name, &mut env.mem);
     let target: Class = env.objc.get_known_class(SOURCE_TARGET_CLASS, &mut env.mem);
     let timer: id = msg_class![env;
         NSTimer scheduledTimerWithTimeInterval:delay

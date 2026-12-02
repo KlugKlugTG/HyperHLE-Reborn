@@ -133,7 +133,7 @@ pub(super) fn run_software_update(
     classic::back_button(env, back_btn, classic::Finish::BarButton, 5.0);
     classic::etch(env, back_label, false);
     () = msg![env; back_label setFont:back_font];
-    let back_sel = env.objc.lookup_selector("softwareUpdateBack").unwrap();
+    let back_sel = env.objc.lookup_selector_or_register("softwareUpdateBack", &mut env.mem);
     () = msg![env; back_btn addTarget:delegate
                                action:back_sel
                      forControlEvents:UIControlEventTouchUpInside];
@@ -400,8 +400,7 @@ pub(super) fn run_software_update(
     () = msg![env; learn_more_btn setFrame:(rect(0.0, divider_y + 1.0, card_width, LEARN_MORE_ROW_HEIGHT))];
     let learn_more_sel = env
         .objc
-        .lookup_selector("softwareUpdateLearnMore")
-        .unwrap();
+        .lookup_selector_or_register("softwareUpdateLearnMore", &mut env.mem);
     () = msg![env; learn_more_btn addTarget:delegate
                                      action:learn_more_sel
                            forControlEvents:UIControlEventTouchUpInside];
@@ -454,7 +453,7 @@ pub(super) fn run_software_update(
     classic::button(env, action_btn, classic::Finish::Silver, 10.0);
     classic::etch(env, action_label, true);
     () = msg![env; action_label setFont:action_font];
-    let action_sel = env.objc.lookup_selector("softwareUpdateAction").unwrap();
+    let action_sel = env.objc.lookup_selector_or_register("softwareUpdateAction", &mut env.mem);
     () = msg![env; action_btn addTarget:delegate
                                  action:action_sel
                        forControlEvents:UIControlEventTouchUpInside];

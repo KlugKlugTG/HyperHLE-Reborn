@@ -100,8 +100,7 @@ fn init_common(env: &mut Environment, this: id) -> id {
 
     let action = env
         .objc
-        .lookup_selector("volumeSliderValueChanged:")
-        .expect("MPVolumeView action selector was not registered");
+        .lookup_selector_or_register("volumeSliderValueChanged:", &mut env.mem);
     let _: () =
         msg![env; slider addTarget:this action:action forControlEvents:UIControlEventValueChanged];
     let _: () = msg![env; this addSubview:slider];

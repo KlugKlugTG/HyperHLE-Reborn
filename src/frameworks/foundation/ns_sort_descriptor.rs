@@ -209,7 +209,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; coder encodeObject:key forKey:key_key];
     () = msg![env; coder encodeBool:ascending forKey:asc_key];
 
-    let sel_name = env.objc.get_selector_name(selector).to_string();
+    // Read the name straight from the SEL's guest string: unlike the old
+    // `get_selector_name` map lookup, this also works for selectors the
+    // runtime never registered (e.g. guest-constructed ones) instead of
+    // panicking with "unknown selector".
+    let sel_name = selector.as_str(&env.mem).to_string();
     let sel_ns   = ns_string::from_rust_string(env, sel_name);
     () = msg![env; coder encodeObject:sel_ns forKey:sel_key];
     release(env, sel_ns);

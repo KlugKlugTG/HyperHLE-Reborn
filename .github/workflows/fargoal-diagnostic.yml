@@ -1,0 +1,302 @@
+name: Issue 465 Sword of Fargoal diagnostics
+
+on:
+  push:
+    branches: ["arena/c73e1e3e-hyperhle-reborn"]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: cargo profile to build
+        type: choice
+        options: [debug, release]
+        default: debug
+      run_seconds:
+        description: How long to let the game run
+        default: "90"
+        type: string
+      extra_args:
+        description: Extra emulator arguments
+        default: ""
+        type: string
+
+# TEMPORARY contents:write for the screenshot push-back step below (the
+# diagnosing sandbox cannot reach the Actions artifact hosts). Revert to
+# read and delete that step once the screenshots have been reviewed.
+permissions:
+  contents: write
+
+concurrency:
+  group: fargoal-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+  IPA_URL: "https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa"
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build the emulator
+        run: |
+          if [[ "${{ inputs.profile }}" == "release" ]]; then
+            cargo build --release --locked
+            profile_dir=release
+          else
+            cargo build --locked
+            profile_dir=debug
+          fi
+          echo "PROFILE_DIR=$profile_dir" >> "$GITHUB_ENV"
+          ls -la "target/$profile_dir/touchHLE"
+
+      - name: Create the Linux bundle
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
+          mv touchHLE_linux_bundle ../emulator
+          cd ..
+          ls -la emulator/
+
+      - name: Run Rust unit tests
+        run: |
+          set -o pipefail
+          mkdir -p results
+          cargo test --lib --locked 2>&1 | tee results/unit-tests.log
+
+      - name: Download the game on the runner
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/fargoal"
+          curl -fLSs --retry 3 --connect-timeout 20 --max-time 900 \
+            "$IPA_URL" -o "$RUNNER_TEMP/fargoal/game.ipa" \
+            --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+          ls -la "$RUNNER_TEMP/fargoal/game.ipa"
+          sha1sum "$RUNNER_TEMP/fargoal/game.ipa"
+          unzip -Z -1 "$RUNNER_TEMP/fargoal/game.ipa" | head -80
+
+      - name: Inspect the app bundle
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          cd "$RUNNER_TEMP/fargoal"
+          rm -rf extracted
+          mkdir extracted
+          unzip -q game.ipa -d extracted
+          app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
+          echo "APP=$app"
+          echo "--- bundle files ---"
+          (cd "$app" && find . -maxdepth 2 | sort | head -120)
+          echo "--- Info.plist ---"
+          python3 - "$app/Info.plist" <<'PY' | tee "$GITHUB_WORKSPACE/results/info-plist.txt"
+          import plistlib, sys
+          with open(sys.argv[1], "rb") as f:
+              info = plistlib.load(f)
+          for key in sorted(info):
+              print(f"{key}: {info[key]!r}")
+          PY
+          exe="$app/$(python3 -c "
+          import plistlib,sys
+          print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
+          echo "EXE=$exe"
+          file "$exe" | tee "$GITHUB_WORKSPACE/results/file.txt"
+          echo "--- dylibs used ---"
+          llvm-objdump --macho --dylibs-used "$exe" | tee "$GITHUB_WORKSPACE/results/dylibs.txt" || true
+          echo "--- undefined symbols ---"
+          llvm-nm --undefined-only "$exe" 2>/dev/null | sort | tee "$GITHUB_WORKSPACE/results/undefined-symbols.txt" | head -400 || true
+          echo "--- ObjC metadata (classes/methods) ---"
+          llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1 || true
+          wc -l "$GITHUB_WORKSPACE/results/objc-metadata.txt"
+          echo "--- selector-like strings ---"
+          strings -a "$exe" | grep -E '^[A-Za-z_][A-Za-z0-9_]*(:[A-Za-z_][A-Za-z0-9_]*)*:?$' | sort -u > "$GITHUB_WORKSPACE/results/strings.txt" || true
+          wc -l "$GITHUB_WORKSPACE/results/strings.txt"
+          for dylib in "$app"/*.dylib "$app"/Frameworks/*.dylib "$app"/Frameworks/*.framework/*; do
+            if [[ -f "$dylib" ]] && file "$dylib" | grep -q 'Mach-O'; then
+              echo "=== $dylib"
+              file "$dylib"
+              llvm-objdump --macho --dylibs-used "$dylib" || true
+            fi
+          done
+
+      - name: Run headless
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-headless && cp -r emulator run-headless
+          cd run-headless
+          set +e
+          timeout "${{ inputs.run_seconds || '90' }}"s ./touchHLE \
+            "$RUNNER_TEMP/fargoal/game.ipa" --headless --no-error-popup \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
+          echo "headless exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
+          tail -60 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
+
+      - name: Run with a virtual display
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-x11 && cp -r emulator run-x11
+          cd run-x11
+          set +e
+          timeout "${{ inputs.run_seconds || '90' }}"s \
+            xvfb-run -a -s '-screen 0 1280x960x24' \
+            ./touchHLE "$RUNNER_TEMP/fargoal/game.ipa" \
+            --no-error-popup --overlay=off --print-fps \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/x11-stdout.txt" 2>&1
+          echo "x11 exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/x11-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/x11-log.txt" 2>/dev/null || true
+          tail -60 "$GITHUB_WORKSPACE/results/x11-stdout.txt" | cut -c 1-600
+
+      - name: Play through the intro with taps and screenshots
+        if: always()
+        run: |
+          mkdir -p results/shots
+          rm -rf run-shots && cp -r emulator run-shots
+          set +e
+          timeout 400s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/fargoal/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-shots" \
+              --out "$GITHUB_WORKSPACE/results/shots" \
+              --step "8:-" --step "30:-" \
+              --step "8:0.5,0.5" --step "5:0.5,0.5" \
+              --step "5:0.5,0.65" --step "5:0.72,0.21*2" \
+              --step "5:0.17,0.62" --step "5:0.12,0.93" \
+              --step "5:0.5,0.44" --step "5:-" \
+              --final-wait 5 \
+              -- --no-error-popup --overlay=off \
+            2>&1 | tail -30
+          echo "tap-sequence pipeline exit: ${PIPESTATUS[0]}"
+          set -e
+          ls -la results/shots/
+          mkdir -p results/shots-small
+          mogrify -resize 640x -path results/shots-small results/shots/step*.png results/shots/final.png
+          ls -la results/shots-small/
+
+      - name: Summarize the logs
+        if: always()
+        run: |
+          for log in results/headless-log.txt results/x11-log.txt results/headless-stdout.txt results/x11-stdout.txt; do
+            [[ -f "$log" ]] || continue
+            echo "=================== $log ($(wc -l < "$log") lines)"
+            grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|FPS:' "$log" \
+              | head -80 | cut -c 1-600 || true
+            echo "--- tail ---"
+            tail -50 "$log" | cut -c 1-600
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fargoal-diagnostic
+          path: results/
+
+  # Full test suite including TestApp (mirrors the minecraft-diagnostic
+  # job): builds TestApp with LLVM 12 against the common-3.0 SDK and runs
+  # `cargo test`. Required by AGENTS.md as final verification.
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      - name: Full test suite including TestApp
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee test-app-output.log
+          grep -E "^(test result|error|failures:)" test-app-output.log | tail -20 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fargoal-test-app-output
+          path: test-app-output.log

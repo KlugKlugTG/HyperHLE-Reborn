@@ -648,7 +648,9 @@ fn long_press_touches_inner(env: &mut Environment, recognizer: id, touches: id, 
     } else if h.state == 0 && h.tracking && h.press_timer == nil && n == h.number_of_touches_required as usize
         && h.completed_taps == h.number_of_taps_required {
         let duration = h.minimum_press_duration;
-        let selector = env.objc.lookup_selector("_touchHLE_longPressTimer:").unwrap();
+        let selector = env
+            .objc
+            .lookup_selector_or_register("_touchHLE_longPressTimer:", &mut env.mem);
         let timer: id = msg_class![env; NSTimer scheduledTimerWithTimeInterval:duration target:recognizer selector:selector userInfo:nil repeats:false];
         retain(env, timer);
         env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer).press_timer = timer;

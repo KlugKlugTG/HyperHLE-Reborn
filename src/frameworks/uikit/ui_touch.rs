@@ -1610,7 +1610,7 @@ mod event_dispatch_tests {
         let window_class = subclass(&mut env, "UIWindow", "TouchDispatchWindow");
         let view_class = subclass(&mut env, "UIView", "TouchDispatchView");
         let types = env.mem.alloc_and_write_cstr(b"v@:@");
-        let event_selector = env.objc.lookup_selector("sendEvent:").unwrap();
+        let event_selector = env.objc.lookup_selector_or_register("sendEvent:", &mut env.mem);
         let imp = env.dyld.create_guest_function(
             &mut env.mem,
             "[test application event]",
@@ -1648,7 +1648,7 @@ mod event_dispatch_tests {
             "touchesMoved:withEvent:",
             "touchesEnded:withEvent:",
         ] {
-            let selector = env.objc.lookup_selector(name).unwrap();
+            let selector = env.objc.lookup_selector_or_register(name, &mut env.mem);
             assert!(class_addMethod(
                 &mut env,
                 view_class,
