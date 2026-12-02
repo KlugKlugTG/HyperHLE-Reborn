@@ -1,0 +1,1 @@
+extracted/Payload/customstreetracer2.app/customstreetracer2: Mach-O universal binary with 2 architectures: [armv7:\012- Mach-O armv7 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|WEAK_DEFINES|BINDS_TO_WEAK|PIE>] [\012- arm64]

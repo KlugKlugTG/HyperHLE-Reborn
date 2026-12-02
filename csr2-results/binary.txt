@@ -1,0 +1,12 @@
+      cmd LC_VERSION_MIN_IPHONEOS
+      sdk 8.4
+          cmd LC_ENCRYPTION_INFO
+     cryptoff 16384
+    cryptsize 30752768
+      cryptid 0
+      cmd LC_VERSION_MIN_IPHONEOS
+      sdk 8.4
+          cmd LC_ENCRYPTION_INFO_64
+     cryptoff 16384
+    cryptsize 34635776
+      cryptid 0

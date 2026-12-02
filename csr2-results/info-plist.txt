@@ -1,0 +1,41 @@
+BuildMachineOSBuild: '14C109'
+CFBundleDevelopmentRegion: 'en'
+CFBundleDisplayName: 'CSR Racing 2'
+CFBundleExecutable: 'customstreetracer2'
+CFBundleIconFiles: ['AppIcon57x57.png', 'AppIcon57x57@2x.png', 'AppIcon60x60@2x.png', 'AppIcon72x72@2x~ipad.png', 'AppIcon72x72~ipad.png', 'AppIcon76x76@2x~ipad.png', 'AppIcon76x76~ipad.png']
+CFBundleIcons: {'CFBundlePrimaryIcon': {'CFBundleIconFiles': ['AppIcon29x29', 'AppIcon40x40', 'AppIcon57x57', 'AppIcon60x60'], 'UIPrerenderedIcon': True}}
+CFBundleIcons~ipad: {'CFBundlePrimaryIcon': {'CFBundleIconFiles': ['AppIcon29x29', 'AppIcon40x40', 'AppIcon57x57', 'AppIcon60x60', 'AppIcon50x50', 'AppIcon72x72', 'AppIcon76x76'], 'UIPrerenderedIcon': True}}
+CFBundleIdentifier: 'com.naturalmotion.customstreetracer2'
+CFBundleInfoDictionaryVersion: '6.0'
+CFBundleName: 'customstreetracer2'
+CFBundlePackageType: 'APPL'
+CFBundleShortVersionString: '1.0.0'
+CFBundleSupportedPlatforms: ['iPhoneOS']
+CFBundleURLTypes: [{'CFBundleURLSchemes': ['fb775355975878266']}]
+CFBundleVersion: '1.0.0'
+DTCompiler: 'com.apple.compilers.llvm.clang.1_0'
+DTPlatformBuild: '12H141'
+DTPlatformName: 'iphoneos'
+DTPlatformVersion: '8.4'
+DTSDKBuild: '12H141'
+DTSDKName: 'iphoneos8.4'
+DTXcode: '0640'
+DTXcodeBuild: '6E35b'
+FacebookAppID: '775355975878266'
+FacebookDisplayName: 'CSR2'
+LSRequiresIPhoneOS: True
+MinimumOSVersion: '7.0'
+NSLocationWhenInUseUsageDescription: ''
+UIApplicationExitsOnSuspend: False
+UIDeviceFamily: [1, 2]
+UIInterfaceOrientation: ''
+UILaunchImageFile: 'LaunchImage'
+UILaunchImages: [{'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-700', 'UILaunchImageSize': '{320, 480}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-700-568h', 'UILaunchImageSize': '{320, 568}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-800-667h', 'UILaunchImageSize': '{375, 667}', 'UILaunchImageMinimumOSVersion': '8.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-800-Portrait-736h', 'UILaunchImageSize': '{414, 736}', 'UILaunchImageMinimumOSVersion': '8.0'}, {'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-800-Landscape-736h', 'UILaunchImageSize': '{414, 736}', 'UILaunchImageMinimumOSVersion': '8.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-700-Portrait', 'UILaunchImageSize': '{768, 1024}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-700-Landscape', 'UILaunchImageSize': '{768, 1024}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-800-667h', 'UILaunchImageSize': '{375, 667}', 'UILaunchImageMinimumOSVersion': '8.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-700', 'UILaunchImageSize': '{320, 480}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-700-568h', 'UILaunchImageSize': '{320, 568}', 'UILaunchImageMinimumOSVersion': '7.0'}]
+UILaunchStoryboardName~iphone: 'LaunchScreen'
+UIPrerenderedIcon: True
+UIRequiredDeviceCapabilities: ['opengles-3', 'armv7', 'gamekit']
+UIRequiresPersistentWiFi: False
+UIStatusBarHidden: True
+UIStatusBarStyle: 'UIStatusBarStyleDefault'
+UISupportedInterfaceOrientations: ['UIInterfaceOrientationLandscapeRight', 'UIInterfaceOrientationLandscapeLeft']
+Unity_LoadingActivityIndicatorStyle: -1

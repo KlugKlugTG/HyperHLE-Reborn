@@ -1,0 +1,80 @@
+      8 uniform lowp vec4 _unity_FogColor;
+      8 uniform highp vec4 _unity_FogParams;
+      6 Asynchronous Background loading is only supported in Unity Pro.
+      6   _unity_FogColorPreMul = _unity_FogColor * (vec4(1.0)-_unity_FogVar);
+      4 varying lowp vec4 _unity_FogVar;
+      4 varying lowp vec4 _unity_FogColorPreMul;
+      4 varying lowp float _unity_FogVar;
+      4 unityView
+      4 unityResponseShouldDisplayRewardedVideo
+      4 unityResponseShouldDisplayMoreApps
+      4 unityResponseShouldDisplayInterstitial
+      4 unityDisplayLink
+      4 swipeableRectangles
+      4 surfaceGLES
+      4 hasCheckedWithUnityToDisplayRewardedVideo
+      4 hasCheckedWithUnityToDisplayMoreApps
+      4 hasCheckedWithUnityToDisplayInterstitial
+      4 UnityWWWRequestDefaultProvider
+      4 UnityWWWConnectionDelegate
+      4 UnityAppController
+      4   float _patchFog = _unity_FogParams.y * gl_Position.z;
+      4   float _patchFog = _unity_FogParams.x * gl_Position.z;
+      4   _unity_FogVar = vec4(clamp (exp2(-_patchFog), 0.0, 1.0)); _unity_FogVar.a = 1.0;
+      4   _unity_FogVar = clamp (exp2(-_patchFog), 0.0, 1.0);
+      2 using namespace metal;
+      2 updateDisplayListInUnity
+      2 unity_World2Shadow3
+      2 unity_World2Shadow2
+      2 unity_World2Shadow1
+      2 unity_World2Shadow0
+      2 unity_World2Shadow
+      2 unity_SpotDirection7
+      2 unity_SpotDirection6
+      2 unity_SpotDirection5
+      2 unity_SpotDirection4
+      2 unity_SpotDirection3
+      2 unity_SpotDirection2
+      2 unity_SpotDirection1
+      2 unity_SpotDirection0
+      2 unity_ShadowSplitSqRadii
+      2 unity_ShadowSplitSpheres3
+      2 unity_ShadowSplitSpheres2
+      2 unity_ShadowSplitSpheres1
+      2 unity_ShadowSplitSpheres0
+      2 unity_ShadowFadeCenterAndType
+      2 unity_ShadowBlurParams
+      2 unity_Scale
+      2 unity_SHC
+      2 unity_SHBr
+      2 unity_SHBg
+      2 unity_SHBb
+      2 unity_SHAr
+      2 unity_SHAg
+      2 unity_SHAb
+      2 unity_RandomRotation16_TexelSize
+      2 unity_RandomRotation16
+      2 unity_NPOTScale
+      2 unity_MatrixVP
+      2 unity_MatrixV
+      2 unity_Lightmap_TexelSize
+      2 unity_LightmapThird_TexelSize
+      2 unity_LightmapThird
+      2 unity_LightmapST
+      2 unity_LightmapMatrix
+      2 unity_LightmapInd_TexelSize
+      2 unity_LightmapInd
+      2 unity_LightmapFade
+      2 unity_Lightmap
+      2 unity_LightShadowBias
+      2 unity_LightPosition7
+      2 unity_LightPosition6
+      2 unity_LightPosition5
+      2 unity_LightPosition4
+      2 unity_LightPosition3
+      2 unity_LightPosition2
+      2 unity_LightPosition1
+      2 unity_LightPosition0
+      2 unity_LightColor7
+      2 unity_LightColor6
+      2 unity_LightColor5
