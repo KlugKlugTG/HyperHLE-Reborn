@@ -12,18 +12,15 @@ on:
         default: debug
       run_seconds:
         description: How long to let the game run
-        default: "90"
+        default: "15"
         type: string
       extra_args:
         description: Extra emulator arguments
         default: ""
         type: string
 
-# TEMPORARY contents:write for the screenshot push-back step below (the
-# diagnosing sandbox cannot reach the Actions artifact hosts). Revert to
-# read and delete that step once the screenshots have been reviewed.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: sentinel-diagnostic-${{ github.ref }}
@@ -118,60 +115,10 @@ jobs:
           sha1sum "$RUNNER_TEMP/sentinel/game.ipa"
           unzip -Z -1 "$RUNNER_TEMP/sentinel/game.ipa" | head -80
 
-      - name: Inspect the app bundle
-        if: always()
-        run: |
-          set -euo pipefail
-          mkdir -p results
-          cd "$RUNNER_TEMP/sentinel"
-          rm -rf extracted
-          mkdir extracted
-          python3 -c "import zipfile; zipfile.ZipFile('game.ipa').extractall('extracted')"
-          app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
-          echo "APP=$app"
-          echo "--- bundle files ---"
-          (cd "$app" && find . -maxdepth 2 | sort | head -120)
-          echo "--- Info.plist ---"
-          python3 - "$app/Info.plist" <<'PY' | tee "$GITHUB_WORKSPACE/results/info-plist.txt"
-          import plistlib, sys
-          with open(sys.argv[1], "rb") as f:
-              info = plistlib.load(f)
-          for key in sorted(info):
-              print(f"{key}: {info[key]!r}")
-          PY
-          python3 - "$app" <<'PYCODE' > "$GITHUB_WORKSPACE/results/nibs.txt"
-          import pathlib, plistlib, sys, pprint
-          for p in pathlib.Path(sys.argv[1]).rglob('*.nib'):
-              if p.is_file():
-                  print(p)
-                  try: pprint.pprint(plistlib.loads(p.read_bytes()), width=120)
-                  except Exception as e: print(e)
-          PYCODE
-          exe="$app/$(python3 -c "
-          import plistlib,sys
-          print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
-          echo "EXE=$exe"
-          file "$exe" | tee "$GITHUB_WORKSPACE/results/file.txt"
-          echo "--- dylibs used ---"
-          llvm-objdump --macho --dylibs-used "$exe" | tee "$GITHUB_WORKSPACE/results/dylibs.txt" || true
-          echo "--- undefined symbols ---"
-          llvm-nm --undefined-only "$exe" 2>/dev/null | sort | tee "$GITHUB_WORKSPACE/results/undefined-symbols.txt" | head -400 || true
-          echo "--- ObjC metadata (classes/methods) ---"
-          llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1 || true
-          wc -l "$GITHUB_WORKSPACE/results/objc-metadata.txt"
-          llvm-objdump --macho --disassemble "$exe" > "$GITHUB_WORKSPACE/results/disassembly.txt" 2>&1 || true
-          echo "--- selector-like strings ---"
-          strings -a "$exe" | grep -E '^[A-Za-z_][A-Za-z0-9_]*(:[A-Za-z_][A-Za-z0-9_]*)*:?$' | sort -u > "$GITHUB_WORKSPACE/results/strings.txt" || true
-          wc -l "$GITHUB_WORKSPACE/results/strings.txt"
-          for dylib in "$app"/*.dylib "$app"/Frameworks/*.dylib "$app"/Frameworks/*.framework/*; do
-            if [[ -f "$dylib" ]] && file "$dylib" | grep -q 'Mach-O'; then
-              echo "=== $dylib"
-              file "$dylib"
-              llvm-objdump --macho --dylibs-used "$dylib" || true
-            fi
-          done
-
-      - name: Run headless
+      # This is diagnostic only: the app currently calls a window-only
+      # orientation API in headless mode. Keep the failure in the artifacts;
+      # rendering/input gates run under Xvfb below. TestApp remains strict.
+      - name: Record headless diagnostic
         if: always()
         run: |
           mkdir -p results
@@ -181,7 +128,11 @@ jobs:
           timeout "${{ inputs.run_seconds || '15' }}"s ./touchHLE \
             "$RUNNER_TEMP/sentinel/game.ipa" --headless --no-error-popup \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
-          echo "headless exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
+          status=$?
+          echo "headless exit status: $status" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
+          if [[ "$status" != 124 ]]; then
+            echo "::warning::Headless diagnostic exited with $status; see headless logs (window-only API limitation)."
+          fi
           set -e
           cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
           tail -60 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
@@ -198,10 +149,12 @@ jobs:
             ./touchHLE "$RUNNER_TEMP/sentinel/game.ipa" \
             --no-error-popup --overlay=off --print-fps \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/x11-stdout.txt" 2>&1
-          echo "x11 exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/x11-stdout.txt"
+          status=$?
+          echo "x11 exit status: $status" | tee -a "$GITHUB_WORKSPACE/results/x11-stdout.txt"
           set -e
           cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/x11-log.txt" 2>/dev/null || true
           tail -60 "$GITHUB_WORKSPACE/results/x11-stdout.txt" | cut -c 1-600
+          test "$status" = 124
 
       - name: Play through the intro with taps and screenshots
         if: always()
@@ -244,24 +197,6 @@ jobs:
         with:
           name: sentinel-diagnostic
           path: results/
-
-      # Temporary transport for this network-restricted investigation.
-      - name: Return diagnostic evidence
-        if: always()
-        run: |
-          rm -rf sentinel-results
-          mkdir -p sentinel-results
-          cp results/info-plist.txt results/nibs.txt results/file.txt sentinel-results/ 2>/dev/null || true
-          for f in results/*log.txt results/*stdout.txt; do
-            [ -f "$f" ] && tail -c 100000 "$f" > "sentinel-results/$(basename "$f")"
-          done
-          cp results/shots-small/*.png sentinel-results/ 2>/dev/null || true
-          cp results/shots/emulator.log sentinel-results/emulator.txt 2>/dev/null || true
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add sentinel-results
-          git commit -m "Diagnostic evidence for #505 [skip ci]" || true
-          git push origin HEAD:${{ github.ref_name }}
 
   # Full test suite including TestApp (mirrors the minecraft-diagnostic
   # job): builds TestApp with LLVM 12 against the common-3.0 SDK and runs
