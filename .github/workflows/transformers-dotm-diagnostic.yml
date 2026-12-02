@@ -1,0 +1,243 @@
+name: Transformers Dark of the Moon HD diagnostics
+
+on:
+  push:
+    branches: ["arena/0feeab70-hyperhle-reborn"]
+  workflow_dispatch:
+    inputs:
+      run_seconds:
+        description: How long to let the headless diagnostic run
+        default: "60"
+        type: string
+      extra_args:
+        description: Extra emulator arguments
+        default: ""
+        type: string
+
+permissions:
+  contents: write # Commit trimmed diagnostics back to the branch for reading.
+
+concurrency:
+  group: transformers-dotm-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+  RUSTFLAGS: "-C link-arg=-latomic"
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build the emulator
+        run: |
+          cargo build --release --locked
+          echo "PROFILE_DIR=release" >> "$GITHUB_ENV"
+          ls -la target/release/touchHLE
+
+      - name: Create the Linux bundle
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
+          mv touchHLE_linux_bundle ../emulator
+          cd ..
+          ls -la emulator/
+
+      - name: Download the game on the runner
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/dotm"
+          python3 - <<'PYCODE'
+          import json, urllib.request, os
+          from urllib.parse import quote
+          ident = 'TRANSFORMERS__DARK_OF_THE_MOON_HD_1.0.0_ios_3.2'
+          meta = json.load(urllib.request.urlopen('https://archive.org/metadata/' + ident))
+          for f in meta['files']:
+              print(f['name'], f.get('size'))
+          names = [f['name'] for f in meta['files']]
+          ipas = [n for n in names if n.lower().endswith('.ipa')]
+          zips = [n for n in names if n.lower().endswith('.zip')]
+          pick = ipas[0] if ipas else (zips[0] if zips else None)
+          if pick is None:
+              raise SystemExit('no .ipa or .zip in item')
+          url = 'https://archive.org/download/' + ident + '/' + quote(pick)
+          print('downloading', url)
+          urllib.request.urlretrieve(url, os.environ['RUNNER_TEMP'] + '/dotm/game-download')
+          print('saved as game-download; picked', pick)
+          PYCODE
+          cd "$RUNNER_TEMP/dotm"
+          file game-download
+          if [[ "$(file -b --mime-type game-download)" == "application/zip" ]]; then
+            mv game-download game.ipa
+          else
+            unzip -q game-download -d unzipped
+            find unzipped -name '*.ipa' -exec mv {} game.ipa \;
+          fi
+          ls -la
+          sha1sum game.ipa
+          unzip -Z -1 game.ipa | head -60
+
+      - name: Static analysis of the bundle
+        if: always()
+        run: |
+          set +e
+          mkdir -p results
+          cd "$RUNNER_TEMP/dotm"
+          rm -rf extracted && mkdir extracted
+          unzip -q game.ipa -d extracted
+          app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
+          echo "APP=$app" | tee "$GITHUB_WORKSPACE/results/app-path.txt"
+          echo "--- bundle files (top 2 levels, with sizes) ---"
+          (cd "$app" && du -a --max-depth=2 | sort -rn | head -150) | tee "$GITHUB_WORKSPACE/results/bundle-files.txt"
+          echo "--- Info.plist ---"
+          python3 - "$app/Info.plist" <<'PY' | tee "$GITHUB_WORKSPACE/results/info-plist.txt"
+          import plistlib, sys
+          with open(sys.argv[1], "rb") as f:
+              info = plistlib.load(f)
+          for key in sorted(info):
+              print(f"{key}: {info[key]!r}")
+          PY
+          exe="$app/$(python3 -c "
+          import plistlib,sys
+          print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
+          echo "EXE=$exe"
+          file "$exe" | tee "$GITHUB_WORKSPACE/results/file.txt"
+          echo "--- dylibs used ---"
+          llvm-objdump --macho --dylibs-used "$exe" > "$GITHUB_WORKSPACE/results/dylibs.txt" 2>&1
+          head -80 "$GITHUB_WORKSPACE/results/dylibs.txt"
+          echo "--- undefined GL / EAGL symbols ---"
+          llvm-nm --undefined-only "$exe" 2>/dev/null | awk '{print $NF}' | grep -E '^_?(gl|egl|EAGL)' | sort -u | tee "$GITHUB_WORKSPACE/results/gl-symbols.txt"
+          echo "--- GL extension / enum strings in the binary ---"
+          strings -a -n 6 "$exe" | grep -E '^(GL_[A-Za-z0-9_]+|#extension|#version|precision|uniform|attribute|varying|varying )' | sort | uniq -c | sort -rn | head -120 | tee "$GITHUB_WORKSPACE/results/gl-strings.txt"
+          echo "--- shader sources (first lines) ---"
+          strings -a -n 12 "$exe" | grep -E 'gl_Position|gl_FragColor|texture2D|mediump|highp' | head -80 | tee "$GITHUB_WORKSPACE/results/shader-strings.txt"
+          echo "--- selector-like strings mentioning GL/FBO/multisample/shader/texture ---"
+          strings -a "$exe" | grep -iE 'multisample|msaa|samples|depthtexture|depth_texture|resolve|renderbuffer|EAGL|shader|Program|extension|glGetString' | sort -u | head -150 | tee "$GITHUB_WORKSPACE/results/strings-gl.txt"
+
+      - name: Record headless diagnostic
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-headless && cp -r emulator run-headless
+          cd run-headless
+          set +e
+          timeout "${{ inputs.run_seconds || '60' }}s" ./touchHLE \
+            "$RUNNER_TEMP/dotm/game.ipa" --headless --no-error-popup \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
+          status=$?
+          echo "headless exit status: $status" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
+          tail -40 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
+          # A timeout just ends the observation; fatal guest exits still fail.
+          if [[ "$status" -ne 0 && "$status" -ne 124 ]]; then
+            exit "$status"
+          fi
+
+      - name: Run with a virtual display and take periodic screenshots
+        if: always()
+        run: |
+          mkdir -p results/shots
+          rm -rf run-shots && cp -r emulator run-shots
+          set +e
+          timeout 480s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/dotm/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-shots" \
+              --out "$GITHUB_WORKSPACE/results/shots" \
+              --step "10:-" --step "15:-" --step "15:-" --step "15:-" \
+              --step "15:-" --step "15:-" --step "15:-" --step "15:-" \
+              --final-wait 10 \
+              --require-touch-delivery --require-nonblack-frame --require-frame-change \
+              --require-eagl-frames -- --no-error-popup --overlay=off \
+            2>&1 | tee results/tap-output.txt
+          tap_status=${PIPESTATUS[0]}
+          echo "tap-sequence exit: $tap_status"
+          set -e
+          ls -la results/shots/
+          cp run-shots/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
+          mkdir -p results/shots-small
+          mogrify -resize 640x -path results/shots-small results/shots/step*.png results/shots/final.png 2>/dev/null || true
+          ls -la results/shots-small/
+          exit "$tap_status"
+
+      - name: Summarize the logs
+        if: always()
+        run: |
+          for log in results/headless-log.txt results/x11-log.txt results/headless-stdout.txt results/shots/emulator.log; do
+            [[ -f "$log" ]] || continue
+            echo "=================== $log ($(wc -l < "$log") lines)"
+            echo "--- most frequent messages ---"
+            sed -E 's/0x[0-9a-f]+/0xN/g; s/\[[0-9]+\]/[N]/g' "$log" | sort | uniq -c | sort -rn | head -40 | cut -c 1-300
+            echo "--- errors / warnings ---"
+            grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|unsupported|Warning|FPS:' "$log" \
+              | head -120 | cut -c 1-600 || true
+            echo "--- tail ---"
+            tail -60 "$log" | cut -c 1-600
+          done
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: transformers-dotm-diagnostic
+          path: results/
+
+      # The sandbox cannot reach Actions artifact hosts, so also commit trimmed
+      # logs and small screenshots back to the branch (AGENTS.md working note).
+      - name: Commit trimmed results back to the branch
+        if: always()
+        run: |
+          set +e
+          mkdir -p dotm-results
+          cp results/*.txt dotm-results/ 2>/dev/null
+          cp results/shots-small/*.png dotm-results/ 2>/dev/null
+          # Keep only the tail of very large logs.
+          for f in dotm-results/*.txt; do
+            [[ -f "$f" ]] || continue
+            if [[ $(wc -l < "$f") -gt 4000 ]]; then
+              tail -4000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dotm-results
+          git commit -m "[skip ci] Transformers DOTM diagnostic results" || exit 0
+          git pull --rebase --autostash origin "${{ github.ref_name }}" || true
+          git push origin "HEAD:${{ github.ref_name }}"
