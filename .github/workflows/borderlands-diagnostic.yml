@@ -145,6 +145,14 @@ jobs:
           echo "--- engine strings ---"
           strings -a -n 6 "$exe" | grep -iE 'unity|il2cpp|metal|opengl|gles' \
             | sort | uniq -c | sort -rn | head -80 | tee "$GITHUB_WORKSPACE/results/engine-strings.txt"
+          echo "--- symbolize stall PCs ---"
+          {
+            echo "EXE=$exe"
+            for addr in fcdeb1 fcd509 fcd35d fccc39 fc597f fc5945 fc0c83 fc1037 fcd4c7 fcd4ca fcd4ef fcd520 fcdea4 fcded2 2130c9 213469 36a1a1 bd0663 18252f5 13b9a35 13b9de9 13b12f1 137420f 13743dd 1375865 12aebdd c04609 72b7df 7264b3 726afd 107fb 2cc23 2a811 180e2dd 17e9d09 18094cf 1810dd1 15c0ee0 137f73f e683 2c9c5 2af95; do
+              echo "== 0x$addr =="
+              llvm-symbolizer --obj="$exe" --functions --inlining "0x$addr" 2>/dev/null | head -8
+            done
+          } | tee "$GITHUB_WORKSPACE/results/stall-symbols.txt"
           echo "--- emulator --info ---"
           cd "$GITHUB_WORKSPACE/emulator"
           ./touchHLE "$RUNNER_TEMP/game/game.ipa" --info | tee "$GITHUB_WORKSPACE/results/touchhle-info.txt"
@@ -274,7 +282,7 @@ jobs:
         if: always()
         run: |
           mkdir -p csr2-results/shots csr2-results/shots-nogles3
-          cp results/summary.txt results/info-plist.txt results/dylibs.txt results/file.txt results/binary.txt results/touchhle-info.txt results/engine-strings.txt csr2-results/ 2>/dev/null || true
+          cp results/summary.txt results/info-plist.txt results/dylibs.txt results/file.txt results/binary.txt results/touchhle-info.txt results/engine-strings.txt results/stall-symbols.txt csr2-results/ 2>/dev/null || true
           cp results/headless-stdout.txt results/headless-nogles3-stdout.txt results/tap-output.txt results/tap-nogles3-output.txt results/stall-stdout.txt csr2-results/ 2>/dev/null || true
           cp results/shots-small/*.png csr2-results/shots/ 2>/dev/null || true
           cp results/shots-nogles3-small/*.png csr2-results/shots-nogles3/ 2>/dev/null || true
