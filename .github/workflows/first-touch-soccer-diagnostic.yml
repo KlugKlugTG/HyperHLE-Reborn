@@ -187,6 +187,27 @@ jobs:
           echo "--- ARM helper at the spinning PC ---"
           llvm-objdump -d --no-show-raw-insn --start-address=0x7d0800 --stop-address=0x7d1200 "$exe" > "$GITHUB_WORKSPACE/results/disasm-arm-helper.txt" 2>&1
           llvm-objdump -h "$exe" > "$GITHUB_WORKSPACE/results/sections.txt" 2>&1
+          sudo apt-get install -y -qq gdb-multiarch binutils-arm-none-eabi >/dev/null 2>&1 || true
+          arm-none-eabi-objdump -D -b binary -marm -M force-thumb --adjust-vma=0x2ab000 \
+            --start-address=0x2ab6c0 --stop-address=0x2ab780 \
+            "$exe" > "$GITHUB_WORKSPACE/results/thumb-probe-wrong.txt" 2>&1 || true
+          # Extract the __text section raw bytes and disassemble with Thumb forced.
+          python3 - "$exe" <<'PY3'
+          import re, subprocess, sys
+          exe=sys.argv[1]
+          out=subprocess.check_output(['llvm-objdump','-h',exe], text=True)
+          m=re.search(r'^\s*\d+\s+__text\s+([0-9a-f]+)\s+[0-9a-f]+\s+([0-9a-f]+)\s+', out, re.M)
+          if not m:
+              print('no __text match')
+              sys.exit(0)
+          addr=int(m.group(1),16); off=int(m.group(2),16)
+          start=0x2ab6c0; end=0x2ab780
+          data=open(exe,'rb').read()[off+(start-addr):off+(end-addr)]
+          open('/tmp/spin.bin','wb').write(data)
+          print(f'__text addr={addr:#x} fileoff={off:#x} bytes={len(data)}')
+          PY3
+          arm-none-eabi-objdump -D -b binary -marm -M force-thumb --adjust-vma=0x2ab6c0 /tmp/spin.bin > "$GITHUB_WORKSPACE/results/spin-thumb.txt" 2>&1 || true
+          cat "$GITHUB_WORKSPACE/results/spin-thumb.txt"
           wc -l "$GITHUB_WORKSPACE/results/disasm-async-event.txt"
           sed -n '/2ab6c0:/,/2ab730:/p' "$GITHUB_WORKSPACE/results/disasm-async-event.txt" | head -160
           head -120 "$GITHUB_WORKSPACE/results/disasm-arm-helper.txt"
@@ -316,6 +337,7 @@ jobs:
           cp results/symbols.txt results/symbolized.txt results/symbols-near-spin.txt first-touch-results/ 2>/dev/null || true
           cp results/containing-symbols.txt results/disasm-async-event.txt first-touch-results/ 2>/dev/null || true
           cp results/disasm-arm-helper.txt results/sections.txt first-touch-results/ 2>/dev/null || true
+          cp results/spin-thumb.txt results/thumb-probe-wrong.txt first-touch-results/ 2>/dev/null || true
           head -300 results/objc-metadata.txt > first-touch-results/objc-metadata-head.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
