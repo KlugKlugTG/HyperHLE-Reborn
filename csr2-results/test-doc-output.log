@@ -1,0 +1,125 @@
+    Checking unicode-ident v1.0.24
+ Documenting unicode-ident v1.0.24
+ Documenting smallvec v1.15.1
+ Documenting log v0.4.29
+    Checking proc-macro2 v1.0.106
+    Checking quote v1.0.45
+    Checking syn v2.0.117
+ Documenting bytemuck v1.25.0
+ Documenting proc-macro2 v1.0.106
+ Documenting lazy_static v1.5.0
+ Documenting stable_deref_trait v1.2.1
+ Documenting num-traits v0.2.19
+ Documenting cfg-if v1.0.4
+ Documenting quote v1.0.45
+ Documenting bitflags v2.11.1
+ Documenting num-complex v0.4.6
+ Documenting libc v0.2.186
+ Documenting syn v2.0.117
+    Checking synstructure v0.13.2
+ Documenting writeable v0.6.3
+ Documenting symphonia-core v0.6.0
+ Documenting litemap v0.8.2
+ Documenting regex-lite v0.1.9
+ Documenting typenum v1.20.0
+ Documenting utf8_iter v1.0.4
+ Documenting symphonia-metadata v0.6.0
+ Documenting synstructure v0.13.2
+ Documenting zerovec-derive v0.11.3
+ Documenting displaydoc v0.2.6
+ Documenting generic-array v0.14.7
+ Documenting zerofrom-derive v0.1.7
+ Documenting yoke-derive v0.8.2
+ Documenting memchr v2.8.0
+ Documenting symphonia-common v0.6.0
+ Documenting zerofrom v0.1.8
+ Documenting icu_properties_data v2.2.0
+ Documenting icu_normalizer_data v2.2.0
+ Documenting block-buffer v0.10.4
+ Documenting yoke v0.8.3
+ Documenting crypto-common v0.1.7
+ Documenting getrandom v0.2.17
+ Documenting zeroize v1.9.0
+ Documenting zerovec v0.11.6
+ Documenting zerotrie v0.2.4
+ Documenting untrusted v0.9.0
+ Documenting adler2 v2.0.1
+ Documenting tinystr v0.8.3
+ Documenting potential_utf v0.1.5
+ Documenting itoa v1.0.18
+ Documenting powerfmt v0.2.0
+ Documenting icu_locale_core v2.2.0
+ Documenting icu_collections v2.2.0
+ Documenting simd-adler32 v0.3.9
+ Documenting deranged v0.5.8
+ Documenting icu_provider v2.2.0
+ Documenting ring v0.17.14
+ Documenting miniz_oxide v0.8.9
+ Documenting rustls-pki-types v1.15.1
+ Documenting icu_normalizer v2.2.0
+ Documenting icu_properties v2.2.0
+ Documenting digest v0.10.7
+   Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+ Documenting time-macros v0.2.27
+ Documenting crc32fast v1.5.0
+ Documenting idna_adapter v1.2.2
+ Documenting serde_core v1.0.228
+   Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+   Compiling touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
+   Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+   Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+ Documenting byteorder v1.5.0
+ Documenting time-core v0.1.8
+   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+ Documenting percent-encoding v2.3.2
+ Documenting num-conv v0.2.1
+   Compiling sdl2 v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
+ Documenting idna v1.1.0
+ Documenting flate2 v1.1.9
+ Documenting form_urlencoded v1.2.2
+ Documenting time v0.3.47
+warning: touchHLE_stb_image_wrapper@0.2.3: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper/lib.c:17:10: fatal error: ../../../vendor/stb/stb_image.h: No such file or directory
+warning: touchHLE_stb_image_wrapper@0.2.3:    17 | #include "../../../vendor/stb/stb_image.h"
+warning: touchHLE_stb_image_wrapper@0.2.3:       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+warning: touchHLE_stb_image_wrapper@0.2.3: compilation terminated.
+error: failed to run custom build command for `touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)`
+
+Caused by:
+  process didn't exit successfully: `/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/debug/build/touchHLE_stb_image_wrapper/abf9ccedbd847720/out/build_script_build` (exit status: 1)
+  --- stdout
+  cargo:rerun-if-env-changed=CC_FORCE_DISABLE
+  CC_FORCE_DISABLE = None
+  cargo:rerun-if-env-changed=CC_x86_64-unknown-linux-gnu
+  CC_x86_64-unknown-linux-gnu = None
+  cargo:rerun-if-env-changed=CC_x86_64_unknown_linux_gnu
+  CC_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=HOST_CC
+  HOST_CC = None
+  cargo:rerun-if-env-changed=CC
+  CC = None
+  cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+  cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+  CRATE_CC_NO_DEFAULTS = None
+  cargo:rerun-if-env-changed=CFLAGS
+  CFLAGS = Some(-std=gnu17)
+  cargo:rerun-if-env-changed=CC_SHELL_ESCAPED_FLAGS
+  CC_SHELL_ESCAPED_FLAGS = None
+  cargo:rerun-if-env-changed=HOST_CFLAGS
+  HOST_CFLAGS = None
+  cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+  CFLAGS_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+  CFLAGS_x86_64-unknown-linux-gnu = None
+  cargo:warning=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper/lib.c:17:10: fatal error: ../../../vendor/stb/stb_image.h: No such file or directory
+  cargo:warning=   17 | #include "../../../vendor/stb/stb_image.h"
+  cargo:warning=      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  cargo:warning=compilation terminated.
+
+  --- stderr
+
+
+  error occurred in cc-rs: command did not execute successfully (status code exit status: 1): LC_ALL="C" "cc" "-O0" "-ffunction-sections" "-fdata-sections" "-fPIC" "-g" "-gdwarf-4" "-fno-omit-frame-pointer" "-m64" "-std=gnu17" "-o" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/debug/build/touchHLE_stb_image_wrapper/f84a9a994cbf3866/out/db3b6bfb95261072-lib.o" "-c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper/lib.c"
+
+
+warning: build failed, waiting for other jobs to finish...
