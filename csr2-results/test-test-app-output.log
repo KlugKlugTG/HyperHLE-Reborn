@@ -1,0 +1,400 @@
+  NSLog([NSString
+        ^
+        @"%@", 
+17 warnings generated.
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/RespondsToSelector.m:2:17: warning: cannot find interface declaration for 'TestClass'
+@implementation TestClass : NSObject {
+                ^
+1 warning generated.
+Starting command-line automated tests (omit --cli-tests for UIKit test app).
+test_CTFont_registration_names_descriptors: OK
+test_CTFont_draw_glyphs_bitmap: OK
+test_CTFont_cff_symbol_bitmap: OK
+test_CTFont_descriptor_attribute_merging: OK
+test_CTTypesetter_ranges_utf16_metrics: OK
+test_NSScanner_case_sensitivity: OK
+test_NSProcessInfo_allocated_instance: OK
+test_objc_struct_return_imp: OK
+test_objc_struct_return_imp_initialization: OK
+test_objc_struct_return_super: OK
+test_getcwd_chdir: XFAIL (-1)
+test_synchronized: OK
+test_read_directory_as_fd: OK
+test_pthread_get_stacksize_np: OK
+test_pthread_static_tls: OK
+test_pthread_dynamic_tls: OK
+test_cpp_virtual_inheritance: OK
+test_qsort: OK
+test_vsnprintf: XFAIL (-9)
+test_sscanf: XFAIL (-57)
+test_swscanf: OK
+test_realloc: OK
+test_atof: OK
+test_strtof: OK
+test_sem: OK
+test_mach_semaphore_destroy: OK
+test_mach_semaphore_handoff: OK
+test_mtsem: OK
+test_thread_suspend_resume: OK
+test_CGAffineTransform: OK
+test_strncpy: OK
+test_strncat: OK
+test_strlcpy: OK
+test_setlocale: OK
+test_strtoul: OK
+test_strtol: OK
+test_dirent: OK
+test_scandir: OK
+test_glob: OK
+test_fnmatch: OK
+test_strchr: OK
+test_swprintf: OK
+test_realpath: OK
+test_ungetc: OK
+test_fscanf: OK
+test_fscanf_new: XFAIL (-45)
+test_CFStringFind: OK
+test_strcspn: OK
+test_mbstowcs: OK
+test_UIApplication_subclass_storage: OK
+test_c_locale_codecs_and_collation: OK
+test_time_format_buffer_limits: OK
+test_wide_numeric_prefixes: OK
+test_CFMutableString: OK
+test_fwrite: OK
+test_tmpfile: XFAIL (-1)
+test_flockfile_basic: OK
+test_flockfile_recursive: OK
+test_ftrylockfile_unlocked: OK
+test_ftrylockfile_locked_by_other_thread: XFAIL (-4)
+test_flockfile_blocks_other_thread: XFAIL (-6)
+test_flockfile_io_while_locked: OK
+test_open: OK
+test_close: OK
+test_cond_var: OK
+test_cond_var_static: OK
+test_cond_timedwait_signaled_before_timeout: OK
+test_cond_timedwait_past_deadline: OK
+test_cond_timedwait_broadcast: OK
+test_cond_timedwait_flag_not_sticky: OK
+test_cond_timedwait_sibling_not_dropped: OK
+test_pthread_mutex_errors: OK
+test_pthread_mutex_normal: OK
+test_pthread_mutex_recursive_trylock: OK
+test_CFMutableDictionary_NullCallbacks: XFAIL (-4)
+test_CFMutableDictionary_CustomCallbacks_PrimitiveTypes: XFAIL (-11)
+test_CFMutableDictionary_CustomCallbacks_CFTypes: OK
+test_lrint: OK
+test_fesetround: OK
+test_ldexp: OK
+test_maskrune: OK
+test_frexpf: OK
+test_frexp: OK
+test_mach_wait_until_result: OK
+test_nanosleep_intervals: OK
+test_setjmp: OK
+test_longjmp_zero_and_negative: OK
+test_setjmp_vfp_preserved: OK
+test_inet_addr: OK
+test_inet_ntop: OK
+test_inet_pton: OK
+test_CFURL: OK
+test_CFNumberCompare_simple: OK
+test_CFNumber_type_queries: OK
+test_ObjC_exception_catch_rethrow_cleanup: OK
+test_ObjC_exception_nested_message_dispatch: OK
+test_CFNumberCompare_extended: FAIL (-24): +0.0 == -0.0 : expected ==, got >
+XFAIL (-24)
+test_memset_pattern: OK
+test_CGGeometry: OK
+test_CFURLHasDirectoryPath: OK
+test_CGImage_JPEG: OK
+test_NSMutableString_deleteCharactersInRange: OK
+test_NSString_stringByReplacingOccurrencesOfString: OK
+test_NSString_stringByReplacingOccurrencesOfString_options_range: OK
+test_NSString_pathWithComponents: OK
+test_strptime: OK
+test_strftime: OK
+test_RespondsToSelector: OK
+test_NSKeyedArchiver_encodeIntForKey: XFAIL (-3)
+test_NSKeyedArchiver_NSKeyedUnarchiver: OK
+test_NSKeyedArchiver_NSDictionary_of_NSArray_of_NSStrings: OK
+test_AutoreleasePool: OK
+test_NSNumber_stringValue: OK
+test_NSMethodSignature: OK
+test_NSInvocation: OK
+test_NSInvocation_invokeWithTarget: OK
+test_NSInvocation_retainArguments: OK
+test_NSInvocation_pointer: OK
+test_Initialize: OK
+test_Block_lifetime: OK
+test_Block_byref_lifetime: OK
+test_GKLocalPlayer_authenticateWithCompletionHandler: OK
+test_GKLocalPlayer_authenticateHandler: OK
+test_GKLocalPlayer_authenticateHandler_clearedByHandler: OK
+test_GKLocalPlayer_authenticateHandler_clearedByObserver: OK
+test_NSNotificationCenter_addObserver_nilName: OK
+test_NSNotificationCenter_addObserver_nilName_withObject: OK
+test_NSNotificationCenter_addObserver_nilName_removeObserver: OK
+test_performSelectorOnMainThread_mainThreadDeferred: OK
+test_dispatch_main_queue_async: OK
+test_dispatch_objc_ownership: OK
+test_run_loop_block_modes: OK
+test_value_transformer_registry: OK
+test_runtime_import_helpers: OK
+test_binary_heap_callbacks: OK
+test_dispatch_main_queue_serial: OK
+test_dispatch_main_queue_sync: OK
+test_dispatch_queue_thread_identity: OK
+test_dispatch_background_async: OK
+test_dispatch_background_serial: OK
+test_dispatch_background_deadline: OK
+test_dispatch_background_group: OK
+test_dispatch_background_barrier: OK
+test_dispatch_sync_after_barrier: OK
+test_dispatch_deferred_queue_lifetime: OK
+test_CADisplayLink_refresh_clock: OK
+test_GLKViewController_render_loop: OK
+test_NSLock_deadlines: OK
+test_UIApplication_canOpenURL_own_registered_scheme: OK
+test_NSBundle_subbundleCacheRetainsAutoreleasedBundle: OK
+test_dlsym_executable_exports: OK
+test_dladdr_image_and_symbols: OK
+test_dlopen_handle_lifetime_and_constants: OK
+test_core_surface_buffer: OK
+test_view_backing_layer: OK
+test_objc_dynamic_class_pair: OK
+test_UIViewController_nib_name_selection: OK
+test_UINavigationController_modal_layout: OK
+test_UINib_top_level_objects_exclude_proxies: OK
+test_UINib_visible_windows_become_key: OK
+test_UITableViewCell_nib_controls: OK
+test_CFRunLoopTimerCreate_callout: XFAIL (-2)
+test_CFRunLoopTimerSetNextFireDate_NSTimer: XFAIL (-2)
+test_CFRunLoopContainsTimer: OK
+test_CFURLCreatePropertyFromResource: OK
+test_stat_inode_identifies_file: OK
+test_access_mode_bits_and_TMPDIR: OK
+test_random_device_filesystem: OK
+test_NSPredicate_predicateWithBlock: OK
+test_NSString_longLongValue: OK
+test_NSData_base64EncodedStringWithOptions: OK
+test_NSPropertyListSerialization_write: OK
+test_munmap_partial_mapping: OK
+test_mmap_short_length: OK
+test_munmap_rounded_tail: OK
+test_munmap_split_mapping: OK
+test_sys_icache_invalidate: OK
+test_vm_remap_fixed_code_page: OK
+test_NSUserDefaults_persistentDomain: OK
+test_libxml_xpath_public_structs: OK
+test_libxml_xpath_scalar_layouts: OK
+test_libxml_xpath_document_and_namespace_nodes: OK
+Passed 169 out of 182 tests (13 expected failures)
+HyperHLE UNOFFICIAL v0.2.3 (f2bed65)
+Built from branch "arena/2c4105f6-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46944832035.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: TestApp
+- Version: 1.0
+- Identifier: com.yourcompany.TestApp
+- Internal name (canonical): TestApp.app
+- Minimum OS version: (not specified)
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+No options found for this app in ./HyperHLE_options.txt
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "TestApp"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 425 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _xmlFree; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TestApp.app/TestApp"]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::fs: Warning: Seeking a directory as a guest file!
+HyperHLE::libc::posix_io: Warning: read(3, 0xffeffa44, 0x4) encountered error Custom { kind: IsADirectory, error: "Attempt to read from a directory as a guest file" }, returning 0
+HyperHLE::libc::stdio: tmpfile() failed to create temporary file
+HyperHLE::environment::mutex: Warning: Allowing to unlock non-error-checking mutex #13 for thread 38, locked by different thread 0! (occurrence 1)
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: [_touchHLE_NSMutableDictionary_non_retaining setObject:forKey:] attempt to insert nil object — ignoring
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: [_touchHLE_NSMutableDictionary_non_retaining setObject:forKey:] attempt to insert nil object — ignoring
+HyperHLE::objc::exceptions: Objective-C exception raised: class=ExceptionProbe reason="Expected exception" lr=0xc71d
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0xc2e3
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0xc2e3
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0xc2e3
+HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 44 had no registered pthread object; created synthetic object 0x36a0c750 instead of panicking
+HyperHLE::frameworks::gl_kit: GLKViewController delivered its first update/draw frame [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x36a0cc70 UIViewController presentModalViewController:0x36a0c8a0 UINavigationController animated:false]
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: NibWindowProbe 0x36a09fc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: NibWindowProbe 0x36a09990 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UISwitch 0x36a098f0 frame=CGRect { origin: CGPoint { x: 200.0, y: 6.0 }, size: CGSize { width: 94.0, height: 27.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UISlider 0x36a0ceb0 frame=CGRect { origin: CGPoint { x: 20.0, y: 45.0 }, size: CGSize { width: 280.0, height: 31.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITextField 0x36a09e80 frame=CGRect { origin: CGPoint { x: 20.0, y: 90.0 }, size: CGSize { width: 280.0, height: 25.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_color: Warning: UIColor initWithCoder: unknown component count 0 — defaulting to clear color
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITableViewCellContentView 0x36a09960 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 132.0 } } userInteraction=true hidden=false subviews=3
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITableViewCell 0x36a0a470 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 132.0 } } userInteraction=true hidden=false subviews=1
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a098f0 dispatching 1 action(s) for control event mask 0x40
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a098f0 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0ceb0 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0ceb0 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::objc::messages: Warning: Object 0x36a0c890 (class "NibControlTouch", 0x47948) does not respond to selector "previousLocationInView:"! Returning 0.
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0ceb0 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a09e80 dispatching 1 action(s) for control event mask 0x20000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a09e80 dispatching 1 action(s) for control event mask 0x20000
+HyperHLE::libc::unistd: Warning: access(): unknown mode 0x8; returning EINVAL.
+HyperHLE::libc::posix_io: Warning: write(4, 0xffeffd3c, 0x20) encountered error Os { code: 9, kind: Uncategorized, message: "Bad file descriptor" }, returning -1
+HyperHLE::libc::posix_io: Warning: write(4, 0xffeffd3c, 0x20) encountered error Os { code: 9, kind: Uncategorized, message: "Bad file descriptor" }, returning -1
+App called exit(0); ending the guest session through the return-to-host path.
+Guest requested controlled termination; returning to the host.
+Guest session ended through the controlled return-to-host path.
+Finished running TestApp.
+
+
+Audio Unit background callback test: PASS (0)
+HyperHLE UNOFFICIAL v0.2.3 (f2bed65)
+Built from branch "arena/2c4105f6-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46944832035.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: 
+- Version: 1.0
+- Identifier: org.touchhle.AudioUnitThread
+- Internal name (canonical): AudioUnitThread.app
+- Minimum OS version: (not specified)
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+No options found for this app in ./HyperHLE_options.txt
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "AudioUnitThread"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/AudioUnitThread.app/AudioUnitThread"]
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+HyperHLE::frameworks::audio_toolbox::audio_unit: Audio Unit 0x36482cc0 rendering on guest thread 1
+HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit_buses: rendering bus callback(s) on first iteration [this log will only be shown once]
+HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 1 had no registered pthread object; created synthetic object 0x36482ea0 instead of panicking
+App called exit(0); ending the guest session through the return-to-host path.
+Guest requested controlled termination; returning to the host.
+Guest session ended through the controlled return-to-host path.
+Finished running AudioUnitThread.
+
+
+clang-12: warning: include path for libstdc++ headers not found; pass '-stdlib=libc++' on the command line to use the libc++ standard library instead [-Wstdlibcxx-not-found]
+clang-12: warning: include path for libstdc++ headers not found; pass '-stdlib=libc++' on the command line to use the libc++ standard library instead [-Wstdlibcxx-not-found]
+ld: warning: embedded dylibs/frameworks only run on iOS 8 or later
+ld: warning: embedded dylibs/frameworks only run on iOS 8 or later
+HyperHLE UNOFFICIAL v0.2.3 (f2bed65)
+Built from branch "arena/2c4105f6-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46944832035.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: 
+- Version: 1.0
+- Identifier: org.touchhle.BundledDylib
+- Internal name (canonical): BundledDylib.app
+- Minimum OS version: (not specified)
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+No options found for this app in ./HyperHLE_options.txt
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "BundledDylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "BundledLibrary"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/BundledDylib.app/Frameworks/BundledLibrary.framework/BundledLibrary", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/BundledDylib.app/BundledDylib"]
+Bundled dylib test: PASS (0)
+App called exit(0); ending the guest session through the return-to-host path.
+Guest requested controlled termination; returning to the host.
+Guest session ended through the controlled return-to-host path.
+Finished running BundledDylib.
+
+
+test test_app ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.54s
+
+     Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/29be0beaa432c0e9/out/trainer_atlas_test-29be0beaa432c0e9)
+
+running 1 test
+test atlas_orientation_ascii_art ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests touchHLE
+warning: type `vDSP_Length` should have an upper camel case name
+  --> src/frameworks/accelerate.rs:28:6
+   |
+28 | type vDSP_Length = u32;
+   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
+   |
+   = note: `#[warn(non_camel_case_types)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: type `locale_t` should have an upper camel case name
+  --> src/libc/clocale.rs:25:10
+   |
+25 | pub type locale_t = MutVoidPtr;
+   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
+
+warning: 2 warnings emitted
+
+
+running 12 tests
+test src/dyld.rs - dyld::ConstantExports (line 161) ... ignored
+test src/dyld.rs - dyld::FunctionExports (line 80) ... ignored
+test src/dyld.rs - dyld::FunctionExports (line 95) ... ignored
+test src/dyld.rs - dyld::HostDylib (line 46) ... ignored
+test src/dyld.rs - dyld::export_c_func (line 108) ... ignored
+test src/dyld.rs - dyld::export_c_func (line 114) ... ignored
+test src/objc/messages.rs - objc::messages::msg (line 2833) ... ignored
+test src/objc/messages.rs - objc::messages::msg (line 2839) ... ignored
+test src/objc/messages.rs - objc::messages::msg_class (line 2935) ... ignored
+test src/objc/messages.rs - objc::messages::msg_class (line 2941) ... ignored
+test src/objc/messages.rs - objc::messages::msg_super (line 2879) ... ignored
+test src/objc/messages.rs - objc::messages::msg_super (line 2885) ... ignored
+
+test result: ok. 0 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

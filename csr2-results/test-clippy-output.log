@@ -1,0 +1,400 @@
+   --> src/window/native_aspect_ratio.rs:529:58
+    |
+529 |                     get_normal_hints: unsafe { std::mem::transmute(get) },
+    |                                                          ^^^^^^^^^ help: consider adding missing annotations: `transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut sdl2_sys::_XDisplay, u64, *mut window::native_aspect_ratio::platform::SizeHints, *mut i64) -> i32>`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#missing_transmute_annotations
+    = note: `-D clippy::missing-transmute-annotations` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::missing_transmute_annotations)]`
+
+error: transmute used without annotations
+   --> src/window/native_aspect_ratio.rs:530:58
+    |
+530 |                     set_normal_hints: unsafe { std::mem::transmute(set) },
+    |                                                          ^^^^^^^^^ help: consider adding missing annotations: `transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut sdl2_sys::_XDisplay, u64, *mut window::native_aspect_ratio::platform::SizeHints) -> i32>`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#missing_transmute_annotations
+
+error: transmute used without annotations
+   --> src/window/native_aspect_ratio.rs:531:47
+    |
+531 |                     flush: unsafe { std::mem::transmute(flush) },
+    |                                               ^^^^^^^^^ help: consider adding missing annotations: `transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut sdl2_sys::_XDisplay) -> i32>`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#missing_transmute_annotations
+
+error: doc list item without indentation
+   --> src/window.rs:672:5
+    |
+672 | /// Both flips together make a 180-degree fix; all three together swap and
+    |     ^
+    |
+    = help: if this is supposed to be its own paragraph, add a blank line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+    |
+672 | ///   Both flips together make a 180-degree fix; all three together swap and
+    |     ++
+
+error: doc list item without indentation
+   --> src/window.rs:673:5
+    |
+673 | /// flip. Example: TOUCHHLE_ACCELEROMETER_AXES=swap,flipy
+    |     ^
+    |
+    = help: if this is supposed to be its own paragraph, add a blank line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+    |
+673 | ///   flip. Example: TOUCHHLE_ACCELEROMETER_AXES=swap,flipy
+    |     ++
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3332:17
+     |
+3332 |                 frame.origin.x as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.origin.x`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3333:17
+     |
+3333 |                 frame.origin.y as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.origin.y`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3334:17
+     |
+3334 |                 frame.size.width as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.width`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3335:17
+     |
+3335 |                 frame.size.height as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.height`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3338:25
+     |
+3338 |                 app_w - frame.origin.x as f32 - frame.size.width as f32,
+     |                         ^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.origin.x`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3338:49
+     |
+3338 |                 app_w - frame.origin.x as f32 - frame.size.width as f32,
+     |                                                 ^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.width`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3339:25
+     |
+3339 |                 app_h - frame.origin.y as f32 - frame.size.height as f32,
+     |                         ^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.origin.y`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3339:49
+     |
+3339 |                 app_h - frame.origin.y as f32 - frame.size.height as f32,
+     |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.height`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3340:17
+     |
+3340 |                 frame.size.width as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.width`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3341:17
+     |
+3341 |                 frame.size.height as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.height`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3344:17
+     |
+3344 |                 frame.origin.y as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.origin.y`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3345:25
+     |
+3345 |                 app_w - frame.origin.x as f32 - frame.size.width as f32,
+     |                         ^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.origin.x`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3345:49
+     |
+3345 |                 app_w - frame.origin.x as f32 - frame.size.width as f32,
+     |                                                 ^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.width`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3346:17
+     |
+3346 |                 frame.size.height as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.height`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3347:17
+     |
+3347 |                 frame.size.width as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.width`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3350:25
+     |
+3350 |                 app_h - frame.origin.y as f32 - frame.size.height as f32,
+     |                         ^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.origin.y`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3350:49
+     |
+3350 |                 app_h - frame.origin.y as f32 - frame.size.height as f32,
+     |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.height`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3351:17
+     |
+3351 |                 frame.origin.x as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.origin.x`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3352:17
+     |
+3352 |                 frame.size.height as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.height`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`f32` -> `f32`)
+    --> src/window.rs:3353:17
+     |
+3353 |                 frame.size.width as f32,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^ help: try: `frame.size.width`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_cast
+
+error: direct cast of function item into an integer
+   --> src/crash_handler.rs:526:40
+    |
+526 |             act.sa_sigaction = handler as usize;
+    |                                        ^^^^^^^^
+    |
+    = note: `-D function-casts-as-integer` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(function_casts_as_integer)]`
+help: first cast to a pointer `as *const ()`
+    |
+526 |             act.sa_sigaction = handler as *const () as usize;
+    |                                        ++++++++++++
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+    --> src/environment/app_picker.rs:1095:5
+     |
+1095 |     drop(host);
+     |     ^^^^^----^
+     |          |
+     |          argument has type `&mut environment::app_picker::AppPickerDelegateHostObject`
+     |
+     = note: `-D dropping-references` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(dropping_references)]`
+help: use `let _ = ...` to ignore the expression or result
+     |
+1095 -     drop(host);
+1095 +     let _ = host;
+     |
+
+error: unused unary operation that must be used
+   --> src/environment/mutex.rs:247:21
+    |
+247 | /                     *mutex
+248 | |                         .phantom_locks
+249 | |                         .entry(current_thread)
+250 | |                         .and_modify(|c| *c += 1)
+251 | |                         .or_insert(1);
+    | |_____________________________________^ the unary operation produces a value
+    |
+    = note: `-D unused-must-use` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(unused_must_use)]`
+help: use `let _ = ...` to ignore the resulting value
+    |
+247 |                     let _ = *mutex
+    |                     +++++++
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_number_formatter.rs:244:5
+    |
+244 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&frameworks::foundation::ns_number_formatter::NSNumberFormatterHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+244 -     drop(host);
+244 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_progress.rs:247:5
+    |
+247 |     drop(source);
+    |     ^^^^^------^
+    |          |
+    |          argument has type `&frameworks::foundation::ns_progress::NSProgressHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+247 -     drop(source);
+247 +     let _ = source;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:173:5
+    |
+173 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+173 -     drop(host);
+173 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:205:5
+    |
+205 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+205 -     drop(host);
+205 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:232:9
+    |
+232 |         drop(host);
+    |         ^^^^^----^
+    |              |
+    |              argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+232 -         drop(host);
+232 +         let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:260:13
+    |
+260 |             drop(host2);
+    |             ^^^^^-----^
+    |                  |
+    |                  argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+260 -             drop(host2);
+260 +             let _ = host2;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:290:5
+    |
+290 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+290 -     drop(host);
+290 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:498:5
+    |
+498 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceBrowserHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+498 -     drop(host);
+498 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+  --> src/frameworks/foundation/url_protocol.rs:87:9
+   |
+87 |         drop(state);
+   |         ^^^^^-----^
+   |              |
+   |              argument has type `&mut frameworks::foundation::url_protocol::State`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+87 -         drop(state);
+87 +         let _ = state;
+   |
+
+error: could not compile `touchHLE` (lib) due to 1072 previous errors
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
