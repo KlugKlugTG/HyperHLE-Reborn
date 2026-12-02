@@ -1,0 +1,1299 @@
+===== worker start / semaphore creation 0x2a9f00-0x2aa400 =====
+002a9f00: push       {r7, lr}
+002a9f02: mov        r7, sp
+002a9f04: blx        #0x7d15fc
+002a9f08: movs       r0, #1
+002a9f0a: pop        {r7, pc}
+002a9f0c: b.w        #0x7ce478
+002a9f10: push       {r4, r5, r6, r7, lr}
+002a9f12: add        r7, sp, #0xc
+002a9f14: push.w     {r8, sl, fp}
+002a9f18: movw       r5, #0x4aa8
+002a9f1c: mov        r8, r0
+002a9f1e: movt       r5, #0x109
+002a9f22: mov        sl, r1
+002a9f24: add        r5, pc
+002a9f26: ldrb       r0, [r5]
+002a9f28: cmp        r0, #0
+002a9f2a: bne        #0x2a9faa
+002a9f2c: movw       r4, #0x4a96
+002a9f30: movs       r1, #0
+002a9f32: movt       r4, #0x109
+002a9f36: mov.w      r2, #0x1400
+002a9f3a: add        r4, pc
+002a9f3c: mov        r0, r4
+002a9f3e: blx        #0x7d140c
+002a9f42: add.w      r0, r4, #0x2c
+002a9f46: movs       r1, #1
+002a9f48: str        r1, [r0], #0x50
+002a9f4c: adds       r1, #1
+002a9f4e: cmp        r1, #0x40
+002a9f50: bne        #0x2a9f48
+002a9f52: movw       r6, #0x5e7a
+002a9f56: movw       r0, #0x13dc
+002a9f5a: movt       r6, #0x109
+002a9f5e: mov.w      r1, #-1
+002a9f62: add        r6, pc
+002a9f64: str        r1, [r4, r0]
+002a9f66: movs       r0, #0
+002a9f68: str        r0, [r6, #4]
+002a9f6a: add.w      r0, r6, #0x14
+002a9f6e: movs       r1, #0
+002a9f70: mov.w      r2, #0xe00
+002a9f74: blx        #0x7d140c
+002a9f78: add.w      r0, r6, #0x20
+002a9f7c: movs       r1, #1
+002a9f7e: str        r1, [r0], #0x38
+002a9f82: adds       r1, #1
+002a9f84: cmp        r1, #0x40
+002a9f86: bne        #0x2a9f7e
+002a9f88: mov.w      r0, #-1
+002a9f8c: add.w      r4, r6, #8
+002a9f90: str.w      r0, [r6, #0xde8]
+002a9f94: movs       r0, #0
+002a9f96: str        r0, [r6]
+002a9f98: mov        r0, r4
+002a9f9a: blx        #0x7d162c
+002a9f9e: mov        r0, r4
+002a9fa0: movs       r1, #2
+002a9fa2: blx        #0x7d163c
+002a9fa6: movs       r0, #1
+002a9fa8: strb       r0, [r5]
+002a9faa: movw       r5, #0x5e2a
+002a9fae: movt       r5, #0x109
+002a9fb2: add        r5, pc
+002a9fb4: ldr        r0, [r5, #4]
+002a9fb6: cmp.w      r0, #-1
+002a9fba: beq        #0x2aa00e
+002a9fbc: movw       fp, #0xc81c
+002a9fc0: movt       fp, #0x80
+002a9fc4: add        fp, pc
+002a9fc6: mov        r0, fp
+002a9fc8: blx        #0x7d15fc
+002a9fcc: ldr        r6, [r5, #4]
+002a9fce: movw       r0, #0x49fa
+002a9fd2: movt       r0, #0x109
+002a9fd6: add        r0, pc
+002a9fd8: add.w      r1, r6, r6, lsl #2
+002a9fdc: add.w      r4, r0, r1, lsl #4
+002a9fe0: ldr        r0, [r4, #0x2c]
+002a9fe2: str        r0, [r5, #4]
+002a9fe4: mov        r0, fp
+002a9fe6: blx        #0x7d160c
+002a9fea: add.w      r1, r5, #8
+002a9fee: mov        r0, r4
+002a9ff0: blx        #0x7d15ec
+002a9ff4: mvn        r0, #1
+002a9ff8: cmp.w      sl, #0
+002a9ffc: str        r0, [r4, #0x2c]
+002a9ffe: add.w      r0, r4, #0x30
+002aa002: beq        #0x2aa01c
+002aa004: mov        r1, sl
+002aa006: movs       r2, #0x20
+002aa008: blx        #0x7d19fc
+002aa00c: b          #0x2aa020
+002aa00e: movw       r0, #0xc7c6
+002aa012: movt       r0, #0x80
+002aa016: add        r0, pc
+002aa018: ldr        r6, [r0]
+002aa01a: b          #0x2aa02c
+002aa01c: movs       r1, #0
+002aa01e: strb       r1, [r0]
+002aa020: cmp.w      r8, #1
+002aa024: itt        eq
+002aa026: moveq      r0, r4
+002aa028: blxeq      #0x7d15fc
+002aa02c: mov        r0, r6
+002aa02e: pop.w      {r8, sl, fp}
+002aa032: pop        {r4, r5, r6, r7, pc}
+002aa034: push       {r7, lr}
+002aa036: movw       r1, #0x498c
+002aa03a: add.w      r0, r0, r0, lsl #2
+002aa03e: movt       r1, #0x109
+002aa042: mov        r7, sp
+002aa044: add        r1, pc
+002aa046: add.w      r0, r1, r0, lsl #4
+002aa04a: blx        #0x7d15fc
+002aa04e: movs       r0, #1
+002aa050: pop        {r7, pc}
+002aa052: nop        
+002aa054: movw       r1, #0x4970
+002aa058: add.w      r0, r0, r0, lsl #2
+002aa05c: movt       r1, #0x109
+002aa060: add        r1, pc
+002aa062: add.w      r0, r1, r0, lsl #4
+002aa066: b.w        #0x7ce478
+002aa06a: nop        
+002aa06c: push       {r4, r5, r6, r7, lr}
+002aa06e: add        r7, sp, #0xc
+002aa070: push.w     {r8, sl, fp}
+002aa074: sub.w      r4, sp, #0x40
+002aa078: bic        r4, r4, #0xf
+002aa07c: mov        sp, r4
+002aa07e: vst1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002aa082: vst1.64    {d12, d13, d14, d15}, [r4:0x80]
+002aa086: sub        sp, #0x60
+002aa088: str        r2, [sp, #0xc]
+002aa08a: mov        r5, r0
+002aa08c: movw       r0, #0xa040
+002aa090: mov        r6, r1
+002aa092: movt       r0, #0x6a
+002aa096: ldr        r2, [pc, #0x118]
+002aa098: add        r0, pc
+002aa09a: mov        r4, r3
+002aa09c: add        r2, pc
+002aa09e: ldr        r1, [r0]
+002aa0a0: str        r1, [sp, #0x10]
+002aa0a2: movw       r0, #0xa02a
+002aa0a6: movt       r0, #0x6a
+002aa0aa: add        r0, pc
+002aa0ac: ldr        r1, [r1]
+002aa0ae: str        r1, [sp, #0x5c]
+002aa0b0: ldr        r1, [pc, #0x100]
+002aa0b2: ldr        r0, [r0]
+002aa0b4: str        r0, [sp, #0x34]
+002aa0b6: add        r0, sp, #0x1c
+002aa0b8: orr        r1, r1, #1
+002aa0bc: str        r2, [sp, #0x38]
+002aa0be: str        r7, [sp, #0x3c]
+002aa0c0: add        r1, pc
+002aa0c2: str.w      sp, [sp, #0x44]
+002aa0c6: str        r1, [sp, #0x40]
+002aa0c8: blx        #0x7d095c
+002aa0cc: add.w      r0, r5, #0x10
+002aa0d0: cbz        r4, #0x2aa0dc
+002aa0d2: mov        r1, r4
+002aa0d4: movs       r2, #0x20
+002aa0d6: blx        #0x7d19fc
+002aa0da: b          #0x2aa0e0
+002aa0dc: movs       r1, #0
+002aa0de: strb       r1, [r0]
+002aa0e0: movw       r0, #0xa24e
+002aa0e4: mov.w      r4, #-1
+002aa0e8: movt       r0, #0x6a
+002aa0ec: mov        r1, r5
+002aa0ee: add        r0, pc
+002aa0f0: movs       r2, #0
+002aa0f2: mov        r3, r6
+002aa0f4: ldr        r0, [r0]
+002aa0f6: ldr        r0, [r0]
+002aa0f8: str        r4, [sp, #0x20]
+002aa0fa: str        r5, [sp, #0x14]
+002aa0fc: str        r6, [sp, #8]
+002aa0fe: blx        #0x7d177c
+002aa102: movs       r0, #0x4c
+002aa104: movs       r1, #0
+002aa106: movs       r2, #0
+002aa108: movs       r3, #0
+002aa10a: str        r4, [sp, #0x20]
+002aa10c: bl         #0x2a3468
+002aa110: str        r0, [sp, #0x18]
+002aa112: movs       r0, #1
+002aa114: str        r0, [sp, #0x20]
+002aa116: add        r0, sp, #0x50
+002aa118: blx        #0x7d162c
+002aa11c: movs       r0, #2
+002aa11e: str        r0, [sp, #0x20]
+002aa120: add        r0, sp, #0x50
+002aa122: movs       r1, #2
+002aa124: blx        #0x7d163c
+002aa128: movs       r1, #3
+002aa12a: ldr        r0, [sp, #0x18]
+002aa12c: str        r1, [sp, #0x20]
+002aa12e: add        r1, sp, #0x50
+002aa130: blx        #0x7d15ec
+002aa134: ldr        r0, [sp, #0x18]
+002aa136: movs       r2, #0
+002aa138: ldr        r1, [sp, #0x18]
+002aa13a: ldr        r4, [sp, #0x14]
+002aa13c: strb.w     r2, [r1, #0x2c]
+002aa140: str        r0, [r4, #4]
+002aa142: ldr        r0, [sp, #8]
+002aa144: str        r0, [r4, #8]
+002aa146: ldr        r0, [sp, #0xc]
+002aa148: str        r0, [r4, #0xc]
+002aa14a: add        r0, sp, #0x1c
+002aa14c: blx        #0x7d097c
+002aa150: ldr        r0, [sp, #0x5c]
+002aa152: ldr        r1, [sp, #0x10]
+002aa154: ldr        r1, [r1]
+002aa156: subs       r0, r1, r0
+002aa158: bne        #0x2aa172
+002aa15a: mov        r0, r4
+002aa15c: add        r4, sp, #0x60
+002aa15e: vld1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002aa162: vld1.64    {d12, d13, d14, d15}, [r4:0x80]
+002aa166: sub.w      r4, r7, #0x18
+002aa16a: mov        sp, r4
+002aa16c: pop.w      {r8, sl, fp}
+002aa170: pop        {r4, r5, r6, r7, pc}
+002aa172: blx        #0x7d0acc
+002aa176: ldr        r0, [sp, #0x20]
+002aa178: cmp        r0, #4
+002aa17a: bhi        #0x2aa1a4
+002aa17c: tbb        [pc, r0]
+002aa180: lsls       r2, r0, #8
+002aa182: asrs       r2, r0, #0xc
+002aa184: ldr        r0, [sp, #0x24]
+002aa186: movs       r1, #4
+002aa188: str        r0, [sp, #0x14]
+002aa18a: ldr        r0, [sp, #0x18]
+002aa18c: str        r1, [sp, #0x20]
+002aa18e: movs       r1, #0
+002aa190: movs       r2, #0
+002aa192: movs       r3, #0
+002aa194: bl         #0x2a34c0
+002aa198: mov.w      r0, #-1
+002aa19c: str        r0, [sp, #0x20]
+002aa19e: ldr        r0, [sp, #0x14]
+002aa1a0: blx        #0x7d096c
+002aa1a4: trap       
+002aa1a6: ldr        r0, [sp, #0x24]
+002aa1a8: ldr        r1, [sp, #0x28]
+002aa1aa: bl         #0xd3dc
+002aa1ae: nop        
+002aa1b0: push       {r3, r4}
+002aa1b2: lsls       r5, r3, #1
+002aa1b4: lsls       r2, r6, #2
+002aa1b6: movs       r0, r0
+002aa1b8: push       {r4, r7, lr}
+002aa1ba: add        r7, sp, #4
+002aa1bc: sub        sp, #4
+002aa1be: mov        r4, r0
+002aa1c0: bl         #0x2aa06c
+002aa1c4: mov        r0, r4
+002aa1c6: add        sp, #4
+002aa1c8: pop        {r4, r7, pc}
+002aa1ca: nop        
+002aa1cc: push       {r4, r5, r6, r7, lr}
+002aa1ce: add        r7, sp, #0xc
+002aa1d0: push.w     {r8, sl, fp}
+002aa1d4: sub.w      r4, sp, #0x40
+002aa1d8: bic        r4, r4, #0xf
+002aa1dc: mov        sp, r4
+002aa1de: vst1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002aa1e2: vst1.64    {d12, d13, d14, d15}, [r4:0x80]
+002aa1e6: sub        sp, #0x40
+002aa1e8: mov        r5, r0
+002aa1ea: movw       r0, #0x9ee0
+002aa1ee: movt       r0, #0x6a
+002aa1f2: ldr        r1, [r5, #4]
+002aa1f4: add        r0, pc
+002aa1f6: str        r1, [sp, #8]
+002aa1f8: ldr        r1, [pc, #0x94]
+002aa1fa: ldr        r0, [r0]
+002aa1fc: ldr        r2, [pc, #0x8c]
+002aa1fe: orr        r1, r1, #1
+002aa202: ldr        r4, [sp, #8]
+002aa204: add        r1, pc
+002aa206: str        r0, [sp, #0x24]
+002aa208: add        r0, sp, #0xc
+002aa20a: add        r2, pc
+002aa20c: str        r2, [sp, #0x28]
+002aa20e: str        r7, [sp, #0x2c]
+002aa210: str.w      sp, [sp, #0x34]
+002aa214: str        r1, [sp, #0x30]
+002aa216: blx        #0x7d095c
+002aa21a: cbz        r4, #0x2aa230
+002aa21c: movs       r1, #1
+002aa21e: str        r5, [sp, #4]
+002aa220: ldr        r0, [sp, #8]
+002aa222: str        r1, [sp, #0x10]
+002aa224: blx        #0x7d15dc
+002aa228: ldr        r0, [sp, #8]
+002aa22a: bl         #0x2a36ec
+002aa22e: ldr        r5, [sp, #4]
+002aa230: movw       r0, #0xa0fe
+002aa234: mov.w      r2, #-1
+002aa238: movt       r0, #0x6a
+002aa23c: ldr        r1, [r5]
+002aa23e: add        r0, pc
+002aa240: ldr        r0, [r0]
+002aa242: ldr        r0, [r0]
+002aa244: str        r2, [sp, #0x10]
+002aa246: blx        #0x7d178c
+002aa24a: add        r0, sp, #0xc
+002aa24c: blx        #0x7d097c
+002aa250: add        r4, sp, #0x40
+002aa252: mov        r0, r5
+002aa254: vld1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002aa258: vld1.64    {d12, d13, d14, d15}, [r4:0x80]
+002aa25c: sub.w      r4, r7, #0x18
+002aa260: mov        sp, r4
+002aa262: pop.w      {r8, sl, fp}
+002aa266: pop        {r4, r5, r6, r7, pc}
+002aa268: ldr        r0, [sp, #0x10]
+002aa26a: cmp        r0, #1
+002aa26c: bls        #0x2aa270
+002aa26e: trap       
+002aa270: tbb        [pc, r0]
+002aa274: movs       r1, r0
+002aa276: ldr        r4, [sp, #0x14]
+002aa278: ldr        r0, [sp, #8]
+002aa27a: bl         #0x2a36ec
+002aa27e: mov.w      r0, #-1
+002aa282: str        r0, [sp, #0x10]
+002aa284: mov        r0, r4
+002aa286: blx        #0x7d096c
+002aa28a: nop        
+002aa28c: uxth       r6, r7
+002aa28e: lsls       r5, r3, #1
+002aa290: lsls       r0, r4, #1
+002aa292: movs       r0, r0
+002aa294: push       {r4, r7, lr}
+002aa296: mov        r4, r0
+002aa298: add        r7, sp, #4
+002aa29a: cmp.w      r1, #-1
+002aa29e: beq        #0x2aa2dc
+002aa2a0: movw       r0, #0x4dd3
+002aa2a4: movt       r0, #0x1062
+002aa2a8: smmul      r0, r1, r0
+002aa2ac: asrs       r2, r0, #6
+002aa2ae: add.w      r3, r2, r0, lsr #31
+002aa2b2: movw       r0, #0xfc18
+002aa2b6: movt       r0, #0xffff
+002aa2ba: mla        r0, r3, r0, r1
+002aa2be: movw       r1, #0x4240
+002aa2c2: movt       r1, #0xf
+002aa2c6: mul        r2, r0, r1
+002aa2ca: ldr        r0, [r4]
+002aa2cc: mov        r1, r3
+002aa2ce: blx        #0x7d17ac
+002aa2d2: cmp        r0, #0x31
+002aa2d4: itt        eq
+002aa2d6: moveq      r0, #0
+002aa2d8: popeq      {r4, r7, pc}
+002aa2da: b          #0x2aa2e2
+002aa2dc: ldr        r0, [r4]
+002aa2de: blx        #0x7d17bc
+002aa2e2: ldr        r0, [r4, #4]
+002aa2e4: blx        #0x7d15fc
+002aa2e8: ldr        r0, [r4, #8]
+002aa2ea: subs       r0, #1
+002aa2ec: str        r0, [r4, #8]
+002aa2ee: ldr        r0, [r4, #4]
+002aa2f0: blx        #0x7d160c
+002aa2f4: movs       r0, #1
+002aa2f6: pop        {r4, r7, pc}
+002aa2f8: push       {r4, r5, r7, lr}
+002aa2fa: add        r7, sp, #8
+002aa2fc: mov        r4, r1
+002aa2fe: cmp        r4, #1
+002aa300: mov        r5, r0
+002aa302: it         lt
+002aa304: poplt      {r4, r5, r7, pc}
+002aa306: ldr        r0, [r5]
+002aa308: blx        #0x7d179c
+002aa30c: ldr        r0, [r5, #4]
+002aa30e: blx        #0x7d15fc
+002aa312: ldr        r0, [r5, #8]
+002aa314: adds       r0, #1
+002aa316: str        r0, [r5, #8]
+002aa318: ldr        r0, [r5, #4]
+002aa31a: blx        #0x7d160c
+002aa31e: subs       r4, #1
+002aa320: bne        #0x2aa306
+002aa322: pop        {r4, r5, r7, pc}
+002aa324: push       {r4, r5, r6, r7, lr}
+002aa326: add        r7, sp, #0xc
+002aa328: push.w     {r8, sl}
+002aa32c: sub        sp, #0x10
+002aa32e: movw       r0, #0x9da0
+002aa332: mov        r4, sp
+002aa334: movt       r0, #0x6a
+002aa338: add        r0, pc
+002aa33a: ldr.w      sl, [r0]
+002aa33e: ldr.w      r0, [sl]
+002aa342: str        r0, [sp, #0xc]
+002aa344: mov        r0, r4
+002aa346: blx        #0x7d162c
+002aa34a: mov        r0, r4
+002aa34c: movs       r1, #2
+002aa34e: blx        #0x7d163c
+002aa352: movw       r6, #0x25bc
+002aa356: mov        r1, r4
+002aa358: movt       r6, #0x165
+002aa35c: add        r6, pc
+002aa35e: mov        r0, r6
+002aa360: blx        #0x7d15ec
+002aa364: movw       r1, #0x213c
+002aa368: add.w      r0, r6, #0x2c
+002aa36c: movt       r1, #0x55
+002aa370: movs       r2, #0x20
+002aa372: add        r1, pc
+002aa374: blx        #0x7d19fc
+002aa378: movw       r0, #0x9d4a
+002aa37c: mov        r1, r6
+002aa37e: movt       r0, #0x6a
+002aa382: movw       r8, #0xf7d9
+002aa386: add        r0, pc
+002aa388: movt       r8, #0xffff
+002aa38c: add        r8, pc
+002aa38e: ldr        r4, [r0]
+002aa390: mov        r0, r8
+002aa392: mov        r2, r4
+002aa394: blx        #0x7d099c
+002aa398: mov        r6, sp
+002aa39a: mov        r0, r6
+002aa39c: blx        #0x7d162c
+002aa3a0: mov        r0, r6
+002aa3a2: movs       r1, #2
+002aa3a4: blx        #0x7d163c
+002aa3a8: movw       r5, #0x25b2
+002aa3ac: mov        r1, r6
+002aa3ae: movt       r5, #0x165
+002aa3b2: add        r5, pc
+002aa3b4: mov        r0, r5
+002aa3b6: blx        #0x7d15ec
+002aa3ba: movw       r1, #0x2104
+002aa3be: add.w      r0, r5, #0x2c
+002aa3c2: movt       r1, #0x55
+002aa3c6: movs       r2, #0x20
+002aa3c8: add        r1, pc
+002aa3ca: blx        #0x7d19fc
+002aa3ce: mov        r0, r8
+002aa3d0: mov        r1, r5
+002aa3d2: mov        r2, r4
+002aa3d4: blx        #0x7d099c
+002aa3d8: ldr        r0, [sp, #0xc]
+002aa3da: ldr.w      r1, [sl]
+002aa3de: subs       r0, r1, r0
+002aa3e0: bne        #0x2aa3ea
+002aa3e2: add        sp, #0x10
+002aa3e4: pop.w      {r8, sl}
+002aa3e8: pop        {r4, r5, r6, r7, pc}
+002aa3ea: blx        #0x7d0acc
+002aa3ee: mov        r8, r8
+002aa3f0: subs       r1, r0, #2
+002aa3f2: ldrh       r2, [r1, #2]!
+002aa3f6: cmp        r2, #0
+002aa3f8: bne        #0x2aa3f2
+002aa3fa: subs       r0, r1, r0
+002aa3fc: asrs       r0, r0, #1
+002aa3fe: bx         lr
+===== worker wait 0x2aa180-0x2aa400 =====
+002aa180: lsls       r2, r0, #8
+002aa182: asrs       r2, r0, #0xc
+002aa184: ldr        r0, [sp, #0x24]
+002aa186: movs       r1, #4
+002aa188: str        r0, [sp, #0x14]
+002aa18a: ldr        r0, [sp, #0x18]
+002aa18c: str        r1, [sp, #0x20]
+002aa18e: movs       r1, #0
+002aa190: movs       r2, #0
+002aa192: movs       r3, #0
+002aa194: bl         #0x2a34c0
+002aa198: mov.w      r0, #-1
+002aa19c: str        r0, [sp, #0x20]
+002aa19e: ldr        r0, [sp, #0x14]
+002aa1a0: blx        #0x7d096c
+002aa1a4: trap       
+002aa1a6: ldr        r0, [sp, #0x24]
+002aa1a8: ldr        r1, [sp, #0x28]
+002aa1aa: bl         #0xd3dc
+002aa1ae: nop        
+002aa1b0: push       {r3, r4}
+002aa1b2: lsls       r5, r3, #1
+002aa1b4: lsls       r2, r6, #2
+002aa1b6: movs       r0, r0
+002aa1b8: push       {r4, r7, lr}
+002aa1ba: add        r7, sp, #4
+002aa1bc: sub        sp, #4
+002aa1be: mov        r4, r0
+002aa1c0: bl         #0x2aa06c
+002aa1c4: mov        r0, r4
+002aa1c6: add        sp, #4
+002aa1c8: pop        {r4, r7, pc}
+002aa1ca: nop        
+002aa1cc: push       {r4, r5, r6, r7, lr}
+002aa1ce: add        r7, sp, #0xc
+002aa1d0: push.w     {r8, sl, fp}
+002aa1d4: sub.w      r4, sp, #0x40
+002aa1d8: bic        r4, r4, #0xf
+002aa1dc: mov        sp, r4
+002aa1de: vst1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002aa1e2: vst1.64    {d12, d13, d14, d15}, [r4:0x80]
+002aa1e6: sub        sp, #0x40
+002aa1e8: mov        r5, r0
+002aa1ea: movw       r0, #0x9ee0
+002aa1ee: movt       r0, #0x6a
+002aa1f2: ldr        r1, [r5, #4]
+002aa1f4: add        r0, pc
+002aa1f6: str        r1, [sp, #8]
+002aa1f8: ldr        r1, [pc, #0x94]
+002aa1fa: ldr        r0, [r0]
+002aa1fc: ldr        r2, [pc, #0x8c]
+002aa1fe: orr        r1, r1, #1
+002aa202: ldr        r4, [sp, #8]
+002aa204: add        r1, pc
+002aa206: str        r0, [sp, #0x24]
+002aa208: add        r0, sp, #0xc
+002aa20a: add        r2, pc
+002aa20c: str        r2, [sp, #0x28]
+002aa20e: str        r7, [sp, #0x2c]
+002aa210: str.w      sp, [sp, #0x34]
+002aa214: str        r1, [sp, #0x30]
+002aa216: blx        #0x7d095c
+002aa21a: cbz        r4, #0x2aa230
+002aa21c: movs       r1, #1
+002aa21e: str        r5, [sp, #4]
+002aa220: ldr        r0, [sp, #8]
+002aa222: str        r1, [sp, #0x10]
+002aa224: blx        #0x7d15dc
+002aa228: ldr        r0, [sp, #8]
+002aa22a: bl         #0x2a36ec
+002aa22e: ldr        r5, [sp, #4]
+002aa230: movw       r0, #0xa0fe
+002aa234: mov.w      r2, #-1
+002aa238: movt       r0, #0x6a
+002aa23c: ldr        r1, [r5]
+002aa23e: add        r0, pc
+002aa240: ldr        r0, [r0]
+002aa242: ldr        r0, [r0]
+002aa244: str        r2, [sp, #0x10]
+002aa246: blx        #0x7d178c
+002aa24a: add        r0, sp, #0xc
+002aa24c: blx        #0x7d097c
+002aa250: add        r4, sp, #0x40
+002aa252: mov        r0, r5
+002aa254: vld1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002aa258: vld1.64    {d12, d13, d14, d15}, [r4:0x80]
+002aa25c: sub.w      r4, r7, #0x18
+002aa260: mov        sp, r4
+002aa262: pop.w      {r8, sl, fp}
+002aa266: pop        {r4, r5, r6, r7, pc}
+002aa268: ldr        r0, [sp, #0x10]
+002aa26a: cmp        r0, #1
+002aa26c: bls        #0x2aa270
+002aa26e: trap       
+002aa270: tbb        [pc, r0]
+002aa274: movs       r1, r0
+002aa276: ldr        r4, [sp, #0x14]
+002aa278: ldr        r0, [sp, #8]
+002aa27a: bl         #0x2a36ec
+002aa27e: mov.w      r0, #-1
+002aa282: str        r0, [sp, #0x10]
+002aa284: mov        r0, r4
+002aa286: blx        #0x7d096c
+002aa28a: nop        
+002aa28c: uxth       r6, r7
+002aa28e: lsls       r5, r3, #1
+002aa290: lsls       r0, r4, #1
+002aa292: movs       r0, r0
+002aa294: push       {r4, r7, lr}
+002aa296: mov        r4, r0
+002aa298: add        r7, sp, #4
+002aa29a: cmp.w      r1, #-1
+002aa29e: beq        #0x2aa2dc
+002aa2a0: movw       r0, #0x4dd3
+002aa2a4: movt       r0, #0x1062
+002aa2a8: smmul      r0, r1, r0
+002aa2ac: asrs       r2, r0, #6
+002aa2ae: add.w      r3, r2, r0, lsr #31
+002aa2b2: movw       r0, #0xfc18
+002aa2b6: movt       r0, #0xffff
+002aa2ba: mla        r0, r3, r0, r1
+002aa2be: movw       r1, #0x4240
+002aa2c2: movt       r1, #0xf
+002aa2c6: mul        r2, r0, r1
+002aa2ca: ldr        r0, [r4]
+002aa2cc: mov        r1, r3
+002aa2ce: blx        #0x7d17ac
+002aa2d2: cmp        r0, #0x31
+002aa2d4: itt        eq
+002aa2d6: moveq      r0, #0
+002aa2d8: popeq      {r4, r7, pc}
+002aa2da: b          #0x2aa2e2
+002aa2dc: ldr        r0, [r4]
+002aa2de: blx        #0x7d17bc
+002aa2e2: ldr        r0, [r4, #4]
+002aa2e4: blx        #0x7d15fc
+002aa2e8: ldr        r0, [r4, #8]
+002aa2ea: subs       r0, #1
+002aa2ec: str        r0, [r4, #8]
+002aa2ee: ldr        r0, [r4, #4]
+002aa2f0: blx        #0x7d160c
+002aa2f4: movs       r0, #1
+002aa2f6: pop        {r4, r7, pc}
+002aa2f8: push       {r4, r5, r7, lr}
+002aa2fa: add        r7, sp, #8
+002aa2fc: mov        r4, r1
+002aa2fe: cmp        r4, #1
+002aa300: mov        r5, r0
+002aa302: it         lt
+002aa304: poplt      {r4, r5, r7, pc}
+002aa306: ldr        r0, [r5]
+002aa308: blx        #0x7d179c
+002aa30c: ldr        r0, [r5, #4]
+002aa30e: blx        #0x7d15fc
+002aa312: ldr        r0, [r5, #8]
+002aa314: adds       r0, #1
+002aa316: str        r0, [r5, #8]
+002aa318: ldr        r0, [r5, #4]
+002aa31a: blx        #0x7d160c
+002aa31e: subs       r4, #1
+002aa320: bne        #0x2aa306
+002aa322: pop        {r4, r5, r7, pc}
+002aa324: push       {r4, r5, r6, r7, lr}
+002aa326: add        r7, sp, #0xc
+002aa328: push.w     {r8, sl}
+002aa32c: sub        sp, #0x10
+002aa32e: movw       r0, #0x9da0
+002aa332: mov        r4, sp
+002aa334: movt       r0, #0x6a
+002aa338: add        r0, pc
+002aa33a: ldr.w      sl, [r0]
+002aa33e: ldr.w      r0, [sl]
+002aa342: str        r0, [sp, #0xc]
+002aa344: mov        r0, r4
+002aa346: blx        #0x7d162c
+002aa34a: mov        r0, r4
+002aa34c: movs       r1, #2
+002aa34e: blx        #0x7d163c
+002aa352: movw       r6, #0x25bc
+002aa356: mov        r1, r4
+002aa358: movt       r6, #0x165
+002aa35c: add        r6, pc
+002aa35e: mov        r0, r6
+002aa360: blx        #0x7d15ec
+002aa364: movw       r1, #0x213c
+002aa368: add.w      r0, r6, #0x2c
+002aa36c: movt       r1, #0x55
+002aa370: movs       r2, #0x20
+002aa372: add        r1, pc
+002aa374: blx        #0x7d19fc
+002aa378: movw       r0, #0x9d4a
+002aa37c: mov        r1, r6
+002aa37e: movt       r0, #0x6a
+002aa382: movw       r8, #0xf7d9
+002aa386: add        r0, pc
+002aa388: movt       r8, #0xffff
+002aa38c: add        r8, pc
+002aa38e: ldr        r4, [r0]
+002aa390: mov        r0, r8
+002aa392: mov        r2, r4
+002aa394: blx        #0x7d099c
+002aa398: mov        r6, sp
+002aa39a: mov        r0, r6
+002aa39c: blx        #0x7d162c
+002aa3a0: mov        r0, r6
+002aa3a2: movs       r1, #2
+002aa3a4: blx        #0x7d163c
+002aa3a8: movw       r5, #0x25b2
+002aa3ac: mov        r1, r6
+002aa3ae: movt       r5, #0x165
+002aa3b2: add        r5, pc
+002aa3b4: mov        r0, r5
+002aa3b6: blx        #0x7d15ec
+002aa3ba: movw       r1, #0x2104
+002aa3be: add.w      r0, r5, #0x2c
+002aa3c2: movt       r1, #0x55
+002aa3c6: movs       r2, #0x20
+002aa3c8: add        r1, pc
+002aa3ca: blx        #0x7d19fc
+002aa3ce: mov        r0, r8
+002aa3d0: mov        r1, r5
+002aa3d2: mov        r2, r4
+002aa3d4: blx        #0x7d099c
+002aa3d8: ldr        r0, [sp, #0xc]
+002aa3da: ldr.w      r1, [sl]
+002aa3de: subs       r0, r1, r0
+002aa3e0: bne        #0x2aa3ea
+002aa3e2: add        sp, #0x10
+002aa3e4: pop.w      {r8, sl}
+002aa3e8: pop        {r4, r5, r6, r7, pc}
+002aa3ea: blx        #0x7d0acc
+002aa3ee: mov        r8, r8
+002aa3f0: subs       r1, r0, #2
+002aa3f2: ldrh       r2, [r1, #2]!
+002aa3f6: cmp        r2, #0
+002aa3f8: bne        #0x2aa3f2
+002aa3fa: subs       r0, r1, r0
+002aa3fc: asrs       r0, r0, #1
+002aa3fe: bx         lr
+===== main spin loop 0x2ab600-0x2ab780 =====
+002ab600: movs       r1, #0x12
+002ab602: b          #0x2ab60c
+002ab604: cmp        r2, #0x1c
+002ab606: ite        ne
+002ab608: movne      r1, #0xe
+002ab60a: moveq      r1, #0x13
+002ab60c: mov        r0, r5
+002ab60e: mov        r3, r4
+002ab610: str        r6, [sp]
+002ab612: bl         #0x2a6f40
+002ab616: mov        r2, r0
+002ab618: cmp        r2, #0
+002ab61a: beq        #0x2ab5dc
+002ab61c: str        r2, [r4, #4]
+002ab61e: movs       r0, #0
+002ab620: add        sp, #4
+002ab622: pop        {r4, r5, r6, r7, pc}
+002ab624: movs       r0, #0
+002ab626: strb       r0, [r4, #0xc]
+002ab628: movs       r0, #1
+002ab62a: add        sp, #4
+002ab62c: pop        {r4, r5, r6, r7, pc}
+002ab62e: nop        
+002ab630: ldrb       r0, [r0, #0xc]
+002ab632: bx         lr
+002ab634: movw       r0, #0x1374
+002ab638: movt       r0, #0x165
+002ab63c: add        r0, pc
+002ab63e: ldr        r0, [r0]
+002ab640: bx         lr
+002ab642: nop        
+002ab644: ldr        r0, [r0, #0x10]
+002ab646: bx         lr
+002ab648: push       {r4, r5, r6, r7, lr}
+002ab64a: add        r7, sp, #0xc
+002ab64c: push.w     {r8, sl, fp}
+002ab650: sub.w      r4, sp, #0x40
+002ab654: bic        r4, r4, #0xf
+002ab658: mov        sp, r4
+002ab65a: vst1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002ab65e: vst1.64    {d12, d13, d14, d15}, [r4:0x80]
+002ab662: sub        sp, #0xd0
+002ab664: str        r2, [sp, #0x28]
+002ab666: movs       r5, #0
+002ab668: str        r1, [sp, #0x20]
+002ab66a: mov        r8, r3
+002ab66c: str        r0, [sp, #0x98]
+002ab66e: movs       r3, #0
+002ab670: ldr        r6, [sp, #0x98]
+002ab672: movw       r0, #0x3a0
+002ab676: movt       r0, #0x6b
+002ab67a: ldr        r2, [r7, #8]
+002ab67c: add        r0, pc
+002ab67e: add.w      r4, r0, #8
+002ab682: str        r4, [r6]
+002ab684: ldr        r0, [sp, #0x98]
+002ab686: ldr        r1, [sp, #0x98]
+002ab688: str        r5, [sp]
+002ab68a: str        r5, [sp, #4]
+002ab68c: str        r5, [sp, #8]
+002ab68e: str        r2, [sp, #0xc]
+002ab690: add.w      r2, r1, #0x20
+002ab694: movs       r1, #0
+002ab696: str        r2, [sp, #0x1c]
+002ab698: bl         #0x2a7d4c
+002ab69c: str        r4, [r6]
+002ab69e: ldr        r0, [sp, #0x98]
+002ab6a0: movw       r1, #0x8a2a
+002ab6a4: movt       r1, #0x6a
+002ab6a8: ldr        r2, [pc, #0x1e4]
+002ab6aa: add        r1, pc
+002ab6ac: str        r5, [r0, #0x1c]
+002ab6ae: add        r2, pc
+002ab6b0: ldr        r0, [sp, #0x98]
+002ab6b2: ldr        r1, [r1]
+002ab6b4: str        r5, [r0, #4]
+002ab6b6: add        r0, sp, #0x9c
+002ab6b8: str        r1, [sp, #0xb4]
+002ab6ba: ldr        r1, [pc, #0x1d8]
+002ab6bc: str        r2, [sp, #0xb8]
+002ab6be: orr        r1, r1, #1
+002ab6c2: str        r7, [sp, #0xbc]
+002ab6c4: add        r1, pc
+002ab6c6: str.w      sp, [sp, #0xc4]
+002ab6ca: str        r1, [sp, #0xc0]
+002ab6cc: movs       r1, #1
+002ab6ce: str        r1, [sp, #0xa0]
+002ab6d0: blx        #0x7d095c
+002ab6d4: mov        r0, r8
+002ab6d6: bl         #0x2a6884
+002ab6da: str        r0, [sp, #0x24]
+002ab6dc: movs       r0, #2
+002ab6de: str        r0, [sp, #0xa0]
+002ab6e0: ldr        r0, [sp, #0x28]
+002ab6e2: ldr        r1, [sp, #0x24]
+002ab6e4: blx        #0x7d0ffc
+002ab6e8: ldr        r1, [sp, #0x98]
+002ab6ea: cmp        r0, #0
+002ab6ec: str        r0, [r1, #0x1c]
+002ab6ee: bne        #0x2ab744
+002ab6f0: movs       r0, #3
+002ab6f2: str        r0, [sp, #0xa0]
+002ab6f4: blx        #0x7d09dc
+002ab6f8: ldr        r2, [r0]
+002ab6fa: cmp        r2, #1
+002ab6fc: bne        #0x2ab70a
+002ab6fe: movs       r0, #0x14
+002ab700: movs       r2, #1
+002ab702: ldr        r0, [r0]
+002ab704: cmp        r0, #2
+002ab706: it         eq
+002ab708: moveq      r2, #0x1c
+002ab70a: cmp        r2, #2
+002ab70c: blo        #0x2ab72e
+002ab70e: bne        #0x2ab714
+002ab710: movs       r1, #0x12
+002ab712: b          #0x2ab71c
+002ab714: cmp        r2, #0x1c
+002ab716: ite        ne
+002ab718: movne      r1, #0xe
+002ab71a: moveq      r1, #0x13
+002ab71c: movs       r0, #4
+002ab71e: str        r0, [sp, #0xa0]
+002ab720: ldr        r0, [sp, #0x28]
+002ab722: movs       r3, #0
+002ab724: str        r0, [sp]
+002ab726: ldr        r0, [sp, #0x20]
+002ab728: bl         #0x2a6f40
+002ab72c: mov        r2, r0
+002ab72e: ldr        r0, [sp, #0x98]
+002ab730: cmp        r2, #0
+002ab732: str        r2, [r0, #4]
+002ab734: beq        #0x2ab6dc
+002ab736: ldr        r0, [sp, #0x98]
+002ab738: ldr        r0, [r0, #0x1c]
+002ab73a: cmp        r0, #0
+002ab73c: bne        #0x2ab744
+002ab73e: b          #0x2ab830
+002ab740: ldr        r0, [sp, #0x98]
+002ab742: ldr        r0, [r0, #0x1c]
+002ab744: blx        #0x7d0f9c
+002ab748: movs       r1, #5
+002ab74a: str        r1, [sp, #0xa0]
+002ab74c: add        r1, sp, #0x2c
+002ab74e: blx        #0x7d108c
+002ab752: cmp.w      r0, #-1
+002ab756: bgt        #0x2ab7a0
+002ab758: movs       r0, #6
+002ab75a: str        r0, [sp, #0xa0]
+002ab75c: blx        #0x7d09dc
+002ab760: ldr        r2, [r0]
+002ab762: cmp        r2, #1
+002ab764: bne        #0x2ab772
+002ab766: movs       r0, #0x14
+002ab768: movs       r2, #1
+002ab76a: ldr        r0, [r0]
+002ab76c: cmp        r0, #2
+002ab76e: it         eq
+002ab770: moveq      r2, #0x1c
+002ab772: cmp        r2, #2
+002ab774: blo        #0x2ab796
+002ab776: bne        #0x2ab77c
+002ab778: movs       r1, #0x12
+002ab77a: b          #0x2ab784
+002ab77c: cmp        r2, #0x1c
+002ab77e: ite        ne
+===== worker thread funcs 0x2ad800-0x2adc80 =====
+002ad800: beq.w      #0x2ada4c
+002ad804: ldr        r0, [sp, #0x20]
+002ad806: bic        lr, r6, #0xf
+002ad80a: cmp.w      lr, #0
+002ad80e: ldr        r0, [r0, #0xc]
+002ad810: beq.w      #0x2ada20
+002ad814: adr        r5, #0x308
+002ad816: add.w      r2, r0, r2, lsl #2
+002ad81a: vld1.64    {d16, d17}, [r5:0x80]
+002ad81e: adr        r5, #0x310
+002ad820: sub.w      r8, r6, lr
+002ad824: sub.w      fp, r2, #0x14
+002ad828: vld1.64    {d18, d19}, [r5:0x80]
+002ad82c: adr        r5, #0x310
+002ad82e: mov.w      ip, #0
+002ad832: sub.w      r1, sl, lr
+002ad836: vld1.64    {d20, d21}, [r5:0x80]
+002ad83a: adr        r5, #0x314
+002ad83c: vld1.64    {d22, d23}, [r5:0x80]
+002ad840: adr        r5, #0x31c
+002ad842: vld1.64    {d24, d25}, [r5:0x80]
+002ad846: adr        r5, #0x328
+002ad848: vld1.64    {d26, d27}, [r5:0x80]
+002ad84c: adr        r5, #0x330
+002ad84e: vld1.64    {d28, d29}, [r5:0x80]
+002ad852: adr        r5, #0x33c
+002ad854: vld1.64    {d30, d31}, [r5:0x80]
+002ad858: str        r1, [sp, #0x10]
+002ad85a: str        r6, [sp, #0x14]
+002ad85c: add.w      r5, sl, ip
+002ad860: sub.w      ip, ip, #0x10
+002ad864: vdup.32    q1, r5
+002ad868: subs       r5, #1
+002ad86a: vadd.i32   q2, q1, q8
+002ad86e: vdup.32    q0, r5
+002ad872: vadd.i32   q3, q0, q9
+002ad876: vmov.32    r6, d4[0]
+002ad87a: vmov.32    r1, d4[1]
+002ad87e: vmov.32    r5, d6[1]
+002ad882: vmov.32    r4, d5[0]
+002ad886: vmov.32    r2, d7[0]
+002ad88a: vmov.32    sb, d7[1]
+002ad88e: vadd.i32   q3, q0, q11
+002ad892: vmov.32    r3, d6[1]
+002ad896: add.w      r6, r6, r6, lsl #2
+002ad89a: add.w      r1, r1, r1, lsl #2
+002ad89e: add.w      r6, r0, r6, lsl #2
+002ad8a2: str.w      r6, [fp]
+002ad8a6: vmov.32    r6, d5[1]
+002ad8aa: add.w      r5, r5, r5, lsl #2
+002ad8ae: vadd.i32   q2, q1, q10
+002ad8b2: add.w      r1, r0, r1, lsl #2
+002ad8b6: str.w      r1, [r0, r5, lsl #2]
+002ad8ba: vmov.32    r5, d6[0]
+002ad8be: add.w      r1, r4, r4, lsl #2
+002ad8c2: vmov.32    r4, d4[0]
+002ad8c6: add.w      r2, r2, r2, lsl #2
+002ad8ca: add.w      r1, r0, r1, lsl #2
+002ad8ce: sub.w      fp, fp, #0x140
+002ad8d2: str.w      r1, [r0, r2, lsl #2]
+002ad8d6: add.w      r2, sb, sb, lsl #2
+002ad8da: add.w      r1, r6, r6, lsl #2
+002ad8de: vmov.32    r6, d4[1]
+002ad8e2: add.w      r1, r0, r1, lsl #2
+002ad8e6: str.w      r1, [r0, r2, lsl #2]
+002ad8ea: add.w      r2, r5, r5, lsl #2
+002ad8ee: vmov.32    r5, d5[0]
+002ad8f2: add.w      r1, r4, r4, lsl #2
+002ad8f6: vmov.32    r4, d7[0]
+002ad8fa: add.w      r1, r0, r1, lsl #2
+002ad8fe: str.w      r1, [r0, r2, lsl #2]
+002ad902: add.w      r2, r3, r3, lsl #2
+002ad906: vmov.32    r3, d5[1]
+002ad90a: vadd.i32   q2, q1, q12
+002ad90e: vadd.i32   q1, q1, q14
+002ad912: add.w      r1, r6, r6, lsl #2
+002ad916: vmov.32    r6, d7[1]
+002ad91a: vadd.i32   q3, q0, q13
+002ad91e: add.w      r1, r0, r1, lsl #2
+002ad922: str.w      r1, [r0, r2, lsl #2]
+002ad926: vadd.i32   q0, q0, q15
+002ad92a: add.w      r1, r5, r5, lsl #2
+002ad92e: vmov.32    r5, d4[0]
+002ad932: add.w      r2, r4, r4, lsl #2
+002ad936: vmov.32    r4, d6[0]
+002ad93a: add.w      r1, r0, r1, lsl #2
+002ad93e: str.w      r1, [r0, r2, lsl #2]
+002ad942: add.w      r1, r3, r3, lsl #2
+002ad946: vmov.32    r3, d4[1]
+002ad94a: add.w      r1, r0, r1, lsl #2
+002ad94e: add.w      r2, r6, r6, lsl #2
+002ad952: vmov.32    r6, d6[1]
+002ad956: str.w      r1, [r0, r2, lsl #2]
+002ad95a: add.w      r1, r5, r5, lsl #2
+002ad95e: vmov.32    r5, d5[0]
+002ad962: add.w      r2, r4, r4, lsl #2
+002ad966: vmov.32    r4, d7[0]
+002ad96a: add.w      r1, r0, r1, lsl #2
+002ad96e: str.w      r1, [r0, r2, lsl #2]
+002ad972: add.w      r1, r3, r3, lsl #2
+002ad976: vmov.32    r3, d5[1]
+002ad97a: add.w      r1, r0, r1, lsl #2
+002ad97e: add.w      r2, r6, r6, lsl #2
+002ad982: vmov.32    r6, d7[1]
+002ad986: str.w      r1, [r0, r2, lsl #2]
+002ad98a: add.w      r1, r5, r5, lsl #2
+002ad98e: vmov.32    r5, d2[0]
+002ad992: add.w      r2, r4, r4, lsl #2
+002ad996: vmov.32    r4, d0[0]
+002ad99a: add.w      r1, r0, r1, lsl #2
+002ad99e: str.w      r1, [r0, r2, lsl #2]
+002ad9a2: add.w      r1, r3, r3, lsl #2
+002ad9a6: vmov.32    r3, d2[1]
+002ad9aa: add.w      r1, r0, r1, lsl #2
+002ad9ae: add.w      r2, r6, r6, lsl #2
+002ad9b2: vmov.32    r6, d0[1]
+002ad9b6: str.w      r1, [r0, r2, lsl #2]
+002ad9ba: add.w      r1, r5, r5, lsl #2
+002ad9be: vmov.32    r5, d3[0]
+002ad9c2: add.w      r2, r4, r4, lsl #2
+002ad9c6: vmov.32    r4, d1[0]
+002ad9ca: add.w      r1, r0, r1, lsl #2
+002ad9ce: str.w      r1, [r0, r2, lsl #2]
+002ad9d2: add.w      r1, r3, r3, lsl #2
+002ad9d6: vmov.32    r3, d3[1]
+002ad9da: add.w      r1, r0, r1, lsl #2
+002ad9de: add.w      r2, r6, r6, lsl #2
+002ad9e2: vmov.32    r6, d1[1]
+002ad9e6: str.w      r1, [r0, r2, lsl #2]
+002ad9ea: add.w      r1, r5, r5, lsl #2
+002ad9ee: add.w      r2, r4, r4, lsl #2
+002ad9f2: add.w      r1, r0, r1, lsl #2
+002ad9f6: str.w      r1, [r0, r2, lsl #2]
+002ad9fa: add.w      r1, r3, r3, lsl #2
+002ad9fe: add.w      r1, r0, r1, lsl #2
+002ada02: add.w      r2, r6, r6, lsl #2
+002ada06: str.w      r1, [r0, r2, lsl #2]
+002ada0a: adds.w     r1, lr, ip
+002ada0e: bne.w      #0x2ad85c
+002ada12: ldr.w      sl, [sp, #0x10]
+002ada16: ldr        r6, [sp, #0x14]
+002ada18: b          #0x2ada26
+002ada1a: ldr        r0, [sp, #0x20]
+002ada1c: str        r5, [r0, #0xc]
+002ada1e: b          #0x2ada4c
+002ada20: mov.w      lr, #0
+002ada24: mov        r8, r6
+002ada26: cmp        r6, lr
+002ada28: beq        #0x2ada4c
+002ada2a: add.w      r1, r8, r8, lsl #2
+002ada2e: add.w      r2, r0, r1, lsl #2
+002ada32: add.w      r3, sl, sl, lsl #2
+002ada36: mov        r1, r8
+002ada38: subs.w     r8, r1, #1
+002ada3c: mov        sl, r1
+002ada3e: add.w      r3, r0, r3, lsl #2
+002ada42: sub.w      r3, r3, #0x28
+002ada46: str        r3, [r2], #-0x14
+002ada4a: bne        #0x2ada32
+002ada4c: ldr        r0, [sp, #0x20]
+002ada4e: movs       r1, #1
+002ada50: adds       r0, #0x10
+002ada52: str        r0, [sp, #0x24]
+002ada54: ldr        r0, [sp, #0x24]
+002ada56: str        r1, [sp, #0x30]
+002ada58: movs       r1, #0
+002ada5a: movw       r2, #0x7fff
+002ada5e: str        r1, [sp]
+002ada60: movs       r1, #0
+002ada62: movs       r3, #0
+002ada64: bl         #0x2aa1b8
+002ada68: ldr        r0, [sp, #0x20]
+002ada6a: movw       r1, #0x12b
+002ada6e: movt       r1, #0
+002ada72: movs       r3, #2
+002ada74: adds       r0, #0x40
+002ada76: str        r0, [sp, #0x28]
+002ada78: ldr        r2, [sp, #0x20]
+002ada7a: add        r1, pc
+002ada7c: ldr        r0, [sp, #0x28]
+002ada7e: str        r3, [sp, #0x30]
+002ada80: ldr        r3, [sp, #0x18]
+002ada82: ldr        r6, [r7, #8]
+002ada84: stm.w      sp, {r3, r6}
+002ada88: ldr        r3, [sp, #0x1c]
+002ada8a: bl         #0x2a9b90
+002ada8e: ldr        r0, [sp, #0x20]
+002ada90: movs       r1, #0
+002ada92: strb.w     r1, [r0, #0x74]
+002ada96: movs       r1, #3
+002ada98: ldr        r0, [sp, #0x28]
+002ada9a: str        r1, [sp, #0x30]
+002ada9c: bl         #0x2a9c60
+002adaa0: add        r0, sp, #0x2c
+002adaa2: ldr        r4, [sp, #0x20]
+002adaa4: blx        #0x7d097c
+002adaa8: mov        r0, r4
+002adaaa: add        r4, sp, #0x60
+002adaac: vld1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002adab0: vld1.64    {d12, d13, d14, d15}, [r4:0x80]
+002adab4: sub.w      r4, r7, #0x18
+002adab8: mov        sp, r4
+002adaba: pop.w      {r8, sl, fp}
+002adabe: pop        {r4, r5, r6, r7, pc}
+002adac0: ldr        r0, [sp, #0x30]
+002adac2: cmp        r0, #5
+002adac4: bhi        #0x2adaf4
+002adac6: tbb        [pc, r0]
+002adaca: lsls       r6, r2, #0xc
+002adacc: movs       r6, #7
+002adace: movs       r6, r4
+002adad0: ldr        r0, [sp, #0x34]
+002adad2: str        r0, [sp, #0x1c]
+002adad4: ldr        r0, [sp, #0x38]
+002adad6: b          #0x2adae8
+002adad8: ldr        r0, [sp, #0x34]
+002adada: movs       r1, #4
+002adadc: str        r0, [sp, #0x1c]
+002adade: ldr        r0, [sp, #0x38]
+002adae0: ldr        r0, [sp, #0x28]
+002adae2: str        r1, [sp, #0x30]
+002adae4: bl         #0x2a9c0c
+002adae8: movs       r1, #5
+002adaea: ldr        r0, [sp, #0x24]
+002adaec: str        r1, [sp, #0x30]
+002adaee: bl         #0x2aa1cc
+002adaf2: b          #0x2adafc
+002adaf4: trap       
+002adaf6: ldr        r0, [sp, #0x34]
+002adaf8: str        r0, [sp, #0x1c]
+002adafa: ldr        r0, [sp, #0x38]
+002adafc: ldr        r0, [sp, #0x20]
+002adafe: ldr        r0, [r0, #0xc]
+002adb00: cmp        r0, #0
+002adb02: itt        ne
+002adb04: subne      r0, #8
+002adb06: blne       #0x2a377c
+002adb0a: mov.w      r0, #-1
+002adb0e: str        r0, [sp, #0x30]
+002adb10: ldr        r0, [sp, #0x1c]
+002adb12: blx        #0x7d096c
+002adb16: ldr        r0, [sp, #0x34]
+002adb18: ldr        r1, [sp, #0x38]
+002adb1a: bl         #0xd3dc
+002adb1e: nop        
+===== WaitForCompletion 0x2b4c8c-0x2b4e60 =====
+002b4c8c: push       {r4, r5, r6, r7, lr}
+002b4c8e: add        r7, sp, #0xc
+002b4c90: str        r8, [sp, #-0x4]!
+002b4c94: mov        r5, r0
+002b4c96: movw       r0, #0x5b8
+002b4c9a: movt       r0, #0x6a
+002b4c9e: mov        r4, r1
+002b4ca0: add        r0, pc
+002b4ca2: ldr        r6, [r0]
+002b4ca4: mov        r0, r6
+002b4ca6: bl         #0x2a9f00
+002b4caa: ldrb       r0, [r5]
+002b4cac: cmp        r0, #0
+002b4cae: beq        #0x2b4ce4
+002b4cb0: cbz        r4, #0x2b4cd6
+002b4cb2: add.w      r0, r5, #0x4c
+002b4cb6: vldr       d18, [r5, #0x5c]
+002b4cba: vld1.32    {d16, d17}, [r0]
+002b4cbe: add.w      r0, r5, #0x3c
+002b4cc2: vld1.32    {d20, d21}, [r0]
+002b4cc6: add.w      r0, r4, #0x10
+002b4cca: vstr       d18, [r4, #0x20]
+002b4cce: vst1.32    {d16, d17}, [r0]
+002b4cd2: vst1.32    {d20, d21}, [r4]
+002b4cd6: mov        r0, r6
+002b4cd8: ldr        r8, [sp], #4
+002b4cdc: pop.w      {r4, r5, r6, r7, lr}
+002b4ce0: b.w        #0x2a9f0c
+002b4ce4: movw       r0, #0x5a8
+002b4ce8: movt       r0, #0x6a
+002b4cec: add        r0, pc
+002b4cee: ldr.w      r8, [r0]
+002b4cf2: mov        r0, r8
+002b4cf4: bl         #0x2a9f00
+002b4cf8: ldr        r0, [r5, #0x64]
+002b4cfa: adds       r0, #1
+002b4cfc: str        r0, [r5, #0x64]
+002b4cfe: mov        r0, r8
+002b4d00: bl         #0x2a9f0c
+002b4d04: mov        r0, r6
+002b4d06: bl         #0x2a9f0c
+002b4d0a: add.w      r6, r5, #8
+002b4d0e: mov.w      r1, #-1
+002b4d12: mov        r0, r6
+002b4d14: bl         #0x2aa294
+002b4d18: cmp        r0, #1
+002b4d1a: itt        ne
+002b4d1c: ldrne      r8, [sp], #4
+002b4d20: popne      {r4, r5, r6, r7, pc}
+002b4d22: mov        r0, r8
+002b4d24: bl         #0x2a9f00
+002b4d28: ldr        r0, [r5, #0x64]
+002b4d2a: subs       r0, #1
+002b4d2c: str        r0, [r5, #0x64]
+002b4d2e: mov        r0, r8
+002b4d30: bl         #0x2a9f0c
+002b4d34: cbz        r4, #0x2b4d5a
+002b4d36: add.w      r0, r5, #0x4c
+002b4d3a: vldr       d18, [r5, #0x5c]
+002b4d3e: vld1.32    {d16, d17}, [r0]
+002b4d42: add.w      r0, r5, #0x3c
+002b4d46: vld1.32    {d20, d21}, [r0]
+002b4d4a: add.w      r0, r4, #0x10
+002b4d4e: vstr       d18, [r4, #0x20]
+002b4d52: vst1.32    {d16, d17}, [r0]
+002b4d56: vst1.32    {d20, d21}, [r4]
+002b4d5a: mov        r0, r6
+002b4d5c: movs       r1, #1
+002b4d5e: ldr        r8, [sp], #4
+002b4d62: pop.w      {r4, r5, r6, r7, lr}
+002b4d66: b.w        #0x2aa2f8
+002b4d6a: nop        
+002b4d6c: cmp        r1, #0x34
+002b4d6e: mov        r2, r0
+002b4d70: itt        lo
+002b4d72: movlo      r0, #0
+002b4d74: bxlo       lr
+002b4d76: ldr        r1, [r2]
+002b4d78: movs       r0, #0
+002b4d7a: cmp        r1, #0x34
+002b4d7c: itt        ne
+002b4d7e: cmpne      r1, #0x38
+002b4d80: bxne       lr
+002b4d82: ldr        r1, [r2, #0x2c]
+002b4d84: movw       r2, #0x5650
+002b4d88: movt       r2, #0x2152
+002b4d8c: cmp        r1, r2
+002b4d8e: it         eq
+002b4d90: moveq      r0, #1
+002b4d92: bx         lr
+002b4d94: push       {r4, r5, r6, r7, lr}
+002b4d96: add        r7, sp, #0xc
+002b4d98: push.w     {r8, sl, fp}
+002b4d9c: sub.w      r4, sp, #0x40
+002b4da0: bic        r4, r4, #0xf
+002b4da4: mov        sp, r4
+002b4da6: vst1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002b4daa: vst1.64    {d12, d13, d14, d15}, [r4:0x80]
+002b4dae: sub        sp, #0x50
+002b4db0: mov        r6, r0
+002b4db2: movw       r0, #0xf318
+002b4db6: movt       r0, #0x69
+002b4dba: mov        r4, r1
+002b4dbc: add        r0, pc
+002b4dbe: ldr        r1, [pc, #0x210]
+002b4dc0: mov        r5, r2
+002b4dc2: ldr        r0, [r0]
+002b4dc4: add        r1, pc
+002b4dc6: str        r0, [sp, #0x34]
+002b4dc8: add        r0, sp, #0x1c
+002b4dca: str        r1, [sp, #0x38]
+002b4dcc: ldr        r1, [pc, #0x204]
+002b4dce: str        r7, [sp, #0x3c]
+002b4dd0: orr        r1, r1, #1
+002b4dd4: str.w      sp, [sp, #0x44]
+002b4dd8: add        r1, pc
+002b4dda: str        r1, [sp, #0x40]
+002b4ddc: blx        #0x7d095c
+002b4de0: cmp        r4, #0x34
+002b4de2: bhs        #0x2b4de8
+002b4de4: movs       r4, #0
+002b4de6: b          #0x2b4df4
+002b4de8: ldr        r3, [r6]
+002b4dea: cmp        r3, #0x34
+002b4dec: it         ne
+002b4dee: cmpne      r3, #0x38
+002b4df0: beq        #0x2b4e12
+002b4df2: movs       r4, #0
+002b4df4: add        r0, sp, #0x1c
+002b4df6: blx        #0x7d097c
+002b4dfa: mov        r0, r4
+002b4dfc: add        r4, sp, #0x50
+002b4dfe: vld1.64    {d8, d9, d10, d11}, [r4:0x80]!
+002b4e02: vld1.64    {d12, d13, d14, d15}, [r4:0x80]
+002b4e06: sub.w      r4, r7, #0x18
+002b4e0a: mov        sp, r4
+002b4e0c: pop.w      {r8, sl, fp}
+002b4e10: pop        {r4, r5, r6, r7, pc}
+002b4e12: subs       r2, r4, r3
+002b4e14: cmp        r2, #1
+002b4e16: blt        #0x2b4e40
+002b4e18: ldr        r0, [r6, #0x14]
+002b4e1a: cmp        r2, r0
+002b4e1c: bne        #0x2b4e44
+002b4e1e: ldr        r0, [r6, #0x2c]
+002b4e20: movw       r1, #0x5650
+002b4e24: movt       r1, #0x2152
+002b4e28: cmp        r0, r1
+002b4e2a: bne        #0x2b4e48
+002b4e2c: ldr        r1, [r6, #0x10]
+002b4e2e: and        r0, r1, #0xfe
+002b4e32: tst.w      r1, #0x200
+002b4e36: it         ne
+002b4e38: cmpne      r0, #0x18
+002b4e3a: beq        #0x2b4e4c
+002b4e3c: movs       r4, #0
+002b4e3e: b          #0x2b4df4
+002b4e40: movs       r4, #0
+002b4e42: b          #0x2b4df4
+002b4e44: movs       r4, #0
+002b4e46: b          #0x2b4df4
+002b4e48: movs       r4, #0
+002b4e4a: b          #0x2b4df4
+002b4e4c: str        r3, [sp, #0x14]
+002b4e4e: cmp        r0, #0x18
+002b4e50: bne        #0x2b4e5a
+002b4e52: ldrd       r0, r1, [r6, #4]
+002b4e56: cmp        r1, r0
+002b4e58: bne        #0x2b4ecc
+002b4e5a: mov.w      r0, #-1
+002b4e5e: str        r2, [sp, #0x10]
+===== ARM helper 0x7d0800-0x7d1100 =====
