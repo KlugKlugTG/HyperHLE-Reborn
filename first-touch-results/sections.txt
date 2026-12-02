@@ -1,0 +1,36 @@
+
+extracted/Payload/FTS 14.app/FTS 14:	file format mach-o arm
+
+Sections:
+Idx Name             Size     VMA      Type
+  0 __text           007c4afc 00009c40 TEXT
+  1 __picsymbolstub4 00003b60 007ce73c TEXT
+  2 __stub_helper    000028bc 007d229c TEXT
+  3 __cstring        000ab9e3 007d4b60 DATA
+  4 __gcc_except_tab 00009184 00880544 DATA
+  5 __ustring        00004b56 008896c8 DATA
+  6 __objc_methname  0005f20d 0088e21e DATA
+  7 __const          0003f160 008ed430 DATA
+  8 __objc_classname 000164cf 0092c590 DATA
+  9 __objc_methtype  0001159e 00942a5f DATA
+ 10 __program_vars   00000014 00954000 DATA
+ 11 __nl_symbol_ptr  00001fc8 00954014 DATA
+ 12 __la_symbol_ptr  00000ed8 00955fdc DATA
+ 13 __mod_init_func  0000016c 00956eb4 DATA
+ 14 __const          0000ea7c 00957020 DATA
+ 15 __cfstring       00025930 00965a9c DATA
+ 16 __objc_classlist 00002e14 0098b3cc DATA
+ 17 __objc_nlclslist 000001ec 0098e1e0 DATA
+ 18 __objc_catlist   000000bc 0098e3cc DATA
+ 19 __objc_protolist 000003bc 0098e488 DATA
+ 20 __objc_imageinfo 00000008 0098e844 DATA
+ 21 __objc_const     000ec980 0098e850 DATA
+ 22 __objc_selrefs   0000b8d4 00a7b1d0 DATA
+ 23 __objc_protorefs 00000034 00a86aa4 DATA
+ 24 __objc_classrefs 0000285c 00a86ad8 DATA
+ 25 __objc_superrefs 00001f50 00a89334 DATA
+ 26 __objc_ivar      000067f0 00a8b284 DATA
+ 27 __objc_data      0001ccf0 00a91a74 DATA
+ 28 __data           000148d0 00aae770 DATA
+ 29 __bss            00983bc4 00ac3040 BSS
+ 30 __common         004f84bc 01446c10 BSS

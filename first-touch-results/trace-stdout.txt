@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (67c2e7e)
-Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46935679948.
+HyperHLE UNOFFICIAL v0.2.3 (25f2e7f)
+Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46949862211.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -33,17 +33,17 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 459 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
 HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
 HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
 HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
 HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
 HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -1053,6 +1053,8 @@ Attempting to produce stack trace for current thread (#0):
  0. 0x2a4201 (PC)
  1. 0x50bad (LR)
 Next FP (0xffffefe4) is outside the stack.
+HyperHLE::libc::mach::semaphore: MACHSEM t=0 create sem=0x300254d0 value=Some(0) waiters=Some(0) lr=0x2aa103
+HyperHLE::libc::mach::semaphore:   MACHSEM-CREATE-BT lr=0x2aa103
 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
 HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults standardUserDefaults]
 HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults initialize]
@@ -1378,117 +1380,17 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSURL retain]
 HyperHLE::objc::messages: MSGTRACE t0 [NSURL path]
 HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString getCString:maxLength:encoding:]
 HyperHLE::objc::messages: MSGTRACE t0 [NSURL release]
+HyperHLE::libc::mach::semaphore: MACHSEM t=0 create sem=0x30047780 value=Some(0) waiters=Some(0) lr=0x2aa103
+HyperHLE::libc::mach::semaphore:   MACHSEM-CREATE-BT lr=0x2aa103
+HyperHLE::libc::mach::semaphore: MACHSEM t=0 create sem=0x300477b0 value=Some(0) waiters=Some(0) lr=0x2aa103
+HyperHLE::libc::mach::semaphore:   MACHSEM-CREATE-BT lr=0x2aa103
+HyperHLE::libc::mach::semaphore: MACHSEM t=0 create sem=0x300477c0 value=Some(0) waiters=Some(0) lr=0x2aa103
+HyperHLE::libc::mach::semaphore:   MACHSEM-CREATE-BT lr=0x2aa103
 HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2802, param=0x2901) [this log will only be shown once]
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
-STALL-DIAG no frame presented for 2062 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x7d0ffc (PC)
- 1. 0x2ab6e9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 4399 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x7d09dc (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 6751 ms; current thread #0 PC=0x2ab72e LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab72f (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 9106 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-enter sem=0x300254d0 value=Some(0) waiters=Some(0) lr=0x2aa2e3
+HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-enter sem=0x30047780 value=Some(0) waiters=Some(0) lr=0x2aa2e3
+STALL-DIAG no frame presented for 2105 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
@@ -1524,115 +1426,7 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 11475 ms; current thread #0 PC=0x30020d64 LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x30020d64 (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 13822 ms; current thread #0 PC=0x2ab6dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab6dd (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 16170 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab6f1 (PC)
- 1. 0x2ab6e9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 18531 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 4418 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
@@ -1668,115 +1462,7 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 20889 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x7d0ffc (PC)
- 1. 0x2ab6e9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 23230 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x7d09dc (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 25580 ms; current thread #0 PC=0x2ab72e LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab72f (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 27926 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 6710 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
@@ -1812,115 +1498,7 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 30281 ms; current thread #0 PC=0x30020d64 LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x30020d64 (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 32636 ms; current thread #0 PC=0x2ab6dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab6dd (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 34993 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab6f1 (PC)
- 1. 0x2ab6e9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 37347 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 8989 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
@@ -1956,115 +1534,7 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 39692 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x7d0ffc (PC)
- 1. 0x2ab6e9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 42036 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x7d09dc (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 44397 ms; current thread #0 PC=0x2ab72e LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab72f (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 46744 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 11268 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
@@ -2100,115 +1570,7 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 49107 ms; current thread #0 PC=0x30020d64 LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x30020d64 (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 51456 ms; current thread #0 PC=0x2ab6dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab6dd (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 53811 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab6f1 (PC)
- 1. 0x2ab6e9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 56159 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 13563 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
@@ -2244,115 +1606,7 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 58511 ms; current thread #0 PC=0x7d0ffc LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x7d0ffc (PC)
- 1. 0x2ab6e9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 60862 ms; current thread #0 PC=0x7d09dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x7d09dc (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 63214 ms; current thread #0 PC=0x2ab72e LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
-STALL-DIAG thread #0 blocked_by=NotBlocked
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab72f (PC)
- 1. 0x2ab6f9 (LR)
- 2. 0x2abe6f
- 3. 0x2abf3f
- 4. 0x2a554b
- 5. 0x2b7def
- 6. 0x28e533
- 7. 0x28bb8b
- 8. 0x2f82d
- 9. 0x42b3d
-10. 0x475e1
-11. 0x47189
-12. 0x480d5
-13. [host function]
-14. [host function]
-15. 0x9c68
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2adbc3
- 3. 0x2a9b87
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x30021a14 (PC)
- 1. 0x2aa2e3 (LR)
- 2. 0x2a8755
- 3. 0x2a9dfb
- 4. [host function]
- 5. [thread exit]
-STALL-DIAG no frame presented for 65575 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 15912 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
@@ -2388,12 +1642,12 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 67940 ms; current thread #0 PC=0x30020d64 LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 18300 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
- 0. 0x30020d64 (PC)
+ 0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
  2. 0x2abe6f
  3. 0x2abf3f
@@ -2424,12 +1678,48 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 70282 ms; current thread #0 PC=0x2ab6dc LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 20657 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab6dd (PC)
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 23000 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
  1. 0x2ab6f9 (LR)
  2. 0x2abe6f
  3. 0x2abf3f
@@ -2460,12 +1750,732 @@ Attempting to produce stack trace for thread #2:
  3. 0x2a9dfb
  4. [host function]
  5. [thread exit]
-STALL-DIAG no frame presented for 72641 ms; current thread #0 PC=0x2ab6f0 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 25352 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
- 0. 0x2ab6f1 (PC)
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 27706 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 30046 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 32393 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 34742 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 37089 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 39444 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 41792 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 44151 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 46506 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 48854 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 51225 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 53574 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 55930 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 58281 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 60630 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 62984 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 65328 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 67672 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
+ 1. 0x2ab6e9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 70013 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+STALL-DIAG no frame presented for 72350 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300212a4 (PC)
  1. 0x2ab6e9 (LR)
  2. 0x2abe6f
  3. 0x2abf3f
@@ -2497,3 +2507,40 @@ Attempting to produce stack trace for thread #2:
  4. [host function]
  5. [thread exit]
 trace exit status: 124
+STALL-DIAG no frame presented for 74724 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2ab70b (PC)
+ 1. 0x2ab6f9 (LR)
+ 2. 0x2abe6f
+ 3. 0x2abf3f
+ 4. 0x2a554b
+ 5. 0x2b7def
+ 6. 0x28e533
+ 7. 0x28bb8b
+ 8. 0x2f82d
+ 9. 0x42b3d
+10. 0x475e1
+11. 0x47189
+12. 0x480d5
+13. [host function]
+14. [host function]
+15. 0x9c68
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2adbc3
+ 3. 0x2a9b87
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x30021a14 (PC)
+ 1. 0x2aa2e3 (LR)
+ 2. 0x2a8755
+ 3. 0x2a9dfb
+ 4. [host function]
+ 5. [thread exit]
+X connection to :99 broken (explicit kill or server shutdown).
