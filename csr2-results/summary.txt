@@ -1,0 +1,1838 @@
+=================== results/headless-log.txt (2001 lines)
+--- most frequent messages ---
+    627 
+    244  
+    241 customstreetracer2[N] Shader uses too many vertex attributes for this platform
+    241 (Filename:  Line: 457)
+    128 customstreetracer2[N] WARNING: Shader 
+     32 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_GlassEmissive' failed.
+     32 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Paint' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_MaterialGreyTint' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterial' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_MaterialGreyTintSO' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_GlassInterior' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_DiffuseMaterialAOSONormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterialEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterialAlphaTest' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialOpacityNormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormalColZones1' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissiveColZones2' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormal' failed.
+      5 System.Collections.Generic.Enumerator:get_Current()
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_RaceWheelSpoke' failed.
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_RaceWheelNM' failed.
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_RaceWheel' failed.
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Albedo' failed.
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_RaceWheelSpoke' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_RaceWheelNM' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_RaceWheel' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_Paint' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_MaterialGreyTintSO' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_MaterialGreyTint' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_GlassInterior' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_GlassEmissive' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_Glass' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_DiffuseMaterialAOSONormal' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_AlbedoMaterialEmissive' - Pass '' shader state not supported
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+29:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+30:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+31:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+32:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+33:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+34:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+35:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+37:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+38:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+40:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+44:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+47:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+49:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+50:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+51:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+52:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+53:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+54:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+56:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+57:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+58:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+59:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+60:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+61:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+62:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+63:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+90:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+91:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+92:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+93:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+101:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
+109:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
+120:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+121:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0] ignored in headless mode
+124:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+125:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+131:customstreetracer2[0] Warning: Creation of shader 'Hidden/InternalErrorShader' failed.
+132:customstreetracer2[0] WARNING: Shader 
+133:customstreetracer2[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+135:customstreetracer2[0] WARNING: Shader 
+136:customstreetracer2[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+143:customstreetracer2[0] Warning: Creation of shader 'Sprites/Default' failed.
+149:customstreetracer2[0] Warning: Creation of shader 'Sprites/Default' failed.
+150:customstreetracer2[0] WARNING: Shader 
+151:customstreetracer2[0] Unsupported: 'Sprites/Default' - Pass '' shader state not supported
+153:customstreetracer2[0] WARNING: Shader 
+154:customstreetracer2[0] Unsupported: 'Sprites/Default' - Setting to default shader.
+161:customstreetracer2[0] Warning: Creation of shader 'GUI/AlphaAsLum' failed.
+162:customstreetracer2[0] WARNING: Shader 
+163:customstreetracer2[0] Unsupported: 'GUI/AlphaAsLum' - Pass '' shader state not supported
+165:customstreetracer2[0] WARNING: Shader 
+166:customstreetracer2[0] Unsupported: 'GUI/AlphaAsLum' - Setting to default shader.
+173:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' failed.
+174:customstreetracer2[0] WARNING: Shader 
+175:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Pass '' shader state not supported
+177:customstreetracer2[0] WARNING: Shader 
+178:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Setting to default shader.
+185:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiText (Texture Alpha-8, Tint)' failed.
+186:customstreetracer2[0] WARNING: Shader 
+187:customstreetracer2[0] Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Pass '' shader state not supported
+189:customstreetracer2[0] WARNING: Shader 
+190:customstreetracer2[0] Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Setting to default shader.
+197:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' failed.
+198:customstreetracer2[0] WARNING: Shader 
+199:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Pass '' shader state not supported
+201:customstreetracer2[0] WARNING: Shader 
+202:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Setting to default shader.
+209:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.
+215:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.
+216:customstreetracer2[0] WARNING: Shader 
+217:customstreetracer2[0] Unsupported: 'CSR2/Car_NOIBL_Emissive' - Pass '' shader state not supported
+219:customstreetracer2[0] WARNING: Shader 
+220:customstreetracer2[0] Unsupported: 'CSR2/Car_NOIBL_Emissive' - Setting to default shader.
+227:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+233:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+239:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+245:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+251:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+257:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+263:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+269:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+275:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+281:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+287:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+293:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+--- tail ---
+customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+customstreetracer2[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+customstreetracer2[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+customstreetracer2[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Setting to default shader.
+
+customstreetracer2[0] Build Version: CSR 1.1 - 20150911 22:26:10
+CSRInitialisation:Init(Boolean)
+Splash:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0] ignored in headless mode
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 4096, 4096) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000020 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000014 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000000 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000048 (size: 0x1) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 5/64)
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+customstreetracer2[0] callbackHandlerName: (null)
+customstreetracer2[0] C#: UnitySendMessage directs to TapjoyPlugin
+System.Collections.Generic.Enumerator:get_Current()
+CSRInitialisation:MakeTapjoy()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+customstreetracer2[0] PN: Setting Endpoint environment: Csr2IOSProduction
+ServerEndpointCollectionManager:get_Current()
+Endpoint:GetServerEnvironmentExtensionName()
+CSRNmgServicesManager:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+UnityEngine.GameObject:AddComponent()
+CSRInitialisation:MakeNmgServicesManager()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+=================== results/headless-nogles3-log.txt (2002 lines)
+--- most frequent messages ---
+    627 
+    244  
+    241 customstreetracer2[N] Shader uses too many vertex attributes for this platform
+    241 (Filename:  Line: 457)
+    128 customstreetracer2[N] WARNING: Shader 
+     32 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_GlassEmissive' failed.
+     32 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Paint' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_MaterialGreyTint' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterial' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_MaterialGreyTintSO' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_GlassInterior' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_DiffuseMaterialAOSONormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterialEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterialAlphaTest' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialOpacityNormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormalColZones1' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissiveColZones2' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormal' failed.
+      5 System.Collections.Generic.Enumerator:get_Current()
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_RaceWheelSpoke' failed.
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_RaceWheelNM' failed.
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_RaceWheel' failed.
+      4 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Albedo' failed.
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_RaceWheelSpoke' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_RaceWheelNM' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_RaceWheel' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_Paint' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_MaterialGreyTintSO' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_MaterialGreyTint' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_GlassInterior' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_GlassEmissive' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_Glass' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_DiffuseMaterialAOSONormal' - Pass '' shader state not supported
+      4 customstreetracer2[N] Unsupported: 'CSR2/Car_AlbedoMaterialEmissive' - Pass '' shader state not supported
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+29:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+30:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+31:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+32:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+33:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+34:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+35:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+38:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+40:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+44:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+47:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+48:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+49:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+50:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+52:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+54:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+56:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+57:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+58:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+59:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+60:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+61:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+62:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+63:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+90:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+91:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+92:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+93:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+101:HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
+102:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
+110:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
+119:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+120:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+121:customstreetracer2[0] Creating OpenGLES2.0 graphics device
+123:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0]
+124:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0] ignored in headless mode
+132:customstreetracer2[0] Warning: Creation of shader 'Hidden/InternalErrorShader' failed.
+133:customstreetracer2[0] WARNING: Shader 
+134:customstreetracer2[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+136:customstreetracer2[0] WARNING: Shader 
+137:customstreetracer2[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+144:customstreetracer2[0] Warning: Creation of shader 'Sprites/Default' failed.
+150:customstreetracer2[0] Warning: Creation of shader 'Sprites/Default' failed.
+151:customstreetracer2[0] WARNING: Shader 
+152:customstreetracer2[0] Unsupported: 'Sprites/Default' - Pass '' shader state not supported
+154:customstreetracer2[0] WARNING: Shader 
+155:customstreetracer2[0] Unsupported: 'Sprites/Default' - Setting to default shader.
+162:customstreetracer2[0] Warning: Creation of shader 'GUI/AlphaAsLum' failed.
+163:customstreetracer2[0] WARNING: Shader 
+164:customstreetracer2[0] Unsupported: 'GUI/AlphaAsLum' - Pass '' shader state not supported
+166:customstreetracer2[0] WARNING: Shader 
+167:customstreetracer2[0] Unsupported: 'GUI/AlphaAsLum' - Setting to default shader.
+174:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' failed.
+175:customstreetracer2[0] WARNING: Shader 
+176:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Pass '' shader state not supported
+178:customstreetracer2[0] WARNING: Shader 
+179:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Setting to default shader.
+186:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiText (Texture Alpha-8, Tint)' failed.
+187:customstreetracer2[0] WARNING: Shader 
+188:customstreetracer2[0] Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Pass '' shader state not supported
+190:customstreetracer2[0] WARNING: Shader 
+191:customstreetracer2[0] Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Setting to default shader.
+198:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' failed.
+199:customstreetracer2[0] WARNING: Shader 
+200:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Pass '' shader state not supported
+202:customstreetracer2[0] WARNING: Shader 
+203:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Setting to default shader.
+210:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.
+216:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.
+217:customstreetracer2[0] WARNING: Shader 
+218:customstreetracer2[0] Unsupported: 'CSR2/Car_NOIBL_Emissive' - Pass '' shader state not supported
+220:customstreetracer2[0] WARNING: Shader 
+221:customstreetracer2[0] Unsupported: 'CSR2/Car_NOIBL_Emissive' - Setting to default shader.
+228:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+234:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+240:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+246:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+252:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+258:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+264:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+270:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+276:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+282:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+--- tail ---
+customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+customstreetracer2[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+customstreetracer2[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+customstreetracer2[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_RaceWheelSpokeNM' failed.
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Pass '' shader state not supported
+
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Setting to default shader.
+
+customstreetracer2[0] Build Version: CSR 1.1 - 20150911 22:26:10
+CSRInitialisation:Init(Boolean)
+Splash:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0] ignored in headless mode
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000020 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000014 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000000 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000048 (size: 0x1) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 5/64)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+customstreetracer2[0] callbackHandlerName: (null)
+customstreetracer2[0] C#: UnitySendMessage directs to TapjoyPlugin
+System.Collections.Generic.Enumerator:get_Current()
+CSRInitialisation:MakeTapjoy()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+customstreetracer2[0] PN: Setting Endpoint environment: Csr2IOSProduction
+ServerEndpointCollectionManager:get_Current()
+Endpoint:GetServerEnvironmentExtensionName()
+CSRNmgServicesManager:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+UnityEngine.GameObject:AddComponent()
+CSRInitialisation:MakeNmgServicesManager()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+=================== results/shots-log.txt (182 lines)
+--- most frequent messages ---
+     17 
+      5 System.Collections.Generic.Enumerator:get_Current()
+      4 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0xN (class NSNumber); continuing anyway.
+      3 HyperHLE::gles: => Success!
+      3 (Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+      3  
+      2 HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0xN) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+      2 HyperHLE::gles: Trying: Native OpenGL ES 3.0
+      2 HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+      2 HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0xN fromDrawable:0xN]
+      2 HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+      2 CSRIDInfo:Process()
+      2 <RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+      1 customstreetracer2[N] callbackHandlerName: (null)
+      1 customstreetracer2[N] Version:  OpenGL ES 3.0 HyperHLE
+      1 customstreetracer2[N] Vendor:   Imagination Technologies
+      1 customstreetracer2[N] Requesting Resolution: 320xN
+      1 customstreetracer2[N] Renderer: PowerVR SGX 535
+      1 customstreetracer2[N] PN: Setting Endpoint environment: Csr2IOSProduction
+      1 customstreetracer2[N] Initialize engine version: 4.6.6p2 (91366db9f092)
+      1 customstreetracer2[N] GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format
+      1 customstreetracer2[N] FBSDKApplicationDelegate didFinishLaunchingWithOptions 0
+      1 customstreetracer2[N] ERROR. CSCaller delegates not initialised - was CSCaller.Initialise called in C#?
+      1 customstreetracer2[N] Creating OpenGL ES 3.0 graphics device
+      1 customstreetracer2[N] CSCaller: iOSEvents:ApplicationDidBecomeActive
+      1 customstreetracer2[N] C#: UnitySendMessage directs to TapjoyPlugin
+      1 customstreetracer2[N] Build Version: CSR 1.1 - 20150911 22:26:10
+      1 customstreetracer2[N] -> registered mono modules 0xN
+      1 Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+      1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+      1 UnityEngine.GameObject:AddComponent()
+      1 Splash:Awake()
+      1 ServerEndpointCollectionManager:get_Current()
+      1 No options found for this app in touchHLE_default_options.txt
+      1 HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+      1 HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+      1 HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0xN
+      1 HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+      1 HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+      1 HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+21:HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+22:HyperHLE::gles: Trying: Native OpenGL ES 1.1
+23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+24:HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+25:HyperHLE::gles: => Success!
+32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+36:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+37:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+42:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+44:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+45:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+48:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+50:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+52:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+54:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+56:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+57:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+58:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+59:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+60:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+61:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+62:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+63:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+86:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+87:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+88:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+89:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+90:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+91:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+92:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+97:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+98:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+99:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+100:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+108:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+109:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+110:HyperHLE::gles: => Success!
+111:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+112:HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+120:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+121:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+122:HyperHLE::gles: => Success!
+123:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+134:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+135:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 320x480 (contents_scale=1, scale_hack=1)
+138:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+139:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+140:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
+141:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+142:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 480x320 (contents_scale=1, scale_hack=1)
+151:HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 4096, 4096) [this log will only be shown once]
+152:HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+153:HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+154:HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 480, 320) [this log will only be shown once]
+155:HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+--- tail ---
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+customstreetracer2[0] -> registered mono modules 0x1b7dbe0
+
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
+HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 3.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+customstreetracer2[0] FBSDKApplicationDelegate didFinishLaunchingWithOptions 0
+customstreetracer2[0] ERROR. CSCaller delegates not initialised - was CSCaller.Initialise called in C#?
+customstreetracer2[0] CSCaller: iOSEvents:ApplicationDidBecomeActive
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+customstreetracer2[0] Requesting Resolution: 320x480
+
+HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 3.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+customstreetracer2[0] Renderer: PowerVR SGX 535
+
+customstreetracer2[0] Vendor:   Imagination Technologies
+
+customstreetracer2[0] Version:  OpenGL ES 3.0 HyperHLE
+
+customstreetracer2[0] GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_framebuffer_object GL_OES_mapbuffer GL_OES_packed_depth_stencil GL_OES_rgb8_rgba8 GL_OES_standard_derivatives GL_OES_stencil_wrap GL_OES_texture_floa
+
+customstreetracer2[0] Creating OpenGL ES 3.0 graphics device
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 320x480 (contents_scale=1, scale_hack=1)
+customstreetracer2[0] Initialize engine version: 4.6.6p2 (91366db9f092)
+
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 480x320 (contents_scale=1, scale_hack=1)
+customstreetracer2[0] Build Version: CSR 1.1 - 20150911 22:26:10
+CSRInitialisation:Init(Boolean)
+Splash:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 4096, 4096) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 480, 320) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+customstreetracer2[0] callbackHandlerName: (null)
+customstreetracer2[0] C#: UnitySendMessage directs to TapjoyPlugin
+System.Collections.Generic.Enumerator:get_Current()
+CSRInitialisation:MakeTapjoy()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+customstreetracer2[0] PN: Setting Endpoint environment: Csr2IOSProduction
+ServerEndpointCollectionManager:get_Current()
+Endpoint:GetServerEnvironmentExtensionName()
+CSRNmgServicesManager:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+UnityEngine.GameObject:AddComponent()
+CSRInitialisation:MakeNmgServicesManager()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+=================== results/shots-nogles3-log.txt (183 lines)
+--- most frequent messages ---
+     17 
+      5 System.Collections.Generic.Enumerator:get_Current()
+      4 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0xN (class NSNumber); continuing anyway.
+      3 HyperHLE::gles: => Success!
+      3 (Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+      3  
+      2 HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0xN) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+      2 HyperHLE::gles: Trying: Native OpenGL ES 2.0
+      2 HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+      2 HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0xN fromDrawable:0xN]
+      2 HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+      2 CSRIDInfo:Process()
+      2 <RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+      1 customstreetracer2[N] callbackHandlerName: (null)
+      1 customstreetracer2[N] Version:  OpenGL ES 2.0 IMGSGX535-63.27
+      1 customstreetracer2[N] Vendor:   Imagination Technologies
+      1 customstreetracer2[N] Requesting Resolution: 320xN
+      1 customstreetracer2[N] Renderer: PowerVR SGX 535
+      1 customstreetracer2[N] PN: Setting Endpoint environment: Csr2IOSProduction
+      1 customstreetracer2[N] Initialize engine version: 4.6.6p2 (91366db9f092)
+      1 customstreetracer2[N] GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format
+      1 customstreetracer2[N] FBSDKApplicationDelegate didFinishLaunchingWithOptions 0
+      1 customstreetracer2[N] ERROR. CSCaller delegates not initialised - was CSCaller.Initialise called in C#?
+      1 customstreetracer2[N] Creating OpenGLES2.0 graphics device
+      1 customstreetracer2[N] CSCaller: iOSEvents:ApplicationDidBecomeActive
+      1 customstreetracer2[N] C#: UnitySendMessage directs to TapjoyPlugin
+      1 customstreetracer2[N] Build Version: CSR 1.1 - 20150911 22:26:10
+      1 customstreetracer2[N] -> registered mono modules 0xN
+      1 Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+      1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+      1 UnityEngine.GameObject:AddComponent()
+      1 Splash:Awake()
+      1 ServerEndpointCollectionManager:get_Current()
+      1 No options found for this app in touchHLE_default_options.txt
+      1 HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+      1 HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+      1 HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0xN
+      1 HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+      1 HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+      1 HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+21:HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+22:HyperHLE::gles: Trying: Native OpenGL ES 1.1
+23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+24:HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+25:HyperHLE::gles: => Success!
+32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+37:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+38:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+39:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+42:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+44:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+47:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+48:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+49:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+50:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+52:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+53:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+54:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+56:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+57:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+58:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+59:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+60:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+61:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+62:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+63:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+86:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+87:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+88:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+89:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+90:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+91:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+92:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+97:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+98:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+99:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+100:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+108:HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
+109:HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+110:HyperHLE::gles: Trying: Native OpenGL ES 2.0
+111:HyperHLE::gles: => Success!
+112:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+113:HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+121:HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+122:HyperHLE::gles: Trying: Native OpenGL ES 2.0
+123:HyperHLE::gles: => Success!
+124:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+133:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+134:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+135:customstreetracer2[0] Creating OpenGLES2.0 graphics device
+137:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0]
+138:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dd0 -> 320x480 (contents_scale=1, scale_hack=1)
+141:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
+142:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0]
+143:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dd0 -> 480x320 (contents_scale=1, scale_hack=1)
+152:HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
+153:HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 480, 320) [this log will only be shown once]
+154:HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+155:HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+156:HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+--- tail ---
+customstreetracer2[0] -> registered mono modules 0x1b7dbe0
+
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
+HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+customstreetracer2[0] FBSDKApplicationDelegate didFinishLaunchingWithOptions 0
+customstreetracer2[0] ERROR. CSCaller delegates not initialised - was CSCaller.Initialise called in C#?
+customstreetracer2[0] CSCaller: iOSEvents:ApplicationDidBecomeActive
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+customstreetracer2[0] Requesting Resolution: 320x480
+
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+customstreetracer2[0] Renderer: PowerVR SGX 535
+
+customstreetracer2[0] Vendor:   Imagination Technologies
+
+customstreetracer2[0] Version:  OpenGL ES 2.0 IMGSGX535-63.27
+
+customstreetracer2[0] GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_framebuffer_object GL_OES_mapbuffer GL_OES_packed_depth_stencil GL_OES_rgb8_rgba8 GL_OES_standard_derivatives GL_OES_stencil_wrap GL_OES_texture_floa
+
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+customstreetracer2[0] Creating OpenGLES2.0 graphics device
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dd0 -> 320x480 (contents_scale=1, scale_hack=1)
+customstreetracer2[0] Initialize engine version: 4.6.6p2 (91366db9f092)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dd0 -> 480x320 (contents_scale=1, scale_hack=1)
+customstreetracer2[0] Build Version: CSR 1.1 - 20150911 22:26:10
+CSRInitialisation:Init(Boolean)
+Splash:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 480, 320) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+customstreetracer2[0] callbackHandlerName: (null)
+customstreetracer2[0] C#: UnitySendMessage directs to TapjoyPlugin
+System.Collections.Generic.Enumerator:get_Current()
+CSRInitialisation:MakeTapjoy()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+customstreetracer2[0] PN: Setting Endpoint environment: Csr2IOSProduction
+ServerEndpointCollectionManager:get_Current()
+Endpoint:GetServerEnvironmentExtensionName()
+CSRNmgServicesManager:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+UnityEngine.GameObject:AddComponent()
+CSRInitialisation:MakeNmgServicesManager()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+=================== results/stall-log.txt (2948 lines)
+--- most frequent messages ---
+    198 HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0xN
+    177 HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0xN
+    149 HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0xN
+    149 HyperHLE::dyld: HOSTCALL _fmod lr=0xN
+    145  0. 0xN (PC)
+    121  1. 0xN (LR)
+    120  2. 0xN
+     72  3. 0xN
+     64 HyperHLE::dyld: HOSTCALL _usleep lr=0xN
+     48  4. [thread exit]
+     48  3. [host function]
+     45  4. 0xN
+     40  5. [host function]
+     27  4. [host function]
+     25 STALL-DIAG r0=0xN r1=0xN r2=0xN r3=0xN r4=0xN r5=0xN
+     24 STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
+     24 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+     24 STALL-DIAG thread #1 blocked_by=Condition(0xN, None)
+     24 STALL-DIAG thread #0 blocked_by=NotBlocked
+     24 Attempting to produce stack trace for thread #4:
+     24 Attempting to produce stack trace for thread #3:
+     24 Attempting to produce stack trace for thread #2:
+     24 Attempting to produce stack trace for thread #1:
+     24 Attempting to produce stack trace for current thread (#0):
+     24 14. 0xN
+     24 13. 0xN
+     24 12. 0xN
+     24 11. 0xN
+     24 10. 0xN
+     24  9. 0xN
+     24  8. 0xN
+     24  6. [thread exit]
+     24  2. [thread exit]
+     24  1. [host function] (LR)
+     23 Attempting to produce stack trace for thread #5:
+     23 20. 0xN
+     23 19. 0xN
+     23 18. 0xN
+     23 17. 0xN
+     23 16. 0xN
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+21:HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+22:HyperHLE::gles: Trying: Native OpenGL ES 1.1
+23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+24:HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+25:HyperHLE::gles: => Success!
+32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+38:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+39:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+40:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+41:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+42:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+43:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+44:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+50:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+52:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+54:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+56:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+57:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+58:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+59:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+60:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+61:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+62:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+63:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+86:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+87:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+88:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+89:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+90:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+91:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+92:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+97:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+98:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+99:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+100:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+149:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+150:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+151:HyperHLE::gles: => Success!
+152:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+153:HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+161:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+162:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+163:HyperHLE::gles: => Success!
+164:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+175:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+176:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 320x480 (contents_scale=1, scale_hack=1)
+179:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+180:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+181:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
+182:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+183:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 480x320 (contents_scale=1, scale_hack=1)
+387:HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 4096, 4096) [this log will only be shown once]
+388:HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+389:HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+390:HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 480, 320) [this log will only be shown once]
+391:HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+--- tail ---
+25. 0x72b7df
+26. 0x7264b3
+27. 0x726afd
+28. 0xbd0679
+29. 0x18252f5
+30. 0x13b9a35
+31. 0x13b99b7
+32. 0x13b0309
+33. 0x13b015b
+34. 0x1301d39
+35. 0x137d39b
+36. 0x11ae80d
+37. 0x107fb
+38. 0x2cc23
+39. 0x2a811
+40. [host function]
+41. [thread exit]
+Attempting to produce stack trace for thread #1:
+ 0. 0x364779a4 (PC)
+ 1. 0x180e2dd (LR)
+ 2. 0x17e9d09
+ 3. 0x18094cf
+ 4. 0x1810dd1
+ 5. [host function]
+ 6. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x369fa584 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x36477d14 (PC)
+ 1. 0x15c0ee0 (LR)
+ 2. 0x15debac
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x36478174 (PC)
+ 1. 0x15c0a64 (LR)
+ 2. 0x15deb90
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #5:
+ 0. 0x36477d14 (PC)
+ 1. 0x137f73f (LR)
+ 2. 0x137f3dd
+ 3. 0x13de5ef
+ 4. [host function]
+ 5. [thread exit]
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _usleep lr=0x15c0a64
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _usleep lr=0x15c0a64
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _usleep lr=0x15c0a64
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+=================== results/headless-stdout.txt (3134 lines)
+--- most frequent messages ---
+    872 
+    488  
+    482 (Filename:  Line: 457)
+    241 customstreetracer2[N] Shader uses too many vertex attributes for this platform
+    128 customstreetracer2[N] WARNING: Shader 
+     32 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_GlassEmissive' failed.
+     32 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+     31 Warning: Creation of shader 'CSR2/Car_GlassEmissive' failed.Shader uses too many vertex attributes for this platform
+     31 Warning: Creation of shader 'CSR2/Car_Glass' failed.Shader uses too many vertex attributes for this platform
+     31 Shader uses too many vertex attributes for this platform
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Paint' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_MaterialGreyTint' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterial' failed.
+     15 Warning: Creation of shader 'CSR2/Car_Paint' failed.Shader uses too many vertex attributes for this platform
+     15 Warning: Creation of shader 'CSR2/Car_MaterialGreyTint' failed.Shader uses too many vertex attributes for this platform
+     15 Warning: Creation of shader 'CSR2/Car_AlbedoMaterial' failed.Shader uses too many vertex attributes for this platform
+     10 System.Collections.Generic.Enumerator:get_Current()
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_MaterialGreyTintSO' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_GlassInterior' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_DiffuseMaterialAOSONormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterialEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterialAlphaTest' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialOpacityNormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormalColZones1' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissiveColZones2' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormal' failed.
+      7 Warning: Creation of shader 'CSR2/Car_MaterialGreyTintSO' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_GlassInterior' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_DiffuseMaterialAOSONormal' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoMaterialEmissive' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoMaterialAlphaTest' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoEmissive' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialOpacityNormal' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormalColZones1' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormal' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissiveColZones2' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissive' failed.Shader uses too many vertex attributes for this platform
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+29:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+30:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+31:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+32:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+33:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+34:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+35:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+37:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+38:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+40:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+44:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+47:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+49:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+50:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+51:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+52:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+53:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+54:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+56:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+57:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+58:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+59:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+60:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+61:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+62:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+63:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+90:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+91:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+92:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+93:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+103:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
+113:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:3] skipped GL context creation in headless mode
+129:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+130:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0] ignored in headless mode
+134:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+135:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+145:customstreetracer2[0] Warning: Creation of shader 'Hidden/InternalErrorShader' failed.
+146:customstreetracer2[0] WARNING: Shader 
+147:customstreetracer2[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+149:Warning: Creation of shader 'Hidden/InternalErrorShader' failed.WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+150:customstreetracer2[0] WARNING: Shader 
+151:customstreetracer2[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+153:WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+163:customstreetracer2[0] Warning: Creation of shader 'Sprites/Default' failed.
+169:Warning: Creation of shader 'Sprites/Default' failed.Shader uses too many vertex attributes for this platform
+173:customstreetracer2[0] Warning: Creation of shader 'Sprites/Default' failed.
+174:customstreetracer2[0] WARNING: Shader 
+175:customstreetracer2[0] Unsupported: 'Sprites/Default' - Pass '' shader state not supported
+177:Warning: Creation of shader 'Sprites/Default' failed.WARNING: Shader Unsupported: 'Sprites/Default' - Pass '' shader state not supported
+178:customstreetracer2[0] WARNING: Shader 
+179:customstreetracer2[0] Unsupported: 'Sprites/Default' - Setting to default shader.
+181:WARNING: Shader Unsupported: 'Sprites/Default' - Setting to default shader.
+192:customstreetracer2[0] Warning: Creation of shader 'GUI/AlphaAsLum' failed.
+193:customstreetracer2[0] WARNING: Shader 
+194:customstreetracer2[0] Unsupported: 'GUI/AlphaAsLum' - Pass '' shader state not supported
+196:Warning: Creation of shader 'GUI/AlphaAsLum' failed.WARNING: Shader Unsupported: 'GUI/AlphaAsLum' - Pass '' shader state not supported
+197:customstreetracer2[0] WARNING: Shader 
+198:customstreetracer2[0] Unsupported: 'GUI/AlphaAsLum' - Setting to default shader.
+200:WARNING: Shader Unsupported: 'GUI/AlphaAsLum' - Setting to default shader.
+210:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' failed.
+211:customstreetracer2[0] WARNING: Shader 
+212:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Pass '' shader state not supported
+214:Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' failed.WARNING: Shader Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Pass '' shader state not supported
+215:customstreetracer2[0] WARNING: Shader 
+216:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Setting to default shader.
+218:WARNING: Shader Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Setting to default shader.
+228:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiText (Texture Alpha-8, Tint)' failed.
+229:customstreetracer2[0] WARNING: Shader 
+230:customstreetracer2[0] Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Pass '' shader state not supported
+232:Warning: Creation of shader 'CSR Gui/GuiText (Texture Alpha-8, Tint)' failed.WARNING: Shader Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Pass '' shader state not supported
+233:customstreetracer2[0] WARNING: Shader 
+234:customstreetracer2[0] Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Setting to default shader.
+236:WARNING: Shader Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Setting to default shader.
+246:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' failed.
+247:customstreetracer2[0] WARNING: Shader 
+248:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Pass '' shader state not supported
+250:Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' failed.WARNING: Shader Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Pass '' shader state not supported
+251:customstreetracer2[0] WARNING: Shader 
+252:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Setting to default shader.
+254:WARNING: Shader Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Setting to default shader.
+264:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.
+270:Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.Shader uses too many vertex attributes for this platform
+274:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.
+275:customstreetracer2[0] WARNING: Shader 
+276:customstreetracer2[0] Unsupported: 'CSR2/Car_NOIBL_Emissive' - Pass '' shader state not supported
+--- tail ---
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Setting to default shader.
+
+WARNING: Shader Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Setting to default shader.
+customstreetracer2[0] Build Version: CSR 1.1 - 20150911 22:26:10
+CSRInitialisation:Init(Boolean)
+Splash:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+Build Version: CSR 1.1 - 20150911 22:26:10
+CSRInitialisation:Init(Boolean)
+Splash:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0] ignored in headless mode
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 4096, 4096) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000020 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000014 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000000 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000048 (size: 0x1) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 5/64)
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+customstreetracer2[0] callbackHandlerName: (null)
+customstreetracer2[0] C#: UnitySendMessage directs to TapjoyPlugin
+System.Collections.Generic.Enumerator:get_Current()
+CSRInitialisation:MakeTapjoy()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+C#: UnitySendMessage directs to TapjoyPlugin
+System.Collections.Generic.Enumerator:get_Current()
+CSRInitialisation:MakeTapjoy()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+customstreetracer2[0] PN: Setting Endpoint environment: Csr2IOSProduction
+ServerEndpointCollectionManager:get_Current()
+Endpoint:GetServerEnvironmentExtensionName()
+CSRNmgServicesManager:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+UnityEngine.GameObject:AddComponent()
+CSRInitialisation:MakeNmgServicesManager()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+PN: Setting Endpoint environment: Csr2IOSProduction
+ServerEndpointCollectionManager:get_Current()
+Endpoint:GetServerEnvironmentExtensionName()
+CSRNmgServicesManager:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+UnityEngine.GameObject:AddComponent()
+CSRInitialisation:MakeNmgServicesManager()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+headless exit status: 124
+=================== results/headless-nogles3-stdout.txt (3135 lines)
+--- most frequent messages ---
+    872 
+    488  
+    482 (Filename:  Line: 457)
+    241 customstreetracer2[N] Shader uses too many vertex attributes for this platform
+    128 customstreetracer2[N] WARNING: Shader 
+     32 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_GlassEmissive' failed.
+     32 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Glass' failed.
+     31 Warning: Creation of shader 'CSR2/Car_GlassEmissive' failed.Shader uses too many vertex attributes for this platform
+     31 Warning: Creation of shader 'CSR2/Car_Glass' failed.Shader uses too many vertex attributes for this platform
+     31 Shader uses too many vertex attributes for this platform
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_Paint' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_MaterialGreyTint' failed.
+     16 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterial' failed.
+     15 Warning: Creation of shader 'CSR2/Car_Paint' failed.Shader uses too many vertex attributes for this platform
+     15 Warning: Creation of shader 'CSR2/Car_MaterialGreyTint' failed.Shader uses too many vertex attributes for this platform
+     15 Warning: Creation of shader 'CSR2/Car_AlbedoMaterial' failed.Shader uses too many vertex attributes for this platform
+     10 System.Collections.Generic.Enumerator:get_Current()
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_MaterialGreyTintSO' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_GlassInterior' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_DiffuseMaterialAOSONormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterialEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoMaterialAlphaTest' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialOpacityNormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormalColZones1' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormal' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissiveColZones2' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissive' failed.
+      8 customstreetracer2[N] Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormal' failed.
+      7 Warning: Creation of shader 'CSR2/Car_MaterialGreyTintSO' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_GlassInterior' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_DiffuseMaterialAOSONormal' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoMaterialEmissive' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoMaterialAlphaTest' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoEmissive' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialOpacityNormal' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormalColZones1' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialNormal' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissiveColZones2' failed.Shader uses too many vertex attributes for this platform
+      7 Warning: Creation of shader 'CSR2/Car_AlbedoAOSOMaterialAlphaTestNormalEmissive' failed.Shader uses too many vertex attributes for this platform
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+25:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+29:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+30:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+31:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+32:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+33:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+34:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+35:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+38:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+40:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+44:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+47:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+48:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+49:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+50:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+52:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+54:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+56:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+57:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+58:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+59:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+60:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+61:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+62:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+63:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+90:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+91:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+92:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+93:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+103:HyperHLE::frameworks::opengles::eagl: App requested EAGL initWithAPI:3 (kEAGLRenderingAPIOpenGLES3), returning nil: --no-gles3 reports that the GPU has no OpenGL ES 3.0 support
+104:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
+114:HyperHLE::frameworks::opengles::eagl: [EAGLContext initWithAPI:2] skipped GL context creation in headless mode
+127:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+128:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+129:customstreetracer2[0] Creating OpenGLES2.0 graphics device
+131:Creating OpenGLES2.0 graphics device
+132:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0]
+133:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0] ignored in headless mode
+146:customstreetracer2[0] Warning: Creation of shader 'Hidden/InternalErrorShader' failed.
+147:customstreetracer2[0] WARNING: Shader 
+148:customstreetracer2[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+150:Warning: Creation of shader 'Hidden/InternalErrorShader' failed.WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+151:customstreetracer2[0] WARNING: Shader 
+152:customstreetracer2[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+154:WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+164:customstreetracer2[0] Warning: Creation of shader 'Sprites/Default' failed.
+170:Warning: Creation of shader 'Sprites/Default' failed.Shader uses too many vertex attributes for this platform
+174:customstreetracer2[0] Warning: Creation of shader 'Sprites/Default' failed.
+175:customstreetracer2[0] WARNING: Shader 
+176:customstreetracer2[0] Unsupported: 'Sprites/Default' - Pass '' shader state not supported
+178:Warning: Creation of shader 'Sprites/Default' failed.WARNING: Shader Unsupported: 'Sprites/Default' - Pass '' shader state not supported
+179:customstreetracer2[0] WARNING: Shader 
+180:customstreetracer2[0] Unsupported: 'Sprites/Default' - Setting to default shader.
+182:WARNING: Shader Unsupported: 'Sprites/Default' - Setting to default shader.
+193:customstreetracer2[0] Warning: Creation of shader 'GUI/AlphaAsLum' failed.
+194:customstreetracer2[0] WARNING: Shader 
+195:customstreetracer2[0] Unsupported: 'GUI/AlphaAsLum' - Pass '' shader state not supported
+197:Warning: Creation of shader 'GUI/AlphaAsLum' failed.WARNING: Shader Unsupported: 'GUI/AlphaAsLum' - Pass '' shader state not supported
+198:customstreetracer2[0] WARNING: Shader 
+199:customstreetracer2[0] Unsupported: 'GUI/AlphaAsLum' - Setting to default shader.
+201:WARNING: Shader Unsupported: 'GUI/AlphaAsLum' - Setting to default shader.
+211:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' failed.
+212:customstreetracer2[0] WARNING: Shader 
+213:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Pass '' shader state not supported
+215:Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' failed.WARNING: Shader Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Pass '' shader state not supported
+216:customstreetracer2[0] WARNING: Shader 
+217:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Setting to default shader.
+219:WARNING: Shader Unsupported: 'CSR Gui/GuiAlphaBlend (Texture, Vertex Colored)' - Setting to default shader.
+229:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiText (Texture Alpha-8, Tint)' failed.
+230:customstreetracer2[0] WARNING: Shader 
+231:customstreetracer2[0] Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Pass '' shader state not supported
+233:Warning: Creation of shader 'CSR Gui/GuiText (Texture Alpha-8, Tint)' failed.WARNING: Shader Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Pass '' shader state not supported
+234:customstreetracer2[0] WARNING: Shader 
+235:customstreetracer2[0] Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Setting to default shader.
+237:WARNING: Shader Unsupported: 'CSR Gui/GuiText (Texture Alpha-8, Tint)' - Setting to default shader.
+247:customstreetracer2[0] Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' failed.
+248:customstreetracer2[0] WARNING: Shader 
+249:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Pass '' shader state not supported
+251:Warning: Creation of shader 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' failed.WARNING: Shader Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Pass '' shader state not supported
+252:customstreetracer2[0] WARNING: Shader 
+253:customstreetracer2[0] Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Setting to default shader.
+255:WARNING: Shader Unsupported: 'CSR Gui/GuiAlphaBlend (Texture Alpha-8, Vertex Colored, Tint)' - Setting to default shader.
+265:customstreetracer2[0] Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.
+271:Warning: Creation of shader 'CSR2/Car_NOIBL_Emissive' failed.Shader uses too many vertex attributes for this platform
+--- tail ---
+customstreetracer2[0] WARNING: Shader 
+customstreetracer2[0] Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Setting to default shader.
+
+WARNING: Shader Unsupported: 'CSR2/Car_RaceWheelSpokeNM' - Setting to default shader.
+customstreetracer2[0] Build Version: CSR 1.1 - 20150911 22:26:10
+CSRInitialisation:Init(Boolean)
+Splash:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+Build Version: CSR 1.1 - 20150911 22:26:10
+CSRInitialisation:Init(Boolean)
+Splash:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dd0] ignored in headless mode
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000020 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000014 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000000 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 3/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000048 (size: 0x1) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 4/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 5/64)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "TapjoyConnectPlugin" (0x23b3f08) class method "sharedTapjoyConnectPlugin". Behaving as if message was sent to nil.
+customstreetracer2[0] callbackHandlerName: (null)
+customstreetracer2[0] C#: UnitySendMessage directs to TapjoyPlugin
+System.Collections.Generic.Enumerator:get_Current()
+CSRInitialisation:MakeTapjoy()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+C#: UnitySendMessage directs to TapjoyPlugin
+System.Collections.Generic.Enumerator:get_Current()
+CSRInitialisation:MakeTapjoy()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+customstreetracer2[0] PN: Setting Endpoint environment: Csr2IOSProduction
+ServerEndpointCollectionManager:get_Current()
+Endpoint:GetServerEnvironmentExtensionName()
+CSRNmgServicesManager:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+UnityEngine.GameObject:AddComponent()
+CSRInitialisation:MakeNmgServicesManager()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+
+PN: Setting Endpoint environment: Csr2IOSProduction
+ServerEndpointCollectionManager:get_Current()
+Endpoint:GetServerEnvironmentExtensionName()
+CSRNmgServicesManager:Awake()
+System.Collections.Generic.Enumerator:get_Current()
+UnityEngine.GameObject:AddComponent()
+CSRInitialisation:MakeNmgServicesManager()
+CSRIDInfo:Process()
+<RunInitAsyncCoroutine>c__IteratorD:MoveNext()
+System.Collections.Generic.Enumerator:get_Current()
+ 
+(Filename: /Users/builduser/buildslave/unity/build/artifacts/iPhonePlayer-armv7-il2cppGenerated/UnityEngineDebug.cpp Line: 56)
+
+headless --no-gles3 exit status: 124
+=================== results/stall-stdout.txt (2990 lines)
+--- most frequent messages ---
+    198 HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0xN
+    177 HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0xN
+    149 HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0xN
+    149 HyperHLE::dyld: HOSTCALL _fmod lr=0xN
+    145  0. 0xN (PC)
+    121  1. 0xN (LR)
+    120  2. 0xN
+     72  3. 0xN
+     64 HyperHLE::dyld: HOSTCALL _usleep lr=0xN
+     48  4. [thread exit]
+     48  3. [host function]
+     45  4. 0xN
+     40  5. [host function]
+     27  4. [host function]
+     25 STALL-DIAG r0=0xN r1=0xN r2=0xN r3=0xN r4=0xN r5=0xN
+     24 STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
+     24 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+     24 STALL-DIAG thread #1 blocked_by=Condition(0xN, None)
+     24 STALL-DIAG thread #0 blocked_by=NotBlocked
+     24 Attempting to produce stack trace for thread #4:
+     24 Attempting to produce stack trace for thread #3:
+     24 Attempting to produce stack trace for thread #2:
+     24 Attempting to produce stack trace for thread #1:
+     24 Attempting to produce stack trace for current thread (#0):
+     24 14. 0xN
+     24 13. 0xN
+     24 12. 0xN
+     24 11. 0xN
+     24 10. 0xN
+     24  9. 0xN
+     24  8. 0xN
+     24  6. [thread exit]
+     24  2. [thread exit]
+     24  1. [host function] (LR)
+     23 Attempting to produce stack trace for thread #5:
+     23 20. 0xN
+     23 19. 0xN
+     23 18. 0xN
+     23 17. 0xN
+     23 16. 0xN
+--- errors / warnings ---
+11:- Required device capabilities: opengles-3, armv7, gamekit
+14:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+21:HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+22:HyperHLE::gles: Trying: Native OpenGL ES 1.1
+23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+24:HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+25:HyperHLE::gles: => Success!
+32:HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+38:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+39:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+40:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+41:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+42:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+43:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+44:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+48:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+50:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+52:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+54:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+56:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+57:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+58:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
+59:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+60:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+61:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+62:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+63:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _timegm; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _AudioSessionSetActiveWithFlags; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateRadial; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _SecTrustCopyInfo; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _SecTrustSetVerifyDate; binding existing return-0 handler
+86:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+87:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+88:HyperHLE::dyld: Warning: unimplemented import _CFAutorelease; binding existing return-0 handler
+89:HyperHLE::dyld: Warning: unimplemented import _CFWriteStreamCopyError; binding existing return-0 handler
+90:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+91:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+92:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+97:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2d0 (class NSNumber); continuing anyway.
+98:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2e0 (class NSNumber); continuing anyway.
+99:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e2f0 (class NSNumber); continuing anyway.
+100:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647e300 (class NSNumber); continuing anyway.
+151:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+152:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+153:HyperHLE::gles: => Success!
+154:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+155:HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+165:HyperHLE::gles: Creating an OpenGL ES 3.0 context:
+166:HyperHLE::gles: Trying: Native OpenGL ES 3.0
+167:HyperHLE::gles: => Success!
+168:HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+184:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+185:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 320x480 (contents_scale=1, scale_hack=1)
+189:HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+190:HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+192:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
+193:HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36966dc0]
+194:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36966dc0 -> 480x320 (contents_scale=1, scale_hack=1)
+405:HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 4096, 4096) [this log will only be shown once]
+406:HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+407:HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+408:HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 480, 320) [this log will only be shown once]
+409:HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+--- tail ---
+27. 0x726afd
+28. 0xbd0679
+29. 0x18252f5
+30. 0x13b9a35
+31. 0x13b99b7
+32. 0x13b0309
+33. 0x13b015b
+34. 0x1301d39
+35. 0x137d39b
+36. 0x11ae80d
+37. 0x107fb
+38. 0x2cc23
+39. 0x2a811
+40. [host function]
+41. [thread exit]
+Attempting to produce stack trace for thread #1:
+ 0. 0x364779a4 (PC)
+ 1. 0x180e2dd (LR)
+ 2. 0x17e9d09
+ 3. 0x18094cf
+ 4. 0x1810dd1
+ 5. [host function]
+ 6. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x369fa584 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x36477d14 (PC)
+ 1. 0x15c0ee0 (LR)
+ 2. 0x15debac
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x36478174 (PC)
+ 1. 0x15c0a64 (LR)
+ 2. 0x15deb90
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #5:
+ 0. 0x36477d14 (PC)
+ 1. 0x137f73f (LR)
+ 2. 0x137f3dd
+ 3. 0x13de5ef
+ 4. [host function]
+ 5. [thread exit]
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _usleep lr=0x15c0a64
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _usleep lr=0x15c0a64
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _usleep lr=0x15c0a64
+HyperHLE::dyld: HOSTCALL _mach_absolute_time lr=0x15c093c
+HyperHLE::dyld: HOSTCALL _fmod lr=0x15c0968
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+HyperHLE::dyld: HOSTCALL _pthread_mutex_unlock lr=0x15c0e14
+HyperHLE::dyld: HOSTCALL _pthread_mutex_lock lr=0x15c0de8
+stall exit status: 124
+X connection to :99 broken (explicit kill or server shutdown).
