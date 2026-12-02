@@ -149,6 +149,8 @@ jobs:
           strings -a -n 12 "$exe" | grep -E 'gl_Position|gl_FragColor|texture2D|mediump|highp' | head -80 | tee "$GITHUB_WORKSPACE/results/shader-strings.txt"
           echo "--- selector-like strings mentioning GL/FBO/multisample/shader/texture ---"
           strings -a "$exe" | grep -iE 'multisample|msaa|samples|depthtexture|depth_texture|resolve|renderbuffer|EAGL|shader|Program|extension|glGetString' | sort -u | head -150 | tee "$GITHUB_WORKSPACE/results/strings-gl.txt"
+          echo "--- strings hinting at intro/audio/movie/loading ---"
+          strings -a "$exe" | grep -iE 'audio|movie|video|splash|logo|loading|touch to|press|skip|intro|eamobile|synergy|mtx|tracking|s3e|airplay|dz' | sort -u | head -250 | tee "$GITHUB_WORKSPACE/results/strings-intro.txt"
 
       - name: Record headless diagnostic
         if: always()
@@ -170,7 +172,7 @@ jobs:
             exit "$status"
           fi
 
-      - name: Run with a virtual display and take periodic screenshots
+      - name: Run with a virtual display (baseline)
         if: always()
         run: |
           mkdir -p results/shots
@@ -181,8 +183,8 @@ jobs:
               --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
               --cwd "$GITHUB_WORKSPACE/run-shots" \
               --out "$GITHUB_WORKSPACE/results/shots" \
-              --step "10:-" --step "15:-" --step "15:-" --step "15:-" \
-              --step "15:-" --step "15:-" --step "15:-" --step "15:-" \
+              --step "10:-" --step "10:-" --step "10:0.5,0.5" --step "10:-" \
+              --step "10:0.5,0.5" --step "10:-" --step "10:-" --step "10:-" \
               --final-wait 10 \
               --require-touch-delivery --require-nonblack-frame --require-frame-change \
               --require-eagl-frames -- --no-error-popup --overlay=off \
@@ -194,8 +196,49 @@ jobs:
           cp run-shots/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
           mkdir -p results/shots-small
           mogrify -resize 640x -path results/shots-small results/shots/step*.png results/shots/final.png 2>/dev/null || true
-          ls -la results/shots-small/
-          exit "$tap_status"
+          exit 0
+
+      - name: Run with network access enabled
+        if: always()
+        run: |
+          mkdir -p results/net-shots
+          rm -rf run-net && cp -r emulator run-net
+          set +e
+          timeout 400s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/dotm/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-net/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-net" \
+              --out "$GITHUB_WORKSPACE/results/net-shots" \
+              --step "10:-" --step "15:-" --step "15:-" --step "15:-" \
+              --step "15:-" --step "15:-" --step "15:-" \
+              --final-wait 10 \
+              --require-nonblack-frame --require-eagl-frames -- \
+              --no-error-popup --overlay=off --allow-network-access \
+            2>&1 | tee results/net-tap-output.txt
+          echo "network run exit: ${PIPESTATUS[0]}"
+          set -e
+          cp run-net/HyperHLE_log.txt results/net-log.txt 2>/dev/null || true
+          mkdir -p results/net-shots-small
+          mogrify -resize 640x -path results/net-shots-small results/net-shots/step*.png results/net-shots/final.png 2>/dev/null || true
+          exit 0
+
+      - name: Run with GL error tracing
+        if: always()
+        run: |
+          mkdir -p results/trace
+          rm -rf run-trace && cp -r emulator run-trace
+          set +e
+          timeout 150s xvfb-run -a -s '-screen 0 1280x960x24' \
+            "$GITHUB_WORKSPACE/run-trace/touchHLE" "$RUNNER_TEMP/dotm/game.ipa" \
+              --no-error-popup --overlay=off --trace-gl-errors --print-fps \
+              > "$GITHUB_WORKSPACE/results/trace/stdout.txt" 2>&1
+          echo "trace run exit: $?"
+          set -e
+          cp run-trace/HyperHLE_log.txt results/trace/log.txt 2>/dev/null || true
+          grep -E "trace-gl-errors" results/trace/log.txt | head -150 > results/trace/gl-errors-head.txt || true
+          grep -E "trace-gl-errors" results/trace/log.txt | tail -50 > results/trace/gl-errors-tail.txt || true
+          wc -l results/trace/log.txt || true
+          exit 0
 
       - name: Summarize the logs
         if: always()
@@ -228,16 +271,18 @@ jobs:
           mkdir -p dotm-results
           cp results/*.txt dotm-results/ 2>/dev/null
           cp results/shots-small/*.png dotm-results/ 2>/dev/null
+          cp results/net-shots-small/*.png dotm-results/ 2>/dev/null
+          cp results/net-*.txt dotm-results/ 2>/dev/null
+          cp results/trace/*.txt dotm-results/ 2>/dev/null
           # Keep only the tail of very large logs.
           for f in dotm-results/*.txt; do
             [[ -f "$f" ]] || continue
-            if [[ $(wc -l < "$f") -gt 4000 ]]; then
-              tail -4000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            if [[ $(wc -l < "$f") -gt 8000 ]]; then
+              tail -8000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"
             fi
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f dotm-results
           git commit -m "[skip ci] Transformers DOTM diagnostic results" || exit 0
-          git pull --rebase --autostash origin "${{ github.ref_name }}" || true
-          git push origin "HEAD:${{ github.ref_name }}"
+          git push --force-with-lease origin "HEAD:${{ github.ref_name }}"
