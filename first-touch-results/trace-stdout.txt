@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (bbbc078)
-Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46963886834.
+HyperHLE UNOFFICIAL v0.2.3 (1b76feb)
+Built from branch "arena/da65893a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/46967032030.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -35,15 +35,15 @@ HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 459 symbols will bypass host stubs
 HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FTS 14" at 0x9568a0
 HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "FTS 14" at 0x956578
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
 HyperHLE::dyld: Warning: unhandled external relocation "_NSIntersectionRange" in "FTS 14" at 0x956254
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
+HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
 HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "FTS 14" at 0x956660
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FTS 14" at 0x956084
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FTS 14" at 0x9560a4
 HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "FTS 14" at 0x956664
-HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FTS 14" at 0x956c48
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_dcache_flush" in "FTS 14" at 0x956cc0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FTS 14" at 0x95605c
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "FTS 14" at 0x9564cc
 HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
@@ -1390,7 +1390,7 @@ HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, 
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1x1, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
 HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-enter sem=0x300254d0 value=Some(0) waiters=Some(0) lr=0x2aa2e3
 HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-enter sem=0x30047780 value=Some(0) waiters=Some(0) lr=0x2aa2e3
-HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 timing out, signaling semaphore to break deadlock (--mach-semaphore-spurious-wake).
 HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-exit sem=0x300254d0 result=0 returning-to-lr=0x2aa2e3 pc=0x30021a14
 HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000004 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
 HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000008 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
@@ -1460,7 +1460,7 @@ HyperHLE::mem: touchHLE::mem: further NULL-PAGE READ warnings silenced after 64 
 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2adc0d) to bypass the guest trap. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
 HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
 HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-enter sem=0x300254d0 value=Some(0) waiters=Some(0) lr=0x2aa2e3
-HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 timing out, signaling semaphore to break deadlock (--mach-semaphore-spurious-wake).
 HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-exit sem=0x30047780 result=0 returning-to-lr=0x2aa2e3 pc=0x30021a14
 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Faking function return to LR (0x2a8795) to bypass the guest trap. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
 HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
@@ -1485,7 +1485,7 @@ Dumping registers for thread #0 (blocked by NotBlocked)
 	 R4: 0x0095ba28	 R5: 0x00000000	 R6: 0x320025e0	 R7: 0xffeff318
 	 R8: 0x00000001	 R9: 0x01d56880	R10: 0x007d5e50	R11: 0xffeff8dc
 	R12: 0x00956884	 SP: 0xffeff1f0	 LR: 0x002ab6f9	 PC: 0x002ab6dc
-Dumping registers for thread #1 (blocked by Semaphore(SemaphoreWaiter { thread: 1, deadline: Some(Instant { tv_sec: 843, tv_nsec: 279077964 }), result: Cell { value: None } }))
+Dumping registers for thread #1 (blocked by Semaphore(SemaphoreWaiter { thread: 1, deadline: Some(Instant { tv_sec: 815, tv_nsec: 462762807 }), result: Cell { value: None } }))
 	 R0: 0x300254d0	 R1: 0xffffffff	 R2: 0x00000000	 R3: 0x30025f40
 	 R4: 0x30025f50	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x30046fbc
 	 R8: 0x30025f44	 R9: 0x00000000	R10: 0x00000000	R11: 0x018fc9b8
@@ -1547,15 +1547,15 @@ HyperHLE::libc::mach::semaphore: MACHSEM t=2 signal sem=(null) value=None waiter
 HyperHLE::libc::mach::semaphore:   MACHSEM-BT signal lr=0x2aa30d
 HyperHLE::environment: Warning: sem_increment called on unknown semaphore (null); ignoring (guest likely posted an uninitialised or destroyed semaphore).
 HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-enter sem=0x30047780 value=Some(0) waiters=Some(0) lr=0x2aa2e3
-HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x300254d0) on thread 1 timing out, signaling semaphore to break deadlock (--mach-semaphore-spurious-wake).
 HyperHLE::libc::mach::semaphore: MACHSEM t=1 wait-exit sem=0x300254d0 result=0 returning-to-lr=0x2aa2e3 pc=0x30021a14
 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x30046fe4 (saved r7=0x30046ff0, saved LR=0x2a9b87, caller SP=0x30046fec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2adc0d cpsr=0x20000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
 HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
-HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 reporting a spurious KERN_SUCCESS (--mach-semaphore-spurious-wake).
+HyperHLE::libc::mach::semaphore: Warning: semaphore_wait(0x30047780) on thread 2 timing out, signaling semaphore to break deadlock (--mach-semaphore-spurious-wake).
 HyperHLE::libc::mach::semaphore: MACHSEM t=2 wait-exit sem=0x30047780 result=0 returning-to-lr=0x2aa2e3 pc=0x30021a14
 HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x4000 (PC is outside any code section). Unwinding the frame record at r7=0x3004ffe4 (saved r7=0x3004fff0, saved LR=0x2a9dfb, caller SP=0x3004ffec) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a8795 cpsr=0x60000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
 HyperHLE::environment: Guest trap diagnostics: bytes from 0x3ff0: 00000000 00000000 00000000 00000000 [feedface] 0000000c 00000009 00000002. LR does not follow a direct bl/blx <label> (indirect call or not a return address).
-STALL-DIAG no frame presented for 2117 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 2115 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1575,7 +1575,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 4412 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 4406 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1595,7 +1595,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 6726 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 6692 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1615,7 +1615,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 9032 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 9013 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1635,7 +1635,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 11342 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 11309 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1655,7 +1655,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 13650 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 13614 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1675,7 +1675,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 15961 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 15911 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1695,7 +1695,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 18269 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 18212 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1715,7 +1715,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 20575 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 20525 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1735,7 +1735,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 22882 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 22832 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1755,7 +1755,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 25185 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 25148 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1775,7 +1775,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 27491 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 27471 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1795,7 +1795,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 29796 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 29783 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1815,7 +1815,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 32100 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 32095 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1835,7 +1835,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 34413 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 34405 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1855,7 +1855,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 36721 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 36710 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1875,7 +1875,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 39021 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 39020 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1895,7 +1895,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 41327 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 41323 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1915,7 +1915,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 43630 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 43628 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1935,7 +1935,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 45936 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 45927 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1955,7 +1955,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 48241 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 48227 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -1975,7 +1975,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 50549 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 50521 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -1995,7 +1995,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 52857 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 52829 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -2015,7 +2015,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 55161 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 55133 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -2035,7 +2035,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 57463 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 57444 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -2055,7 +2055,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 59767 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 59752 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -2075,7 +2075,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 62069 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 62052 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -2095,7 +2095,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 64376 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 64354 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -2115,7 +2115,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 66681 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 66650 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -2135,7 +2135,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 68990 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 68952 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
@@ -2155,7 +2155,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 71294 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 71252 ms; current thread #0 PC=0x300212a4 LR=0x2ab6e9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x300212a4 (PC)
@@ -2175,7 +2175,7 @@ Attempting to produce stack trace for current thread (#0):
 14. [host function]
 15. 0x9c68
 Next FP is null.
-STALL-DIAG no frame presented for 73596 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
+STALL-DIAG no frame presented for 73558 ms; current thread #0 PC=0x2ab70a LR=0x2ab6f9 FP=0xffeff318 SP=0xffeff1f0
 STALL-DIAG thread #0 blocked_by=NotBlocked
 Attempting to produce stack trace for current thread (#0):
  0. 0x2ab70b (PC)
