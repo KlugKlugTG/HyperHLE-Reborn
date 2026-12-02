@@ -207,6 +207,27 @@ jobs:
           mogrify -resize 640x -path results/shots-small results/shots/step*.png results/shots/final.png 2>/dev/null || true
           ls -la results/shots-small/ || true
 
+      - name: Trace the startup stall
+        if: always()
+        env:
+          TOUCHHLE_STALL_DIAG: "1"
+          TOUCHHLE_TRACE_MSGS: "1"
+          TOUCHHLE_TRACE_GUEST_THREADS: "1"
+        run: |
+          mkdir -p results
+          rm -rf run-trace && cp -r emulator run-trace
+          cd run-trace
+          set +e
+          timeout 75s xvfb-run -a -s '-screen 0 1280x960x24' \
+            ./touchHLE "$RUNNER_TEMP/game/game.ipa" \
+            --no-error-popup --overlay=off --print-fps \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/trace-stdout.txt" 2>&1
+          echo "trace exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/trace-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/trace-log.txt" 2>/dev/null || true
+          wc -l "$GITHUB_WORKSPACE/results/trace-stdout.txt" "$GITHUB_WORKSPACE/results/trace-log.txt" 2>/dev/null || true
+          grep -n "STALL-DIAG" "$GITHUB_WORKSPACE/results/trace-stdout.txt" | head -20 | cut -c 1-900 || true
+
       - name: Summarize the logs
         if: always()
         run: |
@@ -238,6 +259,10 @@ jobs:
             [[ -f "$log" ]] || continue
             tail -4000 "$log" > "first-touch-results/$(basename "$log")"
           done
+          [[ -f results/trace-stdout.txt ]] && tail -3000 results/trace-stdout.txt > first-touch-results/trace-stdout.txt || true
+          [[ -f results/trace-log.txt ]] && tail -3000 results/trace-log.txt > first-touch-results/trace-log.txt || true
+          cp results/undefined-symbols.txt results/objc-metadata.txt first-touch-results/ 2>/dev/null || true
+          head -300 results/objc-metadata.txt > first-touch-results/objc-metadata-head.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f first-touch-results
