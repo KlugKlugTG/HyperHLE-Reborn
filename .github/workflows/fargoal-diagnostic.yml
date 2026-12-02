@@ -20,7 +20,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: fargoal-diagnostic-${{ github.ref }}
@@ -202,55 +202,6 @@ jobs:
           name: fargoal-diagnostic
           path: results/
 
-      # The diagnosing agent cannot reach the Actions log/blob hosts from its
-      # sandbox, so push trimmed results back to this branch (github.com is
-      # reachable). `[skip ci]` in the message prevents a retrigger loop.
-      - name: Push trimmed results to the branch
-        if: always()
-        run: |
-          mkdir -p fargoal-results/run-${{ github.run_id }}
-          dest="fargoal-results/run-${{ github.run_id }}"
-          trim() { # trim <src> <dest> <max_kb>
-            if [[ -f "$1" ]]; then
-              head -c "$(($3 * 1024))" "$1" > "$2" || true
-            else
-              echo "(missing: $1)" > "$2"
-            fi
-          }
-          trim results/info-plist.txt "$dest/info-plist.txt" 64
-          trim results/file.txt "$dest/file.txt" 64
-          trim results/dylibs.txt "$dest/dylibs.txt" 64
-          trim results/undefined-symbols.txt "$dest/undefined-symbols.txt" 256
-          trim results/objc-metadata.txt "$dest/objc-metadata.txt" 512
-          trim results/strings.txt "$dest/strings.txt" 512
-          trim results/headless-stdout.txt "$dest/headless-stdout.txt" 1024
-          trim results/x11-stdout.txt "$dest/x11-stdout.txt" 1024
-          trim results/headless-log.txt "$dest/headless-log.txt" 1024
-          trim results/x11-log.txt "$dest/x11-log.txt" 1024
-          trim results/unit-tests.log "$dest/unit-tests.log" 512
-          {
-            echo "run: ${{ github.run_id }} (${{ github.sha }})"
-            echo "profile: ${{ inputs.profile || 'debug' }}, run_seconds: ${{ inputs.run_seconds || '90' }}, extra_args: ${{ inputs.extra_args }}"
-            for f in "$dest"/*; do echo "--- $f ($(wc -c < "$f") bytes)"; done
-          } > "$dest/README.txt"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f "$dest"
-          if git diff --cached --quiet; then
-            echo "No result changes to push."
-            exit 0
-          fi
-          git commit -m "[skip ci] fargoal diagnostic results for run ${{ github.run_id }}"
-          # Another job in this run may push concurrently; retry on
-          # non-fast-forward rejections.
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase origin "${{ github.ref_name }}" || true
-            if git push origin "HEAD:${{ github.ref_name }}"; then
-              break
-            fi
-            sleep 10
-          done
-
   # Full test suite including TestApp (mirrors the minecraft-diagnostic
   # job): builds TestApp with LLVM 12 against the common-3.0 SDK and runs
   # `cargo test`. Required by AGENTS.md as final verification.
@@ -315,28 +266,8 @@ jobs:
           cargo test --locked 2>&1 | tee test-app-output.log
           grep -E "^(test result|error|failures:)" test-app-output.log | tail -20 || true
 
-      - name: Push test output to the branch
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: |
-          dest="fargoal-results/run-${{ github.run_id }}"
-          mkdir -p "$dest"
-          if [[ -f test-app-output.log ]]; then
-            head -c 1048576 test-app-output.log > "$dest/test-app-output.log" || true
-          else
-            echo "(missing test output)" > "$dest/test-app-output.log"
-          fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f "$dest/test-app-output.log"
-          if git diff --cached --quiet; then
-            echo "No result changes to push."
-            exit 0
-          fi
-          git commit -m "[skip ci] fargoal test-app results for run ${{ github.run_id }}"
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase origin "${{ github.ref_name }}" || true
-            if git push origin "HEAD:${{ github.ref_name }}"; then
-              break
-            fi
-            sleep 10
-          done
+        with:
+          name: fargoal-test-app-output
+          path: test-app-output.log

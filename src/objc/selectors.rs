@@ -136,9 +136,10 @@ impl ObjC {
         // emulator, so an always-on warning is appropriate: it names the
         // exact selector a game was missing.
         log!(
-            "Warning: host code is sending the unregistered selector \"{name}\": \
-             no class implements it and the app binary never references it. \
-             Registering it on demand; the message will return 0 if unhandled."
+            "Warning: host code referenced the unregistered selector \"{name}\", \
+             which no class implements and the app binary never references. \
+             Registering it on demand; sends of it warn and return 0 unless \
+             some class implements it."
         );
         self.register_host_selector(name.to_string(), mem)
     }
