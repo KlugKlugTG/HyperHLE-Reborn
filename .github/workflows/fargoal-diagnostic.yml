@@ -98,6 +98,7 @@ jobs:
           cargo test --lib --locked 2>&1 | tee results/unit-tests.log
 
       - name: Download the game on the runner
+        if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/fargoal"
           curl -fLSs --retry 3 --connect-timeout 20 --max-time 900 \
@@ -108,6 +109,7 @@ jobs:
           unzip -Z -1 "$RUNNER_TEMP/fargoal/game.ipa" | head -80
 
       - name: Inspect the app bundle
+        if: always()
         run: |
           set -euo pipefail
           mkdir -p results

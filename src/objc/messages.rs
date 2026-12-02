@@ -2853,7 +2853,15 @@ macro_rules! msg {
     [$env:expr; $receiver:tt $name:ident $(: $arg1:tt $($($namen:ident)?: $argn:tt)*)?] => {
         {
             let sel = $crate::objc::selector!($($arg1;)? $name $($(, $($namen)?)*)?);
-            let sel = $env.objc.lookup_selector_or_register(sel, &mut $env.mem);
+            // Bind `$env` once: it may be an expression like `&mut env`
+            // rather than a place, which cannot be borrowed twice in a
+            // single call. The block ends the borrows before the
+            // arguments below are evaluated, so those can use `$env`
+            // freely exactly as before this lookup registered on demand.
+            let sel = {
+                let __msg_env = &mut *$env;
+                __msg_env.objc.lookup_selector_or_register(sel, &mut __msg_env.mem)
+            };
             let args = ($receiver, sel, $($arg1, $($argn),*)?);
             $crate::objc::msg_send($env, args)
         }
@@ -2896,7 +2904,12 @@ macro_rules! msg_super {
                 &mut $env.mem
             );
             let sel = $crate::objc::selector!($($arg1;)? $name $($(, $($namen)?)*)?);
-            let sel = $env.objc.lookup_selector_or_register(sel, &mut $env.mem);
+            // Bind `$env` once (see [msg]): it cannot be borrowed twice
+            // in a single call when it is an expression like `&mut env`.
+            let sel = {
+                let __msg_env = &mut *$env;
+                __msg_env.objc.lookup_selector_or_register(sel, &mut __msg_env.mem)
+            };
             let sp = &mut $env.cpu.regs_mut()[$crate::cpu::Cpu::SP];
             let old_sp = *sp;
             *sp -= $crate::mem::guest_size_of::<$crate::objc::objc_super>();
