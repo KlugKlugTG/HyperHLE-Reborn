@@ -1,0 +1,101 @@
+[  24.69] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  25.66] HyperHLE: Core Animation compositor FPS: 59.99
+[  25.71] HyperHLE: EAGLContext 0x300284e0 FPS: 59.99
+[  26.66] HyperHLE: Core Animation compositor FPS: 59.98
+[  26.73] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  27.68] HyperHLE: Core Animation compositor FPS: 60.00
+[  27.74] HyperHLE: EAGLContext 0x300284e0 FPS: 60.02
+[  28.68] HyperHLE: Core Animation compositor FPS: 59.97
+[  28.74] HyperHLE: EAGLContext 0x300284e0 FPS: 59.97
+[  29.69] HyperHLE: Core Animation compositor FPS: 60.05
+[  29.76] HyperHLE: EAGLContext 0x300284e0 FPS: 60.03
+[  30.71] HyperHLE: Core Animation compositor FPS: 60.02
+[  30.78] HyperHLE: EAGLContext 0x300284e0 FPS: 59.96
+[  31.71] HyperHLE: Core Animation compositor FPS: 59.98
+[  31.79] HyperHLE: EAGLContext 0x300284e0 FPS: 60.04
+[  32.73] HyperHLE: Core Animation compositor FPS: 60.03
+[  32.81] HyperHLE: EAGLContext 0x300284e0 FPS: 59.99
+[  33.73] HyperHLE: Core Animation compositor FPS: 59.98
+[  33.82] HyperHLE: EAGLContext 0x300284e0 FPS: 60.01
+[  34.73] HyperHLE: Core Animation compositor FPS: 59.97
+[  34.84] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  35.74] HyperHLE: Core Animation compositor FPS: 60.06
+[  35.84] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  36.74] HyperHLE: Core Animation compositor FPS: 59.98
+[  36.86] HyperHLE: EAGLContext 0x300284e0 FPS: 59.98
+[  37.76] HyperHLE: Core Animation compositor FPS: 60.02
+[  37.86] HyperHLE: EAGLContext 0x300284e0 FPS: 59.99
+[  38.76] HyperHLE: Core Animation compositor FPS: 59.97
+[  38.87] HyperHLE: EAGLContext 0x300284e0 FPS: 60.04
+[  39.76] HyperHLE: Core Animation compositor FPS: 59.95
+[  39.87] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  40.78] HyperHLE: Core Animation compositor FPS: 60.06
+[  40.88] HyperHLE: EAGLContext 0x300284e0 FPS: 59.98
+[  41.78] HyperHLE: Core Animation compositor FPS: 59.99
+[  41.89] HyperHLE: EAGLContext 0x300284e0 FPS: 60.01
+[  42.79] HyperHLE: Core Animation compositor FPS: 60.01
+[  42.89] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  43.81] HyperHLE: Core Animation compositor FPS: 60.02
+[  43.89] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  44.81] HyperHLE: Core Animation compositor FPS: 60.00
+--- tail ---
+[  18.79] HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoding 960x544 H.264 movie with OpenH264 (looping: false)
+[  18.79] HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 149 MiB
+[  18.80] HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoded first frame at 0.000s
+[  18.83] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 32000.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+[  18.83] HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3744f660 play]
+[  18.84] HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x30026ea0 ViewController presentModalViewController:0x3744f680 UIViewController animated:false]
+[  18.84] HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x318ecf20: presenting unparented movie view fullscreen
+[  18.84] HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x318ecf20: first video frame presented at 0.125s
+[  19.61] HyperHLE: Core Animation compositor FPS: 59.01
+[  19.66] HyperHLE: EAGLContext 0x300284e0 FPS: 57.99
+[  20.63] HyperHLE: Core Animation compositor FPS: 60.03
+[  20.67] HyperHLE: EAGLContext 0x300284e0 FPS: 60.04
+[  21.63] HyperHLE: Core Animation compositor FPS: 59.97
+[  21.68] HyperHLE: EAGLContext 0x300284e0 FPS: 59.99
+[  22.64] HyperHLE: Core Animation compositor FPS: 60.03
+[  22.68] HyperHLE: EAGLContext 0x300284e0 FPS: 59.97
+[  23.64] HyperHLE: Core Animation compositor FPS: 59.96
+[  23.69] HyperHLE: EAGLContext 0x300284e0 FPS: 60.03
+[  24.66] HyperHLE: Core Animation compositor FPS: 60.02
+[  24.69] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  25.66] HyperHLE: Core Animation compositor FPS: 59.99
+[  25.71] HyperHLE: EAGLContext 0x300284e0 FPS: 59.99
+[  26.66] HyperHLE: Core Animation compositor FPS: 59.98
+[  26.73] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  27.68] HyperHLE: Core Animation compositor FPS: 60.00
+[  27.74] HyperHLE: EAGLContext 0x300284e0 FPS: 60.02
+[  28.68] HyperHLE: Core Animation compositor FPS: 59.97
+[  28.74] HyperHLE: EAGLContext 0x300284e0 FPS: 59.97
+[  29.69] HyperHLE: Core Animation compositor FPS: 60.05
+[  29.76] HyperHLE: EAGLContext 0x300284e0 FPS: 60.03
+[  30.71] HyperHLE: Core Animation compositor FPS: 60.02
+[  30.78] HyperHLE: EAGLContext 0x300284e0 FPS: 59.96
+[  31.71] HyperHLE: Core Animation compositor FPS: 59.98
+[  31.79] HyperHLE: EAGLContext 0x300284e0 FPS: 60.04
+[  32.73] HyperHLE: Core Animation compositor FPS: 60.03
+[  32.81] HyperHLE: EAGLContext 0x300284e0 FPS: 59.99
+[  33.73] HyperHLE: Core Animation compositor FPS: 59.98
+[  33.82] HyperHLE: EAGLContext 0x300284e0 FPS: 60.01
+[  34.73] HyperHLE: Core Animation compositor FPS: 59.97
+[  34.84] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  35.74] HyperHLE: Core Animation compositor FPS: 60.06
+[  35.84] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  36.74] HyperHLE: Core Animation compositor FPS: 59.98
+[  36.86] HyperHLE: EAGLContext 0x300284e0 FPS: 59.98
+[  37.71] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
+[  37.76] HyperHLE: Core Animation compositor FPS: 60.02
+[  37.86] HyperHLE: EAGLContext 0x300284e0 FPS: 59.99
+[  38.76] HyperHLE: Core Animation compositor FPS: 59.97
+[  38.87] HyperHLE: EAGLContext 0x300284e0 FPS: 60.04
+[  39.76] HyperHLE: Core Animation compositor FPS: 59.95
+[  39.87] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  40.78] HyperHLE: Core Animation compositor FPS: 60.06
+[  40.88] HyperHLE: EAGLContext 0x300284e0 FPS: 59.98
+[  41.78] HyperHLE: Core Animation compositor FPS: 59.99
+[  41.89] HyperHLE: EAGLContext 0x300284e0 FPS: 60.01
+[  42.79] HyperHLE: Core Animation compositor FPS: 60.01
+[  42.89] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  43.81] HyperHLE: Core Animation compositor FPS: 60.02
+[  43.89] HyperHLE: EAGLContext 0x300284e0 FPS: 60.00
+[  44.81] HyperHLE: Core Animation compositor FPS: 60.00

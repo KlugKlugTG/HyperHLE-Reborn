@@ -1,0 +1,68 @@
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::dyld: Warning: unimplemented import _ABMultiValueCopyArrayOfAllValues; binding existing return-0 handler
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+HyperHLE failed: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+--- tail ---
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "HelsingsFire"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::dyld: Warning: unimplemented import _ABMultiValueCopyArrayOfAllValues; binding existing return-0 handler
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/HelsingsFire.app/HelsingsFire"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: KillerShadowAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30026f60 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: DialogView (original: UIView)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x30027f60 frame=CGRect { origin: CGPoint { x: 0.0, y: 179.0 }, size: CGSize { width: 200.0, height: 51.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b050 frame=CGRect { origin: CGPoint { x: 0.0, y: 179.0 }, size: CGSize { width: 200.0, height: 32.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x30027ef0 frame=CGRect { origin: CGPoint { x: 60.0, y: 250.0 }, size: CGSize { width: 200.0, height: 230.0 } } userInteraction=true hidden=false subviews=2
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x3002b150 frame=CGRect { origin: CGPoint { x: -60.0, y: 10.0 }, size: CGSize { width: 320.0, height: 28.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x3002b0e0 frame=CGRect { origin: CGPoint { x: 60.0, y: 0.0 }, size: CGSize { width: 200.0, height: 54.0 } } userInteraction=true hidden=false subviews=1
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b270 frame=CGRect { origin: CGPoint { x: 60.0, y: 0.0 }, size: CGSize { width: 200.0, height: 32.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3002b2b0 frame=CGRect { origin: CGPoint { x: 210.0, y: 434.0 }, size: CGSize { width: 52.0, height: 39.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b5e0 frame=CGRect { origin: CGPoint { x: 286.0, y: 412.0 }, size: CGSize { width: 34.0, height: 68.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b680 frame=CGRect { origin: CGPoint { x: 60.0, y: 374.0 }, size: CGSize { width: 200.0, height: 16.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3002b6c0 frame=CGRect { origin: CGPoint { x: 60.0, y: 390.0 }, size: CGSize { width: 200.0, height: 40.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x3002b850 frame=CGRect { origin: CGPoint { x: 70.0, y: 260.0 }, size: CGSize { width: 180.0, height: 122.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b8f0 frame=CGRect { origin: CGPoint { x: 60.0, y: 50.0 }, size: CGSize { width: 200.0, height: 200.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b930 frame=CGRect { origin: CGPoint { x: 24.0, y: 0.0 }, size: CGSize { width: 45.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002b9c0 frame=CGRect { origin: CGPoint { x: 251.0, y: 0.0 }, size: CGSize { width: 45.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002ba50 frame=CGRect { origin: CGPoint { x: 0.0, y: 412.0 }, size: CGSize { width: 34.0, height: 68.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: DialogView 0x30027dd0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=12
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: RootViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x3002bbc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: AchievementView (original: UIView)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3002bd40 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 50.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x3002bdd0 frame=CGRect { origin: CGPoint { x: 94.0, y: 7.0 }, size: CGSize { width: 178.0, height: 29.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: AchievementView 0x3002bca0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 50.0 } } userInteraction=false hidden=false subviews=2
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3002b2b0 addTarget:0x30027dd0 action:skipButtonClicked: forControlEvents:0x1]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3002b6c0 addTarget:0x30027dd0 action:nextButtonClicked: forControlEvents:0x1]
+HelsingsFire[0] [CCPrivateSession] didFinishLaunchingWithOptions 02: {
+}
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x00086284	 R1: 0x00000000	 R2: 0xffeffdd4	 R3: 0x00000000
+	 R4: 0x00000000	 R5: 0x0008667c	 R6: 0x00086284	 R7: 0xffeffde4
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x0009d18c	R11: 0x00096db0
+	R12: 0x0009b448	 SP: 0xffeffdd0	 LR: 0x000393e0	 PC: 0x30025b54
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30025b54 (PC)
+ 1. 0x393e0 (LR)
+ 2. 0x385fc
+ 3. 0x39580
+ 4. 0x3e44
+ 5. 0x3aa4
+ 6. [host function]
+ 7. 0x2cc4
+Next FP is null.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+HyperHLE failed: Tried to do something that needs a window, but HyperHLE is running in headless mode!

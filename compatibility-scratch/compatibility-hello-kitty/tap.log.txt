@@ -1,0 +1,6 @@
+FAIL: fatal guest or OpenGL diagnostics were logged:
+--- tail ---
+FAIL: emulator exited during step 0 (code 0)
+FAIL: fatal guest or OpenGL diagnostics were logged:
+[   6.22] App called exit(0); ending the guest session through the return-to-host path.
+FAIL

@@ -1,0 +1,79 @@
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::dyld: Warning: unimplemented import ___fpclassify; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNewPI; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNodeDumpOutput; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferClose; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferCreateIO; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferFlush; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+--- tail ---
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: App needs non-portrait user interface orientation "UIInterfaceOrientationLandscapeLeft", applying device orientation LandscapeRight.
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "FCArcade"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 683 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDumpOutput" in "FCArcade" at 0x282818
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlOutputBufferClose" in "FCArcade" at 0x28282c
+HyperHLE::dyld: Warning: unhandled external relocation "___fpclassify" in "FCArcade" at 0x28245c
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlFreeNsList" in "FCArcade" at 0x2827e4
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "FCArcade" at 0x282738
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlOutputBufferFlush" in "FCArcade" at 0x282834
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlOutputBufferCreateIO" in "FCArcade" at 0x282830
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetTreeDoc" in "FCArcade" at 0x282850
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlNewPI" in "FCArcade" at 0x282808
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlNodeDump" in "FCArcade" at 0x282814
+HyperHLE::dyld: Warning: unimplemented import ___fpclassify; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlFreeNsList; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNewPI; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNodeDump; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlNodeDumpOutput; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferClose; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferCreateIO; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlOutputBufferFlush; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSetTreeDoc; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/FC Arcade.app/FCArcade"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: iPhoneAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: GLViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0x30029650 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+glView.contentScaleFactor = 1.000000
+HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x30029890	 R1: 0x0027d31c	 R2: 0x00000001	 R3: 0x30026d20
+	 R4: 0xffffffff	 R5: 0x30029650	 R6: 0x002c7b88	 R7: 0xffeffe7c
+	 R8: 0x002aee50	 R9: 0x374da464	R10: 0x002b2998	R11: 0x00000044
+	R12: 0x30009044	 SP: 0xffeffdac	 LR: 0x0010d50d	 PC: 0x300248f4
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x300248f4 (PC)
+ 1. 0x10d50d (LR)
+ 2. [host function]
+ 3. 0xf1c1c
+Next FP is null.
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.

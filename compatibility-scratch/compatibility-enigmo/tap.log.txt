@@ -1,0 +1,30 @@
+[   0.01] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   4.21] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   4.53] HyperHLE failed: Could not load executable: The executable is encrypted. touchHLE can't run encrypted apps!
+--- tail ---
+FAIL: emulator window never appeared (exit code 1); log: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/results/enigmo/shots/emulator.log
+[   0.01] 
+[   0.01] HyperHLE: Base path for HyperHLE files: .
+[   0.01] App bundle info:
+[   0.01] - Display name: Enigmo
+[   0.01] - Version: 1.0
+[   0.01] - Identifier: com.pangea.Enigmo
+[   0.01] - Internal name (from FS): Enigmo.app
+[   0.01] - Minimum OS version: (not specified)
+[   0.01] - Required device capabilities: (not specified)
+[   0.01] - Device family: iPhone
+[   0.01] 
+[   0.01] No options found for this app in touchHLE_default_options.txt
+[   0.01] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   0.01] 
+[   0.01] HyperHLE::environment: iPhone3GS device family is chosen.
+[   0.01] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Enigmo.app/Default.png
+[   4.19] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+[   4.19] HyperHLE::gles: Trying: Native OpenGL ES 1.1
+[   4.21] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   4.21] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+[   4.21] HyperHLE::gles: => Success!
+[   4.21] HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   4.53] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+[   4.53] HyperHLE::mach_o: Loading armv6 slice for "Enigmo"
+[   4.53] HyperHLE failed: Could not load executable: The executable is encrypted. touchHLE can't run encrypted apps!

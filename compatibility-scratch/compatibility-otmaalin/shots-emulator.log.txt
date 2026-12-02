@@ -1,0 +1,101 @@
+[   2.86] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   3.89] HyperHLE: EAGLContext 0xb510f0 FPS: 48.30
+[   4.89] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[   5.89] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[   6.89] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[   7.89] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[   8.90] HyperHLE: EAGLContext 0xb510f0 FPS: 57.45
+[   9.91] HyperHLE: EAGLContext 0xb510f0 FPS: 58.04
+[  10.93] HyperHLE: EAGLContext 0xb510f0 FPS: 60.01
+[  11.93] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  12.93] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  13.93] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  14.93] HyperHLE: EAGLContext 0xb510f0 FPS: 54.89
+[  15.94] HyperHLE: EAGLContext 0xb510f0 FPS: 59.68
+[  16.94] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  17.95] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  18.95] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  19.95] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  20.97] HyperHLE: EAGLContext 0xb510f0 FPS: 60.02
+[  21.99] HyperHLE: EAGLContext 0xb510f0 FPS: 60.01
+[  22.99] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  23.99] HyperHLE: EAGLContext 0xb510f0 FPS: 59.97
+[  25.00] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  26.00] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  27.02] HyperHLE: EAGLContext 0xb510f0 FPS: 60.01
+[  28.04] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  29.04] HyperHLE: EAGLContext 0xb510f0 FPS: 59.98
+[  30.04] HyperHLE: EAGLContext 0xb510f0 FPS: 59.90
+[  31.05] HyperHLE: EAGLContext 0xb510f0 FPS: 60.09
+[  32.07] HyperHLE: EAGLContext 0xb510f0 FPS: 60.02
+[  33.07] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  34.07] HyperHLE: EAGLContext 0xb510f0 FPS: 59.94
+[  35.09] HyperHLE: EAGLContext 0xb510f0 FPS: 60.03
+[  36.10] HyperHLE: EAGLContext 0xb510f0 FPS: 60.01
+[  37.10] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  38.12] HyperHLE: EAGLContext 0xb510f0 FPS: 60.02
+[  39.12] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  40.14] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  41.14] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  42.14] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+--- tail ---
+[   2.87] HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+[   2.87] HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=320x480 (npot_w=true npot_h=true) [this log will only be shown once]
+[   2.91] HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+[   2.91] HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(64x64, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+[   3.03] HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+[   3.03] HyperHLE::audio::caf_decoder: caf_decoder: produced 162796 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+[   3.03] HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+[   3.03] HyperHLE::audio::caf_decoder: caf_decoder: produced 205804 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+[   3.04] HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+[   3.04] HyperHLE::audio::caf_decoder: caf_decoder: produced 1127660 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+[   3.05] HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+[   3.05] HyperHLE::audio::caf_decoder: caf_decoder: produced 72812 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+[   3.05] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+[   3.05] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+[   3.05] HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+[   3.24] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+[   3.89] HyperHLE: EAGLContext 0xb510f0 FPS: 48.30
+[   4.07] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+[   4.89] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[   5.89] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[   6.89] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[   7.89] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[   8.07] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+[   8.44] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
+[   8.44] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[   8.90] HyperHLE: EAGLContext 0xb510f0 FPS: 57.45
+[   9.91] HyperHLE: EAGLContext 0xb510f0 FPS: 58.04
+[  10.93] HyperHLE: EAGLContext 0xb510f0 FPS: 60.01
+[  11.93] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  12.93] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  13.93] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  14.93] HyperHLE: EAGLContext 0xb510f0 FPS: 54.89
+[  15.94] HyperHLE: EAGLContext 0xb510f0 FPS: 59.68
+[  16.94] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  17.95] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  18.95] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  19.95] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  20.97] HyperHLE: EAGLContext 0xb510f0 FPS: 60.02
+[  21.99] HyperHLE: EAGLContext 0xb510f0 FPS: 60.01
+[  22.99] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  23.99] HyperHLE: EAGLContext 0xb510f0 FPS: 59.97
+[  25.00] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  26.00] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  27.02] HyperHLE: EAGLContext 0xb510f0 FPS: 60.01
+[  28.04] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  29.04] HyperHLE: EAGLContext 0xb510f0 FPS: 59.98
+[  30.04] HyperHLE: EAGLContext 0xb510f0 FPS: 59.90
+[  31.05] HyperHLE: EAGLContext 0xb510f0 FPS: 60.09
+[  32.07] HyperHLE: EAGLContext 0xb510f0 FPS: 60.02
+[  33.07] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  33.24] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
+[  34.07] HyperHLE: EAGLContext 0xb510f0 FPS: 59.94
+[  35.09] HyperHLE: EAGLContext 0xb510f0 FPS: 60.03
+[  36.10] HyperHLE: EAGLContext 0xb510f0 FPS: 60.01
+[  37.10] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  38.12] HyperHLE: EAGLContext 0xb510f0 FPS: 60.02
+[  39.12] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  40.14] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
+[  41.14] HyperHLE: EAGLContext 0xb510f0 FPS: 59.99
+[  42.14] HyperHLE: EAGLContext 0xb510f0 FPS: 60.00
