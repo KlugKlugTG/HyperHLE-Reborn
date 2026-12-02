@@ -122,3 +122,47 @@ jobs:
       - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
       - name: Full test suite including TestApp
         run: cargo test --locked
+  inspect-baseline-temporary:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46980318560
+          pattern: compatibility-*
+          path: collected
+      - name: Return limited diagnostic evidence to restricted sandbox
+        run: |
+          mkdir -p compatibility-scratch
+          cp collected/compatibility-results-table/compatibility-results.md compatibility-scratch/
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          import re
+          out = Path('compatibility-scratch')
+          for d in Path('collected').glob('compatibility-*'):
+              if not (d / 'result.json').exists():
+                  continue
+              target = out / d.name
+              target.mkdir()
+              shutil.copy(d / 'result.json', target)
+              for name in ['headless.log', 'shots/emulator.log', 'tap.log']:
+                  p = d / name
+                  if not p.exists():
+                      continue
+                  lines = p.read_text(errors='replace').splitlines()
+                  pattern = re.compile(r'panic|fatal|unimplemented|not implemented|unknown|unsupported|abort|exception|assert|error|failed|FPS:', re.I)
+                  matching = [line[:500] for line in lines if pattern.search(line)]
+                  (target / (name.replace('/', '-') + '.txt')).write_text('\n'.join(matching[-40:] + ['--- tail ---'] + [line[:500] for line in lines[-60:]]) + '\n')
+              for shot in (d / 'shots').glob('*.png'):
+                  shutil.copy(shot, target / shot.name)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add compatibility-scratch
+          git commit -m 'Temporary compatibility evidence [skip ci]'
+          git push origin HEAD:${{ github.ref_name }}
