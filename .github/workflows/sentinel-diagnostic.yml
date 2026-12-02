@@ -126,7 +126,7 @@ jobs:
           cd "$RUNNER_TEMP/sentinel"
           rm -rf extracted
           mkdir extracted
-          unzip -q game.ipa -d extracted
+          python3 -c "import zipfile; zipfile.ZipFile('game.ipa').extractall('extracted')"
           app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
           echo "APP=$app"
           echo "--- bundle files ---"
@@ -159,6 +159,7 @@ jobs:
           echo "--- ObjC metadata (classes/methods) ---"
           llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1 || true
           wc -l "$GITHUB_WORKSPACE/results/objc-metadata.txt"
+          llvm-objdump --macho --disassemble "$exe" > "$GITHUB_WORKSPACE/results/disassembly.txt" 2>&1 || true
           echo "--- selector-like strings ---"
           strings -a "$exe" | grep -E '^[A-Za-z_][A-Za-z0-9_]*(:[A-Za-z_][A-Za-z0-9_]*)*:?$' | sort -u > "$GITHUB_WORKSPACE/results/strings.txt" || true
           wc -l "$GITHUB_WORKSPACE/results/strings.txt"
@@ -247,7 +248,7 @@ jobs:
         if: always()
         run: |
           mkdir -p sentinel-results
-          cp results/info-plist.txt results/nibs.txt results/file.txt sentinel-results/ 2>/dev/null || true
+          cp results/info-plist.txt results/nibs.txt results/file.txt results/objc-metadata.txt results/strings.txt results/disassembly.txt sentinel-results/ 2>/dev/null || true
           for f in results/*log.txt results/*stdout.txt; do
             [ -f "$f" ] && tail -c 100000 "$f" > "sentinel-results/$(basename "$f")"
           done
