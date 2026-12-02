@@ -1256,6 +1256,10 @@ impl GLES for GLES1OnGL2<'_> {
         true
     }
 
+    fn supports_separate_framebuffer_bindings(&self) -> bool {
+        gl21::BlitFramebufferEXT::is_loaded()
+    }
+
     unsafe fn driver_description(&self) -> String {
         let version = CStr::from_ptr(gl21::GetString(gl21::VERSION) as *const _);
         let vendor = CStr::from_ptr(gl21::GetString(gl21::VENDOR) as *const _);

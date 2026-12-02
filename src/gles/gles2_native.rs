@@ -697,6 +697,10 @@ impl GLES for GLES2Native<'_> {
         self.pvrtc_native
     }
 
+    fn supports_separate_framebuffer_bindings(&self) -> bool {
+        self.native_es3 || !matches!(self.multisample_api, MultisampleApi::Unsupported)
+    }
+
     fn supports_framebuffer_invalidation(&self) -> bool {
         self.native_es3
             && gles30::InvalidateFramebuffer::is_loaded()

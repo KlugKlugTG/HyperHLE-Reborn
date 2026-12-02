@@ -2141,6 +2141,80 @@ mod presentation_buffer_tests {
         // the real application's colour attachment must remain the source.
     }
 
+    struct SplitFramebufferBackend {
+        read: GLuint,
+        draw: GLuint,
+        attached: GLuint,
+    }
+
+    #[allow(non_snake_case)]
+    impl GLES for SplitFramebufferBackend {
+        fn supports_separate_framebuffer_bindings(&self) -> bool {
+            true
+        }
+        unsafe fn GetIntegerv(&mut self, pname: GLenum, value: *mut GLint) {
+            *value = match pname {
+                gles11::RENDERBUFFER_BINDING_OES => 1,
+                0x8caa => self.read as GLint,
+                _ => panic!("unexpected query {pname:#x}"),
+            };
+        }
+        unsafe fn GetRenderbufferParameterivOES(
+            &mut self, _target: GLenum, _pname: GLenum, value: *mut GLint,
+        ) {
+            *value = 1;
+        }
+        unsafe fn GetFramebufferAttachmentParameterivOES(
+            &mut self, target: GLenum, _attachment: GLenum, _pname: GLenum,
+            value: *mut GLint,
+        ) {
+            assert_eq!(target, 0x8ca8);
+            *value = if self.read == 10 { 2 } else { self.attached as GLint };
+        }
+        unsafe fn CheckFramebufferStatusOES(&mut self, target: GLenum) -> GLenum {
+            assert_eq!(target, 0x8ca8);
+            gles11::FRAMEBUFFER_COMPLETE_OES
+        }
+        unsafe fn GenFramebuffersOES(&mut self, _n: GLsizei, framebuffer: *mut GLuint) {
+            *framebuffer = 30;
+        }
+        unsafe fn BindFramebufferOES(&mut self, target: GLenum, framebuffer: GLuint) {
+            assert_eq!(target, 0x8ca8);
+            self.read = framebuffer;
+        }
+        unsafe fn FramebufferRenderbufferOES(
+            &mut self, target: GLenum, _attachment: GLenum, _rb_target: GLenum, rb: GLuint,
+        ) {
+            assert_eq!((target, self.read), (0x8ca8, 30));
+            self.attached = rb;
+        }
+        unsafe fn DeleteFramebuffersOES(&mut self, _n: GLsizei, framebuffer: *const GLuint) {
+            assert_eq!(*framebuffer, 30);
+        }
+        unsafe fn Finish(&mut self) {}
+        unsafe fn ReadPixels(
+            &mut self, _x: GLint, _y: GLint, _w: GLsizei, _h: GLsizei,
+            _format: GLenum, _type: GLenum, pixels: *mut GLvoid,
+        ) {
+            assert_eq!((self.read, self.draw, self.attached), (30, 20, 1));
+            std::ptr::copy_nonoverlapping([255u8, 0, 0, 255].as_ptr(), pixels.cast(), 4);
+        }
+    }
+
+    // The read framebuffer can be multisampled even when the draw framebuffer
+    // contains the drawable. The presenter must select the drawable for reads
+    // and preserve both independent bindings.
+    // https://registry.khronos.org/OpenGL/extensions/APPLE/APPLE_framebuffer_multisample.txt
+    #[test]
+    fn readback_uses_drawable_and_preserves_separate_framebuffer_bindings() {
+        let mut backend = SplitFramebufferBackend { read: 10, draw: 20, attached: 0 };
+        let (pixels, width, height) = unsafe { read_renderbuffer(&mut backend, 1, Vec::new()) };
+        assert_eq!((width, height), (1, 1));
+        assert_eq!(pixels, [255, 0, 0, 255]);
+        assert_eq!((backend.read, backend.draw), (10, 20));
+        assert_eq!(presentation_framebuffer_targets(&backend), (0x8ca8, 0x8caa, 0x8ca9));
+    }
+
     #[test]
     fn multiple_drawables_require_an_explicit_binding() {
         let first: id = crate::mem::Ptr::from_bits(0x1234);
@@ -2305,6 +2379,22 @@ unsafe fn copy_present_texture(
     (None, first_error)
 }
 
+// APPLE_framebuffer_multisample and ES 3 have independent read and draw
+// bindings. ReadPixels and CopyTexImage read the former, not FRAMEBUFFER's
+// draw binding. Use individual targets so presentation preserves both.
+// https://registry.khronos.org/OpenGL/extensions/APPLE/APPLE_framebuffer_multisample.txt
+fn presentation_framebuffer_targets(gles: &dyn GLES) -> (GLenum, GLenum, GLenum) {
+    if gles.supports_separate_framebuffer_bindings() {
+        (0x8ca8, 0x8caa, 0x8ca9) // READ, READ_BINDING, DRAW
+    } else {
+        (
+            gles11::FRAMEBUFFER_OES,
+            gles11::FRAMEBUFFER_BINDING_OES,
+            gles11::FRAMEBUFFER_OES,
+        )
+    }
+}
+
 /// Copies the selected colour renderbuffer to a provided [Vec], trying to avoid
 /// noticeably modifying OpenGL ES state while doing so.
 ///
@@ -2326,18 +2416,19 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
     // Verify the attachment before trusting the current FBO: an app can leave
     // a different or incomplete FBO bound, in which case using it would be
     // just as wrong as the old unconditional temporary-FBO path.
-    let old_framebuffer: GLuint = get_int(gles, gles11::FRAMEBUFFER_BINDING_OES) as _;
+    let (read_target, read_binding, _) = presentation_framebuffer_targets(gles);
+    let old_framebuffer: GLuint = get_int(gles, read_binding) as _;
     let (attached_renderbuffer, framebuffer_status) = if old_framebuffer != 0 {
         let mut attached = 0;
         gles.GetFramebufferAttachmentParameterivOES(
-            gles11::FRAMEBUFFER_OES,
+            read_target,
             gles11::COLOR_ATTACHMENT0_OES,
             gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
             &mut attached,
         );
         (
             attached as GLuint,
-            gles.CheckFramebufferStatusOES(gles11::FRAMEBUFFER_OES),
+            gles.CheckFramebufferStatusOES(read_target),
         )
     } else {
         (0, gles11::FRAMEBUFFER_COMPLETE_OES)
@@ -2353,9 +2444,9 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
         // different FBO) bound.
         gles.Finish();
         gles.GenFramebuffersOES(1, &mut src_framebuffer);
-        gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, src_framebuffer);
+        gles.BindFramebufferOES(read_target, src_framebuffer);
         gles.FramebufferRenderbufferOES(
-            gles11::FRAMEBUFFER_OES,
+            read_target,
             gles11::COLOR_ATTACHMENT0_OES,
             gles11::RENDERBUFFER_OES,
             renderbuffer,
@@ -2416,7 +2507,7 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
 
     if !use_bound_framebuffer {
         gles.DeleteFramebuffersOES(1, &src_framebuffer);
-        gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, old_framebuffer);
+        gles.BindFramebufferOES(read_target, old_framebuffer);
     }
 
     (pixel_buffer, width_u32, height_u32)
@@ -2457,8 +2548,11 @@ unsafe fn present_renderbuffer_es2(
     let mut old_texture0_binding: GLint = 0;
     gles.GetIntegerv(gles2::TEXTURE_BINDING_2D, &mut old_texture0_binding);
     gles.ActiveTexture(old_active_texture as GLenum);
+    let (read_target, read_binding, draw_target) = presentation_framebuffer_targets(gles);
     let mut old_framebuffer: GLint = 0;
     gles.GetIntegerv(gles2::FRAMEBUFFER_BINDING, &mut old_framebuffer);
+    let mut old_read_framebuffer: GLint = 0;
+    gles.GetIntegerv(read_binding, &mut old_read_framebuffer);
     let mut old_viewport = [0i32; 4];
     gles.GetIntegerv(gles2::VIEWPORT, old_viewport.as_mut_ptr());
     let mut old_clear_color = [0.0f32; 4];
@@ -2491,22 +2585,22 @@ unsafe fn present_renderbuffer_es2(
         // black even though the guest just rendered a valid frame. Keep the
         // cached source FBO as a fallback only when the bound FBO cannot be
         // verified to contain this drawable.
-        let (attached_renderbuffer, framebuffer_status) = if old_framebuffer != 0 {
+        let (attached_renderbuffer, framebuffer_status) = if old_read_framebuffer != 0 {
             let mut attached = 0;
             gles.GetFramebufferAttachmentParameteriv(
-                gles2::FRAMEBUFFER,
+                read_target,
                 gles2::COLOR_ATTACHMENT0,
                 gles2::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
                 &mut attached,
             );
             (
                 attached as GLuint,
-                gles.CheckFramebufferStatus(gles2::FRAMEBUFFER),
+                gles.CheckFramebufferStatus(read_target),
             )
         } else {
             (0, gles2::FRAMEBUFFER_COMPLETE)
         };
-        let use_bound_framebuffer = old_framebuffer != 0
+        let use_bound_framebuffer = old_read_framebuffer != 0
             && attached_renderbuffer == renderbuffer
             && framebuffer_status == gles2::FRAMEBUFFER_COMPLETE;
         if !use_bound_framebuffer {
@@ -2515,10 +2609,10 @@ unsafe fn present_renderbuffer_es2(
             // frame while the fallback FBO is being bound.
             gles.Finish();
             let source_renderbuffer = PRESENT_SOURCE_RENDERBUFFER.with(|cell| cell.get());
-            gles.BindFramebuffer(gles2::FRAMEBUFFER, present_objects.framebuffer);
+            gles.BindFramebuffer(read_target, present_objects.framebuffer);
             if source_renderbuffer != renderbuffer {
                 gles.FramebufferRenderbuffer(
-                    gles2::FRAMEBUFFER,
+                    read_target,
                     gles2::COLOR_ATTACHMENT0,
                     gles2::RENDERBUFFER,
                     renderbuffer,
@@ -2596,7 +2690,7 @@ unsafe fn present_renderbuffer_es2(
         if es2_scissor_was_on {
             gles.Enable(gles2::SCISSOR_TEST);
         }
-        gles.BindFramebuffer(gles2::FRAMEBUFFER, old_framebuffer as _);
+        gles.BindFramebuffer(read_target, old_read_framebuffer as _);
         static LOGGED: std::sync::Once = std::sync::Once::new();
         LOGGED.call_once(|| {
             log!("GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path")
@@ -2606,7 +2700,7 @@ unsafe fn present_renderbuffer_es2(
     gles.ActiveTexture(gles2::TEXTURE0);
     gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
     gles.BindBuffer(gles2::ARRAY_BUFFER, present_objects.quad_vbo);
-    gles.BindFramebuffer(gles2::FRAMEBUFFER, window_framebuffer);
+    gles.BindFramebuffer(draw_target, window_framebuffer);
 
     // Configure the destination viewport (the window) and clear.
     gles.Viewport(
@@ -2642,7 +2736,7 @@ unsafe fn present_renderbuffer_es2(
         });
         gles.BindBuffer(gles2::ARRAY_BUFFER, old_array_buffer as GLuint);
         gles.BindBuffer(gles2::ELEMENT_ARRAY_BUFFER, old_elem_buffer as GLuint);
-        gles.BindFramebuffer(gles2::FRAMEBUFFER, old_framebuffer as GLuint);
+        gles.BindFramebuffer(draw_target, old_framebuffer as GLuint);
         gles.ActiveTexture(gles2::TEXTURE0);
         gles.BindTexture(gles2::TEXTURE_2D, old_texture0_binding as GLuint);
         gles.ActiveTexture(old_active_texture as GLenum);
@@ -2782,7 +2876,7 @@ unsafe fn present_renderbuffer_es2(
     });
     gles.BindBuffer(gles2::ARRAY_BUFFER, old_array_buffer as GLuint);
     gles.BindBuffer(gles2::ELEMENT_ARRAY_BUFFER, old_elem_buffer as GLuint);
-    gles.BindFramebuffer(gles2::FRAMEBUFFER, old_framebuffer as GLuint);
+    gles.BindFramebuffer(draw_target, old_framebuffer as GLuint);
     gles.ActiveTexture(gles2::TEXTURE0);
     gles.BindTexture(gles2::TEXTURE_2D, old_texture0_binding as GLuint);
     gles.ActiveTexture(old_active_texture as GLenum);
@@ -3613,7 +3707,9 @@ unsafe fn present_renderbuffer(
 
     // To avoid confusing the guest app, we need to be able to undo any
     // state changes we make.
+    let (read_target, read_binding, draw_target) = presentation_framebuffer_targets(gles);
     let old_framebuffer: GLuint = get_int(gles, gles11::FRAMEBUFFER_BINDING_OES) as _;
+    let old_read_framebuffer: GLuint = get_int(gles, read_binding) as _;
     let texture_units = PresentTextureUnits::capture(gles);
     let old_texture_2d: GLuint = get_int(gles, gles11::TEXTURE_BINDING_2D) as _;
     {
@@ -3667,22 +3763,22 @@ unsafe fn present_renderbuffer(
     // bind a temporary depth/post-processing FBO immediately before present.
     // Out of paranoia we keep a fallback that creates a temporary FBO and
     // attaches the renderbuffer when no suitable app FBO is bound.
-    let (attached_renderbuffer, framebuffer_status) = if old_framebuffer != 0 {
+    let (attached_renderbuffer, framebuffer_status) = if old_read_framebuffer != 0 {
         let mut attached = 0;
         gles.GetFramebufferAttachmentParameterivOES(
-            gles11::FRAMEBUFFER_OES,
+            read_target,
             gles11::COLOR_ATTACHMENT0_OES,
             gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
             &mut attached,
         );
         (
             attached as GLuint,
-            gles.CheckFramebufferStatusOES(gles11::FRAMEBUFFER_OES),
+            gles.CheckFramebufferStatusOES(read_target),
         )
     } else {
         (0, gles11::FRAMEBUFFER_COMPLETE_OES)
     };
-    let used_app_fbo = old_framebuffer != 0
+    let used_app_fbo = old_read_framebuffer != 0
         && attached_renderbuffer == renderbuffer
         && framebuffer_status == gles11::FRAMEBUFFER_COMPLETE_OES;
     let mut src_framebuffer: GLuint = 0;
@@ -3691,9 +3787,9 @@ unsafe fn present_renderbuffer(
         // tile-local contents on mobile drivers.
         gles.Finish();
         gles.GenFramebuffersOES(1, &mut src_framebuffer);
-        gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, src_framebuffer);
+        gles.BindFramebufferOES(read_target, src_framebuffer);
         gles.FramebufferRenderbufferOES(
-            gles11::FRAMEBUFFER_OES,
+            read_target,
             gles11::COLOR_ATTACHMENT0_OES,
             gles11::RENDERBUFFER_OES,
             renderbuffer,
@@ -3997,22 +4093,13 @@ unsafe fn present_renderbuffer(
         );
     }
 
-    // Stop using the source FBO so the present_frame quad below renders
-    // to the default framebuffer (the SDL window) instead of the
-    // renderbuffer / our throwaway FBO. In the no-FBO-switch path we
-    // simply unbind the app's FBO; we'll restore it again at the end of
-    // this function. In the fallback path, deleting the throwaway FBO
-    // also implicitly unbinds it, leaving FRAMEBUFFER_BINDING == 0.
-    if used_app_fbo {
-        gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, 0);
-    } else {
+    // Restore the read binding separately before drawing to the window.
+    // Deleting the temporary FBO can unbind it, so restore after deletion.
+    if !used_app_fbo {
         gles.DeleteFramebuffersOES(1, &src_framebuffer);
     }
-    // On iOS the window is not framebuffer 0 (see
-    // `EaglPresentOptions::window_framebuffer`).
-    if options.window_framebuffer != 0 {
-        gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, options.window_framebuffer);
-    }
+    gles.BindFramebufferOES(read_target, old_read_framebuffer);
+    gles.BindFramebufferOES(draw_target, options.window_framebuffer);
     {
         static SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -4434,7 +4521,7 @@ unsafe fn present_renderbuffer(
     // and the texture binding.
     gles.BindTexture(gles11::TEXTURE_2D, old_texture_2d);
     texture_units.restore(gles);
-    gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, old_framebuffer);
+    gles.BindFramebufferOES(draw_target, old_framebuffer);
     {
         static SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
