@@ -439,6 +439,7 @@ mod imp {
         stop_loading: *mut c_void,
         open_url: *mut c_void,
         open_content_uri: *mut c_void,
+        install_apk: Option<*mut c_void>,
     }
 
     // SAFETY: the class is held as a global reference, which is valid from
@@ -493,6 +494,7 @@ mod imp {
                 stop_loading: method(jni, class, "stopLoadingWebOverlay", "(I)V")?,
                 open_url: method(jni, class, "openExternalUrl", "(Ljava/lang/String;)I")?,
                 open_content_uri: method(jni, class, "openContentUri", "(Ljava/lang/String;)I")?,
+                install_apk: jni.get_static_method(class, "installApk", "(Ljava/lang/String;)I"),
             })
         }
         fn resolve(jni: &Jni) -> Option<JniCache> {
@@ -694,6 +696,24 @@ mod imp {
         jni.delete_local_ref(uri_j);
         ret == 0
     }
+
+    /// Launch the Android system package installer for a downloaded update APK.
+    pub fn install_apk(path: &str) -> bool {
+        let Some(jni) = Jni::attach() else {
+            return false;
+        };
+        let Some(c) = cached() else {
+            return false;
+        };
+        let Some(install_apk) = c.install_apk else {
+            return false;
+        };
+        let path_j = jni.new_jstring(path);
+        let args = [JValue { l: path_j }];
+        let ret = jni.call_static_int(c.class, install_apk, &args);
+        jni.delete_local_ref(path_j);
+        ret == 0
+    }
 }
 
 #[cfg(not(target_os = "android"))]
@@ -727,6 +747,9 @@ mod imp {
         false
     }
     pub fn open_content_uri(_uri: &str) -> bool {
+        false
+    }
+    pub fn install_apk(_path: &str) -> bool {
         false
     }
 }
