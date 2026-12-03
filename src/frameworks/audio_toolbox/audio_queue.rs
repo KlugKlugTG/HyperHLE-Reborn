@@ -1146,10 +1146,14 @@ fn AudioQueueSetOfflineRenderFormat(
     }
 
     host_object.offline_render_format = Some(format);
-    log_dbg!(
-        "AudioQueueSetOfflineRenderFormat({:?}): entering offline mode with {:?}",
+    // Not log_dbg!: this is the setting that decides whether the app gets its
+    // sound resampled, so it belongs in a normal diagnostic log.
+    log!(
+        "AudioQueueSetOfflineRenderFormat({:?}): entering offline mode with \
+         {:?} (queue format {:?})",
         in_aq,
-        format
+        format,
+        host_object.format
     );
     0 // success
 }

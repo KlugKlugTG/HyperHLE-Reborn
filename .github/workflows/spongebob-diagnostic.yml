@@ -164,6 +164,10 @@ jobs:
           # filter keeps other host calls out of the logs.
           export TOUCHHLE_TRACE_HOST_CALLS="AudioFile,ExtAudioFile,AudioQueue,AVAudioPlayer,AudioServices,MusicPlayer,OpenAL,alSource,alBuffer"
           export TOUCHHLE_TRACE_AUDIO=1
+          # Sound assets are read through POSIX open() as well as through the
+          # AudioFile APIs, so trace both: together they say which file a sound
+          # came from and whether it was found.
+          export TOUCHHLE_TRACE_OPEN=1
           # Keep the audio host calls *and* the guest frames that led to them:
           # the lr/sp in the trace line point at the game code that opened the
           # sound, which is how the failing call is traced back to its call
