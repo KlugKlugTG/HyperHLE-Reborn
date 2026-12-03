@@ -19,7 +19,7 @@ on:
         type: string
       tap_steps:
         description: Space-separated WAIT:X,Y steps for the tap helper
-        default: "6:- 24:- 30:- 30:- 10:-"
+        default: "8:- 2:0.5,0.5 4:- 2:0.3,0.3 6:- 10:- 10:-"
         type: string
       extra_args:
         description: Extra emulator arguments for the windowed run
@@ -27,7 +27,7 @@ on:
         type: string
       trace_env:
         description: Environment variables for the windowed run
-        default: "TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_PROFILE_RUNTIME=1"
+        default: "TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1"
         type: string
       skip_tests:
         description: Skip the lint + full test suite job
@@ -272,11 +272,11 @@ jobs:
         run: |
           mkdir -p results/shots
           rm -rf run-x11 && cp -r emulator run-x11
-          read -r -a steps <<< "${{ inputs.tap_steps || '6:- 24:- 30:- 30:- 10:-' }}"
+          read -r -a steps <<< "${{ inputs.tap_steps || '8:- 2:0.5,0.5 4:- 2:0.3,0.3 6:- 10:- 10:-' }}"
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
           read -r -a extra <<< "${{ inputs.extra_args || '' }}"
-          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_PROFILE_RUNTIME=1' }}
+          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1' }}
           set +e
           timeout 300s xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py "$GAME_DIR/game.ipa" \
@@ -338,8 +338,13 @@ jobs:
                 | head -300 | cut -c 1-500 || true
               echo
               echo "### emulator diagnostics"
-              grep -nE 'RUNTIME-PROFILE|PRESENT-DIAG|PRESENT-ROUTE|EAGLContext .* FPS|RBSIZE|stencil|HOSTCALL|STALL-DIAG|Attempting to produce stack trace|^ *[0-9]+\. 0x|blocked_by' "$1" \
-                | head -500 | cut -c 1-500 || true
+              grep -nE 'PRESENT-DIAG|PRESENT-ROUTE|EAGLContext .* FPS|RBSIZE|stencil|HOSTCALL|STALL-DIAG|Attempting to produce stack trace|^ *[0-9]+\. 0x|blocked_by' "$1" \
+                | head -300 | cut -c 1-500 || true
+              echo "### FBO / message / layer / touch traces"
+              grep -nE 'FBO-TRACE|MSGTRACE|LAYER |COMPOSITE-GEOM|THREAD |TOUCH|touch' "$1" \
+                | head -400 | cut -c 1-600 || true
+              echo "### runtime profile (first 150 lines)"
+              grep -n 'RUNTIME-PROFILE' "$1" | head -150 | cut -c 1-300 || true
               echo "### FULLSCREEN-DIAG (first 12)"
               grep -n 'FULLSCREEN-DIAG' "$1" | head -12 | cut -c 1-700 || true
               echo

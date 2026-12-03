@@ -1645,6 +1645,7 @@ impl Environment {
             }
         }
         self.stack_trace_all();
+        crate::objc::dump_stall_diag_messages(self);
     }
 
     fn dump_all_regs(&self) {
