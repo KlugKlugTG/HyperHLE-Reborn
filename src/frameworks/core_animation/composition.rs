@@ -1057,6 +1057,29 @@ unsafe fn composite_layer_recursive(
         }
     }
 
+    // DIAG (TOUCHHLE_DUMP_LAYER_TREE=1): the geometry a CAEAGLLayer's
+    // presented pixels are actually drawn with. The layer-tree dump reads the
+    // model layer; this is the presentation layer plus the accumulated
+    // transform, i.e. what ends up in the MODELVIEW matrix.
+    if crate::env_flag_cached!("TOUCHHLE_DUMP_LAYER_TREE")
+        && host_obj.presented_pixels.is_some()
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        if N.fetch_add(1, Ordering::Relaxed) % 120 == 0 {
+            log!(
+                "PRESENT-GEOM layer={:?} bounds={:?} pos={:?} anchor={:?} transform={:?} cumulative={:?} pixels={:?}",
+                layer,
+                host_obj.bounds,
+                host_obj.position,
+                host_obj.anchor_point,
+                host_obj.affine_transform,
+                cumulative_transform,
+                host_obj.presented_pixels.as_ref().map(|p| (p.1, p.2))
+            );
+        }
+    }
+
     if host_obj.hidden {
         return;
     }

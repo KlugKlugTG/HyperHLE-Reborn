@@ -27,7 +27,7 @@ on:
         type: string
       trace_env:
         description: Environment variables for the windowed run
-        default: "TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1"
+        default: "TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_DUMP_READBACK=1"
         type: string
       skip_tests:
         description: Skip the lint + full test suite job
@@ -272,11 +272,12 @@ jobs:
         run: |
           mkdir -p results/shots
           rm -rf run-x11 && cp -r emulator run-x11
+          mkdir -p /tmp/a8run
           read -r -a steps <<< "${{ inputs.tap_steps || '4:- 2:0.5,0.5 2:0.5,0.5 2:0.5,0.5 6:- 2:0.24,0.275 4:- 2:0.575,0.766 4:- 2:0.5,0.531 4:- 2:0.431,0.616 10:- 10:- 10:- 10:- 10:- 10:-' }}"
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
           read -r -a extra <<< "${{ inputs.extra_args || '' }}"
-          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1' }}
+          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_DUMP_READBACK=1' }}
           set +e
           timeout 300s xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py "$GAME_DIR/game.ipa" \
@@ -297,6 +298,13 @@ jobs:
           rm -rf results/composite
           if [[ -d run-x11/composite-dump ]]; then
             cp -r run-x11/composite-dump results/composite
+          fi
+          # Frames read back from the guest's renderbuffer
+          # (TOUCHHLE_DUMP_READBACK=1).
+          rm -rf results/readback
+          if compgen -G '/tmp/a8run/readback_f*.ppm' > /dev/null; then
+            mkdir -p results/readback
+            cp /tmp/a8run/readback_f*.ppm results/readback/
           fi
           ls -la results/shots | head -40
 
@@ -359,6 +367,8 @@ jobs:
               grep -nE 'LAYER |COMPOSITE-GEOM|THREAD ' "$1" | head -90 | cut -c 1-900 || true
               echo "### presentation layers (first 40)"
               grep -n 'PRESENTATION' "$1" | head -40 | cut -c 1-400 || true
+              echo "### presented CAEAGLLayer geometry (first 40)"
+              grep -n 'PRESENT-GEOM' "$1" | head -40 | cut -c 1-900 || true
               echo "### OpenGL context creation (first 20)"
               grep -nE 'Creating an OpenGL ES|Trying:|=> Success|=> Failed|Driver info' "$1" \
                 | head -20 | cut -c 1-300 || true
@@ -416,6 +426,13 @@ jobs:
               i=$((i + 1))
               [[ $i -le 50 ]] || break
               convert "$ppm" -quality 80 "$out/composite/$(basename "${ppm%.ppm}").jpg" || true
+            done
+          fi
+          if [[ -d results/readback ]]; then
+            mkdir -p "$out/readback"
+            for ppm in results/readback/*.ppm; do
+              [[ -f "$ppm" ]] || continue
+              convert "$ppm" -flip -quality 80 "$out/readback/$(basename "${ppm%.ppm}").jpg" || true
             done
           fi
           du -sh "$RESULT_DIR" || true
