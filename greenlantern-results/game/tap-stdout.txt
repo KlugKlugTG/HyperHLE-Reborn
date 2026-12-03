@@ -16,7 +16,7 @@ step 14: screenshot step14.png
 step 15: screenshot step15.png
 step 16: screenshot step16.png
 step 17: screenshot step17.png
-Render FPS reports: 212, last: [46.18, 71.05, 50.21, 68.96, 50.19]
+Render FPS reports: 212, last: [58.07, 60.97, 58.97, 60.8, 58.8]
 Visual progress: final frame differs from the first screenshot
 PASS
 tap script exit status: 0
