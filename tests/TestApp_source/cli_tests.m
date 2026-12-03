@@ -784,6 +784,165 @@ int test_performSelectorOnMainThread_mainThreadDeferred(void) {
   return result;
 }
 
+// --- Device information without a window -----------------------------------
+//
+// The emulator's headless mode has no window, but device and screen
+// information (uname(3), sysctl(3), UIDevice, UIScreen, UIAccelerometer)
+// describes the emulated device rather than the host window, so it has to be
+// available there too. The test suite and the compatibility harness both run
+// headless, and asking for it used to abort the emulator.
+
+struct test_utsname {
+  char sysname[256];
+  char nodename[256];
+  char release[256];
+  char version[256];
+  char machine[256];
+};
+int uname(struct test_utsname *name);
+int sysctlbyname(const char *name, void *oldp, size_t *oldlenp, void *newp,
+                 size_t newlen);
+
+@interface UIDevice : NSObject
++ (instancetype)currentDevice;
+- (NSString *)platform;
+- (NSString *)model;
+- (int)orientation;
+@end
+
+@interface UIAccelerometer : NSObject
++ (instancetype)sharedAccelerometer;
+- (void)setDelegate:(id)delegate;
+@end
+
+@interface UIAcceleration : NSObject
+- (CGFloat)x;
+- (CGFloat)y;
+- (CGFloat)z;
+@end
+
+@interface UIApplication (DeviceInfoTest)
+- (BOOL)isIdleTimerDisabled;
+- (void)setIdleTimerDisabled:(BOOL)disabled;
+@end
+
+@interface UIScreen (DeviceInfoTest)
+- (CGRect)bounds;
+- (CGFloat)scale;
+@end
+
+static int accelerometer_deliveries;
+static CGFloat accelerometer_x;
+static CGFloat accelerometer_y;
+static CGFloat accelerometer_z;
+
+@interface AccelerometerProbe : NSObject
+- (void)accelerometer:(id)accelerometer didAccelerate:(id)acceleration;
+@end
+
+@implementation AccelerometerProbe
+- (void)accelerometer:(id)accelerometer didAccelerate:(id)acceleration {
+  (void)accelerometer;
+  UIAcceleration *a = (UIAcceleration *)acceleration;
+  accelerometer_x = [a x];
+  accelerometer_y = [a y];
+  accelerometer_z = [a z];
+  accelerometer_deliveries++;
+}
+@end
+
+int test_device_info_without_window(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  int result = 0;
+
+  struct test_utsname uts;
+  memset(&uts, 0, sizeof(uts));
+  if (uname(&uts) != 0) {
+    result = -1;
+  } else if (strcmp(uts.sysname, "Darwin") != 0) {
+    result = -2;
+  }
+
+  // uname(3), sysctl(3) and UIDevice must agree about the model.
+  NSString *platform = [[UIDevice currentDevice] platform];
+  NSString *machine = [NSString stringWithUTF8String:uts.machine];
+  if (result == 0 && (platform == nil || machine == nil ||
+                      ![platform isEqualToString:machine])) {
+    result = -3;
+  }
+  char sysctl_machine[256];
+  size_t sysctl_len = sizeof(sysctl_machine);
+  memset(sysctl_machine, 0, sizeof(sysctl_machine));
+  if (result == 0 && sysctlbyname("hw.machine", sysctl_machine, &sysctl_len,
+                                  NULL, 0) != 0) {
+    result = -4;
+  }
+  if (result == 0 && strcmp(sysctl_machine, uts.machine) != 0) {
+    result = -5;
+  }
+  const char *expected_model = "iPhone";
+  if (strncmp(uts.machine, "iPad", 4) == 0) {
+    expected_model = "iPad";
+  } else if (strncmp(uts.machine, "iPod", 4) == 0) {
+    expected_model = "iPod touch";
+  }
+  if (result == 0 &&
+      ![[[UIDevice currentDevice] model]
+          isEqualToString:[NSString stringWithUTF8String:expected_model]]) {
+    result = -6;
+  }
+
+  // The screen has a size and a scale, and the device has an orientation.
+  CGRect bounds = [[UIScreen mainScreen] bounds];
+  CGFloat scale = [[UIScreen mainScreen] scale];
+  if (result == 0 &&
+      (bounds.size.width <= 0.0f || bounds.size.height <= 0.0f)) {
+    result = -7;
+  }
+  if (result == 0 && scale < 1.0f) {
+    result = -8;
+  }
+  int orientation = [[UIDevice currentDevice] orientation];
+  if (result == 0 && (orientation < 1 || orientation > 4)) {
+    result = -9;
+  }
+
+  // The idle timer setting round-trips.
+  UIApplication *application = [UIApplication sharedApplication];
+  BOOL idle_timer_was_disabled = [application isIdleTimerDisabled];
+  [application setIdleTimerDisabled:YES];
+  if (result == 0 && ![application isIdleTimerDisabled]) {
+    result = -10;
+  }
+  [application setIdleTimerDisabled:idle_timer_was_disabled];
+  if (result == 0 &&
+      [application isIdleTimerDisabled] != idle_timer_was_disabled) {
+    result = -11;
+  }
+
+  // The accelerometer reports the neutral reading (the device lying flat on
+  // its back) when there is no host sensor or window to read it from.
+  UIAccelerometer *accelerometer = [UIAccelerometer sharedAccelerometer];
+  AccelerometerProbe *probe = [[AccelerometerProbe alloc] init];
+  accelerometer_deliveries = 0;
+  [accelerometer setDelegate:probe];
+  if (result == 0) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:0.25];
+    [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode beforeDate:deadline];
+    if (accelerometer_deliveries == 0) {
+      result = -12;
+    } else if (accelerometer_x != 0.0f || accelerometer_y != 0.0f ||
+               accelerometer_z != -1.0f) {
+      result = -13;
+    }
+  }
+  [accelerometer setDelegate:nil];
+  [probe release];
+
+  [pool drain];
+  return result;
+}
+
 int test_UIApplication_canOpenURL_own_registered_scheme(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
   UIApplication *application = [[UIApplication alloc] init];
@@ -843,6 +1002,7 @@ extern kern_return_t thread_info(mach_port_t target_act, natural_t flavor,
 
 int test_AutoreleasePool(void);    // AutoReleasePoolTest.m
 int test_CGAffineTransform(void);  // CGAffineTransform.c
+int test_CGShading(void);          // CGShadingTests.c
 int test_RespondsToSelector(void); // RespondsToSelector.m
 int test_Initialize(void);         // Initialize.m
 int test_runtime_import_helpers(void);
@@ -7782,6 +7942,8 @@ struct {
     FUNC_DEF(test_mtsem),
     FUNC_DEF(test_thread_suspend_resume),
     FUNC_DEF(test_CGAffineTransform),
+    FUNC_DEF(test_CGShading),
+    FUNC_DEF(test_device_info_without_window),
     FUNC_DEF(test_strncpy),
     FUNC_DEF(test_strncat),
     FUNC_DEF(test_strlcpy),

@@ -231,7 +231,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_STATUSBAR_END
 
-    match env.window().current_rotation() {
+    match env.device_orientation() {
         DeviceOrientation::Portrait => UIDeviceOrientationPortrait,
         DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
         DeviceOrientation::LandscapeLeft => UIDeviceOrientationLandscapeLeft,
@@ -255,12 +255,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     // after the view controller rotated (Gravity Guy).
     if env.framework_state.uikit.autorotation_transform_applied
         && matches!(orientation, UIDeviceOrientationPortrait | UIDeviceOrientationPortraitUpsideDown)
-        && env.window.as_ref().is_some_and(|window| {
-            matches!(
-                window.current_rotation(),
-                DeviceOrientation::LandscapeLeft | DeviceOrientation::LandscapeRight
-            )
-        })
+        && matches!(
+            env.device_orientation(),
+            DeviceOrientation::LandscapeLeft | DeviceOrientation::LandscapeRight
+        )
     {
         log_dbg!(
             "setStatusBarOrientation:{} ignored: root view controller is autorotated to landscape",
@@ -274,16 +272,16 @@ pub const CLASSES: ClassExports = objc_classes! {
             // orientation cannot be determined.  Ignore it.
         }
         UIDeviceOrientationPortrait => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::Portrait));
+            env.rotate_device(DeviceOrientation::Portrait);
         }
         UIDeviceOrientationPortraitUpsideDown => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::PortraitUpsideDown));
+            env.rotate_device(DeviceOrientation::PortraitUpsideDown);
         }
         UIDeviceOrientationLandscapeLeft => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::LandscapeLeft));
+            env.rotate_device(DeviceOrientation::LandscapeLeft);
         }
         UIDeviceOrientationLandscapeRight => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::LandscapeRight));
+            env.rotate_device(DeviceOrientation::LandscapeRight);
         }
         _ => {
             log!("Warning: Orientation {} not handled yet (ignoring to prevent panic)", orientation);
@@ -298,10 +296,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)isIdleTimerDisabled {
-    !env.window().is_screen_saver_enabled()
+    env.idle_timer_disabled()
 }
 - (())setIdleTimerDisabled:(bool)disabled {
-    env.on_parent_stack_in_coroutine(|window, _| window.set_screen_saver_enabled(!disabled))
+    env.set_idle_timer_disabled(disabled)
 }
 
 - (bool)canOpenURL:(id)url { // NSURL

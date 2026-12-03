@@ -74,7 +74,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.framework_state.uikit.ui_accelerometer.delegate = None;
     } else {
         if env.framework_state.uikit.ui_accelerometer.delegate != Some(delegate) {
-            env.window().print_accelerometer_notice(&env.options);
+            if let Some(window) = env.window.as_ref() {
+                window.print_accelerometer_notice(&env.options);
+            }
         }
         env.framework_state.uikit.ui_accelerometer.delegate = Some(delegate);
     }
@@ -169,7 +171,7 @@ pub(super) fn handle_accelerometer(env: &mut Environment) -> Option<Instant> {
     // UIKit creates and drains autorelease pools when handling events.
     let pool: id = msg_class![env; NSAutoreleasePool new];
 
-    let (x, y, z) = env.window().get_acceleration(&env.options);
+    let (x, y, z) = env.get_acceleration();
     let timestamp: NSTimeInterval = {
         let process_info = msg_class![env; NSProcessInfo processInfo];
         msg![env; process_info systemUptime]

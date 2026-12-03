@@ -259,6 +259,12 @@ pub struct Environment {
     /// They are host-call boundaries, not safe recovery targets.
     host_to_guest_stack_frames: Vec<(usize, u32)>,
     trainer: crate::trainer::Trainer,
+    /// Device orientation reported to the guest when there is no window
+    /// (headless mode). With a window, the window tracks this instead.
+    headless_orientation: window::DeviceOrientation,
+    /// `-idleTimerDisabled` value reported to the guest when there is no
+    /// window (headless mode), where there is no screen saver to toggle.
+    headless_idle_timer_disabled: bool,
 }
 
 /// What to do next when executing this thread.
@@ -1164,6 +1170,8 @@ impl Environment {
             direct_guest_call: false,
         };
 
+        let headless_orientation = options.initial_orientation;
+
         let mut env = Environment {
             startup_time,
             guest_clock: crate::guest_clock::GuestClock::new(),
@@ -1204,6 +1212,8 @@ impl Environment {
             guest_control_flow_redirected: false,
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
+            headless_orientation,
+            headless_idle_timer_disabled: false,
         };
 
         env.trainer = crate::trainer::Trainer::new(!env.options.trainer_disabled);
@@ -1385,6 +1395,8 @@ impl Environment {
             direct_guest_call: false,
         };
 
+        let headless_orientation = options.initial_orientation;
+
         let mut env = Environment {
             startup_time,
             guest_clock: crate::guest_clock::GuestClock::new(),
@@ -1425,6 +1437,8 @@ impl Environment {
             guest_control_flow_redirected: false,
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
+            headless_orientation,
+            headless_idle_timer_disabled: false,
         };
 
         env.set_up_initial_env_vars();
@@ -1507,6 +1521,8 @@ impl Environment {
             guest_control_flow_redirected: false,
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
+            headless_orientation: window::DeviceOrientation::Portrait,
+            headless_idle_timer_disabled: false,
         }
     }
 
@@ -1568,6 +1584,75 @@ impl Environment {
         self.window.as_mut().expect(
             "Tried to do something that needs a window, but HyperHLE is running in headless mode!",
         )
+    }
+
+    /// The emulated device family.
+    ///
+    /// This is device information, not window information, so it has to be
+    /// available in headless mode too, where there is no window at all. The
+    /// window stays the source of truth when one exists.
+    pub fn device_family(&self) -> DeviceFamily {
+        self.window
+            .as_ref()
+            .map(|window| window.device_family())
+            .or_else(|| self.options.device_family)
+            .unwrap_or(DeviceFamily::iPhone)
+    }
+
+    /// The current device orientation. In headless mode this is the
+    /// orientation the guest last asked for (initially the one from the
+    /// options), because there is no window to rotate.
+    pub fn device_orientation(&self) -> window::DeviceOrientation {
+        self.window
+            .as_ref()
+            .map(|window| window.current_rotation())
+            .unwrap_or(self.headless_orientation)
+    }
+
+    /// Rotate the simulated device.
+    ///
+    /// With a window this has to happen on the main stack, so it is routed
+    /// through [Self::on_parent_stack_in_coroutine]. In headless mode there is
+    /// no window to rotate, but `UIScreen`/`UIDevice` must still report the
+    /// orientation the guest asked for, so it is recorded here instead.
+    pub fn rotate_device(&mut self, orientation: window::DeviceOrientation) {
+        if self.window.is_none() {
+            self.headless_orientation = orientation;
+            return;
+        }
+        self.on_parent_stack_in_coroutine(|window, _| window.rotate_device(orientation));
+    }
+
+    /// Whether the guest has disabled the idle timer (screen saver).
+    pub fn idle_timer_disabled(&self) -> bool {
+        match &self.window {
+            Some(window) => !window.is_screen_saver_enabled(),
+            None => self.headless_idle_timer_disabled,
+        }
+    }
+
+    /// Set whether the guest has disabled the idle timer (screen saver). In
+    /// headless mode there is no screen saver to toggle, so the request is
+    /// only recorded.
+    pub fn set_idle_timer_disabled(&mut self, disabled: bool) {
+        if self.window.is_none() {
+            self.headless_idle_timer_disabled = disabled;
+            return;
+        }
+        self.on_parent_stack_in_coroutine(|window, _| window.set_screen_saver_enabled(!disabled));
+    }
+
+    /// The current accelerometer reading in units of g-force, as reported by
+    /// `UIAccelerometer`/`CMAccelerometerData`.
+    ///
+    /// In headless mode there is no host sensor or controller to read, so the
+    /// device is reported as lying flat on its back, which is UIAcceleration's
+    /// neutral position.
+    pub fn get_acceleration(&self) -> (f32, f32, f32) {
+        match &self.window {
+            Some(window) => window.get_acceleration(&self.options),
+            None => (0.0, 0.0, -1.0),
+        }
     }
 
     pub fn stack_for_longjmp(&self, mut lr: u32, fp: u32) -> Vec<u32> {

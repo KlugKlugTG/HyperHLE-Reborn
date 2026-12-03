@@ -1074,6 +1074,153 @@ pub fn CGContextDrawRadialGradient(
     }
 }
 
+/// The smallest rectangle containing both `a` and `b`.
+fn union_rects(a: CGRect, b: CGRect) -> CGRect {
+    let min_x = a.origin.x.min(b.origin.x);
+    let min_y = a.origin.y.min(b.origin.y);
+    let max_x = (a.origin.x + a.size.width).max(b.origin.x + b.size.width);
+    let max_y = (a.origin.y + a.size.height).max(b.origin.y + b.size.height);
+    CGRect {
+        origin: CGPoint { x: min_x, y: min_y },
+        size: super::CGSize {
+            width: max_x - min_x,
+            height: max_y - min_y,
+        },
+    }
+}
+
+/// `void CGContextDrawShading(CGContextRef c, CGShadingRef shading)`
+///
+/// Paints the shading across the context's clipping region.
+/// <https://developer.apple.com/documentation/coregraphics/cgcontextdrawshading>
+///
+/// The guest function is sampled once into a colour table (see
+/// `cg_shading::build_color_table`) and interpolated per pixel. Arbitrary
+/// path clipping retains the same limitations as the other software
+/// `CGContext` drawing operations.
+pub fn CGContextDrawShading(
+    env: &mut Environment,
+    context: CGContextRef,
+    shading: super::cg_shading::CGShadingRef,
+) {
+    if context.is_null() || shading.is_null() {
+        return;
+    }
+    // Snapshot the shading so the guest function can be called (which may
+    // re-enter the emulator) without holding a borrow on the host object.
+    let (color_space, function, geometry, extend_start, extend_end) = {
+        let host = env
+            .objc
+            .borrow::<super::cg_shading::CGShadingHostObject>(shading);
+        (
+            host.color_space,
+            host.function,
+            host.geometry,
+            host.extend_start,
+            host.extend_end,
+        )
+    };
+    let table = super::cg_shading::build_color_table(env, color_space, function);
+
+    let host = env.objc.borrow::<CGContextHostObject>(context);
+    let transform = host.transform;
+    let alpha = host.alpha;
+    let blend = host.blend_mode != 17; // kCGBlendModeCopy
+    let determinant = transform.a * transform.d - transform.b * transform.c;
+    if !determinant.is_finite() || determinant == 0.0 {
+        return;
+    }
+    let inverse = transform.invert();
+    let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
+
+    // The region that can be painted, in device pixels. An extended shading
+    // is unbounded, so it covers the whole backing store.
+    let mut bounds = CGRect {
+        origin: CGPoint { x: 0.0, y: 0.0 },
+        size: super::CGSize {
+            width: drawer.width() as CGFloat,
+            height: drawer.height() as CGFloat,
+        },
+    };
+    if let super::cg_shading::CGShadingGeometry::Radial {
+        start,
+        start_radius,
+        end,
+        end_radius,
+    } = geometry
+    {
+        if ![start.x, start.y, end.x, end.y, start_radius, end_radius]
+            .iter()
+            .all(|v| v.is_finite())
+            || start_radius < 0.0
+            || end_radius < 0.0
+        {
+            return;
+        }
+        if !extend_start && !extend_end {
+            // Every painted point lies on a circle whose centre and radius
+            // are interpolated between the two given circles. Each of those
+            // circles lies inside the smallest rectangle containing the two
+            // given ones, so that rectangle bounds everything painted.
+            let rect = |center: CGPoint, radius: CGFloat| CGRect {
+                origin: CGPoint {
+                    x: center.x - radius,
+                    y: center.y - radius,
+                },
+                size: super::CGSize {
+                    width: radius * 2.0,
+                    height: radius * 2.0,
+                },
+            };
+            bounds = union_rects(
+                transform.apply_to_rect(rect(start, start_radius)),
+                transform.apply_to_rect(rect(end, end_radius)),
+            );
+        }
+    }
+    let x_start = bounds.origin.x.floor().max(0.0) as GuestUSize;
+    let y_start = bounds.origin.y.floor().max(0.0) as GuestUSize;
+    let x_end = (bounds.origin.x + bounds.size.width)
+        .ceil()
+        .min(drawer.width() as CGFloat)
+        .max(0.0) as GuestUSize;
+    let y_end = (bounds.origin.y + bounds.size.height)
+        .ceil()
+        .min(drawer.height() as CGFloat)
+        .max(0.0) as GuestUSize;
+
+    for y in y_start..y_end {
+        for x in x_start..x_end {
+            let point = inverse.apply_to_point(CGPoint {
+                x: x as CGFloat + 0.5,
+                y: y as CGFloat + 0.5,
+            });
+            let t = match geometry {
+                super::cg_shading::CGShadingGeometry::Axial { start, end } => {
+                    super::cg_shading::axial_parameter(point, start, end, extend_start, extend_end)
+                }
+                super::cg_shading::CGShadingGeometry::Radial {
+                    start,
+                    start_radius,
+                    end,
+                    end_radius,
+                } => {
+                    let options = u32::from(extend_start) | (u32::from(extend_end) << 1);
+                    radial_gradient_parameter(point, start, start_radius, end, end_radius, options)
+                }
+            };
+            let Some(t) = t else { continue };
+            let (r, g, b, a) = table.sample(t);
+            let a = a * alpha;
+            // A fully transparent sample leaves the destination untouched.
+            if a <= 0.0 {
+                continue;
+            }
+            drawer.put_srgba_pixel((x as i32, y as i32), (r, g, b, a), blend);
+        }
+    }
+}
+
 pub fn CGContextDrawLinearGradient(
     _env: &mut Environment,
     _context: CGContextRef,
@@ -1606,6 +1753,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGContextSetRenderingIntent(_, _)),
     export_c_func!(CGContextDrawLinearGradient(_, _, _, _, _)),
     export_c_func!(CGContextDrawRadialGradient(_, _, _, _, _, _, _)),
+    export_c_func!(CGContextDrawShading(_, _)),
     export_c_func!(CGContextSetAllowsFontSubpixelPositioning(_, _)),
     export_c_func!(CGContextSetShouldSubpixelQuantizeFonts(_, _)),
 ];

@@ -1068,8 +1068,10 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
     // assumed unreachable without a window, but an app that fully finishes
     // launching enters the main run loop, which calls this unconditionally —
     // so guard explicitly instead of unwrapping the absent window and panicking.
+    // The accelerometer is a device sensor rather than a window feature, so it
+    // keeps delivering (the neutral reading) on its normal schedule.
     if env.window.is_none() {
-        return None;
+        return ui_accelerometer::handle_accelerometer(env);
     }
 
     loop {

@@ -49,10 +49,7 @@ fn screen_scale(env: &crate::Environment) -> CGFloat {
     } else if env.options.host_screen_size.is_some() {
         1.0
     } else {
-        env.options
-            .device_family
-            .unwrap_or(crate::window::DeviceFamily::iPhone)
-            .scale_factor()
+        env.device_family().scale_factor()
     }
 }
 
@@ -75,17 +72,11 @@ fn screen_size_for_current_orientation(env: &mut crate::Environment) -> (u32, u3
     let (portrait_size, orientation) = if let Some(window) = &env.window {
         (window.screen_size(), window.current_rotation())
     } else {
-        let size = env
-            .options
-            .host_screen_size
-            .map(|(width, height)| (width.min(height), width.max(height)))
-            .unwrap_or_else(|| {
-                env.options
-                    .device_family
-                    .unwrap_or(crate::window::DeviceFamily::iPhone)
-                    .portrait_size()
-            });
-        (size, env.options.initial_orientation)
+        let size = match env.options.host_screen_size {
+            Some((width, height)) => (width.min(height), width.max(height)),
+            None => env.device_family().portrait_size(),
+        };
+        (size, env.device_orientation())
     };
     let landscape_bounds = crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS");
     screen_size_for_orientation(portrait_size, orientation, landscape_bounds)
@@ -143,21 +134,13 @@ struct UITraitCollectionHostObject {
 impl HostObject for UITraitCollectionHostObject {}
 
 fn screen_trait_values(env: &mut crate::Environment) -> (NSInteger, NSInteger, NSInteger, CGFloat) {
-    if env.window.is_none() {
-        return (
-            UI_USER_INTERFACE_IDIOM_PHONE,
-            UI_USER_INTERFACE_SIZE_CLASS_COMPACT,
-            UI_USER_INTERFACE_SIZE_CLASS_REGULAR,
-            1.0,
-        );
-    }
-    let idiom = if env.window().device_family().is_ipad() {
+    let idiom = if env.device_family().is_ipad() {
         UI_USER_INTERFACE_IDIOM_PAD
     } else {
         UI_USER_INTERFACE_IDIOM_PHONE
     };
     let landscape = matches!(
-        env.window().current_rotation(),
+        env.device_orientation(),
         crate::window::DeviceOrientation::LandscapeLeft
             | crate::window::DeviceOrientation::LandscapeRight
     );
@@ -177,12 +160,7 @@ fn screen_trait_values(env: &mut crate::Environment) -> (NSInteger, NSInteger, N
             UI_USER_INTERFACE_SIZE_CLASS_REGULAR,
         )
     };
-    (
-        idiom,
-        horizontal,
-        vertical,
-        env.window().screen_scale() as CGFloat,
-    )
+    (idiom, horizontal, vertical, screen_scale(env))
 }
 
 fn new_trait_collection(

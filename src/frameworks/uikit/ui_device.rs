@@ -138,7 +138,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_DEVICE_ORIENTATION_END
 
-    match env.window().current_rotation() {
+    match env.device_orientation() {
         DeviceOrientation::Portrait      => UIDeviceOrientationPortrait,
         DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
         DeviceOrientation::LandscapeLeft  => UIDeviceOrientationLandscapeLeft,
@@ -147,7 +147,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setOrientation:(UIDeviceOrientation)orientation {
-    env.window_mut().rotate_device(match orientation {
+    env.rotate_device(match orientation {
         UIDeviceOrientationPortrait      => DeviceOrientation::Portrait,
         UIDeviceOrientationPortraitUpsideDown => DeviceOrientation::PortraitUpsideDown,
         UIDeviceOrientationLandscapeLeft  => DeviceOrientation::LandscapeLeft,
@@ -175,7 +175,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_MODEL_END
 
-    let family = env.window().device_family();
+    let family = env.device_family();
     let model = if family.is_ipad() {
         "iPad"
     } else if family.is_ipod_touch() {
@@ -198,7 +198,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_NAME_END
 
-    let family = env.window().device_family();
+    let family = env.device_family();
     let name = if family.is_ipad() {
         "iPad"
     } else if family.is_ipod_touch() {
@@ -280,7 +280,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_IDIOM_END
 
-    if env.window().device_family().is_ipad() {
+    if env.device_family().is_ipad() {
         UIUserInterfaceIdiomPad
     } else {
         UIUserInterfaceIdiomPhone
@@ -352,7 +352,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // This must agree with sysctl/uname: apps with device whitelists (e.g.
     // BioShock) check the model through UIDevice categories like this one
     // and refuse to start the engine if they see an unsupported device.
-    let machine_name = env.window().device_family().machine_name();
+    let machine_name = env.device_family().machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 
@@ -366,7 +366,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_HWMODEL_END
 
-    let machine_name = env.window().device_family().machine_name();
+    let machine_name = env.device_family().machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 

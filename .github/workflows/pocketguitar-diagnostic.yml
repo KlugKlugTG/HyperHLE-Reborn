@@ -66,9 +66,47 @@ jobs:
         run: cargo build --release --locked
       - name: Bundle emulator
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ../emulator
+      - name: Lint check for the files changed for issue #427
+        run: |
+          set +e
+          mkdir -p results
+          # The repository has pre-existing diagnostics (including comment
+          # lines over 80 columns), so the project-wide lint cannot be used as
+          # a gate here. This records the diagnostics that touch the files
+          # changed for issue #427 instead; it never fails the job.
+          changed='src/environment\.rs|src/libc/sys/utsname\.rs|src/libc/sysctl\.rs|src/frameworks/core_graphics\.rs|src/frameworks/core_graphics/cg_shading\.rs|src/frameworks/core_graphics/cg_context\.rs|src/frameworks/uikit\.rs|src/frameworks/uikit/ui_accelerometer\.rs|src/frameworks/uikit/ui_application\.rs|src/frameworks/uikit/ui_device\.rs|src/frameworks/uikit/ui_screen\.rs|src/frameworks/uikit/ui_view/ui_alert_view\.rs'
+          cargo clippy --locked --all-targets > /tmp/clippy-full.log 2>&1
+          echo "clippy_exit=$?"
+          RUSTDOCFLAGS="--deny warnings --document-private-items" cargo doc --locked --no-deps > /tmp/doc-full.log 2>&1
+          echo "doc_exit=$?"
+          {
+            echo "=== comment lines over 80 columns in changed files (dev-scripts/lint.sh rule)"
+            grep -n '^ *\/\/' -r --include '*.rs' --include '*.c' --include '*.m' src tests/TestApp_source \
+              | grep '[^:]\+:[^:]\+:.\{81,\}' \
+              | grep -v 'https:\|http:' \
+              | grep -E -- "$changed" || echo "(none)"
+            echo "=== clippy: total diagnostics"
+            grep -c -E '^(warning|error)' /tmp/clippy-full.log
+            echo "=== clippy: diagnostics in changed files"
+            grep -E -B 2 -A 14 '^\s+--> (src|tests)/' /tmp/clippy-full.log \
+              | grep -E -B 4 -A 14 -- "$changed" || echo "(none)"
+            echo "=== rustdoc: total diagnostics"
+            grep -c -E '^(warning|error)' /tmp/doc-full.log
+            echo "=== rustdoc: diagnostics in changed files"
+            grep -E -B 2 -A 14 -- "$changed" /tmp/doc-full.log || echo "(none)"
+            echo "=== verdict"
+            if grep -E -B 4 -A 14 -- "$changed" /tmp/clippy-full.log | grep -q -E '^(warning|error)'; then
+              echo "LINT_VERDICT: clippy diagnostics in files changed for issue #427"
+            elif grep -E -B 4 -A 14 -- "$changed" /tmp/doc-full.log | grep -q -E '^(warning|error)'; then
+              echo "LINT_VERDICT: rustdoc diagnostics in files changed for issue #427"
+            else
+              echo "LINT_VERDICT: no diagnostics in files changed for issue #427"
+            fi
+          } > results/lint.txt 2>&1
+          tail -n 60 results/lint.txt
       - name: Install runtime and inspection tools
         run: |
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick python3 ripgrep llvm
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick python3 ripgrep llvm gdb procps
       - name: Download PocketGuitar
         run: |
           mkdir -p private-inputs results/binary
@@ -90,6 +128,12 @@ jobs:
           "$nm" --undefined-only "$bin" > ../results/binary/undefined-symbols.txt 2>&1 || true
           "$objdump" --macho --syms "$bin" > ../results/binary/symbols.txt 2>&1 || true
           "$objdump" --macho -d "$bin" | gzip -9 > ../results/binary/disasm.txt.gz 2>&1 || true
+          # Objective-C metadata, so that objc_msgSend call sites in the
+          # disassembly can be resolved to selectors offline.
+          for section in __TEXT,__objc_methname __TEXT,__objc_classname __TEXT,__objc_methtype __TEXT,__cstring __DATA,__objc_selrefs __DATA,__objc_classrefs __DATA,__objc_classlist __DATA,__objc_superrefs; do
+            "$objdump" --macho --full-contents --section="$section" "$bin" > "../results/binary/section-${section/,/-}.txt" 2>&1 || true
+          done
+          "$objdump" --macho --objc-meta-data "$bin" > ../results/binary/objc-metadata.txt 2>&1 || true
           ls -la ../results/binary
       - name: Strict headless run
         run: |
@@ -102,14 +146,50 @@ jobs:
           TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_GUEST_THREADS=1 timeout 45s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/stall.log 2>&1
           echo "stall_exit=$?" | tee results/stall-exit.txt
       - name: Screenshots and taps under a virtual display
+        env:
+          TOUCHHLE_STALL_DIAG: "1"
+          TOUCHHLE_TRACE_GUEST_THREADS: "1"
         run: |
           set +e
           xvfb-run -a -s '-screen 0 1280x960x24' timeout 240s python3 dev-scripts/ai-tap-sequence.py "$PWD/private-inputs/pocketguitar.ipa" --exe "$PWD/emulator/touchHLE" --cwd "$PWD/emulator" --out results/shots --step '5:-' --step '10:-' --step '5:0.5,0.25' --step '10:-' --step '5:0.5,0.6' --final-wait 10 -- --no-error-popup --overlay=off > results/tap.log 2>&1
           echo "tap_exit=$?" | tee results/tap-exit.txt
+          cp emulator/HyperHLE_log.txt results/gui-tap.log 2>/dev/null || true
+      - name: Host stack sample of a stuck windowed run
+        env:
+          TOUCHHLE_STALL_DIAG: "1"
+        run: |
+          set +e
+          cat > /tmp/host-sample.sh <<'SH'
+          #!/bin/bash
+          # Runs the emulator in the background and, if it is still running
+          # after a while, records where its host threads are.
+          cd "$1" || exit 1
+          ./touchHLE "$2" --no-error-popup --overlay=off > ../results/host-stuck.log 2>&1 &
+          pid=$!
+          sleep 40
+          if kill -0 "$pid" 2>/dev/null; then
+            {
+              echo "emulator still running after 40s (pid $pid)"
+              echo "--- thread CPU usage"
+              top -b -n 1 -H -p "$pid"
+              echo "--- host backtraces"
+              sudo gdb -batch -ex "info threads" -ex "thread apply all bt 25" -p "$pid"
+            } > ../results/host-stacks.txt 2>&1
+            kill "$pid" 2>/dev/null
+            sleep 3
+            kill -9 "$pid" 2>/dev/null
+          else
+            echo "emulator exited before 40s" > ../results/host-stacks.txt
+          fi
+          wait "$pid" 2>/dev/null
+          SH
+          chmod +x /tmp/host-sample.sh
+          xvfb-run -a -s '-screen 0 1280x960x24' timeout 150s /tmp/host-sample.sh "$PWD/emulator" "$PWD/private-inputs/pocketguitar.ipa" || true
+          cp emulator/HyperHLE_log.txt results/gui-host-sample.log 2>/dev/null || true
+          ls -la results/host-stacks.txt results/host-stuck.log || true
       - name: Commit trimmed results back to the branch
         if: always()
         run: |
-          cp emulator/HyperHLE_log.txt results/gui-detailed.log 2>/dev/null || true
           python3 - <<'PY'
           import collections
           import re

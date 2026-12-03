@@ -177,9 +177,7 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
         // when the app runs in landscape: the app rotates its own drawing and
         // the presenter rotates the finished frame. A panel built by the host
         // has to pre-rotate itself the same way, or it shows up sideways.
-        let panel_transform = panel_transform_for_orientation(
-            env.window().current_rotation(),
-        );
+        let panel_transform = panel_transform_for_orientation(env.device_orientation());
         let _: () = msg![env; panel setTransform:panel_transform];
 
         // Apply any hidden/alpha the app set before `-show`.
