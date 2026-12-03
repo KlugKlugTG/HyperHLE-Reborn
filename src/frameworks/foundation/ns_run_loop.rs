@@ -543,6 +543,11 @@ pub fn run_run_loop(
         // apps can't do more than 60fps so this should be fine.
         let limit = Duration::from_millis(1000 / 60);
         env.sleep(sleep_until.map_or(limit, |i| i.duration_since(Instant::now()).min(limit)));
+        // Flush the opt-in runtime profile from the run loop as well as from
+        // presentRenderbuffer::. An app that is stuck between two frames (or
+        // that draws without presenting) is exactly the case the profile is
+        // there to explain, and it would otherwise never be reported.
+        crate::runtime_profile::report();
         crate::frameworks::core_foundation::cf_run_loop::fire_observers(
             env,
             run_loop,

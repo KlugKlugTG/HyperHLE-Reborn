@@ -135,12 +135,13 @@ struct AudioQueueHostObject {
     /// OpenAL format and frequency of the buffers queued on `al_source`.
     /// OpenAL refuses to queue a buffer with a different format behind them.
     al_queued_format: Option<(ALenum, ALsizei)>,
-    /// Host instant at which the queue was last started, so
-    /// `AudioQueueDeviceGetCurrentTime` can report a plausible device time
-    /// line. `None` means the queue is stopped and device time is invalid.
+    /// Host instant at which the queue's timeline last started advancing,
+    /// or `None` while it is not advancing (never started, paused or
+    /// stopped). `AudioQueueGetCurrentTime` and
+    /// `AudioQueueDeviceGetCurrentTime` report the time from here.
     device_epoch: Option<std::time::Instant>,
-    /// Sample time at `device_epoch` (the queue's own timeline continues
-    /// from this when the queue is restarted).
+    /// Sample time reached at `device_epoch`. Pause keeps it so the
+    /// timeline resumes where it left off; Stop and Reset zero it.
     device_epoch_sample_time: f64,
 }
 
@@ -2954,6 +2955,8 @@ pub fn AudioQueuePause(env: &mut Environment, in_aq: AudioQueueRef) -> OSStatus 
     };
 
     host_object.is_running = AudioQueueIsRunning::Stopped;
+    // A paused queue's time stops advancing and resumes from here on Start.
+    freeze_queue_timeline(host_object);
 
     if let Some(al_source) = host_object.al_source {
         unsafe { context.SourcePause(al_source) };
@@ -2985,7 +2988,10 @@ fn finish_stopping_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
         host_object.is_running = AudioQueueIsRunning::Stopped;
         // The device timeline is invalid while stopped: Apple's
         // AudioQueueDeviceGetCurrentTime returns kAudioQueueErr_QueueNotStopped.
+        // The queue's own timeline is relative to its next start, so it
+        // goes back to zero.
         host_object.device_epoch = None;
+        host_object.device_epoch_sample_time = 0.0;
     }
 
     notify_aq_is_running(env, in_aq);
@@ -3117,6 +3123,9 @@ fn AudioQueueReset(env: &mut Environment, in_aq: AudioQueueRef) -> OSStatus {
     host_object.offline_pcm.clear();
     // Whatever's enqueued next needn't follow on from what came before.
     host_object.frame_decoder = None;
+    // Playback goes back to the start of the first buffer, so the queue's
+    // current time goes back to zero.
+    restart_queue_timeline(host_object);
 
     if host_object.is_input {
         // Drop pending data: delivery resumes from the current capture
@@ -3324,6 +3333,97 @@ pub fn AudioQueueNewInput(
     0
 }
 
+/// Sample time of a queue timeline. The timeline starts at `base` at
+/// `epoch` and advances at `sample_rate` frames per second, scaled by the
+/// queue's play rate. With no epoch it is frozen at `base`.
+fn queue_timeline_sample_time(
+    epoch: Option<std::time::Instant>,
+    base: f64,
+    sample_rate: f64,
+    play_rate: f32,
+) -> f64 {
+    match epoch {
+        Some(epoch) => {
+            base + epoch.elapsed().as_secs_f64() * sample_rate * f64::from(play_rate.max(0.0))
+        }
+        None => base,
+    }
+}
+
+/// Freeze a running queue's timeline at its current position (Pause).
+fn freeze_queue_timeline(host_object: &mut AudioQueueHostObject) {
+    let sample_time = queue_timeline_sample_time(
+        host_object.device_epoch,
+        host_object.device_epoch_sample_time,
+        host_object.format.sample_rate,
+        host_object.play_rate,
+    );
+    host_object.device_epoch = None;
+    host_object.device_epoch_sample_time = sample_time;
+}
+
+/// Restart a running queue's timeline from zero (Reset). A queue that is
+/// not running just has its base zeroed.
+fn restart_queue_timeline(host_object: &mut AudioQueueHostObject) {
+    host_object.device_epoch_sample_time = 0.0;
+    if host_object.device_epoch.is_some() {
+        host_object.device_epoch = Some(std::time::Instant::now());
+    }
+}
+
+/// `OSStatus AudioQueueGetCurrentTime(AudioQueueRef inAQ,
+///     AudioQueueTimelineRef inTimeline, AudioTimeStamp *outTimeStamp,
+///     Boolean *outTimelineDiscontinuity)`
+///
+/// Apple's `AudioQueue.h`: "Obtains the current audio queue time. ... On
+/// return, points to an audio timestamp structure containing the current
+/// audio queue time. The mSampleTime field is in terms of the audio queue's
+/// sample rate, and relative to the time at which the queue has started or
+/// will start." The discontinuity flag is "only set to true or false if the
+/// inTimeLine parameter is not NULL".
+///
+/// Apps use this to wait for a sound to finish or to sync visuals with
+/// audio. Leaving it unimplemented (the previous behaviour was a stub that
+/// returned noErr and wrote nothing, so the caller's `AudioTimeStamp` kept
+/// whatever was on its stack) makes such loops wait for a timeout or never
+/// finish.
+///
+/// `AudioQueueCreateTimeline` is not implemented, so HyperHLE never hands
+/// out timeline objects; a non-NULL `inTimeline` is treated as the queue's
+/// own timeline, which is what a queue playing to the default output
+/// device reports anyway (no discontinuity).
+fn AudioQueueGetCurrentTime(
+    env: &mut Environment,
+    in_aq: AudioQueueRef,
+    in_timeline: MutVoidPtr,
+    out_time_stamp: MutVoidPtr,
+    out_timeline_discontinuity: MutVoidPtr,
+) -> OSStatus {
+    return_if_null!(in_aq);
+    if out_time_stamp.is_null() {
+        return kAudioQueueErr_InvalidProperty;
+    }
+    let Some(host_object) = State::get(&mut env.framework_state)
+        .audio_queues
+        .get(&in_aq)
+    else {
+        return kAudioQueueErr_InvalidProperty;
+    };
+    let sample_time = queue_timeline_sample_time(
+        host_object.device_epoch,
+        host_object.device_epoch_sample_time,
+        host_object.format.sample_rate,
+        host_object.play_rate,
+    );
+    let timestamp = alloc_render_timestamp(env, sample_time);
+    let bytes = crate::mem::guest_size_of::<AudioTimeStamp>() as u32;
+    env.mem.memmove(out_time_stamp, timestamp.cast_const(), bytes);
+    if !in_timeline.is_null() && !out_timeline_discontinuity.is_null() {
+        env.mem.write(out_timeline_discontinuity.cast::<u8>(), 0u8);
+    }
+    0
+}
+
 /// `OSStatus AudioQueueDeviceGetCurrentTime(AudioQueueRef inAQ,
 ///     AudioTimeStamp *outTime)` — Apple's device-clock reader. HyperHLE's
 /// "device" is the queue's own wall-clock timeline: the epoch is set when
@@ -3345,12 +3445,15 @@ fn AudioQueueDeviceGetCurrentTime(
     else {
         return kAudioQueueErr_InvalidProperty;
     };
-    let Some(epoch) = host_object.device_epoch else {
+    if host_object.device_epoch.is_none() {
         return kAudioQueueErr_QueueNotStopped;
-    };
-    let elapsed = epoch.elapsed().as_secs_f64();
-    let sample_time = host_object.device_epoch_sample_time
-        + elapsed * host_object.format.sample_rate;
+    }
+    let sample_time = queue_timeline_sample_time(
+        host_object.device_epoch,
+        host_object.device_epoch_sample_time,
+        host_object.format.sample_rate,
+        host_object.play_rate,
+    );
     let timestamp = alloc_render_timestamp(env, sample_time);
     let bytes = crate::mem::guest_size_of::<AudioTimeStamp>() as u32;
     env.mem.memmove(out_time, timestamp.cast_const(), bytes);
@@ -3370,6 +3473,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioQueueGetPropertySize(_, _, _)),
     export_c_func!(AudioQueueGetProperty(_, _, _, _)),
     export_c_func!(AudioQueueSetProperty(_, _, _, _)),
+    export_c_func!(AudioQueueGetCurrentTime(_, _, _, _)),
     export_c_func!(AudioQueueDeviceGetCurrentTime(_, _)),
     export_c_func!(AudioQueueSetOfflineRenderFormat(_, _, _)),
     export_c_func!(AudioQueueOfflineRender(_, _, _, _)),
@@ -3387,12 +3491,39 @@ pub const FUNCTIONS: FunctionExports = &[
 #[cfg(test)]
 mod tests {
     use super::downmix_i16_to_mono;
+    use super::queue_timeline_sample_time;
     use super::{
         input_bytes_per_packet, input_packet_capacity, is_supported_input_format,
         AudioQueueBuffer, AudioStreamBasicDescription, Ptr, kAudioFormatAppleIMA4,
         kAudioFormatFlagIsFloat, kAudioFormatFlagIsPacked, kAudioFormatLinearPCM,
         kAudioFormatMPEG4AAC,
     };
+    use std::time::{Duration, Instant};
+
+    /// `AudioQueueGetCurrentTime` reports sample time relative to the
+    /// queue's start: zero before it starts and after Stop, advancing at the
+    /// format's rate (times the play rate) while it runs, and frozen at the
+    /// position reached while it is paused.
+    #[test]
+    fn queue_timeline_tracks_start_pause_and_play_rate() {
+        let rate = 44100.0;
+        // Never started: zero.
+        assert_eq!(queue_timeline_sample_time(None, 0.0, rate, 1.0), 0.0);
+        // Paused at a position: frozen there.
+        assert_eq!(queue_timeline_sample_time(None, 22050.0, rate, 1.0), 22050.0);
+        // Running: one second of wall time is one second of samples.
+        let epoch = Instant::now() - Duration::from_secs(1);
+        let running = queue_timeline_sample_time(Some(epoch), 0.0, rate, 1.0);
+        assert!((running - rate).abs() < 2000.0, "{running}");
+        // Resume from a paused position keeps counting from there.
+        let resumed = queue_timeline_sample_time(Some(epoch), 22050.0, rate, 1.0);
+        assert!((resumed - (22050.0 + rate)).abs() < 2000.0, "{resumed}");
+        // A play rate of 2.0 consumes samples twice as fast.
+        let fast = queue_timeline_sample_time(Some(epoch), 0.0, rate, 2.0);
+        assert!((fast - 2.0 * rate).abs() < 4000.0, "{fast}");
+        // A stopped timeline has no epoch and a zero base.
+        assert_eq!(queue_timeline_sample_time(None, 0.0, rate, 2.0), 0.0);
+    }
 
     #[test]
     fn adts_frames_are_split_into_raw_access_units() {
