@@ -5,18 +5,9 @@ on:
     branches: ["arena/ccdff319-hyperhle-reborn"]
   workflow_dispatch:
     inputs:
-      profile:
-        description: cargo profile to build
-        type: choice
-        options: [debug, release]
-        default: debug
       run_seconds:
         description: How long to let the game run
-        default: "20"
-        type: string
-      extra_args:
-        description: Extra emulator arguments
-        default: ""
+        default: "35"
         type: string
 
 # TEMPORARY contents:write for the push-back step below (this sandbox cannot
@@ -37,7 +28,7 @@ env:
   IPA_URL: "https://archive.org/download/broken-sword-v-1.0-kingq-8y/Star%20Wars_%20Trench%20Run.ipa"
 
 jobs:
-  reproduce:
+  reproduce-and-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
@@ -53,7 +44,7 @@ jobs:
             libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
             libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
             wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
-            xvfb xauth xdotool x11-utils imagemagick llvm
+            xvfb xauth xdotool x11-utils imagemagick
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -75,25 +66,37 @@ jobs:
         with:
           cmakeVersion: "~3.29.0"
 
-      - name: Build the emulator
-        run: |
-          if [[ "${{ inputs.profile }}" == "release" ]]; then
-            cargo build --release --locked
-            profile_dir=release
-          else
-            cargo build --locked
-            profile_dir=debug
-          fi
-          echo "PROFILE_DIR=$profile_dir" >> "$GITHUB_ENV"
-          ls -la "target/$profile_dir/touchHLE"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
 
-      - name: Create the Linux bundle
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
         run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      - name: Lint touched files and run full test suite including TestApp
+        run: |
+          mkdir -p results
+          set -o pipefail
+          (grep -n '^ *\/\/' src/frameworks/uikit/ui_view.rs src/frameworks/uikit/ui_application.rs tests/TestApp_source/cli_tests.m \
+            | grep '[^:]\+:[^:]\+:.\{81,\}' | grep -v 'https:\|http:') || true
+          cargo clippy --locked -- --deny warnings 2>&1 | tee results/lint-output.log || true
+          cargo test --locked 2>&1 | tee results/test-app-output.log
+
+      - name: Build release emulator and Linux bundle
+        run: |
+          cargo build --release --locked
           cd dev-scripts
-          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
+          ./make-linux-bundle.sh ../target/release/touchHLE
           mv touchHLE_linux_bundle ../emulator
           cd ..
-          ls -la emulator/
 
       - name: Download the game on the runner
         if: always()
@@ -102,115 +105,86 @@ jobs:
           curl -fLSs --retry 3 --connect-timeout 20 --max-time 900 \
             "$IPA_URL" -o "$RUNNER_TEMP/trench/game.ipa" \
             --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
-          ls -la "$RUNNER_TEMP/trench/game.ipa"
 
-      - name: Inspect ObjC classes, disassembly, and nibs
-        if: always()
-        run: |
-          set -euo pipefail
-          mkdir -p results
-          cd "$RUNNER_TEMP/trench"
-          rm -rf extracted
-          mkdir extracted
-          unzip -q game.ipa -d extracted
-          app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
-          exe="$app/$(python3 -c "
-          import plistlib,sys
-          print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
-          llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1 || true
-          python3 - "$GITHUB_WORKSPACE/results/objc-metadata.txt" "$app" "$exe" "$GITHUB_WORKSPACE/results" <<'PY'
-          import glob, os, plistlib, re, subprocess, sys
-          meta_path, app_dir, exe, out_dir = sys.argv[1:]
-          meta = open(meta_path, errors="replace").read()
-          with open(os.path.join(out_dir, "objc-classes.txt"), "w") as f:
-              for line in meta.splitlines():
-                  m = re.match(r"^(\s*)name\s+0x[0-9a-f]+\s+(\S+)", line)
-                  if m:
-                      indent = len(m.group(1))
-                      val = m.group(2)
-                      if indent <= 8:
-                          f.write(f"\nCLASS {val}\n")
-                      else:
-                          f.write(f"  {val}\n")
-                  elif "imp " in line:
-                      f.write(f"    {line.strip()}\n")
-          with open(os.path.join(out_dir, "nib-summary.txt"), "w") as f:
-              for nib in sorted(glob.glob(os.path.join(app_dir, "*.nib"))):
-                  f.write(f"\n--- {os.path.basename(nib)} ---\n")
-                  try:
-                      with open(nib, "rb") as nf:
-                          data = nf.read()
-                      if data.startswith(b"bplist00"):
-                          pl = plistlib.loads(data)
-                          objs = pl.get("$objects", [])
-                          for i, o in enumerate(objs[:120]):
-                              if isinstance(o, str) and len(o) < 80:
-                                  f.write(f"  [{i}] {o!r}\n")
-                              elif isinstance(o, dict) and "$classname" in o:
-                                  f.write(f"  [{i}] class={o['$classname']!r}\n")
-                      else:
-                          f.write(f"  header={data[:16]!r} len={len(data)}\n")
-                  except Exception as e:
-                      f.write(f"  error: {e}\n")
-          with open(os.path.join(out_dir, "disasm.txt"), "w") as f:
-              for start, stop in [(0xc580, 0xc700), (0x370b00, 0x370fb0)]:
-                  f.write(f"\n=== {hex(start)}..{hex(stop)} ===\n")
-                  out = subprocess.check_output(
-                      ["llvm-objdump", "--macho", "-d", f"--start-address={hex(start)}", f"--stop-address={hex(stop)}", exe],
-                      text=True, errors="replace"
-                  )
-                  f.write(out)
-          PY
-
-      - name: Run with Xvfb and TOUCHHLE_TRACE_MSGS=1
+      - name: Smoke-test headless mode
         if: always()
         run: |
           mkdir -p results
-          rm -rf run-trace && cp -r emulator run-trace
-          cd run-trace
+          rm -rf run-headless && cp -r emulator run-headless
+          cd run-headless
           set +e
-          TOUCHHLE_TRACE_MSGS=1 timeout 20s \
-            xvfb-run -a -s '-screen 0 1280x960x24' \
-            ./touchHLE "$RUNNER_TEMP/trench/game.ipa" \
-            --no-error-popup --overlay=off --print-fps \
-            > "$GITHUB_WORKSPACE/results/trace-stdout.txt" 2>&1
-          echo "trace exit status: $?" >> "$GITHUB_WORKSPACE/results/trace-stdout.txt"
+          timeout 12s ./touchHLE "$RUNNER_TEMP/trench/game.ipa" --headless --no-error-popup \
+            > "$GITHUB_WORKSPACE/results/headless-stdout.log" 2>&1
+          echo "headless exit status: $?" >> "$GITHUB_WORKSPACE/results/headless-stdout.log"
           set -e
-          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/trace-log.txt" 2>/dev/null || true
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
+
+      - name: Run with Xvfb and ai-tap-sequence.py
+        if: always()
+        run: |
+          mkdir -p results/shots
+          rm -rf run-x11 && cp -r emulator run-x11
+          set +e
+          xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py \
+            --touchhle run-x11/touchHLE \
+            --ipa "$RUNNER_TEMP/trench/game.ipa" \
+            --screenshot-dir results/shots \
+            --metrics-json results/metrics.json \
+            --run-seconds "${{ inputs.run_seconds || '35' }}" \
+            --no-wait-open-fail \
+            --extra-arg=--no-error-popup \
+            --extra-arg=--overlay=off \
+            --step 3:wait \
+            --step 8:wait \
+            --step 12:wait \
+            --step 16:wait \
+            --step 20:tap:240:160 \
+            --step 25:tap:240:194 \
+            --step 30:wait \
+            > results/tap-output.txt 2>&1
+          echo "tap script exit status: $?" >> results/tap-output.txt
+          set -e
+          cp run-x11/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
+
+      - name: Summarize logs and resize screenshots
+        if: always()
+        run: |
+          mkdir -p results/shots-small
+          for img in results/shots/*.png; do
+            [ -f "$img" ] || continue
+            convert "$img" -resize 480x480\> "results/shots-small/$(basename "$img")"
+          done
+          if [ -f results/x11-log.txt ]; then
+            wc -l results/x11-log.txt > results/x11-log-summary.txt
+            head -n 150 results/x11-log.txt >> results/x11-log-summary.txt
+            echo "=== WARNINGS / ERRORS / KEY EVENTS ===" >> results/x11-log-summary.txt
+            grep -E 'Warning|error|panic|Unimplemented|Movie|EAGL|UIAlert|Video|Unity|TrenchBuild|Intro|SlideShow|MainMenu|Start|Shell' results/x11-log.txt | head -n 400 >> results/x11-log-summary.txt || true
+            echo "=== LOG TAIL ===" >> results/x11-log-summary.txt
+            tail -n 200 results/x11-log.txt >> results/x11-log-summary.txt
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: trench-run-diagnostic-2
+          name: trench-run-diagnostic-3
           path: results/
 
       - name: Push trimmed diagnostic results to branch (TEMPORARY)
         if: always()
         run: |
           rm -rf trench-diag-results
-          mkdir -p trench-diag-results
-          ls -lh results/ > trench-diag-results/sizes.txt || true
-          head -c 65536 results/objc-classes.txt > trench-diag-results/objc-classes.txt || true
-          cp results/nib-summary.txt trench-diag-results/ || true
-          cp results/disasm.txt trench-diag-results/ || true
-          tail -n 100 results/trace-stdout.txt > trench-diag-results/trace-stdout-tail.txt || true
-          if [[ -f results/trace-log.txt ]]; then
-            wc -l results/trace-log.txt > trench-diag-results/trace-log-stats.txt
-            head -n 400 results/trace-log.txt > trench-diag-results/trace-log-head.txt
-            tail -n 200 results/trace-log.txt > trench-diag-results/trace-log-tail.txt
-            grep -E 'VIEWOP|BTN|Warning|error|panic|Movie|EAGL|UIWindow|UIView|Unity|TrenchBuild' results/trace-log.txt | head -n 300 > trench-diag-results/trace-log-grep.txt || true
-          fi
-          tar czf trench-diag-bundle.tar.gz -C trench-diag-results .
-          rm -rf trench-diag-results
+          mkdir -p trench-diag-results/shots-small
+          cp results/shots-small/*.png trench-diag-results/shots-small/ 2>/dev/null || true
+          cp results/metrics.json trench-diag-results/ 2>/dev/null || true
+          cp results/tap-output.txt trench-diag-results/ 2>/dev/null || true
+          cp results/x11-log-summary.txt trench-diag-results/ 2>/dev/null || true
+          tail -n 60 results/test-app-output.log > trench-diag-results/test-app-tail.txt 2>/dev/null || true
+          tail -n 40 results/lint-output.log > trench-diag-results/lint-tail.txt 2>/dev/null || true
+          tail -n 60 results/headless-stdout.log > trench-diag-results/headless-stdout-tail.txt 2>/dev/null || true
+          tail -n 60 results/headless-log.txt > trench-diag-results/headless-log-tail.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f trench-diag-bundle.tar.gz
-          git commit -m "chore: trench-run trace bundle [skip ci]"
-          if ! git push origin HEAD:arena/ccdff319-hyperhle-reborn 2> push.err; then
-            git reset --soft HEAD~1
-            git reset HEAD trench-diag-bundle.tar.gz
-            rm -f trench-diag-bundle.tar.gz
-            git add -f push.err
-            git commit -m "chore: push error [skip ci]"
-            git push origin HEAD:arena/ccdff319-hyperhle-reborn
-          fi
+          git add -f trench-diag-results
+          git commit -m "chore: trench-run verify results [skip ci]"
+          git push origin HEAD:arena/ccdff319-hyperhle-reborn
