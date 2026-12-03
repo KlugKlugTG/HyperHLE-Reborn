@@ -1,7 +1,7 @@
 ### results/headless-log.txt (54 lines) - first 150 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (35efe95)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47109671960.
+HyperHLE UNOFFICIAL v0.2.3 (98f21f2)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47133061911.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -73,9 +73,13 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
 49: 5. 0x607e8
 50: 6. 0x38b19
 52: 8. 0x21d8
-### FBO / message / layer / touch traces
-1:HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-15:Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-gles2-context
+### FBO trace (first 200)
+### message trace (first 1500 unique class+selector pairs)
+### view operations (first 200)
+### touch trace (first 120)
+### layer tree dumps (first 90)
+### composite readback and resource traces (first 150)
+### fixed-function and image diagnostics (first 40)
 ### runtime profile (first 150 lines)
 ### FULLSCREEN-DIAG (first 12)
 
@@ -104,7 +108,7 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
       1 HyperHLE::dyld: Guest C++ SjLj runtime available: true
       1 HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
       1 HyperHLE: Base path for HyperHLE files: .
-      1 HyperHLE UNOFFICIAL vN.N.N (NefeN)
+      1 HyperHLE UNOFFICIAL vN.N.N (NfNfN)
       1 Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
       1 GreenLantern[N] AppDelegate : Application did finish launching with options:
       1 Dumping registers for current thread (#N)
@@ -127,8 +131,8 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
 
 ### last 200 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (35efe95)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47109671960.
+HyperHLE UNOFFICIAL v0.2.3 (98f21f2)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47133061911.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:

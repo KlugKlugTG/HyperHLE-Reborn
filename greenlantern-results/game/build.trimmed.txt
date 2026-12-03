@@ -295,7 +295,7 @@
 314:warning: variable does not need to be mutable
 315:   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
 322:warning: unreachable expression
-323:    --> src/window.rs:3301:9
+323:    --> src/window.rs:3314:9
 339:warning: unused import: `GLES`
 340:  --> src/window.rs:21:45
 345:warning: unused variable: `env`
@@ -600,4 +600,4 @@ warning: unused dependency `gl_generator`
     |
 help: consider removing the dependency on `gl_generator`
 warning: `touchHLE` (manifest) generated 3 warnings
-    Finished `release` profile [optimized] target(s) in 6m 12s
+    Finished `release` profile [optimized] target(s) in 5m 48s
