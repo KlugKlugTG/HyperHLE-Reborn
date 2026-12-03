@@ -1,4 +1,4 @@
-### clippy.log (9290 lines) - errors and warnings
+### clippy.log (9314 lines) - errors and warnings
 155:warning: unused import: `DeviceOrientation`
 163:warning: unused import: `native_backtrace_lines`
 169:warning: unused import: `SystemTime`
@@ -404,7 +404,7 @@
 514:warning: variable does not need to be mutable
 515:   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
 522:warning: unreachable expression
-523:    --> src/window.rs:3301:9
+523:    --> src/window.rs:3314:9
 539:warning: unused import: `GLES`
 540:  --> src/window.rs:21:45
 545:warning: unused variable: `env`
@@ -722,37 +722,37 @@
 5128-    | |_____________^
 5129-    |
 --
-8384:error: written amount is not handled
-8385-   --> src/libc/stdio.rs:864:11
-8386-    |
-8387-864 |     match std::io::stdout().write(std::slice::from_ref(&c)) {
-8388-    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-8389-    |
-8390-    = help: use `Write::write_all` instead, or handle partial writes
-8391-note: the result is consumed here, but the amount of I/O bytes remains unhandled
-8392-   --> src/libc/stdio.rs:865:9
-8393-    |
-8394-865 |         Ok(_) => c as i32,
-8395-    |         ^^^^^
-8396-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unused_io_amount
-8397-    = note: `#[deny(clippy::unused_io_amount)]` on by default
-8398-
+8408:error: written amount is not handled
+8409-   --> src/libc/stdio.rs:864:11
+8410-    |
+8411-864 |     match std::io::stdout().write(std::slice::from_ref(&c)) {
+8412-    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+8413-    |
+8414-    = help: use `Write::write_all` instead, or handle partial writes
+8415-note: the result is consumed here, but the amount of I/O bytes remains unhandled
+8416-   --> src/libc/stdio.rs:865:9
+8417-    |
+8418-865 |         Ok(_) => c as i32,
+8419-    |         ^^^^^
+8420-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unused_io_amount
+8421-    = note: `#[deny(clippy::unused_io_amount)]` on by default
+8422-
 --
-9274:error: could not compile `touchHLE` (lib) due to 2 previous errors; 1070 warnings emitted
-9275-warning: unused dependency `cmake`
-9276-   --> Cargo.toml:152:1
-9277-    |
-9278-152 | cmake = { workspace = true }
-9279-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-9280-    |
-9281-    = note: `cargo::unused_dependencies` is set to `warn` by default
-9282-help: consider removing the dependency on `cmake`
-9283-warning: unused dependency `gl_generator`
-9284-   --> Cargo.toml:153:1
-9285-    |
-9286-153 | gl_generator = { workspace = true }
-9287-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-9288-    |
+9298:error: could not compile `touchHLE` (lib) due to 2 previous errors; 1073 warnings emitted
+9299-warning: unused dependency `cmake`
+9300-   --> Cargo.toml:152:1
+9301-    |
+9302-152 | cmake = { workspace = true }
+9303-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+9304-    |
+9305-    = note: `cargo::unused_dependencies` is set to `warn` by default
+9306-help: consider removing the dependency on `cmake`
+9307-warning: unused dependency `gl_generator`
+9308-   --> Cargo.toml:153:1
+9309-    |
+9310-153 | gl_generator = { workspace = true }
+9311-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+9312-    |
 
 ### clippy.log (last 120 lines)
 247 -     drop(source);
@@ -857,8 +857,8 @@ help: use `let _ = ...` to ignore the expression or result
 87 +         let _ = state;
    |
 
-warning: `touchHLE` (lib) generated 1070 warnings
-error: could not compile `touchHLE` (lib) due to 2 previous errors; 1070 warnings emitted
+warning: `touchHLE` (lib) generated 1073 warnings
+error: could not compile `touchHLE` (lib) due to 2 previous errors; 1073 warnings emitted
 warning: unused dependency `cmake`
    --> Cargo.toml:152:1
     |

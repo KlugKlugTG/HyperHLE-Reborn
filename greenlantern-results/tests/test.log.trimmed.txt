@@ -1,4 +1,4 @@
-### test.log (7474 lines) - errors and warnings
+### test.log (6390 lines) - errors and warnings
 11:warning: unused import: `DeviceOrientation`
 19:warning: unused import: `native_backtrace_lines`
 25:warning: unused import: `SystemTime`
@@ -35,270 +35,270 @@
 213:warning: unused import: `MutVoidPtr`
 219:warning: unused import: `Category`
 225:warning: unused import: `crate::gles::gles2_raw as gles2`
-231:warning: unnecessary parentheses around method argument
-244:warning: variable does not need to be mutable
-254:warning: variable does not need to be mutable
-262:warning: variable does not need to be mutable
-270:warning: variable does not need to be mutable
-278:warning: variable does not need to be mutable
-286:warning: variable does not need to be mutable
-294:warning: variable does not need to be mutable
-302:warning: variable does not need to be mutable
-310:warning: variable does not need to be mutable
-318:warning: variable does not need to be mutable
-326:warning: variable does not need to be mutable
-334:warning: unreachable expression
-351:warning: unused import: `GLES`
-357:warning: unused variable: `env`
-365:warning: unused variable: `env`
-371:warning: unnecessary `unsafe` block
-379:warning: value assigned to `press` is never read
-390:warning: value assigned to `long_pressed_icon` is never read
-399:warning: variable does not need to be mutable
-407:warning: variable does not need to be mutable
-415:warning: value assigned to `regs` is never read
-424:warning: unnecessary `unsafe` block
-433:warning: unnecessary `unsafe` block
-442:warning: unnecessary `unsafe` block
-451:warning: unnecessary `unsafe` block
-460:warning: variable does not need to be mutable
-468:warning: unused variable: `error`
-508:warning: value assigned to `press` is never read
-517:warning: unused variable: `matches_txt`
-523:warning: unused variable: `matches_a`
-529:warning: variable does not need to be mutable
-537:warning: variable does not need to be mutable
-545:warning: variable does not need to be mutable
-553:warning: variable does not need to be mutable
-561:warning: variable does not need to be mutable
-569:warning: unreachable pattern
-579:warning: unused variable: `buffer`
-619:warning: unused variable: `domain_name`
-659:warning: unused variable: `abs`
-665:warning: unused variable: `bounds`
-705:warning: unreachable pattern
-714:warning: unused variable: `field_bg_pos_adj`
-720:warning: unused variable: `search_text_pos_adj`
-726:warning: unused variable: `state`
-766:warning: unused variable: `new_filename`
-772:warning: value assigned to `settings` is never read
-780:warning: unnecessary `unsafe` block
-786:warning: unused variable: `idx_start`
-792:warning: unused variable: `window`
-798:warning: unused variable: `name`
-804:warning: unnecessary `unsafe` block
-810:warning: variable `text_vmaddr` is assigned to, but never used
-818:warning: value assigned to `text_vmaddr` is never read
-826:warning: unreachable pattern
-834:warning: unused variable: `EAFNOSUPPORT`
-849:warning: value assigned to `count` is never read
-858:warning: unused variable: `env`
-864:warning: unused variable: `env`
-870:warning: unused variable: `env`
-876:warning: unreachable pattern
-885:warning: unreachable pattern
-894:warning: variable does not need to be mutable
-902:warning: unused variable: `enabled`
-908:warning: unused variable: `mem`
-914:warning: variable does not need to be mutable
-922:warning: unused variable: `abs`
-928:warning: variable does not need to be mutable
-936:warning: unused variable: `vx`
-942:warning: unused variable: `vy`
-948:warning: type `GLKMatrix4` is more private than the item `GLKMatrix4Invert`
-965:warning: function `open_content_uri` is never used
-973:warning: method `magic_cookie` is never used
-982:warning: function `average_power_db` is never used
-988:warning: method `icon_path` is never used
-997:warning: type alias `SwiftFnCache` is never used
-1003:warning: type alias `SwiftDataSlots` is never used
-1009:warning: function `swift_force_load` is never used
-1015:warning: variant `Destructive` is never constructed
-1023:warning: field `core_foundation` is never read
-1032:warning: constant `kFFTRadix2` is never used
-1038:warning: constant `kAudioFileNotOptimizedError` is never used
-1044:warning: constant `kAudioFileInvalidChunkError` is never used
-1050:warning: constant `kAudioFileInvalidFileError` is never used
-1056:warning: constant `kAudioFileEndOfFileError` is never used
-1062:warning: constant `kAudioFileWritePermission` is never used
-1068:warning: constant `kAudioFileReadWritePermission` is never used
-1074:warning: constant `kAudioFileStreamPropertyFlag_CacheProperty` is never used
-1080:warning: field `file_type_hint` is never read
-1089:warning: constant `kAudioServicesBadSystemSoundIDError` is never used
-1095:warning: constant `kAudioSessionCategory_AmbientSound` is never used
-1101:warning: constant `kAudioUnitScope_Group` is never used
-1107:warning: constant `kAudioUnitScope_Part` is never used
-1113:warning: constant `kAudioUnitScope_Note` is never used
-1119:warning: constant `kAudioUnitProperty_ParameterList` is never used
-1125:warning: constant `kAudioUnitProperty_ParameterInfo` is never used
-1131:warning: constant `kAudioUnitProperty_CPULoad` is never used
-1137:warning: constant `kAudioUnitProperty_SupportedNumChannels` is never used
-1143:warning: constant `kAudioUnitProperty_ParameterValueStrings` is never used
-1149:warning: constant `kAudioUnitProperty_TailTime` is never used
-1155:warning: constant `kAudioUnitProperty_FactoryPresets` is never used
-1161:warning: constant `kAudioUnitProperty_RenderQuality` is never used
-1167:warning: constant `kAudioUnitProperty_HostCallbacks` is never used
-1173:warning: constant `kAudioUnitProperty_ElementName` is never used
-1179:warning: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
-1185:warning: constant `kAudioUnitProperty_PresentPreset` is never used
-1191:warning: constant `kAudioUnitProperty_DependentParameters` is never used
-1197:warning: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
-1203:warning: constant `kAudioUnitProperty_FrequencyResponse` is never used
-1209:warning: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
-1215:warning: constant `kAudioUnitProperty_NickName` is never used
-1221:warning: constant `kAudioUnitProperty_OfflineRender` is never used
-1227:warning: constant `kAudioUnitProperty_ParameterIDName` is never used
-1233:warning: constant `kAudioOutputUnitProperty_StartTime` is never used
-1239:warning: constant `kAudioMixerProperty_Volume` is never used
-1245:warning: constant `kAudioMixerProperty_Metering` is never used
-1251:warning: constant `kAudioUnitProperty_MeteringMode` is never used
-1257:warning: function `AudioUnitComplexRender` is never used
-1263:warning: constant `kExtAudioFileError_NonPCMClientFormat` is never used
-1269:warning: constant `kExtAudioFileError_InvalidDataFormat` is never used
-1275:warning: constant `AVAudioSessionRecordPermissionUndetermined` is never used
-1281:warning: constant `AVAudioSessionCategoryOptionMixWithOthers` is never used
-1287:warning: constant `AVAudioSessionCategoryOptionDuckOthers` is never used
-1293:warning: constant `AVAudioSessionCategoryOptionAllowBluetooth` is never used
-1299:warning: constant `AVAudioSessionCategoryOptionDefaultToSpeaker` is never used
-1305:warning: constant `AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers` is never used
-1311:warning: constant `AVAudioSessionCategoryOptionAllowBluetoothA2DP` is never used
-1317:warning: constant `AVAudioSessionCategoryOptionAllowAirPlay` is never used
-1323:warning: type alias `AVAudioSessionInterruptionType` is never used
-1329:warning: constant `AVAudioSessionInterruptionTypeBegan` is never used
-1335:warning: constant `AVAudioSessionInterruptionTypeEnded` is never used
-1341:warning: type alias `AVAudioSessionRouteChangeReason` is never used
-1347:warning: constant `AVAudioSessionRouteChangeReasonUnknown` is never used
-1353:warning: constant `AVAudioSessionRouteChangeReasonNewDeviceAvailable` is never used
-1359:warning: constant `AVAudioSessionRouteChangeReasonOldDeviceUnavailable` is never used
-1365:warning: constant `AVAudioSessionRouteChangeReasonCategoryChange` is never used
-1371:warning: constant `AVAudioSessionRouteChangeReasonOverride` is never used
-1377:warning: constant `AVAudioSessionRouteChangeReasonWakeFromSleep` is never used
-1383:warning: constant `AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory` is never used
-1389:warning: constant `AVAudioSessionRouteChangeReasonRouteConfigurationChange` is never used
-1395:warning: function `CFReadStreamOpen` is never used
-1401:warning: function `CFReadStreamHasBytesAvailable` is never used
-1407:warning: function `CFReadStreamRead` is never used
-1413:warning: function `CFReadStreamClose` is never used
-1419:warning: function `CFReadStreamSetProperty` is never used
-1425:warning: function `CFReadStreamCopyProperty` is never used
-1431:warning: function `CFReadStreamScheduleWithRunLoop` is never used
-1437:warning: function `CFReadStreamUnscheduleFromRunLoop` is never used
-1443:warning: function `CFReadStreamSetClient` is never used
-1449:warning: function `CFReadStreamGetStatus` is never used
-1455:warning: constant `errSecSuccess` is never used
-1461:warning: constant `errSecItemNotFound` is never used
-1467:warning: constant `errSecParam` is never used
-1473:warning: function `SecItemCopyMatching` is never used
-1479:warning: function `SecItemAdd` is never used
-1485:warning: function `SecItemUpdate` is never used
-1491:warning: function `SecItemDelete` is never used
-1497:warning: struct `CATransform3D` is never constructed
-1503:warning: constant `kEAGLColorFormatRGB565` is never used
-1509:warning: constant `kEAGLColorFormatSRGBA8` is never used
-1515:warning: function `is_retained_backing` is never used
-1521:warning: function `drawable_width` is never used
-1527:warning: function `drawable_height` is never used
-1533:warning: methods `get_bounds_frame`, `set_bounds_metal`, and `set_frame_metal` are never used
-1548:warning: constant `kCATransitionFade` is never used
-1554:warning: constant `kCATransitionMoveIn` is never used
-1560:warning: constant `kCATransitionPush` is never used
-1566:warning: constant `kCATransitionReveal` is never used
-1572:warning: constant `kCATransitionFromRight` is never used
-1578:warning: constant `kCATransitionFromLeft` is never used
-1584:warning: constant `kCATransitionFromTop` is never used
-1590:warning: constant `kCATransitionFromBottom` is never used
-1596:warning: field `cf_binary_heap` is never read
-1604:warning: struct `CFRange` is never constructed
-1610:warning: function `safe_index` is never used
-1616:warning: function `CFArrayGetTypeID` is never used
-1622:warning: field `callout` is never read
-1631:warning: constant `kCFNetServiceFlagIsRegistrationDomain` is never used
-1637:warning: constant `kCFNetServiceFlagRemove` is never used
-1643:warning: constant `TYPE_AAAA` is never used
-1649:warning: field `service_type` is never read
-1658:warning: constant `kCFRunLoopRunStopped` is never used
-1664:warning: constant `kCFRunLoopRunTimedOut` is never used
-1670:warning: constant `kCFRunLoopRunHandledSource` is never used
-1676:warning: constant `kCFRunLoopBeforeSources` is never used
-1682:warning: constant `kCFRunLoopBeforeWaiting` is never used
-1688:warning: constant `kCFStreamStatusOpening` is never used
-1694:warning: constant `kCFStreamEventNone` is never used
-1700:warning: constant `kCFStreamEventOpenCompleted` is never used
-1706:warning: constant `kCFStreamEventHasBytesAvailable` is never used
-1712:warning: constant `kCFStreamEventCanAcceptBytes` is never used
-1718:warning: constant `kCFStreamEventErrorOccurred` is never used
-1724:warning: constant `kCFStreamEventEndEncountered` is never used
-1730:warning: constant `kCFStreamErrorDomainPOSIX` is never used
-1736:warning: constant `kCFStreamErrorDomainMacOSStatus` is never used
-1742:warning: function `cf_network_read_stream_open` is never used
-1748:warning: function `cf_network_read_stream_has_bytes_available` is never used
-1754:warning: function `cf_network_read_stream_read` is never used
-1760:warning: function `cf_network_read_stream_close` is never used
-1766:warning: constant `kCFCompareCaseInsensitive` is never used
-1772:warning: constant `kCFCompareBackwards` is never used
-1778:warning: constant `kCFCompareAnchored` is never used
-1784:warning: constant `kCFCompareNonliteral` is never used
-1790:warning: constant `kCFCompareLocalized` is never used
-1796:warning: constant `kCFCompareNumerically` is never used
-1802:warning: function `CFStringGetTypeID` is never used
-1808:warning: constant `kCFURLComponentNetLocation` is never used
-1814:warning: constant `kCFURLComponentResourceSpecifier` is never used
-1820:warning: constant `kCFURLComponentUserInfo` is never used
-1826:warning: constant `kCFURLComponentParameterString` is never used
-1832:warning: function `CFURLGetTypeID` is never used
-1838:warning: struct `State` is never constructed
-1844:warning: fields `offset_x`, `offset_y`, `blur`, and `color` are never read
-1861:warning: constant `kCGFontPostScriptFormatType1` is never used
-1867:warning: constant `kCGFontPostScriptFormatType3` is never used
-1873:warning: constant `kCGFontIndexMax` is never used
-1879:warning: constant `kCGGlyphMax` is never used
-1885:warning: constant `kCGEncodingFontSpecific` is never used
-1891:warning: constant `kCGEncodingMacRoman` is never used
-1897:warning: fields `domain_dimension`, `range_dimension`, `domain`, `range`, and `evaluate` are never read
-1916:warning: function `evaluate` is never used
-1922:warning: constant `kCGImageStatusUnexpectedEOF` is never used
-1928:warning: constant `kCGImageStatusUnknownType` is never used
-1934:warning: constant `kCGImageStatusReadingHeader` is never used
-1940:warning: constant `kCGImageStatusIncomplete` is never used
-1946:warning: constant `kCGPatternTilingNoDistortion` is never used
-1952:warning: constant `kCGPatternTilingConstantSpacingMinimalDistortion` is never used
-1958:warning: constant `kCGPatternTilingConstantSpacing` is never used
-1964:warning: fields `bounds`, `matrix`, `x_step`, `y_step`, `tiling`, and `is_colored` are never read
-1987:warning: constant `CL_AUTHORIZATION_STATUS_NOT_DETERMINED` is never used
-1993:warning: constant `CL_AUTHORIZATION_STATUS_RESTRICTED` is never used
-1999:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED` is never used
-2005:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_ALWAYS` is never used
-2011:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_WHEN_IN_USE` is never used
-2017:warning: constant `CL_DEVICE_ORIENTATION_UNKNOWN` is never used
-2023:warning: constant `CL_ACTIVITY_TYPE_AUTOMOTIVE_NAVIGATION` is never used
-2029:warning: constant `CL_ACTIVITY_TYPE_FITNESS` is never used
-2035:warning: constant `CL_ACTIVITY_TYPE_OTHER_NAVIGATION` is never used
-2041:warning: constant `kCTLineTruncationEnd` is never used
-2047:warning: constant `K_CV_PIXEL_BUFFER_LOCK_READ_ONLY` is never used
-2053:warning: constant `K_CV_PIXEL_BUFFER_LOCK_WRITE_ONLY` is never used
-2059:warning: function `CVPixelBufferGetExtendedPixels` is never used
-2065:warning: function `ui_layout_fitting_compressed_size` is never used
-2071:warning: function `ui_layout_fitting_expanded_size` is never used
-2077:warning: type alias `ABPersonSortOrdering` is never used
-2083:warning: constant `AB_PERSON_SORT_BY_FIRST_NAME` is never used
-2089:warning: constant `AB_PERSON_SORT_BY_LAST_NAME` is never used
-2095:warning: type alias `ABPersonCompositeNameFormat` is never used
-2101:warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_FIRST_NAME_FIRST` is never used
-2107:warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_LAST_NAME_FIRST` is never used
-2113:warning: constant `ATTrackingManagerAuthorizationStatusNotDetermined` is never used
-2119:warning: constant `ATTrackingManagerAuthorizationStatusRestricted` is never used
-2125:warning: constant `ATTrackingManagerAuthorizationStatusAuthorized` is never used
-2131:warning: struct `ChipmunkSpaceHostObject` is never constructed
-2137:warning: struct `ChipmunkHastySpaceHostObject` is never constructed
-2143:warning: constant `CLASSES` is never used
-2149:warning: constant `NSEraCalendarUnit` is never used
-2155:warning: constant `NSWeekCalendarUnit` is never used
-2161:warning: constant `NSWeekdayOrdinalCalendarUnit` is never used
-2167:warning: constant `NSWeekOfMonthCalendarUnit` is never used
-2173:warning: constant `NSWeekOfYearCalendarUnit` is never used
-2179:warning: constant `NSYearForWeekOfYearCalendarUnit` is never used
-2185:warning: constant `SECS_PER_DAY` is never used
-2191:warning: constant `SECS_PER_HOUR` is never used
+231:error[E0425]: cannot find type `GLenum` in this scope
+237:     |                                           ^^^^^^ not found in this scope
+242:error[E0425]: cannot find type `GLfloat` in this scope
+248:     |                                                           ^^^^^^^ not found in this scope
+253:error[E0425]: cannot find type `GLenum` in this scope
+259:     |                                           ^^^^^^ not found in this scope
+264:error[E0425]: cannot find type `GLfixed` in this scope
+270:     |                                                           ^^^^^^^ not found in this scope
+275:error[E0425]: cannot find type `GLenum` in this scope
+281:     |                                            ^^^^^^ not found in this scope
+286:error[E0425]: cannot find type `GLfloat` in this scope
+292:     |                                                                    ^^^^^^^ not found in this scope
+297:error[E0425]: cannot find type `GLenum` in this scope
+303:     |                                            ^^^^^^ not found in this scope
+308:error[E0425]: cannot find type `GLfixed` in this scope
+314:     |                                                                    ^^^^^^^ not found in this scope
+319:error[E0425]: cannot find type `GLenum` in this scope
+325:     |                                             ^^^^^^ not found in this scope
+330:error[E0425]: cannot find type `GLenum` in this scope
+336:     |                                                             ^^^^^^ not found in this scope
+341:error[E0425]: cannot find type `GLfloat` in this scope
+347:     |                                                                             ^^^^^^^ not found in this scope
+352:error[E0425]: cannot find type `GLenum` in this scope
+358:     |                                             ^^^^^^ not found in this scope
+363:error[E0425]: cannot find type `GLenum` in this scope
+369:     |                                                             ^^^^^^ not found in this scope
+374:error[E0425]: cannot find type `GLfixed` in this scope
+380:     |                                                                             ^^^^^^^ not found in this scope
+385:error[E0425]: cannot find type `GLenum` in this scope
+391:     |                                              ^^^^^^ not found in this scope
+396:error[E0425]: cannot find type `GLenum` in this scope
+402:     |                                                              ^^^^^^ not found in this scope
+407:error[E0425]: cannot find type `GLfloat` in this scope
+413:     |                                                                                      ^^^^^^^ not found in this scope
+418:error[E0425]: cannot find type `GLenum` in this scope
+424:     |                                              ^^^^^^ not found in this scope
+429:error[E0425]: cannot find type `GLenum` in this scope
+435:     |                                                              ^^^^^^ not found in this scope
+440:error[E0425]: cannot find type `GLfixed` in this scope
+446:     |                                                                                      ^^^^^^^ not found in this scope
+451:error[E0425]: cannot find type `GLenum` in this scope
+457:     |                                                  ^^^^^^ not found in this scope
+462:error[E0425]: cannot find type `GLfloat` in this scope
+468:     |                                                                  ^^^^^^^ not found in this scope
+473:error[E0425]: cannot find type `GLenum` in this scope
+479:     |                                                  ^^^^^^ not found in this scope
+484:error[E0425]: cannot find type `GLfixed` in this scope
+490:     |                                                                  ^^^^^^^ not found in this scope
+495:error[E0425]: cannot find type `GLenum` in this scope
+501:     |                                                   ^^^^^^ not found in this scope
+506:error[E0425]: cannot find type `GLfloat` in this scope
+512:     |                                                                           ^^^^^^^ not found in this scope
+517:error[E0425]: cannot find type `GLenum` in this scope
+523:     |                                                   ^^^^^^ not found in this scope
+528:error[E0425]: cannot find type `GLfixed` in this scope
+534:     |                                                                           ^^^^^^^ not found in this scope
+539:error[E0425]: cannot find type `GLenum` in this scope
+545:     |                                               ^^^^^^ not found in this scope
+550:error[E0425]: cannot find type `GLenum` in this scope
+556:     |                                                               ^^^^^^ not found in this scope
+561:error[E0425]: cannot find type `GLfloat` in this scope
+567:     |                                                                               ^^^^^^^ not found in this scope
+572:error[E0425]: cannot find type `GLenum` in this scope
+578:     |                                               ^^^^^^ not found in this scope
+583:error[E0425]: cannot find type `GLenum` in this scope
+589:     |                                                               ^^^^^^ not found in this scope
+594:error[E0425]: cannot find type `GLfixed` in this scope
+600:     |                                                                               ^^^^^^^ not found in this scope
+605:error[E0425]: cannot find type `GLenum` in this scope
+611:     |                                                ^^^^^^ not found in this scope
+616:error[E0425]: cannot find type `GLenum` in this scope
+622:     |                                                                ^^^^^^ not found in this scope
+627:error[E0425]: cannot find type `GLfloat` in this scope
+633:     |                                                                                        ^^^^^^^ not found in this scope
+638:error[E0425]: cannot find type `GLenum` in this scope
+644:     |                                                ^^^^^^ not found in this scope
+649:error[E0425]: cannot find type `GLenum` in this scope
+655:     |                                                                ^^^^^^ not found in this scope
+660:error[E0425]: cannot find type `GLfixed` in this scope
+666:     |                                                                                        ^^^^^^^ not found in this scope
+671:error[E0425]: cannot find type `GLenum` in this scope
+677:     |                                                 ^^^^^^ not found in this scope
+682:warning: variable does not need to be mutable
+692:error[E0425]: cannot find type `GLenum` in this scope
+698:     |                                                                 ^^^^^^ not found in this scope
+703:error[E0425]: cannot find type `GLfloat` in this scope
+709:     |                                                                                       ^^^^^^^ not found in this scope
+714:error[E0425]: cannot find type `GLenum` in this scope
+720:     |                                                 ^^^^^^ not found in this scope
+725:error[E0425]: cannot find type `GLenum` in this scope
+731:     |                                                                 ^^^^^^ not found in this scope
+736:error[E0425]: cannot find type `GLfixed` in this scope
+742:     |                                                                                       ^^^^^^^ not found in this scope
+747:error[E0425]: cannot find type `GLenum` in this scope
+753:     |                                                   ^^^^^^ not found in this scope
+758:error[E0425]: cannot find type `GLenum` in this scope
+764:     |                                                                   ^^^^^^ not found in this scope
+769:error[E0425]: cannot find type `GLfloat` in this scope
+775:     |                                                                                         ^^^^^^^ not found in this scope
+780:error[E0425]: cannot find type `GLenum` in this scope
+786:     |                                                   ^^^^^^ not found in this scope
+791:error[E0425]: cannot find type `GLenum` in this scope
+797:     |                                                                   ^^^^^^ not found in this scope
+802:error[E0425]: cannot find type `GLfixed` in this scope
+808:     |                                                                                         ^^^^^^^ not found in this scope
+813:warning: variable does not need to be mutable
+821:warning: variable does not need to be mutable
+829:warning: variable does not need to be mutable
+837:warning: variable does not need to be mutable
+845:warning: variable does not need to be mutable
+853:warning: variable does not need to be mutable
+861:warning: variable does not need to be mutable
+869:error[E0425]: cannot find type `GLenum` in this scope
+875:     |                                                            ^^^^^^ not found in this scope
+880:error[E0425]: cannot find type `GLenum` in this scope
+886:     |                                                        ^^^^^^ not found in this scope
+891:error[E0425]: cannot find type `GLenum` in this scope
+897:     |                                                         ^^^^^^ not found in this scope
+902:error[E0425]: cannot find type `GLenum` in this scope
+908:     |                                                   ^^^^^^ not found in this scope
+913:error[E0425]: cannot find type `GLenum` in this scope
+919:     |                                                                   ^^^^^^ not found in this scope
+924:error[E0425]: cannot find type `GLint` in this scope
+930:     |                                                                                         ^^^^^ not found in this scope
+935:error[E0425]: cannot find type `GLenum` in this scope
+941:     |                                                   ^^^^^^ not found in this scope
+946:error[E0425]: cannot find type `GLenum` in this scope
+952:     |                                                                   ^^^^^^ not found in this scope
+957:error[E0425]: cannot find type `GLfloat` in this scope
+963:     |                                                                                         ^^^^^^^ not found in this scope
+968:error[E0425]: cannot find type `GLenum` in this scope
+974:     |                                                  ^^^^^^ not found in this scope
+979:error[E0425]: cannot find type `GLvoid` in this scope
+985:     |                                                                               ^^^^^^ not found in this scope
+990:error[E0425]: cannot find type `GLenum` in this scope
+996:     |                                               ^^^^^^ not found in this scope
+1001:error[E0425]: cannot find type `GLclampf` in this scope
+1007:     |                                                              ^^^^^^^^ not found in this scope
+1012:error[E0425]: cannot find type `GLenum` in this scope
+1018:     |                                                ^^^^^^ not found in this scope
+1023:error[E0425]: cannot find type `GLclampx` in this scope
+1029:     |                                                               ^^^^^^^^ not found in this scope
+1034:error[E0425]: cannot find type `GLfloat` in this scope
+1040:     |                                          ^^^^^^^ not found in this scope
+1045:error[E0425]: cannot find type `GLfloat` in this scope
+1051:     |                                                       ^^^^^^^ not found in this scope
+1056:error[E0425]: cannot find type `GLfloat` in this scope
+1062:     |                                                                    ^^^^^^^ not found in this scope
+1067:error[E0425]: cannot find type `GLfloat` in this scope
+1073:     |                                                                                 ^^^^^^^ not found in this scope
+1078:error[E0425]: cannot find type `GLfixed` in this scope
+1084:     |                                          ^^^^^^^ not found in this scope
+1089:error[E0425]: cannot find type `GLfixed` in this scope
+1095:     |                                                       ^^^^^^^ not found in this scope
+1100:error[E0425]: cannot find type `GLfixed` in this scope
+1106:     |                                                                    ^^^^^^^ not found in this scope
+1111:error[E0425]: cannot find type `GLfixed` in this scope
+1117:     |                                                                                 ^^^^^^^ not found in this scope
+1122:error[E0425]: cannot find type `GLubyte` in this scope
+1128:     |                                           ^^^^^^^ not found in this scope
+1133:error[E0425]: cannot find type `GLubyte` in this scope
+1139:     |                                                        ^^^^^^^ not found in this scope
+1144:error[E0425]: cannot find type `GLubyte` in this scope
+1150:     |                                                                     ^^^^^^^ not found in this scope
+1155:error[E0425]: cannot find type `GLubyte` in this scope
+1161:     |                                                                                  ^^^^^^^ not found in this scope
+1166:error[E0425]: cannot find type `GLenum` in this scope
+1172:     |                                                ^^^^^^ not found in this scope
+1177:error[E0425]: cannot find type `GLfloat` in this scope
+1183:     |                                                     ^^^^^^^ not found in this scope
+1188:error[E0425]: cannot find type `GLfixed` in this scope
+1194:     |                                                     ^^^^^^^ not found in this scope
+1199:error[E0425]: cannot find type `GLfloat` in this scope
+1205:     |                                                     ^^^^^^^ not found in this scope
+1210:error[E0425]: cannot find type `GLfixed` in this scope
+1216:     |                                                     ^^^^^^^ not found in this scope
+1221:warning: variable does not need to be mutable
+1229:warning: variable does not need to be mutable
+1237:error[E0425]: cannot find type `GLenum` in this scope
+1243:     |                                                ^^^^^^ not found in this scope
+1248:error[E0425]: cannot find type `GLfloat` in this scope
+1254:     |                    ^^^^^^^ not found in this scope
+1259:error[E0425]: cannot find type `GLfloat` in this scope
+1265:     |                     ^^^^^^^ not found in this scope
+1270:error[E0425]: cannot find type `GLfloat` in this scope
+1276:     |                      ^^^^^^^ not found in this scope
+1281:error[E0425]: cannot find type `GLfloat` in this scope
+1287:     |                   ^^^^^^^ not found in this scope
+1292:error[E0425]: cannot find type `GLfloat` in this scope
+1298:     |                    ^^^^^^^ not found in this scope
+1303:error[E0425]: cannot find type `GLfloat` in this scope
+1309:     |                   ^^^^^^^ not found in this scope
+1314:error[E0425]: cannot find type `GLfixed` in this scope
+1320:     |                    ^^^^^^^ not found in this scope
+1325:error[E0425]: cannot find type `GLfixed` in this scope
+1331:     |                     ^^^^^^^ not found in this scope
+1336:warning: variable does not need to be mutable
+1344:error[E0425]: cannot find type `GLfixed` in this scope
+1350:     |                      ^^^^^^^ not found in this scope
+1355:error[E0425]: cannot find type `GLfixed` in this scope
+1361:     |                   ^^^^^^^ not found in this scope
+1366:error[E0425]: cannot find type `GLfixed` in this scope
+1372:     |                    ^^^^^^^ not found in this scope
+1377:error[E0425]: cannot find type `GLfixed` in this scope
+1383:     |                   ^^^^^^^ not found in this scope
+1388:error[E0425]: cannot find type `GLfloat` in this scope
+1394:     |                    ^^^^^^^ not found in this scope
+1399:error[E0425]: cannot find type `GLfloat` in this scope
+1405:     |                     ^^^^^^^ not found in this scope
+1410:error[E0425]: cannot find type `GLfloat` in this scope
+1416:     |                      ^^^^^^^ not found in this scope
+1421:error[E0425]: cannot find type `GLfloat` in this scope
+1427:     |                   ^^^^^^^ not found in this scope
+1432:error[E0425]: cannot find type `GLfloat` in this scope
+1438:     |                    ^^^^^^^ not found in this scope
+1443:error[E0425]: cannot find type `GLfloat` in this scope
+1449:     |                   ^^^^^^^ not found in this scope
+1454:error[E0425]: cannot find type `GLfixed` in this scope
+1460:     |                    ^^^^^^^ not found in this scope
+1465:error[E0425]: cannot find type `GLfixed` in this scope
+1471:     |                     ^^^^^^^ not found in this scope
+1476:error[E0425]: cannot find type `GLfixed` in this scope
+1482:     |                      ^^^^^^^ not found in this scope
+1487:error[E0425]: cannot find type `GLfixed` in this scope
+1493:     |                   ^^^^^^^ not found in this scope
+1498:error[E0425]: cannot find type `GLfixed` in this scope
+1504:     |                    ^^^^^^^ not found in this scope
+1509:error[E0425]: cannot find type `GLfixed` in this scope
+1515:     |                   ^^^^^^^ not found in this scope
+1520:error[E0425]: cannot find type `GLfloat` in this scope
+1526:     |                                          ^^^^^^^ not found in this scope
+1531:error[E0425]: cannot find type `GLfloat` in this scope
+1537:     |                                                       ^^^^^^^ not found in this scope
+1542:error[E0425]: cannot find type `GLfloat` in this scope
+1548:     |                                                                    ^^^^^^^ not found in this scope
+1553:error[E0425]: cannot find type `GLfloat` in this scope
+1559:     |                                                                                 ^^^^^^^ not found in this scope
+1564:error[E0425]: cannot find type `GLfixed` in this scope
+1570:     |                                          ^^^^^^^ not found in this scope
+1575:error[E0425]: cannot find type `GLfixed` in this scope
+1581:     |                                                       ^^^^^^^ not found in this scope
+1586:error[E0425]: cannot find type `GLfixed` in this scope
+1592:     |                                                                    ^^^^^^^ not found in this scope
+1597:error[E0425]: cannot find type `GLfixed` in this scope
+1603:     |                                                                                 ^^^^^^^ not found in this scope
+1608:error[E0425]: cannot find type `GLfloat` in this scope
+1614:     |                                         ^^^^^^^ not found in this scope
+1619:error[E0425]: cannot find type `GLfloat` in this scope
+1625:     |                                                      ^^^^^^^ not found in this scope
+1630:error[E0425]: cannot find type `GLfloat` in this scope
+1636:     |                                                                   ^^^^^^^ not found in this scope
+1641:error[E0425]: cannot find type `GLfixed` in this scope
+1647:     |                                         ^^^^^^^ not found in this scope
+1652:error[E0425]: cannot find type `GLfixed` in this scope
+1658:     |                                                      ^^^^^^^ not found in this scope
+1663:error[E0425]: cannot find type `GLfixed` in this scope
+1669:     |                                                                   ^^^^^^^ not found in this scope
+1674:error[E0425]: cannot find type `GLfloat` in this scope
+1680:     |                                             ^^^^^^^ not found in this scope
+1685:error[E0425]: cannot find type `GLfloat` in this scope
+1691:     |                                                          ^^^^^^^ not found in this scope
+1696:error[E0425]: cannot find type `GLfloat` in this scope
+1702:     |                                                                       ^^^^^^^ not found in this scope
+1707:error[E0425]: cannot find type `GLfixed` in this scope
 
 ### test.log (locations)
 11:warning: unused import: `DeviceOrientation`
@@ -373,495 +373,755 @@
 220:  --> src/trainer_ui.rs:25:32
 225:warning: unused import: `crate::gles::gles2_raw as gles2`
 226:    --> src/trainer_ui.rs:1869:9
-231:warning: unnecessary parentheses around method argument
-232:    --> src/button_bind.rs:3718:28
-244:warning: variable does not need to be mutable
-245:   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
-254:warning: variable does not need to be mutable
-255:   --> src/frameworks/foundation/ns_net_service.rs:224:13
-262:warning: variable does not need to be mutable
-263:   --> src/frameworks/foundation/ns_net_service.rs:258:17
-270:warning: variable does not need to be mutable
-271:   --> src/frameworks/foundation/ns_net_service.rs:266:13
-278:warning: variable does not need to be mutable
-279:   --> src/frameworks/foundation/ns_net_service.rs:287:9
-286:warning: variable does not need to be mutable
-287:   --> src/frameworks/foundation/ns_net_service.rs:339:17
-294:warning: variable does not need to be mutable
-295:   --> src/frameworks/foundation/ns_net_service.rs:359:17
-302:warning: variable does not need to be mutable
-303:   --> src/frameworks/foundation/ns_net_service.rs:495:9
-310:warning: variable does not need to be mutable
-311:   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
-318:warning: variable does not need to be mutable
-319:  --> src/frameworks/uikit/ui_menu.rs:66:13
-326:warning: variable does not need to be mutable
-327:   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
-334:warning: unreachable expression
-335:    --> src/window.rs:3301:9
-351:warning: unused import: `GLES`
-352:  --> src/window.rs:21:45
-357:warning: unused variable: `env`
-358:   --> src/dyld/swift_runtime.rs:111:17
-365:warning: unused variable: `env`
-366:   --> src/dyld/swift_runtime.rs:119:19
-371:warning: unnecessary `unsafe` block
-372:    --> src/dyld.rs:2210:46
-379:warning: value assigned to `press` is never read
-380:    --> src/environment/app_picker.rs:1920:13
-390:warning: value assigned to `long_pressed_icon` is never read
-391:    --> src/environment/app_picker.rs:1921:13
-399:warning: variable does not need to be mutable
-400:    --> src/environment/app_picker.rs:3459:13
-407:warning: variable does not need to be mutable
-408:    --> src/environment/app_picker.rs:3512:13
-415:warning: value assigned to `regs` is never read
-416:   --> src/abi.rs:807:9
-424:warning: unnecessary `unsafe` block
-425:   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
-433:warning: unnecessary `unsafe` block
-434:    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
-442:warning: unnecessary `unsafe` block
-443:    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
-451:warning: unnecessary `unsafe` block
-452:    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
-460:warning: variable does not need to be mutable
-461:    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
-468:warning: unused variable: `error`
-469:   --> src/objc/classes.rs:229:15
-493:   --> src/objc/classes.rs:229:15
-508:warning: value assigned to `press` is never read
-509:    --> src/environment/app_picker.rs:1920:13
-517:warning: unused variable: `matches_txt`
-518:   --> src/frameworks/core_foundation/cf_net_service.rs:627:17
-523:warning: unused variable: `matches_a`
-524:   --> src/frameworks/core_foundation/cf_net_service.rs:628:17
-529:warning: variable does not need to be mutable
-530:    --> src/frameworks/core_foundation/cf_net_service.rs:1077:14
-537:warning: variable does not need to be mutable
-538:    --> src/frameworks/core_foundation/cf_net_service.rs:1275:13
-545:warning: variable does not need to be mutable
-546:    --> src/frameworks/core_foundation/cf_net_service.rs:1404:17
-553:warning: variable does not need to be mutable
-554:    --> src/frameworks/core_foundation/cf_net_service.rs:1604:21
-561:warning: variable does not need to be mutable
-562:    --> src/frameworks/core_foundation/cf_net_service.rs:1692:14
-569:warning: unreachable pattern
-570:   --> src/frameworks/core_foundation/cf_string.rs:245:34
-579:warning: unused variable: `buffer`
-580:   --> src/objc/classes.rs:229:15
-604:   --> src/objc/classes.rs:229:15
-619:warning: unused variable: `domain_name`
-620:   --> src/objc/classes.rs:229:15
-644:   --> src/objc/classes.rs:229:15
-659:warning: unused variable: `abs`
-660:   --> src/frameworks/foundation/url_protocol.rs:178:9
-665:warning: unused variable: `bounds`
-666:   --> src/objc/classes.rs:229:15
-690:   --> src/objc/classes.rs:229:15
-705:warning: unreachable pattern
-706:    --> src/frameworks/opengles/gles_guest.rs:5989:17
-714:warning: unused variable: `field_bg_pos_adj`
-715:  --> src/frameworks/uikit/ui_search_bar.rs:84:9
-720:warning: unused variable: `search_text_pos_adj`
-721:  --> src/frameworks/uikit/ui_search_bar.rs:84:27
-726:warning: unused variable: `state`
-727:   --> src/objc/classes.rs:229:15
-751:   --> src/objc/classes.rs:229:15
-766:warning: unused variable: `new_filename`
-767:    --> src/fs.rs:1875:13
-772:warning: value assigned to `settings` is never read
-773:   --> src/frameworks/metal.rs:200:9
-780:warning: unnecessary `unsafe` block
-781:    --> src/gles/gles1_on_gles2.rs:3294:19
-786:warning: unused variable: `idx_start`
-787:   --> src/gles/gles2_glsl.rs:433:21
-792:warning: unused variable: `window`
-793:   --> src/gles.rs:169:12
-798:warning: unused variable: `name`
-799:  --> src/libc/ifaddrs.rs:26:17
-804:warning: unnecessary `unsafe` block
-805:   --> src/libc/ifaddrs.rs:220:22
-810:warning: variable `text_vmaddr` is assigned to, but never used
-811:   --> src/libc/mach_o.rs:914:9
-818:warning: value assigned to `text_vmaddr` is never read
-819:   --> src/libc/mach_o.rs:926:17
-826:warning: unreachable pattern
-827:   --> src/libc/netdb.rs:804:9
-834:warning: unused variable: `EAFNOSUPPORT`
-835:   --> src/libc/netdb.rs:803:13
-849:warning: value assigned to `count` is never read
-850:    --> src/libc/posix_io.rs:1734:21
-858:warning: unused variable: `env`
-859:  --> src/libc/resolv.rs:18:16
-864:warning: unused variable: `env`
-865:  --> src/libc/resolv.rs:24:19
-870:warning: unused variable: `env`
-871:  --> src/libc/resolv.rs:29:17
-876:warning: unreachable pattern
-877:   --> src/libc/time.rs:916:13
-885:warning: unreachable pattern
-886:   --> src/libc/time.rs:947:13
-894:warning: variable does not need to be mutable
-895:    --> src/libc/time.rs:1129:9
-902:warning: unused variable: `enabled`
-903:   --> src/trainer.rs:323:17
-908:warning: unused variable: `mem`
-909:   --> src/trainer.rs:656:9
-914:warning: variable does not need to be mutable
-915:   --> src/trainer_ui.rs:424:13
-922:warning: unused variable: `abs`
-923:   --> src/trainer_ui.rs:601:21
-928:warning: variable does not need to be mutable
-929:    --> src/trainer_ui.rs:1340:9
-936:warning: unused variable: `vx`
-937:    --> src/trainer_ui.rs:1678:10
-942:warning: unused variable: `vy`
-943:    --> src/trainer_ui.rs:1678:14
-948:warning: type `GLKMatrix4` is more private than the item `GLKMatrix4Invert`
-949:   --> src/frameworks/gl_kit.rs:207:1
-959:   --> src/frameworks/gl_kit.rs:41:1
-965:warning: function `open_content_uri` is never used
-966:   --> src/android_web_view.rs:749:12
-973:warning: method `magic_cookie` is never used
-974:   --> src/audio.rs:516:12
-982:warning: function `average_power_db` is never used
-983:   --> src/audio/mic.rs:430:8
-988:warning: method `icon_path` is never used
-989:   --> src/bundle.rs:387:8
-997:warning: type alias `SwiftFnCache` is never used
-998:  --> src/dyld/swift_runtime.rs:47:10
-1003:warning: type alias `SwiftDataSlots` is never used
-1004:  --> src/dyld/swift_runtime.rs:49:10
-1009:warning: function `swift_force_load` is never used
-1010:   --> src/dyld/swift_runtime.rs:224:4
-1015:warning: variant `Destructive` is never constructed
-1016:  --> src/environment/app_picker/classic.rs:22:67
-1023:warning: field `core_foundation` is never read
-1024:  --> src/frameworks.rs:95:5
-1032:warning: constant `kFFTRadix2` is never used
-1033:  --> src/frameworks/accelerate.rs:38:7
-1038:warning: constant `kAudioFileNotOptimizedError` is never used
-1039:   --> src/frameworks/audio_toolbox/audio_file.rs:129:7
-1044:warning: constant `kAudioFileInvalidChunkError` is never used
-1045:   --> src/frameworks/audio_toolbox/audio_file.rs:130:7
-1050:warning: constant `kAudioFileInvalidFileError` is never used
-1051:   --> src/frameworks/audio_toolbox/audio_file.rs:133:7
-1056:warning: constant `kAudioFileEndOfFileError` is never used
-1057:   --> src/frameworks/audio_toolbox/audio_file.rs:136:7
-1062:warning: constant `kAudioFileWritePermission` is never used
-1063:   --> src/frameworks/audio_toolbox/audio_file.rs:154:11
-1068:warning: constant `kAudioFileReadWritePermission` is never used
-1069:   --> src/frameworks/audio_toolbox/audio_file.rs:155:11
-1074:warning: constant `kAudioFileStreamPropertyFlag_CacheProperty` is never used
-1075:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:56:7
-1080:warning: field `file_type_hint` is never read
-1081:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:93:5
-1089:warning: constant `kAudioServicesBadSystemSoundIDError` is never used
-1090:  --> src/frameworks/audio_toolbox/audio_services.rs:31:7
-1095:warning: constant `kAudioSessionCategory_AmbientSound` is never used
-1096:  --> src/frameworks/audio_toolbox/audio_session.rs:58:7
-1101:warning: constant `kAudioUnitScope_Group` is never used
-1102:   --> src/frameworks/audio_toolbox/audio_unit.rs:163:7
-1107:warning: constant `kAudioUnitScope_Part` is never used
-1108:   --> src/frameworks/audio_toolbox/audio_unit.rs:164:7
-1113:warning: constant `kAudioUnitScope_Note` is never used
-1114:   --> src/frameworks/audio_toolbox/audio_unit.rs:165:7
-1119:warning: constant `kAudioUnitProperty_ParameterList` is never used
-1120:   --> src/frameworks/audio_toolbox/audio_unit.rs:174:7
-1125:warning: constant `kAudioUnitProperty_ParameterInfo` is never used
-1126:   --> src/frameworks/audio_toolbox/audio_unit.rs:175:7
-1131:warning: constant `kAudioUnitProperty_CPULoad` is never used
-1132:   --> src/frameworks/audio_toolbox/audio_unit.rs:176:7
-1137:warning: constant `kAudioUnitProperty_SupportedNumChannels` is never used
-1138:   --> src/frameworks/audio_toolbox/audio_unit.rs:180:7
-1143:warning: constant `kAudioUnitProperty_ParameterValueStrings` is never used
-1144:   --> src/frameworks/audio_toolbox/audio_unit.rs:182:7
-1149:warning: constant `kAudioUnitProperty_TailTime` is never used
-1150:   --> src/frameworks/audio_toolbox/audio_unit.rs:184:7
-1155:warning: constant `kAudioUnitProperty_FactoryPresets` is never used
-1156:   --> src/frameworks/audio_toolbox/audio_unit.rs:188:7
-1161:warning: constant `kAudioUnitProperty_RenderQuality` is never used
-1162:   --> src/frameworks/audio_toolbox/audio_unit.rs:189:7
-1167:warning: constant `kAudioUnitProperty_HostCallbacks` is never used
-1168:   --> src/frameworks/audio_toolbox/audio_unit.rs:190:7
-1173:warning: constant `kAudioUnitProperty_ElementName` is never used
-1174:   --> src/frameworks/audio_toolbox/audio_unit.rs:192:7
-1179:warning: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
-1180:   --> src/frameworks/audio_toolbox/audio_unit.rs:193:7
-1185:warning: constant `kAudioUnitProperty_PresentPreset` is never used
-1186:   --> src/frameworks/audio_toolbox/audio_unit.rs:194:7
-1191:warning: constant `kAudioUnitProperty_DependentParameters` is never used
-1192:   --> src/frameworks/audio_toolbox/audio_unit.rs:195:7
-1197:warning: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
-1198:   --> src/frameworks/audio_toolbox/audio_unit.rs:196:7
-1203:warning: constant `kAudioUnitProperty_FrequencyResponse` is never used
-1204:   --> src/frameworks/audio_toolbox/audio_unit.rs:198:7
-1209:warning: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
-1210:   --> src/frameworks/audio_toolbox/audio_unit.rs:199:7
-1215:warning: constant `kAudioUnitProperty_NickName` is never used
-1216:   --> src/frameworks/audio_toolbox/audio_unit.rs:200:7
+231:error[E0425]: cannot find type `GLenum` in this scope
+232:    --> src/gles/gles_generic.rs:92:43
+242:error[E0425]: cannot find type `GLfloat` in this scope
+243:    --> src/gles/gles_generic.rs:92:59
+253:error[E0425]: cannot find type `GLenum` in this scope
+254:    --> src/gles/gles_generic.rs:95:43
+264:error[E0425]: cannot find type `GLfixed` in this scope
+265:    --> src/gles/gles_generic.rs:95:59
+275:error[E0425]: cannot find type `GLenum` in this scope
+276:    --> src/gles/gles_generic.rs:98:44
+286:error[E0425]: cannot find type `GLfloat` in this scope
+287:    --> src/gles/gles_generic.rs:98:68
+297:error[E0425]: cannot find type `GLenum` in this scope
+298:    --> src/gles/gles_generic.rs:101:44
+308:error[E0425]: cannot find type `GLfixed` in this scope
+309:    --> src/gles/gles_generic.rs:101:68
+319:error[E0425]: cannot find type `GLenum` in this scope
+320:    --> src/gles/gles_generic.rs:104:45
+330:error[E0425]: cannot find type `GLenum` in this scope
+331:    --> src/gles/gles_generic.rs:104:61
+341:error[E0425]: cannot find type `GLfloat` in this scope
+342:    --> src/gles/gles_generic.rs:104:77
+352:error[E0425]: cannot find type `GLenum` in this scope
+353:    --> src/gles/gles_generic.rs:107:45
+363:error[E0425]: cannot find type `GLenum` in this scope
+364:    --> src/gles/gles_generic.rs:107:61
+374:error[E0425]: cannot find type `GLfixed` in this scope
+375:    --> src/gles/gles_generic.rs:107:77
+385:error[E0425]: cannot find type `GLenum` in this scope
+386:    --> src/gles/gles_generic.rs:110:46
+396:error[E0425]: cannot find type `GLenum` in this scope
+397:    --> src/gles/gles_generic.rs:110:62
+407:error[E0425]: cannot find type `GLfloat` in this scope
+408:    --> src/gles/gles_generic.rs:110:86
+418:error[E0425]: cannot find type `GLenum` in this scope
+419:    --> src/gles/gles_generic.rs:113:46
+429:error[E0425]: cannot find type `GLenum` in this scope
+430:    --> src/gles/gles_generic.rs:113:62
+440:error[E0425]: cannot find type `GLfixed` in this scope
+441:    --> src/gles/gles_generic.rs:113:86
+451:error[E0425]: cannot find type `GLenum` in this scope
+452:    --> src/gles/gles_generic.rs:116:50
+462:error[E0425]: cannot find type `GLfloat` in this scope
+463:    --> src/gles/gles_generic.rs:116:66
+473:error[E0425]: cannot find type `GLenum` in this scope
+474:    --> src/gles/gles_generic.rs:119:50
+484:error[E0425]: cannot find type `GLfixed` in this scope
+485:    --> src/gles/gles_generic.rs:119:66
+495:error[E0425]: cannot find type `GLenum` in this scope
+496:    --> src/gles/gles_generic.rs:122:51
+506:error[E0425]: cannot find type `GLfloat` in this scope
+507:    --> src/gles/gles_generic.rs:122:75
+517:error[E0425]: cannot find type `GLenum` in this scope
+518:    --> src/gles/gles_generic.rs:125:51
+528:error[E0425]: cannot find type `GLfixed` in this scope
+529:    --> src/gles/gles_generic.rs:125:75
+539:error[E0425]: cannot find type `GLenum` in this scope
+540:    --> src/gles/gles_generic.rs:128:47
+550:error[E0425]: cannot find type `GLenum` in this scope
+551:    --> src/gles/gles_generic.rs:128:63
+561:error[E0425]: cannot find type `GLfloat` in this scope
+562:    --> src/gles/gles_generic.rs:128:79
+572:error[E0425]: cannot find type `GLenum` in this scope
+573:    --> src/gles/gles_generic.rs:131:47
+583:error[E0425]: cannot find type `GLenum` in this scope
+584:    --> src/gles/gles_generic.rs:131:63
+594:error[E0425]: cannot find type `GLfixed` in this scope
+595:    --> src/gles/gles_generic.rs:131:79
+605:error[E0425]: cannot find type `GLenum` in this scope
+606:    --> src/gles/gles_generic.rs:134:48
+616:error[E0425]: cannot find type `GLenum` in this scope
+617:    --> src/gles/gles_generic.rs:134:64
+627:error[E0425]: cannot find type `GLfloat` in this scope
+628:    --> src/gles/gles_generic.rs:134:88
+638:error[E0425]: cannot find type `GLenum` in this scope
+639:    --> src/gles/gles_generic.rs:137:48
+649:error[E0425]: cannot find type `GLenum` in this scope
+650:    --> src/gles/gles_generic.rs:137:64
+660:error[E0425]: cannot find type `GLfixed` in this scope
+661:    --> src/gles/gles_generic.rs:137:88
+671:error[E0425]: cannot find type `GLenum` in this scope
+672:    --> src/gles/gles_generic.rs:140:49
+682:warning: variable does not need to be mutable
+683:   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
+692:error[E0425]: cannot find type `GLenum` in this scope
+693:    --> src/gles/gles_generic.rs:140:65
+703:error[E0425]: cannot find type `GLfloat` in this scope
+704:    --> src/gles/gles_generic.rs:140:87
+714:error[E0425]: cannot find type `GLenum` in this scope
+715:    --> src/gles/gles_generic.rs:143:49
+725:error[E0425]: cannot find type `GLenum` in this scope
+726:    --> src/gles/gles_generic.rs:143:65
+736:error[E0425]: cannot find type `GLfixed` in this scope
+737:    --> src/gles/gles_generic.rs:143:87
+747:error[E0425]: cannot find type `GLenum` in this scope
+748:    --> src/gles/gles_generic.rs:146:51
+758:error[E0425]: cannot find type `GLenum` in this scope
+759:    --> src/gles/gles_generic.rs:146:67
+769:error[E0425]: cannot find type `GLfloat` in this scope
+770:    --> src/gles/gles_generic.rs:146:89
+780:error[E0425]: cannot find type `GLenum` in this scope
+781:    --> src/gles/gles_generic.rs:149:51
+791:error[E0425]: cannot find type `GLenum` in this scope
+792:    --> src/gles/gles_generic.rs:149:67
+802:error[E0425]: cannot find type `GLfixed` in this scope
+803:    --> src/gles/gles_generic.rs:149:89
+813:warning: variable does not need to be mutable
+814:   --> src/frameworks/foundation/ns_net_service.rs:224:13
+821:warning: variable does not need to be mutable
+822:   --> src/frameworks/foundation/ns_net_service.rs:258:17
+829:warning: variable does not need to be mutable
+830:   --> src/frameworks/foundation/ns_net_service.rs:266:13
+837:warning: variable does not need to be mutable
+838:   --> src/frameworks/foundation/ns_net_service.rs:287:9
+845:warning: variable does not need to be mutable
+846:   --> src/frameworks/foundation/ns_net_service.rs:339:17
+853:warning: variable does not need to be mutable
+854:   --> src/frameworks/foundation/ns_net_service.rs:359:17
+861:warning: variable does not need to be mutable
+862:   --> src/frameworks/foundation/ns_net_service.rs:495:9
+869:error[E0425]: cannot find type `GLenum` in this scope
+870:    --> src/gles/gles_generic.rs:152:60
+880:error[E0425]: cannot find type `GLenum` in this scope
+881:    --> src/gles/gles_generic.rs:155:56
+891:error[E0425]: cannot find type `GLenum` in this scope
+892:    --> src/gles/gles_generic.rs:158:57
+902:error[E0425]: cannot find type `GLenum` in this scope
+903:    --> src/gles/gles_generic.rs:161:51
+913:error[E0425]: cannot find type `GLenum` in this scope
+914:    --> src/gles/gles_generic.rs:161:67
+924:error[E0425]: cannot find type `GLint` in this scope
+925:    --> src/gles/gles_generic.rs:161:89
+935:error[E0425]: cannot find type `GLenum` in this scope
+936:    --> src/gles/gles_generic.rs:164:51
+946:error[E0425]: cannot find type `GLenum` in this scope
+947:    --> src/gles/gles_generic.rs:164:67
+957:error[E0425]: cannot find type `GLfloat` in this scope
+958:    --> src/gles/gles_generic.rs:164:89
+968:error[E0425]: cannot find type `GLenum` in this scope
+969:    --> src/gles/gles_generic.rs:167:50
+979:error[E0425]: cannot find type `GLvoid` in this scope
+980:    --> src/gles/gles_generic.rs:167:79
+990:error[E0425]: cannot find type `GLenum` in this scope
+991:    --> src/gles/gles_generic.rs:170:47
+1001:error[E0425]: cannot find type `GLclampf` in this scope
+1002:    --> src/gles/gles_generic.rs:170:62
+1012:error[E0425]: cannot find type `GLenum` in this scope
+1013:    --> src/gles/gles_generic.rs:173:48
+1023:error[E0425]: cannot find type `GLclampx` in this scope
+1024:    --> src/gles/gles_generic.rs:173:63
+1034:error[E0425]: cannot find type `GLfloat` in this scope
+1035:    --> src/gles/gles_generic.rs:176:42
+1045:error[E0425]: cannot find type `GLfloat` in this scope
+1046:    --> src/gles/gles_generic.rs:176:55
+1056:error[E0425]: cannot find type `GLfloat` in this scope
+1057:    --> src/gles/gles_generic.rs:176:68
+1067:error[E0425]: cannot find type `GLfloat` in this scope
+1068:    --> src/gles/gles_generic.rs:176:81
+1078:error[E0425]: cannot find type `GLfixed` in this scope
+1079:    --> src/gles/gles_generic.rs:179:42
+1089:error[E0425]: cannot find type `GLfixed` in this scope
+1090:    --> src/gles/gles_generic.rs:179:55
+1100:error[E0425]: cannot find type `GLfixed` in this scope
+1101:    --> src/gles/gles_generic.rs:179:68
+1111:error[E0425]: cannot find type `GLfixed` in this scope
+1112:    --> src/gles/gles_generic.rs:179:81
+1122:error[E0425]: cannot find type `GLubyte` in this scope
+1123:    --> src/gles/gles_generic.rs:182:43
+1133:error[E0425]: cannot find type `GLubyte` in this scope
+1134:    --> src/gles/gles_generic.rs:182:56
+1144:error[E0425]: cannot find type `GLubyte` in this scope
+1145:    --> src/gles/gles_generic.rs:182:69
+1155:error[E0425]: cannot find type `GLubyte` in this scope
+1156:    --> src/gles/gles_generic.rs:182:82
+1166:error[E0425]: cannot find type `GLenum` in this scope
+1167:    --> src/gles/gles_generic.rs:185:48
+1177:error[E0425]: cannot find type `GLfloat` in this scope
+1178:    --> src/gles/gles_generic.rs:191:53
+1188:error[E0425]: cannot find type `GLfixed` in this scope
+1189:    --> src/gles/gles_generic.rs:194:53
+1199:error[E0425]: cannot find type `GLfloat` in this scope
+1200:    --> src/gles/gles_generic.rs:197:53
+1210:error[E0425]: cannot find type `GLfixed` in this scope
+1211:    --> src/gles/gles_generic.rs:200:53
+1221:warning: variable does not need to be mutable
+1222:   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
+1229:warning: variable does not need to be mutable
+1230:  --> src/frameworks/uikit/ui_menu.rs:66:13
+1237:error[E0425]: cannot find type `GLenum` in this scope
+1238:    --> src/gles/gles_generic.rs:209:48
+1248:error[E0425]: cannot find type `GLfloat` in this scope
+1249:    --> src/gles/gles_generic.rs:214:20
+1259:error[E0425]: cannot find type `GLfloat` in this scope
+1260:    --> src/gles/gles_generic.rs:215:21
+1270:error[E0425]: cannot find type `GLfloat` in this scope
+1271:    --> src/gles/gles_generic.rs:216:22
+1281:error[E0425]: cannot find type `GLfloat` in this scope
+1282:    --> src/gles/gles_generic.rs:217:19
+1292:error[E0425]: cannot find type `GLfloat` in this scope
+1293:    --> src/gles/gles_generic.rs:218:20
+1303:error[E0425]: cannot find type `GLfloat` in this scope
+1304:    --> src/gles/gles_generic.rs:219:19
+1314:error[E0425]: cannot find type `GLfixed` in this scope
+1315:    --> src/gles/gles_generic.rs:225:20
+1325:error[E0425]: cannot find type `GLfixed` in this scope
+1326:    --> src/gles/gles_generic.rs:226:21
+1336:warning: variable does not need to be mutable
+1337:   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
+1344:error[E0425]: cannot find type `GLfixed` in this scope
+1345:    --> src/gles/gles_generic.rs:227:22
+1355:error[E0425]: cannot find type `GLfixed` in this scope
+1356:    --> src/gles/gles_generic.rs:228:19
+1366:error[E0425]: cannot find type `GLfixed` in this scope
+1367:    --> src/gles/gles_generic.rs:229:20
+1377:error[E0425]: cannot find type `GLfixed` in this scope
+1378:    --> src/gles/gles_generic.rs:230:19
+1388:error[E0425]: cannot find type `GLfloat` in this scope
+1389:    --> src/gles/gles_generic.rs:236:20
+1399:error[E0425]: cannot find type `GLfloat` in this scope
+1400:    --> src/gles/gles_generic.rs:237:21
+1410:error[E0425]: cannot find type `GLfloat` in this scope
+1411:    --> src/gles/gles_generic.rs:238:22
+1421:error[E0425]: cannot find type `GLfloat` in this scope
+1422:    --> src/gles/gles_generic.rs:239:19
+1432:error[E0425]: cannot find type `GLfloat` in this scope
+1433:    --> src/gles/gles_generic.rs:240:20
+1443:error[E0425]: cannot find type `GLfloat` in this scope
+1444:    --> src/gles/gles_generic.rs:241:19
 
 ### test.log (error context: 14 lines after each error)
-3012:warning: constant `MF_MAIL_COMPOSE_RESULT_FAILED` is never used
-3013-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:23:11
-3014-   |
-3015:23 | pub const MF_MAIL_COMPOSE_RESULT_FAILED: MFMailComposeResult = 3;
-3016-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3017-
-3018-warning: constant `MF_MESSAGE_COMPOSE_RESULT_SENT` is never used
-3019-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:31:11
-3020-   |
-3021-31 | pub const MF_MESSAGE_COMPOSE_RESULT_SENT: MFMessageComposeResult = 1;
-3022-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3023-
-3024:warning: constant `MF_MESSAGE_COMPOSE_RESULT_FAILED` is never used
-3025-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:32:11
-3026-   |
-3027:32 | pub const MF_MESSAGE_COMPOSE_RESULT_FAILED: MFMessageComposeResult = 2;
-3028-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3029-
-3030-warning: field `prepared` is never read
-3031-   --> src/frameworks/media_toolbox.rs:236:5
-3032-    |
-3033-233 | struct TapState {
-3034-    |        -------- field in this struct
-3035-...
-3036-236 |     prepared: bool,
-3037-    |     ^^^^^^^^
-3038-
-3039-warning: function `prepare_tap` is never used
-3040-   --> src/frameworks/media_toolbox.rs:302:4
-3041-    |
---
-3084:warning: constant `ERR_SEC_ALLOC_FAILED` is never used
-3085-  --> src/frameworks/security.rs:29:11
-3086-   |
-3087:29 | pub const ERR_SEC_ALLOC_FAILED: OSStatus = -108;
-3088-   |           ^^^^^^^^^^^^^^^^^^^^
-3089-
-3090-warning: constant `ERR_SEC_DUPLICATE_ITEM` is never used
-3091-  --> src/frameworks/security.rs:32:11
-3092-   |
-3093-32 | pub const ERR_SEC_DUPLICATE_ITEM: OSStatus = -25299;
-3094-   |           ^^^^^^^^^^^^^^^^^^^^^^
-3095-
-3096-warning: constant `ERR_SEC_DECODE` is never used
-3097-  --> src/frameworks/security.rs:33:11
-3098-   |
-3099-33 | pub const ERR_SEC_DECODE: OSStatus = -26275;
-3100-   |           ^^^^^^^^^^^^^^
-3101-
-3102:warning: constant `ERR_SEC_AUTH_FAILED` is never used
-3103-  --> src/frameworks/security.rs:34:11
-3104-   |
-3105:34 | pub const ERR_SEC_AUTH_FAILED: OSStatus = -25293;
-3106-   |           ^^^^^^^^^^^^^^^^^^^
-3107-
-3108-warning: constant `ERR_SEC_INTERACTION_NOT_ALLOWED` is never used
-3109-  --> src/frameworks/security.rs:35:11
-3110-   |
-3111-35 | pub const ERR_SEC_INTERACTION_NOT_ALLOWED: OSStatus = -25308;
-3112-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3113-
-3114-warning: constant `kSecTrustResultInvalid` is never used
-3115-  --> src/frameworks/security.rs:54:11
-3116-   |
-3117-54 | pub const kSecTrustResultInvalid: SecTrustResultType = 0;
-3118-   |           ^^^^^^^^^^^^^^^^^^^^^^
-3119-
---
-3159:warning: constant `SK_PAYMENT_TRANSACTION_STATE_FAILED` is never used
-3160-  --> src/frameworks/store_kit.rs:25:11
-3161-   |
-3162:25 | pub const SK_PAYMENT_TRANSACTION_STATE_FAILED: crate::frameworks::foundation::NSInteger = 2;
-3163-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3164-
-3165-warning: constant `UIActivityCategoryShare` is never used
-3166-  --> src/frameworks/uikit/ui_activity.rs:32:11
-3167-   |
-3168-32 | pub const UIActivityCategoryShare: UIActivityCategory = 1;
-3169-   |           ^^^^^^^^^^^^^^^^^^^^^^^
-3170-
-3171-warning: constant `UIAlertActionStyleDestructive` is never used
-3172-  --> src/frameworks/uikit/ui_alert_controller.rs:23:11
-3173-   |
-3174-23 | pub const UIAlertActionStyleDestructive: UIAlertActionStyle = 2;
-3175-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3176-
---
-4962:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (22164) panicked at src/environment.rs:4919:17:
-4963-intentional guest coroutine failure
-4964-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-4965-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
-4966-test frameworks::common_crypto::pbkdf2_tests::rfc7914_sha256 ... ok
-4967-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::accepts_identity_and_landscape_quarter_turns ... ok
-4968-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::autorotated_child_eagl_layer_covers_a_portrait_uikit_screen ... ok
-4969-HyperHLE::dyld: Guest C++ SjLj runtime available: false
-4970-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::portrait_only_accepts_identity ... ok
-4971-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_frames_that_do_not_cover_the_screen ... ok
-4972-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_transforms_that_change_fullscreen_coverage ... ok
-4973-test frameworks::core_animation::ca_eagl_layer::layer_rotation_tests::snaps_quarter_turn_float_noise ... ok
-4974-test frameworks::core_animation::ca_eagl_layer::layer_visibility_tests::treats_zero_sized_and_invisible_layers_as_non_occluding ... ok
-4975-test frameworks::core_animation::ca_layer::tests::contents_gravity_positions_contents ... ok
-4976-test frameworks::core_animation::ca_media_timing_function::tests::test_ease_in_ease_out_solve_for_input ... ok
---
-5098:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
-5099-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
-5100-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
-5101-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
-5102-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-5103-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-5104-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
-5105-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
-5106-HyperHLE::frameworks::opengles::gles_guest: Skipping draw with an enabled NULL vertex array and no VBO [this log will only be shown once]
-5107-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
-5108-test frameworks::opengles::gles_guest::native_client_array_tests::null_array_guard_restores_enables_and_client_texture_unit ... ok
-5109-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
-5110-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
-5111-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
-5112-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::does_not_misfire_on_extension_identifiers ... ok
---
-5738:test result: ok. 674 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
-5739-
-5740-     Running unittests src/bin.rs (target/debug/build/touchHLE/d4cbc66ab6d5736a/out/touchHLE-d4cbc66ab6d5736a)
-5741-
-5742-running 0 tests
-5743-
-5744:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-5745-
-5746-     Running tests/integration.rs (target/debug/build/touchHLE/23c875e1a18ca0c4/out/integration-23c875e1a18ca0c4)
-5747-
-5748-running 2 tests
-5749-test test_split_symbol_dump ... ok
-5750-clang
-5751-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib/libobjc.A.dylib for iPhone OS 3...
-5752-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-fno-builtin" "-nostdlib" "-Wl,-install_name,/usr/lib/libobjc.A.dylib" "-Wno-ob
-5753-Built successfully.
-5754-Not building a stub for @rpath/MoPubSDKFramework.framework/MoPubSDKFramework
-5755-clang
-5756-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib/libSystem.B.dylib for iPhone OS 3...
-5757-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-fno-builtin" "-nostdlib" "-Wl,-install_name,/usr/lib/libSystem.B.dylib" "-Wno-
-5758-Built successfully.
+231:error[E0425]: cannot find type `GLenum` in this scope
+232-    --> src/gles/gles_generic.rs:92:43
+233-     |
+234-  90 | macro_rules! impl_unsupported_gles1_methods {
+235-  91 |     () => {
+236-  92 |         unsafe fn Fogf(&mut self, _pname: GLenum, _param: GLfloat) {
+237-     |                                           ^^^^^^ not found in this scope
+238-...
+239-3236 |         crate::impl_unsupported_gles1_methods!();
+240-     |         ---------------------------------------- in this macro invocation
+241-
+242:error[E0425]: cannot find type `GLfloat` in this scope
+243-    --> src/gles/gles_generic.rs:92:59
+244-     |
+245-  90 | macro_rules! impl_unsupported_gles1_methods {
+246-  91 |     () => {
+247-  92 |         unsafe fn Fogf(&mut self, _pname: GLenum, _param: GLfloat) {
+248-     |                                                           ^^^^^^^ not found in this scope
+249-...
+250-3236 |         crate::impl_unsupported_gles1_methods!();
+251-     |         ---------------------------------------- in this macro invocation
+252-
+253:error[E0425]: cannot find type `GLenum` in this scope
+254-    --> src/gles/gles_generic.rs:95:43
+255-     |
+256-  90 | macro_rules! impl_unsupported_gles1_methods {
+257-...
+258-  95 |         unsafe fn Fogx(&mut self, _pname: GLenum, _param: GLfixed) {
+259-     |                                           ^^^^^^ not found in this scope
+260-...
+261-3236 |         crate::impl_unsupported_gles1_methods!();
+262-     |         ---------------------------------------- in this macro invocation
+263-
+264:error[E0425]: cannot find type `GLfixed` in this scope
+265-    --> src/gles/gles_generic.rs:95:59
+266-     |
+267-  90 | macro_rules! impl_unsupported_gles1_methods {
+268-...
+269-  95 |         unsafe fn Fogx(&mut self, _pname: GLenum, _param: GLfixed) {
+270-     |                                                           ^^^^^^^ not found in this scope
+271-...
+272-3236 |         crate::impl_unsupported_gles1_methods!();
+273-     |         ---------------------------------------- in this macro invocation
+274-
+275:error[E0425]: cannot find type `GLenum` in this scope
+276-    --> src/gles/gles_generic.rs:98:44
+277-     |
+278-  90 | macro_rules! impl_unsupported_gles1_methods {
+279-...
+280-  98 |         unsafe fn Fogfv(&mut self, _pname: GLenum, _params: *const GLfloat) {
+281-     |                                            ^^^^^^ not found in this scope
+282-...
+283-3236 |         crate::impl_unsupported_gles1_methods!();
+284-     |         ---------------------------------------- in this macro invocation
+285-
+286:error[E0425]: cannot find type `GLfloat` in this scope
+287-    --> src/gles/gles_generic.rs:98:68
+288-     |
+289-  90 | macro_rules! impl_unsupported_gles1_methods {
+290-...
+291-  98 |         unsafe fn Fogfv(&mut self, _pname: GLenum, _params: *const GLfloat) {
+292-     |                                                                    ^^^^^^^ not found in this scope
+293-...
+294-3236 |         crate::impl_unsupported_gles1_methods!();
+295-     |         ---------------------------------------- in this macro invocation
+296-
+297:error[E0425]: cannot find type `GLenum` in this scope
+298-    --> src/gles/gles_generic.rs:101:44
+299-     |
+300-  90 | macro_rules! impl_unsupported_gles1_methods {
+301-...
+302- 101 |         unsafe fn Fogxv(&mut self, _pname: GLenum, _params: *const GLfixed) {
+303-     |                                            ^^^^^^ not found in this scope
+304-...
+305-3236 |         crate::impl_unsupported_gles1_methods!();
+306-     |         ---------------------------------------- in this macro invocation
+307-
+308:error[E0425]: cannot find type `GLfixed` in this scope
+309-    --> src/gles/gles_generic.rs:101:68
+310-     |
+311-  90 | macro_rules! impl_unsupported_gles1_methods {
+312-...
+313- 101 |         unsafe fn Fogxv(&mut self, _pname: GLenum, _params: *const GLfixed) {
+314-     |                                                                    ^^^^^^^ not found in this scope
+315-...
+316-3236 |         crate::impl_unsupported_gles1_methods!();
+317-     |         ---------------------------------------- in this macro invocation
+318-
+319:error[E0425]: cannot find type `GLenum` in this scope
+320-    --> src/gles/gles_generic.rs:104:45
+321-     |
+322-  90 | macro_rules! impl_unsupported_gles1_methods {
+323-...
+324- 104 |         unsafe fn Lightf(&mut self, _light: GLenum, _pname: GLenum, _param: GLfloat) {
+325-     |                                             ^^^^^^ not found in this scope
+326-...
+327-3236 |         crate::impl_unsupported_gles1_methods!();
+328-     |         ---------------------------------------- in this macro invocation
+329-
+330:error[E0425]: cannot find type `GLenum` in this scope
+331-    --> src/gles/gles_generic.rs:104:61
+332-     |
+333-  90 | macro_rules! impl_unsupported_gles1_methods {
+334-...
+335- 104 |         unsafe fn Lightf(&mut self, _light: GLenum, _pname: GLenum, _param: GLfloat) {
+336-     |                                                             ^^^^^^ not found in this scope
+337-...
+338-3236 |         crate::impl_unsupported_gles1_methods!();
+339-     |         ---------------------------------------- in this macro invocation
+340-
+341:error[E0425]: cannot find type `GLfloat` in this scope
+342-    --> src/gles/gles_generic.rs:104:77
+343-     |
+344-  90 | macro_rules! impl_unsupported_gles1_methods {
+345-...
+346- 104 |         unsafe fn Lightf(&mut self, _light: GLenum, _pname: GLenum, _param: GLfloat) {
+347-     |                                                                             ^^^^^^^ not found in this scope
+348-...
+349-3236 |         crate::impl_unsupported_gles1_methods!();
+350-     |         ---------------------------------------- in this macro invocation
+351-
+352:error[E0425]: cannot find type `GLenum` in this scope
+353-    --> src/gles/gles_generic.rs:107:45
+354-     |
+355-  90 | macro_rules! impl_unsupported_gles1_methods {
+356-...
+357- 107 |         unsafe fn Lightx(&mut self, _light: GLenum, _pname: GLenum, _param: GLfixed) {
+358-     |                                             ^^^^^^ not found in this scope
+359-...
+360-3236 |         crate::impl_unsupported_gles1_methods!();
+361-     |         ---------------------------------------- in this macro invocation
+362-
+363:error[E0425]: cannot find type `GLenum` in this scope
+364-    --> src/gles/gles_generic.rs:107:61
+365-     |
+366-  90 | macro_rules! impl_unsupported_gles1_methods {
+367-...
+368- 107 |         unsafe fn Lightx(&mut self, _light: GLenum, _pname: GLenum, _param: GLfixed) {
+369-     |                                                             ^^^^^^ not found in this scope
+370-...
+371-3236 |         crate::impl_unsupported_gles1_methods!();
+372-     |         ---------------------------------------- in this macro invocation
+373-
+374:error[E0425]: cannot find type `GLfixed` in this scope
+375-    --> src/gles/gles_generic.rs:107:77
+376-     |
+377-  90 | macro_rules! impl_unsupported_gles1_methods {
+378-...
+379- 107 |         unsafe fn Lightx(&mut self, _light: GLenum, _pname: GLenum, _param: GLfixed) {
+380-     |                                                                             ^^^^^^^ not found in this scope
+381-...
+382-3236 |         crate::impl_unsupported_gles1_methods!();
+383-     |         ---------------------------------------- in this macro invocation
+384-
+385:error[E0425]: cannot find type `GLenum` in this scope
+386-    --> src/gles/gles_generic.rs:110:46
+387-     |
+388-  90 | macro_rules! impl_unsupported_gles1_methods {
+389-...
+390- 110 |         unsafe fn Lightfv(&mut self, _light: GLenum, _pname: GLenum, _params: *const GLfloat) {
+391-     |                                              ^^^^^^ not found in this scope
+392-...
+393-3236 |         crate::impl_unsupported_gles1_methods!();
+394-     |         ---------------------------------------- in this macro invocation
+395-
+396:error[E0425]: cannot find type `GLenum` in this scope
+397-    --> src/gles/gles_generic.rs:110:62
+398-     |
+399-  90 | macro_rules! impl_unsupported_gles1_methods {
+400-...
+401- 110 |         unsafe fn Lightfv(&mut self, _light: GLenum, _pname: GLenum, _params: *const GLfloat) {
+402-     |                                                              ^^^^^^ not found in this scope
+403-...
+404-3236 |         crate::impl_unsupported_gles1_methods!();
+405-     |         ---------------------------------------- in this macro invocation
+406-
+407:error[E0425]: cannot find type `GLfloat` in this scope
+408-    --> src/gles/gles_generic.rs:110:86
+409-     |
+410-  90 | macro_rules! impl_unsupported_gles1_methods {
+411-...
+412- 110 |         unsafe fn Lightfv(&mut self, _light: GLenum, _pname: GLenum, _params: *const GLfloat) {
+413-     |                                                                                      ^^^^^^^ not found in this scope
+414-...
+415-3236 |         crate::impl_unsupported_gles1_methods!();
+416-     |         ---------------------------------------- in this macro invocation
+417-
+418:error[E0425]: cannot find type `GLenum` in this scope
+419-    --> src/gles/gles_generic.rs:113:46
+420-     |
+421-  90 | macro_rules! impl_unsupported_gles1_methods {
+422-...
+423- 113 |         unsafe fn Lightxv(&mut self, _light: GLenum, _pname: GLenum, _params: *const GLfixed) {
+424-     |                                              ^^^^^^ not found in this scope
+425-...
+426-3236 |         crate::impl_unsupported_gles1_methods!();
+427-     |         ---------------------------------------- in this macro invocation
+428-
+429:error[E0425]: cannot find type `GLenum` in this scope
+430-    --> src/gles/gles_generic.rs:113:62
+431-     |
+432-  90 | macro_rules! impl_unsupported_gles1_methods {
+433-...
+434- 113 |         unsafe fn Lightxv(&mut self, _light: GLenum, _pname: GLenum, _params: *const GLfixed) {
+435-     |                                                              ^^^^^^ not found in this scope
+436-...
+437-3236 |         crate::impl_unsupported_gles1_methods!();
+438-     |         ---------------------------------------- in this macro invocation
+439-
+440:error[E0425]: cannot find type `GLfixed` in this scope
+441-    --> src/gles/gles_generic.rs:113:86
+442-     |
+443-  90 | macro_rules! impl_unsupported_gles1_methods {
+444-...
+445- 113 |         unsafe fn Lightxv(&mut self, _light: GLenum, _pname: GLenum, _params: *const GLfixed) {
+446-     |                                                                                      ^^^^^^^ not found in this scope
+447-...
+448-3236 |         crate::impl_unsupported_gles1_methods!();
+449-     |         ---------------------------------------- in this macro invocation
+450-
+451:error[E0425]: cannot find type `GLenum` in this scope
+452-    --> src/gles/gles_generic.rs:116:50
+453-     |
+454-  90 | macro_rules! impl_unsupported_gles1_methods {
+455-...
+456- 116 |         unsafe fn LightModelf(&mut self, _pname: GLenum, _param: GLfloat) {
+457-     |                                                  ^^^^^^ not found in this scope
+458-...
+459-3236 |         crate::impl_unsupported_gles1_methods!();
+460-     |         ---------------------------------------- in this macro invocation
+461-
+462:error[E0425]: cannot find type `GLfloat` in this scope
+463-    --> src/gles/gles_generic.rs:116:66
+464-     |
+465-  90 | macro_rules! impl_unsupported_gles1_methods {
+466-...
+467- 116 |         unsafe fn LightModelf(&mut self, _pname: GLenum, _param: GLfloat) {
+468-     |                                                                  ^^^^^^^ not found in this scope
+469-...
+470-3236 |         crate::impl_unsupported_gles1_methods!();
+471-     |         ---------------------------------------- in this macro invocation
+472-
+473:error[E0425]: cannot find type `GLenum` in this scope
+474-    --> src/gles/gles_generic.rs:119:50
+475-     |
+476-  90 | macro_rules! impl_unsupported_gles1_methods {
+477-...
+478- 119 |         unsafe fn LightModelx(&mut self, _pname: GLenum, _param: GLfixed) {
+479-     |                                                  ^^^^^^ not found in this scope
+480-...
+481-3236 |         crate::impl_unsupported_gles1_methods!();
+482-     |         ---------------------------------------- in this macro invocation
+483-
+484:error[E0425]: cannot find type `GLfixed` in this scope
+485-    --> src/gles/gles_generic.rs:119:66
+486-     |
+487-  90 | macro_rules! impl_unsupported_gles1_methods {
+488-...
+489- 119 |         unsafe fn LightModelx(&mut self, _pname: GLenum, _param: GLfixed) {
+490-     |                                                                  ^^^^^^^ not found in this scope
+491-...
+492-3236 |         crate::impl_unsupported_gles1_methods!();
+493-     |         ---------------------------------------- in this macro invocation
+494-
+495:error[E0425]: cannot find type `GLenum` in this scope
+496-    --> src/gles/gles_generic.rs:122:51
+497-     |
+498-  90 | macro_rules! impl_unsupported_gles1_methods {
+499-...
+500- 122 |         unsafe fn LightModelfv(&mut self, _pname: GLenum, _params: *const GLfloat) {
+501-     |                                                   ^^^^^^ not found in this scope
+502-...
+503-3236 |         crate::impl_unsupported_gles1_methods!();
+504-     |         ---------------------------------------- in this macro invocation
+505-
+506:error[E0425]: cannot find type `GLfloat` in this scope
+507-    --> src/gles/gles_generic.rs:122:75
+508-     |
+509-  90 | macro_rules! impl_unsupported_gles1_methods {
+510-...
+511- 122 |         unsafe fn LightModelfv(&mut self, _pname: GLenum, _params: *const GLfloat) {
+512-     |                                                                           ^^^^^^^ not found in this scope
+513-...
+514-3236 |         crate::impl_unsupported_gles1_methods!();
+515-     |         ---------------------------------------- in this macro invocation
+516-
+517:error[E0425]: cannot find type `GLenum` in this scope
+518-    --> src/gles/gles_generic.rs:125:51
+519-     |
+520-  90 | macro_rules! impl_unsupported_gles1_methods {
+521-...
+522- 125 |         unsafe fn LightModelxv(&mut self, _pname: GLenum, _params: *const GLfixed) {
+523-     |                                                   ^^^^^^ not found in this scope
+524-...
+525-3236 |         crate::impl_unsupported_gles1_methods!();
+526-     |         ---------------------------------------- in this macro invocation
+527-
+528:error[E0425]: cannot find type `GLfixed` in this scope
+529-    --> src/gles/gles_generic.rs:125:75
+530-     |
+531-  90 | macro_rules! impl_unsupported_gles1_methods {
+532-...
+533- 125 |         unsafe fn LightModelxv(&mut self, _pname: GLenum, _params: *const GLfixed) {
+534-     |                                                                           ^^^^^^^ not found in this scope
+535-...
+536-3236 |         crate::impl_unsupported_gles1_methods!();
+537-     |         ---------------------------------------- in this macro invocation
+538-
+539:error[E0425]: cannot find type `GLenum` in this scope
+540-    --> src/gles/gles_generic.rs:128:47
+541-     |
+542-  90 | macro_rules! impl_unsupported_gles1_methods {
+543-...
+544- 128 |         unsafe fn Materialf(&mut self, _face: GLenum, _pname: GLenum, _param: GLfloat) {
+545-     |                                               ^^^^^^ not found in this scope
+546-...
+547-3236 |         crate::impl_unsupported_gles1_methods!();
+548-     |         ---------------------------------------- in this macro invocation
+549-
+550:error[E0425]: cannot find type `GLenum` in this scope
+551-    --> src/gles/gles_generic.rs:128:63
+552-     |
+553-  90 | macro_rules! impl_unsupported_gles1_methods {
+554-...
+555- 128 |         unsafe fn Materialf(&mut self, _face: GLenum, _pname: GLenum, _param: GLfloat) {
+556-     |                                                               ^^^^^^ not found in this scope
+557-...
+558-3236 |         crate::impl_unsupported_gles1_methods!();
+559-     |         ---------------------------------------- in this macro invocation
+560-
+561:error[E0425]: cannot find type `GLfloat` in this scope
+562-    --> src/gles/gles_generic.rs:128:79
+563-     |
+564-  90 | macro_rules! impl_unsupported_gles1_methods {
+565-...
+566- 128 |         unsafe fn Materialf(&mut self, _face: GLenum, _pname: GLenum, _param: GLfloat) {
+567-     |                                                                               ^^^^^^^ not found in this scope
+568-...
+569-3236 |         crate::impl_unsupported_gles1_methods!();
+570-     |         ---------------------------------------- in this macro invocation
+571-
+572:error[E0425]: cannot find type `GLenum` in this scope
+573-    --> src/gles/gles_generic.rs:131:47
+574-     |
+575-  90 | macro_rules! impl_unsupported_gles1_methods {
+576-...
+577- 131 |         unsafe fn Materialx(&mut self, _face: GLenum, _pname: GLenum, _param: GLfixed) {
+578-     |                                               ^^^^^^ not found in this scope
+579-...
+580-3236 |         crate::impl_unsupported_gles1_methods!();
+581-     |         ---------------------------------------- in this macro invocation
+582-
+583:error[E0425]: cannot find type `GLenum` in this scope
+584-    --> src/gles/gles_generic.rs:131:63
+585-     |
+586-  90 | macro_rules! impl_unsupported_gles1_methods {
+587-...
+588- 131 |         unsafe fn Materialx(&mut self, _face: GLenum, _pname: GLenum, _param: GLfixed) {
+589-     |                                                               ^^^^^^ not found in this scope
+590-...
+591-3236 |         crate::impl_unsupported_gles1_methods!();
+592-     |         ---------------------------------------- in this macro invocation
+593-
+594:error[E0425]: cannot find type `GLfixed` in this scope
+595-    --> src/gles/gles_generic.rs:131:79
+596-     |
+597-  90 | macro_rules! impl_unsupported_gles1_methods {
+598-...
+599- 131 |         unsafe fn Materialx(&mut self, _face: GLenum, _pname: GLenum, _param: GLfixed) {
+600-     |                                                                               ^^^^^^^ not found in this scope
+601-...
+602-3236 |         crate::impl_unsupported_gles1_methods!();
+603-     |         ---------------------------------------- in this macro invocation
+604-
+605:error[E0425]: cannot find type `GLenum` in this scope
+606-    --> src/gles/gles_generic.rs:134:48
+607-     |
+608-  90 | macro_rules! impl_unsupported_gles1_methods {
+609-...
+610- 134 |         unsafe fn Materialfv(&mut self, _face: GLenum, _pname: GLenum, _params: *const GLfloat) {
+611-     |                                                ^^^^^^ not found in this scope
+612-...
+613-3236 |         crate::impl_unsupported_gles1_methods!();
+614-     |         ---------------------------------------- in this macro invocation
+615-
+616:error[E0425]: cannot find type `GLenum` in this scope
+617-    --> src/gles/gles_generic.rs:134:64
+618-     |
+619-  90 | macro_rules! impl_unsupported_gles1_methods {
+620-...
+621- 134 |         unsafe fn Materialfv(&mut self, _face: GLenum, _pname: GLenum, _params: *const GLfloat) {
+622-     |                                                                ^^^^^^ not found in this scope
+623-...
+624-3236 |         crate::impl_unsupported_gles1_methods!();
+625-     |         ---------------------------------------- in this macro invocation
+626-
+627:error[E0425]: cannot find type `GLfloat` in this scope
+628-    --> src/gles/gles_generic.rs:134:88
+629-     |
+630-  90 | macro_rules! impl_unsupported_gles1_methods {
 
 ### test.log (last 120 lines)
-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/BundledDylib.app/BundledDylib for iPhone OS 3...
-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn
-Built successfully.
-HyperHLE UNOFFICIAL v0.2.3 (35efe95)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47109671960.
+205 +     let _ = host;
+    |
 
-HyperHLE: Base path for HyperHLE files: .
-App bundle info:
-- Display name: 
-- Version: 1.0
-- Identifier: org.touchhle.BundledDylib
-- Internal name (canonical): BundledDylib.app
-- Minimum OS version: (not specified)
-- Required device capabilities: (not specified)
-- Device family: iPhone
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:232:9
+    |
+232 |         drop(host);
+    |         ^^^^^----^
+    |              |
+    |              argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+232 -         drop(host);
+232 +         let _ = host;
+    |
 
-No options found for this app in touchHLE_default_options.txt
-No options found for this app in ./HyperHLE_options.txt
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:260:13
+    |
+260 |             drop(host2);
+    |             ^^^^^-----^
+    |                  |
+    |                  argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+260 -             drop(host2);
+260 +             let _ = host2;
+    |
 
-HyperHLE::environment: iPhone3GS device family is chosen.
-HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-HyperHLE::mach_o: Loading armv7 slice for "BundledDylib"
-HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
-HyperHLE::mach_o: Loading armv7 slice for "BundledLibrary"
-HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-HyperHLE::dyld: Guest C++ SjLj runtime available: true
-HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-CPU emulation begins now.
-HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/BundledDylib.app/Frameworks/BundledLibrary.framework/BundledLibrary", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/BundledDylib.app/BundledDylib"]
-Bundled dylib test: PASS (0)
-App called exit(0); ending the guest session through the return-to-host path.
-Guest requested controlled termination; returning to the host.
-Guest session ended through the controlled return-to-host path.
-Finished running BundledDylib.
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:290:5
+    |
+290 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+290 -     drop(host);
+290 +     let _ = host;
+    |
 
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:498:5
+    |
+498 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceBrowserHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+498 -     drop(host);
+498 +     let _ = host;
+    |
 
-test test_app ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.31s
-
-     Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/5d24663fd6c874df/out/trainer_atlas_test-5d24663fd6c874df)
-
-running 1 test
-=== ATLAS BITMAP (58x10) ===
-....###....######.......#......####........###....#....#..
-..##..##...##..........##......##..##.....##.##...#....#..
-..#....#...#...........#.#.....#....##...##...#...#....#..
-..##.......#..........#..#.....#....##...#........#....#..
-...###.....######.....#..#.....##..##....#........######..
-......##...##.........#...#....#####.....#........##...#..
-.......##..#.........######....#...#.....#........#....#..
-..#....##..#.........#....##...#...##....##...##..#....#..
-..##..##...##.......##.....#...#....#.....##.##...#....#..
-....###....######...#......#...#...........##.....#....#..
-=== RENDERED "SEARCH" (ES2 math, 2x scale) ===
-  ......######....  ############..  ##............##..  ##............  ......####......  ###.......##..                                                                                                                    
-  ......######....  ############..  ##............##..  ##............  ......####......  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ####..........##..  ##........##..  ....####..####..  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ####..........##..  ##........##..  ....####..####..  ###.......##..                                                                                                                    
-  ..##........####  ##............  ..##........####..  ##......####..  ..####......####  ###.......##..                                                                                                                    
-  ..##........####  ##............  ..##........####..  ##......####..  ..####......####  ###.......##..                                                                                                                    
-  ............####  ##............  ..############....  ##......##....  ..##............  ###.......##..                                                                                                                    
-  ............####  ##............  ..############....  ##......##....  ..##............  ###.......##..                                                                                                                    
-  ..........####..  ####..........  ....##......##....  ##########....  ..##............  ####......##..                                                                                                                    
-  ..........####..  ####..........  ....##......##....  ##########....  ..##............  ####......##..                                                                                                                    
-  ....######......  ############..  ....##....##......  ####....####..  ..##............  ############..                                                                                                                    
-  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
-  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
-  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
-  ..##........##..  ##............  ......##..##......  ##........####  ..####......##..  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
-  ......######....  ############..  ........##........  ########......  ......######....  ###.......##..                                                                                                                    
-orientation checks passed
-test atlas_orientation_ascii_art ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-   Doc-tests touchHLE
-warning: type `vDSP_Length` should have an upper camel case name
-  --> src/frameworks/accelerate.rs:28:6
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+  --> src/frameworks/foundation/url_protocol.rs:87:9
    |
-28 | type vDSP_Length = u32;
-   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
+87 |         drop(state);
+   |         ^^^^^-----^
+   |              |
+   |              argument has type `&mut url_protocol::State`
    |
-   = note: `#[warn(non_camel_case_types)]` (part of `#[warn(nonstandard_style)]`) on by default
-
-warning: type `locale_t` should have an upper camel case name
-  --> src/libc/clocale.rs:25:10
+help: use `let _ = ...` to ignore the expression or result
    |
-25 | pub type locale_t = MutVoidPtr;
-   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
+87 -         drop(state);
+87 +         let _ = state;
+   |
 
-warning: 2 warnings emitted
+warning: value assigned to `regs` is never read
+   --> src/abi.rs:807:9
+    |
+807 |         regs[2] = 4; // what `characterAtIndex:4` leaves in r2
+    |         ^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
 
+warning: value assigned to `press` is never read
+    --> src/environment/app_picker.rs:1920:13
+     |
+1920 |             press = None;
+     |             ^^^^^^^^^^^^ this value is reassigned later and never used
+...
+1950 |             press = None;
+     |             ------------ `press` is overwritten here before the previous value is read
 
-running 12 tests
-test src/dyld.rs - dyld::ConstantExports (line 161) ... ignored
-test src/dyld.rs - dyld::FunctionExports (line 80) ... ignored
-test src/dyld.rs - dyld::FunctionExports (line 95) ... ignored
-test src/dyld.rs - dyld::HostDylib (line 46) ... ignored
-test src/dyld.rs - dyld::export_c_func (line 108) ... ignored
-test src/dyld.rs - dyld::export_c_func (line 114) ... ignored
-test src/objc/messages.rs - objc::messages::msg (line 2922) ... ignored
-test src/objc/messages.rs - objc::messages::msg (line 2928) ... ignored
-test src/objc/messages.rs - objc::messages::msg_class (line 3024) ... ignored
-test src/objc/messages.rs - objc::messages::msg_class (line 3030) ... ignored
-test src/objc/messages.rs - objc::messages::msg_super (line 2968) ... ignored
-test src/objc/messages.rs - objc::messages::msg_super (line 2974) ... ignored
+warning: value assigned to `settings` is never read
+   --> src/frameworks/metal.rs:200:9
+    |
+200 |         settings.min_filter = 0;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
 
-test result: ok. 0 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
+For more information about this error, try `rustc --explain E0425`.
+warning: `touchHLE` (lib test) generated 104 warnings (100 duplicates)
+error: could not compile `touchHLE` (lib test) due to 162 previous errors; 104 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+warning: `touchHLE` (lib) generated 645 warnings (run `cargo fix --lib -p touchHLE` to apply 77 suggestions)
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
