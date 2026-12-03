@@ -57,12 +57,12 @@
 391:warning: value assigned to `long_pressed_icon` is never read
 400:warning: variable does not need to be mutable
 408:warning: variable does not need to be mutable
-416:warning: value assigned to `regs` is never read
+416:warning: unnecessary `unsafe` block
 425:warning: unnecessary `unsafe` block
 434:warning: unnecessary `unsafe` block
 443:warning: unnecessary `unsafe` block
-452:warning: unnecessary `unsafe` block
-461:warning: variable does not need to be mutable
+452:warning: variable does not need to be mutable
+460:warning: value assigned to `regs` is never read
 469:warning: unused variable: `error`
 509:warning: unused variable: `matches_txt`
 515:warning: unused variable: `matches_a`
@@ -83,8 +83,8 @@
 727:warning: unused variable: `state`
 767:warning: unused variable: `new_filename`
 773:warning: unnecessary `unsafe` block
-779:warning: value assigned to `settings` is never read
-787:warning: unused variable: `idx_start`
+779:warning: unused variable: `idx_start`
+785:warning: value assigned to `settings` is never read
 793:warning: unused variable: `window`
 799:warning: unused variable: `name`
 805:warning: unnecessary `unsafe` block
@@ -416,18 +416,18 @@
 401:    --> src/environment/app_picker.rs:3459:13
 408:warning: variable does not need to be mutable
 409:    --> src/environment/app_picker.rs:3512:13
-416:warning: value assigned to `regs` is never read
-417:   --> src/abi.rs:807:9
+416:warning: unnecessary `unsafe` block
+417:   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
 425:warning: unnecessary `unsafe` block
-426:   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
+426:    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
 434:warning: unnecessary `unsafe` block
-435:    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
+435:    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
 443:warning: unnecessary `unsafe` block
-444:    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
-452:warning: unnecessary `unsafe` block
-453:    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
-461:warning: variable does not need to be mutable
-462:    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
+444:    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
+452:warning: variable does not need to be mutable
+453:    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
+460:warning: value assigned to `regs` is never read
+461:   --> src/abi.rs:807:9
 469:warning: unused variable: `error`
 470:   --> src/objc/classes.rs:229:15
 494:   --> src/objc/classes.rs:229:15
@@ -473,10 +473,10 @@
 768:    --> src/fs.rs:1875:13
 773:warning: unnecessary `unsafe` block
 774:    --> src/gles/gles1_on_gles2.rs:3294:19
-779:warning: value assigned to `settings` is never read
-780:   --> src/frameworks/metal.rs:200:9
-787:warning: unused variable: `idx_start`
-788:   --> src/gles/gles2_glsl.rs:433:21
+779:warning: unused variable: `idx_start`
+780:   --> src/gles/gles2_glsl.rs:433:21
+785:warning: value assigned to `settings` is never read
+786:   --> src/frameworks/metal.rs:200:9
 793:warning: unused variable: `window`
 794:   --> src/gles.rs:169:12
 799:warning: unused variable: `name`
@@ -690,23 +690,29 @@
 3176-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 3177-
 --
-5061:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (22491) panicked at src/environment.rs:4919:17:
-5062-intentional guest coroutine failure
-5063-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-5064-test frameworks::foundation::url_loading::tests::rejects_non_http_schemes_before_opening_a_connection ... ok
-5065-test frameworks::gl_kit::tests::glk_matrix4_invert_handles_identity_and_translation ... ok
-5066-test frameworks::gl_kit::tests::glk_matrix4_invert_reports_singular_matrices ... ok
-5067-test frameworks::media_player::movie_video::tests::avcc_parameter_sets_are_converted_to_annex_b ... ok
-5068-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
-5069-test frameworks::media_player::movie_video::tests::avcc_samples_are_converted_and_identify_picture_nals ... ok
-5070-test frameworks::media_player::movie_video::tests::avcc_samples_support_short_length_fields ... ok
-5071-test frameworks::media_player::movie_video::tests::invalid_avcc_sample_length_is_rejected ... ok
-5072-HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoding 64x48 H.264 movie with OpenH264 (looping: false)
-5073-test frameworks::media_player::movie_video::tests::media_track_probe_reports_video_tracks ... ok
-5074-test frameworks::media_toolbox::cmtime_tests::cm_time_guest_argument_round_trip ... ok
-5075-HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoding 32x32 H.264 movie with OpenH264 (looping: false)
+4912:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (15665) panicked at src/environment.rs:4919:17:
+4913-intentional guest coroutine failure
+4914-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+4915-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
+4916-test environment::undecodable::tests::arm_state_is_left_alone ... ok
+4917-test environment::undecodable::tests::data_blob_inside_text_is_not_code ... ok
+4918-test environment::undecodable::tests::first_halfword_mask_covers_all_three_32bit_spaces ... ok
+4919-test environment::undecodable::tests::run_counts_both_directions ... ok
+4920-test environment::undecodable::tests::run_of_four_32bit_encodings_is_data ... ok
+4921-test environment::undecodable::tests::run_of_three_32bit_encodings_is_still_code ... ok
+4922-test environment::undecodable::tests::second_data_blob_from_the_same_log_is_not_code ... ok
+4923-test environment::undecodable::tests::two_byte_fault_is_left_alone ... ok
+4924-test environment::undecodable::tests::unimplemented_instruction_in_real_code_is_code ... ok
+4925-test environment::undecodable::tests::unmapped_memory_ends_the_run ... ok
+4926-test font::arabic::tests::combining_mark_stays_with_its_base ... ok
 --
-5108:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
+5102:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
+5103-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
+5104-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
+5105-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+5106-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
+5107-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+5108-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
 5109-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
 5110-HyperHLE::frameworks::opengles::gles_guest: Skipping draw with an enabled NULL vertex array and no VBO [this log will only be shown once]
 5111-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
@@ -715,22 +721,16 @@
 5114-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
 5115-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
 5116-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::does_not_misfire_on_extension_identifiers ... ok
-5117-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::hoists_late_extension_before_code ... ok
-5118-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::keeps_version_first_and_normalizes_whitespace ... ok
-5119-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::leaves_sources_without_extensions_untouched ... ok
-5120-test frameworks::opengles::gles_guest::shader_preprocessor_normalization_tests::does_not_touch_comments_in_body_code ... ok
-5121-test frameworks::opengles::gles_guest::shader_preprocessor_normalization_tests::handles_multiline_constructor_initializer ... ok
-5122-test frameworks::opengles::gles_guest::shader_preprocessor_normalization_tests::inserts_space_before_block_comment_on_directive ... ok
 --
-5744:test result: ok. 679 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+5744:test result: ok. 679 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
 5745-
-5746-     Running unittests src/bin.rs (target/debug/build/touchHLE/d4cbc66ab6d5736a/out/touchHLE-d4cbc66ab6d5736a)
+5746-     Running unittests src/bin.rs (target/debug/build/touchHLE/e78cd254aaa22708/out/touchHLE-e78cd254aaa22708)
 5747-
 5748-running 0 tests
 5749-
 5750:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 5751-
-5752-     Running tests/integration.rs (target/debug/build/touchHLE/23c875e1a18ca0c4/out/integration-23c875e1a18ca0c4)
+5752-     Running tests/integration.rs (target/debug/build/touchHLE/2302e5a2da34c656/out/integration-2302e5a2da34c656)
 5753-
 5754-running 2 tests
 5755-test test_split_symbol_dump ... ok
@@ -748,8 +748,8 @@
 Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/BundledDylib.app/BundledDylib for iPhone OS 3...
 Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn
 Built successfully.
-HyperHLE UNOFFICIAL v0.2.3 (79f14c6)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47138301858.
+HyperHLE UNOFFICIAL v0.2.3 (3f8f6ed)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47141432133.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -790,9 +790,9 @@ Finished running BundledDylib.
 
 test test_app ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.75s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.55s
 
-     Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/5d24663fd6c874df/out/trainer_atlas_test-5d24663fd6c874df)
+     Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/29be0beaa432c0e9/out/trainer_atlas_test-29be0beaa432c0e9)
 
 running 1 test
 === ATLAS BITMAP (58x10) ===
