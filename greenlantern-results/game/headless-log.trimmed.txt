@@ -1,7 +1,7 @@
 ### results/headless-log.txt (54 lines) - first 150 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (21063d7)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47170538075.
+HyperHLE UNOFFICIAL v0.2.3 (7e5695c)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47173210322.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -112,7 +112,7 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
       1 HyperHLE::dyld: Guest C++ SjLj runtime available: true
       1 HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
       1 HyperHLE: Base path for HyperHLE files: .
-      1 HyperHLE UNOFFICIAL vN.N.N (NdN)
+      1 HyperHLE UNOFFICIAL vN.N.N (NeNc)
       1 Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
       1 GreenLantern[N] AppDelegate : Application did finish launching with options:
       1 Dumping registers for current thread (#N)
@@ -135,8 +135,8 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
 
 ### last 200 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (21063d7)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47170538075.
+HyperHLE UNOFFICIAL v0.2.3 (7e5695c)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47173210322.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
