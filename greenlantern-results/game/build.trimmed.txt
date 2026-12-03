@@ -238,7 +238,7 @@
 119:warning: unused import: `WRITE_ONLY_OES`
 120:  --> src/frameworks/opengles/gles_guest.rs:21:71
 125:warning: unused import: `Ordering`
-126:    --> src/frameworks/opengles/gles_guest.rs:2474:41
+126:    --> src/frameworks/opengles/gles_guest.rs:2494:41
 131:warning: unused import: `nil`
 132: --> src/frameworks/contacts.rs:7:23
 137:warning: unused import: `autorelease`
@@ -354,7 +354,7 @@
 637:   --> src/objc/classes.rs:229:15
 661:   --> src/objc/classes.rs:229:15
 676:warning: unreachable pattern
-677:    --> src/frameworks/opengles/gles_guest.rs:5989:17
+677:    --> src/frameworks/opengles/gles_guest.rs:6009:17
 685:warning: unused variable: `field_bg_pos_adj`
 686:  --> src/frameworks/uikit/ui_search_bar.rs:84:9
 691:warning: unused variable: `search_text_pos_adj`
@@ -600,4 +600,4 @@ warning: unused dependency `gl_generator`
     |
 help: consider removing the dependency on `gl_generator`
 warning: `touchHLE` (manifest) generated 3 warnings
-    Finished `release` profile [optimized] target(s) in 5m 47s
+    Finished `release` profile [optimized] target(s) in 5m 56s
