@@ -118,48 +118,48 @@ jobs:
           import plistlib,sys
           print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
           llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1 || true
-          python3 - "$GITHUB_WORKSPACE/results/objc-metadata.txt" "$app" "$exe" <<'PY' > "$GITHUB_WORKSPACE/results/inspect-app.txt"
-          import plistlib, re, subprocess, sys
-          meta_path, app_dir, exe = sys.argv[1:]
+          python3 - "$GITHUB_WORKSPACE/results/objc-metadata.txt" "$app" "$exe" "$GITHUB_WORKSPACE/results" <<'PY'
+          import glob, os, plistlib, re, subprocess, sys
+          meta_path, app_dir, exe, out_dir = sys.argv[1:]
           meta = open(meta_path, errors="replace").read()
-          print("=== ObjC classes & methods ===")
-          cur_class = None
-          for line in meta.splitlines():
-              m = re.match(r"^\s*name\s+0x[0-9a-f]+\s+(\S+)", line)
-              if m:
-                  val = m.group(1)
-                  # distinguish class name vs method name by indentation
-                  indent = len(line) - len(line.lstrip())
-                  if indent <= 8:
-                      cur_class = val
-                      print(f"\nCLASS {cur_class}")
-                  else:
-                      print(f"  {val}")
-              elif "imp " in line:
-                  print(f"    {line.strip()}")
-          print("\n=== NIB dumps ===")
-          import glob, os
-          for nib in sorted(glob.glob(os.path.join(app_dir, "*.nib"))):
-              print(f"\n--- {os.path.basename(nib)} ---")
-              try:
-                  with open(nib, "rb") as f:
-                      data = f.read()
-                  if data.startswith(b"bplist00"):
-                      pl = plistlib.loads(data)
-                      objs = pl.get("$objects", [])
-                      for i, o in enumerate(objs[:120]):
-                          print(f"  [{i}] {repr(o)[:200]}")
-                  else:
-                      print(f"  header={data[:16]!r} len={len(data)}")
-              except Exception as e:
-                  print(f"  error: {e}")
-          print("\n=== Disassembly around 0xc628 and 0x370d10 ===")
-          for start, stop in [(0xc580, 0xc700), (0x370b00, 0x370fb0)]:
-              out = subprocess.check_output(
-                  ["llvm-objdump", "--macho", "-d", f"--start-address={hex(start)}", f"--stop-address={hex(stop)}", exe],
-                  text=True, errors="replace"
-              )
-              print(out)
+          with open(os.path.join(out_dir, "objc-classes.txt"), "w") as f:
+              for line in meta.splitlines():
+                  m = re.match(r"^(\s*)name\s+0x[0-9a-f]+\s+(\S+)", line)
+                  if m:
+                      indent = len(m.group(1))
+                      val = m.group(2)
+                      if indent <= 8:
+                          f.write(f"\nCLASS {val}\n")
+                      else:
+                          f.write(f"  {val}\n")
+                  elif "imp " in line:
+                      f.write(f"    {line.strip()}\n")
+          with open(os.path.join(out_dir, "nib-summary.txt"), "w") as f:
+              for nib in sorted(glob.glob(os.path.join(app_dir, "*.nib"))):
+                  f.write(f"\n--- {os.path.basename(nib)} ---\n")
+                  try:
+                      with open(nib, "rb") as nf:
+                          data = nf.read()
+                      if data.startswith(b"bplist00"):
+                          pl = plistlib.loads(data)
+                          objs = pl.get("$objects", [])
+                          for i, o in enumerate(objs[:120]):
+                              if isinstance(o, str) and len(o) < 80:
+                                  f.write(f"  [{i}] {o!r}\n")
+                              elif isinstance(o, dict) and "$classname" in o:
+                                  f.write(f"  [{i}] class={o['$classname']!r}\n")
+                      else:
+                          f.write(f"  header={data[:16]!r} len={len(data)}\n")
+                  except Exception as e:
+                      f.write(f"  error: {e}\n")
+          with open(os.path.join(out_dir, "disasm.txt"), "w") as f:
+              for start, stop in [(0xc580, 0xc700), (0x370b00, 0x370fb0)]:
+                  f.write(f"\n=== {hex(start)}..{hex(stop)} ===\n")
+                  out = subprocess.check_output(
+                      ["llvm-objdump", "--macho", "-d", f"--start-address={hex(start)}", f"--stop-address={hex(stop)}", exe],
+                      text=True, errors="replace"
+                  )
+                  f.write(out)
           PY
 
       - name: Run with Xvfb and TOUCHHLE_TRACE_MSGS=1
@@ -187,22 +187,24 @@ jobs:
       - name: Push trimmed diagnostic results to branch (TEMPORARY)
         if: always()
         run: |
-          set -x
-          git rm -rf --ignore-unmatch trench-diag-results || true
           rm -rf trench-diag-results
           mkdir -p trench-diag-results
-          cp results/inspect-app.txt trench-diag-results/ || true
-          cp results/trace-stdout.txt trench-diag-results/ || true
+          head -c 65536 results/objc-classes.txt > trench-diag-results/objc-classes.txt || true
+          cp results/nib-summary.txt trench-diag-results/ || true
+          cp results/disasm.txt trench-diag-results/ || true
+          tail -n 100 results/trace-stdout.txt > trench-diag-results/trace-stdout-tail.txt || true
           if [[ -f results/trace-log.txt ]]; then
             wc -l results/trace-log.txt > trench-diag-results/trace-log-stats.txt
-            head -n 800 results/trace-log.txt > trench-diag-results/trace-log-head.txt
+            head -n 400 results/trace-log.txt > trench-diag-results/trace-log-head.txt
             tail -n 200 results/trace-log.txt > trench-diag-results/trace-log-tail.txt
-            grep -E 'VIEWOP|BTN|Warning|error|panic|Movie|EAGL|UIWindow|UIView|Unity|TrenchBuild' results/trace-log.txt | head -n 400 > trench-diag-results/trace-log-grep.txt || true
+            grep -E 'VIEWOP|BTN|Warning|error|panic|Movie|EAGL|UIWindow|UIView|Unity|TrenchBuild' results/trace-log.txt | head -n 300 > trench-diag-results/trace-log-grep.txt || true
           fi
+          ls -lh trench-diag-results/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f trench-diag-results
+          git status --short
           if ! git diff --cached --quiet; then
             git commit -m "chore: trench-run trace and inspect results [skip ci]"
-            git push origin HEAD:arena/ccdff319-hyperhle-reborn || (git fetch origin arena/ccdff319-hyperhle-reborn && git rebase --autostash FETCH_HEAD && git push origin HEAD:arena/ccdff319-hyperhle-reborn)
+            git push origin HEAD:arena/ccdff319-hyperhle-reborn
           fi
