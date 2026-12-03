@@ -12,7 +12,7 @@ on:
         default: debug
       run_seconds:
         description: How long to let the game run
-        default: "30"
+        default: "20"
         type: string
       extra_args:
         description: Extra emulator arguments
@@ -20,7 +20,7 @@ on:
         type: string
 
 # TEMPORARY contents:write for the push-back step below (this sandbox cannot
-# reach the Actions artifact/log hosts). Revert and remove scratch files once
+# reach the Actions artifact hosts). Revert and remove scratch files once
 # done.
 permissions:
   contents: write
@@ -95,13 +95,6 @@ jobs:
           cd ..
           ls -la emulator/
 
-      - name: Run Rust unit tests
-        run: |
-          set -o pipefail
-          mkdir -p results
-          cargo test --lib --locked 2>&1 | tee results/unit-tests.log
-          tail -30 results/unit-tests.log > results/unit-tests-tail.txt
-
       - name: Download the game on the runner
         if: always()
         run: |
@@ -110,9 +103,8 @@ jobs:
             "$IPA_URL" -o "$RUNNER_TEMP/trench/game.ipa" \
             --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
           ls -la "$RUNNER_TEMP/trench/game.ipa"
-          sha1sum "$RUNNER_TEMP/trench/game.ipa"
 
-      - name: Inspect the app bundle
+      - name: Inspect ObjC classes, disassembly, and nibs
         if: always()
         run: |
           set -euo pipefail
@@ -122,118 +114,92 @@ jobs:
           mkdir extracted
           unzip -q game.ipa -d extracted
           app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
-          echo "APP=$app"
-          (cd "$app" && find . -maxdepth 3 | sort) > "$GITHUB_WORKSPACE/results/bundle-files.txt"
-          python3 - "$app/Info.plist" <<'PY' > "$GITHUB_WORKSPACE/results/info-plist.txt"
-          import plistlib, sys
-          with open(sys.argv[1], "rb") as f:
-              info = plistlib.load(f)
-          for key in sorted(info):
-              print(f"{key}: {info[key]!r}")
-          PY
           exe="$app/$(python3 -c "
           import plistlib,sys
           print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
-          file "$exe" > "$GITHUB_WORKSPACE/results/file.txt"
-          llvm-objdump --macho --dylibs-used "$exe" > "$GITHUB_WORKSPACE/results/dylibs.txt" 2>&1 || true
-          llvm-nm --undefined-only "$exe" 2>/dev/null | sort > "$GITHUB_WORKSPACE/results/undefined-symbols.txt" || true
           llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1 || true
-          grep -E 'name[[:space:]]' "$GITHUB_WORKSPACE/results/objc-metadata.txt" | head -300 > "$GITHUB_WORKSPACE/results/objc-names.txt" || true
-          for dylib in "$app"/*.dylib "$app"/Frameworks/*.dylib "$app"/Frameworks/*.framework/*; do
-            if [[ -f "$dylib" ]] && file "$dylib" | grep -q 'Mach-O'; then
-              echo "=== $dylib" >> "$GITHUB_WORKSPACE/results/dylibs.txt"
-              file "$dylib" >> "$GITHUB_WORKSPACE/results/dylibs.txt"
-              llvm-objdump --macho --dylibs-used "$dylib" >> "$GITHUB_WORKSPACE/results/dylibs.txt" 2>&1 || true
-            fi
-          done
+          python3 - "$GITHUB_WORKSPACE/results/objc-metadata.txt" "$app" "$exe" <<'PY' > "$GITHUB_WORKSPACE/results/inspect-app.txt"
+          import plistlib, re, subprocess, sys
+          meta_path, app_dir, exe = sys.argv[1:]
+          meta = open(meta_path, errors="replace").read()
+          print("=== ObjC classes & methods ===")
+          cur_class = None
+          for line in meta.splitlines():
+              m = re.match(r"^\s*name\s+0x[0-9a-f]+\s+(\S+)", line)
+              if m:
+                  val = m.group(1)
+                  # distinguish class name vs method name by indentation
+                  indent = len(line) - len(line.lstrip())
+                  if indent <= 8:
+                      cur_class = val
+                      print(f"\nCLASS {cur_class}")
+                  else:
+                      print(f"  {val}")
+              elif "imp " in line:
+                  print(f"    {line.strip()}")
+          print("\n=== NIB dumps ===")
+          import glob, os
+          for nib in sorted(glob.glob(os.path.join(app_dir, "*.nib"))):
+              print(f"\n--- {os.path.basename(nib)} ---")
+              try:
+                  with open(nib, "rb") as f:
+                      data = f.read()
+                  if data.startswith(b"bplist00"):
+                      pl = plistlib.loads(data)
+                      objs = pl.get("$objects", [])
+                      for i, o in enumerate(objs[:120]):
+                          print(f"  [{i}] {repr(o)[:200]}")
+                  else:
+                      print(f"  header={data[:16]!r} len={len(data)}")
+              except Exception as e:
+                  print(f"  error: {e}")
+          print("\n=== Disassembly around 0xc628 and 0x370d10 ===")
+          for start, stop in [(0xc580, 0xc700), (0x370b00, 0x370fb0)]:
+              out = subprocess.check_output(
+                  ["llvm-objdump", "--macho", "-d", f"--start-address={hex(start)}", f"--stop-address={hex(stop)}", exe],
+                  text=True, errors="replace"
+              )
+              print(out)
+          PY
 
-      - name: Run headless
+      - name: Run with Xvfb and TOUCHHLE_TRACE_MSGS=1
         if: always()
         run: |
           mkdir -p results
-          rm -rf run-headless && cp -r emulator run-headless
-          cd run-headless
+          rm -rf run-trace && cp -r emulator run-trace
+          cd run-trace
           set +e
-          timeout "${{ inputs.run_seconds || '30' }}"s ./touchHLE \
-            "$RUNNER_TEMP/trench/game.ipa" --headless --no-error-popup \
-            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
-          echo "headless exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
+          TOUCHHLE_TRACE_MSGS=1 timeout 20s \
+            xvfb-run -a -s '-screen 0 1280x960x24' \
+            ./touchHLE "$RUNNER_TEMP/trench/game.ipa" \
+            --no-error-popup --overlay=off --print-fps \
+            > "$GITHUB_WORKSPACE/results/trace-stdout.txt" 2>&1
+          echo "trace exit status: $?" >> "$GITHUB_WORKSPACE/results/trace-stdout.txt"
           set -e
-          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
-
-      - name: Run with a virtual display and capture screenshots
-        if: always()
-        run: |
-          mkdir -p results/shots
-          rm -rf run-shots && cp -r emulator run-shots
-          set +e
-          timeout 400s xvfb-run -a -s '-screen 0 1280x960x24' \
-            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/trench/game.ipa" \
-              --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
-              --cwd "$GITHUB_WORKSPACE/run-shots" \
-              --out "$GITHUB_WORKSPACE/results/shots" \
-              --step "3:-" --step "5:-" --step "6:-" --step "8:-" \
-              --step "8:0.5,0.5" --step "8:-" \
-              --final-wait 5 \
-              -- --no-error-popup --overlay=off \
-            2>&1 | tee results/tap-output.txt
-          echo "tap-sequence exit: ${PIPESTATUS[0]}" | tee -a results/tap-output.txt
-          set -e
-          cp run-shots/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
-          mkdir -p results/shots-small
-          if compgen -G "results/shots/*.png" > /dev/null; then
-            mogrify -resize 480x -path results/shots-small results/shots/*.png
-          fi
-          ls -la results/shots-small/ || true
-
-      - name: Summarize logs
-        if: always()
-        run: |
-          {
-            for log in results/headless-log.txt results/x11-log.txt results/shots/emulator.log results/headless-stdout.txt; do
-              [[ -f "$log" ]] || continue
-              echo "=================== $log ($(wc -l < "$log") lines)"
-              echo "--- most frequent messages ---"
-              sed -E 's/0x[0-9a-f]+/0xN/g; s/\[[0-9]+\]/[N]/g; s/^\[[ 0-9.]+\] //' "$log" | sort | uniq -c | sort -rn | head -40 | cut -c 1-300
-              echo "--- errors / warnings / notable ---"
-              grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|unsupported|Warning|FPS:|movie|video|media|audio|eagl|glGetError|Resign|Active|Terminate|Unity' "$log" \
-                | head -150 | cut -c 1-500 || true
-              echo "--- head 80 ---"
-              head -80 "$log" | cut -c 1-500
-              echo "--- tail 120 ---"
-              tail -120 "$log" | cut -c 1-500
-            done
-          } > results/log-summary.txt
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/trace-log.txt" 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: trench-run-diagnostic
+          name: trench-run-diagnostic-2
           path: results/
 
       - name: Push trimmed diagnostic results to branch (TEMPORARY)
         if: always()
         run: |
           rm -rf trench-diag-results
-          mkdir -p trench-diag-results/shots-small
-          for f in unit-tests-tail.txt bundle-files.txt info-plist.txt file.txt dylibs.txt undefined-symbols.txt tap-output.txt log-summary.txt; do
-            [[ -f "results/$f" ]] && cp "results/$f" trench-diag-results/
-          done
-          if [[ -f results/shots/metrics.json ]]; then
-            cp results/shots/metrics.json trench-diag-results/
-          fi
-          if [[ -f results/x11-log.txt ]]; then
-            head -c 65536 results/x11-log.txt > trench-diag-results/x11-log-head.txt
-            tail -c 65536 results/x11-log.txt > trench-diag-results/x11-log-tail.txt
-          fi
-          if compgen -G "results/shots-small/*.png" > /dev/null; then
-            cp results/shots-small/*.png trench-diag-results/shots-small/
+          mkdir -p trench-diag-results
+          cp results/inspect-app.txt trench-diag-results/ || true
+          if [[ -f results/trace-log.txt ]]; then
+            wc -l results/trace-log.txt > trench-diag-results/trace-log-stats.txt
+            head -n 600 results/trace-log.txt > trench-diag-results/trace-log-head.txt
+            tail -n 200 results/trace-log.txt > trench-diag-results/trace-log-tail.txt
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f trench-diag-results
           if ! git diff --cached --quiet; then
-            git commit -m "chore: trench-run diagnostic results [skip ci]"
+            git commit -m "chore: trench-run trace and inspect results [skip ci]"
             git pull --rebase origin arena/ccdff319-hyperhle-reborn || true
             git push origin HEAD:arena/ccdff319-hyperhle-reborn
           fi
