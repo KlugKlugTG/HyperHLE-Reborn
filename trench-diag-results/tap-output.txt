@@ -1,0 +1,8 @@
+usage: ai-tap-sequence.py [-h] [--exe EXE] [--cwd CWD] [--out OUT]
+                          [--window-title WINDOW_TITLE] [--step STEP]
+                          [--final-wait FINAL_WAIT] [--require-touch-delivery]
+                          [--require-nonblack-frame] [--require-frame-change]
+                          [--require-frame-content] [--require-eagl-frames]
+                          app
+ai-tap-sequence.py: error: emulator executable does not exist: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/touchHLE
+tap script exit status: 2
