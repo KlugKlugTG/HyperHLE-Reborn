@@ -1635,6 +1635,10 @@ impl Environment {
             regs[abi::FRAME_POINTER],
             regs[cpu::Cpu::SP],
         );
+        // DIAG: a spinning guest PC is only actionable once it is tied to an
+        // image, a nearby symbol and the actual instructions, because the
+        // guest binary is not at hand while reading these logs.
+        self.dump_guest_code_at(regs[cpu::Cpu::PC], 8);
         for (tid, thread) in self.threads.iter().enumerate() {
             if thread.active {
                 echo_no_panic!(
@@ -1646,6 +1650,75 @@ impl Environment {
         }
         self.stack_trace_all();
         crate::objc::dump_stall_diag_messages(self);
+    }
+
+    /// DIAG (TOUCHHLE_STALL_DIAG): describe the guest image containing
+    /// `address` and dump the instructions around it. A tight spin shows up as
+    /// a handful of words repeating, which identifies the loop even without
+    /// the guest binary or its symbols.
+    fn dump_guest_code_at(&self, address: u32, words_each_side: u32) {
+        let image = self
+            .bins
+            .iter()
+            .find(|bin| (bin.text_base..bin.last_segment_end).contains(&address));
+        let Some(image) = image else {
+            echo_no_panic!(
+                "STALL-DIAG {:#x} is not inside a loaded image",
+                address
+            );
+            return;
+        };
+        // The nearest defined symbol at or below the address, if the guest
+        // binary kept any; IL2CPP release builds are usually stripped.
+        let nearest = image
+            .symbol_locations
+            .iter()
+            .chain(image.exported_symbols.iter())
+            .filter(|(_, &addr)| addr <= address)
+            .max_by_key(|&(_, &addr)| addr)
+            .map(|(name, &addr)| (name.clone(), addr));
+        match nearest {
+            Some((name, addr)) => echo_no_panic!(
+                "STALL-DIAG {:#x} = {} + {:#x} (symbol {} + {:#x})",
+                address,
+                image.loaded_path,
+                address.wrapping_sub(image.text_base),
+                name,
+                address - addr
+            ),
+            None => echo_no_panic!(
+                "STALL-DIAG {:#x} = {} + {:#x} (no symbol)",
+                address,
+                image.loaded_path,
+                address.wrapping_sub(image.text_base)
+            ),
+        }
+        let mapped = |addr: u32| image.mapped_segments.iter().any(|r| r.contains(&addr));
+        let pc_word = address & !3;
+        let start = address.saturating_sub(words_each_side * 4) & !3;
+        let end = (address.saturating_add(words_each_side * 4) & !3) + 4;
+        let mut addr = start;
+        while addr < end {
+            let mut text = String::new();
+            for offset in 0..4 {
+                let word_addr = addr + offset * 4;
+                if word_addr >= end {
+                    break;
+                }
+                let marker = if word_addr == pc_word { '>' } else { ' ' };
+                if mapped(word_addr) {
+                    let bytes =
+                        self.mem
+                            .bytes_at(Ptr::<u8, false>::from_bits(word_addr), 4);
+                    let word = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+                    text.push_str(&format!(" {}{:08x}", marker, word));
+                } else {
+                    text.push_str(&format!(" {}--------", marker));
+                }
+            }
+            echo_no_panic!("STALL-DIAG   code {:#010x}:{}", addr, text);
+            addr += 16;
+        }
     }
 
     fn dump_all_regs(&self) {
