@@ -1,0 +1,40 @@
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+error: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+error: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+error: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+For more information about this error, try `rustc --explain E0063`.
+error: could not compile `touchHLE` (lib) due to 107 previous errors
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
