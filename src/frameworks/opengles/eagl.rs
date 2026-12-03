@@ -206,7 +206,7 @@ fn headless_eagl_context(
         "EAGL: running headless, handing out an OpenGL ES context that \
          renders nothing (no window to draw into)"
     );
-    let gles_ctx = crate::gles::create_gles_headless_ctx();
+    let gles_ctx = crate::gles::create_gles_headless_ctx(effective_api);
     {
         let host_object = env.objc.borrow_mut::<EAGLContextHostObject>(this);
         host_object.gles_ctx = Some(gles_ctx);

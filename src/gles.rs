@@ -1710,12 +1710,39 @@ impl GLESImplementation {
 /// instead lets the app run its whole initialization, which is what the headless
 /// CI harness and startup traces need. Anything that actually wants pixels
 /// still needs the virtual-display harness.
-pub fn create_gles_headless_ctx() -> Box<dyn GLESContext> {
-    Box::new(HeadlessGLESContext)
+pub fn create_gles_headless_ctx(api: EAGLRenderingAPI) -> Box<dyn GLESContext> {
+    Box::new(HeadlessGLESContext { api })
 }
 
 /// An OpenGL ES context that accepts every call and draws nothing.
-struct HeadlessGLESContext;
+struct HeadlessGLESContext {
+    /// The API version the app asked for, so that the strings it can read
+    /// back (version, extensions) describe the profile it requested rather
+    /// than contradicting it.
+    api: EAGLRenderingAPI,
+}
+
+/// What `glGetString(GL_VERSION)` reports, per requested API.
+fn headless_version_string(api: EAGLRenderingAPI) -> &'static [u8] {
+    match api {
+        3 => b"OpenGL ES 3.0 (touchHLE headless)\0",
+        2 => b"OpenGL ES 2.0 (touchHLE headless)\0",
+        _ => b"OpenGL ES 1.1 (touchHLE headless)\0",
+    }
+}
+
+/// What `glGetString(GL_EXTENSIONS)` reports.
+///
+/// A NULL here is never correct — real drivers always return at least the
+/// empty string — and apps that build a capability check out of it (or pass
+/// it to `stringWithUTF8String:`) end up with nil and take a failure path.
+fn headless_extensions_string(api: EAGLRenderingAPI) -> &'static [u8] {
+    match api {
+        3 => b"GL_OES_vertex_array_object GL_OES_element_index_uint GL_EXT_discard_framebuffer\0",
+        2 => b"GL_OES_vertex_array_object GL_OES_element_index_uint OES_texture_nvtexture_barrier GL_EXT_discard_framebuffer\0",
+        _ => b"GL_OES_read_format GL_OES_compressed_paletted_texture GL_OES_vertex_array_object\0",
+    }
+}
 
 impl GLESContext for HeadlessGLESContext {
     fn description() -> &'static str {
@@ -1733,7 +1760,7 @@ impl GLESContext for HeadlessGLESContext {
         // The context is a unit struct, so a fresh boxed copy is just as
         // valid as the borrowed one and owns itself for as long as the
         // current-context guard lives.
-        crate::gles::CurrentGLES::Other(Box::new(HeadlessGLESContext))
+        crate::gles::CurrentGLES::Other(Box::new(HeadlessGLESContext { api: self.api }))
     }
 
     unsafe fn make_current_unchecked_for_window<'gl_ctx>(
@@ -1744,7 +1771,7 @@ impl GLESContext for HeadlessGLESContext {
         // The context is a unit struct, so a fresh boxed copy is just as
         // valid as the borrowed one and owns itself for as long as the
         // current-context guard lives.
-        crate::gles::CurrentGLES::Other(Box::new(HeadlessGLESContext))
+        crate::gles::CurrentGLES::Other(Box::new(HeadlessGLESContext { api: self.api }))
     }
 }
 
@@ -1763,8 +1790,15 @@ impl GLES for HeadlessGLESContext {
 
     unsafe fn GetBooleanv(&mut self, _pname: GLenum, _params: *mut GLboolean) {}
 
-    unsafe fn GetString(&mut self, _name: GLenum) -> *const GLubyte {
-        std::ptr::null()
+    unsafe fn GetString(&mut self, name: GLenum) -> *const GLubyte {
+        let text: &[u8] = match name {
+            gles11_raw::VERSION => headless_version_string(self.api),
+            gles11_raw::EXTENSIONS => headless_extensions_string(self.api),
+            gles11_raw::VENDOR => b"touchHLE\0",
+            gles11_raw::RENDERER => b"headless (no rendering)\0",
+            _ => b"\0",
+        };
+        text.as_ptr()
     }
 }
 

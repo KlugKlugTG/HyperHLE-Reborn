@@ -322,6 +322,12 @@ fn with_ctx_mem_and_buffers<T, U: Default>(env: &mut Environment, f: T) -> U
 where
     T: FnOnce(&mut dyn GLES, &mut Mem, &mut GLShadowState, &mut BufferObjects) -> Result<U, GLenum>,
 {
+    if env.window.is_none() {
+        // Headless: no host window, so there is no driver to dispatch buffer
+        // operations to. Same "GL calls silently fail" outcome as the
+        // no-context branch above.
+        return U::default();
+    }
     let Some(current_ctx) = *env
         .framework_state
         .opengles
@@ -335,7 +341,7 @@ where
     let Some(context) = host.gles_ctx.as_deref_mut() else {
         return U::default();
     };
-    let mut gles = context.make_current(env.window.as_mut().expect("OpenGL ES needs a window"));
+    let mut gles = context.make_current(env.window.as_mut().unwrap());
     let shadow = &mut host.shadow;
     // Clearing a prior driver error must not hide it from the app.
     loop {
