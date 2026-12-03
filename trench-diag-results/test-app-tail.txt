@@ -1,0 +1,80 @@
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TestApp.app/TestApp"]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::fs: Warning: Seeking a directory as a guest file!
+HyperHLE::libc::posix_io: Warning: read(3, 0xffeffa44, 0x4) encountered error Custom { kind: IsADirectory, error: "Attempt to read from a directory as a guest file" }, returning 0
+HyperHLE::libc::stdio: tmpfile() failed to create temporary file
+HyperHLE::environment::mutex: Warning: Allowing to unlock non-error-checking mutex #13 for thread 38, locked by different thread 0! (occurrence 1)
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: [_touchHLE_NSMutableDictionary_non_retaining setObject:forKey:] attempt to insert nil object — ignoring
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: [_touchHLE_NSMutableDictionary_non_retaining setObject:forKey:] attempt to insert nil object — ignoring
+HyperHLE::objc::exceptions: Objective-C exception raised: class=ExceptionProbe reason="Expected exception" lr=0x3a1e1
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0x39da7
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0x39da7
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0x39da7
+HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 44 had no registered pthread object; created synthetic object 0x36a0c150 instead of panicking
+HyperHLE::frameworks::gl_kit: GLKViewController delivered its first update/draw frame [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x36a0c2e0 UIViewController presentModalViewController:0x36a05b90 UINavigationController animated:false]
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: NibWindowProbe 0x36a05fe0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: NibWindowProbe 0x36a0adc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UISwitch 0x36a0aa90 frame=CGRect { origin: CGPoint { x: 200.0, y: 6.0 }, size: CGSize { width: 94.0, height: 27.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UISlider 0x36a05e50 frame=CGRect { origin: CGPoint { x: 20.0, y: 45.0 }, size: CGSize { width: 280.0, height: 31.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITextField 0x36a0b220 frame=CGRect { origin: CGPoint { x: 20.0, y: 90.0 }, size: CGSize { width: 280.0, height: 25.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_color: Warning: UIColor initWithCoder: unknown component count 0 — defaulting to clear color
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITableViewCellContentView 0x36a0aa60 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 132.0 } } userInteraction=true hidden=false subviews=3
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITableViewCell 0x36a05df0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 132.0 } } userInteraction=true hidden=false subviews=1
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0aa90 dispatching 1 action(s) for control event mask 0x40
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0aa90 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a05e50 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a05e50 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::objc::messages: Warning: Object 0x36a0ade0 (class "NibControlTouch", 0x476c8) does not respond to selector "previousLocationInView:"! Returning 0.
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a05e50 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0b220 dispatching 1 action(s) for control event mask 0x20000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0b220 dispatching 1 action(s) for control event mask 0x20000
+HyperHLE::libc::unistd: Warning: access(): unknown mode 0x8; returning EINVAL.
+HyperHLE::libc::posix_io: Warning: write(4, 0xffeffd3c, 0x20) encountered error Os { code: 9, kind: Uncategorized, message: "Bad file descriptor" }, returning -1
+HyperHLE::libc::posix_io: Warning: write(4, 0xffeffd3c, 0x20) encountered error Os { code: 9, kind: Uncategorized, message: "Bad file descriptor" }, returning -1
+HyperHLE: PANIC in thread "main" at src/frameworks/uikit/ui_application.rs:175: assertion failed: env.framework_state.uikit.ui_application.shared_application.is_none()
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x36a0ad30	 R1: 0x00040d12	 R2: 0x3647ee50	 R3: 0x3647ee50
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0xffeffe4c
+	 R8: 0x00000000	 R9: 0x00001234	R10: 0x00000000	R11: 0x00000000
+	R12: 0x000442e8	 SP: 0xffeffe40	 LR: 0x0002f3c9	 PC: 0x3647ee54
+Dumping registers for thread #44 (blocked by Semaphore(SemaphoreWaiter { thread: 44, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36a0b330	 R1: 0x00040d42	 R2: 0x00000000	 R3: 0x00000000
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36a02ff8
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x0004419c	 SP: 0x36a02ff8	 LR: 0x36463000	 PC: 0x36a0b324
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x3647ee54 (PC)
+ 1. 0x2f3c9 (LR)
+ 2. 0x2f7a3
+ 3. 0x9a5f
+ 4. 0x98ac
+Next FP is null.
+Attempting to produce stack trace for thread #44:
+ 0. 0x36a0b324 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Guest application stopped: assertion failed: env.framework_state.uikit.ui_application.shared_application.is_none()
+HyperHLE failed: assertion failed: env.framework_state.uikit.ui_application.shared_application.is_none()
+
+thread 'test_app' (12605) panicked at tests/integration.rs:189:5:
+assertion failed: output.status.success()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test_UIApplication_headless_orientation_and_idle_timer: test test_app ... FAILED
+
+failures:
+
+failures:
+    test_app
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s
+
+error: test failed, to rerun pass `--test integration`
