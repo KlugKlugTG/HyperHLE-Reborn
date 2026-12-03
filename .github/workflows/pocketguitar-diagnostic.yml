@@ -1,0 +1,204 @@
+name: PocketGuitar diagnostics
+
+# TEMPORARY diagnostic workflow for issue #427. It is scoped to the issue's
+# working branch and must not reach trunk: the "commit results" step needs
+# `contents: write` only because this sandbox cannot reach the Actions artifact
+# hosts.
+
+on:
+  push:
+    branches: ["arena/4788ac3a-hyperhle-reborn"]
+    paths:
+      - ".github/workflows/pocketguitar-diagnostic.yml"
+      - "src/**"
+      - "dev-scripts/**"
+      - "tests/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pocketguitar-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write # TEMPORARY: commit trimmed results back to the branch.
+    env:
+      CFLAGS: -std=gnu17
+      RUSTFLAGS: -C link-arg=-latomic
+      ALSOFT_DRIVERS: "null"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Build emulator
+        run: cargo build --release --locked
+      - name: Bundle emulator
+        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ../emulator
+      - name: Install runtime and inspection tools
+        run: |
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick python3 ripgrep llvm
+      - name: Download PocketGuitar
+        run: |
+          mkdir -p private-inputs results/binary
+          curl -fLSs --retry 2 --connect-timeout 20 --max-time 600 'https://archive.org/download/ios-ipa-collection/PocketGuitar%201.0.ipa' -o private-inputs/pocketguitar.ipa
+          python3 -c "import zipfile,sys; sys.exit(0 if zipfile.is_zipfile('private-inputs/pocketguitar.ipa') else 1)"
+      - name: Inspect the guest binary
+        run: |
+          cd private-inputs
+          unzip -o -q pocketguitar.ipa -d extracted
+          app=$(find extracted -name '*.app' -maxdepth 2 | head -n 1)
+          echo "app bundle: $app"
+          find "$app" -type f | sed "s|^$app/||" | sort > ../results/binary/files.txt
+          cp "$app/Info.plist" ../results/binary/Info.plist 2>/dev/null || true
+          bin=$(find "$app" -maxdepth 1 -type f ! -name '*.*' | head -n 1)
+          echo "binary: $bin"
+          objdump=$(command -v llvm-objdump-18 || command -v llvm-objdump)
+          nm=$(command -v llvm-nm-18 || command -v llvm-nm)
+          "$objdump" --macho --private-headers "$bin" > ../results/binary/headers.txt 2>&1 || true
+          "$nm" --undefined-only "$bin" > ../results/binary/undefined-symbols.txt 2>&1 || true
+          "$objdump" --macho --syms "$bin" > ../results/binary/symbols.txt 2>&1 || true
+          "$objdump" --macho -d "$bin" | gzip -9 > ../results/binary/disasm.txt.gz 2>&1 || true
+          ls -la ../results/binary
+      - name: Strict headless run
+        run: |
+          set +e
+          timeout 90s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/headless.log 2>&1
+          echo "headless_exit=$?" | tee results/headless-exit.txt
+      - name: Headless run with stall diagnostics
+        run: |
+          set +e
+          TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_GUEST_THREADS=1 timeout 45s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/stall.log 2>&1
+          echo "stall_exit=$?" | tee results/stall-exit.txt
+      - name: Screenshots and taps under a virtual display
+        run: |
+          set +e
+          xvfb-run -a -s '-screen 0 1280x960x24' timeout 240s python3 dev-scripts/ai-tap-sequence.py "$PWD/private-inputs/pocketguitar.ipa" --exe "$PWD/emulator/touchHLE" --cwd "$PWD/emulator" --out results/shots --step '5:-' --step '10:-' --step '5:0.5,0.25' --step '10:-' --step '5:0.5,0.6' --final-wait 10 -- --no-error-popup --overlay=off > results/tap.log 2>&1
+          echo "tap_exit=$?" | tee results/tap-exit.txt
+      - name: Commit trimmed results back to the branch
+        if: always()
+        run: |
+          cp emulator/HyperHLE_log.txt results/gui-detailed.log 2>/dev/null || true
+          python3 - <<'PY'
+          import collections
+          import re
+          from pathlib import Path
+
+          results = Path("results")
+          for path in sorted(results.rglob("*.log")) + sorted(results.rglob("*.txt")):
+              if path.name.endswith(".trimmed"):
+                  continue
+              text = path.read_text(errors="replace")
+              lines = text.splitlines()
+              counts = collections.Counter(
+                  re.sub(r"0x[0-9a-fA-F]+|\b\d+\b", "N", line) for line in lines
+              )
+              summary = [f"{count:>7}  {line}" for line, count in counts.most_common(400)]
+              out = [f"# {path.name}: {len(lines)} lines, {len(text)} bytes"]
+              out += ["## most frequent normalized lines"]
+              out += summary
+              out += ["## head"]
+              out += lines[:400]
+              out += ["## tail"]
+              out += lines[-900:]
+              path.with_suffix(path.suffix + ".trimmed").write_text("\n".join(out) + "\n")
+          for path in sorted(results.rglob("*.log")):
+              if path.stat().st_size > 400_000:
+                  path.unlink()
+          for path in sorted(results.rglob("*.txt")):
+              if path.stat().st_size > 400_000 and not path.name.endswith(".trimmed"):
+                  path.unlink()
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git pull --rebase origin arena/4788ac3a-hyperhle-reborn || true
+          rm -rf pocketguitar-results
+          mkdir -p pocketguitar-results
+          cp -r results/. pocketguitar-results/
+          git add -f pocketguitar-results
+          git commit -m "[skip ci] Temporary PocketGuitar diagnostics for $(git rev-parse --short HEAD)" || echo "nothing to commit"
+          git push origin HEAD:arena/4788ac3a-hyperhle-reborn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PocketGuitar_diagnostics
+          path: results/
+
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CFLAGS: -std=gnu17
+      RUSTFLAGS: -C link-arg=-latomic
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: cargo test --locked
