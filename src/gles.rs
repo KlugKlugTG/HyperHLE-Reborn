@@ -1710,20 +1710,20 @@ impl GLESImplementation {
 /// instead lets the app run its whole initialization, which is what the headless
 /// CI harness and startup traces need. Anything that actually wants pixels
 /// still needs the virtual-display harness.
-pub fn create_gles_headless_ctx(api: EAGLRenderingAPI) -> Box<dyn GLESContext> {
+pub fn create_gles_headless_ctx(api: u32) -> Box<dyn GLESContext> {
     Box::new(HeadlessGLESContext { api })
 }
 
 /// An OpenGL ES context that accepts every call and draws nothing.
 struct HeadlessGLESContext {
-    /// The API version the app asked for, so that the strings it can read
-    /// back (version, extensions) describe the profile it requested rather
-    /// than contradicting it.
-    api: EAGLRenderingAPI,
+    /// The API version the app asked for (an `EAGLRenderingAPI`, i.e. 1, 2
+    /// or 3), so that the strings it can read back (version, extensions)
+    /// describe the profile it requested rather than contradicting it.
+    api: u32,
 }
 
 /// What `glGetString(GL_VERSION)` reports, per requested API.
-fn headless_version_string(api: EAGLRenderingAPI) -> &'static [u8] {
+fn headless_version_string(api: u32) -> &'static [u8] {
     match api {
         3 => b"OpenGL ES 3.0 (touchHLE headless)\0",
         2 => b"OpenGL ES 2.0 (touchHLE headless)\0",
@@ -1736,7 +1736,7 @@ fn headless_version_string(api: EAGLRenderingAPI) -> &'static [u8] {
 /// A NULL here is never correct — real drivers always return at least the
 /// empty string — and apps that build a capability check out of it (or pass
 /// it to `stringWithUTF8String:`) end up with nil and take a failure path.
-fn headless_extensions_string(api: EAGLRenderingAPI) -> &'static [u8] {
+fn headless_extensions_string(api: u32) -> &'static [u8] {
     match api {
         3 => b"GL_OES_vertex_array_object GL_OES_element_index_uint GL_EXT_discard_framebuffer\0",
         2 => b"GL_OES_vertex_array_object GL_OES_element_index_uint OES_texture_nvtexture_barrier GL_EXT_discard_framebuffer\0",
