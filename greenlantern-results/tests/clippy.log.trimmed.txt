@@ -1,0 +1,1127 @@
+### clippy.log (9370 lines) - errors and warnings
+155:error: unused import: `DeviceOrientation`
+164:error: unused import: `native_backtrace_lines`
+170:error: unused import: `SystemTime`
+176:error: type `vDSP_Length` should have an upper camel case name
+185:error: unused import: `CFStringCompare`
+191:error: unused import: `SafeWrite`
+197:error: unused imports: `eofErr` and `paramErr`
+203:error: unused import: `super::ca_layer::CALayerHostObject`
+209:error: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+215:error: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+221:error: unused import: `crate::Environment`
+227:error: unused import: `HashSet`
+233:error: unused import: `todo_objc_setter`
+239:error: unused import: `crate::frameworks::foundation::ns_json_serialization`
+245:error: constants have by default a `'static` lifetime
+255:error: unused import: `crate::Environment`
+261:error: unused import: `crate::mem::ConstVoidPtr`
+267:error: unnecessary `>= y + 1` or `x - 1 >=`
+277:error: unused import: `crate::objc::nil`
+283:error: unused import: `WRITE_ONLY_OES`
+289:error: unused import: `Ordering`
+295:error: unused import: `nil`
+301:error: unused import: `autorelease`
+307:error: unused import: `crate::Environment`
+313:error: unused import: `msg_class`
+319:error: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+325:error: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+331:error: unused import: `self`
+337:error: empty lines after doc comment
+364:error: unused import: `crate::frameworks::uikit::ui_application`
+370:error: empty lines after doc comment
+383:error: unused import: `super::gles_generic::GLES`
+389:error: unused imports: `ConstantExports` and `HostConstant`
+395:error: type `locale_t` should have an upper camel case name
+401:error: unused import: `Ptr`
+407:error: unused import: `crate::abi::GuestFunction`
+413:error: unused import: `SafeWrite`
+419:error: unused import: `MutVoidPtr`
+425:error: unused import: `Category`
+431:error: unused import: `crate::gles::gles2_raw as gles2`
+437:error: variable does not need to be mutable
+448:error: variable does not need to be mutable
+456:error: variable does not need to be mutable
+464:error: variable does not need to be mutable
+472:error: variable does not need to be mutable
+480:error: variable does not need to be mutable
+488:error: variable does not need to be mutable
+496:error: variable does not need to be mutable
+504:error: variable does not need to be mutable
+512:error: variable does not need to be mutable
+520:error: variable does not need to be mutable
+528:error: unreachable expression
+546:error: unused import: `GLES`
+552:error: unused variable: `env`
+561:error: unused variable: `env`
+567:error: unnecessary `unsafe` block
+576:error: value assigned to `press` is never read
+588:error: value assigned to `long_pressed_icon` is never read
+597:error: variable does not need to be mutable
+605:error: variable does not need to be mutable
+613:error: unnecessary `unsafe` block
+622:error: unnecessary `unsafe` block
+631:error: unnecessary `unsafe` block
+640:error: unnecessary `unsafe` block
+649:error: variable does not need to be mutable
+657:error: unused variable: `error`
+697:error: unused variable: `matches_txt`
+703:error: unused variable: `matches_a`
+709:error: variable does not need to be mutable
+717:error: variable does not need to be mutable
+725:error: variable does not need to be mutable
+733:error: variable does not need to be mutable
+741:error: variable does not need to be mutable
+749:error: unreachable pattern
+760:error: unused variable: `buffer`
+800:error: unused variable: `domain_name`
+840:error: unused variable: `abs`
+846:error: unused variable: `bounds`
+886:error: unreachable pattern
+895:error: unused variable: `field_bg_pos_adj`
+901:error: unused variable: `search_text_pos_adj`
+907:error: unused variable: `state`
+947:error: unused variable: `new_filename`
+953:error: unnecessary `unsafe` block
+959:error: unused variable: `idx_start`
+965:error: unused variable: `window`
+971:error: unused variable: `name`
+977:error: unnecessary `unsafe` block
+983:error: variable `text_vmaddr` is assigned to, but never used
+991:error: value assigned to `text_vmaddr` is never read
+999:error: unreachable pattern
+1007:error: unused variable: `EAFNOSUPPORT`
+1022:error: value assigned to `count` is never read
+1031:error: unused variable: `env`
+1037:error: unused variable: `env`
+1043:error: unused variable: `env`
+1049:error: unreachable pattern
+1058:error: unreachable pattern
+1067:error: variable does not need to be mutable
+1075:error: unused variable: `enabled`
+1081:error: unused variable: `mem`
+1087:error: variable does not need to be mutable
+1095:error: unused variable: `abs`
+1101:error: variable does not need to be mutable
+1109:error: unused variable: `vx`
+1115:error: unused variable: `vy`
+1121:error: type `frameworks::gl_kit::GLKMatrix4` is more private than the item `frameworks::gl_kit::GLKMatrix4Invert`
+1139:error: function `open_content_uri` is never used
+1148:error: method `magic_cookie` is never used
+1157:error: function `average_power_db` is never used
+1163:error: method `icon_path` is never used
+1172:error: type alias `SwiftFnCache` is never used
+1178:error: type alias `SwiftDataSlots` is never used
+1184:error: function `swift_force_load` is never used
+1190:error: variant `Destructive` is never constructed
+1198:error: field `core_foundation` is never read
+1207:error: constant `kFFTRadix2` is never used
+1213:error: constant `kAudioFileNotOptimizedError` is never used
+1219:error: constant `kAudioFileInvalidChunkError` is never used
+1225:error: constant `kAudioFileInvalidFileError` is never used
+1231:error: constant `kAudioFileEndOfFileError` is never used
+1237:error: constant `kAudioFileWritePermission` is never used
+1243:error: constant `kAudioFileReadWritePermission` is never used
+1249:error: constant `kAudioFileStreamPropertyFlag_CacheProperty` is never used
+1255:error: field `file_type_hint` is never read
+1264:error: constant `kAudioServicesBadSystemSoundIDError` is never used
+1270:error: constant `kAudioSessionCategory_AmbientSound` is never used
+1276:error: constant `kAudioUnitScope_Group` is never used
+1282:error: constant `kAudioUnitScope_Part` is never used
+1288:error: constant `kAudioUnitScope_Note` is never used
+1294:error: constant `kAudioUnitProperty_ParameterList` is never used
+1300:error: constant `kAudioUnitProperty_ParameterInfo` is never used
+1306:error: constant `kAudioUnitProperty_CPULoad` is never used
+1312:error: constant `kAudioUnitProperty_SupportedNumChannels` is never used
+1318:error: constant `kAudioUnitProperty_ParameterValueStrings` is never used
+1324:error: constant `kAudioUnitProperty_TailTime` is never used
+1330:error: constant `kAudioUnitProperty_FactoryPresets` is never used
+1336:error: constant `kAudioUnitProperty_RenderQuality` is never used
+1342:error: constant `kAudioUnitProperty_HostCallbacks` is never used
+1348:error: constant `kAudioUnitProperty_ElementName` is never used
+1354:error: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
+1360:error: constant `kAudioUnitProperty_PresentPreset` is never used
+1366:error: constant `kAudioUnitProperty_DependentParameters` is never used
+1372:error: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
+1378:error: constant `kAudioUnitProperty_FrequencyResponse` is never used
+1384:error: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
+1390:error: constant `kAudioUnitProperty_NickName` is never used
+1396:error: constant `kAudioUnitProperty_OfflineRender` is never used
+1402:error: constant `kAudioUnitProperty_ParameterIDName` is never used
+1408:error: constant `kAudioOutputUnitProperty_StartTime` is never used
+1414:error: constant `kAudioMixerProperty_Volume` is never used
+1420:error: constant `kAudioMixerProperty_Metering` is never used
+1426:error: constant `kAudioUnitProperty_MeteringMode` is never used
+1432:error: function `AudioUnitComplexRender` is never used
+1438:error: constant `kExtAudioFileError_NonPCMClientFormat` is never used
+1444:error: constant `kExtAudioFileError_InvalidDataFormat` is never used
+1450:error: constant `AVAudioSessionRecordPermissionUndetermined` is never used
+1456:error: constant `AVAudioSessionCategoryOptionMixWithOthers` is never used
+1462:error: constant `AVAudioSessionCategoryOptionDuckOthers` is never used
+1468:error: constant `AVAudioSessionCategoryOptionAllowBluetooth` is never used
+1474:error: constant `AVAudioSessionCategoryOptionDefaultToSpeaker` is never used
+1480:error: constant `AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers` is never used
+1486:error: constant `AVAudioSessionCategoryOptionAllowBluetoothA2DP` is never used
+1492:error: constant `AVAudioSessionCategoryOptionAllowAirPlay` is never used
+1498:error: type alias `AVAudioSessionInterruptionType` is never used
+1504:error: constant `AVAudioSessionInterruptionTypeBegan` is never used
+1510:error: constant `AVAudioSessionInterruptionTypeEnded` is never used
+1516:error: type alias `AVAudioSessionRouteChangeReason` is never used
+1522:error: constant `AVAudioSessionRouteChangeReasonUnknown` is never used
+1528:error: constant `AVAudioSessionRouteChangeReasonNewDeviceAvailable` is never used
+1534:error: constant `AVAudioSessionRouteChangeReasonOldDeviceUnavailable` is never used
+1540:error: constant `AVAudioSessionRouteChangeReasonCategoryChange` is never used
+1546:error: constant `AVAudioSessionRouteChangeReasonOverride` is never used
+1552:error: constant `AVAudioSessionRouteChangeReasonWakeFromSleep` is never used
+1558:error: constant `AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory` is never used
+1564:error: constant `AVAudioSessionRouteChangeReasonRouteConfigurationChange` is never used
+1570:error: function `CFReadStreamOpen` is never used
+1576:error: function `CFReadStreamHasBytesAvailable` is never used
+1582:error: function `CFReadStreamRead` is never used
+1588:error: function `CFReadStreamClose` is never used
+1594:error: function `CFReadStreamSetProperty` is never used
+1600:error: function `CFReadStreamCopyProperty` is never used
+1606:error: function `CFReadStreamScheduleWithRunLoop` is never used
+1612:error: function `CFReadStreamUnscheduleFromRunLoop` is never used
+1618:error: function `CFReadStreamSetClient` is never used
+1624:error: function `CFReadStreamGetStatus` is never used
+1630:error: constant `errSecSuccess` is never used
+1636:error: constant `errSecItemNotFound` is never used
+1642:error: constant `errSecParam` is never used
+1648:error: function `SecItemCopyMatching` is never used
+1654:error: function `SecItemAdd` is never used
+1660:error: function `SecItemUpdate` is never used
+1666:error: function `SecItemDelete` is never used
+1672:error: struct `CATransform3D` is never constructed
+1678:error: constant `kEAGLColorFormatRGB565` is never used
+1684:error: constant `kEAGLColorFormatSRGBA8` is never used
+1690:error: function `is_retained_backing` is never used
+1696:error: function `drawable_width` is never used
+1702:error: function `drawable_height` is never used
+1708:error: methods `get_bounds_frame`, `set_bounds_metal`, and `set_frame_metal` are never used
+1723:error: constant `kCATransitionFade` is never used
+1729:error: constant `kCATransitionMoveIn` is never used
+1735:error: constant `kCATransitionPush` is never used
+1741:error: constant `kCATransitionReveal` is never used
+1747:error: constant `kCATransitionFromRight` is never used
+1753:error: constant `kCATransitionFromLeft` is never used
+1759:error: constant `kCATransitionFromTop` is never used
+1765:error: constant `kCATransitionFromBottom` is never used
+1771:error: field `cf_binary_heap` is never read
+1779:error: struct `CFRange` is never constructed
+1785:error: function `safe_index` is never used
+1791:error: function `CFArrayGetTypeID` is never used
+1797:error: field `callout` is never read
+1806:error: constant `kCFNetServiceFlagIsRegistrationDomain` is never used
+1812:error: constant `kCFNetServiceFlagRemove` is never used
+1818:error: constant `TYPE_AAAA` is never used
+1824:error: field `service_type` is never read
+1833:error: constant `kCFRunLoopRunStopped` is never used
+1839:error: constant `kCFRunLoopRunTimedOut` is never used
+1845:error: constant `kCFRunLoopRunHandledSource` is never used
+1851:error: constant `kCFRunLoopBeforeSources` is never used
+1857:error: constant `kCFRunLoopBeforeWaiting` is never used
+1863:error: constant `kCFStreamStatusOpening` is never used
+1869:error: constant `kCFStreamEventNone` is never used
+1875:error: constant `kCFStreamEventOpenCompleted` is never used
+1881:error: constant `kCFStreamEventHasBytesAvailable` is never used
+1887:error: constant `kCFStreamEventCanAcceptBytes` is never used
+1893:error: constant `kCFStreamEventErrorOccurred` is never used
+1899:error: constant `kCFStreamEventEndEncountered` is never used
+1905:error: constant `kCFStreamErrorDomainPOSIX` is never used
+1911:error: constant `kCFStreamErrorDomainMacOSStatus` is never used
+1917:error: function `cf_network_read_stream_open` is never used
+1923:error: function `cf_network_read_stream_has_bytes_available` is never used
+1929:error: function `cf_network_read_stream_read` is never used
+1935:error: function `cf_network_read_stream_close` is never used
+1941:error: constant `kCFCompareCaseInsensitive` is never used
+1947:error: constant `kCFCompareBackwards` is never used
+1953:error: constant `kCFCompareAnchored` is never used
+1959:error: constant `kCFCompareNonliteral` is never used
+1965:error: constant `kCFCompareLocalized` is never used
+1971:error: constant `kCFCompareNumerically` is never used
+1977:error: function `CFStringGetTypeID` is never used
+1983:error: constant `kCFURLComponentNetLocation` is never used
+1989:error: constant `kCFURLComponentResourceSpecifier` is never used
+1995:error: constant `kCFURLComponentUserInfo` is never used
+2001:error: constant `kCFURLComponentParameterString` is never used
+2007:error: function `CFURLGetTypeID` is never used
+2013:error: struct `State` is never constructed
+2019:error: fields `offset_x`, `offset_y`, `blur`, and `color` are never read
+2036:error: constant `kCGFontPostScriptFormatType1` is never used
+2042:error: constant `kCGFontPostScriptFormatType3` is never used
+2048:error: constant `kCGFontIndexMax` is never used
+2054:error: constant `kCGGlyphMax` is never used
+2060:error: constant `kCGEncodingFontSpecific` is never used
+2066:error: constant `kCGEncodingMacRoman` is never used
+2072:error: fields `domain_dimension`, `range_dimension`, `domain`, `range`, and `evaluate` are never read
+2091:error: function `evaluate` is never used
+2097:error: constant `kCGImageStatusUnexpectedEOF` is never used
+2103:error: constant `kCGImageStatusUnknownType` is never used
+2109:error: constant `kCGImageStatusReadingHeader` is never used
+2115:error: constant `kCGImageStatusIncomplete` is never used
+2121:error: constant `kCGPatternTilingNoDistortion` is never used
+2127:error: constant `kCGPatternTilingConstantSpacingMinimalDistortion` is never used
+2133:error: constant `kCGPatternTilingConstantSpacing` is never used
+2139:error: fields `bounds`, `matrix`, `x_step`, `y_step`, `tiling`, and `is_colored` are never read
+2162:error: constant `CL_AUTHORIZATION_STATUS_NOT_DETERMINED` is never used
+2168:error: constant `CL_AUTHORIZATION_STATUS_RESTRICTED` is never used
+2174:error: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED` is never used
+2180:error: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_ALWAYS` is never used
+2186:error: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_WHEN_IN_USE` is never used
+2192:error: constant `CL_DEVICE_ORIENTATION_UNKNOWN` is never used
+2198:error: constant `CL_ACTIVITY_TYPE_AUTOMOTIVE_NAVIGATION` is never used
+2204:error: constant `CL_ACTIVITY_TYPE_FITNESS` is never used
+2210:error: constant `CL_ACTIVITY_TYPE_OTHER_NAVIGATION` is never used
+2216:error: constant `kCTLineTruncationEnd` is never used
+2222:error: constant `K_CV_PIXEL_BUFFER_LOCK_READ_ONLY` is never used
+2228:error: constant `K_CV_PIXEL_BUFFER_LOCK_WRITE_ONLY` is never used
+2234:error: function `CVPixelBufferGetExtendedPixels` is never used
+2240:error: function `ui_layout_fitting_compressed_size` is never used
+2246:error: function `ui_layout_fitting_expanded_size` is never used
+2252:error: type alias `ABPersonSortOrdering` is never used
+2258:error: constant `AB_PERSON_SORT_BY_FIRST_NAME` is never used
+2264:error: constant `AB_PERSON_SORT_BY_LAST_NAME` is never used
+2270:error: type alias `ABPersonCompositeNameFormat` is never used
+2276:error: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_FIRST_NAME_FIRST` is never used
+2282:error: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_LAST_NAME_FIRST` is never used
+2288:error: constant `ATTrackingManagerAuthorizationStatusNotDetermined` is never used
+2294:error: constant `ATTrackingManagerAuthorizationStatusRestricted` is never used
+2300:error: constant `ATTrackingManagerAuthorizationStatusAuthorized` is never used
+2306:error: struct `ChipmunkSpaceHostObject` is never constructed
+2312:error: struct `ChipmunkHastySpaceHostObject` is never constructed
+2318:error: constant `CLASSES` is never used
+2324:error: constant `NSEraCalendarUnit` is never used
+2330:error: constant `NSWeekCalendarUnit` is never used
+2336:error: constant `NSWeekdayOrdinalCalendarUnit` is never used
+2342:error: constant `NSWeekOfMonthCalendarUnit` is never used
+2348:error: constant `NSWeekOfYearCalendarUnit` is never used
+2354:error: constant `NSYearForWeekOfYearCalendarUnit` is never used
+2360:error: constant `SECS_PER_DAY` is never used
+2366:error: constant `SECS_PER_HOUR` is never used
+
+### clippy.log (locations)
+155:error: unused import: `DeviceOrientation`
+156:  --> src/bundle.rs:17:35
+164:error: unused import: `native_backtrace_lines`
+165:   --> src/crash_handler.rs:537:24
+170:error: unused import: `SystemTime`
+171:  --> src/environment/app_picker.rs:50:36
+176:error: type `vDSP_Length` should have an upper camel case name
+177:  --> src/frameworks/accelerate.rs:28:6
+185:error: unused import: `CFStringCompare`
+186:  --> src/frameworks/address_book.rs:11:53
+191:error: unused import: `SafeWrite`
+192:  --> src/frameworks/audio_toolbox/audio_components.rs:22:72
+197:error: unused imports: `eofErr` and `paramErr`
+198:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:27:38
+203:error: unused import: `super::ca_layer::CALayerHostObject`
+204:  --> src/frameworks/core_animation/ca_gradient_layer.rs:14:5
+209:error: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+210:  --> src/frameworks/core_animation/ca_gradient_layer.rs:15:40
+215:error: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+216:  --> src/frameworks/core_animation/ca_gradient_layer.rs:16:41
+221:error: unused import: `crate::Environment`
+222:  --> src/frameworks/core_animation/ca_gradient_layer.rs:19:5
+227:error: unused import: `HashSet`
+228:  --> src/frameworks/core_animation/ca_gradient_layer.rs:20:33
+233:error: unused import: `todo_objc_setter`
+234:  --> src/frameworks/foundation/ns_dictionary.rs:30:5
+239:error: unused import: `crate::frameworks::foundation::ns_json_serialization`
+240:    --> src/frameworks/foundation/ns_dictionary.rs:1121:9
+245:error: constants have by default a `'static` lifetime
+246:  --> src/frameworks/foundation/ns_http_cookie.rs:37:24
+255:error: unused import: `crate::Environment`
+256:  --> src/frameworks/foundation/url_protocol.rs:21:5
+261:error: unused import: `crate::mem::ConstVoidPtr`
+262:  --> src/frameworks/game_kit.rs:28:5
+267:error: unnecessary `>= y + 1` or `x - 1 >=`
+268:   --> src/frameworks/libicucore.rs:382:23
+277:error: unused import: `crate::objc::nil`
+278:  --> src/frameworks/opengles/gles_guest.rs:15:5
+283:error: unused import: `WRITE_ONLY_OES`
+284:  --> src/frameworks/opengles/gles_guest.rs:21:71
+289:error: unused import: `Ordering`
+290:    --> src/frameworks/opengles/gles_guest.rs:2449:41
+295:error: unused import: `nil`
+296: --> src/frameworks/contacts.rs:7:23
+301:error: unused import: `autorelease`
+302:  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:23:5
+307:error: unused import: `crate::Environment`
+308:  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:26:5
+313:error: unused import: `msg_class`
+314:  --> src/frameworks/uikit.rs:12:18
+319:error: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+320:  --> src/frameworks/uikit.rs:16:5
+325:error: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+326:  --> src/frameworks/uikit/ui_bezier_path.rs:16:5
+331:error: unused import: `self`
+332:  --> src/frameworks/uikit/ui_image_picker_controller.rs:11:48
+337:error: empty lines after doc comment
+338:  --> src/frameworks/uikit/ui_touch.rs:25:1
+364:error: unused import: `crate::frameworks::uikit::ui_application`
+365:  --> src/frameworks/uikit/ui_view/ui_control.rs:20:5
+370:error: empty lines after doc comment
+371:   --> src/gles/gles1_native.rs:954:5
+383:error: unused import: `super::gles_generic::GLES`
+384:  --> src/gles/gles2_on_gl3.rs:39:5
+389:error: unused imports: `ConstantExports` and `HostConstant`
+390:  --> src/libc/clocale.rs:10:19
+395:error: type `locale_t` should have an upper camel case name
+396:  --> src/libc/clocale.rs:25:10
+401:error: unused import: `Ptr`
+402:  --> src/libc/dispatch_source.rs:11:44
+407:error: unused import: `crate::abi::GuestFunction`
+408:  --> src/libc/hashtable.rs:28:5
+413:error: unused import: `SafeWrite`
+414:  --> src/libc/mach/vm_map.rs:16:43
+419:error: unused import: `MutVoidPtr`
+420:  --> src/libc/pwd.rs:30:38
+425:error: unused import: `Category`
+426:  --> src/trainer_ui.rs:25:32
+431:error: unused import: `crate::gles::gles2_raw as gles2`
+432:    --> src/trainer_ui.rs:1869:9
+437:error: variable does not need to be mutable
+438:   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
+448:error: variable does not need to be mutable
+449:   --> src/frameworks/foundation/ns_net_service.rs:224:13
+456:error: variable does not need to be mutable
+457:   --> src/frameworks/foundation/ns_net_service.rs:258:17
+464:error: variable does not need to be mutable
+465:   --> src/frameworks/foundation/ns_net_service.rs:266:13
+472:error: variable does not need to be mutable
+473:   --> src/frameworks/foundation/ns_net_service.rs:287:9
+480:error: variable does not need to be mutable
+481:   --> src/frameworks/foundation/ns_net_service.rs:339:17
+488:error: variable does not need to be mutable
+489:   --> src/frameworks/foundation/ns_net_service.rs:359:17
+496:error: variable does not need to be mutable
+497:   --> src/frameworks/foundation/ns_net_service.rs:495:9
+504:error: variable does not need to be mutable
+505:   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
+512:error: variable does not need to be mutable
+513:  --> src/frameworks/uikit/ui_menu.rs:66:13
+520:error: variable does not need to be mutable
+521:   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
+528:error: unreachable expression
+529:    --> src/window.rs:3301:9
+546:error: unused import: `GLES`
+547:  --> src/window.rs:21:45
+552:error: unused variable: `env`
+553:   --> src/dyld/swift_runtime.rs:111:17
+561:error: unused variable: `env`
+562:   --> src/dyld/swift_runtime.rs:119:19
+567:error: unnecessary `unsafe` block
+568:    --> src/dyld.rs:2210:46
+576:error: value assigned to `press` is never read
+577:    --> src/environment/app_picker.rs:1920:13
+588:error: value assigned to `long_pressed_icon` is never read
+589:    --> src/environment/app_picker.rs:1921:13
+597:error: variable does not need to be mutable
+598:    --> src/environment/app_picker.rs:3459:13
+605:error: variable does not need to be mutable
+606:    --> src/environment/app_picker.rs:3512:13
+613:error: unnecessary `unsafe` block
+614:   --> src/frameworks/audio_toolbox/audio_queue.rs:412:9
+622:error: unnecessary `unsafe` block
+623:    --> src/frameworks/audio_toolbox/audio_queue.rs:2060:13
+631:error: unnecessary `unsafe` block
+632:    --> src/frameworks/audio_toolbox/audio_queue.rs:2077:21
+640:error: unnecessary `unsafe` block
+641:    --> src/frameworks/audio_toolbox/audio_queue.rs:2086:13
+649:error: variable does not need to be mutable
+650:    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
+657:error: unused variable: `error`
+658:   --> src/objc/classes.rs:229:15
+682:   --> src/objc/classes.rs:229:15
+697:error: unused variable: `matches_txt`
+698:   --> src/frameworks/core_foundation/cf_net_service.rs:627:17
+703:error: unused variable: `matches_a`
+704:   --> src/frameworks/core_foundation/cf_net_service.rs:628:17
+709:error: variable does not need to be mutable
+710:    --> src/frameworks/core_foundation/cf_net_service.rs:1077:14
+717:error: variable does not need to be mutable
+718:    --> src/frameworks/core_foundation/cf_net_service.rs:1275:13
+725:error: variable does not need to be mutable
+726:    --> src/frameworks/core_foundation/cf_net_service.rs:1404:17
+733:error: variable does not need to be mutable
+734:    --> src/frameworks/core_foundation/cf_net_service.rs:1604:21
+741:error: variable does not need to be mutable
+742:    --> src/frameworks/core_foundation/cf_net_service.rs:1692:14
+749:error: unreachable pattern
+750:   --> src/frameworks/core_foundation/cf_string.rs:245:34
+760:error: unused variable: `buffer`
+761:   --> src/objc/classes.rs:229:15
+785:   --> src/objc/classes.rs:229:15
+800:error: unused variable: `domain_name`
+801:   --> src/objc/classes.rs:229:15
+825:   --> src/objc/classes.rs:229:15
+840:error: unused variable: `abs`
+841:   --> src/frameworks/foundation/url_protocol.rs:178:9
+846:error: unused variable: `bounds`
+847:   --> src/objc/classes.rs:229:15
+871:   --> src/objc/classes.rs:229:15
+886:error: unreachable pattern
+887:    --> src/frameworks/opengles/gles_guest.rs:5913:17
+895:error: unused variable: `field_bg_pos_adj`
+896:  --> src/frameworks/uikit/ui_search_bar.rs:84:9
+901:error: unused variable: `search_text_pos_adj`
+902:  --> src/frameworks/uikit/ui_search_bar.rs:84:27
+907:error: unused variable: `state`
+908:   --> src/objc/classes.rs:229:15
+932:   --> src/objc/classes.rs:229:15
+947:error: unused variable: `new_filename`
+948:    --> src/fs.rs:1875:13
+953:error: unnecessary `unsafe` block
+954:    --> src/gles/gles1_on_gles2.rs:3294:19
+959:error: unused variable: `idx_start`
+960:   --> src/gles/gles2_glsl.rs:433:21
+965:error: unused variable: `window`
+966:   --> src/gles.rs:169:12
+971:error: unused variable: `name`
+972:  --> src/libc/ifaddrs.rs:26:17
+977:error: unnecessary `unsafe` block
+978:   --> src/libc/ifaddrs.rs:220:22
+983:error: variable `text_vmaddr` is assigned to, but never used
+984:   --> src/libc/mach_o.rs:914:9
+991:error: value assigned to `text_vmaddr` is never read
+992:   --> src/libc/mach_o.rs:926:17
+999:error: unreachable pattern
+1000:   --> src/libc/netdb.rs:804:9
+1007:error: unused variable: `EAFNOSUPPORT`
+1008:   --> src/libc/netdb.rs:803:13
+1022:error: value assigned to `count` is never read
+1023:    --> src/libc/posix_io.rs:1734:21
+1031:error: unused variable: `env`
+1032:  --> src/libc/resolv.rs:18:16
+1037:error: unused variable: `env`
+1038:  --> src/libc/resolv.rs:24:19
+1043:error: unused variable: `env`
+1044:  --> src/libc/resolv.rs:29:17
+1049:error: unreachable pattern
+1050:   --> src/libc/time.rs:916:13
+1058:error: unreachable pattern
+1059:   --> src/libc/time.rs:947:13
+1067:error: variable does not need to be mutable
+1068:    --> src/libc/time.rs:1129:9
+1075:error: unused variable: `enabled`
+1076:   --> src/trainer.rs:323:17
+1081:error: unused variable: `mem`
+1082:   --> src/trainer.rs:656:9
+1087:error: variable does not need to be mutable
+1088:   --> src/trainer_ui.rs:424:13
+1095:error: unused variable: `abs`
+1096:   --> src/trainer_ui.rs:601:21
+1101:error: variable does not need to be mutable
+1102:    --> src/trainer_ui.rs:1340:9
+1109:error: unused variable: `vx`
+1110:    --> src/trainer_ui.rs:1678:10
+1115:error: unused variable: `vy`
+1116:    --> src/trainer_ui.rs:1678:14
+1121:error: type `frameworks::gl_kit::GLKMatrix4` is more private than the item `frameworks::gl_kit::GLKMatrix4Invert`
+1122:   --> src/frameworks/gl_kit.rs:207:1
+1132:   --> src/frameworks/gl_kit.rs:41:1
+1139:error: function `open_content_uri` is never used
+1140:   --> src/android_web_view.rs:749:12
+1148:error: method `magic_cookie` is never used
+1149:   --> src/audio.rs:516:12
+1157:error: function `average_power_db` is never used
+1158:   --> src/audio/mic.rs:430:8
+1163:error: method `icon_path` is never used
+1164:   --> src/bundle.rs:387:8
+1172:error: type alias `SwiftFnCache` is never used
+1173:  --> src/dyld/swift_runtime.rs:47:10
+1178:error: type alias `SwiftDataSlots` is never used
+1179:  --> src/dyld/swift_runtime.rs:49:10
+1184:error: function `swift_force_load` is never used
+1185:   --> src/dyld/swift_runtime.rs:224:4
+1190:error: variant `Destructive` is never constructed
+1191:  --> src/environment/app_picker/classic.rs:22:67
+1198:error: field `core_foundation` is never read
+1199:  --> src/frameworks.rs:95:5
+1207:error: constant `kFFTRadix2` is never used
+1208:  --> src/frameworks/accelerate.rs:38:7
+1213:error: constant `kAudioFileNotOptimizedError` is never used
+1214:   --> src/frameworks/audio_toolbox/audio_file.rs:129:7
+1219:error: constant `kAudioFileInvalidChunkError` is never used
+1220:   --> src/frameworks/audio_toolbox/audio_file.rs:130:7
+1225:error: constant `kAudioFileInvalidFileError` is never used
+1226:   --> src/frameworks/audio_toolbox/audio_file.rs:133:7
+1231:error: constant `kAudioFileEndOfFileError` is never used
+1232:   --> src/frameworks/audio_toolbox/audio_file.rs:136:7
+1237:error: constant `kAudioFileWritePermission` is never used
+1238:   --> src/frameworks/audio_toolbox/audio_file.rs:154:11
+1243:error: constant `kAudioFileReadWritePermission` is never used
+1244:   --> src/frameworks/audio_toolbox/audio_file.rs:155:11
+1249:error: constant `kAudioFileStreamPropertyFlag_CacheProperty` is never used
+1250:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:56:7
+1255:error: field `file_type_hint` is never read
+1256:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:93:5
+1264:error: constant `kAudioServicesBadSystemSoundIDError` is never used
+1265:  --> src/frameworks/audio_toolbox/audio_services.rs:31:7
+1270:error: constant `kAudioSessionCategory_AmbientSound` is never used
+1271:  --> src/frameworks/audio_toolbox/audio_session.rs:58:7
+1276:error: constant `kAudioUnitScope_Group` is never used
+1277:   --> src/frameworks/audio_toolbox/audio_unit.rs:163:7
+1282:error: constant `kAudioUnitScope_Part` is never used
+1283:   --> src/frameworks/audio_toolbox/audio_unit.rs:164:7
+1288:error: constant `kAudioUnitScope_Note` is never used
+1289:   --> src/frameworks/audio_toolbox/audio_unit.rs:165:7
+1294:error: constant `kAudioUnitProperty_ParameterList` is never used
+1295:   --> src/frameworks/audio_toolbox/audio_unit.rs:174:7
+1300:error: constant `kAudioUnitProperty_ParameterInfo` is never used
+1301:   --> src/frameworks/audio_toolbox/audio_unit.rs:175:7
+1306:error: constant `kAudioUnitProperty_CPULoad` is never used
+1307:   --> src/frameworks/audio_toolbox/audio_unit.rs:176:7
+1312:error: constant `kAudioUnitProperty_SupportedNumChannels` is never used
+1313:   --> src/frameworks/audio_toolbox/audio_unit.rs:180:7
+1318:error: constant `kAudioUnitProperty_ParameterValueStrings` is never used
+1319:   --> src/frameworks/audio_toolbox/audio_unit.rs:182:7
+1324:error: constant `kAudioUnitProperty_TailTime` is never used
+1325:   --> src/frameworks/audio_toolbox/audio_unit.rs:184:7
+1330:error: constant `kAudioUnitProperty_FactoryPresets` is never used
+1331:   --> src/frameworks/audio_toolbox/audio_unit.rs:188:7
+1336:error: constant `kAudioUnitProperty_RenderQuality` is never used
+1337:   --> src/frameworks/audio_toolbox/audio_unit.rs:189:7
+1342:error: constant `kAudioUnitProperty_HostCallbacks` is never used
+1343:   --> src/frameworks/audio_toolbox/audio_unit.rs:190:7
+1348:error: constant `kAudioUnitProperty_ElementName` is never used
+1349:   --> src/frameworks/audio_toolbox/audio_unit.rs:192:7
+1354:error: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
+1355:   --> src/frameworks/audio_toolbox/audio_unit.rs:193:7
+1360:error: constant `kAudioUnitProperty_PresentPreset` is never used
+1361:   --> src/frameworks/audio_toolbox/audio_unit.rs:194:7
+1366:error: constant `kAudioUnitProperty_DependentParameters` is never used
+1367:   --> src/frameworks/audio_toolbox/audio_unit.rs:195:7
+1372:error: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
+1373:   --> src/frameworks/audio_toolbox/audio_unit.rs:196:7
+1378:error: constant `kAudioUnitProperty_FrequencyResponse` is never used
+1379:   --> src/frameworks/audio_toolbox/audio_unit.rs:198:7
+1384:error: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
+1385:   --> src/frameworks/audio_toolbox/audio_unit.rs:199:7
+1390:error: constant `kAudioUnitProperty_NickName` is never used
+1391:   --> src/frameworks/audio_toolbox/audio_unit.rs:200:7
+
+### clippy.log (error context: 14 lines after each error)
+155:error: unused import: `DeviceOrientation`
+156-  --> src/bundle.rs:17:35
+157-   |
+158-17 | use crate::window::{DeviceFamily, DeviceOrientation};
+159-   |                                   ^^^^^^^^^^^^^^^^^
+160-   |
+161-   = note: `-D unused-imports` implied by `-D warnings`
+162-   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+163-
+164:error: unused import: `native_backtrace_lines`
+165-   --> src/crash_handler.rs:537:24
+166-    |
+167-537 | pub use imp::{install, native_backtrace_lines, set_log_fd};
+168-    |                        ^^^^^^^^^^^^^^^^^^^^^^
+169-
+170:error: unused import: `SystemTime`
+171-  --> src/environment/app_picker.rs:50:36
+172-   |
+173-50 | use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+174-   |                                    ^^^^^^^^^^
+175-
+176:error: type `vDSP_Length` should have an upper camel case name
+177-  --> src/frameworks/accelerate.rs:28:6
+178-   |
+179-28 | type vDSP_Length = u32;
+180-   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
+181-   |
+182-   = note: `-D non-camel-case-types` implied by `-D warnings`
+183-   = help: to override `-D warnings` add `#[allow(non_camel_case_types)]`
+184-
+185:error: unused import: `CFStringCompare`
+186-  --> src/frameworks/address_book.rs:11:53
+187-   |
+188-11 | use crate::frameworks::core_foundation::cf_string::{CFStringCompare, CFStringRef};
+189-   |                                                     ^^^^^^^^^^^^^^^
+190-
+191:error: unused import: `SafeWrite`
+192-  --> src/frameworks/audio_toolbox/audio_components.rs:22:72
+193-   |
+194-22 | use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, SafeRead, SafeWrite};
+195-   |                                                                        ^^^^^^^^^
+196-
+197:error: unused imports: `eofErr` and `paramErr`
+198-  --> src/frameworks/audio_toolbox/audio_file_stream.rs:27:38
+199-   |
+200-27 | use crate::frameworks::carbon_core::{eofErr, paramErr, OSStatus};
+201-   |                                      ^^^^^^  ^^^^^^^^
+202-
+203:error: unused import: `super::ca_layer::CALayerHostObject`
+204-  --> src/frameworks/core_animation/ca_gradient_layer.rs:14:5
+205-   |
+206-14 | use super::ca_layer::CALayerHostObject;
+207-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+208-
+209:error: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+210-  --> src/frameworks/core_animation/ca_gradient_layer.rs:15:40
+211-   |
+212-15 | use crate::frameworks::core_graphics::{cg_affine_transform::CGAffineTransformIdentity, CGFloat, CGPoint, CGRect, CGSize};
+213-   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                    ^^^^^^  ^^^^^^
+214-
+215:error: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+216-  --> src/frameworks/core_animation/ca_gradient_layer.rs:16:41
+217-   |
+218-16 | use crate::frameworks::core_animation::{ca_layer::kCAGravityResize, ca_transform3d::CATransform3DIdentity};
+219-   |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+220-
+221:error: unused import: `crate::Environment`
+222-  --> src/frameworks/core_animation/ca_gradient_layer.rs:19:5
+223-   |
+224-19 | use crate::Environment;
+225-   |     ^^^^^^^^^^^^^^^^^^
+226-
+227:error: unused import: `HashSet`
+228-  --> src/frameworks/core_animation/ca_gradient_layer.rs:20:33
+229-   |
+230-20 | use std::collections::{HashMap, HashSet};
+231-   |                                 ^^^^^^^
+232-
+233:error: unused import: `todo_objc_setter`
+234-  --> src/frameworks/foundation/ns_dictionary.rs:30:5
+235-   |
+236-30 |     todo_objc_setter, Class, ClassExports, HostObject, NSZonePtr, SEL,
+237-   |     ^^^^^^^^^^^^^^^^
+238-
+239:error: unused import: `crate::frameworks::foundation::ns_json_serialization`
+240-    --> src/frameworks/foundation/ns_dictionary.rs:1121:9
+241-     |
+242-1121 |     use crate::frameworks::foundation::ns_json_serialization;
+243-     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+244-
+245:error: constants have by default a `'static` lifetime
+246-  --> src/frameworks/foundation/ns_http_cookie.rs:37:24
+247-   |
+248-37 | const REQUIRED_KEYS: [&'static str; 4] = ["Name", "Value", "Domain", "Path"];
+249-   |                       -^^^^^^^---- help: consider removing `'static`: `&str`
+250-   |
+251-   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#redundant_static_lifetimes
+252-   = note: `-D clippy::redundant-static-lifetimes` implied by `-D warnings`
+253-   = help: to override `-D warnings` add `#[allow(clippy::redundant_static_lifetimes)]`
+254-
+255:error: unused import: `crate::Environment`
+256-  --> src/frameworks/foundation/url_protocol.rs:21:5
+257-   |
+258-21 | use crate::Environment;
+259-   |     ^^^^^^^^^^^^^^^^^^
+260-
+261:error: unused import: `crate::mem::ConstVoidPtr`
+262-  --> src/frameworks/game_kit.rs:28:5
+263-   |
+264-28 | use crate::mem::ConstVoidPtr;
+265-   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+266-
+267:error: unnecessary `>= y + 1` or `x - 1 >=`
+268-   --> src/frameworks/libicucore.rs:382:23
+269-    |
+270-382 |     let writable = if buffer_capacity >= required + 1 {
+271-    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change it to: `buffer_capacity > required`
+272-    |
+273-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#int_plus_one
+274-    = note: `-D clippy::int-plus-one` implied by `-D warnings`
+275-    = help: to override `-D warnings` add `#[allow(clippy::int_plus_one)]`
+276-
+277:error: unused import: `crate::objc::nil`
+278-  --> src/frameworks/opengles/gles_guest.rs:15:5
+279-   |
+280-15 | use crate::objc::nil;
+281-   |     ^^^^^^^^^^^^^^^^
+282-
+283:error: unused import: `WRITE_ONLY_OES`
+284-  --> src/frameworks/opengles/gles_guest.rs:21:71
+285-   |
+286-21 |     ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER_BINDING, WRITE_ONLY_OES,
+287-   |                                                                       ^^^^^^^^^^^^^^
+288-
+289:error: unused import: `Ordering`
+290-    --> src/frameworks/opengles/gles_guest.rs:2449:41
+291-     |
+292-2449 |     use std::sync::atomic::{AtomicBool, Ordering};
+293-     |                                         ^^^^^^^^
+294-
+295:error: unused import: `nil`
+296- --> src/frameworks/contacts.rs:7:23
+297-  |
+298-7 | use crate::objc::{id, nil, objc_classes, ClassExports, NSZonePtr, TrivialHostObject};
+299-  |                       ^^^
+300-
+301:error: unused import: `autorelease`
+302-  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:23:5
+303-   |
+304-23 |     autorelease, id, msg, msg_class, nil, objc_classes, objc_retainBlock, release, retain,
+305-   |     ^^^^^^^^^^^
+306-
+307:error: unused import: `crate::Environment`
+308-  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:26:5
+309-   |
+310-26 | use crate::Environment;
+311-   |     ^^^^^^^^^^^^^^^^^^
+312-
+313:error: unused import: `msg_class`
+314-  --> src/frameworks/uikit.rs:12:18
+315-   |
+316-12 | use crate::{msg, msg_class, Environment};
+317-   |                  ^^^^^^^^^
+318-
+319:error: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+320-  --> src/frameworks/uikit.rs:16:5
+321-   |
+322-16 | use crate::frameworks::core_graphics::cg_geometry::CGSize;
+323-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+324-
+325:error: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+326-  --> src/frameworks/uikit/ui_bezier_path.rs:16:5
+327-   |
+328-16 | use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
+329-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+330-
+331:error: unused import: `self`
+332-  --> src/frameworks/uikit/ui_image_picker_controller.rs:11:48
+333-   |
+334-11 | use crate::frameworks::foundation::ns_string::{self, get_static_str, to_rust_string};
+335-   |                                                ^^^^
+336-
+337:error: empty lines after doc comment
+338-  --> src/frameworks/uikit/ui_touch.rs:25:1
+339-   |
+340-25 | / /// requiring the user to enable debug logging.
+341-26 | |
+342-27 | | /// Number of touch-end summaries to print at `log!` level. Shows how many
+343-28 | | /// Moved events reached the view and the total displacement, which
+344-29 | | /// distinguishes "host lost the moves" from "game ignored a complete gesture".
+345-30 | |
+346-   | |_^
+347-...
+348-33 |   static UNTRACKED_TOUCH_WARNS: AtomicUsize = AtomicUsize::new(8);
+349-   |   ---------------------------- the comment documents this static item
+350-   |
+351-   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#empty_line_after_doc_comments
+--
+364:error: unused import: `crate::frameworks::uikit::ui_application`
+365-  --> src/frameworks/uikit/ui_view/ui_control.rs:20:5
+366-   |
+367-20 | use crate::frameworks::uikit::ui_application;
+368-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+369-
+370:error: empty lines after doc comment
+371-   --> src/gles/gles1_native.rs:954:5
+372-    |
+373-954 | /     /// nearest/linear intent. See `TexImage2D` for why.
+374-955 | |
+375-956 | |
+376-    | |_^
+377-957 |       unsafe fn TexSubImage2D(
+378-    |       ----------------------- the comment documents this function
+379-    |
+380-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#empty_line_after_doc_comments
+381-    = help: if the empty lines are unintentional, remove them
+382-
+383:error: unused import: `super::gles_generic::GLES`
+384-  --> src/gles/gles2_on_gl3.rs:39:5
+385-   |
+386-39 | use super::gles_generic::GLES;
+387-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+388-
+389:error: unused imports: `ConstantExports` and `HostConstant`
+390-  --> src/libc/clocale.rs:10:19
+391-   |
+392-10 | use crate::dyld::{ConstantExports, FunctionExports, HostConstant};
+393-   |                   ^^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+394-
+395:error: type `locale_t` should have an upper camel case name
+396-  --> src/libc/clocale.rs:25:10
+397-   |
+398-25 | pub type locale_t = MutVoidPtr;
+399-   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
+400-
+401:error: unused import: `Ptr`
+402-  --> src/libc/dispatch_source.rs:11:44
+403-   |
+404-11 | use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr};
+405-   |                                            ^^^
+406-
+407:error: unused import: `crate::abi::GuestFunction`
+408-  --> src/libc/hashtable.rs:28:5
+409-   |
+410-28 | use crate::abi::GuestFunction;
+411-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+412-
+413:error: unused import: `SafeWrite`
+414-  --> src/libc/mach/vm_map.rs:16:43
+415-   |
+416-16 |     ConstPtr, Mem, MutPtr, Ptr, SafeRead, SafeWrite, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK,
+417-   |                                           ^^^^^^^^^
+418-
+419:error: unused import: `MutVoidPtr`
+420-  --> src/libc/pwd.rs:30:38
+421-   |
+422-30 | use crate::mem::{GuestUSize, MutPtr, MutVoidPtr, Ptr, SafeRead};
+423-   |                                      ^^^^^^^^^^
+424-
+425:error: unused import: `Category`
+426-  --> src/trainer_ui.rs:25:32
+427-   |
+428-25 | use crate::trainer::classify::{Category, ResultFilter};
+429-   |                                ^^^^^^^^
+430-
+431:error: unused import: `crate::gles::gles2_raw as gles2`
+432-    --> src/trainer_ui.rs:1869:9
+433-     |
+434-1869 |     use crate::gles::gles2_raw as gles2;
+435-     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+436-
+437:error: variable does not need to be mutable
+438-   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
+439-    |
+440-159 |         let mut host = env.objc.borrow_mut::<NSHTTPCookieHostObject>(this);
+441-    |             ----^^^^
+442-    |             |
+443-    |             help: remove this `mut`
+444-    |
+445-    = note: `-D unused-mut` implied by `-D warnings`
+446-    = help: to override `-D warnings` add `#[allow(unused_mut)]`
+447-
+448:error: variable does not need to be mutable
+449-   --> src/frameworks/foundation/ns_net_service.rs:224:13
+450-    |
+451-224 |         let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+452-    |             ----^^^^
+453-    |             |
+454-    |             help: remove this `mut`
+455-
+456:error: variable does not need to be mutable
+457-   --> src/frameworks/foundation/ns_net_service.rs:258:17
+458-    |
+459-258 |             let mut host2 = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+460-    |                 ----^^^^^
+461-    |                 |
+462-    |                 help: remove this `mut`
+463-
+464:error: variable does not need to be mutable
+465-   --> src/frameworks/foundation/ns_net_service.rs:266:13
+466-    |
+467-266 |         let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+468-    |             ----^^^^
+469-    |             |
+470-    |             help: remove this `mut`
+471-
+472:error: variable does not need to be mutable
+473-   --> src/frameworks/foundation/ns_net_service.rs:287:9
+474-    |
+475-287 |     let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+476-    |         ----^^^^
+477-    |         |
+478-    |         help: remove this `mut`
+479-
+480:error: variable does not need to be mutable
+481-   --> src/frameworks/foundation/ns_net_service.rs:339:17
+482-    |
+483-339 |             let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+484-    |                 ----^^^^
+485-    |                 |
+486-    |                 help: remove this `mut`
+487-
+488:error: variable does not need to be mutable
+489-   --> src/frameworks/foundation/ns_net_service.rs:359:17
+490-    |
+491-359 |             let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+492-    |                 ----^^^^
+493-    |                 |
+494-    |                 help: remove this `mut`
+495-
+496:error: variable does not need to be mutable
+497-   --> src/frameworks/foundation/ns_net_service.rs:495:9
+498-    |
+499-495 |     let mut host = env.objc.borrow_mut::<NSNetServiceBrowserHostObject>(this);
+500-    |         ----^^^^
+501-    |         |
+502-    |         help: remove this `mut`
+503-
+504:error: variable does not need to be mutable
+505-   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
+506-    |
+507-173 |     let mut host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+508-    |         ----^^^^
+509-    |         |
+510-    |         help: remove this `mut`
+511-
+512:error: variable does not need to be mutable
+513-  --> src/frameworks/uikit/ui_menu.rs:66:13
+514-   |
+515-66 |         let mut host = env.objc.borrow_mut::<UIMenuItemHostObject>(this);
+516-   |             ----^^^^
+517-   |             |
+518-   |             help: remove this `mut`
+519-
+520:error: variable does not need to be mutable
+521-   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
+522-    |
+523-195 |         let mut hostobj = env.objc.borrow_mut::<UITextViewHostObject>(this);
+524-    |             ----^^^^^^^
+525-    |             |
+526-    |             help: remove this `mut`
+527-
+528:error: unreachable expression
+529-    --> src/window.rs:3301:9
+530-     |
+531-3288 | /             return if self.preserve_aspect_ratio {
+532-3289 | |                 if self.aspect_ratio_constraint.is_native() && native_ratio_matches {
+533-3290 | |                     (0, 0, drawable_size.0, drawable_size.1)
+534-3291 | |                 } else {
+535-...    |
+536-3295 | |                 (0, 0, drawable_size.0, drawable_size.1)
+537-3296 | |             };
+538-     | |_____________- any code following this expression is unreachable
+539-...
+540-3301 |           geometry::fit_viewport((app_width, app_height), self.window.drawable_size())
+541-     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unreachable expression
+542-     |
+--
+546:error: unused import: `GLES`
+547-  --> src/window.rs:21:45
+548-   |
+549-21 |     LoggingGLESContext, GLESImplementation, GLES,
+550-   |                                             ^^^^
+551-
+552:error: unused variable: `env`
+553-   --> src/dyld/swift_runtime.rs:111:17
+554-    |
+555-111 | fn swift_retain(env: &mut Environment, object: MutVoidPtr) -> MutVoidPtr {
+556-    |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+557-    |
+558-    = note: `-D unused-variables` implied by `-D warnings`
+559-    = help: to override `-D warnings` add `#[allow(unused_variables)]`
+560-
+561:error: unused variable: `env`
+562-   --> src/dyld/swift_runtime.rs:119:19
+563-    |
+564-119 | fn swift_retain_n(env: &mut Environment, object: MutVoidPtr, _n: u32) -> MutVoidPtr {
+565-    |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+566-
+567:error: unnecessary `unsafe` block
+
+### clippy.log (last 120 lines)
+    |
+247 -     drop(source);
+247 +     let _ = source;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:173:5
+    |
+173 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+173 -     drop(host);
+173 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:205:5
+    |
+205 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+205 -     drop(host);
+205 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:232:9
+    |
+232 |         drop(host);
+    |         ^^^^^----^
+    |              |
+    |              argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+232 -         drop(host);
+232 +         let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:260:13
+    |
+260 |             drop(host2);
+    |             ^^^^^-----^
+    |                  |
+    |                  argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+260 -             drop(host2);
+260 +             let _ = host2;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:290:5
+    |
+290 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+290 -     drop(host);
+290 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:498:5
+    |
+498 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceBrowserHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+498 -     drop(host);
+498 +     let _ = host;
+    |
+
+error: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+  --> src/frameworks/foundation/url_protocol.rs:87:9
+   |
+87 |         drop(state);
+   |         ^^^^^-----^
+   |              |
+   |              argument has type `&mut frameworks::foundation::url_protocol::State`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+87 -         drop(state);
+87 +         let _ = state;
+   |
+
+error: could not compile `touchHLE` (lib) due to 1072 previous errors
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
