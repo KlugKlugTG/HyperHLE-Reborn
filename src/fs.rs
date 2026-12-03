@@ -1857,10 +1857,11 @@ impl Fs {
                     }
                     FsNode::Directory { .. } => {
                         if write {
-                            OpenAction::Reject
-                        } else {
-                            OpenAction::OpenDir
+                            // An existing directory must never fall through to
+                            // the create-file path, even with O_CREAT.
+                            return Err(());
                         }
+                        OpenAction::OpenDir
                     }
                 }
             } else {
@@ -2212,6 +2213,39 @@ mod tests {
             home_directory: GuestPathBuf::from("/Var/Mobile/Applications/UUID".to_string()),
             cow_dir: None,
         }
+    }
+
+    #[test]
+    fn opening_existing_writable_directory_for_creation_is_rejected() {
+        // Darwin open(2): writing a directory fails with EISDIR.
+        // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
+        let parent = std::env::temp_dir().join(format!(
+            "touchhle-open-directory-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(parent.join("directory")).unwrap();
+        let mut fs = case_test_fs();
+        fs.root = FsNode::Directory {
+            children: [("directory".to_string(), FsNode::dir())]
+                .into_iter()
+                .collect(),
+            writeable: Some(parent.clone()),
+        };
+        let mut read = GuestOpenOptions::new();
+        read.read();
+        assert!(fs.open_with_options(GuestPath::new("/directory"), read).is_ok());
+        for append in [false, true] {
+            let mut options = GuestOpenOptions::new();
+            options.write().create().truncate();
+            if append {
+                options.append();
+            }
+            assert!(fs
+                .open_with_options(GuestPath::new("/directory"), options)
+                .is_err());
+        }
+        assert!(parent.join("directory").is_dir());
+        std::fs::remove_dir_all(parent).unwrap();
     }
 
     #[test]

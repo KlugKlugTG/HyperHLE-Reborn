@@ -639,7 +639,14 @@ pub fn open_direct(env: &mut Environment, path: ConstPtr<u8>, flags: i32) -> Fil
             };
             find_or_create_fd(env, host_object)
         }
-        Err(()) => -1,
+        Err(()) => {
+            if (flags & O_ACCMODE != O_RDONLY || flags & O_TRUNC != 0)
+                && env.fs.is_dir(GuestPath::new(&actual_path_string))
+            {
+                set_errno(env, EISDIR);
+            }
+            -1
+        }
     };
     if res == -1 && (flags & O_CREAT) == 0 {
         env.note_missing_unity_player_archive(&path_string);

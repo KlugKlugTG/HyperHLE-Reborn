@@ -4498,6 +4498,16 @@ int test_open() {
     return -3;
   }
 
+  // Creating a file over a directory must fail, without modifying it.
+  // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
+  errno = 0;
+  fd = open("/usr", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  if (fd != -1 || errno != EISDIR) {
+    if (fd != -1)
+      close(fd);
+    return -4;
+  }
+
   return 0;
 }
 

@@ -350,6 +350,10 @@ const GET_PARAMS: ParamTable = ParamTable(&[
     (gl21::VERTEX_ARRAY_TYPE, ParamType::Int, 1),
     // OES_framebuffer_object -> EXT_framebuffer_object
     (gl21::FRAMEBUFFER_BINDING_EXT, ParamType::Int, 1),
+    // APPLE_framebuffer_multisample: the read binding is a GLuint name,
+    // not a float. Query it as an integer to preserve all of its bits.
+    // https://github.com/KhronosGroup/OpenGL-Registry/blob/main/extensions/APPLE/APPLE_framebuffer_multisample.txt
+    (0x8caa, ParamType::Int, 1),
     (gl21::RENDERBUFFER_BINDING_EXT, ParamType::Int, 1),
     // EXT_texture_lod_bias
     (gl21::MAX_TEXTURE_LOD_BIAS_EXT, ParamType::Float, 1),
@@ -3869,6 +3873,14 @@ impl GLES for GLES1OnGL2<'_> {
                           // invalid cap.
         gl21::Enable(0);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn framebuffer_binding_queries_use_integer_state() {
+    // GL_DRAW_FRAMEBUFFER_BINDING_APPLE aliases FRAMEBUFFER_BINDING_EXT.
+    assert_eq!(GET_PARAMS.get_type_info(0x8ca6), (ParamType::Int, 1));
+    assert_eq!(GET_PARAMS.get_type_info(0x8caa), (ParamType::Int, 1));
 }
 
 #[cfg(test)]
