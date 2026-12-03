@@ -29,17 +29,17 @@
 173:error: could not document `touchHLE`
 
 ### doc.log (last 120 lines)
- Documenting icu_provider v2.2.0
- Documenting deranged v0.5.8
- Documenting miniz_oxide v0.8.9
+ Documenting powerfmt v0.2.0
  Documenting ring v0.17.14
  Documenting icu_normalizer v2.2.0
  Documenting icu_properties v2.2.0
+ Documenting deranged v0.5.8
+ Documenting miniz_oxide v0.8.9
  Documenting rustls-pki-types v1.15.1
+ Documenting idna_adapter v1.2.2
  Documenting digest v0.10.7
    Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
  Documenting time-macros v0.2.27
- Documenting idna_adapter v1.2.2
  Documenting crc32fast v1.5.0
  Documenting serde_core v1.0.228
    Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
@@ -47,15 +47,15 @@
    Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
    Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
    Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
-   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
- Documenting percent-encoding v2.3.2
- Documenting num-conv v0.2.1
- Documenting byteorder v1.5.0
  Documenting time-core v0.1.8
+ Documenting percent-encoding v2.3.2
+   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+ Documenting byteorder v1.5.0
+ Documenting num-conv v0.2.1
  Documenting form_urlencoded v1.2.2
  Documenting flate2 v1.1.9
- Documenting idna v1.1.0
  Documenting time v0.3.47
+ Documenting idna v1.1.0
  Documenting rustls-webpki v0.103.13
  Documenting aho-corasick v1.1.4
  Documenting thiserror-impl v1.0.69
@@ -85,10 +85,10 @@
  Documenting bzip2-sys v0.1.13+1.0.8
  Documenting libmimalloc-sys v0.1.49
  Documenting hashlink v0.8.4
- Documenting symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
  Documenting symphonia-format-isomp4 v0.6.0
  Documenting symphonia-format-caf v0.6.0
  Documenting symphonia-codec-alac v0.6.0
+ Documenting symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
  Documenting quick-xml v0.39.4
  Documenting sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
  Documenting symphonia-codec-pcm v0.6.0
@@ -98,12 +98,12 @@
  Documenting ab_glyph_rasterizer v0.1.10
  Documenting scopeguard v1.2.0
  Documenting fallible-iterator v0.2.0
+ Documenting uuid v1.23.1
  Documenting windows-link v0.2.1
  Documenting fallible-streaming-iterator v0.1.9
- Documenting uuid v1.23.1
+ Documenting mach_object v0.1.17
  Documenting windows-sys v0.61.2
  Documenting rusqlite v0.29.0
- Documenting mach_object v0.1.17
  Documenting corosensei v0.3.3
  Documenting rusttype v0.9.3
  Documenting serde_json v1.0.149
@@ -113,8 +113,8 @@
  Documenting mimalloc v0.1.52
  Documenting bzip2 v0.4.4
  Documenting openh264 v0.9.8
- Documenting touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
  Documenting ureq v2.12.1
+ Documenting touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
  Documenting regex v1.12.3
  Documenting sha1 v0.10.6
  Documenting sha2 v0.10.9
@@ -123,12 +123,12 @@
  Documenting zip v0.6.6
  Documenting touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
  Documenting touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
- Documenting touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
  Documenting caf v0.1.0
+ Documenting touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
  Documenting md-5 v0.10.6
  Documenting encoding_rs v0.8.35
- Documenting unicode-linebreak v0.1.5
  Documenting nibarchive v0.1.0
+ Documenting unicode-linebreak v0.1.5
  Documenting hound v3.5.1
  Documenting unicode-segmentation v1.12.0
  Documenting touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
