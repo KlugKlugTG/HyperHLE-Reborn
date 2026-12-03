@@ -1,0 +1,7 @@
+# tap-exit.txt: 1 lines, 11 bytes
+## most frequent normalized lines
+      1  tap_exit=N
+## head
+tap_exit=1
+## tail
+tap_exit=1

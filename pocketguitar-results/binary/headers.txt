@@ -1,0 +1,432 @@
+extracted/Payload/PocketGuitar.app/PocketGuitar:
+Mach header
+      magic cputype cpusubtype  caps    filetype ncmds sizeofcmds      flags
+   MH_MAGIC     ARM         V6  0x00     EXECUTE    20       2532   NOUNDEFS DYLDLINK TWOLEVEL
+Load command 0
+      cmd LC_SEGMENT
+  cmdsize 56
+  segname __PAGEZERO
+   vmaddr 0x00000000
+   vmsize 0x00001000
+  fileoff 0
+ filesize 0
+  maxprot ---
+ initprot ---
+   nsects 0
+    flags (none)
+Load command 1
+      cmd LC_SEGMENT
+  cmdsize 396
+  segname __TEXT
+   vmaddr 0x00001000
+   vmsize 0x00029000
+  fileoff 0
+ filesize 167936
+  maxprot rwx
+ initprot r-x
+   nsects 5
+    flags (none)
+Section
+  sectname __text
+   segname __TEXT
+      addr 0x00002000
+      size 0x00018368
+    offset 4096
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes PURE_INSTRUCTIONS SOME_INSTRUCTIONS
+ reserved1 0
+ reserved2 0
+Section
+  sectname __symbol_stub4
+   segname __TEXT
+      addr 0x0001a368
+      size 0x00000408
+    offset 103272
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_SYMBOL_STUBS
+attributes PURE_INSTRUCTIONS SOME_INSTRUCTIONS
+ reserved1 0 (index into indirect symbol table)
+ reserved2 12 (size of stubs)
+Section
+  sectname __cstring
+   segname __TEXT
+      addr 0x0001a770
+      size 0x0000414f
+    offset 104304
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_CSTRING_LITERALS
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __const
+   segname __TEXT
+      addr 0x0001e8c0
+      size 0x0000aafc
+    offset 121024
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __ustring
+   segname __TEXT
+      addr 0x000293bc
+      size 0x0000001d
+    offset 164796
+     align 2^1 (2)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Load command 2
+      cmd LC_SEGMENT
+  cmdsize 1076
+  segname __DATA
+   vmaddr 0x0002a000
+   vmsize 0x00007000
+  fileoff 167936
+ filesize 28672
+  maxprot rwx
+ initprot rw-
+   nsects 15
+    flags (none)
+Section
+  sectname __nl_symbol_ptr
+   segname __DATA
+      addr 0x0002a000
+      size 0x0000002c
+    offset 167936
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_NON_LAZY_SYMBOL_POINTERS
+attributes (none)
+ reserved1 86 (index into indirect symbol table)
+ reserved2 0
+Section
+  sectname __data
+   segname __DATA
+      addr 0x0002a02c
+      size 0x00004ea8
+    offset 167980
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __dyld
+   segname __DATA
+      addr 0x0002eed4
+      size 0x0000001c
+    offset 188116
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __la_symbol_ptr
+   segname __DATA
+      addr 0x0002eef0
+      size 0x00000158
+    offset 188144
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_LAZY_SYMBOL_POINTERS
+attributes (none)
+ reserved1 97 (index into indirect symbol table)
+ reserved2 0
+Section
+  sectname __objc_classrefs
+   segname __DATA
+      addr 0x0002f048
+      size 0x00000224
+    offset 188488
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __objc_selrefs
+   segname __DATA
+      addr 0x0002f26c
+      size 0x00000e20
+    offset 189036
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __objc_classlist
+   segname __DATA
+      addr 0x0003008c
+      size 0x000000a0
+    offset 192652
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __objc_protolist
+   segname __DATA
+      addr 0x0003012c
+      size 0x0000004c
+    offset 192812
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __objc_superrefs
+   segname __DATA
+      addr 0x00030178
+      size 0x00000098
+    offset 192888
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __cfstring
+   segname __DATA
+      addr 0x00030210
+      size 0x00000990
+    offset 193040
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __gcc_except_tab
+   segname __DATA
+      addr 0x00030ba0
+      size 0x00000060
+    offset 195488
+     align 2^0 (1)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __objc_catlist
+   segname __DATA
+      addr 0x00030c00
+      size 0x00000004
+    offset 195584
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __const
+   segname __DATA
+      addr 0x00030c04
+      size 0x00000010
+    offset 195588
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __objc_imageinfo
+   segname __DATA
+      addr 0x00030c14
+      size 0x00000008
+    offset 195604
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes (none)
+ reserved1 0
+ reserved2 0
+Section
+  sectname __bss
+   segname __DATA
+      addr 0x00030c1c
+      size 0x00000004
+    offset 0
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+      type S_ZEROFILL
+attributes (none)
+ reserved1 0
+ reserved2 0
+Load command 3
+      cmd LC_SEGMENT
+  cmdsize 56
+  segname __LINKEDIT
+   vmaddr 0x00031000
+   vmsize 0x0001d000
+  fileoff 196608
+ filesize 117584
+  maxprot rwx
+ initprot r--
+   nsects 0
+    flags (none)
+Load command 4
+     cmd LC_SYMTAB
+ cmdsize 24
+  symoff 196608
+   nsyms 3329
+  stroff 241432
+ strsize 65652
+Load command 5
+            cmd LC_DYSYMTAB
+        cmdsize 80
+      ilocalsym 0
+      nlocalsym 3099
+     iextdefsym 3099
+     nextdefsym 91
+      iundefsym 3190
+      nundefsym 139
+         tocoff 0
+           ntoc 0
+      modtaboff 0
+        nmodtab 0
+   extrefsymoff 0
+    nextrefsyms 0
+ indirectsymoff 240700
+  nindirectsyms 183
+      extreloff 236556
+        nextrel 518
+      locreloff 0
+        nlocrel 0
+Load command 6
+          cmd LC_LOAD_DYLINKER
+      cmdsize 28
+         name /usr/lib/dyld (offset 12)
+Load command 7
+     cmd LC_UUID
+ cmdsize 24
+    uuid ACD082CD-A3B0-D005-EBC6-AC0C03546B0B
+Load command 8
+        cmd LC_UNIXTHREAD
+    cmdsize 84
+     flavor ARM_THREAD_STATE
+      count ARM_THREAD_STATE_COUNT
+	    r0  0x00000000 r1     0x00000000 r2  0x00000000 r3  0x00000000
+	    r4  0x00000000 r5     0x00000000 r6  0x00000000 r7  0x00000000
+	    r8  0x00000000 r9     0x00000000 r10 0x00000000 r11 0x00000000
+	    r12 0x00000000 sp     0x00000000 lr  0x00000000 pc  0x00002000
+	   cpsr 0x00000000
+Load command 9
+          cmd LC_ENCRYPTION_INFO
+      cmdsize 20
+     cryptoff 4096
+    cryptsize 163840
+      cryptid 0
+Load command 10
+          cmd LC_LOAD_DYLIB
+      cmdsize 84
+         name /System/Library/Frameworks/Foundation.framework/Foundation (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 678.24.0
+compatibility version 300.0.0
+Load command 11
+          cmd LC_LOAD_DYLIB
+      cmdsize 76
+         name /System/Library/Frameworks/UIKit.framework/UIKit (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 229.0.0
+compatibility version 1.0.0
+Load command 12
+          cmd LC_LOAD_DYLIB
+      cmdsize 88
+         name /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 359.4.0
+compatibility version 64.0.0
+Load command 13
+          cmd LC_LOAD_DYLIB
+      cmdsize 88
+         name /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 1.0.0
+compatibility version 1.0.0
+Load command 14
+          cmd LC_LOAD_DYLIB
+      cmdsize 88
+         name /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 1.0.0
+compatibility version 1.0.0
+Load command 15
+          cmd LC_LOAD_DYLIB
+      cmdsize 52
+         name /usr/lib/libgcc_s.1.dylib (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 1.0.0
+compatibility version 1.0.0
+Load command 16
+          cmd LC_LOAD_DYLIB
+      cmdsize 52
+         name /usr/lib/libSystem.B.dylib (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 111.0.10
+compatibility version 1.0.0
+Load command 17
+          cmd LC_LOAD_DYLIB
+      cmdsize 52
+         name /usr/lib/libobjc.A.dylib (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 227.0.0
+compatibility version 1.0.0
+Load command 18
+          cmd LC_LOAD_DYLIB
+      cmdsize 92
+         name /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (offset 24)
+   time stamp 2 Thu Jan  1 00:00:02 1970
+      current version 478.23.0
+compatibility version 150.0.0
+Load command 19
+      cmd LC_CODE_SIGNATURE
+  cmdsize 16
+  dataoff 307088
+ datasize 7104

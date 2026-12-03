@@ -1,0 +1,40 @@
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (31eb025)
+Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47026777947.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: PocketGuitar
+- Version: 1.0
+- Identifier: net.podmap.PocketGuitar
+- Internal name (canonical): PocketGuitar.app
+- Minimum OS version: (not specified)
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.6 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1 / Mesa / llvmpipe (LLVM 22.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "PocketGuitar"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::dyld: Warning: unimplemented import _CGContextDrawShading; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGShadingCreateAxial; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGShadingRelease; binding existing return-0 handler
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/PocketGuitar"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: PocketGuitarAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x4ed00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+PocketGuitar[0] distance=80.000000

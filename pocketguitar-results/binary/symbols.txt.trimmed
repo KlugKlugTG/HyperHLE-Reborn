@@ -1,0 +1,1704 @@
+# symbols.txt: 3332 lines, 153476 bytes
+## most frequent normalized lines
+    624  N      d  *UND* 
+    184  0000000c      d  *UND* 
+     28  0000001c      d  *UND* 
+     24  0000003c      d  *UND* 
+     18  0000004c      d  *UND* 
+     14  0000002c      d  *UND* 
+     14  0000005c      d  *UND* 
+     10  000000a0      d  *UND* 
+      8  000000ec      d  *UND* 
+      6  000000e8      d  *UND* 
+      6  000000e0      d  *UND* 
+      4  000000a8      d  *UND* 
+      4  000000fc      d  *UND* 
+      4  000000b4      d  *UND* 
+      4  000000d0      d  *UND* 
+      4  000000c4      d  *UND* 
+      4  0000008c      d  *UND* 
+      4  000000b0      d  *UND* 
+      4  0000011c      d  *UND* 
+      4  0000009c      d  *UND* 
+      4  0000000e      d  *UND* 
+      4  000000e4      d  *UND* 
+      4  000000c2      d  *UND* 
+      4  000000d4      d  *UND* 
+      4  0000006c      d  *UND* 
+      4  000000d8      d  *UND* 
+      4  000000c8      d  *UND* 
+      4  000000f8      d  *UND* 
+      2  0000017c      d  *UND* 
+      2  0000003e      d  *UND* 
+      2  0000007c      d  *UND* 
+      2  000002c4      d  *UND* 
+      2  000002f4      d  *UND* 
+      2  000000bc      d  *UND* 
+      2  000001f6      d  *UND* 
+      2  0000001a      d  *UND* 
+      2  000002bc      d  *UND* 
+      2  000000a4      d  *UND* 
+      2  000003ec      d  *UND* 
+      2  000001b8      d  *UND* 
+      2  0000012e      d  *UND* 
+      2  000000fa      d  *UND* 
+      2  000001b4      d  *UND* 
+      2  000001a8      d  *UND* 
+      2  000001e4      d  *UND* 
+      2  000000ac      d  *UND* 
+      2  000001d4      d  *UND* 
+      2  000000c0      d  *UND* 
+      2  000002ec      d  *UND* 
+      2  000000d2      d  *UND* 
+      2  0000009e      d  *UND* 
+      2  0000016c      d  *UND* 
+      2  0000010c      d  *UND* 
+      2  000001bc      d  *UND* 
+      2  0000013c      d  *UND* 
+      2  000000cc      d  *UND* 
+      1  extracted/Payload/PocketGuitar.app/PocketGuitar:
+      1  
+      1  SYMBOL TABLE:
+      1  N      d  *UND* /Users/shinya/Documents/PocketGuitar/main.m
+      1  489f833c      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/main.o
+      1  0000206c      d  *UND* 
+      1  0000206c      d  *UND* _main
+      1  N      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/PocketGuitarAppDelegate.m
+      1  489f833c      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/PocketGuitarAppDelegate.o
+      1  000020b8      d  *UND* 
+      1  000020b8      d  *UND* -[PocketGuitarAppDelegate applicationDidFinishLaunching:]
+      1  N      d  *UND* /Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS2.N.sdk/System/Library/Frameworks/CoreGraphics.framework/Headers/CGGeometry.h
+      1  N      d  *UND* -[PocketGuitarAppDelegate applicationWillTerminate:]
+      1  N      d  *UND* -[PocketGuitarAppDelegate dealloc]
+      1  N      d  *UND* -[PocketGuitarAppDelegate window]
+      1  N      d  *UND* -[PocketGuitarAppDelegate setWindow:]
+      1  N      d  *UND* _OBJC_IVAR_$_PocketGuitarAppDelegate.audioPlayer
+      1  N      d  *UND* _OBJC_IVAR_$_PocketGuitarAppDelegate.window
+      1  N      d  *UND* _OBJC_CLASS_$_PocketGuitarAppDelegate
+      1  N      d  *UND* _OBJC_METACLASS_$_PocketGuitarAppDelegate
+      1  N      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/Fretboard.m
+      1  489f833c      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/Fretboard.o
+      1  000022a0      d  *UND* 
+      1  000022a0      d  *UND* -[Fretboard initWithRect:]
+      1  000022e8      d  *UND* 
+      1  000022e8      d  *UND* -[Fretboard dealloc]
+      1  0000230c      d  *UND* 
+      1  0000230c      d  *UND* -[Fretboard loadDefaultPositions]
+      1  N      d  *UND* -[Fretboard fretCount]
+      1  N      d  *UND* -[Fretboard stringCount]
+      1  0000237c      d  *UND* 
+      1  0000237c      d  *UND* -[Fretboard setStringCount:]
+      1  N      d  *UND* -[Fretboard fretPositionAt:]
+      1  000023b4      d  *UND* 
+      1  000023b4      d  *UND* -[Fretboard indexFromString:]
+      1  000023d8      d  *UND* 
+      1  000023d8      d  *UND* -[Fretboard stringFromIndex:]
+      1  000023fc      d  *UND* 
+      1  000023fc      d  *UND* -[Fretboard stringPositionAt:]
+      1  000024a4      d  *UND* 
+      1  000024a4      d  *UND* -[Fretboard fretFromPosition:]
+      1  000024cc      d  *UND* 
+      1  000024cc      d  *UND* -[Fretboard stringFromPosition:]
+      1  0000254c      d  *UND* 
+      1  0000254c      d  *UND* -[Fretboard stringIndexFromPosition:]
+      1  N      d  *UND* -[Fretboard stringMargin]
+      1  0000258c      d  *UND* 
+      1  0000258c      d  *UND* -[Fretboard displayHeight]
+      1  N      d  *UND* -[Fretboard setStringMargin:]
+      1  000025a4      d  *UND* 
+      1  000025a4      d  *UND* -[Fretboard setDistanceBetweenFrets:]
+      1  000025b0      d  *UND* 
+      1  000025b0      d  *UND* -[Fretboard setDisplayHeight:]
+      1  000025bc      d  *UND* 
+      1  000025bc      d  *UND* -[Fretboard saveSettings]
+      1  N      d  *UND* -[Fretboard loadSettings]
+      1  N      d  *UND* -[Fretboard pickupOffset]
+      1  N      d  *UND* -[Fretboard displayOffset]
+      1  0000275c      d  *UND* 
+      1  0000275c      d  *UND* -[Fretboard size]
+      1  N      d  *UND* -[Fretboard distanceBetweenFrets]
+      1  0000277c      d  *UND* 
+      1  0000277c      d  *UND* -[Fretboard currentInstrument]
+      1  N      d  *UND* -[Fretboard setCurrentInstrument:]
+      1  000027a8      d  *UND* 
+      1  000027a8      d  *UND* -[Fretboard leftHanded]
+      1  000027b4      d  *UND* 
+      1  000027b4      d  *UND* -[Fretboard setLeftHanded:]
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard._rect
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard.leftHanded
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard._displayOffset
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard._displayHeight
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard._stringMargin
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard._distanceBetweenFrets
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard._stringCount
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard._fretCount
+      1  N      d  *UND* _OBJC_IVAR_$_Fretboard.currentInstrument
+      1  N      d  *UND* _OBJC_CLASS_$_Fretboard
+      1  N      d  *UND* _OBJC_METACLASS_$_Fretboard
+      1  N      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/FretboardView.m
+      1  489f833d      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/FretboardView.o
+      1  000027c0      d  *UND* 
+      1  000027c0      d  *UND* -[FBSliderHandler initWithFrame:]
+      1  000028bc      d  *UND* 
+      1  000028bc      d  *UND* -[FBSliderHandler touchesBegan:withEvent:]
+      1  N      d  *UND* -[FBSliderHandler offsetOfTouch:]
+      1  000029e0      d  *UND* 
+      1  000029e0      d  *UND* -[FBSliderHandler resetSliderAnimated:]
+      1  00002a50      d  *UND* 
+      1  00002a50      d  *UND* -[FBSliderHandler touchesMoved:withEvent:]
+      1  00002aac      d  *UND* 
+      1  00002aac      d  *UND* -[FBSliderHandler touchesEnded:withEvent:]
+      1  00002b1c      d  *UND* 
+      1  00002b1c      d  *UND* -[FBSliderHandler touchesCancelled:withEvent:]
+      1  00002b30      d  *UND* 
+      1  00002b30      d  *UND* -[FBSliderControl resetSlider]
+      1  00002b50      d  *UND* 
+      1  00002b50      d  *UND* _evaluateGradient
+      1  00002bac      d  *UND* 
+      1  00002bac      d  *UND* -[FretboardShadingView initWithFrame:]
+      1  00002c7c      d  *UND* 
+      1  00002c7c      d  *UND* -[FretboardView dealloc]
+      1  00002cc8      d  *UND* 
+      1  00002cc8      d  *UND* -[FretboardView setFretboard:]
+      1  00002cf8      d  *UND* 
+      1  00002cf8      d  *UND* -[FretboardView addSliderWithTitle:]
+      1  00002d74      d  *UND* 
+      1  00002d74      d  *UND* -[FretboardView addButtonWithTitle:]
+      1  00002e7c      d  *UND* 
+      1  00002e7c      d  *UND* -[FretboardView initWithFrame:]
+      1  N      d  *UND* -[FretboardView reloadFretboard]
+      1  N      d  *UND* -[FretboardShadingView drawRect:]
+      1  000034f8      d  *UND* 
+      1  000034f8      d  *UND* -[FBSliderControl initWithFrame:text:]
+      1  N      d  *UND* _dotFrets
+      1  0001e8d0      d  *UND* _C.N.N
+      1  0001e8f0      d  *UND* _C.N.N
+      1  0001e8f8      d  *UND* _C.N.N
+      1  0001e900      d  *UND* _C.N.N
+      1  N      d  *UND* _OBJC_IVAR_$_FBSliderHandler.defaultPoint
+      1  N      d  *UND* _OBJC_IVAR_$_FBSliderHandler.maxOffset
+      1  N      d  *UND* _OBJC_IVAR_$_FBSliderHandler.touchBeganPoint
+      1  N      d  *UND* _OBJC_IVAR_$_FBSliderControl.handler
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardShadingView._shadingFunction
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardView.slider
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardView.nylonStringImage
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardView.defaultStringImages
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardView._shadingView
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardView._dotViews
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardView._stringViews
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardView._fretViews
+      1  N      d  *UND* _OBJC_IVAR_$_FretboardView._fretboard
+      1  N      d  *UND* _OBJC_CLASS_$_FBSliderHandler
+      1  N      d  *UND* _OBJC_METACLASS_$_FBSliderHandler
+      1  N      d  *UND* _OBJC_CLASS_$_FBSliderControl
+      1  N      d  *UND* _OBJC_METACLASS_$_FBSliderControl
+      1  N      d  *UND* _OBJC_CLASS_$_FretboardShadingView
+      1  N      d  *UND* _OBJC_METACLASS_$_FretboardShadingView
+      1  N      d  *UND* _OBJC_CLASS_$_FretboardView
+      1  N      d  *UND* _OBJC_METACLASS_$_FretboardView
+      1  0002aa10      d  *UND* _stringImageFiles
+      1  N      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/GuitarViewController.m
+      1  489f833d      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/GuitarViewController.o
+      1  N      d  *UND* -[FingerOnFretboardGesture initWithGuitar:]
+      1  000037d0      d  *UND* 
+      1  000037d0      d  *UND* -[FingerOnFretboardGesture fretFromPoint:]
+      1  N      d  *UND* -[FingerOnFretboardGesture stringIndexAt:]
+      1  0000382c      d  *UND* 
+      1  0000382c      d  *UND* -[FingerOnFretboardGesture stringAt:]
+      1  0000385c      d  *UND* 
+      1  0000385c      d  *UND* -[FingerOnFretboardGesture pressed:]
+      1  000038e8      d  *UND* 
+      1  000038e8      d  *UND* -[FingerOnFretboardGesture moved:]
+      1  00003b48      d  *UND* 
+      1  00003b48      d  *UND* -[FingerOnFretboardGesture released:]
+      1  00003c04      d  *UND* 
+      1  00003c04      d  *UND* -[FingerOnFretboardGesture fret]
+      1  00003c10      d  *UND* 
+      1  00003c10      d  *UND* -[PluckGesture initWithGuitar:]
+      1  00003c40      d  *UND* 
+      1  00003c40      d  *UND* -[PluckGesture pressed:]
+      1  00003c7c      d  *UND* 
+      1  00003c7c      d  *UND* -[PluckGesture moved:]
+      1  00003d2c      d  *UND* 
+      1  00003d2c      d  *UND* -[PluckGesture released:]
+      1  00003d2e      d  *UND* 
+      1  00003d2e      d  *UND* -[FingerView initWithFrame:]
+      1  00003f24      d  *UND* 
+      1  00003f24      d  *UND* -[FingerView reload]
+      1  N      d  *UND* -[FingerView checkMuted]
+      1  000040b8      d  *UND* 
+      1  000040b8      d  *UND* -[FingerView setGuitar:]
+      1  000040c4      d  *UND* 
+      1  000040c4      d  *UND* -[FingerView guitar]
+      1  000040d0      d  *UND* 
+      1  000040d0      d  *UND* -[FingerView dealloc]
+      1  N      d  *UND* -[FingerView touchesBegan:withEvent:]
+      1  000042b8      d  *UND* 
+      1  000042b8      d  *UND* -[FingerView touchesMoved:withEvent:]
+      1  000043d4      d  *UND* 
+      1  000043d4      d  *UND* -[FingerView touchesCancelled:withEvent:]
+      1  000043e8      d  *UND* 
+      1  000043e8      d  *UND* -[FingerView touchesEnded:withEvent:]
+      1  0000450c      d  *UND* 
+      1  0000450c      d  *UND* -[GuitarViewController initWithNibName:bundle:]
+      1  N      d  *UND* -[GuitarViewController reload]
+      1  N      d  *UND* -[GuitarViewController showSettings]
+      1  N      d  *UND* -[GuitarViewController saveSettings]
+      1  N      d  *UND* -[GuitarViewController shouldAutorotateToInterfaceOrientation:]
+      1  0000472c      d  *UND* 
+      1  0000472c      d  *UND* -[GuitarViewController didReceiveMemoryWarning]
+      1  N      d  *UND* -[GuitarViewController viewDidDisappear:]
+      1  0000477c      d  *UND* 
+      1  0000477c      d  *UND* -[GuitarViewController viewWillDisappear:]
+      1  000047a4      d  *UND* 
+      1  000047a4      d  *UND* -[GuitarViewController viewDidAppear:]
+      1  0000483c      d  *UND* 
+      1  0000483c      d  *UND* -[GuitarViewController dealloc]
+      1  N      d  *UND* -[GuitarViewController beginLoadingInstrument]
+      1  000048b8      d  *UND* 
+      1  000048b8      d  *UND* -[GuitarViewController endLoadingAnimationDidStop]
+      1  000048f8      d  *UND* 
+      1  000048f8      d  *UND* -[GuitarViewController endLoadingInstrument]
+      1  N      d  *UND* -[GuitarViewController stringUpdated:]
+      1  000049a0      d  *UND* 
+      1  000049a0      d  *UND* -[GuitarViewController accelerometer:didAccelerate:]
+      1  00004bc0      d  *UND* 
+      1  00004bc0      d  *UND* -[GuitarViewController plucked:]
+      1  00004bfc      d  *UND* 
+      1  00004bfc      d  *UND* -[GuitarViewController muted:]
+      1  00004bfe      d  *UND* 
+      1  00004bfe      d  *UND* -[GuitarViewController pluckedAcceleration]
+      1  00004c18      d  *UND* 
+      1  00004c18      d  *UND* -[GuitarViewController setPluckedAcceleration:]
+      1  00004c38      d  *UND* 
+      1  00004c38      d  *UND* -[GuitarViewController lastAcceleration]
+      1  00004c54      d  *UND* 
+      1  00004c54      d  *UND* -[GuitarViewController setLastAcceleration:]
+      1  00004c74      d  *UND* 
+      1  00004c74      d  *UND* -[GuitarViewController settingsNavigationController]
+      1  00004c80      d  *UND* 
+      1  00004c80      d  *UND* -[GuitarViewController setSettingsNavigationController:]
+      1  00004ca0      d  *UND* 
+      1  00004ca0      d  *UND* -[GuitarViewController settingsViewController]
+      1  00004cac      d  *UND* 
+      1  00004cac      d  *UND* -[GuitarViewController setSettingsViewController:]
+      1  00004ccc      d  *UND* 
+      1  00004ccc      d  *UND* -[GuitarViewController viewWillAppear:]
+      1  00004d68      d  *UND* 
+      1  00004d68      d  *UND* -[GuitarViewController loadView]
+      1  000050f0      d  *UND* 
+      1  000050f0      d  *UND* -[FingerView stringUpdated:]
+      1  N      d  *UND* _OBJC_IVAR_$_FingerOnFretboardGesture.fret
+      1  N      d  *UND* _OBJC_IVAR_$_FingerOnFretboardGesture.pressedPoint
+      1  N      d  *UND* _OBJC_IVAR_$_FingerOnFretboardGesture.strings
+      1  N      d  *UND* _OBJC_IVAR_$_FingerOnFretboardGesture.pressed
+      1  N      d  *UND* _OBJC_IVAR_$_FingerOnFretboardGesture.guitar
+      1  N      d  *UND* _OBJC_IVAR_$_PluckGesture.lastPluckPoint
+      1  N      d  *UND* _OBJC_IVAR_$_PluckGesture.guitar
+      1  N      d  *UND* _OBJC_IVAR_$_FingerView.muteChecker
+      1  N      d  *UND* _OBJC_IVAR_$_FingerView.stringIndicators
+      1  N      d  *UND* _OBJC_IVAR_$_FingerView.indicators
+      1  N      d  *UND* _OBJC_IVAR_$_FingerView.fingers
+      1  N      d  *UND* _OBJC_IVAR_$_FingerView.guitar
+      1  N      d  *UND* _OBJC_IVAR_$_GuitarViewController.lastAcceleration
+      1  N      d  *UND* _OBJC_IVAR_$_GuitarViewController.pluckedAcceleration
+      1  N      d  *UND* _OBJC_IVAR_$_GuitarViewController.loadingIndicator
+      1  N      d  *UND* _OBJC_IVAR_$_GuitarViewController.loadingView
+      1  N      d  *UND* _OBJC_IVAR_$_GuitarViewController.fingerView
+      1  N      d  *UND* _OBJC_IVAR_$_GuitarViewController.guitar
+      1  N      d  *UND* _OBJC_IVAR_$_GuitarViewController.settingsViewController
+      1  N      d  *UND* _OBJC_IVAR_$_GuitarViewController.settingsNavigationController
+      1  N      d  *UND* _OBJC_CLASS_$_FingerOnFretboardGesture
+      1  N      d  *UND* _OBJC_METACLASS_$_FingerOnFretboardGesture
+      1  N      d  *UND* _OBJC_CLASS_$_PluckGesture
+      1  N      d  *UND* _OBJC_METACLASS_$_PluckGesture
+      1  N      d  *UND* _OBJC_CLASS_$_FingerView
+      1  N      d  *UND* _OBJC_METACLASS_$_FingerView
+      1  N      d  *UND* _OBJC_CLASS_$_GuitarViewController
+      1  N      d  *UND* _OBJC_METACLASS_$_GuitarViewController
+      1  N      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/Guitar.m
+      1  489f833d      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/Guitar.o
+      1  N      d  *UND* -[PluckedString setFrequency:]
+      1  000052b4      d  *UND* 
+      1  000052b4      d  *UND* -[PluckedString initWithChannel:guitar:]
+      1  0000530c      d  *UND* 
+      1  0000530c      d  *UND* -[PluckedString setFret:]
+      1  000053a0      d  *UND* 
+      1  000053a0      d  *UND* -[PluckedString pitchBend:]
+      1  N      d  *UND* -[PluckedString fret]
+      1  N      d  *UND* -[PluckedString plucked]
+      1  N      d  *UND* -[PluckedString pluck]
+      1  000054c0      d  *UND* 
+      1  000054c0      d  *UND* -[PluckedString mute]
+      1  N      d  *UND* -[PluckedString checkMuted]
+      1  000055ac      d  *UND* 
+      1  000055ac      d  *UND* -[PluckedString addFinger:]
+      1  0000573c      d  *UND* 
+      1  0000573c      d  *UND* -[PluckedString isLastFinger:]
+      1  N      d  *UND* -[PluckedString removeFinger:]
+      1  N      d  *UND* -[PluckedString channel]
+      1  N      d  *UND* -[WhammyEffect setValue:]
+      1  N      d  *UND* -[WhammyEffect name]
+      1  N      d  *UND* -[WhammyEffect setName:]
+      1  000058b0      d  *UND* 
+      1  000058b0      d  *UND* -[WhammyEffect guitar]
+      1  000058bc      d  *UND* 
+      1  000058bc      d  *UND* -[WhammyEffect setGuitar:]
+      1  000058c8      d  *UND* 
+      1  000058c8      d  *UND* -[RaisePitch init]
+      1  N      d  *UND* -[RaisePitch setValue:]
+      1  0000599c      d  *UND* 
+      1  0000599c      d  *UND* -[LowerPitch init]
+      1  000059dc      d  *UND* 
+      1  000059dc      d  *UND* -[LowerPitch setValue:]
+      1  00005a70      d  *UND* 
+      1  00005a70      d  *UND* -[Guitar currentInstrument]
+      1  00005a8c      d  *UND* 
+      1  00005a8c      d  *UND* -[Guitar tuningForStringAt:type:]
+      1  00005ae0      d  *UND* 
+      1  00005ae0      d  *UND* -[Guitar updateTuningForStringAt:]
+      1  00005b80      d  *UND* 
+      1  00005b80      d  *UND* -[Guitar setTuning:stringAt:type:]
+      1  00005c00      d  *UND* 
+      1  00005c00      d  *UND* -[Guitar setCurrentInstrument:]
+      1  00005ce8      d  *UND* 
+      1  00005ce8      d  *UND* -[Guitar currentWhammyEffect]
+      1  00005cf4      d  *UND* 
+      1  00005cf4      d  *UND* -[Guitar setCurrentWhammyEffect:]
+      1  00005d20      d  *UND* 
+      1  00005d20      d  *UND* -[Guitar loadInstruments]
+      1  00005fdc      d  *UND* 
+      1  00005fdc      d  *UND* -[Guitar loadEffects]
+      1  000060d8      d  *UND* 
+      1  000060d8      d  *UND* -[Guitar loadWhammyEffects]
+      1  N      d  *UND* -[Guitar loadInstrumentThread]
+      1  000062c4      d  *UND* 
+      1  000062c4      d  *UND* -[Guitar loadCurrentInstrument]
+      1  0000633c      d  *UND* 
+      1  0000633c      d  *UND* -[Guitar activeEffectAtIndex:]
+      1  0000634c      d  *UND* 
+      1  0000634c      d  *UND* -[Guitar setActiveEffect:atIndex:]
+      1  N      d  *UND* -[Guitar initWithRect:]
+      1  N      d  *UND* -[Guitar dealloc]
+      1  000064a0      d  *UND* 
+      1  000064a0      d  *UND* -[Guitar saveSettings]
+      1  N      d  *UND* -[Guitar loadSettings]
+      1  00006a20      d  *UND* 
+      1  00006a20      d  *UND* -[Guitar loadDefault]
+      1  00006a6c      d  *UND* 
+      1  00006a6c      d  *UND* -[Guitar stringAtIndex:]
+      1  00006a7c      d  *UND* 
+      1  00006a7c      d  *UND* -[Guitar stringAtPosition:]
+      1  00006aac      d  *UND* 
+      1  00006aac      d  *UND* -[Guitar volume]
+      1  00006ab8      d  *UND* 
+      1  00006ab8      d  *UND* -[Guitar setVolume:]
+      1  00006ac4      d  *UND* 
+      1  00006ac4      d  *UND* -[Guitar leftHanded]
+      1  00006ae4      d  *UND* 
+      1  00006ae4      d  *UND* -[Guitar backgroundSound]
+      1  00006af0      d  *UND* 
+      1  00006af0      d  *UND* _audioSessionInterruptionListener
+      1  00006b4c      d  *UND* 
+## head
+extracted/Payload/PocketGuitar.app/PocketGuitar:
+
+SYMBOL TABLE:
+00000000      d  *UND* 
+00000000      d  *UND* /Users/shinya/Documents/PocketGuitar/main.m
+489f833c      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/main.o
+0000206c      d  *UND* 
+0000206c      d  *UND* _main
+0000004c      d  *UND* 
+0000004c      d  *UND* 
+00000000      d  *UND* 
+00000000      d  *UND* 
+00000000      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/PocketGuitarAppDelegate.m
+489f833c      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/PocketGuitarAppDelegate.o
+000020b8      d  *UND* 
+000020b8      d  *UND* -[PocketGuitarAppDelegate applicationDidFinishLaunching:]
+00000000      d  *UND* /Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS2.0.sdk/System/Library/Frameworks/CoreGraphics.framework/Headers/CGGeometry.h
+0000017c      d  *UND* 
+0000017c      d  *UND* 
+00002234      d  *UND* 
+00002234      d  *UND* -[PocketGuitarAppDelegate applicationWillTerminate:]
+00000002      d  *UND* 
+00000002      d  *UND* 
+00002236      d  *UND* 
+00002236      d  *UND* -[PocketGuitarAppDelegate dealloc]
+0000003e      d  *UND* 
+0000003e      d  *UND* 
+00002274      d  *UND* 
+00002274      d  *UND* -[PocketGuitarAppDelegate window]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+00002280      d  *UND* 
+00002280      d  *UND* -[PocketGuitarAppDelegate setWindow:]
+00000020      d  *UND* 
+00000020      d  *UND* 
+00000000      d  *UND* _OBJC_IVAR_$_PocketGuitarAppDelegate.audioPlayer
+00000000      d  *UND* _OBJC_IVAR_$_PocketGuitarAppDelegate.window
+00000000      d  *UND* _OBJC_CLASS_$_PocketGuitarAppDelegate
+00000000      d  *UND* _OBJC_METACLASS_$_PocketGuitarAppDelegate
+00000000      d  *UND* 
+00000000      d  *UND* 
+00000000      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/Fretboard.m
+489f833c      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/Fretboard.o
+000022a0      d  *UND* 
+000022a0      d  *UND* -[Fretboard initWithRect:]
+00000048      d  *UND* 
+00000048      d  *UND* 
+000022e8      d  *UND* 
+000022e8      d  *UND* -[Fretboard dealloc]
+00000024      d  *UND* 
+00000024      d  *UND* 
+0000230c      d  *UND* 
+0000230c      d  *UND* -[Fretboard loadDefaultPositions]
+00000058      d  *UND* 
+00000058      d  *UND* 
+00002364      d  *UND* 
+00002364      d  *UND* -[Fretboard fretCount]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+00002370      d  *UND* 
+00002370      d  *UND* -[Fretboard stringCount]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+0000237c      d  *UND* 
+0000237c      d  *UND* -[Fretboard setStringCount:]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+00002388      d  *UND* 
+00002388      d  *UND* -[Fretboard fretPositionAt:]
+0000002c      d  *UND* 
+0000002c      d  *UND* 
+000023b4      d  *UND* 
+000023b4      d  *UND* -[Fretboard indexFromString:]
+00000024      d  *UND* 
+00000024      d  *UND* 
+000023d8      d  *UND* 
+000023d8      d  *UND* -[Fretboard stringFromIndex:]
+00000024      d  *UND* 
+00000024      d  *UND* 
+000023fc      d  *UND* 
+000023fc      d  *UND* -[Fretboard stringPositionAt:]
+000000a8      d  *UND* 
+000000a8      d  *UND* 
+000024a4      d  *UND* 
+000024a4      d  *UND* -[Fretboard fretFromPosition:]
+00000028      d  *UND* 
+00000028      d  *UND* 
+000024cc      d  *UND* 
+000024cc      d  *UND* -[Fretboard stringFromPosition:]
+00000080      d  *UND* 
+00000080      d  *UND* 
+0000254c      d  *UND* 
+0000254c      d  *UND* -[Fretboard stringIndexFromPosition:]
+00000034      d  *UND* 
+00000034      d  *UND* 
+00002580      d  *UND* 
+00002580      d  *UND* -[Fretboard stringMargin]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+0000258c      d  *UND* 
+0000258c      d  *UND* -[Fretboard displayHeight]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+00002598      d  *UND* 
+00002598      d  *UND* -[Fretboard setStringMargin:]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+000025a4      d  *UND* 
+000025a4      d  *UND* -[Fretboard setDistanceBetweenFrets:]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+000025b0      d  *UND* 
+000025b0      d  *UND* -[Fretboard setDisplayHeight:]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+000025bc      d  *UND* 
+000025bc      d  *UND* -[Fretboard saveSettings]
+00000088      d  *UND* 
+00000088      d  *UND* 
+00002644      d  *UND* 
+00002644      d  *UND* -[Fretboard loadSettings]
+000000ec      d  *UND* 
+000000ec      d  *UND* 
+00002730      d  *UND* 
+00002730      d  *UND* -[Fretboard pickupOffset]
+00000020      d  *UND* 
+00000020      d  *UND* 
+00002750      d  *UND* 
+00002750      d  *UND* -[Fretboard displayOffset]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+0000275c      d  *UND* 
+0000275c      d  *UND* -[Fretboard size]
+00000014      d  *UND* 
+00000014      d  *UND* 
+00002770      d  *UND* 
+00002770      d  *UND* -[Fretboard distanceBetweenFrets]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+0000277c      d  *UND* 
+0000277c      d  *UND* -[Fretboard currentInstrument]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+00002788      d  *UND* 
+00002788      d  *UND* -[Fretboard setCurrentInstrument:]
+00000020      d  *UND* 
+00000020      d  *UND* 
+000027a8      d  *UND* 
+000027a8      d  *UND* -[Fretboard leftHanded]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+000027b4      d  *UND* 
+000027b4      d  *UND* -[Fretboard setLeftHanded:]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard._rect
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard.leftHanded
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard._displayOffset
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard._displayHeight
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard._stringMargin
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard._distanceBetweenFrets
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard._stringCount
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard._fretCount
+00000000      d  *UND* _OBJC_IVAR_$_Fretboard.currentInstrument
+00000000      d  *UND* _OBJC_CLASS_$_Fretboard
+00000000      d  *UND* _OBJC_METACLASS_$_Fretboard
+00000000      d  *UND* 
+00000000      d  *UND* 
+00000000      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/FretboardView.m
+489f833d      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/FretboardView.o
+000027c0      d  *UND* 
+000027c0      d  *UND* -[FBSliderHandler initWithFrame:]
+000000fc      d  *UND* 
+000000fc      d  *UND* 
+000028bc      d  *UND* 
+000028bc      d  *UND* -[FBSliderHandler touchesBegan:withEvent:]
+000000b4      d  *UND* 
+000000b4      d  *UND* 
+00002970      d  *UND* 
+00002970      d  *UND* -[FBSliderHandler offsetOfTouch:]
+00000070      d  *UND* 
+00000070      d  *UND* 
+000029e0      d  *UND* 
+000029e0      d  *UND* -[FBSliderHandler resetSliderAnimated:]
+00000070      d  *UND* 
+00000070      d  *UND* 
+00002a50      d  *UND* 
+00002a50      d  *UND* -[FBSliderHandler touchesMoved:withEvent:]
+0000005c      d  *UND* 
+0000005c      d  *UND* 
+00002aac      d  *UND* 
+00002aac      d  *UND* -[FBSliderHandler touchesEnded:withEvent:]
+00000070      d  *UND* 
+00000070      d  *UND* 
+00002b1c      d  *UND* 
+00002b1c      d  *UND* -[FBSliderHandler touchesCancelled:withEvent:]
+00000014      d  *UND* 
+00000014      d  *UND* 
+00002b30      d  *UND* 
+00002b30      d  *UND* -[FBSliderControl resetSlider]
+00000020      d  *UND* 
+00000020      d  *UND* 
+00002b50      d  *UND* 
+00002b50      d  *UND* _evaluateGradient
+0000005c      d  *UND* 
+0000005c      d  *UND* 
+00002bac      d  *UND* 
+00002bac      d  *UND* -[FretboardShadingView initWithFrame:]
+000000d0      d  *UND* 
+000000d0      d  *UND* 
+00002c7c      d  *UND* 
+00002c7c      d  *UND* -[FretboardView dealloc]
+0000004c      d  *UND* 
+0000004c      d  *UND* 
+00002cc8      d  *UND* 
+00002cc8      d  *UND* -[FretboardView setFretboard:]
+00000030      d  *UND* 
+00000030      d  *UND* 
+00002cf8      d  *UND* 
+00002cf8      d  *UND* -[FretboardView addSliderWithTitle:]
+0000007c      d  *UND* 
+0000007c      d  *UND* 
+00002d74      d  *UND* 
+00002d74      d  *UND* -[FretboardView addButtonWithTitle:]
+00000108      d  *UND* 
+00000108      d  *UND* 
+00002e7c      d  *UND* 
+00002e7c      d  *UND* -[FretboardView initWithFrame:]
+000002c4      d  *UND* 
+000002c4      d  *UND* 
+00003140      d  *UND* 
+00003140      d  *UND* -[FretboardView reloadFretboard]
+000002f4      d  *UND* 
+000002f4      d  *UND* 
+00003434      d  *UND* 
+00003434      d  *UND* -[FretboardShadingView drawRect:]
+000000c4      d  *UND* 
+000000c4      d  *UND* 
+000034f8      d  *UND* 
+000034f8      d  *UND* -[FBSliderControl initWithFrame:text:]
+00000278      d  *UND* 
+00000278      d  *UND* 
+00000000      d  *UND* _dotFrets
+0001e8d0      d  *UND* _C.183.23461
+0001e8f0      d  *UND* _C.182.23460
+0001e8f8      d  *UND* _C.185.23479
+0001e900      d  *UND* _C.184.23478
+00000000      d  *UND* _OBJC_IVAR_$_FBSliderHandler.defaultPoint
+00000000      d  *UND* _OBJC_IVAR_$_FBSliderHandler.maxOffset
+00000000      d  *UND* _OBJC_IVAR_$_FBSliderHandler.touchBeganPoint
+00000000      d  *UND* _OBJC_IVAR_$_FBSliderControl.handler
+00000000      d  *UND* _OBJC_IVAR_$_FretboardShadingView._shadingFunction
+00000000      d  *UND* _OBJC_IVAR_$_FretboardView.slider
+00000000      d  *UND* _OBJC_IVAR_$_FretboardView.nylonStringImage
+00000000      d  *UND* _OBJC_IVAR_$_FretboardView.defaultStringImages
+00000000      d  *UND* _OBJC_IVAR_$_FretboardView._shadingView
+00000000      d  *UND* _OBJC_IVAR_$_FretboardView._dotViews
+00000000      d  *UND* _OBJC_IVAR_$_FretboardView._stringViews
+00000000      d  *UND* _OBJC_IVAR_$_FretboardView._fretViews
+00000000      d  *UND* _OBJC_IVAR_$_FretboardView._fretboard
+00000000      d  *UND* _OBJC_CLASS_$_FBSliderHandler
+00000000      d  *UND* _OBJC_METACLASS_$_FBSliderHandler
+00000000      d  *UND* _OBJC_CLASS_$_FBSliderControl
+00000000      d  *UND* _OBJC_METACLASS_$_FBSliderControl
+00000000      d  *UND* _OBJC_CLASS_$_FretboardShadingView
+00000000      d  *UND* _OBJC_METACLASS_$_FretboardShadingView
+00000000      d  *UND* _OBJC_CLASS_$_FretboardView
+00000000      d  *UND* _OBJC_METACLASS_$_FretboardView
+0002aa10      d  *UND* _stringImageFiles
+00000000      d  *UND* 
+00000000      d  *UND* 
+00000000      d  *UND* /Users/shinya/Documents/PocketGuitar/Classes/GuitarViewController.m
+489f833d      d  *UND* /Users/shinya/Documents/PocketGuitar/build/PocketGuitar.build/Distribution-iphoneos/PocketGuitar.build/Objects-normal/armv6/GuitarViewController.o
+00003770      d  *UND* 
+00003770      d  *UND* -[FingerOnFretboardGesture initWithGuitar:]
+00000060      d  *UND* 
+00000060      d  *UND* 
+000037d0      d  *UND* 
+000037d0      d  *UND* -[FingerOnFretboardGesture fretFromPoint:]
+00000030      d  *UND* 
+00000030      d  *UND* 
+00003800      d  *UND* 
+00003800      d  *UND* -[FingerOnFretboardGesture stringIndexAt:]
+0000002c      d  *UND* 
+0000002c      d  *UND* 
+0000382c      d  *UND* 
+0000382c      d  *UND* -[FingerOnFretboardGesture stringAt:]
+00000030      d  *UND* 
+00000030      d  *UND* 
+0000385c      d  *UND* 
+0000385c      d  *UND* -[FingerOnFretboardGesture pressed:]
+0000008c      d  *UND* 
+0000008c      d  *UND* 
+000038e8      d  *UND* 
+000038e8      d  *UND* -[FingerOnFretboardGesture moved:]
+00000260      d  *UND* 
+00000260      d  *UND* 
+00003b48      d  *UND* 
+00003b48      d  *UND* -[FingerOnFretboardGesture released:]
+000000bc      d  *UND* 
+000000bc      d  *UND* 
+00003c04      d  *UND* 
+00003c04      d  *UND* -[FingerOnFretboardGesture fret]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+00003c10      d  *UND* 
+00003c10      d  *UND* -[PluckGesture initWithGuitar:]
+00000030      d  *UND* 
+00000030      d  *UND* 
+00003c40      d  *UND* 
+00003c40      d  *UND* -[PluckGesture pressed:]
+0000003c      d  *UND* 
+0000003c      d  *UND* 
+00003c7c      d  *UND* 
+00003c7c      d  *UND* -[PluckGesture moved:]
+000000b0      d  *UND* 
+000000b0      d  *UND* 
+00003d2c      d  *UND* 
+00003d2c      d  *UND* -[PluckGesture released:]
+00000002      d  *UND* 
+00000002      d  *UND* 
+00003d2e      d  *UND* 
+00003d2e      d  *UND* -[FingerView initWithFrame:]
+000001f6      d  *UND* 
+000001f6      d  *UND* 
+00003f24      d  *UND* 
+00003f24      d  *UND* -[FingerView reload]
+00000114      d  *UND* 
+00000114      d  *UND* 
+00004038      d  *UND* 
+00004038      d  *UND* -[FingerView checkMuted]
+00000080      d  *UND* 
+00000080      d  *UND* 
+000040b8      d  *UND* 
+000040b8      d  *UND* -[FingerView setGuitar:]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+000040c4      d  *UND* 
+000040c4      d  *UND* -[FingerView guitar]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+000040d0      d  *UND* 
+000040d0      d  *UND* -[FingerView dealloc]
+00000074      d  *UND* 
+00000074      d  *UND* 
+00004144      d  *UND* 
+00004144      d  *UND* -[FingerView touchesBegan:withEvent:]
+00000174      d  *UND* 
+00000174      d  *UND* 
+000042b8      d  *UND* 
+000042b8      d  *UND* -[FingerView touchesMoved:withEvent:]
+0000011c      d  *UND* 
+0000011c      d  *UND* 
+000043d4      d  *UND* 
+000043d4      d  *UND* -[FingerView touchesCancelled:withEvent:]
+00000014      d  *UND* 
+00000014      d  *UND* 
+000043e8      d  *UND* 
+000043e8      d  *UND* -[FingerView touchesEnded:withEvent:]
+00000124      d  *UND* 
+00000124      d  *UND* 
+0000450c      d  *UND* 
+0000450c      d  *UND* -[GuitarViewController initWithNibName:bundle:]
+00000024      d  *UND* 
+00000024      d  *UND* 
+00004530      d  *UND* 
+00004530      d  *UND* -[GuitarViewController reload]
+00000038      d  *UND* 
+00000038      d  *UND* 
+00004568      d  *UND* 
+00004568      d  *UND* -[GuitarViewController showSettings]
+000000d0      d  *UND* 
+000000d0      d  *UND* 
+00004638      d  *UND* 
+00004638      d  *UND* -[GuitarViewController saveSettings]
+000000e8      d  *UND* 
+000000e8      d  *UND* 
+00004720      d  *UND* 
+00004720      d  *UND* -[GuitarViewController shouldAutorotateToInterfaceOrientation:]
+0000000c      d  *UND* 
+0000000c      d  *UND* 
+0000472c      d  *UND* 
+0000472c      d  *UND* -[GuitarViewController didReceiveMemoryWarning]
+00000024      d  *UND* 
+00000024      d  *UND* 
+00004750      d  *UND* 
+00004750      d  *UND* -[GuitarViewController viewDidDisappear:]
+0000002c      d  *UND* 
+0000002c      d  *UND* 
+0000477c      d  *UND* 
+0000477c      d  *UND* -[GuitarViewController viewWillDisappear:]
+00000028      d  *UND* 
+00000028      d  *UND* 
+000047a4      d  *UND* 
+000047a4      d  *UND* -[GuitarViewController viewDidAppear:]
+00000098      d  *UND* 
+00000098      d  *UND* 
+0000483c      d  *UND* 
+0000483c      d  *UND* -[GuitarViewController dealloc]
+00000024      d  *UND* 
+## tail
+000073c2 l     F __TEXT,__text -[AudioPlayer addSource:]
+0000745a l     F __TEXT,__text -[AudioPlayer removeSource:]
+000074f2 l     F __TEXT,__text -[AudioPlayer volume]
+00007500 l     F __TEXT,__text -[AudioPlayer setVolume:]
+0000750c l     F __TEXT,__text -[AudioSampler fillAudioTo:frames:]
+00007528 l     F __TEXT,__text -[AudioSampler dealloc]
+0000755c l     F __TEXT,__text -[AudioSampler silent]
+00007584 l     F __TEXT,__text -[AudioSampler unload]
+000075cc l     F __TEXT,__text -[AudioSampler loadFile:]
+0000763c l     F __TEXT,__text -[AudioSampler path]
+00007658 l     F __TEXT,__text -[AudioSampler loaded]
+00007670 l     F __TEXT,__text -[AudioSampler playAtSpeed:]
+000076b4 l     F __TEXT,__text -[AudioSampler changeSpeed:]
+000076e8 l     F __TEXT,__text -[AudioSampler setVolume:]
+00007704 l     F __TEXT,__text -[AudioSampler start]
+00007720 l     F __TEXT,__text -[AudioSampler stop]
+0000773c l     F __TEXT,__text -[AudioSampler baseSpeed]
+00007748 l     F __TEXT,__text -[AudioSampler setBaseSpeed:]
+00007754 l     F __TEXT,__text -[NSUserDefaults(DefaultValue) floatForKey:defaultValue:]
+0000777c l     F __TEXT,__text -[NSUserDefaults(DefaultValue) intForKey:defaultValue:]
+000077a4 l     F __TEXT,__text -[NSUserDefaults(DefaultValue) boolForKey:defaultValue:]
+000077cc l     F __TEXT,__text -[PluckedInstrument initWithFilename:title:]
+00007830 l     F __TEXT,__text -[PluckedInstrument dealloc]
+00007870 l     F __TEXT,__text -[PluckedInstrument fillAudioTo:frames:]
+0000799e l     F __TEXT,__text -[PluckedInstrument setStrings:length:]
+000079b4 l     F __TEXT,__text -[PluckedInstrument load]
+00007dfa l     F __TEXT,__text -[PluckedInstrument unload]
+00007ebc l     F __TEXT,__text -[PluckedInstrument loaded]
+00007edc l     F __TEXT,__text -[PluckedInstrument openNoteAt:]
+00007ef4 l     F __TEXT,__text -[PluckedInstrument stringSpeedAt:]
+00007f74 l     F __TEXT,__text -[PluckedInstrument changePitch:]
+0000806e l     F __TEXT,__text -[PluckedInstrument stringAt:setTuning:]
+00008142 l     F __TEXT,__text -[PluckedInstrument stringAt:moveToFret:]
+00008222 l     F __TEXT,__text -[PluckedInstrument pluckStringAt:fret:]
+00008302 l     F __TEXT,__text -[PluckedInstrument muteStringAt:]
+000083b2 l     F __TEXT,__text -[PluckedInstrument silentStringAt:]
+00008474 l     F __TEXT,__text -[PluckedInstrument numberOfStrings]
+00008480 l     F __TEXT,__text -[PluckedInstrument silent]
+00008484 l     F __TEXT,__text -[PluckedInstrument start]
+00008486 l     F __TEXT,__text -[PluckedInstrument stop]
+00008488 l     F __TEXT,__text -[PluckedInstrument baseVolume]
+00008494 l     F __TEXT,__text -[PluckedInstrument setBaseVolume:]
+000084a0 l     F __TEXT,__text -[PluckedInstrument tuningType]
+000084ac l     F __TEXT,__text -[PluckedInstrument setTuningType:]
+000084cc l     F __TEXT,__text -[PluckedInstrument filename]
+000084d8 l     F __TEXT,__text -[PluckedInstrument setFilename:]
+000084f8 l     F __TEXT,__text -[PluckedInstrument title]
+00008504 l     F __TEXT,__text -[PluckedInstrument setTitle:]
+00008524 l     F __TEXT,__text -[AudioFile fillAudioTo:frames:]
+00008664 l     F __TEXT,__text -[AudioFile silent]
+0000868c l     F __TEXT,__text -[AudioFile stop]
+000086b0 l     F __TEXT,__text -[AudioFile start]
+000086e4 l     F __TEXT,__text -[AudioFile started]
+000086f0 l     F __TEXT,__text -[AudioFile path]
+000086fc l     F __TEXT,__text -[AudioFile cachePath]
+00008760 l     F __TEXT,__text -[AudioFile createCache]
+00008914 l     F __TEXT,__text -[AudioFile initWithPath:]
+00008abc l     F __TEXT,__text -[AudioFile dealloc]
+00008b14 l     F __TEXT,__text -[PitchVolumeFilter silent]
+00008b34 l     F __TEXT,__text -[PitchVolumeFilter fillAudioTo:frames:]
+00008d18 l     F __TEXT,__text -[PitchVolumeFilter setPitch:]
+00008d24 l     F __TEXT,__text -[PitchVolumeFilter setVolume:]
+00008d48 l     F __TEXT,__text -[PitchVolumeFilter start]
+00008d64 l     F __TEXT,__text -[PitchVolumeFilter stop]
+00008d80 l     F __TEXT,__text -[PitchVolumeFilter pitch]
+00008d8c l     F __TEXT,__text -[PitchVolumeFilter volume]
+00008dac l     F __TEXT,__text -[PitchVolumeFilter initWithSource:]
+00008e08 l     F __TEXT,__text -[SettingsViewController checkIfVolumeViewNeeded]
+00008e64 l     F __TEXT,__text -[SettingsViewController dealloc]
+00008f10 l     F __TEXT,__text -[SettingsViewController chooseInstrument]
+00008f80 l     F __TEXT,__text -[SettingsViewController chooseEffectAtIndex:]
+00009000 l     F __TEXT,__text -[SettingsViewController configureAlternativeTuning]
+0000906c l     F __TEXT,__text -[SettingsViewController configureAccelerometer]
+000090dc l     F __TEXT,__text -[SettingsViewController showAbout]
+00009130 l     F __TEXT,__text -[SettingsViewController editFretboard]
+000091a0 l     F __TEXT,__text -[SettingsViewController numberOfSectionsInTableView:]
+000091a4 l     F __TEXT,__text -[SettingsViewController tableView:numberOfRowsInSection:]
+000091d4 l     F __TEXT,__text -[SettingsViewController tableView:cellForRowAtIndexPath:]
+000093dc l     F __TEXT,__text -[SettingsViewController loadView]
+00009464 l     F __TEXT,__text -[SettingsViewController tableView:didSelectRowAtIndexPath:]
+00009504 l     F __TEXT,__text -[SettingsViewController viewDidLoad]
+00009528 l     F __TEXT,__text -[SettingsViewController viewWillAppear:]
+0000966c l     F __TEXT,__text -[SettingsViewController viewDidAppear:]
+0000970c l     F __TEXT,__text -[SettingsViewController viewWillDisappear:]
+000097a4 l     F __TEXT,__text -[SettingsViewController viewDidDisappear:]
+000097a6 l     F __TEXT,__text -[SettingsViewController didReceiveMemoryWarning]
+000097cc l     F __TEXT,__text -[SettingsViewController guitar]
+000097d8 l     F __TEXT,__text -[SettingsViewController setGuitar:]
+000097f8 l     F __TEXT,__text -[SettingsViewController delegate]
+00009804 l     F __TEXT,__text -[SettingsViewController setDelegate:]
+00009824 l     F __TEXT,__text -[SettingsViewController initWithStyle:]
+00009b38 l     F __TEXT,__text -[InstrumentSelectionViewController initWithStyle:]
+00009b78 l     F __TEXT,__text -[InstrumentSelectionViewController numberOfSectionsInTableView:]
+00009b7c l     F __TEXT,__text -[InstrumentSelectionViewController tableView:numberOfRowsInSection:]
+00009ba4 l     F __TEXT,__text -[InstrumentSelectionViewController tableView:cellForRowAtIndexPath:]
+00009c78 l     F __TEXT,__text -[InstrumentSelectionViewController tableView:accessoryTypeForRowWithIndexPath:]
+00009ce8 l     F __TEXT,__text -[InstrumentSelectionViewController tableView:didSelectRowAtIndexPath:]
+00009d68 l     F __TEXT,__text -[InstrumentSelectionViewController dealloc]
+00009d8c l     F __TEXT,__text -[InstrumentSelectionViewController viewDidLoad]
+00009db0 l     F __TEXT,__text -[InstrumentSelectionViewController viewWillAppear:]
+00009dd8 l     F __TEXT,__text -[InstrumentSelectionViewController viewDidAppear:]
+00009e00 l     F __TEXT,__text -[InstrumentSelectionViewController didReceiveMemoryWarning]
+00009e24 l     F __TEXT,__text -[InstrumentSelectionViewController guitar]
+00009e30 l     F __TEXT,__text -[InstrumentSelectionViewController setGuitar:]
+00009e50 l     F __TEXT,__text -[AboutViewController initWithNibName:bundle:]
+00009e90 l     F __TEXT,__text -[AboutViewController webView:shouldStartLoadWithRequest:navigationType:]
+00009edc l     F __TEXT,__text -[AboutViewController loadView]
+00009ff4 l     F __TEXT,__text -[AboutViewController shouldAutorotateToInterfaceOrientation:]
+0000a000 l     F __TEXT,__text -[AboutViewController didReceiveMemoryWarning]
+0000a024 l     F __TEXT,__text -[AboutViewController dealloc]
+0000a048 l     F __TEXT,__text -[FretboardAdjuster dealloc]
+0000a084 l     F __TEXT,__text -[FretboardAdjuster setCenter:]
+0000a0b0 l     F __TEXT,__text -[FretboardAdjuster center]
+0000a0c4 l     F __TEXT,__text -[FretboardAdjuster distanceFrom:]
+0000a114 l     F __TEXT,__text -[FretboardAdjuster beginDrag]
+0000a148 l     F __TEXT,__text -[FretboardAdjuster endDrag]
+0000a17c l     F __TEXT,__text -[FretboardAdjuster view]
+0000a188 l     F __TEXT,__text -[AdjusterController dealloc]
+0000a1c4 l     F __TEXT,__text -[AdjusterController initWithFrame:]
+0000a230 l     F __TEXT,__text -[AdjusterController addAdjuster:]
+0000a270 l     F __TEXT,__text -[AdjusterController nearestAdjusterFrom:]
+0000a348 l     F __TEXT,__text -[AdjusterController touchesBegan:withEvent:]
+0000a3a8 l     F __TEXT,__text -[AdjusterController touchesEnded:withEvent:]
+0000a3d0 l     F __TEXT,__text -[AdjusterController updateAdjusters]
+0000a498 l     F __TEXT,__text -[AdjusterController delegate]
+0000a4a4 l     F __TEXT,__text -[AdjusterController setDelegate:]
+0000a4b0 l     F __TEXT,__text -[FretboardEditorViewController initWithNibName:bundle:]
+0000a4d4 l     F __TEXT,__text -[FretboardEditorViewController save]
+0000a510 l     F __TEXT,__text -[FretboardEditorViewController loadDefault]
+0000a55c l     F __TEXT,__text -[FretboardEditorViewController shouldAutorotateToInterfaceOrientation:]
+0000a568 l     F __TEXT,__text -[FretboardEditorViewController didReceiveMemoryWarning]
+0000a58c l     F __TEXT,__text -[FretboardEditorViewController dealloc]
+0000a5c8 l     F __TEXT,__text -[FretboardEditorViewController movedAdjuster:to:]
+0000a7cc l     F __TEXT,__text -[FretboardEditorViewController fretboard]
+0000a7d8 l     F __TEXT,__text -[FretboardEditorViewController setFretboard:]
+0000a7f8 l     F __TEXT,__text -[FretboardEditorViewController positionForAdjuster:]
+0000a900 l     F __TEXT,__text -[AdjusterController touchesMoved:withEvent:]
+0000aa00 l     F __TEXT,__text -[FretboardAdjuster initWithOrientation:suffix:]
+0000abd4 l     F __TEXT,__text -[FretboardEditorViewController viewWillAppear:]
+0000acac l     F __TEXT,__text -[FretboardEditorViewController viewWillDisappear:]
+0000ad6c l     F __TEXT,__text -[FretboardEditorViewController loadView]
+0000b058 l     F __TEXT,__text -[DistortionEffect init]
+0000b140 l     F __TEXT,__text -[DistortionEffect update]
+0000b142 l     F __TEXT,__text -[DistortionEffect formatFloatEffectOption:]
+0000b214 l     F __TEXT,__text -[DistortionEffect fillAudioTo:frames:]
+0000b288 l     F __TEXT,__text -[EffectOption initWithName:title:]
+0000b2e8 l     F __TEXT,__text -[EffectOption dealloc]
+0000b334 l     F __TEXT,__text -[EffectOption defaultKey]
+0000b38c l     F __TEXT,__text -[EffectOption save]
+0000b38e l     F __TEXT,__text -[EffectOption load]
+0000b390 l     F __TEXT,__text -[EffectOption effect]
+0000b39c l     F __TEXT,__text -[EffectOption setEffect:]
+0000b3a8 l     F __TEXT,__text -[EffectOption title]
+0000b3b4 l     F __TEXT,__text -[EffectOption name]
+0000b3c0 l     F __TEXT,__text -[FloatEffectOption initWithName:title:defaultValue:min:max:]
+0000b40c l     F __TEXT,__text +[FloatEffectOption optionWithName:title:defaultValue:min:max:]
+0000b450 l     F __TEXT,__text -[FloatEffectOption value]
+0000b484 l     F __TEXT,__text -[FloatEffectOption setValue:]
+0000b4f4 l     F __TEXT,__text -[FloatEffectOption textValue]
+0000b514 l     F __TEXT,__text -[FloatEffectOption save]
+0000b56c l     F __TEXT,__text -[FloatEffectOption load]
+0000b5c4 l     F __TEXT,__text -[FloatEffectOption max]
+0000b5d0 l     F __TEXT,__text -[FloatEffectOption min]
+0000b5dc l     F __TEXT,__text -[Effect init]
+0000b630 l     F __TEXT,__text -[Effect dealloc]
+0000b66c l     F __TEXT,__text -[Effect fillAudioTo:frames:]
+0000b66e l     F __TEXT,__text -[Effect start]
+0000b670 l     F __TEXT,__text -[Effect stop]
+0000b672 l     F __TEXT,__text -[Effect silent]
+0000b676 l     F __TEXT,__text -[Effect addOption:]
+0000b6a8 l     F __TEXT,__text -[Effect numberOfOptions]
+0000b6c4 l     F __TEXT,__text -[Effect optionAtIndex:]
+0000b6e0 l     F __TEXT,__text -[Effect update]
+0000b6e2 l     F __TEXT,__text -[Effect loadOptions]
+0000b780 l     F __TEXT,__text -[Effect saveOptions]
+0000b820 l     F __TEXT,__text -[Effect name]
+0000b82c l     F __TEXT,__text -[Effect setName:]
+0000b84c l     F __TEXT,__text -[EffectSelectionViewController initWithNibName:bundle:]
+0000b88c l     F __TEXT,__text -[EffectSelectionViewController numberOfSectionsInTableView:]
+0000b890 l     F __TEXT,__text -[EffectSelectionViewController tableView:numberOfRowsInSection:]
+0000b8bc l     F __TEXT,__text -[EffectSelectionViewController effectAtIndex:]
+0000b8f0 l     F __TEXT,__text -[EffectSelectionViewController tableView:cellForRowAtIndexPath:]
+0000b9b8 l     F __TEXT,__text -[EffectSelectionViewController selectionEnabled:]
+0000ba38 l     F __TEXT,__text -[EffectSelectionViewController tableView:didSelectRowAtIndexPath:]
+0000bac8 l     F __TEXT,__text -[EffectSelectionViewController tableView:willDisplayCell:forRowAtIndexPath:]
+0000bb18 l     F __TEXT,__text -[EffectSelectionViewController tableView:accessoryTypeForRowWithIndexPath:]
+0000bb6c l     F __TEXT,__text -[EffectSelectionViewController shouldAutorotateToInterfaceOrientation:]
+0000bb78 l     F __TEXT,__text -[EffectSelectionViewController didReceiveMemoryWarning]
+0000bb9c l     F __TEXT,__text -[EffectSelectionViewController dealloc]
+0000bbc0 l     F __TEXT,__text -[EffectSelectionViewController effectIndex]
+0000bbcc l     F __TEXT,__text -[EffectSelectionViewController setEffectIndex:]
+0000bbd8 l     F __TEXT,__text -[EffectSelectionViewController guitar]
+0000bbe4 l     F __TEXT,__text -[EffectSelectionViewController setGuitar:]
+0000bc04 l     F __TEXT,__text -[AlternativeTuning initWithName:offsets:offsetsLength:]
+0000bc7c l     F __TEXT,__text -[AlternativeTuning hasOffset]
+0000bc94 l     F __TEXT,__text -[AlternativeTuning offsetAt:]
+0000bca4 l     F __TEXT,__text -[AlternativeTuning dealloc]
+0000bcf4 l     F __TEXT,__text -[AlternativeTuning name]
+0000bd00 l     F __TEXT,__text -[StringTuningView newLabelAtPosition:]
+0000bdf8 l     F __TEXT,__text -[StringTuningView initWithFrame:]
+0000bf64 l     F __TEXT,__text -[StringTuningView dealloc]
+0000bf88 l     F __TEXT,__text -[StringTuningView setTuningNote:level:]
+0000c094 l     F __TEXT,__text -[StringTuningView index]
+0000c0a0 l     F __TEXT,__text -[StringTuningView setIndex:]
+0000c0ac l     F __TEXT,__text -[StringTuningView looseButton]
+0000c0b8 l     F __TEXT,__text -[StringTuningView tightenButton]
+0000c0c4 l     F __TEXT,__text -[AlternativeTuningViewController dealloc]
+0000c144 l     F __TEXT,__text -[AlternativeTuningViewController shouldAutorotateToInterfaceOrientation:]
+0000c150 l     F __TEXT,__text -[AlternativeTuningViewController pickerView:titleForRow:forComponent:]
+0000c17c l     F __TEXT,__text -[AlternativeTuningViewController numberOfComponentsInPickerView:]
+0000c180 l     F __TEXT,__text -[AlternativeTuningViewController pickerView:numberOfRowsInComponent:]
+0000c19c l     F __TEXT,__text -[AlternativeTuningViewController noteName:]
+0000c1b4 l     F __TEXT,__text -[AlternativeTuningViewController updateStringViewAt:]
+0000c268 l     F __TEXT,__text -[AlternativeTuningViewController incrementLevelFor:stringIndex:]
+0000c354 l     F __TEXT,__text -[AlternativeTuningViewController tighten:]
+0000c394 l     F __TEXT,__text -[AlternativeTuningViewController loose:]
+0000c3d4 l     F __TEXT,__text -[AlternativeTuningViewController pickerView:didSelectRow:inComponent:]
+0000c4b8 l     F __TEXT,__text -[AlternativeTuningViewController tuningMatches:]
+0000c57c l     F __TEXT,__text -[AlternativeTuningViewController guitar]
+0000c588 l     F __TEXT,__text -[AlternativeTuningViewController setGuitar:]
+0000c5a8 l     F __TEXT,__text -[AlternativeTuningViewController viewWillAppear:]
+0000c9b8 l     F __TEXT,__text -[AlternativeTuningViewController viewDidLoad]
+0000cb00 l     F __TEXT,__text -[AlternativeTuningViewController initWithNibName:bundle:]
+0000ccbc l     F __TEXT,__text -[StringTuningView newButtonAtPosition:image:]
+0000cdb4 l     F __TEXT,__text -[DelayTimeOption setDelayBase:]
+0000cdd4 l     F __TEXT,__text -[DelayTimeOption delayBase]
+0000cdf4 l     F __TEXT,__text -[DelayTimeOption save]
+0000ce58 l     F __TEXT,__text -[DelayTimeOption load]
+0000cec0 l     F __TEXT,__text -[DelayEffect init]
+0000cffc l     F __TEXT,__text -[DelayEffect dealloc]
+0000d048 l     F __TEXT,__text -[DelayEffect timeInSeconds]
+0000d078 l     F __TEXT,__text -[DelayEffect formatFloatEffectOption:]
+0000d164 l     F __TEXT,__text -[DelayEffect update]
+0000d19c l     F __TEXT,__text -[DelayEffect fillAudioTo:frames:]
+0000d268 l     F __TEXT,__text -[DelayEffect delayBase]
+0000d274 l     F __TEXT,__text -[DelayEffect setDelayBase:]
+0000d280 l     F __TEXT,__text -[DelayEffect feedback]
+0000d28c l     F __TEXT,__text -[DelayEffect setFeedback:]
+0000d298 l     F __TEXT,__text -[DelayEffect level]
+0000d2a4 l     F __TEXT,__text -[DelayEffect setLevel:]
+0000d2b0 l     F __TEXT,__text -[DelayEffect time]
+0000d2bc l     F __TEXT,__text -[DelayEffect setTime:]
+0000d2c8 l     F __TEXT,__text -[EffectOptionView initWithOption:]
+0000d358 l     F __TEXT,__text -[EffectOptionView updateLabel]
+0000d3cc l     F __TEXT,__text -[EffectOptionView delayModeChanged:]
+0000d430 l     F __TEXT,__text -[EffectOptionView sliderValueChanged:]
+0000d4b0 l     F __TEXT,__text -[EffectOptionView heightForRow]
+0000d4fc l     F __TEXT,__text -[EffectOptionViewController dealloc]
+0000d538 l     F __TEXT,__text -[EffectOptionViewController selectedEffect]
+0000d560 l     F __TEXT,__text -[EffectOptionViewController numberOfSectionsInTableView:]
+0000d564 l     F __TEXT,__text -[EffectOptionViewController tableView:numberOfRowsInSection:]
+0000d594 l     F __TEXT,__text -[EffectOptionViewController tableView:cellForRowAtIndexPath:]
+0000d698 l     F __TEXT,__text -[EffectOptionViewController tableView:didSelectRowAtIndexPath:]
+0000d730 l     F __TEXT,__text -[EffectOptionViewController tableView:heightForRowAtIndexPath:]
+0000d78c l     F __TEXT,__text -[EffectOptionViewController viewDidLoad]
+0000d7b0 l     F __TEXT,__text -[EffectOptionViewController viewWillAppear:]
+0000d8e0 l     F __TEXT,__text -[EffectOptionViewController viewDidAppear:]
+0000d908 l     F __TEXT,__text -[EffectOptionViewController viewWillDisappear:]
+0000d93c l     F __TEXT,__text -[EffectOptionViewController viewDidDisappear:]
+0000d93e l     F __TEXT,__text -[EffectOptionViewController didReceiveMemoryWarning]
+0000d964 l     F __TEXT,__text -[EffectOptionViewController effectIndex]
+0000d970 l     F __TEXT,__text -[EffectOptionViewController setEffectIndex:]
+0000d97c l     F __TEXT,__text -[EffectOptionViewController guitar]
+0000d988 l     F __TEXT,__text -[EffectOptionViewController setGuitar:]
+0000d9a8 l     F __TEXT,__text -[EffectOptionViewController initWithStyle:]
+0000dacc l     F __TEXT,__text -[EffectOptionView initCell:]
+0000de10 l     F __TEXT,__text -[ChorusEffect init]
+0000dfa0 l     F __TEXT,__text -[ChorusEffect formatFloatEffectOption:]
+0000e0e4 l     F __TEXT,__text -[ChorusEffect dealloc]
+0000e140 l     F __TEXT,__text -[ChorusEffect update]
+0000e22c l     F __TEXT,__text -[ChorusEffect fillAudioTo:frames:]
+0000e360 l     F __TEXT,__text -[AccelerometerViewController initWithStyle:]
+0000e440 l     F __TEXT,__text -[AccelerometerViewController dealloc]
+0000e47c l     F __TEXT,__text -[AccelerometerViewController sensitivityChanged]
+0000e4b4 l     F __TEXT,__text -[AccelerometerViewController numberOfSectionsInTableView:]
+0000e4b8 l     F __TEXT,__text -[AccelerometerViewController tableView:numberOfRowsInSection:]
+0000e4cc l     F __TEXT,__text -[AccelerometerViewController tableView:accessoryTypeForRowWithIndexPath:]
+0000e544 l     F __TEXT,__text -[AccelerometerViewController tableView:cellForRowAtIndexPath:]
+0000e648 l     F __TEXT,__text -[AccelerometerViewController tableView:didSelectRowAtIndexPath:]
+0000e764 l     F __TEXT,__text -[AccelerometerViewController viewDidLoad]
+0000e788 l     F __TEXT,__text -[AccelerometerViewController viewWillAppear:]
+0000e7e0 l     F __TEXT,__text -[AccelerometerViewController viewDidAppear:]
+0000e808 l     F __TEXT,__text -[AccelerometerViewController viewWillDisappear:]
+0000e80a l     F __TEXT,__text -[AccelerometerViewController viewDidDisappear:]
+0000e80c l     F __TEXT,__text -[AccelerometerViewController didReceiveMemoryWarning]
+0000e830 l     F __TEXT,__text -[AccelerometerViewController guitar]
+0000e83c l     F __TEXT,__text -[AccelerometerViewController setGuitar:]
+000113a8 l     F __TEXT,__text __v_readstring
+00011cc0 l     F __TEXT,__text _floor1_free_info
+00011cec l     F __TEXT,__text _floor1_free_look
+00011d14 l     F __TEXT,__text _ilog
+00011d38 l     F __TEXT,__text _floor1_unpack
+00011fd4 l     F __TEXT,__text _icomp
+00011fec l     F __TEXT,__text _floor1_look
+0001223c l     F __TEXT,__text _floor1_inverse1
+000125b4 l     F __TEXT,__text _floor1_inverse2
+00012810 l     F __TEXT,__text _floor0_free_info
+00012838 l     F __TEXT,__text _floor0_free_look
+00012890 l     F __TEXT,__text _floor0_unpack
+00012994 l     F __TEXT,__text _floor0_inverse1
+00012f90 l     F __TEXT,__text _floor0_inverse2
+00013008 l     F __TEXT,__text _floor0_look
+000132a4 l     F __TEXT,__text __seek_helper
+000132e4 l     F __TEXT,__text __get_next_page
+00013450 l     F __TEXT,__text __get_prev_page
+00013574 l     F __TEXT,__text __bisect_forward_serialno
+000138c0 l     F __TEXT,__text __fetch_headers
+00013a78 l     F __TEXT,__text __make_decode_ready
+00013af8 l     F __TEXT,__text __decode_clear
+00013b20 l     F __TEXT,__text __fetch_and_process_packet
+00013ecc l     F __TEXT,__text __fseek64_wrap
+00013fc8 l     F __TEXT,__text __ov_open1
+00014558 l     F __TEXT,__text __ov_open2
+00015250 l     F __TEXT,__text __01inverse
+0001588c l     F __TEXT,__text _mapping0_free_info
+000158b4 l     F __TEXT,__text _mapping0_free_look
+00015980 l     F __TEXT,__text _mapping0_look
+00015b08 l     F __TEXT,__text _ilog
+00015b40 l     F __TEXT,__text _mapping0_unpack
+00015d68 l     F __TEXT,__text _mapping0_inverse
+00016534 l     F __TEXT,__text _bitreverse
+000177e0 l     F __TEXT,__text __float32_unpack
+00017b9c l     F __TEXT,__text _bitreverse
+00017c10 l     F __TEXT,__text _sort32a
+0001872c l     F __TEXT,__text __ogg_buffer_destroy
+000187e4 l     F __TEXT,__text __fetch_ref
+00018828 l     F __TEXT,__text _ogg_buffer_alloc
+000188b4 l     F __TEXT,__text __ogg_buffer_mark_one
+000188c8 l     F __TEXT,__text _ogg_buffer_mark
+00018960 l     F __TEXT,__text _ogg_buffer_split
+00018a80 l     F __TEXT,__text _ogg_buffer_release_one
+00018ad4 l     F __TEXT,__text _ogg_buffer_release
+00018b00 l     F __TEXT,__text _ogg_buffer_pretruncate
+00018b88 l     F __TEXT,__text _ogg_buffer_walk
+00018ba8 l     F __TEXT,__text _ogg_buffer_cat
+00018bd8 l     F __TEXT,__text __positionB
+00018c10 l     F __TEXT,__text __positionF
+00018c6c l     F __TEXT,__text _oggbyte_init
+00018cc8 l     F __TEXT,__text _oggbyte_set4
+00018d24 l     F __TEXT,__text _oggbyte_read1
+00018d58 l     F __TEXT,__text _oggbyte_read4
+00019590 l     F __TEXT,__text __next_lace
+000197c8 l     F __TEXT,__text __packetout
+00019ce8 l     F __TEXT,__text __adv_halt
+00019d1c l     F __TEXT,__text __span
+0001a060 l     F __TEXT,__text __span_one
+0001a0d0 l     F __TEXT,__text __halt_one
+0001a338 l     F __TEXT,__text .hidden ___switchu8
+0001a350 l     F __TEXT,__text .hidden ___switch8
+0001e8c0 l     O __TEXT,__const .hidden _dotFrets
+0001e8d0 l     O __TEXT,__const _C.183.23461
+0001e8f0 l     O __TEXT,__const _C.182.23460
+0001e8f8 l     O __TEXT,__const _C.185.23479
+0001e900 l     O __TEXT,__const _C.184.23478
+0001e908 l     O __TEXT,__const .hidden _ukuleleStrings
+0001e918 l     O __TEXT,__const .hidden _bassStrings
+0001e928 l     O __TEXT,__const .hidden _guitarStrings
+0001e940 l     O __TEXT,__const _C.357.24661
+0001e958 l     O __TEXT,__const _C.355.24652
+0001e970 l     O __TEXT,__const _C.353.24643
+0001e988 l     O __TEXT,__const _C.351.24634
+0001e9a0 l     O __TEXT,__const _C.349.24625
+0001e9b8 l     O __TEXT,__const _C.339.24594
+0001e9d0 l     O __TEXT,__const _sincos_lookup1
+0001f9d0 l     O __TEXT,__const _sincos_lookup0
+000209d8 l     O __TEXT,__const _vwin8192
+000249d8 l     O __TEXT,__const _vwin4096
+000269d8 l     O __TEXT,__const _vwin2048
+000279d8 l     O __TEXT,__const _vwin1024
+000281d8 l     O __TEXT,__const _vwin512
+000285d8 l     O __TEXT,__const _vwin256
+000287d8 l     O __TEXT,__const _vwin128
+000288d8 l     O __TEXT,__const _vwin64
+00028958 l     O __TEXT,__const _FLOOR_fromdB_LOOKUP
+00028d58 l     O __TEXT,__const _barklook
+00028dc8 l     O __TEXT,__const _COS_LOOKUP_I
+00028fcc l     O __TEXT,__const _INVSQ_LOOKUP_IDel
+000290cc l     O __TEXT,__const _INVSQ_LOOKUP_I
+000291d0 l     O __TEXT,__const _FROMdB2_LOOKUP
+00029250 l     O __TEXT,__const _FROMdB_LOOKUP
+000292dc l     O __TEXT,__const _C.21.3546
+000292ec l     O __TEXT,__const _C.24.3611
+0002930c l     O __TEXT,__const _C.23.3610
+0002931c l     O __TEXT,__const _C.30.3781
+0002933c l     O __TEXT,__const _C.29.3780
+0002934c l     O __TEXT,__const _C.46.4186
+0002936c l     O __TEXT,__const _C.45.4185
+0002937c l     O __TEXT,__const _C.27.3688
+0002939c l     O __TEXT,__const _C.25.3646
+000293ac l     O __TEXT,__const _C.28.3734
+000293bc l     O __TEXT,__ustring ___utf16_string_5
+000293c2 l     O __TEXT,__ustring ___utf16_string_4
+000293c8 l     O __TEXT,__ustring ___utf16_string_3
+000293ce l     O __TEXT,__ustring ___utf16_string_2
+000293d4 l     O __TEXT,__ustring ___utf16_string_1
+0002a03c l     O __DATA,__data dyld__mach_header
+0002a210 l     O __DATA,__data .hidden _OBJC_IVAR_$_PocketGuitarAppDelegate.audioPlayer
+0002a214 l     O __DATA,__data .hidden _OBJC_IVAR_$_PocketGuitarAppDelegate.window
+0002a218 l     O __DATA,__data .hidden _OBJC_CLASS_$_PocketGuitarAppDelegate
+0002a254 l     O __DATA,__data .hidden _OBJC_METACLASS_$_PocketGuitarAppDelegate
+0002a31c l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard._rect
+0002a320 l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard.leftHanded
+0002a324 l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard._displayOffset
+0002a328 l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard._displayHeight
+0002a32c l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard._stringMargin
+0002a330 l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard._distanceBetweenFrets
+0002a334 l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard._stringCount
+0002a338 l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard._fretCount
+0002a33c l     O __DATA,__data .hidden _OBJC_IVAR_$_Fretboard.currentInstrument
+0002a340 l     O __DATA,__data .hidden _OBJC_CLASS_$_Fretboard
+0002a37c l     O __DATA,__data .hidden _OBJC_METACLASS_$_Fretboard
+0002a5ec l     O __DATA,__data .hidden _OBJC_IVAR_$_FBSliderHandler.defaultPoint
+0002a5f0 l     O __DATA,__data .hidden _OBJC_IVAR_$_FBSliderHandler.maxOffset
+0002a5f4 l     O __DATA,__data .hidden _OBJC_IVAR_$_FBSliderHandler.touchBeganPoint
+0002a5f8 l     O __DATA,__data .hidden _OBJC_IVAR_$_FBSliderControl.handler
+0002a5fc l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardShadingView._shadingFunction
+0002a600 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardView.slider
+0002a604 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardView.nylonStringImage
+0002a608 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardView.defaultStringImages
+0002a60c l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardView._shadingView
+0002a610 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardView._dotViews
+0002a614 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardView._stringViews
+0002a618 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardView._fretViews
+0002a61c l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardView._fretboard
+0002a620 l     O __DATA,__data .hidden _OBJC_CLASS_$_FBSliderHandler
+0002a65c l     O __DATA,__data .hidden _OBJC_METACLASS_$_FBSliderHandler
+0002a738 l     O __DATA,__data .hidden _OBJC_CLASS_$_FBSliderControl
+0002a774 l     O __DATA,__data .hidden _OBJC_METACLASS_$_FBSliderControl
+0002a7ec l     O __DATA,__data .hidden _OBJC_CLASS_$_FretboardShadingView
+0002a828 l     O __DATA,__data .hidden _OBJC_METACLASS_$_FretboardShadingView
+0002a8a0 l     O __DATA,__data .hidden _OBJC_CLASS_$_FretboardView
+0002a8dc l     O __DATA,__data .hidden _OBJC_METACLASS_$_FretboardView
+0002aa10 l     O __DATA,__data _stringImageFiles
+0002ac7c l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerOnFretboardGesture.fret
+0002ac80 l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerOnFretboardGesture.pressedPoint
+0002ac84 l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerOnFretboardGesture.strings
+0002ac88 l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerOnFretboardGesture.pressed
+0002ac8c l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerOnFretboardGesture.guitar
+0002ac90 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckGesture.lastPluckPoint
+0002ac94 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckGesture.guitar
+0002ac98 l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerView.muteChecker
+0002ac9c l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerView.stringIndicators
+0002aca0 l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerView.indicators
+0002aca4 l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerView.fingers
+0002aca8 l     O __DATA,__data .hidden _OBJC_IVAR_$_FingerView.guitar
+0002acac l     O __DATA,__data .hidden _OBJC_IVAR_$_GuitarViewController.lastAcceleration
+0002acb0 l     O __DATA,__data .hidden _OBJC_IVAR_$_GuitarViewController.pluckedAcceleration
+0002acb4 l     O __DATA,__data .hidden _OBJC_IVAR_$_GuitarViewController.loadingIndicator
+0002acb8 l     O __DATA,__data .hidden _OBJC_IVAR_$_GuitarViewController.loadingView
+0002acbc l     O __DATA,__data .hidden _OBJC_IVAR_$_GuitarViewController.fingerView
+0002acc0 l     O __DATA,__data .hidden _OBJC_IVAR_$_GuitarViewController.guitar
+0002acc4 l     O __DATA,__data .hidden _OBJC_IVAR_$_GuitarViewController.settingsViewController
+0002acc8 l     O __DATA,__data .hidden _OBJC_IVAR_$_GuitarViewController.settingsNavigationController
+0002accc l     O __DATA,__data .hidden _OBJC_CLASS_$_FingerOnFretboardGesture
+0002ad08 l     O __DATA,__data .hidden _OBJC_METACLASS_$_FingerOnFretboardGesture
+0002ae24 l     O __DATA,__data .hidden _OBJC_CLASS_$_PluckGesture
+0002ae60 l     O __DATA,__data .hidden _OBJC_METACLASS_$_PluckGesture
+0002af0c l     O __DATA,__data .hidden _OBJC_CLASS_$_FingerView
+0002af48 l     O __DATA,__data .hidden _OBJC_METACLASS_$_FingerView
+0002b08c l     O __DATA,__data .hidden _OBJC_CLASS_$_GuitarViewController
+0002b0c8 l     O __DATA,__data .hidden _OBJC_METACLASS_$_GuitarViewController
+0002b32c l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString.plucked
+0002b330 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString.guitar
+0002b334 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString._pitchBend
+0002b338 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString.frequency
+0002b33c l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString.fingers
+0002b340 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString.channel
+0002b344 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString.pluckedFret
+0002b348 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString.fret
+0002b34c l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedString.baseNote
+0002b350 l     O __DATA,__data .hidden _OBJC_IVAR_$_WhammyEffect.guitar
+0002b354 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.activeEffects
+0002b358 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.stateListener
+0002b35c l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.backgroundSound
+0002b360 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.alwaysHammerOn
+0002b364 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.whammyEffectSensitivity
+0002b368 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.currentWhammyEffect
+0002b36c l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.tunings
+0002b370 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar._strings
+0002b374 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.audioPlayer
+0002b378 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar._volume
+0002b37c l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.fretboard
+0002b380 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.instruments
+0002b384 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.effects
+0002b388 l     O __DATA,__data .hidden _OBJC_IVAR_$_Guitar.whammyEffects
+0002b38c l     O __DATA,__data .hidden _OBJC_IVAR_$_WhammyEffect.name
+0002b390 l     O __DATA,__data .hidden _OBJC_CLASS_$_PluckedString
+0002b3cc l     O __DATA,__data .hidden _OBJC_METACLASS_$_PluckedString
+0002b568 l     O __DATA,__data .hidden _OBJC_CLASS_$_WhammyEffect
+0002b5a4 l     O __DATA,__data .hidden _OBJC_METACLASS_$_WhammyEffect
+0002b66c l     O __DATA,__data .hidden _OBJC_CLASS_$_RaisePitch
+0002b6a8 l     O __DATA,__data .hidden _OBJC_METACLASS_$_RaisePitch
+0002b704 l     O __DATA,__data .hidden _OBJC_CLASS_$_LowerPitch
+0002b740 l     O __DATA,__data .hidden _OBJC_METACLASS_$_LowerPitch
+0002b79c l     O __DATA,__data .hidden _OBJC_CLASS_$_Guitar
+0002b7d8 l     O __DATA,__data .hidden _OBJC_METACLASS_$_Guitar
+0002bb9c l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.volume
+0002bba0 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.lastValue
+0002bba4 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.sources
+0002bba8 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.maxLevel
+0002bbac l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.elapsedSeconds
+0002bbb0 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.state
+0002bbb4 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.currentPacket
+0002bbb8 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.audioFile
+0002bbbc l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.desc
+0002bbc0 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.buffers
+0002bbc4 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioPlayer.queue
+0002bbc8 l     O __DATA,__data .hidden _OBJC_CLASS_$_AudioPlayer
+0002bc04 l     O __DATA,__data .hidden _OBJC_METACLASS_$_AudioPlayer
+0002be44 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioSampler.baseSpeed
+0002be48 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioSampler.pvFilter
+0002be4c l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioSampler.audioFile
+0002be50 l     O __DATA,__data .hidden _OBJC_CLASS_$_AudioSampler
+0002be8c l     O __DATA,__data .hidden _OBJC_METACLASS_$_AudioSampler
+0002c078 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.baseVolume
+0002c07c l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.pitch
+0002c080 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.loaded
+0002c084 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.numStrings
+0002c088 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.frets
+0002c08c l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.tunings
+0002c090 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.strings
+0002c094 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.samples
+0002c098 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.title
+0002c09c l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.filename
+0002c0a0 l     O __DATA,__data .hidden _OBJC_IVAR_$_PluckedInstrument.tuningType
+0002c0a4 l     O __DATA,__data .hidden _OBJC_CLASS_$_PluckedInstrument
+0002c0e0 l     O __DATA,__data .hidden _OBJC_METACLASS_$_PluckedInstrument
+0002c3dc l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioFile.lastOutput
+0002c3e0 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioFile.releaseOutput
+0002c3e4 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioFile.path
+0002c3e8 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioFile.started
+0002c3ec l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioFile.currentPacket
+0002c3f0 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioFile.totalFrames
+0002c3f4 l     O __DATA,__data .hidden _OBJC_IVAR_$_AudioFile.data
+0002c3f8 l     O __DATA,__data .hidden _OBJC_CLASS_$_AudioFile
+0002c434 l     O __DATA,__data .hidden _OBJC_METACLASS_$_AudioFile
+0002c5ec l     O __DATA,__data .hidden _OBJC_IVAR_$_PitchVolumeFilter.volume
+0002c5f0 l     O __DATA,__data .hidden _OBJC_IVAR_$_PitchVolumeFilter.speed
+0002c5f4 l     O __DATA,__data .hidden _OBJC_IVAR_$_PitchVolumeFilter.source
+0002c5f8 l     O __DATA,__data .hidden _OBJC_IVAR_$_PitchVolumeFilter.lastValue
+0002c5fc l     O __DATA,__data .hidden _OBJC_IVAR_$_PitchVolumeFilter.rest
+0002c600 l     O __DATA,__data .hidden _OBJC_CLASS_$_PitchVolumeFilter
+0002c63c l     O __DATA,__data .hidden _OBJC_METACLASS_$_PitchVolumeFilter
+0002c770 l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.needsVolumeView
+0002c774 l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.volumeView
+0002c778 l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.backgroundSoundSwitch
+0002c77c l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.rotateSwitch
+0002c780 l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.alwaysHammerOnSwitch
+0002c784 l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.leftHandedSwitch
+0002c788 l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.effectLabels
+0002c78c l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.instrumentLabel
+0002c790 l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.delegate
+0002c794 l     O __DATA,__data .hidden _OBJC_IVAR_$_SettingsViewController.guitar
+0002c798 l     O __DATA,__data .hidden _OBJC_CLASS_$_SettingsViewController
+0002c7d4 l     O __DATA,__data .hidden _OBJC_METACLASS_$_SettingsViewController
+0002ca20 l     O __DATA,__data .hidden _OBJC_IVAR_$_InstrumentSelectionViewController.selectedInstrument
+0002ca24 l     O __DATA,__data .hidden _OBJC_IVAR_$_InstrumentSelectionViewController.guitar
+0002ca28 l     O __DATA,__data .hidden _OBJC_CLASS_$_InstrumentSelectionViewController
+0002ca64 l     O __DATA,__data .hidden _OBJC_METACLASS_$_InstrumentSelectionViewController
+0002cb84 l     O __DATA,__data _MyIdentifier.23495
+0002cd04 l     O __DATA,__data .hidden _OBJC_CLASS_$_AboutViewController
+0002cd40 l     O __DATA,__data .hidden _OBJC_METACLASS_$_AboutViewController
+0002ce1c l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardAdjuster.center
+0002ce20 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardAdjuster.view
+0002ce24 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardAdjuster.orientation
+0002ce28 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardAdjuster.horizontal
+0002ce2c l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardAdjuster.imageView
+0002ce30 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardAdjuster.selectedImageView
+0002ce34 l     O __DATA,__data .hidden _OBJC_IVAR_$_AdjusterController.delegate
+0002ce38 l     O __DATA,__data .hidden _OBJC_IVAR_$_AdjusterController.adjusting
+0002ce3c l     O __DATA,__data .hidden _OBJC_IVAR_$_AdjusterController.adjusters
+0002ce40 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardEditorViewController.adjusterController
+0002ce44 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardEditorViewController.fretboardView
+0002ce48 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardEditorViewController.stringAdjuster
+0002ce4c l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardEditorViewController.fretAdjuster
+0002ce50 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardEditorViewController.heightAdjuster
+0002ce54 l     O __DATA,__data .hidden _OBJC_IVAR_$_FretboardEditorViewController.fretboard
+0002ce58 l     O __DATA,__data .hidden _OBJC_CLASS_$_FretboardAdjuster
+0002ce94 l     O __DATA,__data .hidden _OBJC_METACLASS_$_FretboardAdjuster
+0002cfd0 l     O __DATA,__data .hidden _OBJC_CLASS_$_AdjusterController
+0002d00c l     O __DATA,__data .hidden _OBJC_METACLASS_$_AdjusterController
+0002d11c l     O __DATA,__data .hidden _OBJC_CLASS_$_FretboardEditorViewController
+0002d158 l     O __DATA,__data .hidden _OBJC_METACLASS_$_FretboardEditorViewController
+0002d2d0 l     O __DATA,__data .hidden _OBJC_IVAR_$_DistortionEffect.level
+0002d2d4 l     O __DATA,__data .hidden _OBJC_IVAR_$_DistortionEffect.gain
+0002d2d8 l     O __DATA,__data .hidden _OBJC_CLASS_$_DistortionEffect
+0002d314 l     O __DATA,__data .hidden _OBJC_METACLASS_$_DistortionEffect
+0002d418 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOption.effect
+0002d41c l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOption.title
+0002d420 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOption.name
+0002d424 l     O __DATA,__data .hidden _OBJC_IVAR_$_FloatEffectOption.defaultValue
+0002d428 l     O __DATA,__data .hidden _OBJC_IVAR_$_FloatEffectOption.max
+0002d42c l     O __DATA,__data .hidden _OBJC_IVAR_$_FloatEffectOption.min
+0002d430 l     O __DATA,__data .hidden _OBJC_IVAR_$_Effect.options
+0002d434 l     O __DATA,__data .hidden _OBJC_IVAR_$_Effect.name
+0002d438 l     O __DATA,__data .hidden _OBJC_CLASS_$_EffectOption
+0002d474 l     O __DATA,__data .hidden _OBJC_METACLASS_$_EffectOption
+0002d588 l     O __DATA,__data .hidden _OBJC_CLASS_$_FloatEffectOption
+0002d5c4 l     O __DATA,__data .hidden _OBJC_METACLASS_$_FloatEffectOption
+0002d6e8 l     O __DATA,__data .hidden _OBJC_CLASS_$_Effect
+0002d724 l     O __DATA,__data .hidden _OBJC_METACLASS_$_Effect
+0002d858 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectSelectionViewController.effectIndex
+0002d85c l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectSelectionViewController.selectedEffect
+0002d860 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectSelectionViewController.guitar
+0002d864 l     O __DATA,__data .hidden _OBJC_CLASS_$_EffectSelectionViewController
+0002d8a0 l     O __DATA,__data .hidden _OBJC_METACLASS_$_EffectSelectionViewController
+0002da00 l     O __DATA,__data _MyIdentifier.23533
+0002dbdc l     O __DATA,__data .hidden _OBJC_IVAR_$_AlternativeTuning.offsetsLength
+0002dbe0 l     O __DATA,__data .hidden _OBJC_IVAR_$_AlternativeTuning.offsets
+0002dbe4 l     O __DATA,__data .hidden _OBJC_IVAR_$_AlternativeTuning.name
+0002dbe8 l     O __DATA,__data .hidden _OBJC_IVAR_$_StringTuningView.index
+0002dbec l     O __DATA,__data .hidden _OBJC_IVAR_$_StringTuningView.looseButton
+0002dbf0 l     O __DATA,__data .hidden _OBJC_IVAR_$_StringTuningView.tightenButton
+0002dbf4 l     O __DATA,__data .hidden _OBJC_IVAR_$_StringTuningView.levelLabel
+0002dbf8 l     O __DATA,__data .hidden _OBJC_IVAR_$_StringTuningView.noteLabel
+0002dbfc l     O __DATA,__data .hidden _OBJC_IVAR_$_AlternativeTuningViewController.stringViews
+0002dc00 l     O __DATA,__data .hidden _OBJC_IVAR_$_AlternativeTuningViewController.tunings
+0002dc04 l     O __DATA,__data .hidden _OBJC_IVAR_$_AlternativeTuningViewController.picker
+0002dc08 l     O __DATA,__data .hidden _OBJC_IVAR_$_AlternativeTuningViewController.guitar
+0002dc0c l     O __DATA,__data .hidden _OBJC_CLASS_$_AlternativeTuning
+0002dc48 l     O __DATA,__data .hidden _OBJC_METACLASS_$_AlternativeTuning
+0002dd1c l     O __DATA,__data .hidden _OBJC_CLASS_$_StringTuningView
+0002dd58 l     O __DATA,__data .hidden _OBJC_METACLASS_$_StringTuningView
+0002de94 l     O __DATA,__data .hidden _OBJC_CLASS_$_AlternativeTuningViewController
+0002ded0 l     O __DATA,__data .hidden _OBJC_METACLASS_$_AlternativeTuningViewController
+0002e054 l     O __DATA,__data _noteNames
+0002e0c0 l     O __DATA,__data .hidden _OBJC_IVAR_$_DelayEffect.delayBuffer
+0002e0c4 l     O __DATA,__data .hidden _OBJC_IVAR_$_DelayEffect.delayBase
+0002e0c8 l     O __DATA,__data .hidden _OBJC_IVAR_$_DelayEffect.index
+0002e0cc l     O __DATA,__data .hidden _OBJC_IVAR_$_DelayEffect.delaySamples
+0002e0d0 l     O __DATA,__data .hidden _OBJC_IVAR_$_DelayEffect.feedback
+0002e0d4 l     O __DATA,__data .hidden _OBJC_IVAR_$_DelayEffect.time
+0002e0d8 l     O __DATA,__data .hidden _OBJC_IVAR_$_DelayEffect.level
+0002e0dc l     O __DATA,__data .hidden _OBJC_CLASS_$_DelayTimeOption
+0002e118 l     O __DATA,__data .hidden _OBJC_METACLASS_$_DelayTimeOption
+0002e19c l     O __DATA,__data .hidden _OBJC_CLASS_$_DelayEffect
+0002e1d8 l     O __DATA,__data .hidden _OBJC_METACLASS_$_DelayEffect
+0002e388 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOptionView.valueLabel
+0002e38c l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOptionView.option
+0002e390 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOptionViewController.options
+0002e394 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOptionViewController.typeLabel
+0002e398 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOptionViewController.effectIndex
+0002e39c l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOptionViewController.selectedEffect
+0002e3a0 l     O __DATA,__data .hidden _OBJC_IVAR_$_EffectOptionViewController.guitar
+0002e3a4 l     O __DATA,__data .hidden _OBJC_CLASS_$_EffectOptionView
+0002e3e0 l     O __DATA,__data .hidden _OBJC_METACLASS_$_EffectOptionView
+0002e49c l     O __DATA,__data .hidden _OBJC_CLASS_$_EffectOptionViewController
+0002e4d8 l     O __DATA,__data .hidden _OBJC_METACLASS_$_EffectOptionViewController
+0002e678 l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.level
+0002e67c l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.speed
+0002e680 l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.modulationIndex
+0002e684 l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.modulationLength
+0002e688 l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.modulation
+0002e68c l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.delayTime
+0002e690 l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.index
+0002e694 l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.modulationBuffer
+0002e698 l     O __DATA,__data .hidden _OBJC_IVAR_$_ChorusEffect.delayBuffer
+0002e69c l     O __DATA,__data .hidden _OBJC_CLASS_$_ChorusEffect
+0002e6d8 l     O __DATA,__data .hidden _OBJC_METACLASS_$_ChorusEffect
+0002e814 l     O __DATA,__data .hidden _OBJC_IVAR_$_AccelerometerViewController.sensitivitySlider
+0002e818 l     O __DATA,__data .hidden _OBJC_IVAR_$_AccelerometerViewController.guitar
+0002e81c l     O __DATA,__data .hidden _OBJC_CLASS_$_AccelerometerViewController
+0002e858 l     O __DATA,__data .hidden _OBJC_METACLASS_$_AccelerometerViewController
+0002e99c l     O __DATA,__data _MyIdentifier.23596
+0002e9a0 l     O __DATA,__data _bitrev
+0002e9e0 l     O __DATA,__data _ADJUST_SQRT2
+0002ea50 l     O __DATA,__data _crc_lookup
+0002ee50 l     O __DATA,__data _mask
+00030c04 l     O __DATA,__const _C.36.3942
+00030c1c l     O __DATA,__bss _seq
+0002a038 g     O __DATA,__data _NXArgc
+0002a034 g     O __DATA,__data _NXArgv
+0002a02c g     O __DATA,__data ___progname
+00017a1c g     F __TEXT,__text __book_maptype1_quantvals
+00017c34 g     F __TEXT,__text __book_unquantize
+0002ea48 g     O __DATA,__data __floor_P
+000177bc g     F __TEXT,__text __ilog
+00017828 g     F __TEXT,__text __make_words
+0002ea38 g     O __DATA,__data __mapping_P
+00001000 g       *ABS* __mh_execute_header
+0002ea3c g     O __DATA,__data __residue_P
+00010fe8 g     F __TEXT,__text __vorbis_apply_window
+000102dc g     F __TEXT,__text __vorbis_block_alloc
+00010368 g     F __TEXT,__text __vorbis_block_ripcord
+00010f10 g     F __TEXT,__text __vorbis_window
+0002a030 g     O __DATA,__data _environ
+0002e9c8 g     O __DATA,__data _floor0_exportbundle
+0002e9b0 g     O __DATA,__data _floor1_exportbundle
+0002ea24 g     O __DATA,__data _mapping0_exportbundle
+0000e85c g     F __TEXT,__text _mdct_backward
+000188f0 g     F __TEXT,__text _ogg_buffer_dup
+0001977c g     F __TEXT,__text _ogg_packet_release
+00018e5c g     F __TEXT,__text _ogg_page_bos
+00018e2c g     F __TEXT,__text _ogg_page_continued
+00019cac g     F __TEXT,__text _ogg_page_dup
+00018e8c g     F __TEXT,__text _ogg_page_eos
+00018ebc g     F __TEXT,__text _ogg_page_granulepos
+00018f94 g     F __TEXT,__text _ogg_page_pageno
+000191bc g     F __TEXT,__text _ogg_page_release
+00018f68 g     F __TEXT,__text _ogg_page_serialno
+00018e00 g     F __TEXT,__text _ogg_page_version
+00019528 g     F __TEXT,__text _ogg_stream_create
+00019550 g     F __TEXT,__text _ogg_stream_destroy
+00019ca4 g     F __TEXT,__text _ogg_stream_packetout
+000195f4 g     F __TEXT,__text _ogg_stream_pagein
+000196e4 g     F __TEXT,__text _ogg_stream_reset
+0001975c g     F __TEXT,__text _ogg_stream_reset_serialno
+000190a8 g     F __TEXT,__text _ogg_sync_bufferin
+00018fc0 g     F __TEXT,__text _ogg_sync_create
+0001904c g     F __TEXT,__text _ogg_sync_destroy
+00019200 g     F __TEXT,__text _ogg_sync_pageseek
+00019018 g     F __TEXT,__text _ogg_sync_reset
+00019164 g     F __TEXT,__text _ogg_sync_wrote
+0001a01c g     F __TEXT,__text _oggpack_adv
+00019e04 g     F __TEXT,__text _oggpack_look
+0001a0f4 g     F __TEXT,__text _oggpack_read
+00019db4 g     F __TEXT,__text _oggpack_readinit
+00013ee4 g     F __TEXT,__text _ov_clear
+00014b3c g     F __TEXT,__text _ov_info
+00014ae8 g     F __TEXT,__text _ov_open
+00014a8c g     F __TEXT,__text _ov_open_callbacks
+000140f4 g     F __TEXT,__text _ov_pcm_total
+0001419c g     F __TEXT,__text _ov_raw_seek
+00014b8c g     F __TEXT,__text _ov_read
+00014d00 g     F __TEXT,__text _res0_free_info
+00014d2c g     F __TEXT,__text _res0_free_look
+00015504 g     F __TEXT,__text _res0_inverse
+00014fb4 g     F __TEXT,__text _res0_look
+00014df4 g     F __TEXT,__text _res0_unpack
+00015588 g     F __TEXT,__text _res1_inverse
+0001560c g     F __TEXT,__text _res2_inverse
+0002ea10 g     O __DATA,__data _residue0_exportbundle
+0002e9fc g     O __DATA,__data _residue1_exportbundle
+0002e9e8 g     O __DATA,__data _residue2_exportbundle
+000103fc g     F __TEXT,__text _vorbis_block_clear
+000102a8 g     F __TEXT,__text _vorbis_block_init
+00017b10 g     F __TEXT,__text _vorbis_book_clear
+000165a8 g     F __TEXT,__text _vorbis_book_decode
+00016bf4 g     F __TEXT,__text _vorbis_book_decodev_add
+00016fa8 g     F __TEXT,__text _vorbis_book_decodev_set
+00016730 g     F __TEXT,__text _vorbis_book_decodevs_add
+000173e4 g     F __TEXT,__text _vorbis_book_decodevv_add
+00018294 g     F __TEXT,__text _vorbis_book_init_decode
+00011410 g     F __TEXT,__text _vorbis_comment_clear
+000113f0 g     F __TEXT,__text _vorbis_comment_init
+000106a8 g     F __TEXT,__text _vorbis_dsp_clear
+000114f4 g     F __TEXT,__text _vorbis_info_clear
+000114a4 g     F __TEXT,__text _vorbis_info_init
+00012b44 g     F __TEXT,__text _vorbis_lsp_to_curve
+00011324 g     F __TEXT,__text _vorbis_packet_blocksize
+00017a9c g     F __TEXT,__text _vorbis_staticbook_clear
+00017af4 g     F __TEXT,__text _vorbis_staticbook_destroy
+00016210 g     F __TEXT,__text _vorbis_staticbook_unpack
+00011154 g     F __TEXT,__text _vorbis_synthesis
+000107d0 g     F __TEXT,__text _vorbis_synthesis_blockin
+000116d0 g     F __TEXT,__text _vorbis_synthesis_headerin
+000104a4 g     F __TEXT,__text _vorbis_synthesis_init
+00010e4c g     F __TEXT,__text _vorbis_synthesis_pcmout
+00010ed8 g     F __TEXT,__text _vorbis_synthesis_read
+00010430 g     F __TEXT,__text _vorbis_synthesis_restart
+00002000 g     F __TEXT,__text start
+00000000         *UND* _AudioFileOpenURL
+00000000         *UND* _AudioQueueAllocateBuffer
+00000000         *UND* _AudioQueueEnqueueBuffer
+00000000         *UND* _AudioQueueNewOutput
+00000000         *UND* _AudioQueuePause
+00000000         *UND* _AudioQueueSetParameter
+00000000         *UND* _AudioQueueStart
+00000000         *UND* _AudioQueueStop
+00000000         *UND* _AudioSessionInitialize
+00000000         *UND* _AudioSessionSetActive
+00000000         *UND* _AudioSessionSetProperty
+00000000         *UND* _CGColorSpaceCreateDeviceRGB
+00000000         *UND* _CGContextDrawShading
+00000000         *UND* _CGContextFillRect
+00000000         *UND* _CGContextSetRGBFillColor
+00000000         *UND* _CGFunctionCreate
+00000000         *UND* _CGRectInset
+00000000         *UND* _CGRectZero
+00000000         *UND* _CGShadingCreateAxial
+00000000         *UND* _CGShadingRelease
+00000000         *UND* _NSLog
+00000000         *UND* _NSSearchPathForDirectoriesInDomains
+00000000         *UND* _OBJC_CLASS_$_MPVolumeView
+00000000         *UND* _OBJC_CLASS_$_NSAssertionHandler
+00000000         *UND* _OBJC_CLASS_$_NSAutoreleasePool
+00000000         *UND* _OBJC_CLASS_$_NSBundle
+00000000         *UND* _OBJC_CLASS_$_NSException
+00000000         *UND* _OBJC_CLASS_$_NSFileManager
+00000000         *UND* _OBJC_CLASS_$_NSIndexPath
+00000000         *UND* _OBJC_CLASS_$_NSMutableArray
+00000000         *UND* _OBJC_CLASS_$_NSMutableDictionary
+00000000         *UND* _OBJC_CLASS_$_NSNumber
+00000000         *UND* _OBJC_CLASS_$_NSObject
+00000000         *UND* _OBJC_CLASS_$_NSString
+00000000         *UND* _OBJC_CLASS_$_NSThread
+00000000         *UND* _OBJC_CLASS_$_NSTimer
+00000000         *UND* _OBJC_CLASS_$_NSURL
+00000000         *UND* _OBJC_CLASS_$_NSURLRequest
+00000000         *UND* _OBJC_CLASS_$_NSUserDefaults
+00000000         *UND* _OBJC_CLASS_$_NSValue
+00000000         *UND* _OBJC_CLASS_$_UIAccelerometer
+00000000         *UND* _OBJC_CLASS_$_UIActivityIndicatorView
+00000000         *UND* _OBJC_CLASS_$_UIApplication
+00000000         *UND* _OBJC_CLASS_$_UIBarButtonItem
+00000000         *UND* _OBJC_CLASS_$_UIButton
+00000000         *UND* _OBJC_CLASS_$_UIColor
+00000000         *UND* _OBJC_CLASS_$_UIControl
+00000000         *UND* _OBJC_CLASS_$_UIFont
+00000000         *UND* _OBJC_CLASS_$_UIImage
+00000000         *UND* _OBJC_CLASS_$_UIImageView
+00000000         *UND* _OBJC_CLASS_$_UILabel
+00000000         *UND* _OBJC_CLASS_$_UINavigationController
+00000000         *UND* _OBJC_CLASS_$_UIPickerView
+00000000         *UND* _OBJC_CLASS_$_UIScreen
+00000000         *UND* _OBJC_CLASS_$_UISegmentedControl
+00000000         *UND* _OBJC_CLASS_$_UISlider
+00000000         *UND* _OBJC_CLASS_$_UISwitch
+00000000         *UND* _OBJC_CLASS_$_UITableViewCell
+00000000         *UND* _OBJC_CLASS_$_UITableViewController
+00000000         *UND* _OBJC_CLASS_$_UIView
+00000000         *UND* _OBJC_CLASS_$_UIViewController
+00000000         *UND* _OBJC_CLASS_$_UIWebView
+00000000         *UND* _OBJC_METACLASS_$_NSObject
+00000000         *UND* _OBJC_METACLASS_$_UIControl
+00000000         *UND* _OBJC_METACLASS_$_UITableViewController
+00000000         *UND* _OBJC_METACLASS_$_UIView
+00000000         *UND* _OBJC_METACLASS_$_UIViewController
+00000000         *UND* _UIApplicationMain
+00000000         *UND* _UIGraphicsGetCurrentContext
+00000000         *UND* __Unwind_SjLj_Register
+00000000         *UND* __Unwind_SjLj_Resume
+00000000         *UND* __Unwind_SjLj_Unregister
+00000000         *UND* ___CFConstantStringClassReference
+00000000         *UND* ___adddf3vfp
+00000000         *UND* ___addsf3vfp
+00000000         *UND* ___divdf3vfp
+00000000         *UND* ___divsf3vfp
+00000000         *UND* ___divsi3
+00000000         *UND* ___eqsf2vfp
+00000000         *UND* ___error
+00000000         *UND* ___extendsfdf2vfp
+00000000         *UND* ___fixsfsivfp
+00000000         *UND* ___floatsidfvfp
+00000000         *UND* ___floatsisfvfp
+00000000         *UND* ___gesf2vfp
+00000000         *UND* ___gtsf2vfp
+00000000         *UND* ___lesf2vfp
+00000000         *UND* ___ltsf2vfp
+00000000         *UND* ___modsi3
+00000000         *UND* ___muldf3vfp
+00000000         *UND* ___muldi3
+00000000         *UND* ___mulsf3vfp
+00000000         *UND* ___nesf2vfp
+00000000         *UND* ___objc_personality_v0
+00000000         *UND* ___subdf3vfp
+00000000         *UND* ___subsf3vfp
+00000000         *UND* ___truncdfsf2vfp
+00000000         *UND* ___unordsf2vfp
+00000000         *UND* __objc_empty_cache
+00000000         *UND* __objc_empty_vtable
+00000000         *UND* _bzero
+00000000         *UND* _calloc
+00000000         *UND* _ceilf
+00000000         *UND* _class_getName
+00000000         *UND* _close
+00000000         *UND* _cos
+00000000         *UND* _exit
+00000000         *UND* _fclose
+00000000         *UND* _floorf
+00000000         *UND* _fopen
+00000000         *UND* _fread
+00000000         *UND* _free
+00000000         *UND* _fseek
+00000000         *UND* _fstat
+00000000         *UND* _ftell
+00000000         *UND* _log
+00000000         *UND* _malloc
+00000000         *UND* _memchr
+00000000         *UND* _memcmp
+00000000         *UND* _memcpy
+00000000         *UND* _memmove
+00000000         *UND* _memset
+00000000         *UND* _objc_enumerationMutation
+00000000         *UND* _objc_msgSend
+00000000         *UND* _objc_msgSendSuper2
+00000000         *UND* _objc_msgSend_stret
+00000000         *UND* _objc_setProperty
+00000000         *UND* _objc_sync_enter
+00000000         *UND* _objc_sync_exit
+00000000         *UND* _open
+00000000         *UND* _pow
+00000000         *UND* _qsort
+00000000         *UND* _read
+00000000         *UND* _realloc
+00000000         *UND* _sinf
+00000000         *UND* _sqrt
+00000000         *UND* _sqrtf
+00000000         *UND* _uname
+00000000         *UND* _write

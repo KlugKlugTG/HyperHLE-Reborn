@@ -1,0 +1,28 @@
+# tap.log: 8 lines, 268 bytes
+## most frequent normalized lines
+      1  step N: screenshot step00.png
+      1  step N: screenshot step01.png
+      1  step N: screenshot step02.png, N tap(s) (N.N,N.N)
+      1  step N: screenshot step03.png
+      1  step N: screenshot step04.png, N tap(s) (N.N,N.N)
+      1  Render FPS reports: N, last: []
+      1  FAIL: frames are not being presented
+      1  FAIL
+## head
+step 0: screenshot step00.png
+step 1: screenshot step01.png
+step 2: screenshot step02.png, 1 tap(s) (0.50,0.25)
+step 3: screenshot step03.png
+step 4: screenshot step04.png, 1 tap(s) (0.50,0.60)
+Render FPS reports: 0, last: []
+FAIL: frames are not being presented
+FAIL
+## tail
+step 0: screenshot step00.png
+step 1: screenshot step01.png
+step 2: screenshot step02.png, 1 tap(s) (0.50,0.25)
+step 3: screenshot step03.png
+step 4: screenshot step04.png, 1 tap(s) (0.50,0.60)
+Render FPS reports: 0, last: []
+FAIL: frames are not being presented
+FAIL

@@ -1,0 +1,421 @@
+# undefined-symbols.txt: 139 lines, 2565 bytes
+## most frequent normalized lines
+      1  _AudioFileOpenURL
+      1  _AudioQueueAllocateBuffer
+      1  _AudioQueueEnqueueBuffer
+      1  _AudioQueueNewOutput
+      1  _AudioQueuePause
+      1  _AudioQueueSetParameter
+      1  _AudioQueueStart
+      1  _AudioQueueStop
+      1  _AudioSessionInitialize
+      1  _AudioSessionSetActive
+      1  _AudioSessionSetProperty
+      1  _CGColorSpaceCreateDeviceRGB
+      1  _CGContextDrawShading
+      1  _CGContextFillRect
+      1  _CGContextSetRGBFillColor
+      1  _CGFunctionCreate
+      1  _CGRectInset
+      1  _CGRectZero
+      1  _CGShadingCreateAxial
+      1  _CGShadingRelease
+      1  _NSLog
+      1  _NSSearchPathForDirectoriesInDomains
+      1  _OBJC_CLASS_$_MPVolumeView
+      1  _OBJC_CLASS_$_NSAssertionHandler
+      1  _OBJC_CLASS_$_NSAutoreleasePool
+      1  _OBJC_CLASS_$_NSBundle
+      1  _OBJC_CLASS_$_NSException
+      1  _OBJC_CLASS_$_NSFileManager
+      1  _OBJC_CLASS_$_NSIndexPath
+      1  _OBJC_CLASS_$_NSMutableArray
+      1  _OBJC_CLASS_$_NSMutableDictionary
+      1  _OBJC_CLASS_$_NSNumber
+      1  _OBJC_CLASS_$_NSObject
+      1  _OBJC_CLASS_$_NSString
+      1  _OBJC_CLASS_$_NSThread
+      1  _OBJC_CLASS_$_NSTimer
+      1  _OBJC_CLASS_$_NSURL
+      1  _OBJC_CLASS_$_NSURLRequest
+      1  _OBJC_CLASS_$_NSUserDefaults
+      1  _OBJC_CLASS_$_NSValue
+      1  _OBJC_CLASS_$_UIAccelerometer
+      1  _OBJC_CLASS_$_UIActivityIndicatorView
+      1  _OBJC_CLASS_$_UIApplication
+      1  _OBJC_CLASS_$_UIBarButtonItem
+      1  _OBJC_CLASS_$_UIButton
+      1  _OBJC_CLASS_$_UIColor
+      1  _OBJC_CLASS_$_UIControl
+      1  _OBJC_CLASS_$_UIFont
+      1  _OBJC_CLASS_$_UIImage
+      1  _OBJC_CLASS_$_UIImageView
+      1  _OBJC_CLASS_$_UILabel
+      1  _OBJC_CLASS_$_UINavigationController
+      1  _OBJC_CLASS_$_UIPickerView
+      1  _OBJC_CLASS_$_UIScreen
+      1  _OBJC_CLASS_$_UISegmentedControl
+      1  _OBJC_CLASS_$_UISlider
+      1  _OBJC_CLASS_$_UISwitch
+      1  _OBJC_CLASS_$_UITableViewCell
+      1  _OBJC_CLASS_$_UITableViewController
+      1  _OBJC_CLASS_$_UIView
+      1  _OBJC_CLASS_$_UIViewController
+      1  _OBJC_CLASS_$_UIWebView
+      1  _OBJC_METACLASS_$_NSObject
+      1  _OBJC_METACLASS_$_UIControl
+      1  _OBJC_METACLASS_$_UITableViewController
+      1  _OBJC_METACLASS_$_UIView
+      1  _OBJC_METACLASS_$_UIViewController
+      1  _UIApplicationMain
+      1  _UIGraphicsGetCurrentContext
+      1  __Unwind_SjLj_Register
+      1  __Unwind_SjLj_Resume
+      1  __Unwind_SjLj_Unregister
+      1  ___CFConstantStringClassReference
+      1  ___adddf3vfp
+      1  ___addsf3vfp
+      1  ___divdf3vfp
+      1  ___divsf3vfp
+      1  ___divsi3
+      1  ___eqsf2vfp
+      1  ___error
+      1  ___extendsfdf2vfp
+      1  ___fixsfsivfp
+      1  ___floatsidfvfp
+      1  ___floatsisfvfp
+      1  ___gesf2vfp
+      1  ___gtsf2vfp
+      1  ___lesf2vfp
+      1  ___ltsf2vfp
+      1  ___modsi3
+      1  ___muldf3vfp
+      1  ___muldi3
+      1  ___mulsf3vfp
+      1  ___nesf2vfp
+      1  ___objc_personality_v0
+      1  ___subdf3vfp
+      1  ___subsf3vfp
+      1  ___truncdfsf2vfp
+      1  ___unordsf2vfp
+      1  __objc_empty_cache
+      1  __objc_empty_vtable
+      1  _bzero
+      1  _calloc
+      1  _ceilf
+      1  _class_getName
+      1  _close
+      1  _cos
+      1  _exit
+      1  _fclose
+      1  _floorf
+      1  _fopen
+      1  _fread
+      1  _free
+      1  _fseek
+      1  _fstat
+      1  _ftell
+      1  _log
+      1  _malloc
+      1  _memchr
+      1  _memcmp
+      1  _memcpy
+      1  _memmove
+      1  _memset
+      1  _objc_enumerationMutation
+      1  _objc_msgSend
+      1  _objc_msgSendSuper2
+      1  _objc_msgSend_stret
+      1  _objc_setProperty
+      1  _objc_sync_enter
+      1  _objc_sync_exit
+      1  _open
+      1  _pow
+      1  _qsort
+      1  _read
+      1  _realloc
+      1  _sinf
+      1  _sqrt
+      1  _sqrtf
+      1  _uname
+      1  _write
+## head
+_AudioFileOpenURL
+_AudioQueueAllocateBuffer
+_AudioQueueEnqueueBuffer
+_AudioQueueNewOutput
+_AudioQueuePause
+_AudioQueueSetParameter
+_AudioQueueStart
+_AudioQueueStop
+_AudioSessionInitialize
+_AudioSessionSetActive
+_AudioSessionSetProperty
+_CGColorSpaceCreateDeviceRGB
+_CGContextDrawShading
+_CGContextFillRect
+_CGContextSetRGBFillColor
+_CGFunctionCreate
+_CGRectInset
+_CGRectZero
+_CGShadingCreateAxial
+_CGShadingRelease
+_NSLog
+_NSSearchPathForDirectoriesInDomains
+_OBJC_CLASS_$_MPVolumeView
+_OBJC_CLASS_$_NSAssertionHandler
+_OBJC_CLASS_$_NSAutoreleasePool
+_OBJC_CLASS_$_NSBundle
+_OBJC_CLASS_$_NSException
+_OBJC_CLASS_$_NSFileManager
+_OBJC_CLASS_$_NSIndexPath
+_OBJC_CLASS_$_NSMutableArray
+_OBJC_CLASS_$_NSMutableDictionary
+_OBJC_CLASS_$_NSNumber
+_OBJC_CLASS_$_NSObject
+_OBJC_CLASS_$_NSString
+_OBJC_CLASS_$_NSThread
+_OBJC_CLASS_$_NSTimer
+_OBJC_CLASS_$_NSURL
+_OBJC_CLASS_$_NSURLRequest
+_OBJC_CLASS_$_NSUserDefaults
+_OBJC_CLASS_$_NSValue
+_OBJC_CLASS_$_UIAccelerometer
+_OBJC_CLASS_$_UIActivityIndicatorView
+_OBJC_CLASS_$_UIApplication
+_OBJC_CLASS_$_UIBarButtonItem
+_OBJC_CLASS_$_UIButton
+_OBJC_CLASS_$_UIColor
+_OBJC_CLASS_$_UIControl
+_OBJC_CLASS_$_UIFont
+_OBJC_CLASS_$_UIImage
+_OBJC_CLASS_$_UIImageView
+_OBJC_CLASS_$_UILabel
+_OBJC_CLASS_$_UINavigationController
+_OBJC_CLASS_$_UIPickerView
+_OBJC_CLASS_$_UIScreen
+_OBJC_CLASS_$_UISegmentedControl
+_OBJC_CLASS_$_UISlider
+_OBJC_CLASS_$_UISwitch
+_OBJC_CLASS_$_UITableViewCell
+_OBJC_CLASS_$_UITableViewController
+_OBJC_CLASS_$_UIView
+_OBJC_CLASS_$_UIViewController
+_OBJC_CLASS_$_UIWebView
+_OBJC_METACLASS_$_NSObject
+_OBJC_METACLASS_$_UIControl
+_OBJC_METACLASS_$_UITableViewController
+_OBJC_METACLASS_$_UIView
+_OBJC_METACLASS_$_UIViewController
+_UIApplicationMain
+_UIGraphicsGetCurrentContext
+__Unwind_SjLj_Register
+__Unwind_SjLj_Resume
+__Unwind_SjLj_Unregister
+___CFConstantStringClassReference
+___adddf3vfp
+___addsf3vfp
+___divdf3vfp
+___divsf3vfp
+___divsi3
+___eqsf2vfp
+___error
+___extendsfdf2vfp
+___fixsfsivfp
+___floatsidfvfp
+___floatsisfvfp
+___gesf2vfp
+___gtsf2vfp
+___lesf2vfp
+___ltsf2vfp
+___modsi3
+___muldf3vfp
+___muldi3
+___mulsf3vfp
+___nesf2vfp
+___objc_personality_v0
+___subdf3vfp
+___subsf3vfp
+___truncdfsf2vfp
+___unordsf2vfp
+__objc_empty_cache
+__objc_empty_vtable
+_bzero
+_calloc
+_ceilf
+_class_getName
+_close
+_cos
+_exit
+_fclose
+_floorf
+_fopen
+_fread
+_free
+_fseek
+_fstat
+_ftell
+_log
+_malloc
+_memchr
+_memcmp
+_memcpy
+_memmove
+_memset
+_objc_enumerationMutation
+_objc_msgSend
+_objc_msgSendSuper2
+_objc_msgSend_stret
+_objc_setProperty
+_objc_sync_enter
+_objc_sync_exit
+_open
+_pow
+_qsort
+_read
+_realloc
+_sinf
+_sqrt
+_sqrtf
+_uname
+_write
+## tail
+_AudioFileOpenURL
+_AudioQueueAllocateBuffer
+_AudioQueueEnqueueBuffer
+_AudioQueueNewOutput
+_AudioQueuePause
+_AudioQueueSetParameter
+_AudioQueueStart
+_AudioQueueStop
+_AudioSessionInitialize
+_AudioSessionSetActive
+_AudioSessionSetProperty
+_CGColorSpaceCreateDeviceRGB
+_CGContextDrawShading
+_CGContextFillRect
+_CGContextSetRGBFillColor
+_CGFunctionCreate
+_CGRectInset
+_CGRectZero
+_CGShadingCreateAxial
+_CGShadingRelease
+_NSLog
+_NSSearchPathForDirectoriesInDomains
+_OBJC_CLASS_$_MPVolumeView
+_OBJC_CLASS_$_NSAssertionHandler
+_OBJC_CLASS_$_NSAutoreleasePool
+_OBJC_CLASS_$_NSBundle
+_OBJC_CLASS_$_NSException
+_OBJC_CLASS_$_NSFileManager
+_OBJC_CLASS_$_NSIndexPath
+_OBJC_CLASS_$_NSMutableArray
+_OBJC_CLASS_$_NSMutableDictionary
+_OBJC_CLASS_$_NSNumber
+_OBJC_CLASS_$_NSObject
+_OBJC_CLASS_$_NSString
+_OBJC_CLASS_$_NSThread
+_OBJC_CLASS_$_NSTimer
+_OBJC_CLASS_$_NSURL
+_OBJC_CLASS_$_NSURLRequest
+_OBJC_CLASS_$_NSUserDefaults
+_OBJC_CLASS_$_NSValue
+_OBJC_CLASS_$_UIAccelerometer
+_OBJC_CLASS_$_UIActivityIndicatorView
+_OBJC_CLASS_$_UIApplication
+_OBJC_CLASS_$_UIBarButtonItem
+_OBJC_CLASS_$_UIButton
+_OBJC_CLASS_$_UIColor
+_OBJC_CLASS_$_UIControl
+_OBJC_CLASS_$_UIFont
+_OBJC_CLASS_$_UIImage
+_OBJC_CLASS_$_UIImageView
+_OBJC_CLASS_$_UILabel
+_OBJC_CLASS_$_UINavigationController
+_OBJC_CLASS_$_UIPickerView
+_OBJC_CLASS_$_UIScreen
+_OBJC_CLASS_$_UISegmentedControl
+_OBJC_CLASS_$_UISlider
+_OBJC_CLASS_$_UISwitch
+_OBJC_CLASS_$_UITableViewCell
+_OBJC_CLASS_$_UITableViewController
+_OBJC_CLASS_$_UIView
+_OBJC_CLASS_$_UIViewController
+_OBJC_CLASS_$_UIWebView
+_OBJC_METACLASS_$_NSObject
+_OBJC_METACLASS_$_UIControl
+_OBJC_METACLASS_$_UITableViewController
+_OBJC_METACLASS_$_UIView
+_OBJC_METACLASS_$_UIViewController
+_UIApplicationMain
+_UIGraphicsGetCurrentContext
+__Unwind_SjLj_Register
+__Unwind_SjLj_Resume
+__Unwind_SjLj_Unregister
+___CFConstantStringClassReference
+___adddf3vfp
+___addsf3vfp
+___divdf3vfp
+___divsf3vfp
+___divsi3
+___eqsf2vfp
+___error
+___extendsfdf2vfp
+___fixsfsivfp
+___floatsidfvfp
+___floatsisfvfp
+___gesf2vfp
+___gtsf2vfp
+___lesf2vfp
+___ltsf2vfp
+___modsi3
+___muldf3vfp
+___muldi3
+___mulsf3vfp
+___nesf2vfp
+___objc_personality_v0
+___subdf3vfp
+___subsf3vfp
+___truncdfsf2vfp
+___unordsf2vfp
+__objc_empty_cache
+__objc_empty_vtable
+_bzero
+_calloc
+_ceilf
+_class_getName
+_close
+_cos
+_exit
+_fclose
+_floorf
+_fopen
+_fread
+_free
+_fseek
+_fstat
+_ftell
+_log
+_malloc
+_memchr
+_memcmp
+_memcpy
+_memmove
+_memset
+_objc_enumerationMutation
+_objc_msgSend
+_objc_msgSendSuper2
+_objc_msgSend_stret
+_objc_setProperty
+_objc_sync_enter
+_objc_sync_exit
+_open
+_pow
+_qsort
+_read
+_realloc
+_sinf
+_sqrt
+_sqrtf
+_uname
+_write

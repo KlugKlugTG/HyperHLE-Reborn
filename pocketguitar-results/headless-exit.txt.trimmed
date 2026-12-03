@@ -1,0 +1,7 @@
+# headless-exit.txt: 1 lines, 16 bytes
+## most frequent normalized lines
+      1  headless_exit=N
+## head
+headless_exit=1
+## tail
+headless_exit=1
