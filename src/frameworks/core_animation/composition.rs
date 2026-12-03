@@ -1035,6 +1035,28 @@ unsafe fn composite_layer_recursive(
             .presented_pixels = Some((pixels, width, height));
     }
 
+    // DIAG (TOUCHHLE_DUMP_LAYER_TREE=1): what an animated layer looks like to
+    // the compositor. The layer-tree dump above reads the model layer, which
+    // can be fully visible while an animation holds the presentation layer at
+    // opacity 0.
+    if crate::env_flag_cached!("TOUCHHLE_DUMP_LAYER_TREE")
+        && !(host_obj.animations.is_empty() && host_obj.anonymous_animations.is_empty())
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        if N.fetch_add(1, Ordering::Relaxed) % 120 == 0 {
+            log!(
+                "PRESENTATION layer={:?} opacity={} hidden={} bounds={:?} pos={:?} animations={}",
+                layer,
+                host_obj.opacity,
+                host_obj.hidden,
+                host_obj.bounds,
+                host_obj.position,
+                host_obj.animations.len() + host_obj.anonymous_animations.len()
+            );
+        }
+    }
+
     if host_obj.hidden {
         return;
     }

@@ -19,7 +19,7 @@ on:
         type: string
       tap_steps:
         description: Space-separated WAIT:X,Y steps for the tap helper
-        default: "4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 8:- 6:- 6:0.5,0.5 8:- 6:0.5,0.8 8:- 6:0.5,0.2 8:- 10:-"
+        default: "4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 6:- 2:0.24,0.275 10:- 10:- 10:-"
         type: string
       extra_args:
         description: Extra emulator arguments for the windowed run
@@ -272,7 +272,7 @@ jobs:
         run: |
           mkdir -p results/shots
           rm -rf run-x11 && cp -r emulator run-x11
-          read -r -a steps <<< "${{ inputs.tap_steps || '4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 8:- 6:- 6:0.5,0.5 8:- 6:0.5,0.8 8:- 6:0.5,0.2 8:- 10:-' }}"
+          read -r -a steps <<< "${{ inputs.tap_steps || '4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 6:- 2:0.24,0.275 10:- 10:- 10:-' }}"
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
           read -r -a extra <<< "${{ inputs.extra_args || '' }}"
@@ -284,6 +284,7 @@ jobs:
               --cwd "$GITHUB_WORKSPACE/run-x11" \
               --out "$GITHUB_WORKSPACE/results/shots" \
               "${tap_args[@]}" --final-wait 5 --require-nonblack-frame \
+              --require-frame-change \
               -- --no-error-popup --overlay=off "${extra[@]}" \
             > results/tap-stdout.txt 2>&1
           echo "tap script exit status: $?" >> results/tap-stdout.txt
@@ -356,6 +357,11 @@ jobs:
               grep -nE 'TOUCH' "$1" | head -120 | cut -c 1-400 || true
               echo "### layer tree dumps (first 90)"
               grep -nE 'LAYER |COMPOSITE-GEOM|THREAD ' "$1" | head -90 | cut -c 1-900 || true
+              echo "### presentation layers (first 40)"
+              grep -n 'PRESENTATION' "$1" | head -40 | cut -c 1-400 || true
+              echo "### OpenGL context creation (first 20)"
+              grep -nE 'Creating an OpenGL ES|Trying:|=> Success|=> Failed|Driver info' "$1" \
+                | head -20 | cut -c 1-300 || true
               echo "### composite readback and resource traces (first 150)"
               grep -nE 'COMPOSITE-DIAG|RESOURCE-TRACE|UIImage:' "$1" | head -150 | cut -c 1-400 || true
               echo "### fixed-function and image diagnostics (first 40)"

@@ -3224,7 +3224,9 @@ pub trait GLES {
 
 #[cfg(test)]
 mod tests {
-    use super::GLES;
+    // The stub macro below expands to methods that use the GLES 1.1 types
+    // (GLenum, GLfloat, ...), which the parent module imports.
+    use super::*;
 
     struct UnsupportedPointStateBackend;
 
