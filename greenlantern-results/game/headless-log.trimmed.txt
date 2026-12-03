@@ -1,7 +1,7 @@
 ### results/headless-log.txt (54 lines) - first 150 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (98f21f2)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47133061911.
+HyperHLE UNOFFICIAL v0.2.3 (79f14c6)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47138301858.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -78,6 +78,8 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
 ### view operations (first 200)
 ### touch trace (first 120)
 ### layer tree dumps (first 90)
+### presentation layers (first 40)
+### OpenGL context creation (first 20)
 ### composite readback and resource traces (first 150)
 ### fixed-function and image diagnostics (first 40)
 ### runtime profile (first 150 lines)
@@ -108,7 +110,7 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
       1 HyperHLE::dyld: Guest C++ SjLj runtime available: true
       1 HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
       1 HyperHLE: Base path for HyperHLE files: .
-      1 HyperHLE UNOFFICIAL vN.N.N (NfNfN)
+      1 HyperHLE UNOFFICIAL vN.N.N (NfNcN)
       1 Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
       1 GreenLantern[N] AppDelegate : Application did finish launching with options:
       1 Dumping registers for current thread (#N)
@@ -131,8 +133,8 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
 
 ### last 200 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (98f21f2)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47133061911.
+HyperHLE UNOFFICIAL v0.2.3 (79f14c6)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47138301858.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:

@@ -5,16 +5,11 @@ step 3: screenshot step03.png, 1 tap(s) (0.50,0.50)
 step 4: screenshot step04.png
 step 5: screenshot step05.png, 1 tap(s) (0.50,0.50)
 step 6: screenshot step06.png
-step 7: screenshot step07.png, 1 tap(s) (0.50,0.50)
+step 7: screenshot step07.png, 1 tap(s) (0.24,0.28)
 step 8: screenshot step08.png
 step 9: screenshot step09.png
-step 10: screenshot step10.png, 1 tap(s) (0.50,0.50)
-step 11: screenshot step11.png
-step 12: screenshot step12.png, 1 tap(s) (0.50,0.80)
-step 13: screenshot step13.png
-step 14: screenshot step14.png, 1 tap(s) (0.50,0.20)
-step 15: screenshot step15.png
-step 16: screenshot step16.png
-Render FPS reports: 169, last: [59.99, 60.0, 60.0, 60.0, 60.0]
+step 10: screenshot step10.png
+Render FPS reports: 106, last: [60.0, 60.0, 60.0, 60.0, 59.0]
+Visual progress: final frame differs from the first screenshot
 PASS
 tap script exit status: 0
