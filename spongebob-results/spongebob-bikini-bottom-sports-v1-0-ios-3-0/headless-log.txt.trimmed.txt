@@ -1,0 +1,140 @@
+### headless-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (d0ff12e)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47037077895.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Bikini Sports
+- Version: 1.0
+- Identifier: com.mtvn.sbbikinibottomintl1
+- Internal name (canonical): Bikini Sports.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: App needs non-portrait user interface orientation "UIInterfaceOrientationLandscapeRight", applying device orientation LandscapeLeft.
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "Bikini Sports"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 783 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/Bikini Sports"]
+HyperHLE: PANIC in thread "main" at src/environment.rs:4655: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:4655: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x36482250	 R1: 0x36474650	 R2: 0x00000001	 R3: 0x00000000
+	 R4: 0x000a9631	 R5: 0x36481f20	 R6: 0xffeffe88	 R7: 0xffeff800
+	 R8: 0x00000000	 R9: 0x364820b0	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00109ea0	 SP: 0xffeff6c4	 LR: 0x000a97c7	 PC: 0x3647fb44
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x3647fb44 (PC)
+ 1. 0xa97c7 (LR)
+ 2. 0xa490d
+ 3. 0xa49db
+ 4. 0xa5bb7
+ 5. 0xa3aa3
+ 6. 0xa3389
+ 7. 0xa33b1
+ 8. 0xa3417
+ 9. 0xaa419
+10. 0x98ce5
+11. 0x6278
+12. 0x64d4
+13. 0x99659
+14. [host function]
+15. 0x3924
+Next FP is null.
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+
+### headless-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+28:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+29:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+30:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+35:HyperHLE: PANIC in thread "main" at src/environment.rs:4655: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+36:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+37:HyperHLE: PANIC in thread "main" at src/environment.rs:4655: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+38:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+39:Register state immediately after panic:
+
+### headless-log.txt (last 120 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (d0ff12e)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47037077895.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Bikini Sports
+- Version: 1.0
+- Identifier: com.mtvn.sbbikinibottomintl1
+- Internal name (canonical): Bikini Sports.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: App needs non-portrait user interface orientation "UIInterfaceOrientationLandscapeRight", applying device orientation LandscapeLeft.
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "Bikini Sports"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 783 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/Bikini Sports"]
+HyperHLE: PANIC in thread "main" at src/environment.rs:4655: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:4655: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x36482250	 R1: 0x36474650	 R2: 0x00000001	 R3: 0x00000000
+	 R4: 0x000a9631	 R5: 0x36481f20	 R6: 0xffeffe88	 R7: 0xffeff800
+	 R8: 0x00000000	 R9: 0x364820b0	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00109ea0	 SP: 0xffeff6c4	 LR: 0x000a97c7	 PC: 0x3647fb44
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x3647fb44 (PC)
+ 1. 0xa97c7 (LR)
+ 2. 0xa490d
+ 3. 0xa49db
+ 4. 0xa5bb7
+ 5. 0xa3aa3
+ 6. 0xa3389
+ 7. 0xa33b1
+ 8. 0xa3417
+ 9. 0xaa419
+10. 0x98ce5
+11. 0x6278
+12. 0x64d4
+13. 0x99659
+14. [host function]
+15. 0x3924
+Next FP is null.
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.

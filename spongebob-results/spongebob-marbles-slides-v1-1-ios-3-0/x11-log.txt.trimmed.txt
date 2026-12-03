@@ -1,0 +1,438 @@
+### x11-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (d0ff12e)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47037077895.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeMarble
+- Version: 1.1
+- Identifier: com.mtvn.SpongeBobMarblesSlides
+- Internal name (canonical): spongeball-iphone.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "spongeball-iphone"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 503 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone.app/spongeball-iphone"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: spongeballAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30028f70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+HyperHLE::mem: Warning: 115 MiB released; the guest heap now holds 5 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1024x1024, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(1024x1024, internalformat=0x8c02, image_size=524288) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+HyperHLE::mem: Warning: 115 MiB released; the guest heap now holds 2 MiB
+HyperHLE::mem: Warning: 114 MiB released; the guest heap now holds 3 MiB
+spongeball-iphone[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.sound not found
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+spongeball-iphone[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores not found
+spongeball-iphone[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores.bak not found
+HyperHLE::window: This app uses the accelerometer.
+HyperHLE::window: Connect a controller to get accelerometer simulation.
+HyperHLE::window: You can also hold right click and move the cursor to simulate the accelerometer.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028e60]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30026f50); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028e60 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x30029290 r1=0x00000001 r2=0x00000000 r3=0x300c7acc
+HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c7ad0 r1=0x64666d74 r2=0x300c3db8 r3=0x300c7a58
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c7ad0 r1=0x706b7562 r2=0x300c3db8 r3=0x300c7a80
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x300c7ad0 r1=0x6d676963 r2=0x300c7a88 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c7ad0 r1=0x65647572 r2=0x300c3db8 r3=0x300c7ab8
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c7ad0 r1=0x706b7562 r2=0x300c3dd4 r3=0x300c7a80
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueNewOutput r0=0x300c7a58 r1=0x0002d54c r2=0x300c4cc0 r3=0x000e7fd0
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'aac '", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1024, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+HyperHLE::environment: HOST-RET t1 _AudioQueueNewOutput => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueAddPropertyListener r0=0x30029f60 r1=0x6171726e r2=0x0002d61c r3=0x300c4cc0
+HyperHLE::environment: HOST-RET t1 _AudioQueueAddPropertyListener => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueAllocateBuffer r0=0x30029f60 r1=0x00004000 r2=0x300c4cc8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueAllocateBuffer r0=0x30029f60 r1=0x00004000 r2=0x300c4ccc r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueAllocateBuffer r0=0x30029f60 r1=0x00004000 r2=0x300c4cd0 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueAllocateBuffer r0=0x30029f60 r1=0x00004000 r2=0x300c4cd4 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x00000000 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7ad0 r1=0x00000001 r2=0x300c3da8 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f70 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7ad0 r1=0x00000001 r2=0x300c3da8 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x300c8760 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7ad0 r1=0x00000001 r2=0x300c3da8 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f90 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7ad0 r1=0x00000001 r2=0x300c3da8 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029fb0 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueuePrime r0=0x30029f60 r1=0x00000000 r2=0x00000000 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueuePrime => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueStart r0=0x30029f60 r1=0x00000000 r2=0x00000000 r3=0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueGetProperty r0=0x30029f60 r1=0x6171726e r2=0x300c3dcc r3=0x300c3dd0
+HyperHLE::environment: HOST-RET t1 _AudioQueueGetProperty => 0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueueStart => 0x00000000
+HyperHLE::mem: Warning: 114 MiB released; the guest heap now holds 2 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x4, first=0, count=18) (app submitting first draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30028e60 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=false) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=320x480 (npot_w=true npot_h=true) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x30028dc0 r1=0x00000001 r2=0x00000000 r3=0x300c3dac
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+HyperHLE::audio::caf_decoder: caf_decoder: produced 21918 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x30028de0 r1=0x64666d74 r2=0x300c2d18 r3=0x300c5368
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x30028de0 r1=0x706b7562 r2=0x300c2d18 r3=0x300c5390
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x30028de0 r1=0x6d676963 r2=0x300c5398 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x30028de0 r1=0x65647572 r2=0x300c2d18 r3=0x300c53c8
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x30028de0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x30028de0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x30028de0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x30028de0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x30028de0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x30028de0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
+HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x30028de0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
+spongeball-iphone[1] SoundDataCached::ctor fail 2
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3ca647a8 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x300c5a50 r1=0x00000001 r2=0x00000000 r3=0x300c3dac
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+HyperHLE::audio::caf_decoder: caf_decoder: produced 26912 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c4e30 r1=0x64666d74 r2=0x300c2d18 r3=0x300c4db8
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c4e30 r1=0x706b7562 r2=0x300c2d18 r3=0x300c4de0
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x300c4e30 r1=0x6d676963 r2=0x300c4de8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c4e30 r1=0x65647572 r2=0x300c2d18 r3=0x300c4e18
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c4e30 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c4e30 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c4e30 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c4e30 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c4e30 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c4e30 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c4e30 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
+HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x300c4e30 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
+spongeball-iphone[1] SoundDataCached::ctor fail 2
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3d698290 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x30028dd0 r1=0x00000001 r2=0x00000000 r3=0x300c3dac
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+HyperHLE::audio::caf_decoder: caf_decoder: produced 37056 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c66c0 r1=0x64666d74 r2=0x300c2d18 r3=0x300c6648
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c66c0 r1=0x706b7562 r2=0x300c2d18 r3=0x300c6670
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x300c66c0 r1=0x6d676963 r2=0x300c6678 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x300c66c0 r1=0x65647572 r2=0x300c2d18 r3=0x300c66a8
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c66c0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c66c0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x300c66c0 r1=0x00000000 r2=0x300c3da8 r3=0x00000000
+
+### x11-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+41:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+150:spongeball-iphone[1] SoundDataCached::ctor fail 2
+181:spongeball-iphone[1] SoundDataCached::ctor fail 2
+218:spongeball-iphone[1] SoundDataCached::ctor fail 2
+258:spongeball-iphone[1] SoundDataCached::ctor fail 2
+281:spongeball-iphone[1] SoundDataCached::ctor fail 2
+308:spongeball-iphone[1] SoundDataCached::ctor fail 2
+375:spongeball-iphone[1] SoundDataCached::ctor fail 2
+448:spongeball-iphone[1] SoundDataCached::ctor fail 2
+477:spongeball-iphone[1] SoundDataCached::ctor fail 2
+528:spongeball-iphone[1] SoundDataCached::ctor fail 2
+531:HyperHLE: EAGLContext 0x30029100 FPS: 32.81
+554:spongeball-iphone[1] SoundDataCached::ctor fail 2
+575:spongeball-iphone[1] SoundDataCached::ctor fail 2
+598:spongeball-iphone[1] SoundDataCached::ctor fail 2
+627:spongeball-iphone[1] SoundDataCached::ctor fail 2
+662:spongeball-iphone[1] SoundDataCached::ctor fail 2
+689:spongeball-iphone[1] SoundDataCached::ctor fail 2
+732:spongeball-iphone[1] SoundDataCached::ctor fail 2
+809:spongeball-iphone[1] SoundDataCached::ctor fail 2
+836:spongeball-iphone[1] SoundDataCached::ctor fail 2
+870:spongeball-iphone[1] SoundDataCached::ctor fail 2
+873:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+892:spongeball-iphone[1] SoundDataCached::ctor fail 2
+913:spongeball-iphone[1] SoundDataCached::ctor fail 2
+932:spongeball-iphone[1] SoundDataCached::ctor fail 2
+953:spongeball-iphone[1] SoundDataCached::ctor fail 2
+982:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1041:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1076:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1125:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1198:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1267:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1268:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1291:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1330:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1381:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1446:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1499:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1532:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1569:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1802:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1831:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1854:spongeball-iphone[1] SoundDataCached::ctor fail 2
+1855:HyperHLE: EAGLContext 0x30029100 FPS: 29.12
+1864:HyperHLE: EAGLContext 0x30029100 FPS: 30.90
+1877:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1886:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1895:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1904:HyperHLE: EAGLContext 0x30029100 FPS: 30.01
+1914:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1927:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1936:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1943:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+1959:HyperHLE: EAGLContext 0x30029100 FPS: 28.99
+1964:HyperHLE: Core Animation compositor FPS: 31.96
+1969:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1974:HyperHLE: Core Animation compositor FPS: 31.99
+1979:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+1984:HyperHLE: Core Animation compositor FPS: 30.01
+1989:HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+1998:HyperHLE: Core Animation compositor FPS: 29.97
+2003:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+2008:HyperHLE: Core Animation compositor FPS: 30.03
+2013:HyperHLE: EAGLContext 0x30029100 FPS: 30.01
+2018:HyperHLE: Core Animation compositor FPS: 29.99
+2023:HyperHLE: EAGLContext 0x30029100 FPS: 30.01
+2028:HyperHLE: Core Animation compositor FPS: 29.99
+2033:HyperHLE: EAGLContext 0x30029100 FPS: 29.95
+2038:HyperHLE: Core Animation compositor FPS: 31.96
+2043:HyperHLE: EAGLContext 0x30029100 FPS: 30.04
+2048:HyperHLE: Core Animation compositor FPS: 29.99
+2057:HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+2062:HyperHLE: Core Animation compositor FPS: 30.01
+2067:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+2072:HyperHLE: Core Animation compositor FPS: 30.01
+2077:HyperHLE: EAGLContext 0x30029100 FPS: 30.02
+2082:HyperHLE: Core Animation compositor FPS: 30.00
+2087:HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+2092:HyperHLE: Core Animation compositor FPS: 30.00
+2097:HyperHLE: EAGLContext 0x30029100 FPS: 30.01
+2102:HyperHLE: Core Animation compositor FPS: 30.99
+2111:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+2112:HyperHLE: Core Animation compositor FPS: 29.99
+2121:HyperHLE: EAGLContext 0x30029100 FPS: 29.98
+2126:HyperHLE: Core Animation compositor FPS: 30.02
+2131:HyperHLE: EAGLContext 0x30029100 FPS: 30.02
+2136:HyperHLE: Core Animation compositor FPS: 30.00
+2141:HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+2146:HyperHLE: Core Animation compositor FPS: 30.00
+2151:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+2156:HyperHLE: Core Animation compositor FPS: 29.99
+2165:HyperHLE: EAGLContext 0x30029100 FPS: 30.02
+2166:HyperHLE: Core Animation compositor FPS: 30.00
+2171:spongeball-iphone[1] SoundDataStreamed::read fail 1: err=ffffffd9, off=1478, pc=20
+2174:HyperHLE: EAGLContext 0x30029100 FPS: 29.98
+2175:HyperHLE: Core Animation compositor FPS: 30.02
+2224:HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+2235:HyperHLE: Core Animation compositor FPS: 29.99
+2254:HyperHLE: EAGLContext 0x30029100 FPS: 30.02
+2267:HyperHLE: Core Animation compositor FPS: 30.01
+2284:HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+2285:HyperHLE: Core Animation compositor FPS: 30.01
+2294:HyperHLE: EAGLContext 0x30029100 FPS: 30.01
+2299:HyperHLE: Core Animation compositor FPS: 30.00
+2304:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+2309:HyperHLE: Core Animation compositor FPS: 29.99
+2314:HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+2319:HyperHLE: Core Animation compositor FPS: 30.00
+2324:HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+2329:HyperHLE: Core Animation compositor FPS: 30.00
+
+### x11-log.txt (last 120 lines)
+HyperHLE::environment: HOST-RET t1 _AudioQueueGetProperty => 0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueueStart => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x00000000 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3d139b64 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3d969972 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3de36a36 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3e181d26 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f70 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3e3e8063 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3e64e649 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE: Core Animation compositor FPS: 29.99
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3e85a7d6 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3e98dabe r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3eac0cda r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x300c8760 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3ebf3ff8 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3ed27449 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3ee5a800 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3ef8daa1 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE: EAGLContext 0x30029100 FPS: 30.02
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f90 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3f060662 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3f0fa004 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3f1939aa r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3f22d38e r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE: Core Animation compositor FPS: 30.01
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3f2c6cd6 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029fb0 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3f36065c r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3f3fa015 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x30029f60 r1=0x00000001 r2=0x3f400000 r3=0x00000001
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f70 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+HyperHLE: Core Animation compositor FPS: 30.01
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x300c8760 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f90 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029100 FPS: 30.01
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029fb0 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: Core Animation compositor FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f70 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x300c8760 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: Core Animation compositor FPS: 29.99
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f90 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029100 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029fb0 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: Core Animation compositor FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f70 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029100 FPS: 29.99
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x300c8760 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: Core Animation compositor FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x300c7aa0 r1=0x00000001 r2=0x300c3eac r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x30029f60 r1=0x30029f90 r2=0x00000014 r3=0x300c8620
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
