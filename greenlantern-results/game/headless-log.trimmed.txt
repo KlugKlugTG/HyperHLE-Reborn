@@ -1,7 +1,7 @@
-### results/headless-log.txt (56 lines) - first 150 lines
+### results/headless-log.txt (54 lines) - first 150 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (368ce4a)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47101246486.
+HyperHLE UNOFFICIAL v0.2.3 (5834ae6)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47103962731.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -24,8 +24,6 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
-HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
 HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
 HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
 CPU emulation begins now.
@@ -42,9 +40,9 @@ Dumping registers for current thread (#0)
 	 R0: 0x000cb7a4	 R1: 0x00000000	 R2: 0xffeffb8c	 R3: 0x00000000
 	 R4: 0x00200000	 R5: 0x00000000	 R6: 0x000cb7a4	 R7: 0xffeffb9c
 	 R8: 0x30028e10	 R9: 0x000e0a8c	R10: 0x000e0e68	R11: 0x000da774
-	R12: 0x30009044	 SP: 0xffeffb88	 LR: 0x00061890	 PC: 0x30027114
+	R12: 0x30009044	 SP: 0xffeffb88	 LR: 0x00061890	 PC: 0x30027124
 Attempting to produce stack trace for current thread (#0):
- 0. 0x30027114 (PC)
+ 0. 0x30027124 (PC)
  1. 0x61890 (LR)
  2. 0x61b74
  3. 0x621e0
@@ -58,16 +56,24 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
 
 ### interesting lines
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-26:HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
-27:HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
+33:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+34:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 35:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
 36:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-37:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
-38:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-39:Register state immediately after panic:
-53: 7. [host function]
+37:Register state immediately after panic:
+51: 7. [host function]
 
 ### emulator diagnostics
+43:Attempting to produce stack trace for current thread (#0):
+44: 0. 0x30027124 (PC)
+45: 1. 0x61890 (LR)
+46: 2. 0x61b74
+47: 3. 0x621e0
+48: 4. 0x604f4
+49: 5. 0x607e8
+50: 6. 0x38b19
+52: 8. 0x21d8
+### FULLSCREEN-DIAG (first 12)
 
 ### most frequent message shapes
       6  N. NxADDR
@@ -90,13 +96,11 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
       1 HyperHLE::environment: iPhoneNGS device family is chosen.
       1 HyperHLE::environment: Guest heap: capped at N MiB, half of the iPhoneNGS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
       1 HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.N.dylib", "/usr/lib/libstdc++.N.dylib", "/var/mobile/Applications/N-N-N-N-N/GreenLantern.app/GreenLantern"]
-      1 HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-N handler
-      1 HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at NxADDR
       1 HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.N.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b NxADDR -> NxADDR).
       1 HyperHLE::dyld: Guest C++ SjLj runtime available: true
       1 HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
       1 HyperHLE: Base path for HyperHLE files: .
-      1 HyperHLE UNOFFICIAL vN.N.N (NceNa)
+      1 HyperHLE UNOFFICIAL vN.N.N (NaeN)
       1 Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
       1 GreenLantern[N] AppDelegate : Application did finish launching with options:
       1 Dumping registers for current thread (#N)
@@ -119,8 +123,8 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
 
 ### last 200 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (368ce4a)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47101246486.
+HyperHLE UNOFFICIAL v0.2.3 (5834ae6)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47103962731.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -143,8 +147,6 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
-HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
 HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
 HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
 CPU emulation begins now.
@@ -161,9 +163,9 @@ Dumping registers for current thread (#0)
 	 R0: 0x000cb7a4	 R1: 0x00000000	 R2: 0xffeffb8c	 R3: 0x00000000
 	 R4: 0x00200000	 R5: 0x00000000	 R6: 0x000cb7a4	 R7: 0xffeffb9c
 	 R8: 0x30028e10	 R9: 0x000e0a8c	R10: 0x000e0e68	R11: 0x000da774
-	R12: 0x30009044	 SP: 0xffeffb88	 LR: 0x00061890	 PC: 0x30027114
+	R12: 0x30009044	 SP: 0xffeffb88	 LR: 0x00061890	 PC: 0x30027124
 Attempting to produce stack trace for current thread (#0):
- 0. 0x30027114 (PC)
+ 0. 0x30027124 (PC)
  1. 0x61890 (LR)
  2. 0x61b74
  3. 0x621e0

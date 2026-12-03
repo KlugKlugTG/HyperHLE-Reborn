@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (368ce4a)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47101246486.
+HyperHLE UNOFFICIAL v0.2.3 (5834ae6)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47103962731.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -23,8 +23,6 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
-HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
 HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
 HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
 CPU emulation begins now.
@@ -39,9 +37,9 @@ Dumping registers for current thread (#0)
 	 R0: 0x000cb7a4	 R1: 0x00000000	 R2: 0xffeffb8c	 R3: 0x00000000
 	 R4: 0x00200000	 R5: 0x00000000	 R6: 0x000cb7a4	 R7: 0xffeffb9c
 	 R8: 0x30028e10	 R9: 0x000e0a8c	R10: 0x000e0e68	R11: 0x000da774
-	R12: 0x30009044	 SP: 0xffeffb88	 LR: 0x00061890	 PC: 0x30027114
+	R12: 0x30009044	 SP: 0xffeffb88	 LR: 0x00061890	 PC: 0x30027124
 Attempting to produce stack trace for current thread (#0):
- 0. 0x30027114 (PC)
+ 0. 0x30027124 (PC)
  1. 0x61890 (LR)
  2. 0x61b74
  3. 0x621e0

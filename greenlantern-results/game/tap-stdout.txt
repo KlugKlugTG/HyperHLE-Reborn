@@ -3,6 +3,6 @@ step 1: screenshot step01.png
 step 2: screenshot step02.png
 step 3: screenshot step03.png
 step 4: screenshot step04.png
-Render FPS reports: 104, last: [60.0, 60.0, 60.0, 60.0, 60.0]
+Render FPS reports: 103, last: [60.0, 60.0, 60.0, 60.0, 60.0]
 PASS
 tap script exit status: 0
