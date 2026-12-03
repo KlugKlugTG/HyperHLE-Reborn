@@ -189,6 +189,7 @@ jobs:
         run: |
           rm -rf trench-diag-results
           mkdir -p trench-diag-results
+          ls -lh results/ > trench-diag-results/sizes.txt || true
           head -c 65536 results/objc-classes.txt > trench-diag-results/objc-classes.txt || true
           cp results/nib-summary.txt trench-diag-results/ || true
           cp results/disasm.txt trench-diag-results/ || true
@@ -199,12 +200,17 @@ jobs:
             tail -n 200 results/trace-log.txt > trench-diag-results/trace-log-tail.txt
             grep -E 'VIEWOP|BTN|Warning|error|panic|Movie|EAGL|UIWindow|UIView|Unity|TrenchBuild' results/trace-log.txt | head -n 300 > trench-diag-results/trace-log-grep.txt || true
           fi
-          ls -lh trench-diag-results/
+          tar czf trench-diag-bundle.tar.gz -C trench-diag-results .
+          rm -rf trench-diag-results
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f trench-diag-results
-          git status --short
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: trench-run trace and inspect results [skip ci]"
+          git add -f trench-diag-bundle.tar.gz
+          git commit -m "chore: trench-run trace bundle [skip ci]"
+          if ! git push origin HEAD:arena/ccdff319-hyperhle-reborn 2> push.err; then
+            git reset --soft HEAD~1
+            git reset HEAD trench-diag-bundle.tar.gz
+            rm -f trench-diag-bundle.tar.gz
+            git add -f push.err
+            git commit -m "chore: push error [skip ci]"
             git push origin HEAD:arena/ccdff319-hyperhle-reborn
           fi
