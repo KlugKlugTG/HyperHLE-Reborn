@@ -1,7 +1,7 @@
 ### results/x11-netok-log.txt (216 lines) - first 150 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (eae64e1)
-Built from branch "fix/issue-514-csr-racing-2" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47208439740.
+HyperHLE UNOFFICIAL v0.2.3 (e5dee57)
+Built from branch "fix/issue-514-csr-racing-2" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47211583470.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -35,33 +35,33 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 423 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
 HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
 HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
 HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
-HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
 HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
 HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -153,33 +153,33 @@ HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindFramebuffer target=0x8
 ### interesting lines
 15:Warning: app requires OpenGL ES 3.0+ support. HyperHLE now routes EAGL OpenGL ES 3 contexts to its GLES 3 backend.
 17:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-37:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-38:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
-39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-40:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
-41:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
-42:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
-43:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-44:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-45:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-46:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
-47:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-48:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
-49:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-50:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
-52:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-53:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-54:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-55:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-56:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-57:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
-58:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-59:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
-60:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-61:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-62:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-63:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+37:HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
+40:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
+41:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+43:HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+44:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+45:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+48:HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+50:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+51:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+52:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+53:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+54:HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+55:HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+56:HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+57:HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
+58:HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
+59:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
+60:HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
+61:HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
+62:HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+63:HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
 64:HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 65:HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 66:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
@@ -373,33 +373,33 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 423 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
+HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "customstreetracer2" at 0x1d76d70
-HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
+HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
+HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustSetVerifyDate" in "customstreetracer2" at 0x1d77050
+HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
+HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
+HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
+HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "customstreetracer2" at 0x1d77060
 HyperHLE::dyld: Warning: unhandled external relocation "_CFAutorelease" in "customstreetracer2" at 0x1d77308
 HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "customstreetracer2" at 0x1d766a8
 HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "customstreetracer2" at 0x1d768c0
-HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingCreateRadial" in "customstreetracer2" at 0x1d7700c
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "customstreetracer2" at 0x1d7705c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFWriteStreamCopyError" in "customstreetracer2" at 0x1d774c8
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "customstreetracer2" at 0x1d76904
-HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "customstreetracer2" at 0x1d76900
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "customstreetracer2" at 0x1d76dc8
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "customstreetracer2" at 0x1d76d60
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "customstreetracer2" at 0x1d76d6c
-HyperHLE::dyld: Warning: unhandled external relocation "_timegm" in "customstreetracer2" at 0x1d76a10
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "customstreetracer2" at 0x1d76d68
-HyperHLE::dyld: Warning: unhandled external relocation "_NSVersionOfRunTimeLibrary" in "customstreetracer2" at 0x1d763dc
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "customstreetracer2" at 0x1d76a28
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "customstreetracer2" at 0x1d76d74
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "customstreetracer2" at 0x1d76d7c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "customstreetracer2" at 0x1d76d64
 HyperHLE::dyld: Warning: unhandled external relocation "_CGContextDrawShading" in "customstreetracer2" at 0x1d76ee4
-HyperHLE::dyld: Warning: unhandled external relocation "_CGShadingRelease" in "customstreetracer2" at 0x1d77010
-HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "customstreetracer2" at 0x1d76fa0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "customstreetracer2" at 0x1d76d94
+HyperHLE::dyld: Warning: unhandled external relocation "_AudioSessionSetActiveWithFlags" in "customstreetracer2" at 0x1d76d44
+HyperHLE::dyld: Warning: unhandled external relocation "_SecTrustCopyInfo" in "customstreetracer2" at 0x1d77038
 HyperHLE::dyld: Warning: unimplemented import _NSVersionOfRunTimeLibrary; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
