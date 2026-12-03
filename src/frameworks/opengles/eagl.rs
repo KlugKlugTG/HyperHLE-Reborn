@@ -1806,6 +1806,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         crate::frameworks::core_animation::recomposite_if_necessary(env, true);
     }
 
+    // Report the runtime profile from every presentation route, not only the
+    // direct one: a game that renders through the readback/compositor path
+    // is exactly the kind of run where the profile is needed.
+    crate::runtime_profile::report();
+
     if let Some(frame_due) = frame_due {
         let _profile = crate::runtime_profile::scope(env.current_thread, "eagl.frame-sync");
         pace_frame(env, frame_due);
@@ -3438,7 +3443,6 @@ unsafe fn present_renderbuffer(
     context_token: usize,
 ) {
     let _profile = crate::runtime_profile::scope(env.current_thread, "eagl.presentation");
-    crate::runtime_profile::report();
 
     // Capture this up front because the env borrow is moved into the GL
     // context machinery below.
