@@ -2,7 +2,7 @@
 ## most frequent normalized lines
       3  
       1  HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-      1  HyperHLE UNOFFICIAL v0.N.N (de38fa7)
+      1  HyperHLE UNOFFICIAL v0.N.N (64725b2)
       1  Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/N.
       1  HyperHLE: Base path for HyperHLE files: .
       1  App bundle info:
@@ -30,8 +30,8 @@
       1  PocketGuitar[N] distance=N.N
 ## head
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (de38fa7)
-Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47048166660.
+HyperHLE UNOFFICIAL v0.2.3 (64725b2)
+Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052604999.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -61,8 +61,8 @@ HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred la
 PocketGuitar[0] distance=80.000000
 ## tail
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (de38fa7)
-Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47048166660.
+HyperHLE UNOFFICIAL v0.2.3 (64725b2)
+Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052604999.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:

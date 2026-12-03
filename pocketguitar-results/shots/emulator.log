@@ -1,6 +1,6 @@
 [   0.01] HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-[   0.01] HyperHLE UNOFFICIAL v0.2.3 (de38fa7)
-[   0.01] Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47048166660.
+[   0.01] HyperHLE UNOFFICIAL v0.2.3 (64725b2)
+[   0.01] Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052604999.
 [   0.01] 
 [   0.01] HyperHLE: Base path for HyperHLE files: .
 [   0.01] App bundle info:
@@ -17,366 +17,366 @@
 [   0.01] 
 [   0.01] HyperHLE::environment: iPhone3GS device family is chosen.
 [   0.01] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/Default.png
-[   2.39] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
-[   2.39] HyperHLE::gles: Trying: Native OpenGL ES 1.1
-[   2.44] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-[   2.44] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
-[   2.45] HyperHLE::gles: => Success!
-[   2.45] HyperHLE::window: Driver info: OpenGL 4.6 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1 / Mesa / llvmpipe (LLVM 22.1.2, 256 bits)
-[   2.83] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-[   2.83] HyperHLE::mach_o: Loading armv6 slice for "PocketGuitar"
-[   2.83] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-[   2.83] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-[   2.83] HyperHLE::dyld: Guest C++ SjLj runtime available: false
-[   2.84] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
-[   2.86] CPU emulation begins now.
-[   2.86] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/PocketGuitar"]
-[   2.88] HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: PocketGuitarAppDelegate (original: UICustomObject)
-[   2.88] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x4ed00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
-[   2.89] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-[   2.89] PocketGuitar[0] distance=80.000000
-[   2.92] STALL-DIAG no frame presented for 0 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[   2.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[   2.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[   2.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[   2.92] Attempting to produce stack trace for current thread (#0):
-[   2.92]  0. 0x1a5a8 (PC)
-[   2.92]  1. 0xe1c9 (LR)
-[   2.92]  2. 0xdf1f
-[   2.92]  3. 0x608f
-[   2.92]  4. 0x6a43
-[   2.92]  5. 0x4ffd
-[   2.92]  6. [host function]
-[   2.92]  7. [host function]
-[   2.92]  8. 0x2034
-[   2.92] Next FP is null.
-[   4.92] STALL-DIAG no frame presented for 2001 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[   4.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[   4.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[   4.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[   4.92] Attempting to produce stack trace for current thread (#0):
-[   4.92]  0. 0x1a5a8 (PC)
-[   4.92]  1. 0xe1c9 (LR)
-[   4.92]  2. 0xdf1f
-[   4.92]  3. 0x608f
-[   4.92]  4. 0x6a43
-[   4.92]  5. 0x4ffd
-[   4.92]  6. [host function]
-[   4.92]  7. [host function]
-[   4.92]  8. 0x2034
-[   4.92] Next FP is null.
-[   6.92] STALL-DIAG no frame presented for 4002 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[   6.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[   6.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[   6.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[   6.92] Attempting to produce stack trace for current thread (#0):
-[   6.92]  0. 0x1a5a8 (PC)
-[   6.92]  1. 0xe1c9 (LR)
-[   6.92]  2. 0xdf1f
-[   6.92]  3. 0x608f
-[   6.92]  4. 0x6a43
-[   6.92]  5. 0x4ffd
-[   6.92]  6. [host function]
-[   6.92]  7. [host function]
-[   6.92]  8. 0x2034
-[   6.92] Next FP is null.
-[   8.92] STALL-DIAG no frame presented for 6002 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[   8.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[   8.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[   8.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[   8.92] Attempting to produce stack trace for current thread (#0):
-[   8.92]  0. 0x1a5a8 (PC)
-[   8.92]  1. 0xe1c9 (LR)
-[   8.92]  2. 0xdf1f
-[   8.92]  3. 0x608f
-[   8.92]  4. 0x6a43
-[   8.92]  5. 0x4ffd
-[   8.92]  6. [host function]
-[   8.92]  7. [host function]
-[   8.92]  8. 0x2034
-[   8.92] Next FP is null.
-[  10.92] STALL-DIAG no frame presented for 8003 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  10.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  10.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  10.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  10.92] Attempting to produce stack trace for current thread (#0):
-[  10.92]  0. 0x1a5a8 (PC)
-[  10.92]  1. 0xe1c9 (LR)
-[  10.92]  2. 0xdf1f
-[  10.92]  3. 0x608f
-[  10.92]  4. 0x6a43
-[  10.92]  5. 0x4ffd
-[  10.92]  6. [host function]
-[  10.92]  7. [host function]
-[  10.92]  8. 0x2034
-[  10.92] Next FP is null.
-[  12.92] STALL-DIAG no frame presented for 10004 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  12.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  12.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  12.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  12.92] Attempting to produce stack trace for current thread (#0):
-[  12.92]  0. 0x1a5a8 (PC)
-[  12.92]  1. 0xe1c9 (LR)
-[  12.92]  2. 0xdf1f
-[  12.92]  3. 0x608f
-[  12.92]  4. 0x6a43
-[  12.92]  5. 0x4ffd
-[  12.92]  6. [host function]
-[  12.92]  7. [host function]
-[  12.92]  8. 0x2034
-[  12.92] Next FP is null.
-[  14.92] STALL-DIAG no frame presented for 12005 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  14.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  14.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  14.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  14.92] Attempting to produce stack trace for current thread (#0):
-[  14.92]  0. 0x1a5a8 (PC)
-[  14.92]  1. 0xe1c9 (LR)
-[  14.92]  2. 0xdf1f
-[  14.92]  3. 0x608f
-[  14.92]  4. 0x6a43
-[  14.92]  5. 0x4ffd
-[  14.92]  6. [host function]
-[  14.92]  7. [host function]
-[  14.92]  8. 0x2034
-[  14.92] Next FP is null.
-[  16.92] STALL-DIAG no frame presented for 14005 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  16.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  16.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  16.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  16.92] Attempting to produce stack trace for current thread (#0):
-[  16.92]  0. 0x1a5a8 (PC)
-[  16.92]  1. 0xe1c9 (LR)
-[  16.92]  2. 0xdf1f
-[  16.92]  3. 0x608f
-[  16.92]  4. 0x6a43
-[  16.92]  5. 0x4ffd
-[  16.92]  6. [host function]
-[  16.92]  7. [host function]
-[  16.92]  8. 0x2034
-[  16.92] Next FP is null.
-[  18.92] STALL-DIAG no frame presented for 16005 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  18.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  18.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  18.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  18.92] Attempting to produce stack trace for current thread (#0):
-[  18.92]  0. 0x1a5a8 (PC)
-[  18.92]  1. 0xe1c9 (LR)
-[  18.92]  2. 0xdf1f
-[  18.92]  3. 0x608f
-[  18.92]  4. 0x6a43
-[  18.92]  5. 0x4ffd
-[  18.92]  6. [host function]
-[  18.92]  7. [host function]
-[  18.92]  8. 0x2034
-[  18.92] Next FP is null.
-[  20.92] STALL-DIAG no frame presented for 18005 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  20.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  20.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  20.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  20.92] Attempting to produce stack trace for current thread (#0):
-[  20.92]  0. 0x1a5a8 (PC)
-[  20.92]  1. 0xe1c9 (LR)
-[  20.92]  2. 0xdf1f
-[  20.92]  3. 0x608f
-[  20.92]  4. 0x6a43
-[  20.92]  5. 0x4ffd
-[  20.92]  6. [host function]
-[  20.92]  7. [host function]
-[  20.92]  8. 0x2034
-[  20.92] Next FP is null.
-[  22.92] STALL-DIAG no frame presented for 20006 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  22.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  22.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  22.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  22.92] Attempting to produce stack trace for current thread (#0):
-[  22.92]  0. 0x1a5a8 (PC)
-[  22.92]  1. 0xe1c9 (LR)
-[  22.92]  2. 0xdf1f
-[  22.92]  3. 0x608f
-[  22.92]  4. 0x6a43
-[  22.92]  5. 0x4ffd
-[  22.92]  6. [host function]
-[  22.92]  7. [host function]
-[  22.92]  8. 0x2034
-[  22.92] Next FP is null.
-[  24.92] STALL-DIAG no frame presented for 22006 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  24.92] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  24.92] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  24.92] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  24.92] Attempting to produce stack trace for current thread (#0):
-[  24.92]  0. 0x1a5a8 (PC)
-[  24.92]  1. 0xe1c9 (LR)
-[  24.92]  2. 0xdf1f
-[  24.92]  3. 0x608f
-[  24.92]  4. 0x6a43
-[  24.92]  5. 0x4ffd
-[  24.92]  6. [host function]
-[  24.92]  7. [host function]
-[  24.92]  8. 0x2034
-[  24.92] Next FP is null.
-[  26.93] STALL-DIAG no frame presented for 24006 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  26.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  26.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  26.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  26.93] Attempting to produce stack trace for current thread (#0):
-[  26.93]  0. 0x1a5a8 (PC)
-[  26.93]  1. 0xe1c9 (LR)
-[  26.93]  2. 0xdf1f
-[  26.93]  3. 0x608f
-[  26.93]  4. 0x6a43
-[  26.93]  5. 0x4ffd
-[  26.93]  6. [host function]
-[  26.93]  7. [host function]
-[  26.93]  8. 0x2034
-[  26.93] Next FP is null.
-[  28.93] STALL-DIAG no frame presented for 26006 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  28.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  28.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  28.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  28.93] Attempting to produce stack trace for current thread (#0):
-[  28.93]  0. 0x1a5a8 (PC)
-[  28.93]  1. 0xe1c9 (LR)
-[  28.93]  2. 0xdf1f
-[  28.93]  3. 0x608f
-[  28.93]  4. 0x6a43
-[  28.93]  5. 0x4ffd
-[  28.93]  6. [host function]
-[  28.93]  7. [host function]
-[  28.93]  8. 0x2034
-[  28.93] Next FP is null.
-[  30.93] STALL-DIAG no frame presented for 28007 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  30.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  30.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  30.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  30.93] Attempting to produce stack trace for current thread (#0):
-[  30.93]  0. 0x1a5a8 (PC)
-[  30.93]  1. 0xe1c9 (LR)
-[  30.93]  2. 0xdf1f
-[  30.93]  3. 0x608f
-[  30.93]  4. 0x6a43
-[  30.93]  5. 0x4ffd
-[  30.93]  6. [host function]
-[  30.93]  7. [host function]
-[  30.93]  8. 0x2034
-[  30.93] Next FP is null.
-[  32.93] STALL-DIAG no frame presented for 30007 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  32.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  32.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  32.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  32.93] Attempting to produce stack trace for current thread (#0):
-[  32.93]  0. 0x1a5a8 (PC)
-[  32.93]  1. 0xe1c9 (LR)
-[  32.93]  2. 0xdf1f
-[  32.93]  3. 0x608f
-[  32.93]  4. 0x6a43
-[  32.93]  5. 0x4ffd
-[  32.93]  6. [host function]
-[  32.93]  7. [host function]
-[  32.93]  8. 0x2034
-[  32.93] Next FP is null.
-[  34.93] STALL-DIAG no frame presented for 32008 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  34.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  34.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  34.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  34.93] Attempting to produce stack trace for current thread (#0):
-[  34.93]  0. 0x1a5a8 (PC)
-[  34.93]  1. 0xe1c9 (LR)
-[  34.93]  2. 0xdf1f
-[  34.93]  3. 0x608f
-[  34.93]  4. 0x6a43
-[  34.93]  5. 0x4ffd
-[  34.93]  6. [host function]
-[  34.93]  7. [host function]
-[  34.93]  8. 0x2034
-[  34.93] Next FP is null.
-[  36.93] STALL-DIAG no frame presented for 34009 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  36.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  36.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  36.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  36.93] Attempting to produce stack trace for current thread (#0):
-[  36.93]  0. 0x1a5a8 (PC)
-[  36.93]  1. 0xe1c9 (LR)
-[  36.93]  2. 0xdf1f
-[  36.93]  3. 0x608f
-[  36.93]  4. 0x6a43
-[  36.93]  5. 0x4ffd
-[  36.93]  6. [host function]
-[  36.93]  7. [host function]
-[  36.93]  8. 0x2034
-[  36.93] Next FP is null.
-[  38.93] STALL-DIAG no frame presented for 36009 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  38.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  38.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  38.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  38.93] Attempting to produce stack trace for current thread (#0):
-[  38.93]  0. 0x1a5a8 (PC)
-[  38.93]  1. 0xe1c9 (LR)
-[  38.93]  2. 0xdf1f
-[  38.93]  3. 0x608f
-[  38.93]  4. 0x6a43
-[  38.93]  5. 0x4ffd
-[  38.93]  6. [host function]
-[  38.93]  7. [host function]
-[  38.93]  8. 0x2034
-[  38.93] Next FP is null.
-[  40.93] STALL-DIAG no frame presented for 38009 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  40.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  40.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  40.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  40.93] Attempting to produce stack trace for current thread (#0):
-[  40.93]  0. 0x1a5a8 (PC)
-[  40.93]  1. 0xe1c9 (LR)
-[  40.93]  2. 0xdf1f
-[  40.93]  3. 0x608f
-[  40.93]  4. 0x6a43
-[  40.93]  5. 0x4ffd
-[  40.93]  6. [host function]
-[  40.93]  7. [host function]
-[  40.93]  8. 0x2034
-[  40.93] Next FP is null.
-[  42.93] STALL-DIAG no frame presented for 40010 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  42.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  42.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  42.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  42.93] Attempting to produce stack trace for current thread (#0):
-[  42.93]  0. 0x1a5a8 (PC)
-[  42.93]  1. 0xe1c9 (LR)
-[  42.93]  2. 0xdf1f
-[  42.93]  3. 0x608f
-[  42.93]  4. 0x6a43
-[  42.93]  5. 0x4ffd
-[  42.93]  6. [host function]
-[  42.93]  7. [host function]
-[  42.93]  8. 0x2034
-[  42.93] Next FP is null.
-[  44.93] STALL-DIAG no frame presented for 42011 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  44.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  44.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  44.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  44.93] Attempting to produce stack trace for current thread (#0):
-[  44.93]  0. 0x1a5a8 (PC)
-[  44.93]  1. 0xe1c9 (LR)
-[  44.93]  2. 0xdf1f
-[  44.93]  3. 0x608f
-[  44.93]  4. 0x6a43
-[  44.93]  5. 0x4ffd
-[  44.93]  6. [host function]
-[  44.93]  7. [host function]
-[  44.93]  8. 0x2034
-[  44.93] Next FP is null.
-[  46.93] STALL-DIAG no frame presented for 44011 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
-[  46.93] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
-[  46.93] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
-[  46.93] STALL-DIAG thread #0 blocked_by=NotBlocked
-[  46.93] Attempting to produce stack trace for current thread (#0):
-[  46.93]  0. 0x1a5a8 (PC)
-[  46.93]  1. 0xe1c9 (LR)
-[  46.93]  2. 0xdf1f
-[  46.93]  3. 0x608f
-[  46.93]  4. 0x6a43
-[  46.93]  5. 0x4ffd
-[  46.93]  6. [host function]
-[  46.93]  7. [host function]
-[  46.93]  8. 0x2034
-[  46.93] Next FP is null.
+[   1.04] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+[   1.04] HyperHLE::gles: Trying: Native OpenGL ES 1.1
+[   1.07] HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+[   1.07] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+[   1.08] HyperHLE::gles: => Success!
+[   1.08] HyperHLE::window: Driver info: OpenGL 4.6 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1 / Mesa / llvmpipe (LLVM 22.1.2, 256 bits)
+[   1.46] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+[   1.46] HyperHLE::mach_o: Loading armv6 slice for "PocketGuitar"
+[   1.46] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   1.46] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+[   1.46] HyperHLE::dyld: Guest C++ SjLj runtime available: false
+[   1.47] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+[   1.48] CPU emulation begins now.
+[   1.48] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/PocketGuitar"]
+[   1.51] HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: PocketGuitarAppDelegate (original: UICustomObject)
+[   1.51] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x4ed00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+[   1.51] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+[   1.51] PocketGuitar[0] distance=80.000000
+[   1.54] STALL-DIAG no frame presented for 0 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[   1.54] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[   1.54] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[   1.54] STALL-DIAG thread #0 blocked_by=NotBlocked
+[   1.54] Attempting to produce stack trace for current thread (#0):
+[   1.54]  0. 0x1a5a8 (PC)
+[   1.54]  1. 0xe1c9 (LR)
+[   1.54]  2. 0xdf1f
+[   1.54]  3. 0x608f
+[   1.54]  4. 0x6a43
+[   1.54]  5. 0x4ffd
+[   1.54]  6. [host function]
+[   1.54]  7. [host function]
+[   1.54]  8. 0x2034
+[   1.54] Next FP is null.
+[   3.54] STALL-DIAG no frame presented for 2001 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[   3.54] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[   3.54] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[   3.54] STALL-DIAG thread #0 blocked_by=NotBlocked
+[   3.54] Attempting to produce stack trace for current thread (#0):
+[   3.54]  0. 0x1a5a8 (PC)
+[   3.54]  1. 0xe1c9 (LR)
+[   3.54]  2. 0xdf1f
+[   3.54]  3. 0x608f
+[   3.54]  4. 0x6a43
+[   3.54]  5. 0x4ffd
+[   3.54]  6. [host function]
+[   3.54]  7. [host function]
+[   3.54]  8. 0x2034
+[   3.54] Next FP is null.
+[   5.54] STALL-DIAG no frame presented for 4002 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[   5.54] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[   5.54] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[   5.54] STALL-DIAG thread #0 blocked_by=NotBlocked
+[   5.54] Attempting to produce stack trace for current thread (#0):
+[   5.54]  0. 0x1a5a8 (PC)
+[   5.54]  1. 0xe1c9 (LR)
+[   5.54]  2. 0xdf1f
+[   5.54]  3. 0x608f
+[   5.54]  4. 0x6a43
+[   5.54]  5. 0x4ffd
+[   5.54]  6. [host function]
+[   5.54]  7. [host function]
+[   5.54]  8. 0x2034
+[   5.54] Next FP is null.
+[   7.54] STALL-DIAG no frame presented for 6004 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[   7.54] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[   7.54] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[   7.54] STALL-DIAG thread #0 blocked_by=NotBlocked
+[   7.54] Attempting to produce stack trace for current thread (#0):
+[   7.54]  0. 0x1a5a8 (PC)
+[   7.54]  1. 0xe1c9 (LR)
+[   7.54]  2. 0xdf1f
+[   7.54]  3. 0x608f
+[   7.54]  4. 0x6a43
+[   7.54]  5. 0x4ffd
+[   7.54]  6. [host function]
+[   7.54]  7. [host function]
+[   7.54]  8. 0x2034
+[   7.54] Next FP is null.
+[   9.55] STALL-DIAG no frame presented for 8005 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[   9.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[   9.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[   9.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[   9.55] Attempting to produce stack trace for current thread (#0):
+[   9.55]  0. 0x1a5a8 (PC)
+[   9.55]  1. 0xe1c9 (LR)
+[   9.55]  2. 0xdf1f
+[   9.55]  3. 0x608f
+[   9.55]  4. 0x6a43
+[   9.55]  5. 0x4ffd
+[   9.55]  6. [host function]
+[   9.55]  7. [host function]
+[   9.55]  8. 0x2034
+[   9.55] Next FP is null.
+[  11.55] STALL-DIAG no frame presented for 10005 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  11.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  11.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  11.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  11.55] Attempting to produce stack trace for current thread (#0):
+[  11.55]  0. 0x1a5a8 (PC)
+[  11.55]  1. 0xe1c9 (LR)
+[  11.55]  2. 0xdf1f
+[  11.55]  3. 0x608f
+[  11.55]  4. 0x6a43
+[  11.55]  5. 0x4ffd
+[  11.55]  6. [host function]
+[  11.55]  7. [host function]
+[  11.55]  8. 0x2034
+[  11.55] Next FP is null.
+[  13.55] STALL-DIAG no frame presented for 12005 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  13.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  13.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  13.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  13.55] Attempting to produce stack trace for current thread (#0):
+[  13.55]  0. 0x1a5a8 (PC)
+[  13.55]  1. 0xe1c9 (LR)
+[  13.55]  2. 0xdf1f
+[  13.55]  3. 0x608f
+[  13.55]  4. 0x6a43
+[  13.55]  5. 0x4ffd
+[  13.55]  6. [host function]
+[  13.55]  7. [host function]
+[  13.55]  8. 0x2034
+[  13.55] Next FP is null.
+[  15.55] STALL-DIAG no frame presented for 14006 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  15.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  15.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  15.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  15.55] Attempting to produce stack trace for current thread (#0):
+[  15.55]  0. 0x1a5a8 (PC)
+[  15.55]  1. 0xe1c9 (LR)
+[  15.55]  2. 0xdf1f
+[  15.55]  3. 0x608f
+[  15.55]  4. 0x6a43
+[  15.55]  5. 0x4ffd
+[  15.55]  6. [host function]
+[  15.55]  7. [host function]
+[  15.55]  8. 0x2034
+[  15.55] Next FP is null.
+[  17.55] STALL-DIAG no frame presented for 16006 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  17.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  17.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  17.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  17.55] Attempting to produce stack trace for current thread (#0):
+[  17.55]  0. 0x1a5a8 (PC)
+[  17.55]  1. 0xe1c9 (LR)
+[  17.55]  2. 0xdf1f
+[  17.55]  3. 0x608f
+[  17.55]  4. 0x6a43
+[  17.55]  5. 0x4ffd
+[  17.55]  6. [host function]
+[  17.55]  7. [host function]
+[  17.55]  8. 0x2034
+[  17.55] Next FP is null.
+[  19.55] STALL-DIAG no frame presented for 18006 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  19.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  19.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  19.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  19.55] Attempting to produce stack trace for current thread (#0):
+[  19.55]  0. 0x1a5a8 (PC)
+[  19.55]  1. 0xe1c9 (LR)
+[  19.55]  2. 0xdf1f
+[  19.55]  3. 0x608f
+[  19.55]  4. 0x6a43
+[  19.55]  5. 0x4ffd
+[  19.55]  6. [host function]
+[  19.55]  7. [host function]
+[  19.55]  8. 0x2034
+[  19.55] Next FP is null.
+[  21.55] STALL-DIAG no frame presented for 20007 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  21.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  21.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  21.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  21.55] Attempting to produce stack trace for current thread (#0):
+[  21.55]  0. 0x1a5a8 (PC)
+[  21.55]  1. 0xe1c9 (LR)
+[  21.55]  2. 0xdf1f
+[  21.55]  3. 0x608f
+[  21.55]  4. 0x6a43
+[  21.55]  5. 0x4ffd
+[  21.55]  6. [host function]
+[  21.55]  7. [host function]
+[  21.55]  8. 0x2034
+[  21.55] Next FP is null.
+[  23.55] STALL-DIAG no frame presented for 22008 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  23.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  23.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  23.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  23.55] Attempting to produce stack trace for current thread (#0):
+[  23.55]  0. 0x1a5a8 (PC)
+[  23.55]  1. 0xe1c9 (LR)
+[  23.55]  2. 0xdf1f
+[  23.55]  3. 0x608f
+[  23.55]  4. 0x6a43
+[  23.55]  5. 0x4ffd
+[  23.55]  6. [host function]
+[  23.55]  7. [host function]
+[  23.55]  8. 0x2034
+[  23.55] Next FP is null.
+[  25.55] STALL-DIAG no frame presented for 24010 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  25.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  25.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  25.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  25.55] Attempting to produce stack trace for current thread (#0):
+[  25.55]  0. 0x1a5a8 (PC)
+[  25.55]  1. 0xe1c9 (LR)
+[  25.55]  2. 0xdf1f
+[  25.55]  3. 0x608f
+[  25.55]  4. 0x6a43
+[  25.55]  5. 0x4ffd
+[  25.55]  6. [host function]
+[  25.55]  7. [host function]
+[  25.55]  8. 0x2034
+[  25.55] Next FP is null.
+[  27.55] STALL-DIAG no frame presented for 26012 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  27.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  27.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  27.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  27.55] Attempting to produce stack trace for current thread (#0):
+[  27.55]  0. 0x1a5a8 (PC)
+[  27.55]  1. 0xe1c9 (LR)
+[  27.55]  2. 0xdf1f
+[  27.55]  3. 0x608f
+[  27.55]  4. 0x6a43
+[  27.55]  5. 0x4ffd
+[  27.55]  6. [host function]
+[  27.55]  7. [host function]
+[  27.55]  8. 0x2034
+[  27.55] Next FP is null.
+[  29.55] STALL-DIAG no frame presented for 28014 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  29.55] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  29.55] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  29.55] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  29.55] Attempting to produce stack trace for current thread (#0):
+[  29.55]  0. 0x1a5a8 (PC)
+[  29.55]  1. 0xe1c9 (LR)
+[  29.55]  2. 0xdf1f
+[  29.55]  3. 0x608f
+[  29.55]  4. 0x6a43
+[  29.55]  5. 0x4ffd
+[  29.55]  6. [host function]
+[  29.55]  7. [host function]
+[  29.55]  8. 0x2034
+[  29.55] Next FP is null.
+[  31.56] STALL-DIAG no frame presented for 30015 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  31.56] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  31.56] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  31.56] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  31.56] Attempting to produce stack trace for current thread (#0):
+[  31.56]  0. 0x1a5a8 (PC)
+[  31.56]  1. 0xe1c9 (LR)
+[  31.56]  2. 0xdf1f
+[  31.56]  3. 0x608f
+[  31.56]  4. 0x6a43
+[  31.56]  5. 0x4ffd
+[  31.56]  6. [host function]
+[  31.56]  7. [host function]
+[  31.56]  8. 0x2034
+[  31.56] Next FP is null.
+[  33.56] STALL-DIAG no frame presented for 32015 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  33.56] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  33.56] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  33.56] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  33.56] Attempting to produce stack trace for current thread (#0):
+[  33.56]  0. 0x1a5a8 (PC)
+[  33.56]  1. 0xe1c9 (LR)
+[  33.56]  2. 0xdf1f
+[  33.56]  3. 0x608f
+[  33.56]  4. 0x6a43
+[  33.56]  5. 0x4ffd
+[  33.56]  6. [host function]
+[  33.56]  7. [host function]
+[  33.56]  8. 0x2034
+[  33.56] Next FP is null.
+[  35.56] STALL-DIAG no frame presented for 34017 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  35.56] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  35.56] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  35.56] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  35.56] Attempting to produce stack trace for current thread (#0):
+[  35.56]  0. 0x1a5a8 (PC)
+[  35.56]  1. 0xe1c9 (LR)
+[  35.56]  2. 0xdf1f
+[  35.56]  3. 0x608f
+[  35.56]  4. 0x6a43
+[  35.56]  5. 0x4ffd
+[  35.56]  6. [host function]
+[  35.56]  7. [host function]
+[  35.56]  8. 0x2034
+[  35.56] Next FP is null.
+[  37.56] STALL-DIAG no frame presented for 36018 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  37.56] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  37.56] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  37.56] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  37.56] Attempting to produce stack trace for current thread (#0):
+[  37.56]  0. 0x1a5a8 (PC)
+[  37.56]  1. 0xe1c9 (LR)
+[  37.56]  2. 0xdf1f
+[  37.56]  3. 0x608f
+[  37.56]  4. 0x6a43
+[  37.56]  5. 0x4ffd
+[  37.56]  6. [host function]
+[  37.56]  7. [host function]
+[  37.56]  8. 0x2034
+[  37.56] Next FP is null.
+[  39.56] STALL-DIAG no frame presented for 38018 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  39.56] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  39.56] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  39.56] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  39.56] Attempting to produce stack trace for current thread (#0):
+[  39.56]  0. 0x1a5a8 (PC)
+[  39.56]  1. 0xe1c9 (LR)
+[  39.56]  2. 0xdf1f
+[  39.56]  3. 0x608f
+[  39.56]  4. 0x6a43
+[  39.56]  5. 0x4ffd
+[  39.56]  6. [host function]
+[  39.56]  7. [host function]
+[  39.56]  8. 0x2034
+[  39.56] Next FP is null.
+[  41.56] STALL-DIAG no frame presented for 40018 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  41.56] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  41.56] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  41.56] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  41.56] Attempting to produce stack trace for current thread (#0):
+[  41.56]  0. 0x1a5a8 (PC)
+[  41.56]  1. 0xe1c9 (LR)
+[  41.56]  2. 0xdf1f
+[  41.56]  3. 0x608f
+[  41.56]  4. 0x6a43
+[  41.56]  5. 0x4ffd
+[  41.56]  6. [host function]
+[  41.56]  7. [host function]
+[  41.56]  8. 0x2034
+[  41.56] Next FP is null.
+[  43.56] STALL-DIAG no frame presented for 42018 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  43.56] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  43.56] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  43.56] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  43.56] Attempting to produce stack trace for current thread (#0):
+[  43.56]  0. 0x1a5a8 (PC)
+[  43.56]  1. 0xe1c9 (LR)
+[  43.56]  2. 0xdf1f
+[  43.56]  3. 0x608f
+[  43.56]  4. 0x6a43
+[  43.56]  5. 0x4ffd
+[  43.56]  6. [host function]
+[  43.56]  7. [host function]
+[  43.56]  8. 0x2034
+[  43.56] Next FP is null.
+[  45.56] STALL-DIAG no frame presented for 44018 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+[  45.56] STALL-DIAG CPSR=0x10 code at PC: 0x1a5a8:0xe59fc000 0x1a5ac:0xe59cf000 0x1a5b0:0x0002efbc 0x1a5b4:0xe59fc000
+[  45.56] STALL-DIAG lazy links so far: 0; last guest PCs (oldest first): 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x4dd34 0x1a5a8
+[  45.56] STALL-DIAG thread #0 blocked_by=NotBlocked
+[  45.56] Attempting to produce stack trace for current thread (#0):
+[  45.56]  0. 0x1a5a8 (PC)
+[  45.56]  1. 0xe1c9 (LR)
+[  45.56]  2. 0xdf1f
+[  45.56]  3. 0x608f
+[  45.56]  4. 0x6a43
+[  45.56]  5. 0x4ffd
+[  45.56]  6. [host function]
+[  45.56]  7. [host function]
+[  45.56]  8. 0x2034
+[  45.56] Next FP is null.

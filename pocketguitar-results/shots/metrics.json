@@ -3,8 +3,8 @@
   "frame_time_samples": 0,
   "startup_elapsed_seconds": {
     "bundle_info": 0.0088,
-    "first_macho_slice": 2.8322,
-    "dyld_initial_link": 2.8332,
-    "guest_cpu_begin": 2.8554
+    "first_macho_slice": 1.4636,
+    "dyld_initial_link": 1.4637,
+    "guest_cpu_begin": 1.484
   }
 }

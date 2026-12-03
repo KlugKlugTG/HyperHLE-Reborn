@@ -32,7 +32,7 @@ src/frameworks/core_graphics/cg_context.rs:1625:/// `void CGContextShowGlyphs(CG
 src/frameworks/uikit.rs:709:    // UITableViewAutomaticDimension (CGFloat = -1.0) — self-sizing rows/headers.
 src/frameworks/uikit.rs:1070:    // so guard explicitly instead of unwrapping the absent window and panicking.
 === clippy: total diagnostics
-1116
+1117
 === clippy: diagnostics in changed files
 26 | use crate::Environment;
    |     ^^^^^^^^^^^^^^^^^^
@@ -321,7 +321,7 @@ warning: this `if let` can be collapsed into the outer `if let`
     --> src/fs.rs:1936:21
      |
 === rustdoc: total diagnostics
-3
+4
 === rustdoc: diagnostics in changed files
 (none)
 === verdict
