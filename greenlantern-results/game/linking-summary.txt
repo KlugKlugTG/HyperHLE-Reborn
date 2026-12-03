@@ -1,0 +1,19 @@
+== classes: 97 total, 2 unimplemented
+    GKAchievementDescription
+    GKPlayer
+== symbols: 244 total, 0 unlinked
+== selectors: 550 total, 14 without implementation
+    achievedDescription
+    initWithImage:highlightedImage:
+    loadAchievementDescriptionsWithCompletionHandler:
+    loadCategoriesWithCompletionHandler:
+    loadImageWithCompletionHandler:
+    loadPlayersForIdentifiers:withCompletionHandler:
+    loadScoresWithCompletionHandler:
+    localPlayerScore
+    placeholderCompletedAchievementImage
+    rotateView:
+    scores
+    setPlayerScope:
+    setRange:
+    unachievedDescription

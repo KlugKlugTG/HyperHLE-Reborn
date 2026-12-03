@@ -1,0 +1,1050 @@
+### results/x11-log.txt (1228 lines) - first 150 lines
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (35efe95)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47109671960.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Green Lantern
+- Version: 1.3
+- Identifier: com.wb.GreenLantern
+- Internal name (canonical): GreenLantern.app
+- Minimum OS version: 4.1
+- Required device capabilities: armv7, opengles-2
+- Device family: iPhone, iPad
+
+Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-gles2-context
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "GreenLantern"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSObject initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static allocWithZone:]
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/GreenLantern"]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool init]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool new]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication new]
+HyperHLE::objc::messages: MSGTRACE t0 [UIResponder initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication init]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication delegate]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 isEqual:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString class]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate new]
+HyperHLE::objc::messages: MSGTRACE t0 [SharkAppDelegate initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate init]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool drain]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool release]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary dictionary]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate application:didFinishLaunchingWithOptions:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary description]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString new]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString appendString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString stringByAppendingString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString length]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString length]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString setString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString characterAtIndex:]
+GreenLantern[0] AppDelegate : Application did finish launching with options:
+{
+}
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate applicationDidFinishLaunching:]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate getMemoryCapacity]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate getFPS]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString stringWithCString:encoding:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithCString:encoding:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithBytes:length:encoding:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString isEqualToString:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice currentDevice]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice systemVersion]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString compare:options:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen mainScreen]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen currentMode]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode size]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication sharedApplication]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate getResolutionWithDevice:physWidth:physHeight:logWidth:logHeight:resX:resY:]
+HyperHLE::objc::messages: MSGTRACE t0 [RootController alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIViewController initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [RootController initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [RootController allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [RootController initWithFPS:]
+HyperHLE::objc::messages: MSGTRACE t0 [RootController init]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication keyWindow]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer layer]
+HyperHLE::objc::messages: MSGTRACE t0 [CALayer initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer init]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen scale]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setFrame:]
+
+### interesting lines
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+108:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate getFPS]
+132:HyperHLE::objc::messages: MSGTRACE t0 [RootController initWithFPS:]
+491:HyperHLE::objc::messages: MSGTRACE t0 [NSPropertyListSerialization dataFromPropertyList:format:errorDescription:]
+774:HyperHLE: Core Animation compositor FPS: 60.43
+875:HyperHLE: Core Animation compositor FPS: 60.00
+892:HyperHLE: Core Animation compositor FPS: 60.00
+900:HyperHLE: Core Animation compositor FPS: 60.00
+901:HyperHLE: Core Animation compositor FPS: 60.00
+907:HyperHLE: Core Animation compositor FPS: 60.00
+908:HyperHLE: Core Animation compositor FPS: 60.00
+914:HyperHLE: Core Animation compositor FPS: 60.00
+915:HyperHLE: Core Animation compositor FPS: 60.00
+926:HyperHLE: Core Animation compositor FPS: 60.00
+927:HyperHLE: Core Animation compositor FPS: 60.00
+933:HyperHLE: Core Animation compositor FPS: 60.00
+934:HyperHLE: Core Animation compositor FPS: 60.00
+940:HyperHLE: Core Animation compositor FPS: 60.00
+941:HyperHLE: Core Animation compositor FPS: 60.00
+947:HyperHLE: Core Animation compositor FPS: 60.00
+948:HyperHLE: Core Animation compositor FPS: 60.00
+954:HyperHLE: Core Animation compositor FPS: 60.00
+955:HyperHLE: Core Animation compositor FPS: 60.00
+966:HyperHLE: Core Animation compositor FPS: 60.00
+967:HyperHLE: Core Animation compositor FPS: 60.00
+973:HyperHLE: Core Animation compositor FPS: 60.00
+974:HyperHLE: Core Animation compositor FPS: 60.00
+980:HyperHLE: Core Animation compositor FPS: 60.00
+1069:HyperHLE: Core Animation compositor FPS: 60.00
+1077:HyperHLE: Core Animation compositor FPS: 60.00
+1078:HyperHLE: Core Animation compositor FPS: 60.00
+1084:HyperHLE: Core Animation compositor FPS: 60.00
+1085:HyperHLE: Core Animation compositor FPS: 60.00
+1096:HyperHLE: Core Animation compositor FPS: 60.00
+1105:HyperHLE: Core Animation compositor FPS: 60.00
+1113:HyperHLE: Core Animation compositor FPS: 60.00
+1114:HyperHLE: Core Animation compositor FPS: 60.00
+1120:HyperHLE: Core Animation compositor FPS: 60.00
+1121:HyperHLE: Core Animation compositor FPS: 60.00
+1128:HyperHLE: Core Animation compositor FPS: 60.00
+1129:HyperHLE: Core Animation compositor FPS: 60.00
+1135:HyperHLE: Core Animation compositor FPS: 60.00
+1136:HyperHLE: Core Animation compositor FPS: 60.00
+1147:HyperHLE: Core Animation compositor FPS: 60.00
+1148:HyperHLE: Core Animation compositor FPS: 60.00
+1154:HyperHLE: Core Animation compositor FPS: 60.00
+1155:HyperHLE: Core Animation compositor FPS: 60.00
+1161:HyperHLE: Core Animation compositor FPS: 60.00
+1162:HyperHLE: Core Animation compositor FPS: 60.00
+1168:HyperHLE: Core Animation compositor FPS: 60.00
+1169:HyperHLE: Core Animation compositor FPS: 60.00
+1175:HyperHLE: Core Animation compositor FPS: 60.00
+1176:HyperHLE: Core Animation compositor FPS: 60.00
+1187:HyperHLE: Core Animation compositor FPS: 60.00
+1188:HyperHLE: Core Animation compositor FPS: 60.00
+1194:HyperHLE: Core Animation compositor FPS: 60.00
+1195:HyperHLE: Core Animation compositor FPS: 60.00
+1201:HyperHLE: Core Animation compositor FPS: 60.00
+1202:HyperHLE: Core Animation compositor FPS: 60.00
+1208:HyperHLE: Core Animation compositor FPS: 60.00
+1209:HyperHLE: Core Animation compositor FPS: 60.00
+1215:HyperHLE: Core Animation compositor FPS: 60.00
+1216:HyperHLE: Core Animation compositor FPS: 60.00
+1227:HyperHLE: Core Animation compositor FPS: 60.00
+1228:HyperHLE: Core Animation compositor FPS: 60.00
+
+### emulator diagnostics
+215:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 320x480 (contents_scale=1, scale_hack=1)
+242:GreenLantern[0] stencil buffer not available
+347:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+357:GreenLantern[0] stencil buffer not available
+527:HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+537:GreenLantern[0] stencil buffer not available
+560:HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+925:HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+965:HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+1095:HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+1146:HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+1186:HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+1226:HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+### FBO / message / layer / touch traces
+1:HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+15:Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-gles2-context
+33:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
+34:HyperHLE::objc::messages: MSGTRACE t0 [NSObject initialize]
+35:HyperHLE::objc::messages: MSGTRACE t0 [NSString initialize]
+36:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initialize]
+37:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static initialize]
+38:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static allocWithZone:]
+41:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool alloc]
+42:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool initialize]
+43:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool allocWithZone:]
+44:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool init]
+45:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool new]
+46:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication new]
+47:HyperHLE::objc::messages: MSGTRACE t0 [UIResponder initialize]
+48:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication initialize]
+49:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication alloc]
+50:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication allocWithZone:]
+51:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication init]
+52:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication delegate]
+53:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 isEqual:]
+54:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 initialize]
+55:HyperHLE::objc::messages: MSGTRACE t0 [NSString class]
+56:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate new]
+57:HyperHLE::objc::messages: MSGTRACE t0 [SharkAppDelegate initialize]
+58:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate initialize]
+59:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate alloc]
+60:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate allocWithZone:]
+61:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate init]
+62:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication setDelegate:]
+63:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool drain]
+64:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool release]
+65:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool dealloc]
+66:HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary dictionary]
+67:HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary initialize]
+68:HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary alloc]
+69:HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary allocWithZone:]
+70:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary allocWithZone:]
+71:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary initialize]
+72:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary init]
+73:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary autorelease]
+74:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+75:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+76:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate application:didFinishLaunchingWithOptions:]
+77:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary description]
+78:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString new]
+79:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString initialize]
+80:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString alloc]
+81:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString allocWithZone:]
+82:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString allocWithZone:]
+83:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString initialize]
+84:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString init]
+85:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString alloc]
+86:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString allocWithZone:]
+87:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString appendString:]
+88:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString stringByAppendingString:]
+89:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString length]
+90:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString length]
+91:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString setString:]
+92:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString release]
+93:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString dealloc]
+94:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString copy]
+95:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString copyWithZone:]
+96:HyperHLE::objc::messages: MSGTRACE t0 [NSString alloc]
+97:HyperHLE::objc::messages: MSGTRACE t0 [NSString allocWithZone:]
+98:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithString:]
+99:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString release]
+100:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString dealloc]
+101:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString autorelease]
+102:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString characterAtIndex:]
+106:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate applicationDidFinishLaunching:]
+107:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate getMemoryCapacity]
+108:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate getFPS]
+109:HyperHLE::objc::messages: MSGTRACE t0 [NSString stringWithCString:encoding:]
+110:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithCString:encoding:]
+111:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithBytes:length:encoding:]
+112:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString isEqualToString:]
+113:HyperHLE::objc::messages: MSGTRACE t0 [UIDevice currentDevice]
+114:HyperHLE::objc::messages: MSGTRACE t0 [UIDevice initialize]
+115:HyperHLE::objc::messages: MSGTRACE t0 [UIDevice systemVersion]
+116:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString compare:options:]
+117:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen mainScreen]
+118:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen initialize]
+119:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen currentMode]
+120:HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode alloc]
+121:HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode initialize]
+122:HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode allocWithZone:]
+123:HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode autorelease]
+124:HyperHLE::objc::messages: MSGTRACE t0 [UIScreenMode size]
+125:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen bounds]
+126:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication sharedApplication]
+127:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate getResolutionWithDevice:physWidth:physHeight:logWidth:logHeight:resX:resY:]
+128:HyperHLE::objc::messages: MSGTRACE t0 [RootController alloc]
+129:HyperHLE::objc::messages: MSGTRACE t0 [UIViewController initialize]
+130:HyperHLE::objc::messages: MSGTRACE t0 [RootController initialize]
+131:HyperHLE::objc::messages: MSGTRACE t0 [RootController allocWithZone:]
+132:HyperHLE::objc::messages: MSGTRACE t0 [RootController initWithFPS:]
+133:HyperHLE::objc::messages: MSGTRACE t0 [RootController init]
+134:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication keyWindow]
+135:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow alloc]
+136:HyperHLE::objc::messages: MSGTRACE t0 [UIView initialize]
+137:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initialize]
+138:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow allocWithZone:]
+139:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initWithFrame:]
+140:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow class]
+141:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow layerClass]
+142:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer layer]
+143:HyperHLE::objc::messages: MSGTRACE t0 [CALayer initialize]
+144:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer initialize]
+145:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer alloc]
+146:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer init]
+147:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setOpaque:]
+148:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setDelegate:]
+149:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen scale]
+150:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setFrame:]
+151:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer bounds]
+152:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setFrame:]
+153:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setPosition:]
+154:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setBounds:]
+155:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow autoresizesSubviews]
+156:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow bounds]
+157:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setHidden:]
+158:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setHidden:]
+159:HyperHLE::objc::messages: MSGTRACE t0 [RootController view]
+160:HyperHLE::objc::messages: MSGTRACE t0 [RootController loadView]
+161:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView alloc]
+162:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView initialize]
+163:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView allocWithZone:]
+164:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView init]
+165:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView initWithFrame:]
+166:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView class]
+167:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView layerClass]
+168:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer class]
+169:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setFrame:]
+170:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView autoresizesSubviews]
+171:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView bounds]
+172:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView layer]
+173:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber numberWithBool:]
+174:HyperHLE::objc::messages: MSGTRACE t0 [NSValue initialize]
+175:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber initialize]
+176:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber alloc]
+177:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber allocWithZone:]
+178:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber initWithBool:]
+179:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber autorelease]
+180:HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary dictionaryWithObjectsAndKeys:]
+181:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static copy]
+182:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static copyWithZone:]
+183:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static retain]
+184:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static hash]
+185:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber retain]
+186:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setDrawableProperties:]
+187:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary copy]
+188:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary copyWithZone:]
+189:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary retain]
+190:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary objectForKey:]
+191:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber boolValue]
+192:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate useGLES2IfAvailable]
+193:HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext alloc]
+194:HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext initialize]
+195:HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext initWithAPI:]
+201:HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext setCurrentContext:]
+202:HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext retain]
+203:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView layoutSubviews]
+204:HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext release]
+205:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView destroyFramebuffer]
+206:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView createFramebuffer]
+207:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GenFramebuffers n=1 => [1]
+208:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GenRenderbuffers n=1 => [1]
+209:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindFramebuffer target=0x8d40 framebuffer=1
+210:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindRenderbuffer target=0x8d41 renderbuffer=1
+211:HyperHLE::objc::messages: MSGTRACE t0 [EAGLContext renderbufferStorage:fromDrawable:]
+213:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer drawableProperties]
+214:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static isEqual:]
+216:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer retain]
+217:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE FramebufferRenderbuffer target=0x8d40 attachment=0x8ce0 renderbuffer=1
+218:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE FramebufferRenderbuffer: auto-attaching depth, existing=0 320x480
+219:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GetRenderbufferParameteriv target=0x8d41 pname=0x8d42 => 320
+220:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GetRenderbufferParameteriv target=0x8d41 pname=0x8d43 => 480
+221:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GenRenderbuffers n=1 => [3]
+222:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindRenderbuffer target=0x8d41 renderbuffer=3
+223:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE RenderbufferStorage target=0x8d41 internalformat=0x81a6 320x480
+224:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE FramebufferRenderbuffer target=0x8d40 attachment=0x8d00 renderbuffer=3
+225:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE CheckFramebufferStatus target=0x8d40 => 0x8cd5
+227:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView CheckForExtension:]
+228:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString componentsSeparatedByString:]
+229:HyperHLE::objc::messages: MSGTRACE t0 [NSArray alloc]
+230:HyperHLE::objc::messages: MSGTRACE t0 [NSArray initialize]
+231:HyperHLE::objc::messages: MSGTRACE t0 [NSArray allocWithZone:]
+232:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray allocWithZone:]
+233:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray initialize]
+234:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray autorelease]
+235:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray containsObject:]
+236:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray indexOfObject:]
+237:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray count]
+238:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray objectAtIndex:]
+239:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString isEqual:]
+240:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString isKindOfClass:]
+241:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString class]
+243:HyperHLE::objc::messages: MSGTRACE t0 [RootController setView:]
+244:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView retain]
+245:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView usingGLES2]
+246:HyperHLE::objc::messages: MSGTRACE t0 [VirtualKeyboard alloc]
+247:HyperHLE::objc::messages: MSGTRACE t0 [VirtualKeyboard initialize]
+248:HyperHLE::objc::messages: MSGTRACE t0 [VirtualKeyboard allocWithZone:]
+249:HyperHLE::objc::messages: MSGTRACE t0 [VirtualKeyboard initWithView:]
+250:HyperHLE::objc::messages: MSGTRACE t0 [VirtualKeyboard init]
+251:HyperHLE::objc::messages: MSGTRACE t0 [UITextField alloc]
+252:HyperHLE::objc::messages: MSGTRACE t0 [UIControl initialize]
+253:HyperHLE::objc::messages: MSGTRACE t0 [UITextField initialize]
+254:HyperHLE::objc::messages: MSGTRACE t0 [UITextField allocWithZone:]
+255:HyperHLE::objc::messages: MSGTRACE t0 [UITextField initWithFrame:]
+256:HyperHLE::objc::messages: MSGTRACE t0 [UITextField class]
+257:HyperHLE::objc::messages: MSGTRACE t0 [UITextField layerClass]
+258:HyperHLE::objc::messages: MSGTRACE t0 [UITextField setFrame:]
+259:HyperHLE::objc::messages: MSGTRACE t0 [UITextField autoresizesSubviews]
+260:HyperHLE::objc::messages: MSGTRACE t0 [UITextField bounds]
+261:HyperHLE::objc::messages: MSGTRACE t0 [UITextField setOpaque:]
+262:HyperHLE::objc::messages: MSGTRACE t0 [UIColor whiteColor]
+263:HyperHLE::objc::messages: MSGTRACE t0 [UIColor initialize]
+264:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static alloc]
+265:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static initialize]
+266:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static allocWithZone:]
+267:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static initWithRed:green:blue:alpha:]
+268:HyperHLE::objc::messages: MSGTRACE t0 [UITextField setBackgroundColor:]
+269:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static CGColor]
+270:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setBackgroundColor:]
+271:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer backgroundColor]
+272:HyperHLE::objc::messages: MSGTRACE t0 [UILabel new]
+273:HyperHLE::objc::messages: MSGTRACE t0 [UILabel initialize]
+274:HyperHLE::objc::messages: MSGTRACE t0 [UILabel alloc]
+275:HyperHLE::objc::messages: MSGTRACE t0 [UILabel allocWithZone:]
+276:HyperHLE::objc::messages: MSGTRACE t0 [UILabel init]
+277:HyperHLE::objc::messages: MSGTRACE t0 [UILabel initWithFrame:]
+278:HyperHLE::objc::messages: MSGTRACE t0 [UILabel class]
+279:HyperHLE::objc::messages: MSGTRACE t0 [UILabel layerClass]
+280:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setFrame:]
+281:HyperHLE::objc::messages: MSGTRACE t0 [UILabel autoresizesSubviews]
+282:HyperHLE::objc::messages: MSGTRACE t0 [UILabel bounds]
+283:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setFont:]
+284:HyperHLE::objc::messages: MSGTRACE t0 [UIFont systemFontOfSize:]
+285:HyperHLE::objc::messages: MSGTRACE t0 [UIFont initialize]
+286:HyperHLE::objc::messages: MSGTRACE t0 [UIFont autorelease]
+287:HyperHLE::objc::messages: MSGTRACE t0 [UIFont retain]
+288:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setNeedsDisplay]
+289:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setNeedsDisplay]
+290:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setTextColor:]
+291:HyperHLE::objc::messages: MSGTRACE t0 [UIColor blackColor]
+292:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static retain]
+293:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setBackgroundColor:]
+294:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setOpaque:]
+295:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setUserInteractionEnabled:]
+296:HyperHLE::objc::messages: MSGTRACE t0 [UIColor clearColor]
+297:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGColor autorelease]
+298:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGColor initialize]
+299:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setTextAlignment:]
+300:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static release]
+301:HyperHLE::objc::messages: MSGTRACE t0 [UIFont release]
+303:HyperHLE::objc::messages: MSGTRACE t0 [UITextField addSubview:]
+304:HyperHLE::objc::messages: MSGTRACE t0 [UILabel retain]
+306:HyperHLE::objc::messages: MSGTRACE t0 [UILabel removeFromSuperview]
+307:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer addSublayer:]
+308:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer removeFromSuperlayer]
+309:HyperHLE::objc::messages: MSGTRACE t0 [UITextField setDelegate:]
+310:HyperHLE::objc::messages: MSGTRACE t0 [UITextField setClearsOnBeginEditing:]
+312:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView addSubview:]
+313:HyperHLE::objc::messages: MSGTRACE t0 [UITextField retain]
+315:HyperHLE::objc::messages: MSGTRACE t0 [UITextField removeFromSuperview]
+317:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView bringSubviewToFront:]
+318:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer release]
+319:HyperHLE::objc::messages: MSGTRACE t0 [VirtualKeyboard setDelegate:]
+320:HyperHLE::objc::messages: MSGTRACE t0 [RootController viewDidLoad]
+322:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow addSubview:]
+323:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView isHidden]
+324:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer isHidden]
+325:HyperHLE::objc::messages: MSGTRACE t0 [RootController viewWillAppear:]
+328:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView removeFromSuperview]
+329:HyperHLE::objc::messages: MSGTRACE t0 [RootController viewDidAppear:]
+330:HyperHLE::objc::messages: MSGTRACE t0 [RootController becomeFirstResponder]
+331:HyperHLE::objc::messages: MSGTRACE t0 [RootController canBecomeFirstResponder]
+332:HyperHLE::objc::messages: MSGTRACE t0 [RootController respondsToSelector:]
+333:HyperHLE::objc::messages: MSGTRACE t0 [RootController shouldAutorotateToInterfaceOrientation:]
+334:HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate respondsToSelector:]
+335:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow frame]
+336:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer frame]
+337:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView frame]
+338:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setTransform:]
+339:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setAffineTransform:]
+340:HyperHLE::objc::messages: MSGTRACE t0 [UITextField autoresizingMask]
+341:HyperHLE::objc::messages: MSGTRACE t0 [RootController viewWillLayoutSubviews]
+342:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GenFramebuffers n=1 => [1]
+343:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GenRenderbuffers n=1 => [1]
+344:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindFramebuffer target=0x8d40 framebuffer=1
+345:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindRenderbuffer target=0x8d41 renderbuffer=1
+348:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE FramebufferRenderbuffer target=0x8d40 attachment=0x8ce0 renderbuffer=1
+349:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE FramebufferRenderbuffer: auto-attaching depth, existing=0 480x320
+350:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GetRenderbufferParameteriv target=0x8d41 pname=0x8d42 => 480
+351:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GetRenderbufferParameteriv target=0x8d41 pname=0x8d43 => 320
+352:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GenRenderbuffers n=1 => [4]
+353:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindRenderbuffer target=0x8d41 renderbuffer=4
+354:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE RenderbufferStorage target=0x8d41 internalformat=0x81a6 480x320
+355:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE FramebufferRenderbuffer target=0x8d40 attachment=0x8d00 renderbuffer=4
+356:HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE CheckFramebufferStatus target=0x8d40 => 0x8cd5
+358:HyperHLE::objc::messages: MSGTRACE t0 [RootController viewDidLayoutSubviews]
+359:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow makeKeyAndVisible]
+360:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow makeKeyWindow]
+361:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter defaultCenter]
+362:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter initialize]
+363:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter new]
+364:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
+365:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter allocWithZone:]
+366:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter init]
+367:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter postNotificationName:object:userInfo:]
+368:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification alloc]
+369:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification initialize]
+370:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification allocWithZone:]
+371:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification initWithName:object:userInfo:]
+372:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow retain]
+373:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter postNotification:]
+374:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification name]
+375:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification object]
+376:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification release]
+377:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification dealloc]
+378:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static release]
+379:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow release]
+380:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString intValue]
+381:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication setStatusBarOrientation:animated:]
+382:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication setStatusBarOrientation:]
+383:HyperHLE::objc::messages: MSGTRACE t0 [RootController usingGLES2]
+385:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString UTF8String]
+386:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString cStringUsingEncoding:]
+387:HyperHLE::objc::messages: MSGTRACE t0 [NSData dataWithBytesNoCopy:length:]
+388:HyperHLE::objc::messages: MSGTRACE t0 [NSData initialize]
+389:HyperHLE::objc::messages: MSGTRACE t0 [NSData alloc]
+390:HyperHLE::objc::messages: MSGTRACE t0 [NSData allocWithZone:]
+391:HyperHLE::objc::messages: MSGTRACE t0 [NSData initWithBytesNoCopy:length:]
+392:HyperHLE::objc::messages: MSGTRACE t0 [NSData initWithBytesNoCopy:length:freeWhenDone:]
+393:HyperHLE::objc::messages: MSGTRACE t0 [NSData autorelease]
+394:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication setStatusBarHidden:]
+395:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen applicationFrame]
+396:HyperHLE::objc::messages: MSGTRACE t0 [NSBundle mainBundle]
+397:HyperHLE::objc::messages: MSGTRACE t0 [NSBundle initialize]
+398:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static alloc]
+399:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static initialize]
+400:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static allocWithZone:]
+401:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static resourceURL]
+402:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static bundleURL]
+403:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static bundlePath]
+404:HyperHLE::objc::messages: MSGTRACE t0 [NSURL alloc]
+405:HyperHLE::objc::messages: MSGTRACE t0 [NSURL initialize]
+406:HyperHLE::objc::messages: MSGTRACE t0 [NSURL allocWithZone:]
+407:HyperHLE::objc::messages: MSGTRACE t0 [NSURL initFileURLWithPath:]
+408:HyperHLE::objc::messages: MSGTRACE t0 [NSURL initFileURLWithPath:isDirectory:]
+409:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByExpandingTildeInPath]
+410:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copy]
+411:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copyWithZone:]
+412:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString retain]
+413:HyperHLE::objc::messages: MSGTRACE t0 [NSURL copy]
+414:HyperHLE::objc::messages: MSGTRACE t0 [NSURL copyWithZone:]
+415:HyperHLE::objc::messages: MSGTRACE t0 [NSURL retain]
+416:HyperHLE::objc::messages: MSGTRACE t0 [NSURL getFileSystemRepresentation:maxLength:]
+417:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString getCString:maxLength:encoding:]
+418:HyperHLE::objc::messages: MSGTRACE t0 [NSURL release]
+419:HyperHLE::objc::messages: MSGTRACE t0 [NSLocale preferredLanguages]
+420:HyperHLE::objc::messages: MSGTRACE t0 [NSLocale initialize]
+422:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray retain]
+423:HyperHLE::objc::messages: MSGTRACE t0 [RootController startMainLoop]
+424:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 UTF8String]
+425:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink displayLinkWithTarget:selector:]
+426:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink initialize]
+427:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink new]
+428:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink alloc]
+429:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink allocWithZone:]
+430:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink init]
+431:HyperHLE::objc::messages: MSGTRACE t0 [NSTimer timerWithTimeInterval:target:selector:userInfo:repeats:]
+432:HyperHLE::objc::messages: MSGTRACE t0 [NSTimer initialize]
+433:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink retain]
+434:HyperHLE::objc::messages: MSGTRACE t0 [NSTimer autorelease]
+435:HyperHLE::objc::messages: MSGTRACE t0 [RootController retain]
+436:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink autorelease]
+437:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink setFrameInterval:]
+438:HyperHLE::objc::messages: MSGTRACE t0 [NSRunLoop currentRunLoop]
+439:HyperHLE::objc::messages: MSGTRACE t0 [NSRunLoop initialize]
+440:HyperHLE::objc::messages: MSGTRACE t0 [CADisplayLink addToRunLoop:forMode:]
+441:HyperHLE::objc::messages: MSGTRACE t0 [NSRunLoop addTimer:forMode:]
+442:HyperHLE::objc::messages: MSGTRACE t0 [NSTimer retain]
+443:HyperHLE::objc::messages: MSGTRACE t0 [PersistantDataCenter sharedInstance]
+444:HyperHLE::objc::messages: MSGTRACE t0 [PersistantDataCenter initialize]
+445:HyperHLE::objc::messages: MSGTRACE t0 [PersistantDataCenter alloc]
+446:HyperHLE::objc::messages: MSGTRACE t0 [PersistantDataCenter allocWithZone:]
+447:HyperHLE::objc::messages: MSGTRACE t0 [PersistantDataCenter init]
+448:HyperHLE::objc::messages: MSGTRACE t0 [NSString stringWithFormat:]
+449:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString description]
+450:HyperHLE::objc::messages: MSGTRACE t0 [NSString stringWithString:]
+451:HyperHLE::objc::messages: MSGTRACE t0 [NSArray arrayWithContentsOfFile:]
+452:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray initWithContentsOfFile:]
+453:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray release]
+454:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray dealloc]
+455:HyperHLE::objc::messages: MSGTRACE t0 [PersistantDataCenter setM_arrEpisodes:]
+456:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString hash]
+457:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber release]
+### runtime profile (first 150 lines)
+775:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2003.224
+776:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=223 self_ms=1559.684
+777:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=1 self_ms=101.897
+778:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=1862 self_ms=97.805
+779:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindRenderbufferOES calls=7 self_ms=82.249
+780:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glLinkProgram calls=5 self_ms=60.353
+781:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glCompileShader calls=10 self_ms=49.151
+782:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=476 self_ms=32.779
+783:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioFileOpenURL calls=1 self_ms=10.122
+784:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioQueuePrime calls=1 self_ms=1.801
+785:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioFileReadPackets calls=1 self_ms=1.239
+786:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioOutputUnitStart calls=1 self_ms=0.998
+787:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glRenderbufferStorageOES calls=3 self_ms=0.844
+788:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glFramebufferRenderbufferOES calls=6 self_ms=0.720
+789:HyperHLE::runtime_profile: RUNTIME-PROFILE category=gles.context-current calls=277 self_ms=0.518
+790:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fopen calls=7 self_ms=0.485
+791:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDiscardFramebufferEXT calls=1 self_ms=0.459
+792:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_NSLog calls=5 self_ms=0.234
+793:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glShaderSource calls=10 self_ms=0.210
+794:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_CFBundleCopyResourcesDirectoryURL calls=13 self_ms=0.162
+795:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClear calls=3 self_ms=0.129
+796:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_malloc calls=278 self_ms=0.118
+797:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSendSuper2 calls=10 self_ms=0.109
+798:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_CFBundleGetMainBundle calls=13 self_ms=0.083
+799:HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=0.077
+800:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_CFURLGetFileSystemRepresentation calls=13 self_ms=0.069
+801:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_CFRelease calls=15 self_ms=0.059
+802:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetRenderbufferParameterivOES calls=6 self_ms=0.053
+803:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGenFramebuffersOES calls=3 self_ms=0.051
+804:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend_stret calls=9 self_ms=0.048
+805:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGenRenderbuffersOES calls=6 self_ms=0.042
+806:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetAttribLocation calls=80 self_ms=0.041
+807:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetUniformLocation calls=75 self_ms=0.036
+808:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glCreateShader calls=10 self_ms=0.036
+809:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_NSClassFromString calls=1 self_ms=0.032
+810:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_free calls=29 self_ms=0.030
+811:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindFramebufferOES calls=3 self_ms=0.029
+812:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_NSSearchPathForDirectoriesInDomains calls=1 self_ms=0.028
+813:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glCheckFramebufferStatusOES calls=3 self_ms=0.026
+814:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_CFURLCreateFromFileSystemRepresentation calls=1 self_ms=0.024
+815:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glViewport calls=1 self_ms=0.023
+816:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=30 self_ms=0.022
+817:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioUnitInitialize calls=1 self_ms=0.021
+818:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioQueueNewOutput calls=1 self_ms=0.021
+819:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_printf calls=2 self_ms=0.021
+820:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetShaderiv calls=10 self_ms=0.020
+821:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glAttachShader calls=10 self_ms=0.017
+822:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_setProperty calls=4 self_ms=0.015
+823:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDeleteFramebuffersOES calls=2 self_ms=0.012
+824:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fseek calls=37 self_ms=0.011
+825:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fread calls=6 self_ms=0.011
+826:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDeleteRenderbuffersOES calls=4 self_ms=0.011
+827:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetProgramiv calls=5 self_ms=0.010
+828:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sprintf calls=1 self_ms=0.010
+829:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strstr calls=20 self_ms=0.010
+830:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_puts calls=1 self_ms=0.009
+831:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strncpy calls=11 self_ms=0.009
+832:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioUnitSetProperty calls=5 self_ms=0.009
+833:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_ftell calls=32 self_ms=0.008
+834:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fclose calls=6 self_ms=0.008
+835:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_SCNetworkReachabilityCreateWithAddress calls=1 self_ms=0.008
+836:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisable calls=6 self_ms=0.008
+837:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glCreateProgram calls=5 self_ms=0.008
+838:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_CFRunLoopGetCurrent calls=2 self_ms=0.007
+839:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sysctlbyname calls=2 self_ms=0.007
+840:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetString calls=3 self_ms=0.006
+841:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioSessionSetProperty calls=1 self_ms=0.006
+842:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___cxa_atexit calls=7 self_ms=0.005
+843:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_calloc calls=1 self_ms=0.004
+844:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioQueueStart calls=1 self_ms=0.004
+845:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioFileGetProperty calls=5 self_ms=0.004
+846:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_copyStruct calls=5 self_ms=0.003
+847:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_key_create calls=2 self_ms=0.003
+848:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioFileClose calls=1 self_ms=0.003
+849:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioQueueAllocateBuffer calls=1 self_ms=0.003
+850:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthMask calls=1 self_ms=0.003
+851:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=4 self_ms=0.002
+852:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendFunc calls=1 self_ms=0.002
+853:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glColorMask calls=1 self_ms=0.002
+854:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioComponentInstanceNew calls=1 self_ms=0.002
+855:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioComponentFindNext calls=1 self_ms=0.002
+856:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_CFAbsoluteTimeGetCurrent calls=2 self_ms=0.002
+857:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strdup calls=1 self_ms=0.002
+858:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioQueueSetParameter calls=2 self_ms=0.002
+859:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_setspecific calls=1 self_ms=0.002
+860:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioQueueEnqueueBuffer calls=1 self_ms=0.002
+861:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_once calls=1 self_ms=0.001
+862:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_rand calls=1 self_ms=0.001
+863:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_timebase_info calls=1 self_ms=0.001
+864:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_SCNetworkReachabilityGetFlags calls=1 self_ms=0.001
+865:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioSessionGetProperty calls=1 self_ms=0.001
+866:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_time calls=1 self_ms=0.001
+867:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_bzero calls=1 self_ms=0.001
+868:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthFunc calls=1 self_ms=0.001
+869:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioSessionAddPropertyListener calls=1 self_ms=0.001
+870:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_srand calls=1 self_ms=0.001
+871:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strlen calls=1 self_ms=0.001
+872:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioSessionInitialize calls=1 self_ms=0.001
+873:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_SCNetworkReachabilityUnscheduleFromRunLoop calls=1 self_ms=0.001
+874:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioSessionSetActive calls=1 self_ms=0.000
+893:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.003
+894:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=267 self_ms=1906.510
+895:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=84.449
+896:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=637 self_ms=7.153
+897:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=312 self_ms=1.883
+898:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_copyStruct calls=3 self_ms=0.004
+899:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend_stret calls=1 self_ms=0.003
+902:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2001.468
+903:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=269 self_ms=1914.904
+904:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=79.695
+905:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=659 self_ms=6.625
+906:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=301 self_ms=0.244
+909:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2015.177
+910:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=270 self_ms=1926.587
+911:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=81.829
+912:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=661 self_ms=6.507
+913:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=303 self_ms=0.255
+916:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2001.487
+917:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=269 self_ms=1908.712
+918:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=85.928
+919:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=659 self_ms=6.572
+920:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=301 self_ms=0.275
+928:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.001
+929:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=268 self_ms=1907.092
+930:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=86.018
+931:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=660 self_ms=6.607
+932:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=302 self_ms=0.284
+935:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.002
+936:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=268 self_ms=1905.940
+937:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=87.170
+938:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=655 self_ms=6.578
+939:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.314
+942:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2015.170
+943:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=269 self_ms=1921.407
+944:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=86.774
+945:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=659 self_ms=6.692
+946:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=301 self_ms=0.297
+949:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.001
+950:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=270 self_ms=1908.560
+951:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=84.660
+952:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=659 self_ms=6.512
+953:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=302 self_ms=0.269
+956:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.032
+957:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=268 self_ms=1906.873
+958:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=86.301
+959:HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=656 self_ms=6.572
+960:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.287
+968:HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2001.462
+969:HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=264 self_ms=1900.519
+970:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=93.656
+### FULLSCREEN-DIAG (first 12)
+
+### most frequent message shapes
+     61 HyperHLE: Core Animation compositor FPS: N.N
+     30 HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=N.N
+     30 HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=N self_ms=N.N
+     30 HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=N self_ms=N.N
+     30 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=N self_ms=N.N
+     30 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=N self_ms=N.N
+      7 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindRenderbuffer target=NxADDR renderbuffer=N
+      7 HyperHLE::frameworks::core_animation::composition: THREAD N current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+      7 HyperHLE::frameworks::core_animation::composition: LAYER CAEAGLLayer (NxADDR) delegate=UIWindow bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } pos=CGPoint { x: N.N, y: N.N } transform=CGAffineTransform { a: N.N, b: N.N, c: N.N, d: N.N, tx: N.N,
+      7 HyperHLE::frameworks::core_animation::composition: COMPOSITE-GEOM screen=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } framebuffer=NxADDR viewport=(N, N, N, N) orientation=LandscapeLeft
+      6 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GetRenderbufferParameteriv target=NxADDR pname=NxADDR => N
+      6 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GenRenderbuffers n=N => [N]
+      6 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE FramebufferRenderbuffer target=NxADDR attachment=NxADDR renderbuffer=N
+      6 HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (NxADDR) delegate=UIView bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } pos=CGPoint { x: N.N, y: N.N } transform=CGAffineTransform { a: N.N, b: N.N, c: N.N, d: N.N, tx: N.N,
+      6 HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (NxADDR) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } pos=CGPoint { x: N.N, y: N.N } transform=CGAffineTransform { a: N.N, b: N.N, c: N.N, d: N.N, t
+      4 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend_stret calls=N self_ms=N.N
+      4 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_copyStruct calls=N self_ms=N.N
+      4 HyperHLE::objc::messages: VIEWOP UIView NxADDR addSubview: arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+      4 HyperHLE::objc::messages: VIEWOP UIImageView NxADDR removeFromSuperview arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+      3 HyperHLE::objc::messages: VIEWOP UIImageView NxADDR removeFromSuperview arg=NxADDR(CABasicAnimation) rN=NxADDR lr=NxADDR
+      3 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE RenderbufferStorage target=NxADDR internalformat=NxADDR NxADDR
+      3 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE GenFramebuffers n=N => [N]
+      3 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE FramebufferRenderbuffer: auto-attaching depth, existing=N NxADDR
+      3 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE CheckFramebufferStatus target=NxADDR => NxADDR
+      3 HyperHLE::frameworks::opengles::gles_guest: FBO-TRACE BindFramebuffer target=NxADDR framebuffer=N
+      3 HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:NxADDR fromDrawable:NxADDR]
+      3 HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=NxADDR -> NxADDR (contents_scale=N, scale_hack=N)
+      3 GreenLantern[N] stencil buffer not available
+      3 
+      2 HyperHLE::window: SDL mouse-down delivered at (N, N) -> (N.N, N.N)
+      2 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioQueueEnqueueBuffer calls=N self_ms=N.N
+      2 HyperHLE::objc::messages: VIEWOP UIWindow NxADDR addSubview: arg=NxADDR(UIView) rN=NxADDR lr=NxADDR
+      2 HyperHLE::objc::messages: VIEWOP UIWindow NxADDR addSubview: arg=NxADDR(EAGLView) rN=NxADDR lr=NxADDR
+      2 HyperHLE::objc::messages: MSGTRACE tN [UIView class]
+      2 HyperHLE::objc::messages: MSGTRACE tN [NSAutoreleasePool addObject:]
+      2 HyperHLE::objc::messages: MSGTRACE tN [CAEAGLLayer class]
+      2 HyperHLE::gles: Trying: Native OpenGL ES N.N
+      2 HyperHLE::gles: Creating an OpenGL ES N.N context:
+      2 HyperHLE::gles: => Success!
+      2 HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD NxADDR UIView hidden=false alpha=N interactive=true frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } }
+      2 HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=NxADDR view=NxADDR class=UIView point=CGPoint { x: N.N, y: N.N }
+      2 HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #N delivered to UIKit (N touch(es))
+      2 HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #N delivered to UIKit (N touch(es))
+      1 }
+      1 {
+      1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error N)
+      1 Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-glesN-context
+      1 HyperHLE::window: Driver info: OpenGL ES N.N Mesa N.N.N-NubuntuN.N.N.N / Mesa / llvmpipe (LLVM N.N.N, N bits)
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=gles.context-current calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_time calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sysctlbyname calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strstr calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strncpy calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strlen calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strdup calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_srand calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sprintf calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_rand calls=N self_ms=N.N
+      1 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_puts calls=N self_ms=N.N
+
+### last 200 lines
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView isHidden]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView alpha]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView isUserInteractionEnabled]
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30028f70 view=0x300279e0 class=UIView point=CGPoint { x: 160.0, y: 240.0 }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x300279e0 UIView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+HyperHLE::objc::messages: MSGTRACE t0 [UIView isMultipleTouchEnabled]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication sendEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent allTouches]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch window]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow sendEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch view]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch phase]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView touchesBegan:withEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView nextResponder]
+HyperHLE::objc::messages: MSGTRACE t0 [SplashSequenceView touchesBegan:withEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [SplashSequenceView nextResponder]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView superview]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow touchesBegan:withEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow nextResponder]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication touchesBegan:withEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication nextResponder]
+HyperHLE::objc::messages: MSGTRACE t0 [GreenLanternAppDelegate class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet anyObject]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow superview]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView subviews]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet count]
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch release]
+HyperHLE::objc::messages: MSGTRACE t0 [NSNull release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView touchesEnded:withEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [SplashSequenceView touchesEnded:withEvent:]
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch dealloc]
+HyperHLE::objc::messages: VIEWOP UIImageView 0x3027eda0 removeFromSuperview arg=0x302aa020(CABasicAnimation) r3=0xa4 lr=0x34809
+HyperHLE::objc::messages: VIEWOP UIView 0x300279e0 addSubview: arg=0x302aa070(UIImageView) r3=0x84 lr=0x34963
+HyperHLE::objc::messages: VIEWOP UIImageView 0x302aa070 removeFromSuperview arg=0x302aa070(UIImageView) r3=0x84 lr=0x34963
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.001
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=267 self_ms=1902.833
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=88.709
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=635 self_ms=6.659
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=312 self_ms=1.793
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_copyStruct calls=3 self_ms=0.004
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend_stret calls=1 self_ms=0.003
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.000
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=264 self_ms=1899.784
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=93.218
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=657 self_ms=6.720
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.278
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2015.226
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=271 self_ms=1921.018
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=87.396
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=661 self_ms=6.535
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=303 self_ms=0.277
+HyperHLE::frameworks::core_animation::composition: COMPOSITE-GEOM screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } framebuffer=640x960 viewport=(0, 0, 480, 320) orientation=LandscapeLeft
+HyperHLE::frameworks::core_animation::composition: LAYER CAEAGLLayer (0x30028f80) delegate=UIWindow bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x30027a00) delegate=UIView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=Some((0.0, 0.0, 0.0, 1.0)) contents=false pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x302aa080) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::window: SDL mouse-down delivered at (144, 96) -> (224.0, 144.0)
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30028f70 view=0x300279e0 class=UIView point=CGPoint { x: 224.0, y: 144.0 }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x300279e0 UIView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
+HyperHLE::objc::messages: VIEWOP UIImageView 0x302aa070 removeFromSuperview arg=0x302aa260(CABasicAnimation) r3=0xa4 lr=0x34809
+HyperHLE::objc::messages: VIEWOP UIView 0x300279e0 addSubview: arg=0x302aa250(UIImageView) r3=0x84 lr=0x34963
+HyperHLE::objc::messages: VIEWOP UIImageView 0x302aa250 removeFromSuperview arg=0x302aa250(UIImageView) r3=0x84 lr=0x34963
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2001.441
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=265 self_ms=1903.044
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=89.834
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=639 self_ms=6.659
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=313 self_ms=1.897
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend_stret calls=1 self_ms=0.004
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_copyStruct calls=3 self_ms=0.004
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.002
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=266 self_ms=1905.400
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=87.715
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=656 self_ms=6.601
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.286
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2015.197
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=269 self_ms=1920.063
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=87.893
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=663 self_ms=6.949
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=303 self_ms=0.291
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_AudioQueueEnqueueBuffer calls=1 self_ms=0.001
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.001
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=266 self_ms=1907.656
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=85.391
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=656 self_ms=6.615
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.339
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.004
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=267 self_ms=1904.018
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=89.064
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=656 self_ms=6.612
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.310
+HyperHLE::frameworks::core_animation::composition: COMPOSITE-GEOM screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } framebuffer=640x960 viewport=(0, 0, 480, 320) orientation=LandscapeLeft
+HyperHLE::frameworks::core_animation::composition: LAYER CAEAGLLayer (0x30028f80) delegate=UIWindow bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x30027a00) delegate=UIView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=Some((0.0, 0.0, 0.0, 1.0)) contents=false pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x302aa280) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2001.461
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=270 self_ms=1906.896
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=87.611
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=662 self_ms=6.662
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=303 self_ms=0.291
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.001
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=268 self_ms=1906.877
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=86.259
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=656 self_ms=6.579
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.286
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2004.581
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=270 self_ms=1915.727
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=81.954
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=659 self_ms=6.637
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=301 self_ms=0.262
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2010.621
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=268 self_ms=1920.830
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=82.989
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=659 self_ms=6.525
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=302 self_ms=0.278
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2001.465
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=267 self_ms=1912.242
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=82.456
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=659 self_ms=6.511
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=301 self_ms=0.256
+HyperHLE::frameworks::core_animation::composition: COMPOSITE-GEOM screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } framebuffer=640x960 viewport=(0, 0, 480, 320) orientation=LandscapeLeft
+HyperHLE::frameworks::core_animation::composition: LAYER CAEAGLLayer (0x30028f80) delegate=UIWindow bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x30027a00) delegate=UIView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=Some((0.0, 0.0, 0.0, 1.0)) contents=false pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x302aa280) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.000
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=269 self_ms=1908.346
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=84.823
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=659 self_ms=6.548
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=302 self_ms=0.284
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2015.198
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=269 self_ms=1920.227
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=88.140
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=658 self_ms=6.543
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=301 self_ms=0.288
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.005
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=267 self_ms=1904.569
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=88.473
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=656 self_ms=6.691
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.273
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2001.464
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=269 self_ms=1904.326
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=90.152
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=662 self_ms=6.698
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=303 self_ms=0.289
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.002
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=267 self_ms=1905.169
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=87.970
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=656 self_ms=6.573
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=300 self_ms=0.290
+HyperHLE::frameworks::core_animation::composition: COMPOSITE-GEOM screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } framebuffer=640x960 viewport=(0, 0, 480, 320) orientation=LandscapeLeft
+HyperHLE::frameworks::core_animation::composition: LAYER CAEAGLLayer (0x30028f80) delegate=UIWindow bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x30027a00) delegate=UIView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=Some((0.0, 0.0, 0.0, 1.0)) contents=false pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x302aa280) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false
+HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
