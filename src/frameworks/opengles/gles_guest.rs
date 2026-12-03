@@ -126,6 +126,14 @@ pub(crate) fn with_ctx_and_mem<T, U: Default>(env: &mut Environment, f: T) -> U
 where
     T: FnOnce(&mut dyn GLES, &mut Mem) -> U,
 {
+    // Headless runs have no host window, so there is no GL context to
+    // dispatch to no matter what the guest made current. Skipping is the
+    // same outcome the "no current context" guard below produces, and every
+    // caller already handles it (they get `U::default()`, which is what a
+    // driver with nothing bound returns too).
+    if env.window.is_none() {
+        return U::default();
+    }
     if env
         .framework_state
         .opengles
@@ -198,6 +206,10 @@ fn with_ctx_mem_and_shadow<T, U: Default>(env: &mut Environment, f: T) -> U
 where
     T: FnOnce(&mut dyn GLES, &mut Mem, &mut GLShadowState) -> U,
 {
+    if env.window.is_none() {
+        // Headless: no host window, so no GL context to dispatch to.
+        return U::default();
+    }
     let Some(current_ctx) = *env
         .framework_state
         .opengles
@@ -211,10 +223,7 @@ where
     };
     let trace = env.options.trace_gl_errors;
     let caller = std::panic::Location::caller();
-    let window = env
-        .window
-        .as_mut()
-        .expect("OpenGL ES is not supported in headless mode");
+    let window = env.window.as_mut().unwrap();
     let host_obj = env.objc.borrow_mut::<EAGLContextHostObject>(current_ctx);
     // Disjoint field borrows: the GL context box and the shadow state live
     // side by side in the host object.
@@ -256,6 +265,11 @@ fn with_ctx_and_mem_no_skip<T, U: Default>(env: &mut Environment, f: T) -> U
 where
     T: FnOnce(&mut dyn GLES, &mut Mem) -> U,
 {
+    if env.window.is_none() {
+        // Headless: no host window, so no GL context to dispatch to. Same
+        // "GL calls silently fail" behaviour as the no-context branch.
+        return U::default();
+    }
     let trace = env.options.trace_gl_errors;
     let caller = std::panic::Location::caller();
     // _no_skip historically panicked if there was no current context,
@@ -269,9 +283,7 @@ where
     let Some(mut gles) = super::sync_context(
         &mut env.framework_state.opengles,
         &mut env.objc,
-        env.window
-            .as_mut()
-            .expect("OpenGL ES is not supported in headless mode"),
+        env.window.as_mut().unwrap(),
         env.current_thread,
     ) else {
         log!(

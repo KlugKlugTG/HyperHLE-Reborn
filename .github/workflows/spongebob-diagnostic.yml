@@ -316,8 +316,8 @@ jobs:
                 head -200 "$log" | cut -c 1-400
                 echo
                 echo "### $name (interesting lines)"
-                grep -nEi 'panic|unrecognized selector|does not respond|not implemented|unimplemented|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|NULL-PAGE|recursion limit|error|fail|FPS' "$log" \
-                  | head -200 | cut -c 1-400 || true
+                grep -nEi 'panic|unrecognized selector|does not respond|not implemented|unimplemented|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|NULL-PAGE|recursion limit|error|fail|FPS|AudioFile|AudioQueue|ExtAudioFile|caf_decoder|resampl|offline render|HOST-CALL|HOST-RET' "$log" \
+                  | head -260 | cut -c 1-400 || true
                 echo
                 echo "### $name (last 120 lines)"
                 tail -120 "$log" | cut -c 1-400
