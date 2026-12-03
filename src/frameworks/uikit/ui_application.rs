@@ -149,6 +149,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         user_notification_settings: nil,
         background_tasks: HashMap::new(),
         next_background_task_id: 1,
+        headless_status_bar_orientation: None,
+        idle_timer_disabled: false,
     });
     env.objc.alloc_static_object(this, host_object, &mut env.mem)
 }

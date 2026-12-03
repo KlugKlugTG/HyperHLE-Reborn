@@ -87,7 +87,7 @@ jobs:
           set -o pipefail
           (grep -n '^ *\/\/' src/frameworks/uikit/ui_view.rs src/frameworks/uikit/ui_application.rs tests/TestApp_source/cli_tests.m \
             | grep '[^:]\+:[^:]\+:.\{81,\}' | grep -v 'https:\|http:') || true
-          cargo clippy --locked -- --deny warnings 2>&1 | tee results/lint-output.log || true
+          cargo clippy --locked 2>&1 | tee results/lint-output.log || true
           cargo test --locked 2>&1 | tee results/test-app-output.log
 
       - name: Build release emulator and Linux bundle
@@ -179,8 +179,9 @@ jobs:
           cp results/metrics.json trench-diag-results/ 2>/dev/null || true
           cp results/tap-output.txt trench-diag-results/ 2>/dev/null || true
           cp results/x11-log-summary.txt trench-diag-results/ 2>/dev/null || true
-          tail -n 60 results/test-app-output.log > trench-diag-results/test-app-tail.txt 2>/dev/null || true
-          tail -n 40 results/lint-output.log > trench-diag-results/lint-tail.txt 2>/dev/null || true
+          tail -n 80 results/test-app-output.log > trench-diag-results/test-app-tail.txt 2>/dev/null || true
+          grep -E "^error" -A 8 results/test-app-output.log | head -n 80 > trench-diag-results/test-app-errors.txt 2>/dev/null || true
+          grep -E "src/frameworks/uikit/ui_(view|application)\.rs" -A 4 results/lint-output.log > trench-diag-results/lint-tail.txt 2>/dev/null || true
           tail -n 60 results/headless-stdout.log > trench-diag-results/headless-stdout-tail.txt 2>/dev/null || true
           tail -n 60 results/headless-log.txt > trench-diag-results/headless-log-tail.txt 2>/dev/null || true
           git config user.name "github-actions[bot]"
