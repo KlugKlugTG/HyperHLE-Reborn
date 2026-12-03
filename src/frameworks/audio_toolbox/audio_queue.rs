@@ -1244,11 +1244,13 @@ fn AudioQueueOfflineRender(
         // presentation time.
         let out_rate = out_format.sample_rate;
         let pcm = if (sample_rate as f64 - out_rate).abs() > f64::EPSILON {
-            log_once!(
+            // log_once! only takes a bare literal, and this is a per-queue
+            // detail rather than a global one-shot, so log normally.
+            log!(
                 "AudioQueueOfflineRender: resampling decoded audio from {} Hz to \
                  the {} Hz the app asked for",
                 sample_rate,
-                { out_rate }
+                out_rate
             );
             resample_i16(&pcm, sample_rate as f64, out_rate, decoded_channels as usize)
         } else {
