@@ -1,0 +1,60 @@
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/TrenchBuild"]
+TrenchBuild[0] -> registered unity classes
+
+TrenchBuild[0] -> registered mono modules
+
+HyperHLE::mem: Warning: 14 MiB requested by guest code returning to 0x00370eb0; the guest heap now holds 14 MiB
+HyperHLE::mem: Warning: 14 MiB released; the guest heap now holds 0 MiB
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+TrenchBuild[0] Arcade Store: {
+	trench = (
+    0
+);
+	dogFight = (
+    0
+);
+}
+TrenchBuild[0] Mission Store: (
+    (
+        0
+    ),
+    (
+        0
+    ),
+    (
+        0
+    ),
+    (
+        0
+    ),
+    (
+        0
+    )
+)
+TrenchBuild[0] Application Did Become Active.
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x30045b70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
+TrenchBuild[0] Shell created.
+TrenchBuild[0] difficulty set: 0
+TrenchBuild[0] NSUserDefaults: {
+	AppleLanguages = (
+    en
+);
+}
+TrenchBuild[0] Show Intro movie
+HyperHLE::frameworks::media_player::movie_player: [(MPMoviePlayerController*)0x3004a430 initWithContentURL:0x3004a410 (GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/IntroSpliced_1.m4v"))]
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3004a430: "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/IntroSpliced_1.m4v" is 24.43s long
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3004a430: H.264 video is 480x320
+TrenchBuild[0] Play movie
+HyperHLE::frameworks::foundation::ns_array: Warning: NSArray objectAtIndex: index out of bounds (index 1, len 1)
+HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoding 480x320 H.264 movie with OpenH264 (looping: false)
+HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoded first frame at 0.000s
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x30045fd0 play]
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x30046120 StarWarsShellViewController presentModalViewController:0x300460a0 UIViewController animated:false]
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3004a430: presenting unparented movie view fullscreen
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3004a430: first video frame presented at 0.033s
