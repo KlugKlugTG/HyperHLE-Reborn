@@ -46,6 +46,9 @@ struct UIApplicationHostObject {
     user_notification_settings: id,
     background_tasks: HashMap<NSUInteger, BackgroundTask>,
     next_background_task_id: NSUInteger,
+    /// Fallback orientation and idle-timer state in headless mode (no window).
+    headless_status_bar_orientation: Option<UIInterfaceOrientation>,
+    idle_timer_disabled: bool,
 }
 
 struct BackgroundTask {
@@ -146,6 +149,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         user_notification_settings: nil,
         background_tasks: HashMap::new(),
         next_background_task_id: 1,
+        headless_status_bar_orientation: None,
+        idle_timer_disabled: false,
     });
     env.objc.alloc_static_object(this, host_object, &mut env.mem)
 }
@@ -231,6 +236,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_STATUSBAR_END
 
+    if env.window.is_none() {
+        return env
+            .objc
+            .borrow::<UIApplicationHostObject>(this)
+            .headless_status_bar_orientation
+            .unwrap_or(UIDeviceOrientationPortrait);
+    }
+
     match env.window().current_rotation() {
         DeviceOrientation::Portrait => UIDeviceOrientationPortrait,
         DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
@@ -268,6 +281,20 @@ pub const CLASSES: ClassExports = objc_classes! {
         );
         return;
     }
+    if env.window.is_none() {
+        if matches!(
+            orientation,
+            UIDeviceOrientationPortrait
+                | UIDeviceOrientationPortraitUpsideDown
+                | UIDeviceOrientationLandscapeLeft
+                | UIDeviceOrientationLandscapeRight
+        ) {
+            env.objc
+                .borrow_mut::<UIApplicationHostObject>(this)
+                .headless_status_bar_orientation = Some(orientation);
+        }
+        return;
+    }
     match orientation {
         UIDeviceOrientationUnknown => {
             // Per Apple docs UIDeviceOrientationUnknown (0) means the
@@ -298,10 +325,21 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)isIdleTimerDisabled {
-    !env.window().is_screen_saver_enabled()
+    if env.window.is_some() {
+        !env.window().is_screen_saver_enabled()
+    } else {
+        env.objc
+            .borrow::<UIApplicationHostObject>(this)
+            .idle_timer_disabled
+    }
 }
 - (())setIdleTimerDisabled:(bool)disabled {
-    env.on_parent_stack_in_coroutine(|window, _| window.set_screen_saver_enabled(!disabled))
+    env.objc
+        .borrow_mut::<UIApplicationHostObject>(this)
+        .idle_timer_disabled = disabled;
+    if env.window.is_some() {
+        env.on_parent_stack_in_coroutine(|window, _| window.set_screen_saver_enabled(!disabled));
+    }
 }
 
 - (bool)canOpenURL:(id)url { // NSURL

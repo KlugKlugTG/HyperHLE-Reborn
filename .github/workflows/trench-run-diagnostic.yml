@@ -1,0 +1,277 @@
+name: Issue 425 Star Wars Trench Run diagnostics
+
+on:
+  push:
+    branches: ["arena/ccdff319-hyperhle-reborn"]
+  workflow_dispatch:
+    inputs:
+      run_seconds:
+        description: How long to let the game run
+        default: "35"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trench-run-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+  RUSTFLAGS: "-C link-arg=-latomic"
+  IPA_URL: "https://archive.org/download/broken-sword-v-1.0-kingq-8y/Star%20Wars_%20Trench%20Run.ipa"
+
+jobs:
+  reproduce-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      - name: Lint touched files and run full test suite including TestApp
+        run: |
+          mkdir -p results
+          set -o pipefail
+          (grep -n '^ *\/\/' src/frameworks/uikit/ui_view.rs src/frameworks/uikit/ui_application.rs tests/TestApp_source/cli_tests.m \
+            | grep '[^:]\+:[^:]\+:.\{81,\}' | grep -v 'https:\|http:') || true
+          cargo clippy --locked 2>&1 | tee results/lint-output.log || true
+          cargo test --locked -- --nocapture 2>&1 | tee results/test-app-output.log
+
+      - name: Build release emulator and Linux bundle
+        run: |
+          cargo build --release --locked
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/touchHLE
+          mv touchHLE_linux_bundle ../emulator
+          cd ..
+
+      - name: Download the game on the runner
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/trench"
+          curl -fLSs --retry 3 --connect-timeout 20 --max-time 900 \
+            "$IPA_URL" -o "$RUNNER_TEMP/trench/game.ipa" \
+            --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+
+      - name: Smoke-test headless mode
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-headless && cp -r emulator run-headless
+          cd run-headless
+          set +e
+          timeout 12s ./touchHLE "$RUNNER_TEMP/trench/game.ipa" --headless --no-error-popup \
+            > "$GITHUB_WORKSPACE/results/headless-stdout.log" 2>&1
+          echo "headless exit status: $?" >> "$GITHUB_WORKSPACE/results/headless-stdout.log"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
+
+      - name: Run with Xvfb and ai-tap-sequence.py
+        if: always()
+        run: |
+          mkdir -p results/shots results/shots-minfilter
+          rm -rf run-x11 && cp -r emulator run-x11
+          set +e
+          TOUCHHLE_TRACE_PRESENT=1 xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py \
+            "$RUNNER_TEMP/trench/game.ipa" \
+            --exe run-x11/touchHLE \
+            --cwd run-x11 \
+            --out results/shots \
+            --step "28:0.50,0.11" \
+            --step "4:0.81,0.53" \
+            --step "4:0.72,0.35" \
+            --step "1:-" \
+            --step "1:-" \
+            --step "1:-" \
+            --step "1:-" \
+            --step "1:-" \
+            --step "1:-" \
+            --step "1:-" \
+            --step "1:-" \
+            --step "8:0.50,0.50" \
+            --step "4:-" \
+            --final-wait 4 \
+            --require-touch-delivery \
+            --require-nonblack-frame \
+            --require-frame-change \
+            -- --no-error-popup --overlay=off --trace-gl-errors \
+            > results/tap-output.txt 2>&1
+          echo "tap script exit status: $?" >> results/tap-output.txt
+          rm -rf run-x11-mf && cp -r emulator run-x11-mf
+          xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py \
+            "$RUNNER_TEMP/trench/game.ipa" \
+            --exe run-x11-mf/touchHLE \
+            --cwd run-x11-mf \
+            --out results/shots-minfilter \
+            --step "28:0.50,0.11" \
+            --step "4:0.81,0.53" \
+            --step "4:0.72,0.35" \
+            --step "2:-" \
+            --step "2:-" \
+            --step "2:-" \
+            --step "2:-" \
+            --final-wait 2 \
+            --require-touch-delivery \
+            -- --no-error-popup --overlay=off --fix-texture-min-filter \
+            > results/tap-minfilter.txt 2>&1
+          echo "minfilter exit status: $?" >> results/tap-minfilter.txt
+          set -e
+          cp run-x11/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
+          cp results/shots/metrics.json results/metrics.json 2>/dev/null || true
+
+      - name: Inspect Mach-O selectors around FrontendController and rotation sites
+        if: always()
+        run: |
+          mkdir -p results
+          python3 - "$RUNNER_TEMP/trench/game.ipa" > results/macho-selectors.txt <<'PY'
+          import struct, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as zf:
+              bin_name = [n for n in zf.namelist() if n.endswith("/TrenchBuild")][0]
+              data = zf.read(bin_name)
+          # Parse Mach-O 32-bit header & segments (or fat)
+          magic = struct.unpack_from("<I", data, 0)[0]
+          off0 = 0
+          if magic == 0xcafebabe:
+              nfat = struct.unpack_from(">I", data, 4)[0]
+              for i in range(nfat):
+                  _, _, off, sz, _ = struct.unpack_from(">IIIII", data, 8 + i*20)
+                  off0 = off
+                  break
+          mach = data[off0:]
+          _, _, _, _, ncmds, sizeofcmds, _ = struct.unpack_from("<IIIIIII", mach, 0)
+          segs = []
+          secs = {}
+          pos = 28
+          for _ in range(ncmds):
+              cmd, cmdsize = struct.unpack_from("<II", mach, pos)
+              if cmd == 1: # LC_SEGMENT
+                  name = mach[pos+8:pos+24].split(b"\0", 1)[0].decode("latin1")
+                  vmaddr, vmsize, fileoff, filesize, _, _, nsects, _ = struct.unpack_from("<IIIIIIII", mach, pos+24)
+                  segs.append((name, vmaddr, vmsize, fileoff, filesize))
+                  sp = pos + 56
+                  for _ in range(nsects):
+                      sname = mach[sp:sp+16].split(b"\0", 1)[0].decode("latin1")
+                      sseg = mach[sp+16:sp+32].split(b"\0", 1)[0].decode("latin1")
+                      addr, size, offset = struct.unpack_from("<III", mach, sp+32)
+                      secs[(sseg, sname)] = (addr, size, offset)
+                      sp += 68
+              pos += cmdsize
+          def va_to_off(va):
+              for _, vm, vs, fo, fs in segs:
+                  if vm <= va < vm + vs:
+                      return fo + (va - vm)
+              return None
+          def cstr_at_va(va):
+              o = va_to_off(va)
+              if o is None:
+                  return None
+              end = mach.find(b"\0", o, o + 200)
+              if end < 0:
+                  return None
+              return mach[o:end].decode("utf-8", "replace")
+          def dump_range(label, start_va, end_va):
+              print(f"=== {label} ({hex(start_va)}..{hex(end_va)}) ===")
+              for va in range(start_va, end_va, 4):
+                  o = va_to_off(va)
+                  insn = struct.unpack_from("<I", mach, o)[0]
+                  # ldr rX, [pc, #imm] -> 0xe59fXimm
+                  if (insn & 0x0f7f0000) == 0x051f0000:
+                      reg = (insn >> 12) & 0xf
+                      imm = insn & 0xfff
+                      target = va + 8 + (imm if (insn & 0x00800000) else -imm)
+                      to = va_to_off(target)
+                      if to is not None:
+                          ptr = struct.unpack_from("<I", mach, to)[0]
+                          s = cstr_at_va(ptr)
+                          s2 = cstr_at_va(struct.unpack_from("<I", mach, va_to_off(ptr))[0]) if va_to_off(ptr) is not None else None
+                          print(f"  {hex(va)}: ldr r{reg}, [{hex(target)}] -> val={hex(ptr)} str={s!r} deref_str={s2!r}")
+                  elif (insn & 0x0f000000) == 0x0b000000:
+                      imm24 = insn & 0xffffff
+                      if imm24 & 0x800000: imm24 -= 0x1000000
+                      dest = va + 8 + (imm24 << 2)
+                      print(f"  {hex(va)}: bl {hex(dest)}")
+          dump_range("FrontendController checkForReturnToMenu", 0x371174, 0x371348)
+          dump_range("FrontendController 0x3713a4", 0x3713a4, 0x371690)
+          dump_range("FrontendController createShell", 0x372028, 0x3720cc)
+          dump_range("FrontendController createShellWithRotation", 0x3720f8, 0x372338)
+          dump_range("Unknown 0x3791e4", 0x3791e4, 0x379294)
+          PY
+
+      - name: Summarize logs and resize screenshots
+        if: always()
+        run: |
+          mkdir -p results/shots-small results/shots-minfilter-small
+          for img in results/shots/*.png; do
+            [ -f "$img" ] || continue
+            convert "$img" -resize 480x480\> "results/shots-small/$(basename "$img")"
+          done
+          for img in results/shots-minfilter/*.png; do
+            [ -f "$img" ] || continue
+            convert "$img" -resize 480x480\> "results/shots-minfilter-small/$(basename "$img")"
+          done
+          if [ -f results/x11-log.txt ]; then
+            wc -l results/x11-log.txt > results/x11-log-summary.txt
+            head -n 150 results/x11-log.txt >> results/x11-log-summary.txt
+            echo "=== WARNINGS / ERRORS / KEY EVENTS ===" >> results/x11-log-summary.txt
+            grep -E 'Warning|error|panic|Unimplemented|Movie|EAGL|UIAlert|Video|Unity|TrenchBuild|Intro|SlideShow|MainMenu|Start|Shell|PRESENT-DIAG|PRESENT-GEOM|GL error' results/x11-log.txt | head -n 400 >> results/x11-log-summary.txt || true
+            echo "=== LOG TAIL ===" >> results/x11-log-summary.txt
+            tail -n 200 results/x11-log.txt >> results/x11-log-summary.txt
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trench-run-diagnostic-4
+          path: results/

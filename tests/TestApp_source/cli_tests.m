@@ -7529,6 +7529,8 @@ int test_NSData_base64EncodedStringWithOptions(void);
 int test_NSPropertyListSerialization_write(void);
 int test_pthread_static_tls(void);
 int test_pthread_dynamic_tls(void);
+int test_UIView_animation_default_delegate_selectors(void);
+int test_UIApplication_headless_orientation_and_idle_timer(void);
 // clang-format on
 
 int test_munmap_partial_mapping(void) {
@@ -7934,6 +7936,8 @@ struct {
     FUNC_DEF(test_libxml_xpath_public_structs),
     FUNC_DEF(test_libxml_xpath_scalar_layouts),
     FUNC_DEF(test_libxml_xpath_document_and_namespace_nodes),
+    FUNC_DEF(test_UIView_animation_default_delegate_selectors),
+    FUNC_DEF(test_UIApplication_headless_orientation_and_idle_timer),
 };
 
 // The dispatch tests that used to live here are gone with the revert of
@@ -8436,6 +8440,156 @@ int test_NSPropertyListSerialization_write(void) {
   }
   [pool drain];
   return result;
+}
+
+@interface NSNumber (AnimationBlockTest)
+- (BOOL)boolValue;
+@end
+
+@interface UIView (AnimationBlockTest)
++ (void)beginAnimations:(NSString *)animationID context:(void *)context;
++ (void)commitAnimations;
++ (void)setAnimationDelegate:(id)delegate;
++ (void)setAnimationDuration:(double)duration;
++ (void)setAnimationDelay:(double)delay;
++ (void)setAnimationDidStopSelector:(SEL)selector;
+@end
+
+@interface TestUIViewAnimationDelegate : NSObject {
+@public
+  int startCalls;
+  int stopCalls;
+  int outerStopCalls;
+  int innerStopCalls;
+  BOOL sawFadeId;
+  BOOL sawFinishedNumber;
+  BOOL sawExpectedContext;
+}
+@end
+
+@implementation TestUIViewAnimationDelegate
+- (void)animationWillStart:(NSString *)animationID context:(void *)context {
+  if ([animationID isEqualToString:@"fade"] && context == (void *)0x1234) {
+    startCalls++;
+  }
+}
+- (void)animationDidStop:(NSString *)animationID
+                finished:(NSNumber *)finished
+                 context:(void *)context {
+  stopCalls++;
+  if ([animationID isEqualToString:@"fade"]) {
+    sawFadeId = YES;
+  }
+  if (finished != nil && [finished isKindOfClass:[NSNumber class]] &&
+      [finished boolValue]) {
+    sawFinishedNumber = YES;
+  }
+  if (context == (void *)0x1234) {
+    sawExpectedContext = YES;
+  }
+  if ([animationID isEqualToString:@"outer"] && context == (void *)0x1111) {
+    outerStopCalls++;
+  }
+  if ([animationID isEqualToString:@"inner"] && context == (void *)0x2222) {
+    innerStopCalls++;
+  }
+}
+@end
+
+int test_UIView_animation_default_delegate_selectors(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  TestUIViewAnimationDelegate *delegate =
+      [[TestUIViewAnimationDelegate alloc] init];
+
+  // Test default animationWillStart:context: and
+  // animationDidStop:finished:context: when delegate is set without calling
+  // setAnimationWillStartSelector: / setAnimationDidStopSelector:.
+  [UIView beginAnimations:@"fade" context:(void *)0x1234];
+  [UIView setAnimationDelegate:delegate];
+  [UIView setAnimationDuration:0.0];
+  [UIView setAnimationDelay:0.01];
+  [UIView commitAnimations];
+
+  if (delegate->startCalls != 1) {
+    [delegate release];
+    [pool drain];
+    return -1;
+  }
+
+  // Explicitly passing NULL must suppress the default did-stop selector.
+  [UIView beginAnimations:@"suppressed" context:(void *)0x5678];
+  [UIView setAnimationDelegate:delegate];
+  [UIView setAnimationDuration:0.0];
+  [UIView setAnimationDidStopSelector:NULL];
+  [UIView commitAnimations];
+
+  // Nested animation blocks must preserve both outer and inner callbacks.
+  [UIView beginAnimations:@"outer" context:(void *)0x1111];
+  [UIView setAnimationDelegate:delegate];
+  [UIView setAnimationDuration:0.0];
+  [UIView beginAnimations:@"inner" context:(void *)0x2222];
+  [UIView setAnimationDelegate:delegate];
+  [UIView setAnimationDuration:0.0];
+  [UIView commitAnimations];
+  [UIView commitAnimations];
+
+  for (int i = 0; i < 40 && delegate->stopCalls < 3; i++) {
+    [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode
+                          beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+  }
+
+  int result = 0;
+  if (delegate->stopCalls != 3 || !delegate->sawFadeId ||
+      !delegate->sawFinishedNumber || !delegate->sawExpectedContext ||
+      delegate->outerStopCalls != 1 || delegate->innerStopCalls != 1) {
+    result = -2;
+  }
+
+  [delegate release];
+  [pool drain];
+  return result;
+}
+
+@interface UIApplication (HeadlessTest)
+- (NSInteger)statusBarOrientation;
+- (void)setStatusBarOrientation:(NSInteger)orientation;
+- (BOOL)isIdleTimerDisabled;
+- (void)setIdleTimerDisabled:(BOOL)disabled;
+@end
+
+int test_UIApplication_headless_orientation_and_idle_timer(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  UIApplication *application = [UIApplication sharedApplication];
+  BOOL owns_app = NO;
+  if (application == nil) {
+    application = [[UIApplication alloc] init];
+    owns_app = YES;
+  }
+  if (application == nil) {
+    [pool drain];
+    return -1;
+  }
+  [application setStatusBarOrientation:4];
+  if ([application statusBarOrientation] != 4) {
+    if (owns_app) {
+      [application release];
+    }
+    [pool drain];
+    return -2;
+  }
+  [application setIdleTimerDisabled:YES];
+  if (![application isIdleTimerDisabled]) {
+    if (owns_app) {
+      [application release];
+    }
+    [pool drain];
+    return -3;
+  }
+  if (owns_app) {
+    [application release];
+  }
+  [pool drain];
+  return 0;
 }
 // clang-format on
 

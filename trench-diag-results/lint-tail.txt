@@ -1,0 +1,35 @@
+   --> src/frameworks/uikit/ui_application.rs:133:11
+    |
+133 | pub const UIApplicationStateInactive: UIApplicationState = 1;
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+--
+   --> src/frameworks/uikit/ui_application.rs:134:11
+    |
+134 | pub const UIApplicationStateBackground: UIApplicationState = 2;
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+--
+   --> src/frameworks/uikit/ui_view.rs:114:5
+    |
+107 | pub(crate) struct UIViewHostObject {
+    |                   ---------------- field in this struct
+...
+--
+   --> src/frameworks/uikit/ui_view.rs:459:4
+    |
+459 | fn ultrahle_minionjump_landscape_rect() -> CGRect {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+--
+   --> src/frameworks/uikit/ui_view.rs:377:9
+    |
+377 | /         std::env::var("TOUCHHLE_COCOS_LANDSCAPE_SIZE")
+378 | |             .or_else(|_| std::env::var("TOUCHHLE_UNITY_LANDSCAPE_SIZE"))
+379 | |             .or_else(|_| std::env::var("TOUCHHLE_ENGINE_LANDSCAPE_SIZE"))
+--
+   --> src/frameworks/uikit/ui_view.rs:382:41
+    |
+382 |                 let mut parts = v.split(|c| c == 'x' || c == 'X' || c == ',');
+    |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using an array of `char`: `['x', 'X', ',']`
+    |
