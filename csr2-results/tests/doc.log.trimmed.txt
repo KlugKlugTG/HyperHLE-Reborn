@@ -1,80 +1,80 @@
-### doc.log (173 lines) - errors and warnings
-158:error: type `vDSP_Length` should have an upper camel case name
-167:error: type `locale_t` should have an upper camel case name
-173:error: could not document `touchHLE`
+### doc.log (168 lines) - errors and warnings
+153:error: type `vDSP_Length` should have an upper camel case name
+162:error: type `locale_t` should have an upper camel case name
+168:error: could not document `touchHLE`
 
 ### doc.log (locations)
-158:error: type `vDSP_Length` should have an upper camel case name
-159:  --> src/frameworks/accelerate.rs:28:6
-167:error: type `locale_t` should have an upper camel case name
-168:  --> src/libc/clocale.rs:25:10
-173:error: could not document `touchHLE`
+153:error: type `vDSP_Length` should have an upper camel case name
+154:  --> src/frameworks/accelerate.rs:28:6
+162:error: type `locale_t` should have an upper camel case name
+163:  --> src/libc/clocale.rs:25:10
+168:error: could not document `touchHLE`
 
 ### doc.log (error context: 14 lines after each error)
-158:error: type `vDSP_Length` should have an upper camel case name
-159-  --> src/frameworks/accelerate.rs:28:6
-160-   |
-161-28 | type vDSP_Length = u32;
-162-   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
-163-   |
-164-   = note: `-D non-camel-case-types` implied by `-D warnings`
-165-   = help: to override `-D warnings` add `#[allow(non_camel_case_types)]`
-166-
-167:error: type `locale_t` should have an upper camel case name
-168-  --> src/libc/clocale.rs:25:10
-169-   |
-170-25 | pub type locale_t = MutVoidPtr;
-171-   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
-172-
-173:error: could not document `touchHLE`
+153:error: type `vDSP_Length` should have an upper camel case name
+154-  --> src/frameworks/accelerate.rs:28:6
+155-   |
+156-28 | type vDSP_Length = u32;
+157-   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
+158-   |
+159-   = note: `-D non-camel-case-types` implied by `-D warnings`
+160-   = help: to override `-D warnings` add `#[allow(non_camel_case_types)]`
+161-
+162:error: type `locale_t` should have an upper camel case name
+163-  --> src/libc/clocale.rs:25:10
+164-   |
+165-25 | pub type locale_t = MutVoidPtr;
+166-   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
+167-
+168:error: could not document `touchHLE`
 
 ### doc.log (last 120 lines)
- Documenting adler2 v2.0.1
- Documenting ring v0.17.14
- Documenting icu_properties v2.2.0
- Documenting icu_normalizer v2.2.0
+ Documenting powerfmt v0.2.0
  Documenting miniz_oxide v0.8.9
  Documenting rustls-pki-types v1.15.1
+ Documenting icu_normalizer v2.2.0
+ Documenting icu_properties v2.2.0
  Documenting deranged v0.5.8
- Documenting idna_adapter v1.2.2
+ Documenting ring v0.17.14
  Documenting digest v0.10.7
+ Documenting idna_adapter v1.2.2
    Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
  Documenting time-macros v0.2.27
- Documenting serde_core v1.0.228
  Documenting crc32fast v1.5.0
+ Documenting serde_core v1.0.228
    Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
    Compiling touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
    Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
    Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
    Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+ Documenting percent-encoding v2.3.2
  Documenting num-conv v0.2.1
- Documenting byteorder v1.5.0
  Documenting time-core v0.1.8
    Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
- Documenting percent-encoding v2.3.2
- Documenting flate2 v1.1.9
- Documenting time v0.3.47
+ Documenting byteorder v1.5.0
  Documenting form_urlencoded v1.2.2
+ Documenting time v0.3.47
+ Documenting flate2 v1.1.9
  Documenting idna v1.1.0
  Documenting rustls-webpki v0.103.13
  Documenting aho-corasick v1.1.4
  Documenting serde_derive v1.0.228
  Documenting thiserror-impl v1.0.69
  Documenting safe_arch v1.2.0
+ Documenting ttf-parser v0.15.2
+ Documenting regex-syntax v0.8.10
+ Documenting equivalent v1.0.2
+ Documenting subtle v2.6.1
  Documenting extended v0.1.0
  Documenting hashbrown v0.17.1
  Documenting cpufeatures v0.2.17
  Documenting once_cell v1.21.4
  Documenting base64 v0.22.1
- Documenting ttf-parser v0.15.2
- Documenting regex-syntax v0.8.10
- Documenting subtle v2.6.1
- Documenting equivalent v1.0.2
  Documenting rustls v0.23.42
  Documenting indexmap v2.14.0
+ Documenting symphonia-format-riff v0.6.0
  Documenting regex-automata v0.4.14
  Documenting owned_ttf_parser v0.15.2
- Documenting symphonia-format-riff v0.6.0
  Documenting wide v1.7.1
  Documenting thiserror v1.0.69
  Documenting serde v1.0.228
@@ -91,21 +91,21 @@
  Documenting symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
  Documenting quick-xml v0.39.4
  Documenting sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
+ Documenting symphonia-codec-adpcm v0.6.0
  Documenting symphonia-bundle-mp3 v0.6.0
  Documenting symphonia-codec-pcm v0.6.0
- Documenting symphonia-codec-adpcm v0.6.0
  Documenting zmij v1.0.21
- Documenting windows-link v0.2.1
- Documenting fallible-streaming-iterator v0.1.9
- Documenting ab_glyph_rasterizer v0.1.10
- Documenting uuid v1.23.1
  Documenting fallible-iterator v0.2.0
+ Documenting fallible-streaming-iterator v0.1.9
  Documenting scopeguard v1.2.0
- Documenting mach_object v0.1.17
- Documenting rusqlite v0.29.0
- Documenting corosensei v0.3.3
- Documenting rusttype v0.9.3
+ Documenting windows-link v0.2.1
+ Documenting uuid v1.23.1
+ Documenting ab_glyph_rasterizer v0.1.10
  Documenting windows-sys v0.61.2
+ Documenting mach_object v0.1.17
+ Documenting rusttype v0.9.3
+ Documenting corosensei v0.3.3
+ Documenting rusqlite v0.29.0
  Documenting serde_json v1.0.149
  Documenting symphonia v0.6.0
  Documenting sdl2 v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
@@ -116,20 +116,20 @@
  Documenting touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
  Documenting ureq v2.12.1
  Documenting regex v1.12.3
- Documenting sha2 v0.10.9
  Documenting sha1 v0.10.6
+ Documenting sha2 v0.10.9
  Documenting touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
  Documenting touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
  Documenting zip v0.6.6
  Documenting touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
  Documenting touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
- Documenting touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
  Documenting caf v0.1.0
+ Documenting touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
  Documenting md-5 v0.10.6
  Documenting encoding_rs v0.8.35
  Documenting hound v3.5.1
- Documenting unicode-segmentation v1.12.0
  Documenting nibarchive v0.1.0
+ Documenting unicode-segmentation v1.12.0
  Documenting unicode-linebreak v0.1.5
  Documenting touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
  Documenting touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
