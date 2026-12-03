@@ -1,0 +1,172 @@
+=== FrontendController checkForReturnToMenu (0x371174..0x371348) ===
+  0x37117c: ldr r4, [0x371348] -> val=0x802fec str='�j�' deref_str='�j�'
+  0x371180: ldr r6, [0x37134c] -> val=0x801fc8 str='\x08�s' deref_str='getInt:orDefault:'
+  0x371190: ldr r0, [0x371350] -> val=0x801258 str='' deref_str='����\x0c'
+  0x371194: bl 0x739a1c
+  0x3711a0: ldr r2, [0x371354] -> val=0x8011d8 str='' deref_str='����\x0c'
+  0x3711a8: bl 0x73aa00
+  0x3711b4: ldr r1, [0x371358] -> val=0x801f9c str='Իs' deref_str='deleteKey:'
+  0x3711bc: ldr r2, [0x371354] -> val=0x8011d8 str='' deref_str='����\x0c'
+  0x3711c4: bl 0x73aa00
+  0x3711c8: ldr r1, [0x37135c] -> val=0x802008 str='��s' deref_str='handleArcadeLevelComplete'
+  0x3711dc: ldr r2, [0x371360] -> val=0x801268 str='' deref_str='����\x0c'
+  0x3711e4: bl 0x73aa00
+  0x3711f0: ldr r1, [0x371358] -> val=0x801f9c str='Իs' deref_str='deleteKey:'
+  0x3711f8: ldr r2, [0x371360] -> val=0x801268 str='' deref_str='����\x0c'
+  0x371200: bl 0x73aa00
+  0x371204: ldr r1, [0x371364] -> val=0x80200c str='x�s' deref_str='handleMissionLevelComplete'
+  0x371210: bl 0x73aa00
+  0x37121c: ldr r2, [0x371368] -> val=0x8011c8 str='' deref_str='����\x0c'
+  0x371224: bl 0x73aa00
+  0x371234: ldr r0, [0x37136c] -> val=0x802fd4 str='4G�' deref_str='pG�'
+  0x371238: ldr r1, [0x371370] -> val=0x801ff0 str='��s' deref_str='sharedModel'
+  0x371244: bl 0x73aa00
+  0x371248: ldr r1, [0x371374] -> val=0x802010 str='��s' deref_str='isOnArcadeMode'
+  0x371254: bl 0x73aa00
+  0x371268: ldr r1, [0x371378] -> val=0x802014 str='\x10�s' deref_str='currentLevel'
+  0x371274: bl 0x73aa00
+  0x371278: ldr r1, [0x37137c] -> val=0x801ff8 str='��s' deref_str='lastLevelCompleted'
+  0x371288: bl 0x73aa00
+  0x371294: ldr r0, [0x371380] -> val=0x801278 str='' deref_str='����\x0c'
+  0x371298: bl 0x739a1c
+  0x3712a4: ldr r2, [0x371384] -> val=0x801288 str='' deref_str='����\x0c'
+  0x3712ac: bl 0x73aa00
+  0x3712b8: ldr r1, [0x371358] -> val=0x801f9c str='Իs' deref_str='deleteKey:'
+  0x3712bc: ldr r2, [0x371384] -> val=0x801288 str='' deref_str='����\x0c'
+  0x3712c8: bl 0x73aa00
+  0x3712cc: ldr r1, [0x371388] -> val=0x801fe4 str='��s' deref_str='saveAndUnload'
+  0x3712d8: bl 0x73aa00
+  0x3712dc: ldr r1, [0x37138c] -> val=0x802018 str='��s' deref_str='createShellWithRotation:withScreenType:'
+  0x3712e0: ldr r3, [0x371390] -> val=0x801298 str='' deref_str='����\x0c'
+  0x3712f4: ldr r1, [0x37138c] -> val=0x802018 str='��s' deref_str='createShellWithRotation:withScreenType:'
+  0x3712f8: ldr r3, [0x371394] -> val=0x8012a8 str='' deref_str='����\x0c'
+  0x37130c: ldr r0, [0x371398] -> val=0x8012b8 str='' deref_str='����\x0c'
+  0x371310: bl 0x739a1c
+  0x371314: ldr r1, [0x37138c] -> val=0x802018 str='��s' deref_str='createShellWithRotation:withScreenType:'
+  0x371318: ldr r3, [0x37139c] -> val=0x8012c8 str='' deref_str='����\x0c'
+  0x371328: bl 0x73aa00
+  0x37132c: ldr r1, [0x3713a0] -> val=0x801fec str=',�s' deref_str='launchFrontend'
+  0x371338: bl 0x73aa00
+=== FrontendController 0x3713a4 (0x3713a4..0x371690) ===
+  0x3713ac: ldr r1, [0x37168c] -> val=0x801fa0 str='��s' deref_str='alloc'
+  0x3713bc: ldr r0, [0x371690] -> val=0x802fd0 str='Pb�' deref_str='�b�'
+  0x3713c0: ldr r8, [0x371694] -> val=0x802028 str='��s' deref_str='view'
+  0x3713cc: bl 0x73aa00
+  0x3713d0: ldr r1, [0x371698] -> val=0x80201c str='��s' deref_str='initWithNibName:bundle:'
+  0x3713d8: ldr r2, [0x37169c] -> val=0x8012d8 str='' deref_str='����\x0c'
+  0x3713e0: bl 0x73aa00
+  0x3713e4: ldr r1, [0x3716a0] -> val=0x802024 str='��s' deref_str='setDelegate:'
+  0x3713f8: ldr r11, [0x3716a4] -> val=0x802030 str='|�s' deref_str='setTransform:'
+  0x371400: bl 0x73aa00
+  0x37140c: bl 0x73aa00
+  0x371418: bl 0x73aa00
+  0x37141c: ldr r3, [0x3716a8] -> val=0x80202c str='��s' deref_str='transform'
+  0x37142c: bl 0x73aa18
+  0x371440: ldr r3, [0x3716ac] -> val=0xbfc90fdb str=None deref_str=None
+  0x371464: bl 0x739a04
+  0x371488: bl 0x73aa00
+  0x3714b0: bl 0x73aa00
+  0x3714bc: bl 0x73aa00
+  0x3714c8: bl 0x73aa00
+  0x3714cc: ldr r3, [0x3716a8] -> val=0x80202c str='��s' deref_str='transform'
+  0x3714dc: bl 0x73aa18
+  0x3714f4: ldr r3, [0x3716b0] -> val=0xc2a00000 str=None deref_str=None
+  0x37151c: bl 0x739a10
+  0x37153c: bl 0x73aa00
+  0x371544: ldr r11, [0x3716b4] -> val=0x802038 str='h�s' deref_str='setAlpha:'
+  0x371568: bl 0x73aa00
+  0x371574: bl 0x73aa00
+  0x371578: ldr r1, [0x3716b8] -> val=0x802034 str='t�s' deref_str='setTag:'
+  0x371584: bl 0x73aa00
+  0x371590: bl 0x73aa00
+  0x37159c: bl 0x73aa00
+  0x3715a0: ldr r3, [0x3716bc] -> val=0x825c98 str='\x04' deref_str='\x0c'
+  0x3715a4: ldr r1, [0x3716c0] -> val=0x80203c str='��s' deref_str='addSubview:'
+  0x3715bc: bl 0x73aa00
+  0x3715c4: ldr r4, [0x3716c4] -> val=0x802fcc str='' deref_str='����\x0c'
+  0x3715d0: bl 0x73aa00
+  0x3715d4: ldr r1, [0x3716c8] -> val=0x802040 str='L�s' deref_str='beginAnimations:context:'
+  0x3715e4: ldr r2, [0x3716cc] -> val=0x8012e8 str='' deref_str='����\x0c'
+  0x3715e8: bl 0x73aa00
+  0x3715ec: ldr r1, [0x3716d0] -> val=0x802044 str='4�s' deref_str='setAnimationDelegate:'
+  0x3715fc: bl 0x73aa00
+  0x371600: ldr r1, [0x3716d4] -> val=0x802048 str=' �s' deref_str='setAnimationCurve:'
+  0x371610: bl 0x73aa00
+  0x371614: ldr r1, [0x3716d8] -> val=0x80204c str='\x08�s' deref_str='setAnimationDuration:'
+  0x37161c: ldr r2, [0x3716dc] -> val=0x33333333 str=None deref_str=None
+  0x371624: ldr r3, [0x3716e0] -> val=0x3fd33333 str=None deref_str=None
+  0x371628: bl 0x73aa00
+  0x37162c: ldr r1, [0x3716e4] -> val=0x802050 str='��s' deref_str='setAnimationDelay:'
+  0x371640: bl 0x73aa00
+  0x37164c: bl 0x73aa00
+  0x371658: bl 0x73aa00
+  0x37165c: ldr r1, [0x3716e8] -> val=0x802054 str='��s' deref_str='viewWillAppear:'
+  0x37166c: bl 0x73aa00
+  0x371670: ldr r1, [0x3716ec] -> val=0x802058 str='��s' deref_str='commitAnimations'
+  0x37167c: bl 0x73aa00
+=== FrontendController createShell (0x372028..0x3720cc) ===
+  0x372030: ldr r1, [0x3720cc] -> val=0x801fa0 str='��s' deref_str='alloc'
+  0x372034: ldr r0, [0x3720d0] -> val=0x802fac str='$?�' deref_str='`?�'
+  0x372044: bl 0x73aa00
+  0x372048: ldr r1, [0x3720d4] -> val=0x80201c str='��s' deref_str='initWithNibName:bundle:'
+  0x37204c: ldr r2, [0x3720d8] -> val=0x801338 str='' deref_str='����\x0c'
+  0x372058: bl 0x73aa00
+  0x37205c: ldr r5, [0x3720dc] -> val=0x825c88 str='\x14' deref_str='P\x0c'
+  0x372060: ldr r1, [0x3720e0] -> val=0x8020c8 str='(�s' deref_str='setArcadeGameSerializer:'
+  0x37206c: ldr r3, [0x3720e4] -> val=0x825c9c str='\x1c' deref_str='\x01'
+  0x372084: bl 0x73aa00
+  0x372088: ldr r3, [0x3720e8] -> val=0x825ca0 str=' ' deref_str='8'
+  0x372090: ldr r1, [0x3720ec] -> val=0x8020d0 str='D�s' deref_str='setMissionGameSerializer:'
+  0x3720a4: bl 0x73aa00
+  0x3720a8: ldr r3, [0x3720f0] -> val=0x825ca4 str='$' deref_str='__PAGEZERO'
+  0x3720b0: ldr r1, [0x3720f4] -> val=0x8020d8 str='`�s' deref_str='setLeaderboardService:'
+  0x3720c4: bl 0x73aa00
+=== FrontendController createShellWithRotation (0x3720f8..0x372338) ===
+  0x372104: ldr r0, [0x372338] -> val=0x802fac str='$?�' deref_str='`?�'
+  0x372110: ldr r1, [0x37233c] -> val=0x801fa0 str='��s' deref_str='alloc'
+  0x372124: bl 0x73aa00
+  0x372128: ldr r1, [0x372340] -> val=0x8020dc str='��s' deref_str='initWithPendingScreenType:'
+  0x372130: ldr r8, [0x372344] -> val=0x825c88 str='\x14' deref_str='P\x0c'
+  0x372138: bl 0x73aa00
+  0x372140: ldr r1, [0x372348] -> val=0x8020c8 str='(�s' deref_str='setArcadeGameSerializer:'
+  0x372148: ldr r3, [0x37234c] -> val=0x825c9c str='\x1c' deref_str='\x01'
+  0x372160: bl 0x73aa00
+  0x372164: ldr r3, [0x372350] -> val=0x825ca0 str=' ' deref_str='8'
+  0x37216c: ldr r1, [0x372354] -> val=0x8020d0 str='D�s' deref_str='setMissionGameSerializer:'
+  0x372180: bl 0x73aa00
+  0x372184: ldr r3, [0x372358] -> val=0x825ca4 str='$' deref_str='__PAGEZERO'
+  0x37218c: ldr r1, [0x37235c] -> val=0x8020d8 str='`�s' deref_str='setLeaderboardService:'
+  0x3721a0: bl 0x73aa00
+  0x3721ac: ldr r10, [0x372360] -> val=0x802028 str='��s' deref_str='view'
+  0x3721b0: ldr r3, [0x372364] -> val=0x43a00000 str=None deref_str=None
+  0x3721b8: ldr r3, [0x372368] -> val=0x43f00000 str=None deref_str=None
+  0x3721dc: bl 0x73aa00
+  0x3721e0: ldr r1, [0x37236c] -> val=0x8020e4 str='|�s' deref_str='setFrame:'
+  0x3721f0: ldr r11, [0x372370] -> val=0x802030 str='|�s' deref_str='setTransform:'
+  0x372210: bl 0x73aa00
+  0x372218: ldr r1, [0x372374] -> val=0xbfc90fdb str=None deref_str=None
+  0x37221c: bl 0x7399f8
+  0x372240: bl 0x73aa00
+  0x372268: bl 0x73aa00
+  0x372278: bl 0x73aa00
+  0x372288: bl 0x73aa00
+  0x37228c: ldr r2, [0x372378] -> val=0x80202c str='��s' deref_str='transform'
+  0x37229c: bl 0x73aa18
+  0x3722b4: ldr r3, [0x37237c] -> val=0xc2a00000 str=None deref_str=None
+  0x3722dc: bl 0x739a10
+  0x372300: bl 0x73aa00
+  0x372328: bl 0x73aa00
+=== Unknown 0x3791e4 (0x3791e4..0x379294) ===
+  0x3791f0: ldr r0, [0x379294] -> val=0x803148 str='' deref_str='����\x0c'
+  0x3791f8: ldr r1, [0x379298] -> val=0x802660 str='8�s' deref_str='sharedApplication'
+  0x379208: bl 0x73aa00
+  0x37920c: ldr r1, [0x37929c] -> val=0x802664 str='`�s' deref_str='windows'
+  0x379214: bl 0x73aa00
+  0x379218: ldr r1, [0x3792a0] -> val=0x802668 str='��s' deref_str='objectAtIndex:'
+  0x379224: bl 0x73aa00
+  0x379228: ldr r1, [0x3792a4] -> val=0x40490fdb str=None deref_str=None
+  0x379234: bl 0x7399f8
+  0x379250: ldr r1, [0x3792a8] -> val=0x802670 str='|�s' deref_str='setTransform:'
+  0x379274: bl 0x73aa00
+  0x379278: ldr r1, [0x3792ac] -> val=0x802674 str='��s' deref_str='addSubview:'
+  0x379288: bl 0x73aa00

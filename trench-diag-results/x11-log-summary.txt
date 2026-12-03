@@ -1,0 +1,507 @@
+122668 results/x11-log.txt
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (94def21-dirty)
+Built from branch "arena/ccdff319-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47044417498.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Star Wars: Trench Run
+- Version: 1.3
+- Identifier: com.universomo.TrenchBuild
+- Internal name (canonical): TrenchBuild.app
+- Minimum OS version: 2.2.1
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: App needs non-portrait user interface orientation "UIInterfaceOrientationLandscapeLeft", applying device orientation LandscapeRight.
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=1)
+HyperHLE::gles: glTexImage2D(target=0xde1, level=0, int_fmt=0x1908, size=320x480, format=0x1908, type=0x1401)
+HyperHLE::gles: glViewport(0, 0, 480, 320)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glDrawArrays(mode=0x4, first=0, count=6)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "TrenchBuild"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 1457 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _ftok; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpriority; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getprotobyname; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _rindex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _semctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _semget; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _semop; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/TrenchBuild"]
+TrenchBuild[0] -> registered unity classes
+
+TrenchBuild[0] -> registered mono modules
+
+HyperHLE::mem: Warning: 14 MiB requested by guest code returning to 0x00370eb0; the guest heap now holds 14 MiB
+HyperHLE::mem: Warning: 14 MiB released; the guest heap now holds 0 MiB
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+TrenchBuild[0] Arcade Store: {
+	trench = (
+    0
+);
+	dogFight = (
+    0
+);
+}
+TrenchBuild[0] Mission Store: (
+    (
+        0
+    ),
+    (
+        0
+    ),
+    (
+        0
+    ),
+    (
+        0
+    ),
+    (
+        0
+    )
+)
+TrenchBuild[0] Application Did Become Active.
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x300461c0 rejected: not opaque
+HyperHLE::gles: glGetIntegerv(pname=0x8894)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glGetIntegerv(pname=0x8895)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glBindTexture(target=0xde1, tex=1)
+HyperHLE::gles: glTexImage2D(target=0xde1, level=0, int_fmt=0x1908, size=640x960, format=0x1908, type=0x1401)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glBindTexture(target=0xde1, tex=2)
+HyperHLE::gles: glTexImage2D(target=0xde1, level=0, int_fmt=0x1908, size=512x512, format=0x1908, type=0x1401)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBufferData(target=0x8892, size=32, data=0x562840a1ee20, usage=0x88e4)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=2)
+HyperHLE::gles: glBufferData(target=0x8892, size=32, data=0x562840a1e400, usage=0x88e4)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=3)
+HyperHLE::gles: glBufferData(target=0x8892, size=288, data=0x562840b7ab94, usage=0x88e8)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=4)
+HyperHLE::gles: glBufferData(target=0x8892, size=288, data=0x7f4d53ffdb70, usage=0x88e4)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=5)
+HyperHLE::gles: glBufferData(target=0x8893, size=54, data=0x7f4d53ffdb70, usage=0x88e4)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=5)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=3)
+HyperHLE::gles: glTexImage2D(target=0xde1, level=0, int_fmt=0x1908, size=480x320, format=0x1908, type=0x1401)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glBindTexture(target=0xde1, tex=1)
+HyperHLE::gles: glViewport(0, 0, 480, 320)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glDrawArrays(mode=0x4, first=0, count=6)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x300461c0 rejected: not opaque
+HyperHLE::gles: glGetIntegerv(pname=0x8894)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glGetIntegerv(pname=0x8895)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=5)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=3)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+=== WARNINGS / ERRORS / KEY EVENTS ===
+- Identifier: com.universomo.TrenchBuild
+- Internal name (canonical): TrenchBuild.app
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/Default.png
+HyperHLE::mach_o: Loading armv6 slice for "TrenchBuild"
+HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _ftok; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpriority; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getprotobyname; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _rindex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _semctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _semget; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _semop; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/TrenchBuild"]
+TrenchBuild[0] -> registered unity classes
+TrenchBuild[0] -> registered mono modules
+HyperHLE::mem: Warning: 14 MiB requested by guest code returning to 0x00370eb0; the guest heap now holds 14 MiB
+HyperHLE::mem: Warning: 14 MiB released; the guest heap now holds 0 MiB
+TrenchBuild[0] Arcade Store: {
+TrenchBuild[0] Mission Store: (
+TrenchBuild[0] Application Did Become Active.
+TrenchBuild[0] Shell created.
+TrenchBuild[0] difficulty set: 0
+TrenchBuild[0] NSUserDefaults: {
+TrenchBuild[0] Show Intro movie
+HyperHLE::frameworks::media_player::movie_player: [(MPMoviePlayerController*)0x3004a470 initWithContentURL:0x3004a450 (GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/IntroSpliced_1.m4v"))]
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3004a470: "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/IntroSpliced_1.m4v" is 24.43s long
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3004a470: H.264 video is 480x320
+TrenchBuild[0] Play movie
+HyperHLE::frameworks::foundation::ns_array: Warning: NSArray objectAtIndex: index out of bounds (index 1, len 1)
+HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoding 480x320 H.264 movie with OpenH264 (looping: false)
+HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoded first frame at 0.000s
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x30046120 StarWarsShellViewController presentModalViewController:0x30045470 UIViewController animated:false]
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3004a470: presenting unparented movie view fullscreen
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3004a470: first video frame presented at 0.033s
+TrenchBuild[0] Show Screen: movieComplete - (null)
+TrenchBuild[0] Show Screen: mainMenu - <MainMenuViewController: 0x3004a410>
+TrenchBuild[0] on movie complete: IntroSpliced_1
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav") -> al_format=0x1101, al_freq=22050, pcm_bytes=6712
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4097 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav")
+TrenchBuild[0] Show Screen: playMenu - <PlayMenuViewController: 0x300478c0>
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav") -> al_format=0x1101, al_freq=22050, pcm_bytes=6712
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4098 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav")
+TrenchBuild[0] Show Screen: missionMenu - <MissionMenuViewController: 0x300470a0>
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav") -> al_format=0x1101, al_freq=22050, pcm_bytes=6712
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4099 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/button.wav")
+TrenchBuild[0] Begin mission mode for: 0, with score 0
+TrenchBuild[0] Start Game with startingLevel: 0
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30276ca0]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30028af0); allocating RGBA8 storage instead.
+HyperHLE::libc::posix_io: Warning: getcwd(0x309e41d0, 0x20) failed, returning NULL
+HyperHLE::libc::posix_io: Warning: getcwd(0x309e6e20, 0x20) failed, returning NULL
+HyperHLE::libc::posix_io: Warning: getcwd(0x30a073a0, 0x20) failed, returning NULL
+HyperHLE::libc::posix_io: Warning: getcwd(0x309e31c0, 0x20) failed, returning NULL
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30276ca0 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=false) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: PRESENT-GEOM viewport=(0, 0, 480, 320) device_family_ipad=false orientation=LandscapeRight needs_autorot=false layer_rotation=0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: [--trace-gl-errors] present_renderbuffer renderbuffer-content probe (frame=0, used_app_fbo=true, viewport=(0, 0, 480, 320), renderbuffer=320x480): BL=(1,3,7,221) BR=(24,4,2,221) TL=(2,4,12,221) TR=(21,4,2,221) CENTER=(26,25,26,221) | guest GL state: app_fbo=1 app_tex2d=507 array_buffer=0 element_buffer=0 BLEND=1 (src=0x0302 dst=0x0303) DEPTH_TEST=1 ALPHA_TEST=0 CULL_FACE=0 TEXTURE_2D=1 vertex_arr=1 color_arr=1 texcoord_arr=1 clear_color=(0.000,0.000,0.000,1.000) current_color=(0.000,0.000,0.000,1.000)
+HyperHLE::frameworks::opengles::eagl: [--trace-gl-errors] present_renderbuffer renderbuffer-content probe (frame=1, used_app_fbo=true, viewport=(0, 0, 480, 320), renderbuffer=320x480): BL=(1,5,13,202) BR=(44,8,3,202) TL=(3,6,21,202) TR=(38,6,4,202) CENTER=(48,46,48,202) | guest GL state: app_fbo=1 app_tex2d=507 array_buffer=0 element_buffer=0 BLEND=1 (src=0x0302 dst=0x0303) DEPTH_TEST=1 ALPHA_TEST=0 CULL_FACE=0 TEXTURE_2D=1 vertex_arr=1 color_arr=1 texcoord_arr=1 clear_color=(0.000,0.000,0.000,1.000) current_color=(0.000,0.000,0.000,1.000)
+HyperHLE::frameworks::opengles::eagl: [--trace-gl-errors] present_renderbuffer renderbuffer-content probe (frame=5, used_app_fbo=true, viewport=(0, 0, 480, 320), renderbuffer=320x480): BL=(3,11,27,194) BR=(90,16,6,194) TL=(7,13,43,194) TR=(78,13,9,194) CENTER=(98,95,98,194) | guest GL state: app_fbo=1 app_tex2d=507 array_buffer=0 element_buffer=0 BLEND=1 (src=0x0302 dst=0x0303) DEPTH_TEST=1 ALPHA_TEST=0 CULL_FACE=0 TEXTURE_2D=1 vertex_arr=1 color_arr=1 texcoord_arr=1 clear_color=(0.000,0.000,0.000,1.000) current_color=(0.000,0.000,0.000,1.000)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE::frameworks::opengles::eagl: [--trace-gl-errors] present_renderbuffer renderbuffer-content probe (frame=30, used_app_fbo=true, viewport=(0, 0, 480, 320), renderbuffer=320x480): BL=(5,18,43,252) BR=(147,26,10,252) TL=(11,22,71,252) TR=(127,22,15,252) CENTER=(160,156,160,252) | guest GL state: app_fbo=1 app_tex2d=507 array_buffer=0 element_buffer=0 BLEND=1 (src=0x0302 dst=0x0303) DEPTH_TEST=1 ALPHA_TEST=0 CULL_FACE=0 TEXTURE_2D=1 vertex_arr=1 color_arr=1 texcoord_arr=1 clear_color=(0.000,0.000,0.000,1.000) current_color=(0.000,0.000,0.000,1.000)
+TrenchBuild[0] checking...
+HyperHLE: EAGLContext 0x30276cb0 FPS: 22.71
+TrenchBuild[0] checking...
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30276cb0 FPS: 53.97
+TrenchBuild[0] checking...
+HyperHLE::frameworks::opengles::eagl: [--trace-gl-errors] present_renderbuffer renderbuffer-content probe (frame=120, used_app_fbo=true, viewport=(0, 0, 480, 320), renderbuffer=320x480): BL=(5,18,44,255) BR=(149,26,10,255) TL=(11,22,72,255) TR=(129,22,15,255) CENTER=(162,158,162,255) | guest GL state: app_fbo=1 app_tex2d=1543 array_buffer=0 element_buffer=0 BLEND=1 (src=0x0302 dst=0x0303) DEPTH_TEST=1 ALPHA_TEST=0 CULL_FACE=0 TEXTURE_2D=1 vertex_arr=1 color_arr=1 texcoord_arr=1 clear_color=(0.192,0.302,0.475,0.020) current_color=(0.000,0.000,0.000,1.000)
+HyperHLE: EAGLContext 0x30276cb0 FPS: 60.00
+TrenchBuild[0] checking...
+HyperHLE: EAGLContext 0x30276cb0 FPS: 55.08
+TrenchBuild[0] checking...
+HyperHLE: EAGLContext 0x30276cb0 FPS: 60.00
+TrenchBuild[0] checking...
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.02
+TrenchBuild[0] checking...
+HyperHLE: EAGLContext 0x30276cb0 FPS: 56.00
+TrenchBuild[0] checking...
+TrenchBuild[0] Mission did end. Current Level: 0, Last Level Completed: -1
+TrenchBuild[0] Shell created.
+TrenchBuild[0] Display Screen: failure
+HyperHLE::frameworks::media_player::movie_player: [(MPMoviePlayerController*)0x3099e850 initWithContentURL:0x309f6470 (GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/FailureVideo_muted.mov"))]
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3099e850: "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/TrenchBuild.app/FailureVideo_muted.mov" is 17.33s long
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3099e850: H.264 video is 480x320
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30276ca0 via RAM readback (slow path). [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #0 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #1 320x480 max_channel=255 nonzero_bytes=153600/614400
+TrenchBuild[0] Play movie
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #2 320x480 max_channel=231 nonzero_bytes=580117/614400
+HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoding 480x320 H.264 movie with OpenH264 (looping: false)
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController: movie has no decodable audio track
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #3 320x480 max_channel=211 nonzero_bytes=597762/614400
+HyperHLE::frameworks::media_player::movie_video: MPMoviePlayerController video: decoded first frame at 0.000s
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3099e850: presenting unparented movie view fullscreen
+HyperHLE::frameworks::media_player::movie_player: MPMoviePlayerController 0x3099e850: first video frame presented at 0.033s
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #4 320x480 max_channel=198 nonzero_bytes=605559/614400
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #5 320x480 max_channel=193 nonzero_bytes=605559/614400
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #6 320x480 max_channel=191 nonzero_bytes=611669/614400
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #7 320x480 max_channel=192 nonzero_bytes=611669/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 50.91
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #60 320x480 max_channel=255 nonzero_bytes=611669/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.27
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #120 320x480 max_channel=255 nonzero_bytes=611669/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.54
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #180 320x480 max_channel=255 nonzero_bytes=611669/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.48
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #240 320x480 max_channel=67 nonzero_bytes=154071/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.99
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #300 320x480 max_channel=67 nonzero_bytes=154071/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.49
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #360 320x480 max_channel=67 nonzero_bytes=154071/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 56.55
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #420 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30276b30 view=0x309c4c60 class=MovieViewController point=CGPoint { x: 160.00002, y: 239.99998 }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30276c90 EAGLView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x309c4c60 MovieViewController hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } }
+TrenchBuild[0] Show Screen: movieComplete - (null)
+TrenchBuild[0] Show Screen: movieComplete - (null)
+TrenchBuild[0] Show Screen: failure - <FailureViewController: 0x309d43e0>
+TrenchBuild[0] Show Screen: failure - <FailureViewController: 0x309aa890>
+TrenchBuild[0] on movie complete: FailureVideo_muted
+TrenchBuild[0] on movie complete
+TrenchBuild[0] set unity audio active
+HyperHLE: EAGLContext 0x30276cb0 FPS: 60.00
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #480 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.54
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #540 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.45
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #600 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 60.02
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #660 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.53
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #720 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.50
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #780 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 60.00
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #840 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.98
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #900 320x480 max_channel=255 nonzero_bytes=153600/614400
+HyperHLE: EAGLContext 0x30276cb0 FPS: 59.50
+=== LOG TAIL ===
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=29)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=30)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glBindTexture(target=0xde1, tex=1)
+HyperHLE::gles: glViewport(0, 0, 480, 320)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glDrawArrays(mode=0x4, first=0, count=6)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x30276c80 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: -3.0517578e-5 }, size: CGSize { width: 320.00003, height: 480.00003 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=true bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opacity=1 transform=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 0.0, ty: 0.0 } sl2l=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 320.0, ty: 480.0 } orientation=LandscapeRight transform_kind=None transform_usable=false
+HyperHLE::gles: glGetIntegerv(pname=0x8894)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glGetIntegerv(pname=0x8895)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=5)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=27)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=28)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=29)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=30)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glBindTexture(target=0xde1, tex=1)
+HyperHLE::gles: glViewport(0, 0, 480, 320)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glDrawArrays(mode=0x4, first=0, count=6)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x30276c80 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: -3.0517578e-5 }, size: CGSize { width: 320.00003, height: 480.00003 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=true bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opacity=1 transform=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 0.0, ty: 0.0 } sl2l=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 320.0, ty: 480.0 } orientation=LandscapeRight transform_kind=None transform_usable=false
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x30276c80 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: -3.0517578e-5 }, size: CGSize { width: 320.00003, height: 480.00003 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=true bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opacity=1 transform=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 0.0, ty: 0.0 } sl2l=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 320.0, ty: 480.0 } orientation=LandscapeRight transform_kind=None transform_usable=false
+HyperHLE::gles: glGetIntegerv(pname=0x8894)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glGetIntegerv(pname=0x8895)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=5)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=27)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=28)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=29)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=30)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glBindTexture(target=0xde1, tex=1)
+HyperHLE::gles: glViewport(0, 0, 480, 320)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glDrawArrays(mode=0x4, first=0, count=6)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x30276c80 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: -3.0517578e-5 }, size: CGSize { width: 320.00003, height: 480.00003 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=true bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opacity=1 transform=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 0.0, ty: 0.0 } sl2l=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 320.0, ty: 480.0 } orientation=LandscapeRight transform_kind=None transform_usable=false
+HyperHLE::gles: glGetIntegerv(pname=0x8894)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glGetIntegerv(pname=0x8895)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=5)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=27)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=28)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=29)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=30)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glBindTexture(target=0xde1, tex=1)
+HyperHLE::gles: glViewport(0, 0, 480, 320)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glDrawArrays(mode=0x4, first=0, count=6)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x30276c80 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: -3.0517578e-5 }, size: CGSize { width: 320.00003, height: 480.00003 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=true bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opacity=1 transform=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 0.0, ty: 0.0 } sl2l=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 320.0, ty: 480.0 } orientation=LandscapeRight transform_kind=None transform_usable=false
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x30276c80 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: -3.0517578e-5 }, size: CGSize { width: 320.00003, height: 480.00003 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=true bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opacity=1 transform=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 0.0, ty: 0.0 } sl2l=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 320.0, ty: 480.0 } orientation=LandscapeRight transform_kind=None transform_usable=false
+HyperHLE::gles: glGetIntegerv(pname=0x8894)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glGetIntegerv(pname=0x8895)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=5)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=27)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=28)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=29)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=30)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glBindTexture(target=0xde1, tex=1)
+HyperHLE::gles: glViewport(0, 0, 480, 320)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glDrawArrays(mode=0x4, first=0, count=6)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=0)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=0)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x30276c80 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: -3.0517578e-5 }, size: CGSize { width: 320.00003, height: 480.00003 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=true bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opacity=1 transform=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 0.0, ty: 0.0 } sl2l=CGAffineTransform { a: -1.0, b: -8.742278e-8, c: 8.742278e-8, d: -1.0, tx: 320.0, ty: 480.0 } orientation=LandscapeRight transform_kind=None transform_usable=false
+HyperHLE::gles: glGetIntegerv(pname=0x8894)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glGetIntegerv(pname=0x8895)
+HyperHLE::gles: GL Error: 0x0
+HyperHLE::gles: glViewport(0, 0, 640, 960)
+HyperHLE::gles: glClear(mask=0x4000)
+HyperHLE::gles: glBindBuffer(target=0x8893, buffer=5)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
+HyperHLE::gles: glBindTexture(target=0xde1, tex=27)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glBindBuffer(target=0x8892, buffer=1)
+HyperHLE::gles: glDrawElements(mode=0x4, count=6, type=0x1401)
