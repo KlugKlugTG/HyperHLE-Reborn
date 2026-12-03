@@ -7,5 +7,5 @@
 ### lint.log (last 120 lines)
 long comment lines: 365
 clippy exit status: 101
-clippy warnings: 1074
+clippy warnings: 110
 doc exit status: 101

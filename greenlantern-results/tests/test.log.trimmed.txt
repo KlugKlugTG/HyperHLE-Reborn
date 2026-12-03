@@ -1,867 +1,525 @@
-### test.log (7474 lines) - errors and warnings
-11:warning: unused import: `DeviceOrientation`
-19:warning: unused import: `native_backtrace_lines`
-25:warning: unused import: `SystemTime`
-31:warning: type `vDSP_Length` should have an upper camel case name
-39:warning: unused import: `CFStringCompare`
-45:warning: unused import: `SafeWrite`
-51:warning: unused imports: `eofErr` and `paramErr`
-57:warning: unused import: `super::ca_layer::CALayerHostObject`
-63:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
-69:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
-75:warning: unused import: `crate::Environment`
-81:warning: unused import: `HashSet`
-87:warning: unused import: `todo_objc_setter`
-93:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
-99:warning: unused import: `crate::Environment`
-105:warning: unused import: `crate::mem::ConstVoidPtr`
-111:warning: unused import: `crate::objc::nil`
-117:warning: unused import: `WRITE_ONLY_OES`
-123:warning: unused import: `Ordering`
-129:warning: unused import: `nil`
-135:warning: unused import: `autorelease`
-141:warning: unused import: `crate::Environment`
-147:warning: unused import: `msg_class`
-153:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
-159:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
-165:warning: unused import: `self`
-171:warning: unused import: `crate::frameworks::uikit::ui_application`
-177:warning: unused import: `super::gles_generic::GLES`
-183:warning: unused imports: `ConstantExports` and `HostConstant`
-189:warning: type `locale_t` should have an upper camel case name
-195:warning: unused import: `Ptr`
-201:warning: unused import: `crate::abi::GuestFunction`
-207:warning: unused import: `SafeWrite`
-213:warning: unused import: `MutVoidPtr`
-219:warning: unused import: `Category`
-225:warning: unused import: `crate::gles::gles2_raw as gles2`
-231:warning: unnecessary parentheses around method argument
-244:warning: variable does not need to be mutable
-254:warning: variable does not need to be mutable
-262:warning: variable does not need to be mutable
-270:warning: variable does not need to be mutable
-278:warning: variable does not need to be mutable
-286:warning: variable does not need to be mutable
-294:warning: variable does not need to be mutable
-302:warning: variable does not need to be mutable
-310:warning: variable does not need to be mutable
-318:warning: variable does not need to be mutable
-326:warning: variable does not need to be mutable
-334:warning: unreachable expression
-351:warning: unused import: `GLES`
-357:warning: unused variable: `env`
-365:warning: unused variable: `env`
-371:warning: unnecessary `unsafe` block
-379:warning: value assigned to `press` is never read
-390:warning: value assigned to `long_pressed_icon` is never read
-399:warning: variable does not need to be mutable
-407:warning: variable does not need to be mutable
-415:warning: unnecessary `unsafe` block
-424:warning: value assigned to `regs` is never read
-433:warning: unnecessary `unsafe` block
-442:warning: unnecessary `unsafe` block
-451:warning: unnecessary `unsafe` block
-460:warning: variable does not need to be mutable
-468:warning: unused variable: `error`
-508:warning: unused variable: `matches_txt`
-514:warning: unused variable: `matches_a`
-520:warning: variable does not need to be mutable
-528:warning: variable does not need to be mutable
-536:warning: variable does not need to be mutable
-544:warning: variable does not need to be mutable
-552:warning: variable does not need to be mutable
-560:warning: unreachable pattern
-570:warning: value assigned to `press` is never read
-579:warning: unused variable: `buffer`
-619:warning: unused variable: `domain_name`
-659:warning: unused variable: `abs`
-665:warning: unused variable: `bounds`
-705:warning: unreachable pattern
-714:warning: unused variable: `field_bg_pos_adj`
-720:warning: unused variable: `search_text_pos_adj`
-726:warning: unused variable: `state`
-766:warning: unused variable: `new_filename`
-772:warning: unnecessary `unsafe` block
-778:warning: unused variable: `idx_start`
-784:warning: value assigned to `settings` is never read
-792:warning: unused variable: `window`
-798:warning: unused variable: `name`
-804:warning: unnecessary `unsafe` block
-810:warning: variable `text_vmaddr` is assigned to, but never used
-818:warning: value assigned to `text_vmaddr` is never read
-826:warning: unreachable pattern
-834:warning: unused variable: `EAFNOSUPPORT`
-849:warning: value assigned to `count` is never read
-858:warning: unused variable: `env`
-864:warning: unused variable: `env`
-870:warning: unused variable: `env`
-876:warning: unreachable pattern
-885:warning: unreachable pattern
-894:warning: variable does not need to be mutable
-902:warning: unused variable: `enabled`
-908:warning: unused variable: `mem`
-914:warning: variable does not need to be mutable
-922:warning: unused variable: `abs`
-928:warning: variable does not need to be mutable
-936:warning: unused variable: `vx`
-942:warning: unused variable: `vy`
-948:warning: type `GLKMatrix4` is more private than the item `GLKMatrix4Invert`
-965:warning: function `open_content_uri` is never used
-973:warning: method `magic_cookie` is never used
-982:warning: function `average_power_db` is never used
-988:warning: method `icon_path` is never used
-997:warning: type alias `SwiftFnCache` is never used
-1003:warning: type alias `SwiftDataSlots` is never used
-1009:warning: function `swift_force_load` is never used
-1015:warning: variant `Destructive` is never constructed
-1023:warning: field `core_foundation` is never read
-1032:warning: constant `kFFTRadix2` is never used
-1038:warning: constant `kAudioFileNotOptimizedError` is never used
-1044:warning: constant `kAudioFileInvalidChunkError` is never used
-1050:warning: constant `kAudioFileInvalidFileError` is never used
-1056:warning: constant `kAudioFileEndOfFileError` is never used
-1062:warning: constant `kAudioFileWritePermission` is never used
-1068:warning: constant `kAudioFileReadWritePermission` is never used
-1074:warning: constant `kAudioFileStreamPropertyFlag_CacheProperty` is never used
-1080:warning: field `file_type_hint` is never read
-1089:warning: constant `kAudioServicesBadSystemSoundIDError` is never used
-1095:warning: constant `kAudioSessionCategory_AmbientSound` is never used
-1101:warning: constant `kAudioUnitScope_Group` is never used
-1107:warning: constant `kAudioUnitScope_Part` is never used
-1113:warning: constant `kAudioUnitScope_Note` is never used
-1119:warning: constant `kAudioUnitProperty_ParameterList` is never used
-1125:warning: constant `kAudioUnitProperty_ParameterInfo` is never used
-1131:warning: constant `kAudioUnitProperty_CPULoad` is never used
-1137:warning: constant `kAudioUnitProperty_SupportedNumChannels` is never used
-1143:warning: constant `kAudioUnitProperty_ParameterValueStrings` is never used
-1149:warning: constant `kAudioUnitProperty_TailTime` is never used
-1155:warning: constant `kAudioUnitProperty_FactoryPresets` is never used
-1161:warning: constant `kAudioUnitProperty_RenderQuality` is never used
-1167:warning: constant `kAudioUnitProperty_HostCallbacks` is never used
-1173:warning: constant `kAudioUnitProperty_ElementName` is never used
-1179:warning: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
-1185:warning: constant `kAudioUnitProperty_PresentPreset` is never used
-1191:warning: constant `kAudioUnitProperty_DependentParameters` is never used
-1197:warning: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
-1203:warning: constant `kAudioUnitProperty_FrequencyResponse` is never used
-1209:warning: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
-1215:warning: constant `kAudioUnitProperty_NickName` is never used
-1221:warning: constant `kAudioUnitProperty_OfflineRender` is never used
-1227:warning: constant `kAudioUnitProperty_ParameterIDName` is never used
-1233:warning: constant `kAudioOutputUnitProperty_StartTime` is never used
-1239:warning: constant `kAudioMixerProperty_Volume` is never used
-1245:warning: constant `kAudioMixerProperty_Metering` is never used
-1251:warning: constant `kAudioUnitProperty_MeteringMode` is never used
-1257:warning: function `AudioUnitComplexRender` is never used
-1263:warning: constant `kExtAudioFileError_NonPCMClientFormat` is never used
-1269:warning: constant `kExtAudioFileError_InvalidDataFormat` is never used
-1275:warning: constant `AVAudioSessionRecordPermissionUndetermined` is never used
-1281:warning: constant `AVAudioSessionCategoryOptionMixWithOthers` is never used
-1287:warning: constant `AVAudioSessionCategoryOptionDuckOthers` is never used
-1293:warning: constant `AVAudioSessionCategoryOptionAllowBluetooth` is never used
-1299:warning: constant `AVAudioSessionCategoryOptionDefaultToSpeaker` is never used
-1305:warning: constant `AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers` is never used
-1311:warning: constant `AVAudioSessionCategoryOptionAllowBluetoothA2DP` is never used
-1317:warning: constant `AVAudioSessionCategoryOptionAllowAirPlay` is never used
-1323:warning: type alias `AVAudioSessionInterruptionType` is never used
-1329:warning: constant `AVAudioSessionInterruptionTypeBegan` is never used
-1335:warning: constant `AVAudioSessionInterruptionTypeEnded` is never used
-1341:warning: type alias `AVAudioSessionRouteChangeReason` is never used
-1347:warning: constant `AVAudioSessionRouteChangeReasonUnknown` is never used
-1353:warning: constant `AVAudioSessionRouteChangeReasonNewDeviceAvailable` is never used
-1359:warning: constant `AVAudioSessionRouteChangeReasonOldDeviceUnavailable` is never used
-1365:warning: constant `AVAudioSessionRouteChangeReasonCategoryChange` is never used
-1371:warning: constant `AVAudioSessionRouteChangeReasonOverride` is never used
-1377:warning: constant `AVAudioSessionRouteChangeReasonWakeFromSleep` is never used
-1383:warning: constant `AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory` is never used
-1389:warning: constant `AVAudioSessionRouteChangeReasonRouteConfigurationChange` is never used
-1395:warning: function `CFReadStreamOpen` is never used
-1401:warning: function `CFReadStreamHasBytesAvailable` is never used
-1407:warning: function `CFReadStreamRead` is never used
-1413:warning: function `CFReadStreamClose` is never used
-1419:warning: function `CFReadStreamSetProperty` is never used
-1425:warning: function `CFReadStreamCopyProperty` is never used
-1431:warning: function `CFReadStreamScheduleWithRunLoop` is never used
-1437:warning: function `CFReadStreamUnscheduleFromRunLoop` is never used
-1443:warning: function `CFReadStreamSetClient` is never used
-1449:warning: function `CFReadStreamGetStatus` is never used
-1455:warning: constant `errSecSuccess` is never used
-1461:warning: constant `errSecItemNotFound` is never used
-1467:warning: constant `errSecParam` is never used
-1473:warning: function `SecItemCopyMatching` is never used
-1479:warning: function `SecItemAdd` is never used
-1485:warning: function `SecItemUpdate` is never used
-1491:warning: function `SecItemDelete` is never used
-1497:warning: struct `CATransform3D` is never constructed
-1503:warning: constant `kEAGLColorFormatRGB565` is never used
-1509:warning: constant `kEAGLColorFormatSRGBA8` is never used
-1515:warning: function `is_retained_backing` is never used
-1521:warning: function `drawable_width` is never used
-1527:warning: function `drawable_height` is never used
-1533:warning: methods `get_bounds_frame`, `set_bounds_metal`, and `set_frame_metal` are never used
-1548:warning: constant `kCATransitionFade` is never used
-1554:warning: constant `kCATransitionMoveIn` is never used
-1560:warning: constant `kCATransitionPush` is never used
-1566:warning: constant `kCATransitionReveal` is never used
-1572:warning: constant `kCATransitionFromRight` is never used
-1578:warning: constant `kCATransitionFromLeft` is never used
-1584:warning: constant `kCATransitionFromTop` is never used
-1590:warning: constant `kCATransitionFromBottom` is never used
-1596:warning: field `cf_binary_heap` is never read
-1604:warning: struct `CFRange` is never constructed
-1610:warning: function `safe_index` is never used
-1616:warning: function `CFArrayGetTypeID` is never used
-1622:warning: field `callout` is never read
-1631:warning: constant `kCFNetServiceFlagIsRegistrationDomain` is never used
-1637:warning: constant `kCFNetServiceFlagRemove` is never used
-1643:warning: constant `TYPE_AAAA` is never used
-1649:warning: field `service_type` is never read
-1658:warning: constant `kCFRunLoopRunStopped` is never used
-1664:warning: constant `kCFRunLoopRunTimedOut` is never used
-1670:warning: constant `kCFRunLoopRunHandledSource` is never used
-1676:warning: constant `kCFRunLoopBeforeSources` is never used
-1682:warning: constant `kCFRunLoopBeforeWaiting` is never used
-1688:warning: constant `kCFStreamStatusOpening` is never used
-1694:warning: constant `kCFStreamEventNone` is never used
-1700:warning: constant `kCFStreamEventOpenCompleted` is never used
-1706:warning: constant `kCFStreamEventHasBytesAvailable` is never used
-1712:warning: constant `kCFStreamEventCanAcceptBytes` is never used
-1718:warning: constant `kCFStreamEventErrorOccurred` is never used
-1724:warning: constant `kCFStreamEventEndEncountered` is never used
-1730:warning: constant `kCFStreamErrorDomainPOSIX` is never used
-1736:warning: constant `kCFStreamErrorDomainMacOSStatus` is never used
-1742:warning: function `cf_network_read_stream_open` is never used
-1748:warning: function `cf_network_read_stream_has_bytes_available` is never used
-1754:warning: function `cf_network_read_stream_read` is never used
-1760:warning: function `cf_network_read_stream_close` is never used
-1766:warning: constant `kCFCompareCaseInsensitive` is never used
-1772:warning: constant `kCFCompareBackwards` is never used
-1778:warning: constant `kCFCompareAnchored` is never used
-1784:warning: constant `kCFCompareNonliteral` is never used
-1790:warning: constant `kCFCompareLocalized` is never used
-1796:warning: constant `kCFCompareNumerically` is never used
-1802:warning: function `CFStringGetTypeID` is never used
-1808:warning: constant `kCFURLComponentNetLocation` is never used
-1814:warning: constant `kCFURLComponentResourceSpecifier` is never used
-1820:warning: constant `kCFURLComponentUserInfo` is never used
-1826:warning: constant `kCFURLComponentParameterString` is never used
-1832:warning: function `CFURLGetTypeID` is never used
-1838:warning: struct `State` is never constructed
-1844:warning: fields `offset_x`, `offset_y`, `blur`, and `color` are never read
-1861:warning: constant `kCGFontPostScriptFormatType1` is never used
-1867:warning: constant `kCGFontPostScriptFormatType3` is never used
-1873:warning: constant `kCGFontIndexMax` is never used
-1879:warning: constant `kCGGlyphMax` is never used
-1885:warning: constant `kCGEncodingFontSpecific` is never used
-1891:warning: constant `kCGEncodingMacRoman` is never used
-1897:warning: fields `domain_dimension`, `range_dimension`, `domain`, `range`, and `evaluate` are never read
-1916:warning: function `evaluate` is never used
-1922:warning: constant `kCGImageStatusUnexpectedEOF` is never used
-1928:warning: constant `kCGImageStatusUnknownType` is never used
-1934:warning: constant `kCGImageStatusReadingHeader` is never used
-1940:warning: constant `kCGImageStatusIncomplete` is never used
-1946:warning: constant `kCGPatternTilingNoDistortion` is never used
-1952:warning: constant `kCGPatternTilingConstantSpacingMinimalDistortion` is never used
-1958:warning: constant `kCGPatternTilingConstantSpacing` is never used
-1964:warning: fields `bounds`, `matrix`, `x_step`, `y_step`, `tiling`, and `is_colored` are never read
-1987:warning: constant `CL_AUTHORIZATION_STATUS_NOT_DETERMINED` is never used
-1993:warning: constant `CL_AUTHORIZATION_STATUS_RESTRICTED` is never used
-1999:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED` is never used
-2005:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_ALWAYS` is never used
-2011:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_WHEN_IN_USE` is never used
-2017:warning: constant `CL_DEVICE_ORIENTATION_UNKNOWN` is never used
-2023:warning: constant `CL_ACTIVITY_TYPE_AUTOMOTIVE_NAVIGATION` is never used
-2029:warning: constant `CL_ACTIVITY_TYPE_FITNESS` is never used
-2035:warning: constant `CL_ACTIVITY_TYPE_OTHER_NAVIGATION` is never used
-2041:warning: constant `kCTLineTruncationEnd` is never used
-2047:warning: constant `K_CV_PIXEL_BUFFER_LOCK_READ_ONLY` is never used
-2053:warning: constant `K_CV_PIXEL_BUFFER_LOCK_WRITE_ONLY` is never used
-2059:warning: function `CVPixelBufferGetExtendedPixels` is never used
-2065:warning: function `ui_layout_fitting_compressed_size` is never used
-2071:warning: function `ui_layout_fitting_expanded_size` is never used
-2077:warning: type alias `ABPersonSortOrdering` is never used
-2083:warning: constant `AB_PERSON_SORT_BY_FIRST_NAME` is never used
-2089:warning: constant `AB_PERSON_SORT_BY_LAST_NAME` is never used
-2095:warning: type alias `ABPersonCompositeNameFormat` is never used
-2101:warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_FIRST_NAME_FIRST` is never used
-2107:warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_LAST_NAME_FIRST` is never used
-2113:warning: constant `ATTrackingManagerAuthorizationStatusNotDetermined` is never used
-2119:warning: constant `ATTrackingManagerAuthorizationStatusRestricted` is never used
-2125:warning: constant `ATTrackingManagerAuthorizationStatusAuthorized` is never used
-2131:warning: struct `ChipmunkSpaceHostObject` is never constructed
-2137:warning: struct `ChipmunkHastySpaceHostObject` is never constructed
-2143:warning: constant `CLASSES` is never used
-2149:warning: constant `NSEraCalendarUnit` is never used
-2155:warning: constant `NSWeekCalendarUnit` is never used
-2161:warning: constant `NSWeekdayOrdinalCalendarUnit` is never used
-2167:warning: constant `NSWeekOfMonthCalendarUnit` is never used
-2173:warning: constant `NSWeekOfYearCalendarUnit` is never used
-2179:warning: constant `NSYearForWeekOfYearCalendarUnit` is never used
-2185:warning: constant `SECS_PER_DAY` is never used
-2191:warning: constant `SECS_PER_HOUR` is never used
+### test.log (1142 lines) - errors and warnings
+154:warning: unused import: `DeviceOrientation`
+162:warning: unused import: `native_backtrace_lines`
+168:warning: unused import: `SystemTime`
+174:warning: type `vDSP_Length` should have an upper camel case name
+182:warning: unused import: `CFStringCompare`
+188:warning: unused import: `SafeWrite`
+194:warning: unused imports: `eofErr` and `paramErr`
+200:warning: unused import: `super::ca_layer::CALayerHostObject`
+206:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+212:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+218:warning: unused import: `crate::Environment`
+224:warning: unused import: `HashSet`
+230:warning: unused import: `todo_objc_setter`
+236:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+242:warning: unused import: `crate::Environment`
+248:warning: unused import: `crate::mem::ConstVoidPtr`
+254:warning: unused import: `crate::objc::nil`
+260:warning: unused import: `WRITE_ONLY_OES`
+266:warning: unused import: `Ordering`
+272:warning: unused import: `nil`
+278:warning: unused import: `autorelease`
+284:warning: unused import: `crate::Environment`
+290:warning: unused import: `msg_class`
+296:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+302:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+308:warning: unused import: `self`
+314:warning: unused import: `crate::frameworks::uikit::ui_application`
+320:warning: unused import: `super::gles_generic::GLES`
+326:warning: unused imports: `ConstantExports` and `HostConstant`
+332:warning: type `locale_t` should have an upper camel case name
+338:warning: unused import: `Ptr`
+344:warning: unused import: `crate::abi::GuestFunction`
+350:warning: unused import: `SafeWrite`
+356:warning: unused import: `MutVoidPtr`
+362:warning: unused import: `Category`
+368:warning: unused import: `crate::gles::gles2_raw as gles2`
+374:warning: unnecessary parentheses around method argument
+387:warning: variable does not need to be mutable
+397:warning: variable does not need to be mutable
+405:warning: variable does not need to be mutable
+413:warning: variable does not need to be mutable
+421:warning: variable does not need to be mutable
+429:warning: variable does not need to be mutable
+437:warning: variable does not need to be mutable
+445:warning: variable does not need to be mutable
+453:warning: variable does not need to be mutable
+461:warning: variable does not need to be mutable
+469:warning: variable does not need to be mutable
+477:error[E0308]: mismatched types
+492:error[E0308]: mismatched types
+507:warning: unreachable expression
+524:warning: unused import: `GLES`
+530:warning: unused variable: `env`
+538:warning: unused variable: `env`
+544:warning: unnecessary `unsafe` block
+552:warning: value assigned to `press` is never read
+563:warning: value assigned to `long_pressed_icon` is never read
+572:warning: variable does not need to be mutable
+580:warning: variable does not need to be mutable
+588:warning: unnecessary `unsafe` block
+597:warning: unnecessary `unsafe` block
+606:warning: unnecessary `unsafe` block
+615:warning: unnecessary `unsafe` block
+624:warning: variable does not need to be mutable
+632:warning: unused variable: `error`
+672:warning: unused variable: `matches_txt`
+678:warning: unused variable: `matches_a`
+684:warning: variable does not need to be mutable
+692:warning: variable does not need to be mutable
+700:warning: variable does not need to be mutable
+708:warning: variable does not need to be mutable
+716:warning: variable does not need to be mutable
+724:warning: value assigned to `regs` is never read
+733:warning: unreachable pattern
+743:warning: unused variable: `buffer`
+783:warning: value assigned to `press` is never read
+792:warning: unused variable: `domain_name`
+832:warning: unused variable: `abs`
+838:warning: unused variable: `bounds`
+878:warning: unreachable pattern
+887:warning: unused variable: `field_bg_pos_adj`
+893:warning: unused variable: `search_text_pos_adj`
+899:warning: unused variable: `state`
+939:warning: unused variable: `new_filename`
+945:warning: unnecessary `unsafe` block
+951:warning: unused variable: `idx_start`
+957:warning: unused variable: `window`
+963:warning: unused variable: `name`
+969:warning: unnecessary `unsafe` block
+975:warning: value assigned to `settings` is never read
+983:warning: variable `text_vmaddr` is assigned to, but never used
+991:warning: value assigned to `text_vmaddr` is never read
+999:warning: unreachable pattern
+1007:warning: unused variable: `EAFNOSUPPORT`
+1022:warning: value assigned to `count` is never read
+1031:warning: unused variable: `env`
+1037:warning: unused variable: `env`
+1043:warning: unused variable: `env`
+1049:warning: unreachable pattern
+1058:warning: unreachable pattern
+1067:warning: variable does not need to be mutable
+1075:warning: unused variable: `enabled`
+1081:warning: unused variable: `mem`
+1087:warning: variable does not need to be mutable
+1095:warning: unused variable: `abs`
+1101:warning: variable does not need to be mutable
+1109:warning: unused variable: `vx`
+1115:warning: unused variable: `vy`
+1122:warning: `touchHLE` (lib) generated 102 warnings
+1123:error: could not compile `touchHLE` (lib) due to 2 previous errors; 102 warnings emitted
+1124:warning: build failed, waiting for other jobs to finish...
+1125:warning: `touchHLE` (lib test) generated 104 warnings (100 duplicates)
+1126:error: could not compile `touchHLE` (lib test) due to 2 previous errors; 104 warnings emitted
+1127:warning: unused dependency `cmake`
+1135:warning: unused dependency `gl_generator`
+1142:warning: `touchHLE` (manifest) generated 2 warnings
 
 ### test.log (locations)
-11:warning: unused import: `DeviceOrientation`
-12:  --> src/bundle.rs:17:35
-19:warning: unused import: `native_backtrace_lines`
-20:   --> src/crash_handler.rs:537:24
-25:warning: unused import: `SystemTime`
-26:  --> src/environment/app_picker.rs:50:36
-31:warning: type `vDSP_Length` should have an upper camel case name
-32:  --> src/frameworks/accelerate.rs:28:6
-39:warning: unused import: `CFStringCompare`
-40:  --> src/frameworks/address_book.rs:11:53
-45:warning: unused import: `SafeWrite`
-46:  --> src/frameworks/audio_toolbox/audio_components.rs:22:72
-51:warning: unused imports: `eofErr` and `paramErr`
-52:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:27:38
-57:warning: unused import: `super::ca_layer::CALayerHostObject`
-58:  --> src/frameworks/core_animation/ca_gradient_layer.rs:14:5
-63:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
-64:  --> src/frameworks/core_animation/ca_gradient_layer.rs:15:40
-69:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
-70:  --> src/frameworks/core_animation/ca_gradient_layer.rs:16:41
-75:warning: unused import: `crate::Environment`
-76:  --> src/frameworks/core_animation/ca_gradient_layer.rs:19:5
-81:warning: unused import: `HashSet`
-82:  --> src/frameworks/core_animation/ca_gradient_layer.rs:20:33
-87:warning: unused import: `todo_objc_setter`
-88:  --> src/frameworks/foundation/ns_dictionary.rs:30:5
-93:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
-94:    --> src/frameworks/foundation/ns_dictionary.rs:1121:9
-99:warning: unused import: `crate::Environment`
-100:  --> src/frameworks/foundation/url_protocol.rs:21:5
-105:warning: unused import: `crate::mem::ConstVoidPtr`
-106:  --> src/frameworks/game_kit.rs:28:5
-111:warning: unused import: `crate::objc::nil`
-112:  --> src/frameworks/opengles/gles_guest.rs:15:5
-117:warning: unused import: `WRITE_ONLY_OES`
-118:  --> src/frameworks/opengles/gles_guest.rs:21:71
-123:warning: unused import: `Ordering`
-124:    --> src/frameworks/opengles/gles_guest.rs:2449:41
-129:warning: unused import: `nil`
-130: --> src/frameworks/contacts.rs:7:23
-135:warning: unused import: `autorelease`
-136:  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:23:5
-141:warning: unused import: `crate::Environment`
-142:  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:26:5
-147:warning: unused import: `msg_class`
-148:  --> src/frameworks/uikit.rs:12:18
-153:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
-154:  --> src/frameworks/uikit.rs:16:5
-159:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
-160:  --> src/frameworks/uikit/ui_bezier_path.rs:16:5
-165:warning: unused import: `self`
-166:  --> src/frameworks/uikit/ui_image_picker_controller.rs:11:48
-171:warning: unused import: `crate::frameworks::uikit::ui_application`
-172:  --> src/frameworks/uikit/ui_view/ui_control.rs:20:5
-177:warning: unused import: `super::gles_generic::GLES`
-178:  --> src/gles/gles2_on_gl3.rs:39:5
-183:warning: unused imports: `ConstantExports` and `HostConstant`
-184:  --> src/libc/clocale.rs:10:19
-189:warning: type `locale_t` should have an upper camel case name
-190:  --> src/libc/clocale.rs:25:10
-195:warning: unused import: `Ptr`
-196:  --> src/libc/dispatch_source.rs:11:44
-201:warning: unused import: `crate::abi::GuestFunction`
-202:  --> src/libc/hashtable.rs:28:5
-207:warning: unused import: `SafeWrite`
-208:  --> src/libc/mach/vm_map.rs:16:43
-213:warning: unused import: `MutVoidPtr`
-214:  --> src/libc/pwd.rs:30:38
-219:warning: unused import: `Category`
-220:  --> src/trainer_ui.rs:25:32
-225:warning: unused import: `crate::gles::gles2_raw as gles2`
-226:    --> src/trainer_ui.rs:1869:9
-231:warning: unnecessary parentheses around method argument
-232:    --> src/button_bind.rs:3718:28
-244:warning: variable does not need to be mutable
-245:   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
-254:warning: variable does not need to be mutable
-255:   --> src/frameworks/foundation/ns_net_service.rs:224:13
-262:warning: variable does not need to be mutable
-263:   --> src/frameworks/foundation/ns_net_service.rs:258:17
-270:warning: variable does not need to be mutable
-271:   --> src/frameworks/foundation/ns_net_service.rs:266:13
-278:warning: variable does not need to be mutable
-279:   --> src/frameworks/foundation/ns_net_service.rs:287:9
-286:warning: variable does not need to be mutable
-287:   --> src/frameworks/foundation/ns_net_service.rs:339:17
-294:warning: variable does not need to be mutable
-295:   --> src/frameworks/foundation/ns_net_service.rs:359:17
-302:warning: variable does not need to be mutable
-303:   --> src/frameworks/foundation/ns_net_service.rs:495:9
-310:warning: variable does not need to be mutable
-311:   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
-318:warning: variable does not need to be mutable
-319:  --> src/frameworks/uikit/ui_menu.rs:66:13
-326:warning: variable does not need to be mutable
-327:   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
-334:warning: unreachable expression
-335:    --> src/window.rs:3301:9
-351:warning: unused import: `GLES`
-352:  --> src/window.rs:21:45
-357:warning: unused variable: `env`
-358:   --> src/dyld/swift_runtime.rs:111:17
-365:warning: unused variable: `env`
-366:   --> src/dyld/swift_runtime.rs:119:19
-371:warning: unnecessary `unsafe` block
-372:    --> src/dyld.rs:2210:46
-379:warning: value assigned to `press` is never read
-380:    --> src/environment/app_picker.rs:1920:13
-390:warning: value assigned to `long_pressed_icon` is never read
-391:    --> src/environment/app_picker.rs:1921:13
-399:warning: variable does not need to be mutable
-400:    --> src/environment/app_picker.rs:3459:13
-407:warning: variable does not need to be mutable
-408:    --> src/environment/app_picker.rs:3512:13
-415:warning: unnecessary `unsafe` block
-416:   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
-424:warning: value assigned to `regs` is never read
-425:   --> src/abi.rs:807:9
-433:warning: unnecessary `unsafe` block
-434:    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
-442:warning: unnecessary `unsafe` block
-443:    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
-451:warning: unnecessary `unsafe` block
-452:    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
-460:warning: variable does not need to be mutable
-461:    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
-468:warning: unused variable: `error`
-469:   --> src/objc/classes.rs:229:15
-493:   --> src/objc/classes.rs:229:15
-508:warning: unused variable: `matches_txt`
-509:   --> src/frameworks/core_foundation/cf_net_service.rs:627:17
-514:warning: unused variable: `matches_a`
-515:   --> src/frameworks/core_foundation/cf_net_service.rs:628:17
-520:warning: variable does not need to be mutable
-521:    --> src/frameworks/core_foundation/cf_net_service.rs:1077:14
-528:warning: variable does not need to be mutable
-529:    --> src/frameworks/core_foundation/cf_net_service.rs:1275:13
-536:warning: variable does not need to be mutable
-537:    --> src/frameworks/core_foundation/cf_net_service.rs:1404:17
-544:warning: variable does not need to be mutable
-545:    --> src/frameworks/core_foundation/cf_net_service.rs:1604:21
-552:warning: variable does not need to be mutable
-553:    --> src/frameworks/core_foundation/cf_net_service.rs:1692:14
-560:warning: unreachable pattern
-561:   --> src/frameworks/core_foundation/cf_string.rs:245:34
-570:warning: value assigned to `press` is never read
-571:    --> src/environment/app_picker.rs:1920:13
-579:warning: unused variable: `buffer`
-580:   --> src/objc/classes.rs:229:15
-604:   --> src/objc/classes.rs:229:15
-619:warning: unused variable: `domain_name`
-620:   --> src/objc/classes.rs:229:15
-644:   --> src/objc/classes.rs:229:15
-659:warning: unused variable: `abs`
-660:   --> src/frameworks/foundation/url_protocol.rs:178:9
-665:warning: unused variable: `bounds`
-666:   --> src/objc/classes.rs:229:15
-690:   --> src/objc/classes.rs:229:15
-705:warning: unreachable pattern
-706:    --> src/frameworks/opengles/gles_guest.rs:5913:17
-714:warning: unused variable: `field_bg_pos_adj`
-715:  --> src/frameworks/uikit/ui_search_bar.rs:84:9
-720:warning: unused variable: `search_text_pos_adj`
-721:  --> src/frameworks/uikit/ui_search_bar.rs:84:27
-726:warning: unused variable: `state`
-727:   --> src/objc/classes.rs:229:15
-751:   --> src/objc/classes.rs:229:15
-766:warning: unused variable: `new_filename`
-767:    --> src/fs.rs:1875:13
-772:warning: unnecessary `unsafe` block
-773:    --> src/gles/gles1_on_gles2.rs:3294:19
-778:warning: unused variable: `idx_start`
-779:   --> src/gles/gles2_glsl.rs:433:21
-784:warning: value assigned to `settings` is never read
-785:   --> src/frameworks/metal.rs:200:9
-792:warning: unused variable: `window`
-793:   --> src/gles.rs:169:12
-798:warning: unused variable: `name`
-799:  --> src/libc/ifaddrs.rs:26:17
-804:warning: unnecessary `unsafe` block
-805:   --> src/libc/ifaddrs.rs:220:22
-810:warning: variable `text_vmaddr` is assigned to, but never used
-811:   --> src/libc/mach_o.rs:914:9
-818:warning: value assigned to `text_vmaddr` is never read
-819:   --> src/libc/mach_o.rs:926:17
-826:warning: unreachable pattern
-827:   --> src/libc/netdb.rs:804:9
-834:warning: unused variable: `EAFNOSUPPORT`
-835:   --> src/libc/netdb.rs:803:13
-849:warning: value assigned to `count` is never read
-850:    --> src/libc/posix_io.rs:1734:21
-858:warning: unused variable: `env`
-859:  --> src/libc/resolv.rs:18:16
-864:warning: unused variable: `env`
-865:  --> src/libc/resolv.rs:24:19
-870:warning: unused variable: `env`
-871:  --> src/libc/resolv.rs:29:17
-876:warning: unreachable pattern
-877:   --> src/libc/time.rs:916:13
-885:warning: unreachable pattern
-886:   --> src/libc/time.rs:947:13
-894:warning: variable does not need to be mutable
-895:    --> src/libc/time.rs:1129:9
-902:warning: unused variable: `enabled`
-903:   --> src/trainer.rs:323:17
-908:warning: unused variable: `mem`
-909:   --> src/trainer.rs:656:9
-914:warning: variable does not need to be mutable
-915:   --> src/trainer_ui.rs:424:13
-922:warning: unused variable: `abs`
-923:   --> src/trainer_ui.rs:601:21
-928:warning: variable does not need to be mutable
-929:    --> src/trainer_ui.rs:1340:9
-936:warning: unused variable: `vx`
-937:    --> src/trainer_ui.rs:1678:10
-942:warning: unused variable: `vy`
-943:    --> src/trainer_ui.rs:1678:14
-948:warning: type `GLKMatrix4` is more private than the item `GLKMatrix4Invert`
-949:   --> src/frameworks/gl_kit.rs:207:1
-959:   --> src/frameworks/gl_kit.rs:41:1
-965:warning: function `open_content_uri` is never used
-966:   --> src/android_web_view.rs:749:12
-973:warning: method `magic_cookie` is never used
-974:   --> src/audio.rs:516:12
-982:warning: function `average_power_db` is never used
-983:   --> src/audio/mic.rs:430:8
-988:warning: method `icon_path` is never used
-989:   --> src/bundle.rs:387:8
-997:warning: type alias `SwiftFnCache` is never used
-998:  --> src/dyld/swift_runtime.rs:47:10
-1003:warning: type alias `SwiftDataSlots` is never used
-1004:  --> src/dyld/swift_runtime.rs:49:10
-1009:warning: function `swift_force_load` is never used
-1010:   --> src/dyld/swift_runtime.rs:224:4
-1015:warning: variant `Destructive` is never constructed
-1016:  --> src/environment/app_picker/classic.rs:22:67
-1023:warning: field `core_foundation` is never read
-1024:  --> src/frameworks.rs:95:5
-1032:warning: constant `kFFTRadix2` is never used
-1033:  --> src/frameworks/accelerate.rs:38:7
-1038:warning: constant `kAudioFileNotOptimizedError` is never used
-1039:   --> src/frameworks/audio_toolbox/audio_file.rs:129:7
-1044:warning: constant `kAudioFileInvalidChunkError` is never used
-1045:   --> src/frameworks/audio_toolbox/audio_file.rs:130:7
-1050:warning: constant `kAudioFileInvalidFileError` is never used
-1051:   --> src/frameworks/audio_toolbox/audio_file.rs:133:7
-1056:warning: constant `kAudioFileEndOfFileError` is never used
-1057:   --> src/frameworks/audio_toolbox/audio_file.rs:136:7
-1062:warning: constant `kAudioFileWritePermission` is never used
-1063:   --> src/frameworks/audio_toolbox/audio_file.rs:154:11
-1068:warning: constant `kAudioFileReadWritePermission` is never used
-1069:   --> src/frameworks/audio_toolbox/audio_file.rs:155:11
-1074:warning: constant `kAudioFileStreamPropertyFlag_CacheProperty` is never used
-1075:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:56:7
-1080:warning: field `file_type_hint` is never read
-1081:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:93:5
-1089:warning: constant `kAudioServicesBadSystemSoundIDError` is never used
-1090:  --> src/frameworks/audio_toolbox/audio_services.rs:31:7
-1095:warning: constant `kAudioSessionCategory_AmbientSound` is never used
-1096:  --> src/frameworks/audio_toolbox/audio_session.rs:58:7
-1101:warning: constant `kAudioUnitScope_Group` is never used
-1102:   --> src/frameworks/audio_toolbox/audio_unit.rs:163:7
-1107:warning: constant `kAudioUnitScope_Part` is never used
-1108:   --> src/frameworks/audio_toolbox/audio_unit.rs:164:7
-1113:warning: constant `kAudioUnitScope_Note` is never used
-1114:   --> src/frameworks/audio_toolbox/audio_unit.rs:165:7
-1119:warning: constant `kAudioUnitProperty_ParameterList` is never used
-1120:   --> src/frameworks/audio_toolbox/audio_unit.rs:174:7
-1125:warning: constant `kAudioUnitProperty_ParameterInfo` is never used
-1126:   --> src/frameworks/audio_toolbox/audio_unit.rs:175:7
-1131:warning: constant `kAudioUnitProperty_CPULoad` is never used
-1132:   --> src/frameworks/audio_toolbox/audio_unit.rs:176:7
-1137:warning: constant `kAudioUnitProperty_SupportedNumChannels` is never used
-1138:   --> src/frameworks/audio_toolbox/audio_unit.rs:180:7
-1143:warning: constant `kAudioUnitProperty_ParameterValueStrings` is never used
-1144:   --> src/frameworks/audio_toolbox/audio_unit.rs:182:7
-1149:warning: constant `kAudioUnitProperty_TailTime` is never used
-1150:   --> src/frameworks/audio_toolbox/audio_unit.rs:184:7
-1155:warning: constant `kAudioUnitProperty_FactoryPresets` is never used
-1156:   --> src/frameworks/audio_toolbox/audio_unit.rs:188:7
-1161:warning: constant `kAudioUnitProperty_RenderQuality` is never used
-1162:   --> src/frameworks/audio_toolbox/audio_unit.rs:189:7
-1167:warning: constant `kAudioUnitProperty_HostCallbacks` is never used
-1168:   --> src/frameworks/audio_toolbox/audio_unit.rs:190:7
-1173:warning: constant `kAudioUnitProperty_ElementName` is never used
-1174:   --> src/frameworks/audio_toolbox/audio_unit.rs:192:7
-1179:warning: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
-1180:   --> src/frameworks/audio_toolbox/audio_unit.rs:193:7
-1185:warning: constant `kAudioUnitProperty_PresentPreset` is never used
-1186:   --> src/frameworks/audio_toolbox/audio_unit.rs:194:7
-1191:warning: constant `kAudioUnitProperty_DependentParameters` is never used
-1192:   --> src/frameworks/audio_toolbox/audio_unit.rs:195:7
-1197:warning: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
-1198:   --> src/frameworks/audio_toolbox/audio_unit.rs:196:7
-1203:warning: constant `kAudioUnitProperty_FrequencyResponse` is never used
-1204:   --> src/frameworks/audio_toolbox/audio_unit.rs:198:7
-1209:warning: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
-1210:   --> src/frameworks/audio_toolbox/audio_unit.rs:199:7
-1215:warning: constant `kAudioUnitProperty_NickName` is never used
-1216:   --> src/frameworks/audio_toolbox/audio_unit.rs:200:7
+154:warning: unused import: `DeviceOrientation`
+155:  --> src/bundle.rs:17:35
+162:warning: unused import: `native_backtrace_lines`
+163:   --> src/crash_handler.rs:537:24
+168:warning: unused import: `SystemTime`
+169:  --> src/environment/app_picker.rs:50:36
+174:warning: type `vDSP_Length` should have an upper camel case name
+175:  --> src/frameworks/accelerate.rs:28:6
+182:warning: unused import: `CFStringCompare`
+183:  --> src/frameworks/address_book.rs:11:53
+188:warning: unused import: `SafeWrite`
+189:  --> src/frameworks/audio_toolbox/audio_components.rs:22:72
+194:warning: unused imports: `eofErr` and `paramErr`
+195:  --> src/frameworks/audio_toolbox/audio_file_stream.rs:27:38
+200:warning: unused import: `super::ca_layer::CALayerHostObject`
+201:  --> src/frameworks/core_animation/ca_gradient_layer.rs:14:5
+206:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+207:  --> src/frameworks/core_animation/ca_gradient_layer.rs:15:40
+212:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+213:  --> src/frameworks/core_animation/ca_gradient_layer.rs:16:41
+218:warning: unused import: `crate::Environment`
+219:  --> src/frameworks/core_animation/ca_gradient_layer.rs:19:5
+224:warning: unused import: `HashSet`
+225:  --> src/frameworks/core_animation/ca_gradient_layer.rs:20:33
+230:warning: unused import: `todo_objc_setter`
+231:  --> src/frameworks/foundation/ns_dictionary.rs:30:5
+236:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+237:    --> src/frameworks/foundation/ns_dictionary.rs:1121:9
+242:warning: unused import: `crate::Environment`
+243:  --> src/frameworks/foundation/url_protocol.rs:21:5
+248:warning: unused import: `crate::mem::ConstVoidPtr`
+249:  --> src/frameworks/game_kit.rs:28:5
+254:warning: unused import: `crate::objc::nil`
+255:  --> src/frameworks/opengles/gles_guest.rs:15:5
+260:warning: unused import: `WRITE_ONLY_OES`
+261:  --> src/frameworks/opengles/gles_guest.rs:21:71
+266:warning: unused import: `Ordering`
+267:    --> src/frameworks/opengles/gles_guest.rs:2474:41
+272:warning: unused import: `nil`
+273: --> src/frameworks/contacts.rs:7:23
+278:warning: unused import: `autorelease`
+279:  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:23:5
+284:warning: unused import: `crate::Environment`
+285:  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:26:5
+290:warning: unused import: `msg_class`
+291:  --> src/frameworks/uikit.rs:12:18
+296:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+297:  --> src/frameworks/uikit.rs:16:5
+302:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+303:  --> src/frameworks/uikit/ui_bezier_path.rs:16:5
+308:warning: unused import: `self`
+309:  --> src/frameworks/uikit/ui_image_picker_controller.rs:11:48
+314:warning: unused import: `crate::frameworks::uikit::ui_application`
+315:  --> src/frameworks/uikit/ui_view/ui_control.rs:20:5
+320:warning: unused import: `super::gles_generic::GLES`
+321:  --> src/gles/gles2_on_gl3.rs:39:5
+326:warning: unused imports: `ConstantExports` and `HostConstant`
+327:  --> src/libc/clocale.rs:10:19
+332:warning: type `locale_t` should have an upper camel case name
+333:  --> src/libc/clocale.rs:25:10
+338:warning: unused import: `Ptr`
+339:  --> src/libc/dispatch_source.rs:11:44
+344:warning: unused import: `crate::abi::GuestFunction`
+345:  --> src/libc/hashtable.rs:28:5
+350:warning: unused import: `SafeWrite`
+351:  --> src/libc/mach/vm_map.rs:16:43
+356:warning: unused import: `MutVoidPtr`
+357:  --> src/libc/pwd.rs:30:38
+362:warning: unused import: `Category`
+363:  --> src/trainer_ui.rs:25:32
+368:warning: unused import: `crate::gles::gles2_raw as gles2`
+369:    --> src/trainer_ui.rs:1869:9
+374:warning: unnecessary parentheses around method argument
+375:    --> src/button_bind.rs:3718:28
+387:warning: variable does not need to be mutable
+388:   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
+397:warning: variable does not need to be mutable
+398:   --> src/frameworks/foundation/ns_net_service.rs:224:13
+405:warning: variable does not need to be mutable
+406:   --> src/frameworks/foundation/ns_net_service.rs:258:17
+413:warning: variable does not need to be mutable
+414:   --> src/frameworks/foundation/ns_net_service.rs:266:13
+421:warning: variable does not need to be mutable
+422:   --> src/frameworks/foundation/ns_net_service.rs:287:9
+429:warning: variable does not need to be mutable
+430:   --> src/frameworks/foundation/ns_net_service.rs:339:17
+437:warning: variable does not need to be mutable
+438:   --> src/frameworks/foundation/ns_net_service.rs:359:17
+445:warning: variable does not need to be mutable
+446:   --> src/frameworks/foundation/ns_net_service.rs:495:9
+453:warning: variable does not need to be mutable
+454:   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
+461:warning: variable does not need to be mutable
+462:  --> src/frameworks/uikit/ui_menu.rs:66:13
+469:warning: variable does not need to be mutable
+470:   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
+477:error[E0308]: mismatched types
+478:    --> src/frameworks/opengles/gles_guest.rs:4311:53
+486:    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mut_ptr.rs:937:24
+492:error[E0308]: mismatched types
+493:    --> src/frameworks/opengles/gles_guest.rs:4337:54
+501:    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mut_ptr.rs:937:24
+507:warning: unreachable expression
+508:    --> src/window.rs:3301:9
+524:warning: unused import: `GLES`
+525:  --> src/window.rs:21:45
+530:warning: unused variable: `env`
+531:   --> src/dyld/swift_runtime.rs:111:17
+538:warning: unused variable: `env`
+539:   --> src/dyld/swift_runtime.rs:119:19
+544:warning: unnecessary `unsafe` block
+545:    --> src/dyld.rs:2210:46
+552:warning: value assigned to `press` is never read
+553:    --> src/environment/app_picker.rs:1920:13
+563:warning: value assigned to `long_pressed_icon` is never read
+564:    --> src/environment/app_picker.rs:1921:13
+572:warning: variable does not need to be mutable
+573:    --> src/environment/app_picker.rs:3459:13
+580:warning: variable does not need to be mutable
+581:    --> src/environment/app_picker.rs:3512:13
+588:warning: unnecessary `unsafe` block
+589:   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
+597:warning: unnecessary `unsafe` block
+598:    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
+606:warning: unnecessary `unsafe` block
+607:    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
+615:warning: unnecessary `unsafe` block
+616:    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
+624:warning: variable does not need to be mutable
+625:    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
+632:warning: unused variable: `error`
+633:   --> src/objc/classes.rs:229:15
+657:   --> src/objc/classes.rs:229:15
+672:warning: unused variable: `matches_txt`
+673:   --> src/frameworks/core_foundation/cf_net_service.rs:627:17
+678:warning: unused variable: `matches_a`
+679:   --> src/frameworks/core_foundation/cf_net_service.rs:628:17
+684:warning: variable does not need to be mutable
+685:    --> src/frameworks/core_foundation/cf_net_service.rs:1077:14
+692:warning: variable does not need to be mutable
+693:    --> src/frameworks/core_foundation/cf_net_service.rs:1275:13
+700:warning: variable does not need to be mutable
+701:    --> src/frameworks/core_foundation/cf_net_service.rs:1404:17
+708:warning: variable does not need to be mutable
+709:    --> src/frameworks/core_foundation/cf_net_service.rs:1604:21
+716:warning: variable does not need to be mutable
+717:    --> src/frameworks/core_foundation/cf_net_service.rs:1692:14
+724:warning: value assigned to `regs` is never read
+725:   --> src/abi.rs:807:9
+733:warning: unreachable pattern
+734:   --> src/frameworks/core_foundation/cf_string.rs:245:34
+743:warning: unused variable: `buffer`
+744:   --> src/objc/classes.rs:229:15
+768:   --> src/objc/classes.rs:229:15
+783:warning: value assigned to `press` is never read
+784:    --> src/environment/app_picker.rs:1920:13
+792:warning: unused variable: `domain_name`
+793:   --> src/objc/classes.rs:229:15
+817:   --> src/objc/classes.rs:229:15
+832:warning: unused variable: `abs`
+833:   --> src/frameworks/foundation/url_protocol.rs:178:9
+838:warning: unused variable: `bounds`
+839:   --> src/objc/classes.rs:229:15
+863:   --> src/objc/classes.rs:229:15
+878:warning: unreachable pattern
+879:    --> src/frameworks/opengles/gles_guest.rs:5989:17
+887:warning: unused variable: `field_bg_pos_adj`
+888:  --> src/frameworks/uikit/ui_search_bar.rs:84:9
+893:warning: unused variable: `search_text_pos_adj`
+894:  --> src/frameworks/uikit/ui_search_bar.rs:84:27
+899:warning: unused variable: `state`
+900:   --> src/objc/classes.rs:229:15
+924:   --> src/objc/classes.rs:229:15
+939:warning: unused variable: `new_filename`
+940:    --> src/fs.rs:1875:13
+945:warning: unnecessary `unsafe` block
+946:    --> src/gles/gles1_on_gles2.rs:3294:19
+951:warning: unused variable: `idx_start`
+952:   --> src/gles/gles2_glsl.rs:433:21
+957:warning: unused variable: `window`
+958:   --> src/gles.rs:169:12
+963:warning: unused variable: `name`
+964:  --> src/libc/ifaddrs.rs:26:17
+969:warning: unnecessary `unsafe` block
+970:   --> src/libc/ifaddrs.rs:220:22
+975:warning: value assigned to `settings` is never read
+976:   --> src/frameworks/metal.rs:200:9
+983:warning: variable `text_vmaddr` is assigned to, but never used
+984:   --> src/libc/mach_o.rs:914:9
+991:warning: value assigned to `text_vmaddr` is never read
+992:   --> src/libc/mach_o.rs:926:17
+999:warning: unreachable pattern
+1000:   --> src/libc/netdb.rs:804:9
+1007:warning: unused variable: `EAFNOSUPPORT`
+1008:   --> src/libc/netdb.rs:803:13
+1022:warning: value assigned to `count` is never read
+1023:    --> src/libc/posix_io.rs:1734:21
+1031:warning: unused variable: `env`
+1032:  --> src/libc/resolv.rs:18:16
+1037:warning: unused variable: `env`
+1038:  --> src/libc/resolv.rs:24:19
+1043:warning: unused variable: `env`
+1044:  --> src/libc/resolv.rs:29:17
+1049:warning: unreachable pattern
+1050:   --> src/libc/time.rs:916:13
+1058:warning: unreachable pattern
+1059:   --> src/libc/time.rs:947:13
+1067:warning: variable does not need to be mutable
+1068:    --> src/libc/time.rs:1129:9
+1075:warning: unused variable: `enabled`
+1076:   --> src/trainer.rs:323:17
+1081:warning: unused variable: `mem`
+1082:   --> src/trainer.rs:656:9
+1087:warning: variable does not need to be mutable
+1088:   --> src/trainer_ui.rs:424:13
+1095:warning: unused variable: `abs`
+1096:   --> src/trainer_ui.rs:601:21
+1101:warning: variable does not need to be mutable
+1102:    --> src/trainer_ui.rs:1340:9
+1109:warning: unused variable: `vx`
+1110:    --> src/trainer_ui.rs:1678:10
+1115:warning: unused variable: `vy`
+1116:    --> src/trainer_ui.rs:1678:14
+1122:warning: `touchHLE` (lib) generated 102 warnings
+1123:error: could not compile `touchHLE` (lib) due to 2 previous errors; 102 warnings emitted
+1124:warning: build failed, waiting for other jobs to finish...
+1125:warning: `touchHLE` (lib test) generated 104 warnings (100 duplicates)
+1126:error: could not compile `touchHLE` (lib test) due to 2 previous errors; 104 warnings emitted
+1127:warning: unused dependency `cmake`
+1128:   --> Cargo.toml:152:1
+1135:warning: unused dependency `gl_generator`
+1136:   --> Cargo.toml:153:1
+1142:warning: `touchHLE` (manifest) generated 2 warnings
 
 ### test.log (error context: 14 lines after each error)
-3012:warning: constant `MF_MAIL_COMPOSE_RESULT_FAILED` is never used
-3013-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:23:11
-3014-   |
-3015:23 | pub const MF_MAIL_COMPOSE_RESULT_FAILED: MFMailComposeResult = 3;
-3016-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3017-
-3018-warning: constant `MF_MESSAGE_COMPOSE_RESULT_SENT` is never used
-3019-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:31:11
-3020-   |
-3021-31 | pub const MF_MESSAGE_COMPOSE_RESULT_SENT: MFMessageComposeResult = 1;
-3022-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3023-
-3024:warning: constant `MF_MESSAGE_COMPOSE_RESULT_FAILED` is never used
-3025-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:32:11
-3026-   |
-3027:32 | pub const MF_MESSAGE_COMPOSE_RESULT_FAILED: MFMessageComposeResult = 2;
-3028-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3029-
-3030-warning: field `prepared` is never read
-3031-   --> src/frameworks/media_toolbox.rs:236:5
-3032-    |
-3033-233 | struct TapState {
-3034-    |        -------- field in this struct
-3035-...
-3036-236 |     prepared: bool,
-3037-    |     ^^^^^^^^
-3038-
-3039-warning: function `prepare_tap` is never used
-3040-   --> src/frameworks/media_toolbox.rs:302:4
-3041-    |
+477:error[E0308]: mismatched types
+478-    --> src/frameworks/opengles/gles_guest.rs:4311:53
+479-     |
+480-4311 |                 .map(|i| unsafe { *framebuffers.add(i) })
+481-     |                                                 --- ^ expected `usize`, found `u32`
+482-     |                                                 |
+483-     |                                                 arguments to this method are incorrect
+484-     |
+485-note: method defined here
+486-    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mut_ptr.rs:937:24
+487-help: you can convert a `u32` to a `usize` and panic if the converted value doesn't fit
+488-     |
+489-4311 |                 .map(|i| unsafe { *framebuffers.add(i.try_into().unwrap()) })
+490-     |                                                      ++++++++++++++++++++
+491-
+492:error[E0308]: mismatched types
+493-    --> src/frameworks/opengles/gles_guest.rs:4337:54
+494-     |
+495-4337 |                 .map(|i| unsafe { *renderbuffers.add(i) })
+496-     |                                                  --- ^ expected `usize`, found `u32`
+497-     |                                                  |
+498-     |                                                  arguments to this method are incorrect
+499-     |
+500-note: method defined here
+501-    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mut_ptr.rs:937:24
+502-help: you can convert a `u32` to a `usize` and panic if the converted value doesn't fit
+503-     |
+504-4337 |                 .map(|i| unsafe { *renderbuffers.add(i.try_into().unwrap()) })
+505-     |                                                       ++++++++++++++++++++
+506-
 --
-3084:warning: constant `ERR_SEC_ALLOC_FAILED` is never used
-3085-  --> src/frameworks/security.rs:29:11
-3086-   |
-3087:29 | pub const ERR_SEC_ALLOC_FAILED: OSStatus = -108;
-3088-   |           ^^^^^^^^^^^^^^^^^^^^
-3089-
-3090-warning: constant `ERR_SEC_DUPLICATE_ITEM` is never used
-3091-  --> src/frameworks/security.rs:32:11
-3092-   |
-3093-32 | pub const ERR_SEC_DUPLICATE_ITEM: OSStatus = -25299;
-3094-   |           ^^^^^^^^^^^^^^^^^^^^^^
-3095-
-3096-warning: constant `ERR_SEC_DECODE` is never used
-3097-  --> src/frameworks/security.rs:33:11
-3098-   |
-3099-33 | pub const ERR_SEC_DECODE: OSStatus = -26275;
-3100-   |           ^^^^^^^^^^^^^^
-3101-
-3102:warning: constant `ERR_SEC_AUTH_FAILED` is never used
-3103-  --> src/frameworks/security.rs:34:11
-3104-   |
-3105:34 | pub const ERR_SEC_AUTH_FAILED: OSStatus = -25293;
-3106-   |           ^^^^^^^^^^^^^^^^^^^
-3107-
-3108-warning: constant `ERR_SEC_INTERACTION_NOT_ALLOWED` is never used
-3109-  --> src/frameworks/security.rs:35:11
-3110-   |
-3111-35 | pub const ERR_SEC_INTERACTION_NOT_ALLOWED: OSStatus = -25308;
-3112-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3113-
-3114-warning: constant `kSecTrustResultInvalid` is never used
-3115-  --> src/frameworks/security.rs:54:11
-3116-   |
-3117-54 | pub const kSecTrustResultInvalid: SecTrustResultType = 0;
-3118-   |           ^^^^^^^^^^^^^^^^^^^^^^
-3119-
---
-3159:warning: constant `SK_PAYMENT_TRANSACTION_STATE_FAILED` is never used
-3160-  --> src/frameworks/store_kit.rs:25:11
-3161-   |
-3162:25 | pub const SK_PAYMENT_TRANSACTION_STATE_FAILED: crate::frameworks::foundation::NSInteger = 2;
-3163-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3164-
-3165-warning: constant `UIActivityCategoryShare` is never used
-3166-  --> src/frameworks/uikit/ui_activity.rs:32:11
-3167-   |
-3168-32 | pub const UIActivityCategoryShare: UIActivityCategory = 1;
-3169-   |           ^^^^^^^^^^^^^^^^^^^^^^^
-3170-
-3171-warning: constant `UIAlertActionStyleDestructive` is never used
-3172-  --> src/frameworks/uikit/ui_alert_controller.rs:23:11
-3173-   |
-3174-23 | pub const UIAlertActionStyleDestructive: UIAlertActionStyle = 2;
-3175-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-3176-
---
-4945:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (22181) panicked at src/environment.rs:4918:17:
-4946-intentional guest coroutine failure
-4947-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-4948-HyperHLE::dyld: Guest C++ SjLj runtime available: false
-4949-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
-4950-test frameworks::audio_toolbox::audio_queue::offline_render_tests::remixes_channels ... ok
-4951-test frameworks::audio_toolbox::audio_queue::offline_render_tests::writes_requested_sample_formats ... ok
-4952-test frameworks::audio_toolbox::audio_queue::tests::adts_frames_are_split_into_raw_access_units ... ok
-4953-test frameworks::audio_toolbox::audio_queue::tests::conform_pcm_matches_the_queued_format ... ok
-4954-test frameworks::audio_toolbox::audio_queue::tests::downmix_averages_each_interleaved_frame ... ok
-4955-test frameworks::audio_toolbox::audio_queue::tests::downmix_drops_incomplete_frames ... ok
-4956-test frameworks::audio_toolbox::audio_queue::tests::input_capacity_counts_whole_packets_only ... ok
-4957-test frameworks::audio_toolbox::audio_queue::tests::input_format_support_matches_ios_recording_formats ... ok
-4958-test frameworks::audio_toolbox::audio_queue::tests::queue_timeline_tracks_start_pause_and_play_rate ... ok
-4959-test frameworks::audio_toolbox::audio_unit::tests::planar_f32_stereo_is_interleaved_and_decoded ... ok
---
-5098:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
-5099-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
-5100-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
-5101-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
-5102-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-5103-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-5104-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
-5105-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
-5106-HyperHLE::frameworks::opengles::gles_guest: Skipping draw with an enabled NULL vertex array and no VBO [this log will only be shown once]
-5107-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
-5108-test frameworks::opengles::gles_guest::native_client_array_tests::null_array_guard_restores_enables_and_client_texture_unit ... ok
-5109-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
-5110-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
-5111-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
-5112-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::does_not_misfire_on_extension_identifiers ... ok
---
-5738:test result: ok. 674 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.87s
-5739-
-5740-     Running unittests src/bin.rs (target/debug/build/touchHLE/d4cbc66ab6d5736a/out/touchHLE-d4cbc66ab6d5736a)
-5741-
-5742-running 0 tests
-5743-
-5744:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-5745-
-5746-     Running tests/integration.rs (target/debug/build/touchHLE/23c875e1a18ca0c4/out/integration-23c875e1a18ca0c4)
-5747-
-5748-running 2 tests
-5749-test test_split_symbol_dump ... ok
-5750-clang
-5751-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib/libobjc.A.dylib for iPhone OS 3...
-5752-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-fno-builtin" "-nostdlib" "-Wl,-install_name,/usr/lib/libobjc.A.dylib" "-Wno-ob
-5753-Built successfully.
-5754-Not building a stub for @rpath/MoPubSDKFramework.framework/MoPubSDKFramework
-5755-clang
-5756-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib/libSystem.B.dylib for iPhone OS 3...
-5757-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-fno-builtin" "-nostdlib" "-Wl,-install_name,/usr/lib/libSystem.B.dylib" "-Wno-
-5758-Built successfully.
+1123:error: could not compile `touchHLE` (lib) due to 2 previous errors; 102 warnings emitted
+1124:warning: build failed, waiting for other jobs to finish...
+1125-warning: `touchHLE` (lib test) generated 104 warnings (100 duplicates)
+1126:error: could not compile `touchHLE` (lib test) due to 2 previous errors; 104 warnings emitted
+1127-warning: unused dependency `cmake`
+1128-   --> Cargo.toml:152:1
+1129-    |
+1130-152 | cmake = { workspace = true }
+1131-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1132-    |
+1133-    = note: `cargo::unused_dependencies` is set to `warn` by default
+1134-help: consider removing the dependency on `cmake`
+1135-warning: unused dependency `gl_generator`
+1136-   --> Cargo.toml:153:1
+1137-    |
+1138-153 | gl_generator = { workspace = true }
+1139-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1140-    |
 
 ### test.log (last 120 lines)
-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/BundledDylib.app/BundledDylib for iPhone OS 3...
-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn
-Built successfully.
-HyperHLE UNOFFICIAL v0.2.3 (5834ae6)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47103962731.
+    --> src/libc/posix_io.rs:1734:21
+     |
+1734 |     let mut count = 0i32;
+     |                     ^^^^ this value is reassigned later and never used
+...
+1745 |         count = ready;
+     |         ------------- `count` is overwritten here before the previous value is read
 
-HyperHLE: Base path for HyperHLE files: .
-App bundle info:
-- Display name: 
-- Version: 1.0
-- Identifier: org.touchhle.BundledDylib
-- Internal name (canonical): BundledDylib.app
-- Minimum OS version: (not specified)
-- Required device capabilities: (not specified)
-- Device family: iPhone
-
-No options found for this app in touchHLE_default_options.txt
-No options found for this app in ./HyperHLE_options.txt
-
-HyperHLE::environment: iPhone3GS device family is chosen.
-HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-HyperHLE::mach_o: Loading armv7 slice for "BundledDylib"
-HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
-HyperHLE::mach_o: Loading armv7 slice for "BundledLibrary"
-HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-HyperHLE::dyld: Guest C++ SjLj runtime available: true
-HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-CPU emulation begins now.
-HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/BundledDylib.app/Frameworks/BundledLibrary.framework/BundledLibrary", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/BundledDylib.app/BundledDylib"]
-Bundled dylib test: PASS (0)
-App called exit(0); ending the guest session through the return-to-host path.
-Guest requested controlled termination; returning to the host.
-Guest session ended through the controlled return-to-host path.
-Finished running BundledDylib.
-
-
-test test_app ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.19s
-
-     Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/5d24663fd6c874df/out/trainer_atlas_test-5d24663fd6c874df)
-
-running 1 test
-=== ATLAS BITMAP (58x10) ===
-....###....######.......#......####........###....#....#..
-..##..##...##..........##......##..##.....##.##...#....#..
-..#....#...#...........#.#.....#....##...##...#...#....#..
-..##.......#..........#..#.....#....##...#........#....#..
-...###.....######.....#..#.....##..##....#........######..
-......##...##.........#...#....#####.....#........##...#..
-.......##..#.........######....#...#.....#........#....#..
-..#....##..#.........#....##...#...##....##...##..#....#..
-..##..##...##.......##.....#...#....#.....##.##...#....#..
-....###....######...#......#...#...........##.....#....#..
-=== RENDERED "SEARCH" (ES2 math, 2x scale) ===
-  ......######....  ############..  ##............##..  ##............  ......####......  ###.......##..                                                                                                                    
-  ......######....  ############..  ##............##..  ##............  ......####......  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ####..........##..  ##........##..  ....####..####..  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ####..........##..  ##........##..  ....####..####..  ###.......##..                                                                                                                    
-  ..##........####  ##............  ..##........####..  ##......####..  ..####......####  ###.......##..                                                                                                                    
-  ..##........####  ##............  ..##........####..  ##......####..  ..####......####  ###.......##..                                                                                                                    
-  ............####  ##............  ..############....  ##......##....  ..##............  ###.......##..                                                                                                                    
-  ............####  ##............  ..############....  ##......##....  ..##............  ###.......##..                                                                                                                    
-  ..........####..  ####..........  ....##......##....  ##########....  ..##............  ####......##..                                                                                                                    
-  ..........####..  ####..........  ....##......##....  ##########....  ..##............  ####......##..                                                                                                                    
-  ....######......  ############..  ....##....##......  ####....####..  ..##............  ############..                                                                                                                    
-  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
-  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
-  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
-  ..##........##..  ##............  ......##..##......  ##........####  ..####......##..  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
-  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
-  ......######....  ############..  ........##........  ########......  ......######....  ###.......##..                                                                                                                    
-orientation checks passed
-test atlas_orientation_ascii_art ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-   Doc-tests touchHLE
-warning: type `vDSP_Length` should have an upper camel case name
-  --> src/frameworks/accelerate.rs:28:6
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:18:16
    |
-28 | type vDSP_Length = u32;
-   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
+18 | fn res_9_ninit(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:24:19
    |
-   = note: `#[warn(non_camel_case_types)]` (part of `#[warn(nonstandard_style)]`) on by default
+24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
 
-warning: type `locale_t` should have an upper camel case name
-  --> src/libc/clocale.rs:25:10
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:29:17
    |
-25 | pub type locale_t = MutVoidPtr;
-   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
+29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
 
-warning: 2 warnings emitted
+warning: unreachable pattern
+   --> src/libc/time.rs:916:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+916 |             b'z' => {
+    |             ^^^^ no value can reach this
 
+warning: unreachable pattern
+   --> src/libc/time.rs:947:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+947 |             b'z' => {
+    |             ^^^^ no value can reach this
 
-running 12 tests
-test src/dyld.rs - dyld::ConstantExports (line 161) ... ignored
-test src/dyld.rs - dyld::FunctionExports (line 80) ... ignored
-test src/dyld.rs - dyld::FunctionExports (line 95) ... ignored
-test src/dyld.rs - dyld::HostDylib (line 46) ... ignored
-test src/dyld.rs - dyld::export_c_func (line 108) ... ignored
-test src/dyld.rs - dyld::export_c_func (line 114) ... ignored
-test src/objc/messages.rs - objc::messages::msg (line 2833) ... ignored
-test src/objc/messages.rs - objc::messages::msg (line 2839) ... ignored
-test src/objc/messages.rs - objc::messages::msg_class (line 2935) ... ignored
-test src/objc/messages.rs - objc::messages::msg_class (line 2941) ... ignored
-test src/objc/messages.rs - objc::messages::msg_super (line 2879) ... ignored
-test src/objc/messages.rs - objc::messages::msg_super (line 2885) ... ignored
+warning: variable does not need to be mutable
+    --> src/libc/time.rs:1129:9
+     |
+1129 |     let mut usage = rusage {
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
 
-test result: ok. 0 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 0.00s
+warning: unused variable: `enabled`
+   --> src/trainer.rs:323:17
+    |
+323 |             let enabled = self.enabled;
+    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
 
+warning: unused variable: `mem`
+   --> src/trainer.rs:656:9
+    |
+656 |         mem: &Mem,
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
+
+warning: variable does not need to be mutable
+   --> src/trainer_ui.rs:424:13
+    |
+424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `abs`
+   --> src/trainer_ui.rs:601:21
+    |
+601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+warning: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+For more information about this error, try `rustc --explain E0308`.
+warning: `touchHLE` (lib) generated 102 warnings
+error: could not compile `touchHLE` (lib) due to 2 previous errors; 102 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+warning: `touchHLE` (lib test) generated 104 warnings (100 duplicates)
+error: could not compile `touchHLE` (lib test) due to 2 previous errors; 104 warnings emitted
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
