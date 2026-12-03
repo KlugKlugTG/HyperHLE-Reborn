@@ -1,0 +1,201 @@
+APP DIR: Payload/customstreetracer2.app/
+FILES: 628 UNCOMPRESSED: 983042851
+EXTENSIONS: 7=424, png=58, (none)=43, metadata=36, 8=15, assets=13, nib=6, txt=5, plist=3, 9=3, vcproj=3, sql=3, 5=2, xml=2, html=2, 10=1, xcent=1, fsd=1, config=1, ress=1, manifest=1, js=1, entitlements=1, textile=1, pem=1
+=== BUNDLE ROOT
+   AppIcon29x29.png
+   AppIcon29x29@2x.png
+   AppIcon29x29@2x~ipad.png
+   AppIcon29x29@3x.png
+   AppIcon29x29~ipad.png
+   AppIcon40x40@2x.png
+   AppIcon40x40@2x~ipad.png
+   AppIcon40x40@3x.png
+   AppIcon40x40~ipad.png
+   AppIcon50x50@2x~ipad.png
+   AppIcon50x50~ipad.png
+   AppIcon57x57.png
+   AppIcon57x57@2x.png
+   AppIcon60x60@2x.png
+   AppIcon60x60@3x.png
+   AppIcon72x72@2x~ipad.png
+   AppIcon72x72~ipad.png
+   AppIcon76x76@2x~ipad.png
+   AppIcon76x76~ipad.png
+   CMakeLists.txt
+   Info.plist
+   LICENSE
+   LaunchImage-568h@2x.png
+   LaunchImage-700-568h@2x.png
+   LaunchImage-700-Landscape@2x~ipad.png
+   LaunchImage-700-Landscape~ipad.png
+   LaunchImage-700-Portrait@2x~ipad.png
+   LaunchImage-700-Portrait~ipad.png
+   LaunchImage-700@2x.png
+   LaunchImage-800-667h@2x.png
+   LaunchImage-800-Landscape-736h@3x.png
+   LaunchImage-800-Portrait-736h@3x.png
+   LaunchImage-Landscape@2x~ipad.png
+   LaunchImage-Landscape~ipad.png
+   LaunchImage-Portrait@2x~ipad.png
+   LaunchImage-Portrait~ipad.png
+   LaunchImage.png
+   LaunchImage@2x.png
+   LaunchScreen.nib
+   LaunchScreenImage-Landscape.png
+   LaunchScreenImage-Portrait.png
+   MPAdBrowserController.nib
+   MPCloseButtonX.png
+   MPCloseButtonX@2x.png
+   MPCloseButtonX@3x.png
+   MainWindow.nib
+   NmgServices.entitlements
+   PkgInfo
+   README
+   README.textile
+   RakNet.vcproj
+   RakNet_vc8.vcproj
+   RakNet_vc9.vcproj
+   archived-expanded-entitlements.xcent
+   csr2_ios_1.0.0.fsd
+   customstreetracer2
+=== SUBDIRECTORIES (one level)
+   AppDataRoot                              449 files
+   Data                                     41 files
+   MRAID.bundle                             2 files
+   Media                                    41 files
+   TapjoyResources.bundle                   31 files
+   _CodeSignature                           2 files
+   sslcerts                                 2 files
+=== FRAMEWORKS / DYLIBS
+=== INFO.PLIST
+   BuildMachineOSBuild = '14C109'
+   CFBundleDevelopmentRegion = 'en'
+   CFBundleDisplayName = 'CSR Racing 2'
+   CFBundleExecutable = 'customstreetracer2'
+   CFBundleIconFiles = ['AppIcon57x57.png', 'AppIcon57x57@2x.png', 'AppIcon60x60@2x.png', 'AppIcon72x72@2x~ipad.png', 'AppIcon72x72~ipad.png', 'AppIcon76x76@2x~ipad.png', 'AppIcon76x76~ipad.png']
+   CFBundleIcons = {'CFBundlePrimaryIcon': {'CFBundleIconFiles': ['AppIcon29x29', 'AppIcon40x40', 'AppIcon57x57', 'AppIcon60x60'], 'UIPrerenderedIcon': True}}
+   CFBundleIcons~ipad = {'CFBundlePrimaryIcon': {'CFBundleIconFiles': ['AppIcon29x29', 'AppIcon40x40', 'AppIcon57x57', 'AppIcon60x60', 'AppIcon50x50', 'AppIcon72x72', 'AppIcon76x76'], 'UIPrerenderedIcon': True}}
+   CFBundleIdentifier = 'com.naturalmotion.customstreetracer2'
+   CFBundleInfoDictionaryVersion = '6.0'
+   CFBundleName = 'customstreetracer2'
+   CFBundlePackageType = 'APPL'
+   CFBundleShortVersionString = '1.0.0'
+   CFBundleSupportedPlatforms = ['iPhoneOS']
+   CFBundleURLTypes = [{'CFBundleURLSchemes': ['fb775355975878266']}]
+   CFBundleVersion = '1.0.0'
+   DTCompiler = 'com.apple.compilers.llvm.clang.1_0'
+   DTPlatformBuild = '12H141'
+   DTPlatformName = 'iphoneos'
+   DTPlatformVersion = '8.4'
+   DTSDKBuild = '12H141'
+   DTSDKName = 'iphoneos8.4'
+   DTXcode = '0640'
+   DTXcodeBuild = '6E35b'
+   FacebookAppID = '775355975878266'
+   FacebookDisplayName = 'CSR2'
+   LSRequiresIPhoneOS = True
+   MinimumOSVersion = '7.0'
+   NSLocationWhenInUseUsageDescription = ''
+   UIApplicationExitsOnSuspend = False
+   UIDeviceFamily = [1, 2]
+   UIInterfaceOrientation = ''
+   UILaunchImageFile = 'LaunchImage'
+   UILaunchImages = [{'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-700', 'UILaunchImageSize': '{320, 480}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-700-568h', 'UILaunchImageSize': '{320, 568}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-800-667h', 'UILaunchImageSize': '{375, 667}', 'UILaunchImageMinimumOSVersion': '8.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-800-Portrait-736h', 'UILaunchImageSize': '{414, 736}', 'UILaunchImageMinimumOSVersion': '8.0'}, {'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-800-Landscape-736h', 'UILaunchImageSize': '{414, 736}', 'UILaunchImageMinimumOSVersion': '8.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-700-Portrait', 'UILaunchImageSize': '{768, 1024}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Landscape', 'UILaunchImageName': 'LaunchImage-700-Landscape', 'UILaunchImageSize': '{768, 1024}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-800-667h', 'UILaunchImageSize': '{375, 667}', 'UILaunchImageMinimumOSVersion': '8.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-700', 'UILaunchImageSize': '{320, 480}', 'UILaunchImageMinimumOSVersion': '7.0'}, {'UILaunchImageOrientation': 'Portrait', 'UILaunchImageName': 'LaunchImage-700-568h', 'UILaunchImageSize': '{320, 568}', 'UILaunchImageMinimumOSVersion': '7.0'}]
+   UILaunchStoryboardName~iphone = 'LaunchScreen'
+   UIPrerenderedIcon = True
+   UIRequiredDeviceCapabilities = ['opengles-3', 'armv7', 'gamekit']
+   UIRequiresPersistentWiFi = False
+   UIStatusBarHidden = True
+   UIStatusBarStyle = 'UIStatusBarStyleDefault'
+   UISupportedInterfaceOrientations = ['UIInterfaceOrientationLandscapeRight', 'UIInterfaceOrientationLandscapeLeft']
+   Unity_LoadingActivityIndicatorStyle = -1
+=== MACH-O Payload/customstreetracer2.app/customstreetracer2 91670512 bytes
+--- slice at 16384: arm (sub 9) filetype 2 ncmds 55 flags 0x218085
+    segment __PAGEZERO       vm 0x00000000+0x00004000 file 0x00000000+0x00000000 sects 0
+    segment __TEXT           vm 0x00004000+0x01d58000 file 0x00000000+0x01d58000 sects 10
+    segment __DATA           vm 0x01d5c000+0x00a90000 file 0x01d58000+0x00874000 sects 21
+    segment __LINKEDIT       vm 0x027ec000+0x00150000 file 0x025cc000+0x0014f7f0 sects 0
+    min iOS 7.0.0 sdk 8.4.0
+    encryption: off 0x4000 size 0x1d54000 cryptid 0
+    dylib (cmd 0x80000018) /System/Library/Frameworks/CoreMotion.framework/CoreMotion
+    dylib (cmd 0x80000018) /usr/lib/libSystem.B.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/EventKitUI.framework/EventKitUI
+    dylib (cmd 0xc) /System/Library/Frameworks/EventKit.framework/EventKit
+    dylib (cmd 0x80000018) /System/Library/PrivateFrameworks/WebKit.framework/WebKit
+    dylib (cmd 0xc) /System/Library/Frameworks/Twitter.framework/Twitter
+    dylib (cmd 0xc) /System/Library/Frameworks/Social.framework/Social
+    dylib (cmd 0xc) /usr/lib/libsqlite3.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/Accounts.framework/Accounts
+    dylib (cmd 0xc) /System/Library/Frameworks/Foundation.framework/Foundation
+    dylib (cmd 0xc) /System/Library/Frameworks/UIKit.framework/UIKit
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenGLES.framework/OpenGLES
+    dylib (cmd 0xc) /System/Library/Frameworks/QuartzCore.framework/QuartzCore
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenAL.framework/OpenAL
+    dylib (cmd 0xc) /usr/lib/libiconv.2.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+    dylib (cmd 0xc) /System/Library/Frameworks/CFNetwork.framework/CFNetwork
+    dylib (cmd 0xc) /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreLocation.framework/CoreLocation
+    dylib (cmd 0xc) /System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration
+    dylib (cmd 0x80000018) /System/Library/Frameworks/iAd.framework/iAd
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreMedia.framework/CoreMedia
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreVideo.framework/CoreVideo
+    dylib (cmd 0x80000018) /System/Library/Frameworks/AVFoundation.framework/AVFoundation
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+    dylib (cmd 0x80000018) /System/Library/Frameworks/GameKit.framework/GameKit
+    dylib (cmd 0xc) /System/Library/Frameworks/StoreKit.framework/StoreKit
+    dylib (cmd 0xc) /System/Library/Frameworks/Security.framework/Security
+    dylib (cmd 0xc) /System/Library/Frameworks/AddressBook.framework/AddressBook
+    dylib (cmd 0xc) /System/Library/Frameworks/AddressBookUI.framework/AddressBookUI
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreTelephony.framework/CoreTelephony
+    dylib (cmd 0xc) /System/Library/Frameworks/MobileCoreServices.framework/MobileCoreServices
+    dylib (cmd 0xc) /System/Library/Frameworks/MessageUI.framework/MessageUI
+    dylib (cmd 0xc) /System/Library/Frameworks/AssetsLibrary.framework/AssetsLibrary
+    dylib (cmd 0xc) /System/Library/Frameworks/AdSupport.framework/AdSupport
+    dylib (cmd 0xc) /usr/lib/libobjc.A.dylib
+    dylib (cmd 0xc) /usr/lib/libstdc++.6.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+--- slice at 41025536: arm64 (sub 0) filetype 2 ncmds 55 flags 0x218085
+    segment __PAGEZERO       vm 0x00000000+0x100000000 file 0x00000000+0x00000000 sects 0
+    segment __TEXT           vm 0x100000000+0x0210c000 file 0x00000000+0x0210c000 sects 12
+    segment __DATA           vm 0x10210c000+0x00f4c000 file 0x0210c000+0x00e1c000 sects 21
+    segment __LINKEDIT       vm 0x103058000+0x00128000 file 0x02f28000+0x001247f0 sects 0
+    min iOS 7.0.0 sdk 8.4.0
+    dylib (cmd 0x80000018) /System/Library/Frameworks/CoreMotion.framework/CoreMotion
+    dylib (cmd 0x80000018) /usr/lib/libSystem.B.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/EventKitUI.framework/EventKitUI
+    dylib (cmd 0xc) /System/Library/Frameworks/EventKit.framework/EventKit
+    dylib (cmd 0x80000018) /System/Library/PrivateFrameworks/WebKit.framework/WebKit
+    dylib (cmd 0xc) /System/Library/Frameworks/Twitter.framework/Twitter
+    dylib (cmd 0xc) /System/Library/Frameworks/Social.framework/Social
+    dylib (cmd 0xc) /usr/lib/libsqlite3.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/Accounts.framework/Accounts
+    dylib (cmd 0xc) /System/Library/Frameworks/Foundation.framework/Foundation
+    dylib (cmd 0xc) /System/Library/Frameworks/UIKit.framework/UIKit
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenGLES.framework/OpenGLES
+    dylib (cmd 0xc) /System/Library/Frameworks/QuartzCore.framework/QuartzCore
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenAL.framework/OpenAL
+    dylib (cmd 0xc) /usr/lib/libiconv.2.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+    dylib (cmd 0xc) /System/Library/Frameworks/CFNetwork.framework/CFNetwork
+    dylib (cmd 0xc) /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreLocation.framework/CoreLocation
+    dylib (cmd 0xc) /System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration
+    dylib (cmd 0x80000018) /System/Library/Frameworks/iAd.framework/iAd
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreMedia.framework/CoreMedia
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreVideo.framework/CoreVideo
+    dylib (cmd 0x80000018) /System/Library/Frameworks/AVFoundation.framework/AVFoundation
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+    dylib (cmd 0x80000018) /System/Library/Frameworks/GameKit.framework/GameKit
+    dylib (cmd 0xc) /System/Library/Frameworks/StoreKit.framework/StoreKit
+    dylib (cmd 0xc) /System/Library/Frameworks/Security.framework/Security
+    dylib (cmd 0xc) /System/Library/Frameworks/AddressBook.framework/AddressBook
+    dylib (cmd 0xc) /System/Library/Frameworks/AddressBookUI.framework/AddressBookUI
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreTelephony.framework/CoreTelephony
+    dylib (cmd 0xc) /System/Library/Frameworks/MobileCoreServices.framework/MobileCoreServices
+    dylib (cmd 0xc) /System/Library/Frameworks/MessageUI.framework/MessageUI
+    dylib (cmd 0xc) /System/Library/Frameworks/AssetsLibrary.framework/AssetsLibrary
+    dylib (cmd 0xc) /System/Library/Frameworks/AdSupport.framework/AdSupport
+    dylib (cmd 0xc) /usr/lib/libobjc.A.dylib
+    dylib (cmd 0xc) /usr/lib/libstdc++.6.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
