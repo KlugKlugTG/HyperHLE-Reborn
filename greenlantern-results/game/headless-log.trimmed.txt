@@ -1,0 +1,190 @@
+### results/headless-log.txt (54 lines) - first 150 lines
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (7e5695c)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47173210322.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Green Lantern
+- Version: 1.3
+- Identifier: com.wb.GreenLantern
+- Internal name (canonical): GreenLantern.app
+- Minimum OS version: 4.1
+- Required device capabilities: armv7, opengles-2
+- Device family: iPhone, iPad
+
+Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-gles2-context
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "GreenLantern"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/GreenLantern"]
+GreenLantern[0] AppDelegate : Application did finish launching with options:
+{
+}
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x000cb7a4	 R1: 0x00000000	 R2: 0xffeffb8c	 R3: 0x00000000
+	 R4: 0x00200000	 R5: 0x00000000	 R6: 0x000cb7a4	 R7: 0xffeffb9c
+	 R8: 0x30028e10	 R9: 0x000e0a8c	R10: 0x000e0e68	R11: 0x000da774
+	R12: 0x30009044	 SP: 0xffeffb88	 LR: 0x00061890	 PC: 0x30027124
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30027124 (PC)
+ 1. 0x61890 (LR)
+ 2. 0x61b74
+ 3. 0x621e0
+ 4. 0x604f4
+ 5. 0x607e8
+ 6. 0x38b19
+ 7. [host function]
+ 8. 0x21d8
+Next FP is null.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+
+### interesting lines
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+33:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+34:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+35:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+36:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+37:Register state immediately after panic:
+51: 7. [host function]
+
+### emulator diagnostics
+43:Attempting to produce stack trace for current thread (#0):
+44: 0. 0x30027124 (PC)
+45: 1. 0x61890 (LR)
+46: 2. 0x61b74
+47: 3. 0x621e0
+48: 4. 0x604f4
+49: 5. 0x607e8
+50: 6. 0x38b19
+52: 8. 0x21d8
+### FBO trace (first 200)
+### message trace (first 1500 unique class+selector pairs)
+### view operations (first 200)
+### touch trace (first 120)
+### layer tree dumps (first 90)
+### presentation layers (first 40)
+### presented CAEAGLLayer geometry (first 40)
+### OpenGL context creation (first 20)
+### composite readback and resource traces (first 150)
+### fixed-function and image diagnostics (first 40)
+### runtime profile (first 150 lines)
+### FULLSCREEN-DIAG (first 12)
+### rotation diagnostics (first 300)
+
+### most frequent message shapes
+      6  N. NxADDR
+      3 
+      2 HyperHLE: PANIC in thread "main" at src/environment.rs:N: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+      2 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+      2 	 RN: NxADDR	 RN: NxADDR	 RN: NxADDR	 RN: NxADDR
+      1 }
+      1 {
+      1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error N)
+      1 Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-glesN-context
+      1 Register state immediately after panic:
+      1 Next FP is null.
+      1 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+      1 HyperHLE::mem: Dynarmic Fastmem enabled with a N-byte guarded null segment.
+      1 HyperHLE::mach_o: Skipping unsupported ARM FAT subtype NxADDR
+      1 HyperHLE::mach_o: Loading armvN slice for "libstdc++.N.dylib"
+      1 HyperHLE::mach_o: Loading armvN slice for "libgcc_s.N.dylib"
+      1 HyperHLE::mach_o: Loading armvN slice for "GreenLantern"
+      1 HyperHLE::environment: iPhoneNGS device family is chosen.
+      1 HyperHLE::environment: Guest heap: capped at N MiB, half of the iPhoneNGS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+      1 HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.N.dylib", "/usr/lib/libstdc++.N.dylib", "/var/mobile/Applications/N-N-N-N-N/GreenLantern.app/GreenLantern"]
+      1 HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.N.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b NxADDR -> NxADDR).
+      1 HyperHLE::dyld: Guest C++ SjLj runtime available: true
+      1 HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
+      1 HyperHLE: Base path for HyperHLE files: .
+      1 HyperHLE UNOFFICIAL vN.N.N (NeNc)
+      1 Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+      1 GreenLantern[N] AppDelegate : Application did finish launching with options:
+      1 Dumping registers for current thread (#N)
+      1 CPU emulation begins now.
+      1 Built from branch "arena/NfeNb-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/N.
+      1 Attempting to produce stack trace for current thread (#N):
+      1 App bundle info:
+      1 - Version: N.N
+      1 - Required device capabilities: armvN, opengles-N
+      1 - Minimum OS version: N.N
+      1 - Internal name (canonical): GreenLantern.app
+      1 - Identifier: com.wb.GreenLantern
+      1 - Display name: Green Lantern
+      1 - Device family: iPhone, iPad
+      1  N. [host function]
+      1  N. NxADDR (PC)
+      1  N. NxADDR (LR)
+      1 	RN: NxADDR	 SP: NxADDR	 LR: NxADDR	 PC: NxADDR
+      1 	 RN: NxADDR	 RN: NxADDR	RN: NxADDR	RN: NxADDR
+
+### last 200 lines
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (7e5695c)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47173210322.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Green Lantern
+- Version: 1.3
+- Identifier: com.wb.GreenLantern
+- Internal name (canonical): GreenLantern.app
+- Minimum OS version: 4.1
+- Required device capabilities: armv7, opengles-2
+- Device family: iPhone, iPad
+
+Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-gles2-context
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "GreenLantern"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/GreenLantern"]
+GreenLantern[0] AppDelegate : Application did finish launching with options:
+{
+}
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x000cb7a4	 R1: 0x00000000	 R2: 0xffeffb8c	 R3: 0x00000000
+	 R4: 0x00200000	 R5: 0x00000000	 R6: 0x000cb7a4	 R7: 0xffeffb9c
+	 R8: 0x30028e10	 R9: 0x000e0a8c	R10: 0x000e0e68	R11: 0x000da774
+	R12: 0x30009044	 SP: 0xffeffb88	 LR: 0x00061890	 PC: 0x30027124
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30027124 (PC)
+ 1. 0x61890 (LR)
+ 2. 0x61b74
+ 3. 0x621e0
+ 4. 0x604f4
+ 5. 0x607e8
+ 6. 0x38b19
+ 7. [host function]
+ 8. 0x21d8
+Next FP is null.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!

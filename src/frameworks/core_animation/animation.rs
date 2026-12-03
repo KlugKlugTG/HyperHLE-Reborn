@@ -123,8 +123,9 @@ impl State {
             let current_repeat = (((current_time - effective_begin_time).max(0.0) / duration)
                 as f32)
                 .min(effective_repeat_count);
+            let finished = current_repeat >= effective_repeat_count;
 
-            let mut progress = current_repeat.fract();
+            let mut progress = cycle_progress(current_repeat, effective_repeat_count);
 
             let autoreverses: bool = msg![env; animation autoreverses];
             if autoreverses {
@@ -140,7 +141,7 @@ impl State {
             let timing_function: id = msg![env; animation timingFunction];
             let interpolation_amount: f32 = msg![env; timing_function _solveForInput: progress];
 
-            if current_repeat >= effective_repeat_count {
+            if finished {
                 let removed_on_completion: bool = msg![env; animation isRemovedOnCompletion];
                 self.finished_animations.push((
                     layer,
@@ -325,6 +326,55 @@ impl State {
 
             release(env, layer);
         }
+    }
+}
+
+/// Position within the animation's current cycle, in `[0, 1]`.
+///
+/// `current_repeat` is how many cycles have elapsed, clamped to
+/// `repeat_count`. While the animation is running this is just the fractional
+/// part. Once it has finished it has to be the position the animation *ended*
+/// on: `fract()` reports the start of the next cycle (0.0) for a whole-number
+/// repeat count, which left a finished animation with `kCAFillModeForwards`
+/// holding its fromValue forever — a fade-in from opacity 0 stayed invisible
+/// for as long as the layer lived.
+fn cycle_progress(current_repeat: f32, repeat_count: f32) -> f32 {
+    if current_repeat < repeat_count {
+        current_repeat.fract()
+    } else {
+        let fraction = repeat_count.fract();
+        // A whole number of cycles ended exactly on the cycle's end.
+        if fraction == 0.0 {
+            1.0
+        } else {
+            fraction
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cycle_progress;
+
+    #[test]
+    fn running_animation_reports_fractional_cycle_position() {
+        assert_eq!(cycle_progress(0.0, 1.0), 0.0);
+        assert_eq!(cycle_progress(0.25, 1.0), 0.25);
+        assert_eq!(cycle_progress(1.25, 2.0), 0.25);
+        // An animation that repeats forever is never finished.
+        assert_eq!(cycle_progress(3.75, f32::INFINITY), 0.75);
+    }
+
+    #[test]
+    fn finished_animation_stays_on_its_end_value() {
+        // A whole number of cycles: the end of the last cycle, not the start
+        // of the next one.
+        assert_eq!(cycle_progress(1.0, 1.0), 1.0);
+        assert_eq!(cycle_progress(7.5, 1.0), 1.0);
+        assert_eq!(cycle_progress(2.0, 2.0), 1.0);
+        // A partial last cycle: wherever it stopped.
+        assert_eq!(cycle_progress(1.5, 1.5), 0.5);
+        assert_eq!(cycle_progress(9.0, 1.25), 0.25);
     }
 }
 

@@ -1515,12 +1515,25 @@ impl Window {
         // (see src/frameworks/core_animation/composition.rs). OpenGL ES is used
         // because SDL2 won't let us use more than one graphics API in the same
         // window, and we also need OpenGL ES for the app's own rendering.
-        let mut gl_ins = if options.prefer_gles2_context {
-            create_gles2_ctx_no_parent_stack(&mut window)
-        } else {
-            create_gles1_ctx_no_parent_stack(&mut window, options)
-        }
-        .map_err(|err| format!("Could not initialize an OpenGL ES context: {}", err))?;
+        //
+        // This context must implement the OpenGL ES 1.1 fixed-function API:
+        // the compositor and the splash screen draw with `glMatrixMode`,
+        // `glColor4f`, `glVertexPointer` and friends, which the ES 2.0/3.0
+        // backends stub out, silently drawing nothing and leaving the window
+        // black. The app renders through its own EAGL context, so
+        // `--prefer-gles2-context` applies to that one alone (see
+        // `effective_eagl_api`).
+        let mut gl_ins = create_gles1_ctx_no_parent_stack(&mut window, options)
+            .or_else(|err| {
+                log!(
+                    "Warning: could not create an OpenGL ES 1.1 context for the \
+                     internal compositor ({}); falling back to OpenGL ES 2.0. \
+                     UIKit layers and the splash screen will not be drawn.",
+                    err
+                );
+                create_gles2_ctx_no_parent_stack(&mut window)
+            })
+            .map_err(|err| format!("Could not initialize an OpenGL ES context: {}", err))?;
         if options.trace_gl_errors {
             gl_ins = Box::new(LoggingGLESContext {
                 inner: gl_ins,

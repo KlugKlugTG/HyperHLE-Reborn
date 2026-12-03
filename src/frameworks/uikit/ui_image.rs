@@ -253,10 +253,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     }
     let Ok(bytes) = bytes else {
+        log!("UIImage: could not read image file {:?}", path_str);
         env.objc.borrow_mut::<UIImageHostObject>(this).cg_image = get_dummy_cg_image(env);
         return this;
     };
     let Ok(image) = Image::from_bytes(&bytes) else {
+        log!(
+            "UIImage: could not decode image file {:?} ({} bytes); \
+             substituting a blank image",
+            path_str,
+            bytes.len()
+        );
         env.objc.borrow_mut::<UIImageHostObject>(this).cg_image = get_dummy_cg_image(env);
         return this;
     };
@@ -299,6 +306,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     let slice = ns_data::to_rust_slice(env, data);
     let Ok(image) = Image::from_bytes(slice) else {
+        log!(
+            "UIImage: could not decode {} bytes of image data; \
+             substituting a blank image",
+            slice.len()
+        );
         let dummy = get_dummy_cg_image(env);
         let host = env.objc.borrow_mut::<UIImageHostObject>(this);
         host.cg_image = dummy;

@@ -129,6 +129,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (UIDeviceOrientation)orientation {
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if n < 20 {
+            log!(
+                "ROTATION-DIAG UIDevice orientation getter (call #{}) host={:?}",
+                n,
+                env.window.as_ref().map(|window| window.current_rotation())
+            );
+        }
+    }
     // ULTRAHLE_MINIONJUMP_DEVICE_ORIENTATION_BEGIN
     if matches!(
         env.bundle.bundle_identifier(),

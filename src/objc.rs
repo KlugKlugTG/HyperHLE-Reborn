@@ -64,8 +64,8 @@ pub use exceptions::{
     objc_exception_throw,
 };
 pub use messages::{
-    autorelease, msg, msg_class, msg_send, msg_send_no_initialize, msg_send_no_type_checking,
-    msg_send_super2, msg_super, objc_super, release, retain,
+    autorelease, dump_stall_diag_messages, msg, msg_class, msg_send, msg_send_no_initialize,
+    msg_send_no_type_checking, msg_send_super2, msg_super, objc_super, release, retain,
 };
 pub use methods::{HostIMP, IMP};
 pub use objects::{

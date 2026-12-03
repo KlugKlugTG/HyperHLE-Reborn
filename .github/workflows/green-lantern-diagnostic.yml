@@ -1,0 +1,576 @@
+name: Green Lantern diagnostics
+
+# Green Lantern (com.wb.GreenLantern, 1.3, iOS 4.1) from
+# https://archive.org/download/Green_Lantern_1.3_ios_4.1/Green_Lantern_1.3_ios_4.1.ipa
+#
+# This workflow builds the emulator, downloads the game on the runner (the
+# sandbox that drives it has no Rust toolchain and a slow connection), runs it
+# headless and under Xvfb with the tap helper, and preserves logs, an IPA
+# summary, the linking-info dump and screenshots.
+
+on:
+  push:
+    branches: ["arena/6907fe4b-hyperhle-reborn"]
+  workflow_dispatch:
+    inputs:
+      run_seconds:
+        description: How long the headless run may take
+        default: "60"
+        type: string
+      tap_steps:
+        description: Space-separated WAIT:X,Y steps for the tap helper
+        default: "4:- 2:0.5,0.5 2:0.5,0.5 2:0.5,0.5 6:- 2:0.24,0.275 4:- 2:0.575,0.766 4:- 2:0.5,0.531 4:- 2:0.431,0.616 10:- 10:- 10:- 10:- 10:- 10:-"
+        type: string
+      extra_args:
+        description: Extra emulator arguments for the windowed run
+        default: ""
+        type: string
+      trace_env:
+        description: Environment variables for the windowed run
+        default: "TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_DUMP_READBACK=1 TOUCHHLE_TRACE_ROTATION=1"
+        type: string
+      skip_tests:
+        description: Skip the lint + full test suite job
+        type: boolean
+        default: false
+      commit_results:
+        description: Commit trimmed logs and screenshots back to the branch
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # only used by the optional commit-results steps
+  actions: read
+
+concurrency:
+  group: green-lantern-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+  RUSTFLAGS: "-C link-arg=-latomic"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  IPA_URL: "https://archive.org/download/Green_Lantern_1.3_ios_4.1/Green_Lantern_1.3_ios_4.1.ipa"
+  RESULT_DIR: greenlantern-results
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build the emulator
+        run: |
+          set -o pipefail
+          cargo build --release --locked 2>&1 | tee build.log
+          ls -la target/release/touchHLE
+
+      - name: Create the Linux bundle
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/touchHLE
+          mv touchHLE_linux_bundle ../emulator
+          ls -la ../emulator/
+
+      - name: Download the game on the runner
+        run: |
+          export GAME_DIR="$RUNNER_TEMP/greenlantern"
+          mkdir -p "$GAME_DIR"
+          echo "GAME_DIR=$GAME_DIR" >> "$GITHUB_ENV"
+          curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 900 \
+            "$IPA_URL" -o "$GAME_DIR/game.ipa" \
+            --write-out 'HTTP %{http_code}, bytes %{size_download}, %{time_total}s\n'
+          ls -la "$GAME_DIR/game.ipa"
+          sha1sum "$GAME_DIR/game.ipa"
+
+      - name: Inspect the IPA
+        run: |
+          mkdir -p results
+          python3 - "$GAME_DIR/game.ipa" > results/ipa-summary.txt <<'PYCODE'
+          import plistlib, struct, sys, zipfile, collections
+          with zipfile.ZipFile(sys.argv[1]) as zf:
+              infos = zf.infolist()
+              names = [i.filename for i in infos]
+              app_dir = sorted({n.split('/')[1] for n in names
+                                if n.startswith('Payload/') and len(n.split('/')) > 2})[0]
+              root = 'Payload/' + app_dir + '/'
+              print('APP DIR:', root)
+              print('FILES:', len(infos), 'UNCOMPRESSED:', sum(i.file_size for i in infos))
+              ext = collections.Counter(n.rsplit('.', 1)[-1].lower() if '.' in n.rsplit('/', 1)[-1]
+                                        else '(none)' for n in names)
+              print('EXTENSIONS:', ', '.join('%s=%d' % kv for kv in ext.most_common(40)))
+              print('=== BUNDLE ROOT')
+              for n in sorted(names):
+                  if n.startswith(root) and '/' not in n[len(root):] and not n.endswith('/'):
+                      print('  ', n[len(root):])
+              print('=== SUBDIRECTORIES (one level)')
+              subs = sorted({n[len(root):].split('/')[0] for n in names
+                             if n.startswith(root) and '/' in n[len(root):]})
+              for s in subs:
+                  count = sum(1 for n in names if n.startswith(root + s + '/'))
+                  print('   %-40s %d files' % (s, count))
+              print('=== FRAMEWORKS / DYLIBS')
+              for n in sorted(names):
+                  low = n.lower()
+                  if ('.framework/' in low or low.endswith('.dylib')) and not n.endswith('/'):
+                      print('  ', n)
+              info = plistlib.loads(zf.read(root + 'Info.plist'))
+              print('=== INFO.PLIST')
+              for key in sorted(info):
+                  print('   %s = %r' % (key, info[key]))
+              exe = root + info['CFBundleExecutable']
+              data = zf.read(exe)
+          print('=== MACH-O', exe, len(data), 'bytes')
+          magic = struct.unpack_from('>I', data, 0)[0]
+          slices = []
+          if magic == 0xcafebabe:
+              nfat = struct.unpack_from('>I', data, 4)[0]
+              for i in range(nfat):
+                  cputype, cpusub, off, size, align = struct.unpack_from('>IIIII', data, 8 + i * 20)
+                  slices.append((off, size))
+          else:
+              slices.append((0, len(data)))
+          CPU = {12: 'arm', 0x0100000c: 'arm64', 7: 'i386', 0x01000007: 'x86_64'}
+          for off, size in slices:
+              m = data[off:off + size]
+              magic = struct.unpack_from('<I', m, 0)[0]
+              is64 = magic == 0xfeedfacf
+              cputype, cpusub, filetype, ncmds, sizeofcmds, flags = struct.unpack_from('<IIIIII', m, 4)
+              print('--- slice at %d: %s (sub %d) filetype %d ncmds %d flags 0x%x'
+                    % (off, CPU.get(cputype, cputype), cpusub, filetype, ncmds, flags))
+              pos = 32 if is64 else 28
+              for _ in range(ncmds):
+                  cmd, cmdsize = struct.unpack_from('<II', m, pos)
+                  if cmd in (0x1, 0x19):
+                      name = m[pos + 8:pos + 24].split(b'\0', 1)[0].decode('latin1')
+                      if is64:
+                          vmaddr, vmsize, fileoff, filesize = struct.unpack_from('<QQQQ', m, pos + 24)
+                          nsects = struct.unpack_from('<I', m, pos + 64)[0]
+                      else:
+                          vmaddr, vmsize, fileoff, filesize = struct.unpack_from('<IIII', m, pos + 24)
+                          nsects = struct.unpack_from('<I', m, pos + 48)[0]
+                      print('    segment %-16s vm 0x%08x+0x%08x file 0x%08x+0x%08x sects %d'
+                            % (name, vmaddr, vmsize, fileoff, filesize, nsects))
+                  elif cmd in (0xc, 0x18 | 0x80000000, 0x1f | 0x80000000, 0x20 | 0x80000000):
+                      name_off = struct.unpack_from('<I', m, pos + 8)[0]
+                      nm = m[pos + name_off:pos + cmdsize].split(b'\0', 1)[0].decode('latin1')
+                      print('    dylib (cmd 0x%x) %s' % (cmd, nm))
+                  elif cmd == 0x21:
+                      cryptoff, cryptsize, cryptid = struct.unpack_from('<III', m, pos + 8)
+                      print('    encryption: off 0x%x size 0x%x cryptid %d' % (cryptoff, cryptsize, cryptid))
+                  elif cmd == 0x25:
+                      version, sdk = struct.unpack_from('<II', m, pos + 8)
+                      print('    min iOS %d.%d.%d sdk %d.%d.%d' % (version >> 16, (version >> 8) & 255, version & 255,
+                                                                 sdk >> 16, (sdk >> 8) & 255, sdk & 255))
+                  elif cmd == 0x32:
+                      platform, minos, sdk = struct.unpack_from('<III', m, pos + 8)
+                      print('    build version: platform %d minos 0x%x sdk 0x%x' % (platform, minos, sdk))
+                  pos += cmdsize
+          PYCODE
+          wc -c results/ipa-summary.txt
+
+      - name: Run the game headless (strict)
+        run: |
+          mkdir -p results
+          rm -rf run-headless && cp -r emulator run-headless
+          set +e
+          ( cd run-headless && timeout "${{ inputs.run_seconds || '60' }}s" ./touchHLE \
+              "$GAME_DIR/game.ipa" --headless --no-error-popup --print-fps \
+            > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1 )
+          echo "headless exit status: $?" >> results/headless-stdout.txt
+          set -e
+          cp run-headless/HyperHLE_log.txt results/headless-log.txt 2>/dev/null || true
+          cp run-headless/DUMP.txt results/headless-dump.txt 2>/dev/null || true
+
+      - name: Dump linking info
+        run: |
+          mkdir -p results
+          rm -rf run-dump && cp -r emulator run-dump
+          set +e
+          ( cd run-dump && timeout 60s ./touchHLE "$GAME_DIR/game.ipa" --headless --no-error-popup \
+              --dump=linking-info --dump-file="$GITHUB_WORKSPACE/results/linking-info.json" \
+            > "$GITHUB_WORKSPACE/results/dump-stdout.txt" 2>&1 )
+          echo "dump exit status: $?" >> results/dump-stdout.txt
+          set -e
+          python3 - results/linking-info.json > results/linking-summary.txt <<'PYCODE'
+          import json, sys
+          text = open(sys.argv[1]).read()
+          data = []
+          decoder = json.JSONDecoder()
+          index = 0
+          while index < len(text):
+              while index < len(text) and text[index] in ' \t\r\n':
+                  index += 1
+              if index >= len(text):
+                  break
+              try:
+                  obj, index = decoder.raw_decode(text, index)
+              except Exception as exc:
+                  print('linking-info parse failed at offset %d: %s' % (index, exc))
+                  break
+              data.append(obj)
+          for obj in data:
+              if obj.get('object') == 'classes':
+                  classes = obj.get('classes', [])
+                  missing = sorted(c['name'] for c in classes if c.get('class_type') == 'unimplemented')
+                  print('== classes: %d total, %d unimplemented' % (len(classes), len(missing)))
+                  for name in missing:
+                      print('   ', name)
+              elif obj.get('object') == 'selectors':
+                  sels = obj.get('selectors', [])
+                  unused = sorted(s['selector'] for s in sels
+                                  if not (s.get('instance_implementations') or s.get('class_implementations')))
+                  print('== selectors: %d total, %d without implementation' % (len(sels), len(unused)))
+                  for name in unused:
+                      print('   ', name)
+              elif obj.get('object') == 'lazy_symbols':
+                  syms = obj.get('symbols', [])
+                  missing = sorted(s['symbol'] for s in syms if not s.get('linked_to'))
+                  print('== symbols: %d total, %d unlinked' % (len(syms), len(missing)))
+                  for name in missing:
+                      print('   ', name)
+          PYCODE
+          wc -l results/linking-summary.txt
+
+      - name: Run with Xvfb and ai-tap-sequence.py
+        run: |
+          mkdir -p results/shots
+          rm -rf run-x11 && cp -r emulator run-x11
+          mkdir -p /tmp/a8run
+          read -r -a steps <<< "${{ inputs.tap_steps || '4:- 2:0.5,0.5 2:0.5,0.5 2:0.5,0.5 6:- 2:0.24,0.275 4:- 2:0.575,0.766 4:- 2:0.5,0.531 4:- 2:0.431,0.616 10:- 10:- 10:- 10:- 10:- 10:-' }}"
+          tap_args=()
+          for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
+          read -r -a extra <<< "${{ inputs.extra_args || '' }}"
+          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_DUMP_READBACK=1 TOUCHHLE_TRACE_ROTATION=1' }}
+          set +e
+          timeout 300s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$GAME_DIR/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-x11/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-x11" \
+              --out "$GITHUB_WORKSPACE/results/shots" \
+              "${tap_args[@]}" --final-wait 5 --require-nonblack-frame \
+              --require-frame-change \
+              -- --no-error-popup --overlay=off "${extra[@]}" \
+            > results/tap-stdout.txt 2>&1
+          echo "tap script exit status: $?" >> results/tap-stdout.txt
+          set -e
+          cp run-x11/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
+          cp run-x11/DUMP.txt results/x11-dump.txt 2>/dev/null || true
+          cp results/shots/metrics.json results/metrics.json 2>/dev/null || true
+          # Frames the compositor read back from its own render target and
+          # from the host window (TOUCHHLE_DUMP_COMPOSITE=1).
+          rm -rf results/composite
+          if [[ -d run-x11/composite-dump ]]; then
+            cp -r run-x11/composite-dump results/composite
+          fi
+          # Frames read back from the guest's renderbuffer
+          # (TOUCHHLE_DUMP_READBACK=1).
+          rm -rf results/readback
+          if compgen -G '/tmp/a8run/readback_f*.ppm' > /dev/null; then
+            mkdir -p results/readback
+            cp /tmp/a8run/readback_f*.ppm results/readback/
+          fi
+          ls -la results/shots | head -40
+
+      - name: Summarize the logs
+        if: always()
+        run: |
+          for log in results/headless-log.txt results/x11-log.txt; do
+            [[ -f "$log" ]] || continue
+            echo "=================== $log ($(wc -l < "$log") lines)"
+            grep -nEi 'panic|unrecognized selector|does not respond|not implemented|unimplemented|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|NULL-PAGE|recursion limit|error' "$log" \
+              | head -80 | cut -c 1-400 || true
+            echo "--- tail ---"
+            tail -40 "$log" | cut -c 1-400
+          done
+          cat results/linking-summary.txt 2>/dev/null | head -120 || true
+          cat results/tap-stdout.txt 2>/dev/null || true
+
+      - name: Preserve diagnostic logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: green-lantern-diagnostics
+          path: results/
+          if-no-files-found: warn
+
+      # Temporary: this sandbox cannot reach the Actions artifact or log host,
+      # so the trimmed evidence (including build logs, even when the build
+      # fails) is committed back to the branch. See AGENTS.md, "Agent working
+      # notes" #2. Removed before the PR is merged.
+      - name: Commit trimmed results back to the branch
+        if: ${{ always() && github.event.inputs.commit_results != 'false' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          out="$RESULT_DIR/game"
+          rm -rf "$out" && mkdir -p "$out"
+          trim_log() {
+            # $1 = source, $2 = destination
+            [[ -s "$1" ]] || return 0
+            {
+              echo "### $1 ($(wc -l < "$1") lines) - first 150 lines"
+              head -150 "$1" | cut -c 1-500
+              echo
+              echo "### interesting lines"
+              grep -nEi 'panic|unrecognized selector|does not respond|not implemented|unimplemented|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|NULL-PAGE|recursion limit|error|warning|FPS|timeout|host function|unhandled' "$1" \
+                | head -300 | cut -c 1-500 || true
+              echo
+              echo "### emulator diagnostics"
+              grep -nE 'PRESENT-DIAG|PRESENT-ROUTE|EAGLContext .* FPS|RBSIZE|stencil|HOSTCALL|STALL-DIAG|Attempting to produce stack trace|^ *[0-9]+\. 0x|blocked_by' "$1" \
+                | head -300 | cut -c 1-500 || true
+              echo "### FBO trace (first 200)"
+              grep -n 'FBO-TRACE' "$1" | head -200 | cut -c 1-400 || true
+              echo "### message trace (first 1500 unique class+selector pairs)"
+              grep -n 'MSGTRACE' "$1" | head -1500 | cut -c 1-300 || true
+              echo "### view operations (first 200)"
+              grep -n 'VIEWOP' "$1" | head -200 | cut -c 1-400 || true
+              echo "### touch trace (first 120)"
+              grep -nE 'TOUCH' "$1" | head -120 | cut -c 1-400 || true
+              echo "### layer tree dumps (first 90)"
+              grep -nE 'LAYER |COMPOSITE-GEOM|THREAD ' "$1" | head -90 | cut -c 1-900 || true
+              echo "### presentation layers (first 40)"
+              grep -n 'PRESENTATION' "$1" | head -40 | cut -c 1-400 || true
+              echo "### presented CAEAGLLayer geometry (first 40)"
+              grep -n 'PRESENT-GEOM' "$1" | head -40 | cut -c 1-900 || true
+              echo "### OpenGL context creation (first 20)"
+              grep -nE 'Creating an OpenGL ES|Trying:|=> Success|=> Failed|Driver info' "$1" \
+                | head -20 | cut -c 1-300 || true
+              echo "### composite readback and resource traces (first 150)"
+              grep -nE 'COMPOSITE-DIAG|RESOURCE-TRACE|UIImage:' "$1" | head -150 | cut -c 1-400 || true
+              echo "### fixed-function and image diagnostics (first 40)"
+              grep -nE 'fixed-function|not found in bundle' "$1" | head -40 | cut -c 1-400 || true
+              echo "### runtime profile (first 150 lines)"
+              grep -n 'RUNTIME-PROFILE' "$1" | head -150 | cut -c 1-300 || true
+              echo "### FULLSCREEN-DIAG (first 12)"
+              grep -n 'FULLSCREEN-DIAG' "$1" | head -12 | cut -c 1-700 || true
+              echo "### rotation diagnostics (first 300)"
+              grep -n 'ROTATION-DIAG' "$1" | head -300 | cut -c 1-500 || true
+              echo
+              echo "### most frequent message shapes"
+              sed -E 's/0x[0-9a-f]+/0xADDR/g; s/[0-9]+/N/g' "$1" | sort | uniq -c | sort -rn | head -60 | cut -c 1-300 || true
+              echo
+              echo "### last 200 lines"
+              tail -200 "$1" | cut -c 1-500
+            } > "$2"
+          }
+          if [[ -s build.log ]]; then
+            {
+              echo "### build.log (errors and warnings)"
+              grep -nEi '^error|error\[|warning:|cannot find|failed|panicked|not found|No such file' build.log \
+                | head -200 | cut -c 1-500 || true
+              echo "### build.log (locations)"
+              grep -nE '^error|^warning:|^ *--> ' build.log | head -300 | cut -c 1-300 || true
+              echo "### build.log (last 100 lines)"
+              tail -100 build.log | cut -c 1-500
+            } > "$out/build.trimmed.txt"
+          fi
+          for f in results/ipa-summary.txt results/linking-summary.txt results/tap-stdout.txt \
+                   results/metrics.json results/headless-stdout.txt results/dump-stdout.txt; do
+            [[ -s "$f" ]] || continue
+            head -c 60000 "$f" > "$out/$(basename "$f")"
+          done
+          for log in results/headless-log.txt results/x11-log.txt results/shots/emulator.log; do
+            [[ -s "$log" ]] || continue
+            trim_log "$log" "$out/$(basename "$log" .txt).trimmed.txt"
+          done
+          if [[ -d results/shots ]]; then
+            mkdir -p "$out/shots"
+            i=0
+            for png in results/shots/*.png; do
+              [[ -f "$png" ]] || continue
+              i=$((i + 1))
+              [[ $i -le 20 ]] || break
+              convert "$png" -resize 480x -quality 75 "$out/shots/$(basename "${png%.png}").jpg" || true
+            done
+          fi
+          if [[ -d results/composite ]]; then
+            mkdir -p "$out/composite"
+            i=0
+            for ppm in results/composite/*.ppm; do
+              [[ -f "$ppm" ]] || continue
+              i=$((i + 1))
+              [[ $i -le 50 ]] || break
+              convert "$ppm" -quality 80 "$out/composite/$(basename "${ppm%.ppm}").jpg" || true
+            done
+          fi
+          if [[ -d results/readback ]]; then
+            mkdir -p "$out/readback"
+            for ppm in results/readback/*.ppm; do
+              [[ -f "$ppm" ]] || continue
+              convert "$ppm" -flip -quality 80 "$out/readback/$(basename "${ppm%.ppm}").jpg" || true
+            done
+          fi
+          du -sh "$RESULT_DIR" || true
+          find "$RESULT_DIR" -type f | wc -l
+          git add "$RESULT_DIR"
+          git commit -m "ci: Green Lantern diagnostics results [skip ci]" || echo "nothing to commit"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
+            sleep 5
+          done
+
+  tests:
+    if: ${{ github.event.inputs.skip_tests != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      # dev-scripts/lint.sh stops at its first failing part, so each part is
+      # run on its own here. All three parts are red on trunk before this
+      # branch (pre-existing long comment lines, clippy lints and rustdoc
+      # lints in files this branch does not touch); they are reported but do
+      # not gate this job. Hard clippy errors do.
+      - name: Lint
+        run: |
+          set +e
+          (grep -n '^ *\/\/' \
+              -r --include '*.rs' --include '*.cpp' --include '*.hpp' --include '*.c' \
+              --include '*.h' --include '*.m' \
+              build.rs src tests/*.rs tests/TestApp_source \
+              | grep '[^:]\+:[^:]\+:.\{81,\}' \
+              | grep -v 'https:\|http:') > comment-length.log 2>&1
+          echo "long comment lines: $(wc -l < comment-length.log)" | tee -a lint.log
+          # `cargo clippy -- --deny warnings` is red on trunk (1072
+          # pre-existing lints), so only hard errors gate this job. The
+          # warning list is kept so new ones can be spotted.
+          cargo clippy --locked > clippy.log 2>&1
+          echo "clippy exit status: $?" >> lint.log
+          echo "clippy warnings: $(grep -c '^warning' clippy.log)" >> lint.log
+          RUSTDOCFLAGS="--deny warnings --document-private-items" cargo doc --locked > doc.log 2>&1
+          echo "doc exit status: $?" >> lint.log
+          cat lint.log
+          tail -30 clippy.log
+          set -e
+
+      - name: Full test suite including TestApp
+        run: |
+          set -o pipefail
+          cargo test --locked -- --nocapture 2>&1 | tee test.log
+
+      # Temporary, see the diagnose job. Removed before the PR is merged.
+      - name: Commit trimmed test results back to the branch
+        if: ${{ always() && github.event.inputs.commit_results != 'false' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          out="$RESULT_DIR/tests"
+          rm -rf "$out" && mkdir -p "$out"
+          for log in lint.log comment-length.log clippy.log doc.log test.log; do
+            [[ -s "$log" ]] || continue
+            {
+              echo "### $log ($(wc -l < "$log") lines) - errors and warnings"
+              grep -nEi '^error|error\[|warning:|cannot find|failed|panicked|not found|No such file|test result|FAILED|passed' "$log" \
+                | head -300 | cut -c 1-500 || true
+              echo
+              echo "### $log (locations)"
+              grep -nE '^error|^warning:|^ *--> ' "$log" | head -300 | cut -c 1-300 || true
+              echo
+              echo "### $log (error context: 14 lines after each error)"
+              grep -nEi -A 14 '^error|error\[E|panicked|FAILED' "$log" | head -400 | cut -c 1-500 || true
+              echo
+              echo "### $log (last 120 lines)"
+              tail -120 "$log" | cut -c 1-500
+            } > "$out/$log.trimmed.txt"
+          done
+          git add "$RESULT_DIR"
+          git commit -m "ci: Green Lantern test results [skip ci]" || echo "nothing to commit"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
+            sleep 5
+          done
+
+      - name: Fail the job if clippy or rustdoc failed
+        if: always()
+        run: |
+          if [[ -s lint.log ]] && grep -q '^clippy exit status: 0$' lint.log \
+              && grep -q '^doc exit status: 0$' lint.log; then
+            echo "clippy and rustdoc passed"
+          else
+            echo "clippy or rustdoc failed or did not run"
+            exit 1
+          fi

@@ -227,6 +227,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (UIInterfaceOrientation)statusBarOrientation {
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if n < 20 {
+            log!(
+                "ROTATION-DIAG statusBarOrientation getter (call #{}) host={:?}",
+                n,
+                env.window.as_ref().map(|window| window.current_rotation())
+            );
+        }
+    }
     // ULTRAHLE_MINIONJUMP_STATUSBAR_BEGIN
     if matches!(
         env.bundle.bundle_identifier(),
@@ -257,6 +268,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setStatusBarOrientation:(UIInterfaceOrientation)orientation {
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        log!(
+            "ROTATION-DIAG setStatusBarOrientation:{} host_before={:?} autorotated={}",
+            orientation,
+            env.window.as_ref().map(|window| window.current_rotation()),
+            env.framework_state.uikit.autorotation_transform_applied
+        );
+    }
     // touchHLE rotates the simulated device here, because many old games call
     // this to pick their orientation and then rotate their drawing to match.
     // Once a root view controller has been autorotated to landscape, though,

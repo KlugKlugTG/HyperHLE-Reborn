@@ -217,6 +217,9 @@ impl<'a> GLES for LoggingGLES<'a> {
     fn is_translator(&self) -> bool {
         self.inner.is_translator()
     }
+    fn supports_fixed_function(&self) -> bool {
+        self.inner.supports_fixed_function()
+    }
     fn pvrtc_native(&self) -> bool {
         self.inner.pvrtc_native()
     }
@@ -1936,6 +1939,49 @@ pub fn create_gles2_ctx_no_parent_stack(
     }
 }
 
+/// OpenGL ES 1.1 implementations to try for the window's internal context
+/// (the one used by the Core Animation compositor and the splash screen), in
+/// order of preference.
+///
+/// `--prefer-gles2-context` deliberately does not appear here: it only
+/// concerns the context the *app* renders with (see `effective_eagl_api` in
+/// `frameworks::opengles::eagl`). The compositor is written against the
+/// OpenGL ES 1.1 fixed-function API (`glMatrixMode`, `glColor4f`,
+/// `glVertexPointer`, ...), which the ES 2.0 and ES 3.0 backends stub out
+/// (see `impl_unsupported_gles1_methods!`), so an ES 2.0 internal context
+/// draws nothing and leaves the window black.
+pub fn internal_context_implementations(
+    options: &crate::options::Options,
+) -> Vec<GLESImplementation> {
+    // Hardcoded GPU/backend pin: TOUCHHLE_FORCE_GLES1 overrides everything
+    // (CLI flag, host capability probing) so the exact backend is used even
+    // when probing would pick a different one.
+    if let Some(implementation) = std::env::var("TOUCHHLE_FORCE_GLES1")
+        .ok()
+        .and_then(|name| GLESImplementation::from_short_name(&name).ok())
+    {
+        return vec![implementation];
+    }
+    if let Some(preference) = options.gles1_implementation {
+        return vec![preference];
+    }
+    // When the host GLES stack is ANGLE (the bundled default on Android),
+    // ANGLE implements ES 1.1 natively (libGLESv1_CM_angle) so the native path
+    // is preferred; the ES 1.1-on-ES 2.0 translator stays as a fallback and
+    // the desktop-GL backend is last, since ANGLE has no desktop-GL support.
+    let using_angle = std::env::var("SDL_VIDEO_EGL_DRIVER")
+        .map(|driver| driver.contains("angle"))
+        .unwrap_or(false);
+    if using_angle {
+        vec![
+            GLESImplementation::GLES1Native,
+            GLESImplementation::GLES1OnGL2,
+        ]
+    } else {
+        GLESImplementation::GLES1_IMPLEMENTATIONS.to_vec()
+    }
+}
+
 /// Same as [create_gles1_ctx], but without calling
 /// [Environment::on_parent_stack_in_coroutine]. Only should be called by
 /// functions not inside a coroutine that can't use [Environment].
@@ -1945,36 +1991,8 @@ pub fn create_gles1_ctx_no_parent_stack(
 ) -> Result<Box<dyn GLESContext>, String> {
     assert!(window.on_main_stack());
     log!("Creating an OpenGL ES 1.1 context:");
-    // Hardcoded GPU/backend pin: TOUCHHLE_FORCE_GLES1 overrides everything
-    // (CLI flag, host capability probing) so the exact backend is used even
-    // when probing would pick a different one.
-    let forced = std::env::var("TOUCHHLE_FORCE_GLES1")
-        .ok()
-        .and_then(|name| GLESImplementation::from_short_name(&name).ok());
-    let forced_list: [GLESImplementation; 1] = match forced {
-        Some(impl_) => [impl_],
-        None => [GLESImplementation::GLES1OnGL2],
-    };
-    // When the host GLES stack is ANGLE (the bundled default on Android),
-    // ANGLE implements ES 1.1 natively (libGLESv1_CM_angle) so the native path
-    // is preferred; the ES 1.1-on-ES 2.0 translator stays as a fallback and
-    // the desktop-GL backend is last, since ANGLE has no desktop-GL support.
-    let using_angle = std::env::var("SDL_VIDEO_EGL_DRIVER")
-        .map(|driver| driver.contains("angle"))
-        .unwrap_or(false);
-    let list: &[GLESImplementation] = match forced {
-        Some(_) => &forced_list[..],
-        None => match options.gles1_implementation {
-            Some(ref preference) => std::slice::from_ref(preference),
-            None if using_angle => &[
-                GLESImplementation::GLES1Native,
-                GLESImplementation::GLES1OnGL2,
-            ],
-            None => GLESImplementation::GLES1_IMPLEMENTATIONS,
-        },
-    };
     let mut failures = Vec::new();
-    for implementation in list {
+    for implementation in internal_context_implementations(options) {
         let description = implementation.description();
         log!("Trying: {}", description);
         match implementation.construct(window) {
@@ -1992,4 +2010,32 @@ pub fn create_gles1_ctx_no_parent_stack(
         "Couldn't create OpenGL ES 1.1 context. Tried: {}",
         failures.join("; ")
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The window's internal context draws the Core Animation compositor's
+    /// layers with the OpenGL ES 1.1 fixed-function API. An ES 2.0 internal
+    /// context (which is what `--prefer-gles2-context` used to select) stubs
+    /// those calls out and leaves the window black, so that preference must
+    /// only affect the app's own EAGL context.
+    #[test]
+    fn internal_context_is_gles1_even_when_gles2_is_preferred() {
+        for prefer_gles2_context in [false, true] {
+            let mut options = crate::options::Options::default();
+            options.prefer_gles2_context = prefer_gles2_context;
+            let implementations = internal_context_implementations(&options);
+            assert!(!implementations.is_empty());
+            for implementation in implementations {
+                assert!(matches!(
+                    implementation,
+                    GLESImplementation::GLES1Native
+                        | GLESImplementation::GLES1OnGL2
+                        | GLESImplementation::GLES1OnGLES2
+                ));
+            }
+        }
+    }
 }
