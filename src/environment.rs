@@ -175,29 +175,32 @@ pub static LAST_HOST_CALL_SYMBOL_LEN: std::sync::atomic::AtomicUsize =
 /// implement, and the trace is what says which one.
 fn host_call_tracing_enabled(symbol: &str) -> bool {
     static FILTER: std::sync::OnceLock<Option<Vec<String>>> = std::sync::OnceLock::new();
-    let Some(filter) = FILTER.get_or_init(|| {
-        let raw = std::env::var("TOUCHHLE_TRACE_HOST_CALLS").ok()?;
-        let raw = raw.trim();
-        if raw.is_empty() || raw == "*" || raw == "1" || raw.eq_ignore_ascii_case("all") {
-            // Trace everything.
-            return Some(Vec::new());
-        }
-        let patterns: Vec<String> = raw
-            .split(',')
-            .map(|p| p.trim().to_ascii_lowercase())
-            .filter(|p| !p.is_empty())
-            .collect();
-        if patterns.is_empty() { None } else { Some(patterns) }
-    })
-    {
-        return false;
+    FILTER
+        .get_or_init(host_call_filter_from_env)
+        .as_ref()
+        .is_some_and(|filter| {
+            if filter.is_empty() {
+                // No filter: trace every host call.
+                return true;
+            }
+            let symbol = symbol.to_ascii_lowercase();
+            filter.iter().any(|pattern| symbol.contains(pattern.as_str()))
+        })
+}
+
+/// Parse `TOUCHHLE_TRACE_HOST_CALLS`; `None` means "don't trace".
+fn host_call_filter_from_env() -> Option<Vec<String>> {
+    let raw = std::env::var("TOUCHHLE_TRACE_HOST_CALLS").ok()?;
+    let raw = raw.trim();
+    if raw.is_empty() || raw == "*" || raw == "1" || raw.eq_ignore_ascii_case("all") {
+        return Some(Vec::new());
     }
-    let filter = filter.as_ref().unwrap();
-    if filter.is_empty() {
-        return true;
-    }
-    let symbol = symbol.to_ascii_lowercase();
-    filter.iter().any(|p| symbol.contains(p.as_str()))
+    let patterns: Vec<String> = raw
+        .split(',')
+        .map(|pattern| pattern.trim().to_ascii_lowercase())
+        .filter(|pattern| !pattern.is_empty())
+        .collect();
+    if patterns.is_empty() { None } else { Some(patterns) }
 }
 
 /// How a guest process ended, independently of the host process.
