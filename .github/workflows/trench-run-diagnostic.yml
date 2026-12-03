@@ -128,7 +128,7 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py \
             "$RUNNER_TEMP/trench/game.ipa" \
-            --exe ./touchHLE \
+            --exe run-x11/touchHLE \
             --cwd run-x11 \
             --out results/shots \
             --step "3:-" \
