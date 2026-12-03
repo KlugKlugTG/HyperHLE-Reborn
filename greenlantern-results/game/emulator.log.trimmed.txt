@@ -1,0 +1,520 @@
+### results/shots/emulator.log (205 lines) - first 150 lines
+[   0.00] HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+[   0.00] HyperHLE UNOFFICIAL v0.2.3 (7c97a74)
+[   0.00] Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47098846444.
+[   0.00] 
+[   0.00] HyperHLE: Base path for HyperHLE files: .
+[   0.02] App bundle info:
+[   0.02] - Display name: Green Lantern
+[   0.02] - Version: 1.3
+[   0.02] - Identifier: com.wb.GreenLantern
+[   0.02] - Internal name (canonical): GreenLantern.app
+[   0.02] - Minimum OS version: 4.1
+[   0.02] - Required device capabilities: armv7, opengles-2
+[   0.02] - Device family: iPhone, iPad
+[   0.02] 
+[   0.02] Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-gles2-context
+[   0.02] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   0.02] 
+[   0.02] HyperHLE::environment: iPhone3GS device family is chosen.
+[   0.03] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/Default.png
+[   0.72] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   0.72] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   0.73] HyperHLE::gles: => Success!
+[   0.73] HyperHLE::window: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   0.81] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+[   0.81] HyperHLE::mach_o: Loading armv7 slice for "GreenLantern"
+[   0.81] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+[   0.81] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   0.81] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+[   0.81] HyperHLE::dyld: Guest C++ SjLj runtime available: true
+[   0.81] HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
+[   0.82] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
+[   0.82] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
+[   0.82] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+[   0.82] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+[   0.83] CPU emulation begins now.
+[   0.83] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/GreenLantern"]
+[   0.86] GreenLantern[0] AppDelegate : Application did finish launching with options:
+[   0.86] {
+[   0.86] }
+[   0.87] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   0.87] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   0.87] HyperHLE::gles: => Success!
+[   0.87] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   0.87] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+[   0.88] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   0.88] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 320x480 (contents_scale=1, scale_hack=1)
+[   0.88] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+[   0.88] GreenLantern[0] stencil buffer not available
+[   0.88] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   0.88] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+[   0.88] GreenLantern[0] stencil buffer not available
+[   0.88] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+[   0.89] Couldn't open /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/savegame.bin
+[   0.89] Could not load profile, unable to open save file.
+[   0.92] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+[   0.93] GreenLantern[0] Existing achievements: (null)
+[   0.93] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   0.93] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+[   0.93] GreenLantern[0] stencil buffer not available
+[   0.93] Resuming
+[   0.93] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[   0.93] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+[   0.95] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+[   0.95] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+[   0.95] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+[   0.95] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30028fe0 via RAM readback (slow path). [this log will only be shown once]
+[   0.97] HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+[   1.03] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=2, bytes_per_packet=68, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   1.04] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 803284 bytes of packet data from CAF
+[   1.04] HyperHLE::audio::caf_decoder: caf_decoder: produced 3024128 bytes of 16-bit LE PCM (22050 Hz, 2 ch)
+[   1.04] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+[   1.93] HyperHLE: Core Animation compositor FPS: 60.73
+[   2.93] HyperHLE: Core Animation compositor FPS: 60.00
+[   3.93] HyperHLE: Core Animation compositor FPS: 60.00
+[   4.95] HyperHLE: Core Animation compositor FPS: 60.00
+[   5.97] HyperHLE: Core Animation compositor FPS: 60.00
+[   6.97] HyperHLE: Core Animation compositor FPS: 60.00
+[   7.98] HyperHLE: Core Animation compositor FPS: 60.00
+[   9.00] HyperHLE: Core Animation compositor FPS: 60.00
+[  10.00] HyperHLE: Core Animation compositor FPS: 60.00
+[  11.02] HyperHLE: Core Animation compositor FPS: 60.00
+[  12.02] HyperHLE: Core Animation compositor FPS: 60.00
+[  13.03] HyperHLE: Core Animation compositor FPS: 60.00
+[  14.05] HyperHLE: Core Animation compositor FPS: 60.00
+[  15.05] HyperHLE: Core Animation compositor FPS: 60.00
+[  16.07] HyperHLE: Core Animation compositor FPS: 60.00
+[  17.08] HyperHLE: Core Animation compositor FPS: 60.00
+[  18.08] HyperHLE: Core Animation compositor FPS: 60.00
+[  19.10] HyperHLE: Core Animation compositor FPS: 60.00
+[  20.12] HyperHLE: Core Animation compositor FPS: 60.00
+[  21.13] HyperHLE: Core Animation compositor FPS: 60.00
+[  22.13] HyperHLE: Core Animation compositor FPS: 60.00
+[  23.15] HyperHLE: Core Animation compositor FPS: 60.00
+[  24.17] HyperHLE: Core Animation compositor FPS: 60.00
+[  25.18] HyperHLE: Core Animation compositor FPS: 60.00
+[  26.20] HyperHLE: Core Animation compositor FPS: 60.00
+[  27.22] HyperHLE: Core Animation compositor FPS: 60.00
+[  28.23] HyperHLE: Core Animation compositor FPS: 60.00
+[  29.23] HyperHLE: Core Animation compositor FPS: 60.00
+[  30.25] HyperHLE: Core Animation compositor FPS: 60.00
+[  31.25] HyperHLE: Core Animation compositor FPS: 60.00
+[  32.27] HyperHLE: Core Animation compositor FPS: 60.00
+[  33.28] HyperHLE: Core Animation compositor FPS: 60.00
+[  34.30] HyperHLE: Core Animation compositor FPS: 60.00
+[  35.32] HyperHLE: Core Animation compositor FPS: 60.00
+[  36.32] HyperHLE: Core Animation compositor FPS: 60.00
+[  37.33] HyperHLE: Core Animation compositor FPS: 60.00
+[  38.33] HyperHLE: Core Animation compositor FPS: 60.00
+[  39.35] HyperHLE: Core Animation compositor FPS: 60.00
+[  40.37] HyperHLE: Core Animation compositor FPS: 60.00
+[  41.37] HyperHLE: Core Animation compositor FPS: 60.00
+[  42.38] HyperHLE: Core Animation compositor FPS: 60.00
+[  43.38] HyperHLE: Core Animation compositor FPS: 60.00
+[  44.40] HyperHLE: Core Animation compositor FPS: 60.00
+[  45.40] HyperHLE: Core Animation compositor FPS: 60.00
+[  46.42] HyperHLE: Core Animation compositor FPS: 60.00
+[  47.42] HyperHLE: Core Animation compositor FPS: 60.00
+[  48.43] HyperHLE: Core Animation compositor FPS: 60.00
+[  49.43] HyperHLE: Core Animation compositor FPS: 60.00
+[  50.45] HyperHLE: Core Animation compositor FPS: 60.00
+[  51.45] HyperHLE: Core Animation compositor FPS: 60.00
+[  52.47] HyperHLE: Core Animation compositor FPS: 60.00
+[  53.48] HyperHLE: Core Animation compositor FPS: 60.00
+[  54.50] HyperHLE: Core Animation compositor FPS: 60.00
+[  55.50] HyperHLE: Core Animation compositor FPS: 60.00
+[  56.50] HyperHLE: Core Animation compositor FPS: 60.00
+[  57.52] HyperHLE: Core Animation compositor FPS: 60.00
+[  58.53] HyperHLE: Core Animation compositor FPS: 60.00
+[  59.55] HyperHLE: Core Animation compositor FPS: 60.00
+[  60.57] HyperHLE: Core Animation compositor FPS: 60.00
+[  61.57] HyperHLE: Core Animation compositor FPS: 60.00
+[  62.58] HyperHLE: Core Animation compositor FPS: 60.00
+[  63.60] HyperHLE: Core Animation compositor FPS: 60.00
+[  64.60] HyperHLE: Core Animation compositor FPS: 60.00
+[  65.60] HyperHLE: Core Animation compositor FPS: 60.00
+[  66.60] HyperHLE: Core Animation compositor FPS: 60.00
+[  67.62] HyperHLE: Core Animation compositor FPS: 60.00
+[  68.63] HyperHLE: Core Animation compositor FPS: 60.00
+[  69.63] HyperHLE: Core Animation compositor FPS: 60.00
+[  70.65] HyperHLE: Core Animation compositor FPS: 60.00
+[  71.65] HyperHLE: Core Animation compositor FPS: 60.00
+[  72.65] HyperHLE: Core Animation compositor FPS: 60.00
+[  73.67] HyperHLE: Core Animation compositor FPS: 60.00
+[  74.67] HyperHLE: Core Animation compositor FPS: 60.00
+[  75.67] HyperHLE: Core Animation compositor FPS: 60.00
+[  76.68] HyperHLE: Core Animation compositor FPS: 60.00
+[  77.70] HyperHLE: Core Animation compositor FPS: 60.00
+[  78.72] HyperHLE: Core Animation compositor FPS: 60.00
+[  79.72] HyperHLE: Core Animation compositor FPS: 60.00
+[  80.73] HyperHLE: Core Animation compositor FPS: 60.00
+
+### interesting lines
+16:[   0.02] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+31:[   0.82] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
+32:[   0.82] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
+72:[   1.93] HyperHLE: Core Animation compositor FPS: 60.73
+73:[   2.93] HyperHLE: Core Animation compositor FPS: 60.00
+74:[   3.93] HyperHLE: Core Animation compositor FPS: 60.00
+75:[   4.95] HyperHLE: Core Animation compositor FPS: 60.00
+76:[   5.97] HyperHLE: Core Animation compositor FPS: 60.00
+77:[   6.97] HyperHLE: Core Animation compositor FPS: 60.00
+78:[   7.98] HyperHLE: Core Animation compositor FPS: 60.00
+79:[   9.00] HyperHLE: Core Animation compositor FPS: 60.00
+80:[  10.00] HyperHLE: Core Animation compositor FPS: 60.00
+81:[  11.02] HyperHLE: Core Animation compositor FPS: 60.00
+82:[  12.02] HyperHLE: Core Animation compositor FPS: 60.00
+83:[  13.03] HyperHLE: Core Animation compositor FPS: 60.00
+84:[  14.05] HyperHLE: Core Animation compositor FPS: 60.00
+85:[  15.05] HyperHLE: Core Animation compositor FPS: 60.00
+86:[  16.07] HyperHLE: Core Animation compositor FPS: 60.00
+87:[  17.08] HyperHLE: Core Animation compositor FPS: 60.00
+88:[  18.08] HyperHLE: Core Animation compositor FPS: 60.00
+89:[  19.10] HyperHLE: Core Animation compositor FPS: 60.00
+90:[  20.12] HyperHLE: Core Animation compositor FPS: 60.00
+91:[  21.13] HyperHLE: Core Animation compositor FPS: 60.00
+92:[  22.13] HyperHLE: Core Animation compositor FPS: 60.00
+93:[  23.15] HyperHLE: Core Animation compositor FPS: 60.00
+94:[  24.17] HyperHLE: Core Animation compositor FPS: 60.00
+95:[  25.18] HyperHLE: Core Animation compositor FPS: 60.00
+96:[  26.20] HyperHLE: Core Animation compositor FPS: 60.00
+97:[  27.22] HyperHLE: Core Animation compositor FPS: 60.00
+98:[  28.23] HyperHLE: Core Animation compositor FPS: 60.00
+99:[  29.23] HyperHLE: Core Animation compositor FPS: 60.00
+100:[  30.25] HyperHLE: Core Animation compositor FPS: 60.00
+101:[  31.25] HyperHLE: Core Animation compositor FPS: 60.00
+102:[  32.27] HyperHLE: Core Animation compositor FPS: 60.00
+103:[  33.28] HyperHLE: Core Animation compositor FPS: 60.00
+104:[  34.30] HyperHLE: Core Animation compositor FPS: 60.00
+105:[  35.32] HyperHLE: Core Animation compositor FPS: 60.00
+106:[  36.32] HyperHLE: Core Animation compositor FPS: 60.00
+107:[  37.33] HyperHLE: Core Animation compositor FPS: 60.00
+108:[  38.33] HyperHLE: Core Animation compositor FPS: 60.00
+109:[  39.35] HyperHLE: Core Animation compositor FPS: 60.00
+110:[  40.37] HyperHLE: Core Animation compositor FPS: 60.00
+111:[  41.37] HyperHLE: Core Animation compositor FPS: 60.00
+112:[  42.38] HyperHLE: Core Animation compositor FPS: 60.00
+113:[  43.38] HyperHLE: Core Animation compositor FPS: 60.00
+114:[  44.40] HyperHLE: Core Animation compositor FPS: 60.00
+115:[  45.40] HyperHLE: Core Animation compositor FPS: 60.00
+116:[  46.42] HyperHLE: Core Animation compositor FPS: 60.00
+117:[  47.42] HyperHLE: Core Animation compositor FPS: 60.00
+118:[  48.43] HyperHLE: Core Animation compositor FPS: 60.00
+119:[  49.43] HyperHLE: Core Animation compositor FPS: 60.00
+120:[  50.45] HyperHLE: Core Animation compositor FPS: 60.00
+121:[  51.45] HyperHLE: Core Animation compositor FPS: 60.00
+122:[  52.47] HyperHLE: Core Animation compositor FPS: 60.00
+123:[  53.48] HyperHLE: Core Animation compositor FPS: 60.00
+124:[  54.50] HyperHLE: Core Animation compositor FPS: 60.00
+125:[  55.50] HyperHLE: Core Animation compositor FPS: 60.00
+126:[  56.50] HyperHLE: Core Animation compositor FPS: 60.00
+127:[  57.52] HyperHLE: Core Animation compositor FPS: 60.00
+128:[  58.53] HyperHLE: Core Animation compositor FPS: 60.00
+129:[  59.55] HyperHLE: Core Animation compositor FPS: 60.00
+130:[  60.57] HyperHLE: Core Animation compositor FPS: 60.00
+131:[  61.57] HyperHLE: Core Animation compositor FPS: 60.00
+132:[  62.58] HyperHLE: Core Animation compositor FPS: 60.00
+133:[  63.60] HyperHLE: Core Animation compositor FPS: 60.00
+134:[  64.60] HyperHLE: Core Animation compositor FPS: 60.00
+135:[  65.60] HyperHLE: Core Animation compositor FPS: 60.00
+136:[  66.60] HyperHLE: Core Animation compositor FPS: 60.00
+137:[  67.62] HyperHLE: Core Animation compositor FPS: 60.00
+138:[  68.63] HyperHLE: Core Animation compositor FPS: 60.00
+139:[  69.63] HyperHLE: Core Animation compositor FPS: 60.00
+140:[  70.65] HyperHLE: Core Animation compositor FPS: 60.00
+141:[  71.65] HyperHLE: Core Animation compositor FPS: 60.00
+142:[  72.65] HyperHLE: Core Animation compositor FPS: 60.00
+143:[  73.67] HyperHLE: Core Animation compositor FPS: 60.00
+144:[  74.67] HyperHLE: Core Animation compositor FPS: 60.00
+145:[  75.67] HyperHLE: Core Animation compositor FPS: 60.00
+146:[  76.68] HyperHLE: Core Animation compositor FPS: 60.00
+147:[  77.70] HyperHLE: Core Animation compositor FPS: 60.00
+148:[  78.72] HyperHLE: Core Animation compositor FPS: 60.00
+149:[  79.72] HyperHLE: Core Animation compositor FPS: 60.00
+150:[  80.73] HyperHLE: Core Animation compositor FPS: 60.00
+151:[  81.75] HyperHLE: Core Animation compositor FPS: 60.00
+159:[  82.29] HyperHLE: EAGLContext 0x30029c60 FPS: 0.02
+182:[  82.34] GreenLantern[0] GameCenterManager : Authentication failed with error: Error Domain=GKErrorDomain Code=6
+185:[  82.75] HyperHLE: Core Animation compositor FPS: 59.00
+189:[  83.75] HyperHLE: Core Animation compositor FPS: 60.00
+190:[  84.77] HyperHLE: Core Animation compositor FPS: 60.00
+191:[  85.77] HyperHLE: Core Animation compositor FPS: 60.00
+192:[  86.77] HyperHLE: Core Animation compositor FPS: 60.00
+193:[  87.78] HyperHLE: Core Animation compositor FPS: 60.00
+194:[  88.78] HyperHLE: Core Animation compositor FPS: 60.00
+195:[  89.80] HyperHLE: Core Animation compositor FPS: 60.00
+196:[  90.80] HyperHLE: Core Animation compositor FPS: 60.00
+197:[  91.80] HyperHLE: Core Animation compositor FPS: 60.00
+198:[  92.82] HyperHLE: Core Animation compositor FPS: 60.00
+199:[  93.82] HyperHLE: Core Animation compositor FPS: 60.00
+200:[  94.83] HyperHLE: Core Animation compositor FPS: 60.00
+201:[  95.85] HyperHLE: Core Animation compositor FPS: 60.00
+202:[  96.85] HyperHLE: Core Animation compositor FPS: 60.00
+203:[  97.87] HyperHLE: Core Animation compositor FPS: 60.00
+204:[  98.87] HyperHLE: Core Animation compositor FPS: 60.00
+205:[  99.88] HyperHLE: Core Animation compositor FPS: 60.00
+
+### most frequent message shapes
+     90 [  N.N] HyperHLE: Core Animation compositor FPS: N.N
+      8 [   N.N] HyperHLE: Core Animation compositor FPS: N.N
+      7 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+      5 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+      4 [  N.N] RemoteIO: FindAssetForFileName search succeeded after N entries
+      3 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+      3 [   N.N] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:NxADDR fromDrawable:NxADDR]
+      3 [   N.N] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=NxADDR -> NxADDR (contents_scale=N, scale_hack=N)
+      3 [   N.N] GreenLantern[N] stencil buffer not available
+      3 [   N.N] 
+      2 [   N.N] HyperHLE::gles: Trying: Native OpenGL ES N.N
+      2 [   N.N] HyperHLE::gles: Creating an OpenGL ES N.N context:
+      2 [   N.N] HyperHLE::gles: => Success!
+      1 [  N.N] RemoteIO: FindFreeAsset searched N entries
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=false hidden=false subviews=N
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=false hidden=false subviews=N
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIActivityIndicatorView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:tapUpgrades forControlEvents:NxADDR]
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:tapTutorials forControlEvents:NxADDR]
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:tapMissionSelect forControlEvents:NxADDR]
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:tapCredits forControlEvents:NxADDR]
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:pushOptions forControlEvents:NxADDR]
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:pushLeaderboards forControlEvents:NxADDR]
+      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:pushAchievements forControlEvents:NxADDR]
+      1 [  N.N] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:NxADDR fromDrawable:NxADDR]
+      1 [  N.N] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=NxADDR -> NxADDR (contents_scale=N, scale_hack=N)
+      1 [  N.N] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+      1 [  N.N] HyperHLE: EAGLContext NxADDR FPS: N.N
+      1 [  N.N] GreenLantern[N] stencil buffer not available
+      1 [  N.N] GreenLantern[N] GameCenterManager : Authentication failed with error: Error Domain=GKErrorDomain Code=N
+      1 [   N.N] }
+      1 [   N.N] {
+      1 [   N.N] [ALSOFT] (EE) Could not query RTKit: No such file or directory (N)
+      1 [   N.N] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error N)
+      1 [   N.N] Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-glesN-context
+      1 [   N.N] Resuming
+      1 [   N.N] HyperHLE::window: Driver info: OpenGL ES N.N Mesa N.N.N-NubuntuN.N.N.N / Mesa / llvmpipe (LLVM N.N.N, N bits)
+      1 [   N.N] HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+      1 [   N.N] HyperHLE::mem: Dynarmic Fastmem enabled with a N-byte guarded null segment.
+      1 [   N.N] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype NxADDR
+      1 [   N.N] HyperHLE::mach_o: Loading armvN slice for "libstdc++.N.dylib"
+      1 [   N.N] HyperHLE::mach_o: Loading armvN slice for "libgcc_s.N.dylib"
+      1 [   N.N] HyperHLE::mach_o: Loading armvN slice for "GreenLantern"
+      1 [   N.N] HyperHLE::frameworks::opengles::gles_guest: First glViewport(N, N, N, N) [this log will only be shown once]
+      1 [   N.N] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=NxADDR) [this log will only be shown once]
+      1 [   N.N] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+      1 [   N.N] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+      1 [   N.N] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer NxADDR to layer NxADDR via RAM readback (slow path). [this log will only be shown once]
+      1 [   N.N] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread N
+      1 [   N.N] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES N.N Mesa N.N.N-NubuntuN.N.N.N / Mesa / llvmpipe (LLVM N.N.N, N bits)
+      1 [   N.N] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+      1 [   N.N] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+      1 [   N.N] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+      1 [   N.N] HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+      1 [   N.N] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: N.N, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: N, frames_per_packet: N, bytes_per_frame
+      1 [   N.N] HyperHLE::environment: iPhoneNGS device family is chosen.
+      1 [   N.N] HyperHLE::environment: Guest heap: capped at N MiB, half of the iPhoneNGS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+      1 [   N.N] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.N.dylib", "/usr/lib/libstdc++.N.dylib", "/var/mobile/Applications/N-N-N-N-N/GreenLantern.app/GreenLantern"]
+      1 [   N.N] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-N handler
+      1 [   N.N] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at NxADDR
+
+### last 200 lines
+[   0.02] App bundle info:
+[   0.02] - Display name: Green Lantern
+[   0.02] - Version: 1.3
+[   0.02] - Identifier: com.wb.GreenLantern
+[   0.02] - Internal name (canonical): GreenLantern.app
+[   0.02] - Minimum OS version: 4.1
+[   0.02] - Required device capabilities: armv7, opengles-2
+[   0.02] - Device family: iPhone, iPad
+[   0.02] 
+[   0.02] Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-gles2-context
+[   0.02] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+[   0.02] 
+[   0.02] HyperHLE::environment: iPhone3GS device family is chosen.
+[   0.03] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/Default.png
+[   0.72] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   0.72] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   0.73] HyperHLE::gles: => Success!
+[   0.73] HyperHLE::window: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   0.81] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+[   0.81] HyperHLE::mach_o: Loading armv7 slice for "GreenLantern"
+[   0.81] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+[   0.81] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   0.81] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+[   0.81] HyperHLE::dyld: Guest C++ SjLj runtime available: true
+[   0.81] HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
+[   0.82] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
+[   0.82] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
+[   0.82] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+[   0.82] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+[   0.83] CPU emulation begins now.
+[   0.83] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/GreenLantern"]
+[   0.86] GreenLantern[0] AppDelegate : Application did finish launching with options:
+[   0.86] {
+[   0.86] }
+[   0.87] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   0.87] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   0.87] HyperHLE::gles: => Success!
+[   0.87] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   0.87] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+[   0.88] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   0.88] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 320x480 (contents_scale=1, scale_hack=1)
+[   0.88] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+[   0.88] GreenLantern[0] stencil buffer not available
+[   0.88] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   0.88] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+[   0.88] GreenLantern[0] stencil buffer not available
+[   0.88] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+[   0.89] Couldn't open /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/savegame.bin
+[   0.89] Could not load profile, unable to open save file.
+[   0.92] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+[   0.93] GreenLantern[0] Existing achievements: (null)
+[   0.93] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   0.93] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+[   0.93] GreenLantern[0] stencil buffer not available
+[   0.93] Resuming
+[   0.93] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[   0.93] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+[   0.95] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+[   0.95] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+[   0.95] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+[   0.95] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30028fe0 via RAM readback (slow path). [this log will only be shown once]
+[   0.97] HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+[   1.03] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=2, bytes_per_packet=68, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   1.04] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 803284 bytes of packet data from CAF
+[   1.04] HyperHLE::audio::caf_decoder: caf_decoder: produced 3024128 bytes of 16-bit LE PCM (22050 Hz, 2 ch)
+[   1.04] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+[   1.93] HyperHLE: Core Animation compositor FPS: 60.73
+[   2.93] HyperHLE: Core Animation compositor FPS: 60.00
+[   3.93] HyperHLE: Core Animation compositor FPS: 60.00
+[   4.95] HyperHLE: Core Animation compositor FPS: 60.00
+[   5.97] HyperHLE: Core Animation compositor FPS: 60.00
+[   6.97] HyperHLE: Core Animation compositor FPS: 60.00
+[   7.98] HyperHLE: Core Animation compositor FPS: 60.00
+[   9.00] HyperHLE: Core Animation compositor FPS: 60.00
+[  10.00] HyperHLE: Core Animation compositor FPS: 60.00
+[  11.02] HyperHLE: Core Animation compositor FPS: 60.00
+[  12.02] HyperHLE: Core Animation compositor FPS: 60.00
+[  13.03] HyperHLE: Core Animation compositor FPS: 60.00
+[  14.05] HyperHLE: Core Animation compositor FPS: 60.00
+[  15.05] HyperHLE: Core Animation compositor FPS: 60.00
+[  16.07] HyperHLE: Core Animation compositor FPS: 60.00
+[  17.08] HyperHLE: Core Animation compositor FPS: 60.00
+[  18.08] HyperHLE: Core Animation compositor FPS: 60.00
+[  19.10] HyperHLE: Core Animation compositor FPS: 60.00
+[  20.12] HyperHLE: Core Animation compositor FPS: 60.00
+[  21.13] HyperHLE: Core Animation compositor FPS: 60.00
+[  22.13] HyperHLE: Core Animation compositor FPS: 60.00
+[  23.15] HyperHLE: Core Animation compositor FPS: 60.00
+[  24.17] HyperHLE: Core Animation compositor FPS: 60.00
+[  25.18] HyperHLE: Core Animation compositor FPS: 60.00
+[  26.20] HyperHLE: Core Animation compositor FPS: 60.00
+[  27.22] HyperHLE: Core Animation compositor FPS: 60.00
+[  28.23] HyperHLE: Core Animation compositor FPS: 60.00
+[  29.23] HyperHLE: Core Animation compositor FPS: 60.00
+[  30.25] HyperHLE: Core Animation compositor FPS: 60.00
+[  31.25] HyperHLE: Core Animation compositor FPS: 60.00
+[  32.27] HyperHLE: Core Animation compositor FPS: 60.00
+[  33.28] HyperHLE: Core Animation compositor FPS: 60.00
+[  34.30] HyperHLE: Core Animation compositor FPS: 60.00
+[  35.32] HyperHLE: Core Animation compositor FPS: 60.00
+[  36.32] HyperHLE: Core Animation compositor FPS: 60.00
+[  37.33] HyperHLE: Core Animation compositor FPS: 60.00
+[  38.33] HyperHLE: Core Animation compositor FPS: 60.00
+[  39.35] HyperHLE: Core Animation compositor FPS: 60.00
+[  40.37] HyperHLE: Core Animation compositor FPS: 60.00
+[  41.37] HyperHLE: Core Animation compositor FPS: 60.00
+[  42.38] HyperHLE: Core Animation compositor FPS: 60.00
+[  43.38] HyperHLE: Core Animation compositor FPS: 60.00
+[  44.40] HyperHLE: Core Animation compositor FPS: 60.00
+[  45.40] HyperHLE: Core Animation compositor FPS: 60.00
+[  46.42] HyperHLE: Core Animation compositor FPS: 60.00
+[  47.42] HyperHLE: Core Animation compositor FPS: 60.00
+[  48.43] HyperHLE: Core Animation compositor FPS: 60.00
+[  49.43] HyperHLE: Core Animation compositor FPS: 60.00
+[  50.45] HyperHLE: Core Animation compositor FPS: 60.00
+[  51.45] HyperHLE: Core Animation compositor FPS: 60.00
+[  52.47] HyperHLE: Core Animation compositor FPS: 60.00
+[  53.48] HyperHLE: Core Animation compositor FPS: 60.00
+[  54.50] HyperHLE: Core Animation compositor FPS: 60.00
+[  55.50] HyperHLE: Core Animation compositor FPS: 60.00
+[  56.50] HyperHLE: Core Animation compositor FPS: 60.00
+[  57.52] HyperHLE: Core Animation compositor FPS: 60.00
+[  58.53] HyperHLE: Core Animation compositor FPS: 60.00
+[  59.55] HyperHLE: Core Animation compositor FPS: 60.00
+[  60.57] HyperHLE: Core Animation compositor FPS: 60.00
+[  61.57] HyperHLE: Core Animation compositor FPS: 60.00
+[  62.58] HyperHLE: Core Animation compositor FPS: 60.00
+[  63.60] HyperHLE: Core Animation compositor FPS: 60.00
+[  64.60] HyperHLE: Core Animation compositor FPS: 60.00
+[  65.60] HyperHLE: Core Animation compositor FPS: 60.00
+[  66.60] HyperHLE: Core Animation compositor FPS: 60.00
+[  67.62] HyperHLE: Core Animation compositor FPS: 60.00
+[  68.63] HyperHLE: Core Animation compositor FPS: 60.00
+[  69.63] HyperHLE: Core Animation compositor FPS: 60.00
+[  70.65] HyperHLE: Core Animation compositor FPS: 60.00
+[  71.65] HyperHLE: Core Animation compositor FPS: 60.00
+[  72.65] HyperHLE: Core Animation compositor FPS: 60.00
+[  73.67] HyperHLE: Core Animation compositor FPS: 60.00
+[  74.67] HyperHLE: Core Animation compositor FPS: 60.00
+[  75.67] HyperHLE: Core Animation compositor FPS: 60.00
+[  76.68] HyperHLE: Core Animation compositor FPS: 60.00
+[  77.70] HyperHLE: Core Animation compositor FPS: 60.00
+[  78.72] HyperHLE: Core Animation compositor FPS: 60.00
+[  79.72] HyperHLE: Core Animation compositor FPS: 60.00
+[  80.73] HyperHLE: Core Animation compositor FPS: 60.00
+[  81.75] HyperHLE: Core Animation compositor FPS: 60.00
+[  82.25] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIActivityIndicatorView 0x302aab40 frame=CGRect { origin: CGPoint { x: 230.0, y: 140.0 }, size: CGSize { width: 20.0, height: 20.0 } } userInteraction=true hidden=false subviews=0
+[  82.25] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x302aaad0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=false hidden=false subviews=1
+[  82.25] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x302aab70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=0
+[  82.25] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x302aa430 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=2
+[  82.28] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[  82.28] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+[  82.28] GreenLantern[0] stencil buffer not available
+[  82.29] HyperHLE: EAGLContext 0x30029c60 FPS: 0.02
+[  82.30] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3058ed10 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=0
+[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x3058edc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=0
+[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3058ee00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 74.0 } } userInteraction=true hidden=false subviews=0
+[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x3058ee80 frame=CGRect { origin: CGPoint { x: 20.0, y: 4.0 }, size: CGSize { width: 270.0, height: 49.0 } } userInteraction=false hidden=false subviews=0
+[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3058ef80 frame=CGRect { origin: CGPoint { x: 306.0, y: 0.0 }, size: CGSize { width: 58.0, height: 58.0 } } userInteraction=true hidden=false subviews=0
+[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3058f230 frame=CGRect { origin: CGPoint { x: 363.0, y: 0.0 }, size: CGSize { width: 58.0, height: 58.0 } } userInteraction=true hidden=false subviews=0
+[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3058f3c0 frame=CGRect { origin: CGPoint { x: 422.0, y: 0.0 }, size: CGSize { width: 57.0, height: 58.0 } } userInteraction=true hidden=false subviews=0
+[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x3058eca0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=7
+[  82.30] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3058ef80 addTarget:0x302aad70 action:pushOptions forControlEvents:0x40]
+[  82.30] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3058f3c0 addTarget:0x302aad70 action:pushLeaderboards forControlEvents:0x40]
+[  82.30] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3058f230 addTarget:0x302aad70 action:pushAchievements forControlEvents:0x40]
+[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x30591010 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=0
+[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30591080 frame=CGRect { origin: CGPoint { x: 12.0, y: 67.0 }, size: CGSize { width: 199.0, height: 43.0 } } userInteraction=true hidden=false subviews=0
+[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30591250 frame=CGRect { origin: CGPoint { x: 12.0, y: 127.0 }, size: CGSize { width: 199.0, height: 43.0 } } userInteraction=true hidden=false subviews=0
+[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30591340 frame=CGRect { origin: CGPoint { x: 12.0, y: 187.0 }, size: CGSize { width: 199.0, height: 43.0 } } userInteraction=true hidden=false subviews=0
+[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30591430 frame=CGRect { origin: CGPoint { x: 12.0, y: 247.0 }, size: CGSize { width: 199.0, height: 43.0 } } userInteraction=true hidden=false subviews=0
+[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x30590fa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=5
+[  82.31] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30591430 addTarget:0x3058f700 action:tapCredits forControlEvents:0x40]
+[  82.31] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30591250 addTarget:0x3058f700 action:tapTutorials forControlEvents:0x40]
+[  82.31] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30591340 addTarget:0x3058f700 action:tapUpgrades forControlEvents:0x40]
+[  82.31] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30591080 addTarget:0x3058f700 action:tapMissionSelect forControlEvents:0x40]
+[  82.34] GreenLantern[0] GameCenterManager : Authentication failed with error: Error Domain=GKErrorDomain Code=6
+[  82.66] RemoteIO: FindFreeAsset searched 1 entries
+[  82.66] RemoteIO: FindAssetForFileName search succeeded after 1 entries
+[  82.75] HyperHLE: Core Animation compositor FPS: 59.00
+[  82.81] RemoteIO: FindAssetForFileName search succeeded after 1 entries
+[  82.96] RemoteIO: FindAssetForFileName search succeeded after 1 entries
+[  83.11] RemoteIO: FindAssetForFileName search succeeded after 1 entries
+[  83.75] HyperHLE: Core Animation compositor FPS: 60.00
+[  84.77] HyperHLE: Core Animation compositor FPS: 60.00
+[  85.77] HyperHLE: Core Animation compositor FPS: 60.00
+[  86.77] HyperHLE: Core Animation compositor FPS: 60.00
+[  87.78] HyperHLE: Core Animation compositor FPS: 60.00
+[  88.78] HyperHLE: Core Animation compositor FPS: 60.00
+[  89.80] HyperHLE: Core Animation compositor FPS: 60.00
+[  90.80] HyperHLE: Core Animation compositor FPS: 60.00
+[  91.80] HyperHLE: Core Animation compositor FPS: 60.00
+[  92.82] HyperHLE: Core Animation compositor FPS: 60.00
+[  93.82] HyperHLE: Core Animation compositor FPS: 60.00
+[  94.83] HyperHLE: Core Animation compositor FPS: 60.00
+[  95.85] HyperHLE: Core Animation compositor FPS: 60.00
+[  96.85] HyperHLE: Core Animation compositor FPS: 60.00
+[  97.87] HyperHLE: Core Animation compositor FPS: 60.00
+[  98.87] HyperHLE: Core Animation compositor FPS: 60.00
+[  99.88] HyperHLE: Core Animation compositor FPS: 60.00
