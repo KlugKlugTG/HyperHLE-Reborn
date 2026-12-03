@@ -8442,6 +8442,10 @@ int test_NSPropertyListSerialization_write(void) {
   return result;
 }
 
+@interface NSNumber (AnimationBlockTest)
+- (BOOL)boolValue;
+@end
+
 @interface UIView (AnimationBlockTest)
 + (void)beginAnimations:(NSString *)animationID context:(void *)context;
 + (void)commitAnimations;
@@ -8529,9 +8533,7 @@ int test_UIView_animation_default_delegate_selectors(void) {
   [UIView commitAnimations];
   [UIView commitAnimations];
 
-  NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:1.0];
-  while ((delegate->stopCalls < 3) &&
-         ([limit timeIntervalSinceNow] > 0.0)) {
+  for (int i = 0; i < 40 && delegate->stopCalls < 3; i++) {
     [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode
                           beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
   }
