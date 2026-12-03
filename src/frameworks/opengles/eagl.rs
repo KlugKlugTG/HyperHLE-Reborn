@@ -186,7 +186,12 @@ fn effective_eagl_api(
 /// them right at the first frame. Returning a valid context that renders
 /// nothing keeps the guest on the code path it takes on a real device, so the
 /// app runs its whole initialization; the drawing calls then all go nowhere.
-fn headless_eagl_context(env: &mut Environment, this: id, api: EAGLRenderingAPI) -> id {
+fn headless_eagl_context(
+    env: &mut Environment,
+    this: id,
+    api: EAGLRenderingAPI,
+    resource_group_token: usize,
+) -> id {
     let effective_api = effective_eagl_api(
         api,
         env.options.prefer_gles2_context,
@@ -207,7 +212,10 @@ fn headless_eagl_context(env: &mut Environment, this: id, api: EAGLRenderingAPI)
         host_object.gles_ctx = Some(gles_ctx);
         host_object.api = effective_api;
         host_object.drawable_framebuffer = 0;
+        host_object.resource_group_token = resource_group_token;
+        host_object.shadow.resource_group_token = resource_group_token;
     }
+    crate::gles::perf_overlay::register_gl_resource_context(resource_group_token);
     this
 }
 
@@ -841,7 +849,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let representative = group_host.contexts.first().copied();
 
     let Some(window) = env.window.as_mut() else {
-        return headless_eagl_context(env, this, api);
+        return headless_eagl_context(env, this, api, resource_group_token);
     };
     let prev_context = if let Some(context) = representative {
         env.objc.borrow_mut::<EAGLContextHostObject>(context).gles_ctx.as_mut().unwrap()
@@ -867,7 +875,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     if env.window.is_none() {
         // Headless: see `headless_eagl_context`.
-        return headless_eagl_context(env, this, effective_api);
+        return headless_eagl_context(env, this, effective_api, resource_group_token);
     }
 
     let mut gles_ins = match effective_api {
@@ -938,7 +946,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     if env.window.is_none() {
         // Headless: see `headless_eagl_context`.
-        return headless_eagl_context(env, this, effective_api);
+        return headless_eagl_context(env, this, effective_api, resource_group_token);
     }
 
     let mut gles_ins = match effective_api {

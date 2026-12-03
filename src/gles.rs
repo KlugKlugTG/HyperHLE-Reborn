@@ -1722,6 +1722,21 @@ impl GLESContext for HeadlessGLESContext {
         "headless OpenGL ES context (renders nothing)"
     }
 
+    /// The app can't tell that it isn't rendering, so it must not be able to
+    /// probe for a real driver either: report the plain ES 1.1 profile and no
+    /// host extensions.
+    fn is_es2(&self) -> bool {
+        false
+    }
+
+    fn is_es3(&self) -> bool {
+        false
+    }
+
+    fn pvrtc_native(&self) -> bool {
+        false
+    }
+
     fn new(_window: &mut crate::window::Window) -> Result<Self, String> {
         Err("the headless context has no host window to attach to".to_string())
     }
