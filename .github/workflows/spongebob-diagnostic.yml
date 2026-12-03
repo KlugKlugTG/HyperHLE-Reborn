@@ -1,0 +1,296 @@
+name: SpongeBob games diagnostics (issue 409 / 398)
+
+# Issue 409 (follow-up of 398) reports that the iOS SpongeBob games from
+# https://archive.org/download/spongebob-ios-archive either lose their music
+# and sound effects ("Super Bouncy Fun Time") or launch and then close
+# immediately ("Jellyfish Jam", "Marble and Slides").
+#
+# This workflow builds the emulator, downloads every IPA of that archive item
+# on the runner (the sandbox that drives it has no Rust toolchain and no
+# archive.org access), runs each game headless and under Xvfb with the tap
+# helper, and preserves logs, linking-info dumps and screenshots.
+
+on:
+  push:
+    branches: ["arena/1093a38c-hyperhle-reborn"]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: cargo profile to build
+        type: choice
+        options: [debug, release]
+        default: release
+      run_seconds:
+        description: How long the headless run may take
+        default: "60"
+        type: string
+      tap_steps:
+        description: Space-separated WAIT:X,Y steps for the tap helper
+        default: "8:- 6:0.5,0.72 6:0.5,0.5 6:0.30,0.5 10:-"
+        type: string
+      commit_results:
+        description: Commit trimmed logs and screenshots back to the branch
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # only used by the optional commit-results step
+  actions: read
+
+concurrency:
+  group: spongebob-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+  RUSTFLAGS: "-C link-arg=-latomic"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GAMES_DIR: ${{ runner.temp }}/spongebob-games
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build the emulator
+        run: |
+          if [[ "${{ inputs.profile || 'release' }}" == "release" ]]; then
+            cargo build --release --locked 2>&1 | tee build.log
+            echo "PROFILE_DIR=release" >> "$GITHUB_ENV"
+          else
+            cargo build --locked 2>&1 | tee build.log
+            echo "PROFILE_DIR=debug" >> "$GITHUB_ENV"
+          fi
+          ls -la "target/$PROFILE_DIR/touchHLE"
+
+      - name: Run Rust unit tests
+        run: |
+          set -o pipefail
+          mkdir -p results
+          cargo test --lib --locked 2>&1 | tee results/unit-tests.log
+
+      - name: Create the Linux bundle
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
+          mv touchHLE_linux_bundle ../emulator
+          ls -la ../emulator/
+
+      - name: Download the SpongeBob games on the runner
+        run: |
+          mkdir -p "$GAMES_DIR"
+          python3 - <<'PYCODE'
+          import json, os, urllib.request, urllib.parse
+          ident = 'spongebob-ios-archive'
+          meta = json.load(urllib.request.urlopen('https://archive.org/metadata/' + ident, timeout=60))
+          files = meta.get('files', [])
+          print('ITEM FILES:')
+          for f in files:
+              print('  %-70s %10s bytes' % (f['name'], f.get('size', '?')))
+          with open(os.path.join(os.environ['GAMES_DIR'], 'listing.txt'), 'w') as out:
+              out.write('\n'.join(f['name'] for f in files) + '\n')
+          with open(os.path.join(os.environ['GAMES_DIR'], 'urls.txt'), 'w') as out:
+              for f in files:
+                  name = f['name']
+                  if not name.lower().endswith('.ipa'):
+                      continue
+                  url = ('https://archive.org/download/' + urllib.parse.quote(ident) + '/'
+                         + urllib.parse.quote(name, safe='/'))
+                  out.write(url + '\t' + name + '\n')
+          PYCODE
+          while IFS=$'\t' read -r url name; do
+            [[ -n "$url" ]] || continue
+            dest="$GAMES_DIR/$(basename "$name")"
+            if [[ -s "$dest" ]]; then continue; fi
+            echo "downloading $url"
+            curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 900 "$url" -o "$dest"
+            ls -la "$dest"
+          done < "$GAMES_DIR/urls.txt"
+          ls -la "$GAMES_DIR"
+          for f in "$GAMES_DIR"/*.ipa; do
+            [[ -f "$f" ]] || continue
+            echo "--- $f"
+            sha1sum "$f"
+            unzip -Z -1 "$f" 2>/dev/null | head -25
+          done
+
+      - name: Run every game (headless, then with a virtual display)
+        run: |
+          mkdir -p results
+          read -r -a steps <<< "${{ inputs.tap_steps || '8:- 6:0.5,0.72 6:0.5,0.5 6:0.30,0.5 10:-' }}"
+          tap_args=()
+          for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
+          for ipa in "$GAMES_DIR"/*.ipa; do
+            base=$(basename "$ipa")
+            slug=$(echo "${base%.ipa}" | iconv -t ascii//TRANSLIT 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-' | sed 's/--*/-/g; s/^-//; s/-$//')
+            [[ -n "$slug" ]] || slug=game
+            echo "=============== $base (slug $slug)"
+            out="results/$slug"
+            mkdir -p "$out"
+            rm -rf "run-$slug" && cp -r emulator "run-$slug"
+            chmod +x "run-$slug/touchHLE"
+
+            # 1. headless run: strict about guest exit/abort/crashes
+            ( cd "run-$slug" && timeout "${{ inputs.run_seconds || '60' }}s" ./touchHLE \
+                "$ipa" --headless --no-error-popup --print-fps \
+              > "../$out/headless-stdout.txt" 2>&1 ) || true
+            echo "headless finished" >> "$out/headless-stdout.txt"
+            cp "run-$slug/HyperHLE_log.txt" "$out/headless-log.txt" 2>/dev/null || true
+
+            # 2. linking info dump: unimplemented classes/selectors/symbols
+            ( cd "run-$slug" && timeout 30s ./touchHLE "$ipa" --headless --no-error-popup \
+                --dump=linking-info --dump-file="/tmp/dump-$slug.json" >/dev/null 2>&1 ) || true
+            if [[ -s "/tmp/dump-$slug.json" ]]; then
+              cp "/tmp/dump-$slug.json" "$out/linking-info.json"
+              python3 - "$out" <<'PYCODE'
+          import json, sys, os
+          out = sys.argv[1]
+          try:
+              data = json.load(open(os.path.join(out, 'linking-info.json')))
+          except Exception as exc:
+              print('linking-info parse failed:', exc)
+              raise SystemExit(0)
+          summary = {}
+          for obj in data:
+              if obj.get('object') == 'classes':
+                  summary['unimplemented_classes'] = sorted(
+                      c['name'] for c in obj.get('classes', []) if c.get('class_type') == 'unimplemented')
+              elif obj.get('object') == 'selectors':
+                  summary['unused_selectors'] = sorted(
+                      s['selector'] for s in obj.get('selectors', [])
+                      if not (s.get('instance_implementations') or s.get('class_implementations')))
+              elif obj.get('object') == 'lazy_symbols':
+                  summary['unlinked_symbols'] = sorted(
+                      s['symbol'] for s in obj.get('symbols', []) if not s.get('linked_to'))
+          with open(os.path.join(out, 'linking-summary.txt'), 'w') as f:
+              for key, values in summary.items():
+                  f.write('== %s (%d)\n' % (key, len(values)))
+                  for v in values:
+                      f.write('  %s\n' % v)
+          PYCODE
+            fi
+
+            # 3. real window + taps + screenshots
+            rm -rf "shot-$slug" && cp -r emulator "shot-$slug"
+            chmod +x "shot-$slug/touchHLE"
+            ( set +e
+              timeout 240s xvfb-run -a -s '-screen 0 1280x960x24' \
+                python3 dev-scripts/ai-tap-sequence.py "$ipa" \
+                  --exe "$GITHUB_WORKSPACE/shot-$slug/touchHLE" \
+                  --cwd "$GITHUB_WORKSPACE/shot-$slug" \
+                  --out "$GITHUB_WORKSPACE/$out/shots" \
+                  "${tap_args[@]}" --final-wait 5 \
+                  -- --no-error-popup --overlay=off \
+              > "$GITHUB_WORKSPACE/$out/tap-stdout.txt" 2>&1
+              echo "tap exit: $?" >> "$GITHUB_WORKSPACE/$out/tap-stdout.txt"
+            ) || true
+            cp "shot-$slug/HyperHLE_log.txt" "$out/x11-log.txt" 2>/dev/null || true
+            ls -la "$out" "$out/shots" 2>/dev/null | head -40
+          done
+
+      - name: Summarize the logs
+        if: always()
+        run: |
+          for log in results/*/headless-log.txt results/*/x11-log.txt; do
+            [[ -f "$log" ]] || continue
+            echo "=================== $log ($(wc -l < "$log") lines)"
+            grep -nEi 'panic|unrecognized selector|does not respond|not implemented|unimplemented|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|NULL-PAGE|recursion limit|error' "$log" \
+              | head -60 | cut -c 1-400 || true
+            echo "--- tail ---"
+            tail -30 "$log" | cut -c 1-400
+          done
+          for f in results/*/linking-summary.txt; do
+            [[ -f "$f" ]] || continue
+            echo "=================== $f"
+            head -60 "$f"
+          done
+
+      - name: Preserve diagnostic logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spongebob-diagnostics
+          path: results/
+          if-no-files-found: warn
+
+      # Temporary: this sandbox cannot reach the Actions artifact host, so the
+      # trimmed evidence is committed back to the branch (see AGENTS.md, "Agent
+      # working notes" #2). Removed before the PR is merged.
+      - name: Commit trimmed results back to the branch
+        if: ${{ github.event.inputs.commit_results != 'false' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf spongebob-results && mkdir -p spongebob-results
+          for d in results/*/; do
+            slug=$(basename "$d")
+            mkdir -p "spongebob-results/$slug"
+            for log in "$d"*.txt "$d"*.json; do
+              [[ -f "$log" ]] || continue
+              name=$(basename "$log")
+              {
+                echo "### $name (first 200 lines)"
+                head -200 "$log" | cut -c 1-400
+                echo
+                echo "### $name (interesting lines)"
+                grep -nEi 'panic|unrecognized selector|does not respond|not implemented|unimplemented|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|NULL-PAGE|recursion limit|error|fail|FPS' "$log" \
+                  | head -200 | cut -c 1-400 || true
+                echo
+                echo "### $name (last 120 lines)"
+                tail -120 "$log" | cut -c 1-400
+              } > "spongebob-results/$slug/$name.trimmed.txt"
+            done
+            if [[ -d "$d/shots" ]]; then
+              mkdir -p "spongebob-results/$slug/shots"
+              i=0
+              for png in "$d"/shots/*.png; do
+                [[ -f "$png" ]] || continue
+                i=$((i+1))
+                [[ $i -le 6 ]] || break
+                convert "$png" -resize 480x -quality 72 \
+                  "spongebob-results/$slug/shots/$(basename "${png%.png}").jpg" || true
+              done
+            fi
+          done
+          du -sh spongebob-results
+          find spongebob-results -type f | wc -l
+          git add spongebob-results
+          git commit -m "ci: SpongeBob diagnostics results [skip ci]" || echo "nothing to commit"
+          git push origin "HEAD:${{ github.ref_name }}"
