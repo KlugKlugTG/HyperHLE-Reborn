@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -203,49 +203,110 @@ HyperHLE::window: Connect a controller to get accelerometer simulation.
 ### x11-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+38:HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x0002fa10 r1=0xffeffd8c r2=0x0002fa10 r3=0x00000000 lr=0x00004465 sp=0xffeffd84
+42:HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+43:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001001 r1=0x0000b188 r2=0x00000004 r3=0x00000004 lr=0x000044fb sp=0xffeffd98
+45:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001001
 46:HyperHLE::objc::messages: Warning: Object 0x307a0 (class "UITableView", 0x2ddd0) does not respond to selector "setEditing:"! Returning 0.
-220:HyperHLE: Core Animation compositor FPS: 53.51
-241:HyperHLE: Core Animation compositor FPS: 60.00
-262:HyperHLE: Core Animation compositor FPS: 60.00
-283:HyperHLE: Core Animation compositor FPS: 60.00
+47:HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x00031900 r1=0xffeffe0c r2=0x00031900 r3=0x00000000 lr=0x00004465 sp=0xffeffe04
+51:HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+79:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b2e90 r1=0x000b1b20 r2=0x000b2e90 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+83:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+84:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x00031a20 r1=0x000b1b20 r2=0x00031a20 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+88:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+89:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x00031d30 r1=0x000b1b20 r2=0x00031d30 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+93:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+94:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x00031fc0 r1=0x000b1b20 r2=0x00031fc0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+98:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+99:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b34b0 r1=0x000b1b20 r2=0x000b34b0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+103:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+104:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3680 r1=0x000b1b20 r2=0x000b3680 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+108:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+109:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b37b0 r1=0x000b1b20 r2=0x000b37b0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+113:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+114:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3ac0 r1=0x000b1b20 r2=0x000b3ac0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+118:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+119:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3cb0 r1=0x000b1b20 r2=0x000b3cb0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+123:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+124:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3e80 r1=0x000b1b20 r2=0x000b3e80 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+128:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+129:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3f90 r1=0x000b1b20 r2=0x000b3f90 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+133:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+134:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b4160 r1=0x000b1b20 r2=0x000b4160 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+138:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+139:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b4350 r1=0x000b1b20 r2=0x000b4350 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+143:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+144:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b47e0 r1=0x000b1b20 r2=0x000b47e0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+148:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+149:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5080 r1=0x000b1b20 r2=0x000b5080 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+153:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+154:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b50f0 r1=0x000b1b20 r2=0x000b50f0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+158:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+159:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5160 r1=0x000b1b20 r2=0x000b5160 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+163:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+164:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b51d0 r1=0x000b1b20 r2=0x000b51d0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+168:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+169:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5240 r1=0x000b1b20 r2=0x000b5240 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+173:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+174:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b52b0 r1=0x000b1b20 r2=0x000b52b0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+178:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+179:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5320 r1=0x000b1b20 r2=0x000b5320 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+183:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+184:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5390 r1=0x000b1b20 r2=0x000b5390 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+188:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+189:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5400 r1=0x000b1b20 r2=0x000b5400 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+193:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+194:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5470 r1=0x000b1b20 r2=0x000b5470 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+198:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+220:HyperHLE: Core Animation compositor FPS: 55.97
+242:HyperHLE: Core Animation compositor FPS: 60.00
+263:HyperHLE: Core Animation compositor FPS: 60.00
+284:HyperHLE: Core Animation compositor FPS: 60.00
 305:HyperHLE: Core Animation compositor FPS: 60.00
 326:HyperHLE: Core Animation compositor FPS: 60.00
 347:HyperHLE: Core Animation compositor FPS: 60.00
 368:HyperHLE: Core Animation compositor FPS: 60.00
-389:HyperHLE: Core Animation compositor FPS: 60.00
+390:HyperHLE: Core Animation compositor FPS: 60.00
 411:HyperHLE: Core Animation compositor FPS: 60.00
 432:HyperHLE: Core Animation compositor FPS: 60.00
 453:HyperHLE: Core Animation compositor FPS: 60.00
-474:HyperHLE: Core Animation compositor FPS: 60.00
-495:HyperHLE: Core Animation compositor FPS: 60.00
-524:HyperHLE: Core Animation compositor FPS: 60.00
-545:HyperHLE: Core Animation compositor FPS: 60.00
-566:HyperHLE: Core Animation compositor FPS: 60.00
-587:HyperHLE: Core Animation compositor FPS: 60.00
-608:HyperHLE: Core Animation compositor FPS: 60.00
-629:HyperHLE: Core Animation compositor FPS: 60.00
-655:HyperHLE: Core Animation compositor FPS: 60.00
-676:HyperHLE: Core Animation compositor FPS: 60.00
-697:HyperHLE: Core Animation compositor FPS: 60.00
-718:HyperHLE: Core Animation compositor FPS: 60.00
-739:HyperHLE: Core Animation compositor FPS: 60.00
-761:HyperHLE: Core Animation compositor FPS: 60.00
-786:HyperHLE: Core Animation compositor FPS: 60.00
-807:HyperHLE: Core Animation compositor FPS: 60.00
-828:HyperHLE: Core Animation compositor FPS: 60.00
-849:HyperHLE: Core Animation compositor FPS: 60.00
-870:HyperHLE: Core Animation compositor FPS: 60.00
-891:HyperHLE: Core Animation compositor FPS: 60.00
-912:HyperHLE: Core Animation compositor FPS: 60.00
-934:HyperHLE: Core Animation compositor FPS: 60.00
-955:HyperHLE: Core Animation compositor FPS: 60.00
-976:HyperHLE: Core Animation compositor FPS: 60.00
-997:HyperHLE: Core Animation compositor FPS: 60.00
-1018:HyperHLE: Core Animation compositor FPS: 60.00
-1039:HyperHLE: Core Animation compositor FPS: 60.00
-1060:HyperHLE: Core Animation compositor FPS: 60.00
-1081:HyperHLE: Core Animation compositor FPS: 60.00
-1103:HyperHLE: Core Animation compositor FPS: 60.00
+475:HyperHLE: Core Animation compositor FPS: 60.00
+496:HyperHLE: Core Animation compositor FPS: 60.00
+510:HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x000b4eb0 r1=0xffeffe3c r2=0x000b4eb0 r3=0x00000000 lr=0x00004465 sp=0xffeffe34
+514:HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+515:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x0000101b r1=0x0000b188 r2=0x00000004 r3=0x00000004 lr=0x000044fb sp=0xffeffe48
+517:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x0000101b
+525:HyperHLE: Core Animation compositor FPS: 60.00
+546:HyperHLE: Core Animation compositor FPS: 60.00
+568:HyperHLE: Core Animation compositor FPS: 60.00
+589:HyperHLE: Core Animation compositor FPS: 60.00
+610:HyperHLE: Core Animation compositor FPS: 60.00
+631:HyperHLE: Core Animation compositor FPS: 60.00
+647:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x0000100f r1=0x0000b188 r2=0x00000001 r3=0x00000004 lr=0x000044fb sp=0xffeffd00
+649:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x0000100f
+657:HyperHLE: Core Animation compositor FPS: 60.00
+678:HyperHLE: Core Animation compositor FPS: 60.00
+699:HyperHLE: Core Animation compositor FPS: 60.00
+720:HyperHLE: Core Animation compositor FPS: 60.00
+741:HyperHLE: Core Animation compositor FPS: 60.00
+763:HyperHLE: Core Animation compositor FPS: 60.00
+780:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001009 r1=0x0000b188 r2=0x00000001 r3=0x00000004 lr=0x000044fb sp=0xffeffd00
+782:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001009
+788:HyperHLE: Core Animation compositor FPS: 60.00
+809:HyperHLE: Core Animation compositor FPS: 60.00
+830:HyperHLE: Core Animation compositor FPS: 60.00
+851:HyperHLE: Core Animation compositor FPS: 60.00
+872:HyperHLE: Core Animation compositor FPS: 60.00
+893:HyperHLE: Core Animation compositor FPS: 60.00
+914:HyperHLE: Core Animation compositor FPS: 60.00
+936:HyperHLE: Core Animation compositor FPS: 60.00
+957:HyperHLE: Core Animation compositor FPS: 60.00
+978:HyperHLE: Core Animation compositor FPS: 60.00
+999:HyperHLE: Core Animation compositor FPS: 60.00
+1021:HyperHLE: Core Animation compositor FPS: 60.00
+1042:HyperHLE: Core Animation compositor FPS: 60.00
+1063:HyperHLE: Core Animation compositor FPS: 60.00
+1084:HyperHLE: Core Animation compositor FPS: 60.00
 
 ### x11-log.txt (last 120 lines)
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
@@ -259,6 +320,34 @@ HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "C
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
+HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
@@ -338,33 +427,5 @@ HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "C
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
-HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil
 HyperHLE::frameworks::foundation::ns_object: Warning: Object 0xb2cd0 of class "CAEAGLLayer" does not have a getter for action (valueForUndefinedKey:) — returning nil

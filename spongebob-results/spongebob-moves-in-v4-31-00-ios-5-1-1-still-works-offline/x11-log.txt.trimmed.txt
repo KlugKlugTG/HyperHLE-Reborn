@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -36,37 +36,37 @@ HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "spongebobenterprise" at 0x1dc04c4
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCopyBestStringLanguage" in "spongebobenterprise" at 0x1dc07ec
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlGetCharEncodingName" in "spongebobenterprise" at 0x1dc0444
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1dbfaec
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextEndTransparencyLayer" in "spongebobenterprise" at 0x1dc0374
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1dc0254
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextBeginTransparencyLayer" in "spongebobenterprise" at 0x1dc0354
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "spongebobenterprise" at 0x1dbf400
-HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1dbf9a0
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1dbf9e0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1dc0268
-HyperHLE::dyld: Warning: unhandled external relocation "__NSDictionaryOfVariableBindings" in "spongebobenterprise" at 0x1dbfb48
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "spongebobenterprise" at 0x1dc0294
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveDoc" in "spongebobenterprise" at 0x1dc045c
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToBuffer" in "spongebobenterprise" at 0x1dc0460
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToFd" in "spongebobenterprise" at 0x1dc0464
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "spongebobenterprise" at 0x1dc0260
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "spongebobenterprise" at 0x1dc0270
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "spongebobenterprise" at 0x1dc04c0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerGetCurrentTokenRange" in "spongebobenterprise" at 0x1dc07f4
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCreate" in "spongebobenterprise" at 0x1dc07f0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1dc025c
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1dbf884
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1dbf888
-HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1dbfac8
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1dbf880
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "spongebobenterprise" at 0x1dc0250
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveClose" in "spongebobenterprise" at 0x1dc0458
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1dc0258
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerAdvanceToNextToken" in "spongebobenterprise" at 0x1dc07e8
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1dc0264
 HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "spongebobenterprise" at 0x1dbf9dc
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1dbf888
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1dc0268
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToBuffer" in "spongebobenterprise" at 0x1dc0460
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "spongebobenterprise" at 0x1dbf400
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToFd" in "spongebobenterprise" at 0x1dc0464
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCopyBestStringLanguage" in "spongebobenterprise" at 0x1dc07ec
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "spongebobenterprise" at 0x1dc0250
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextEndTransparencyLayer" in "spongebobenterprise" at 0x1dc0374
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1dbfaec
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1dc0258
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1dbf9e0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "spongebobenterprise" at 0x1dc0260
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1dbf9a0
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlGetCharEncodingName" in "spongebobenterprise" at 0x1dc0444
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerGetCurrentTokenRange" in "spongebobenterprise" at 0x1dc07f4
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextBeginTransparencyLayer" in "spongebobenterprise" at 0x1dc0354
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveClose" in "spongebobenterprise" at 0x1dc0458
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "spongebobenterprise" at 0x1dc04c0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "spongebobenterprise" at 0x1dc0294
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerAdvanceToNextToken" in "spongebobenterprise" at 0x1dc07e8
+HyperHLE::dyld: Warning: unhandled external relocation "__NSDictionaryOfVariableBindings" in "spongebobenterprise" at 0x1dbfb48
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1dc0264
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "spongebobenterprise" at 0x1dc0270
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1dc0254
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveDoc" in "spongebobenterprise" at 0x1dc045c
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1dbf884
+HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1dbfac8
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCreate" in "spongebobenterprise" at 0x1dc07f0
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1dbf880
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1dc025c
 HyperHLE::dyld: Warning: unhandled non-lazy symbol "_sys_signame" at 0x1dbf400 in "spongebobenterprise"
 HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
@@ -132,13 +132,13 @@ HyperHLE::mem: Warning: 120 MiB requested by guest code returning to 0x01b24109;
 HyperHLE::mem: Warning: 120 MiB released; the guest heap now holds 11 MiB
 HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x1b19b8d
 HyperHLE::libc::posix_io: OPEN-DIAG t=5 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/session.clslog" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/session.clslog" flags=0x1 => fd=4
-HyperHLE::libc::posix_io: OPEN-DIAG t=12 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796279431717_6B110C87026D-0001-0001-363538323939/1796279431717_EEAC62B4-07F8-4298-A5F9-0FEFF16DB91A/0.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
-HyperHLE::libc::posix_io: OPEN-DIAG t=13 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796279431717_6B110C87026D-0001-0001-363538323939/1796279431717_EEAC62B4-07F8-4298-A5F9-0FEFF16DB91A/1.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
+HyperHLE::libc::posix_io: OPEN-DIAG t=12 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796282401459_6B111821018A-0001-0001-663635326333/1796282401459_AE75198F-19F7-446A-A582-88E651F9B747/0.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
+HyperHLE::libc::posix_io: OPEN-DIAG t=13 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796282401459_6B111821018A-0001-0001-663635326333/1796282401459_AE75198F-19F7-446A-A582-88E651F9B747/1.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
 HyperHLE::objc::messages: Warning: receiver 0x36e43bf0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
 HyperHLE::objc::messages: Warning: receiver 0x37048eb0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
-HyperHLE::objc::messages: Warning: Object 0x36e44e30 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
-HyperHLE::objc::messages: Warning: Object 0x36ec5c10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
-HyperHLE::objc::messages: Warning: Object 0x36e44ef0 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
+HyperHLE::objc::messages: Warning: Object 0x36e44e50 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x36a96f80 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x36ec5b90 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
 HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x3, keyLen=32, dataLen=184)
 HyperHLE::objc::messages: Warning: receiver 0x36e43a00 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [4/8]
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
@@ -237,38 +237,39 @@ Replacements.RemotingServices:CreateClientProxy(Type, String, Object[])
 101:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
 102:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
 103:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-138:HyperHLE::objc::messages: Warning: Object 0x36e44e30 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
-139:HyperHLE::objc::messages: Warning: Object 0x36ec5c10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
-140:HyperHLE::objc::messages: Warning: Object 0x36e44ef0 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
+138:HyperHLE::objc::messages: Warning: Object 0x36e44e50 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+139:HyperHLE::objc::messages: Warning: Object 0x36a96f80 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+140:HyperHLE::objc::messages: Warning: Object 0x36ec5b90 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
 217:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
 219:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
-376:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 27 had no registered pthread object; created synthetic object 0x364f86e0 instead of panicking
-388:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 31 had no registered pthread object; created synthetic object 0x32612fc0 instead of panicking
+376:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 27 had no registered pthread object; created synthetic object 0x364f8730 instead of panicking
+388:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 31 had no registered pthread object; created synthetic object 0x3261fc30 instead of panicking
 398:HyperHLE::frameworks::foundation::ns_file_manager: Warning: createSymbolicLinkAtPath:withDestinationPath:error: not fully implemented
 421:spongebobenterprise[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
-423:HyperHLE: EAGLContext 0x36cfeff0 FPS: 31.04
+423:HyperHLE: EAGLContext 0x36cfeff0 FPS: 30.51
 450:SoaringDelegateArray:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
 452:SoaringCustomQueryModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
 460:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
-481:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
-490:"message":"{ "error_message" : "Failed to generate connection request"}"
-492:SoaringPlayerResolver:OnGenerateUserName(Boolean, SoaringError, String, SoaringContext)
-493:SoaringDelegateArray:OnGenerateUserName(Boolean, SoaringError, String, SoaringContext)
-495:SoaringGenerateUserModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
-501:SoaringPlayerResolver:OnLookupUser(Boolean, SoaringError, SoaringContext)
-502:SoaringDelegateArray:OnLookupUser(Boolean, SoaringError, SoaringContext)
-504:SoaringModule:Web_Callback_Handler(SCWebQueueState, SoaringError, Object, Object, Boolean)
-505:SoaringModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
-514:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
-522:SoaringDelegateArray:OnLookupUser(Boolean, SoaringError, SoaringContext)
-524:SoaringModule:Web_Callback_Handler(SCWebQueueState, SoaringError, Object, Object, Boolean)
-525:SoaringModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
-534:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
-542:HyperHLE: EAGLContext 0x36cfeff0 FPS: 23.31
-1221:HyperHLE: EAGLContext 0x36cfeff0 FPS: 0.44
+482:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+491:"message":"{ "error_message" : "Failed to generate connection request"}"
+493:SoaringPlayerResolver:OnGenerateUserName(Boolean, SoaringError, String, SoaringContext)
+494:SoaringDelegateArray:OnGenerateUserName(Boolean, SoaringError, String, SoaringContext)
+496:SoaringGenerateUserModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+502:SoaringPlayerResolver:OnLookupUser(Boolean, SoaringError, SoaringContext)
+503:SoaringDelegateArray:OnLookupUser(Boolean, SoaringError, SoaringContext)
+505:SoaringModule:Web_Callback_Handler(SCWebQueueState, SoaringError, Object, Object, Boolean)
+506:SoaringModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+515:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+523:SoaringDelegateArray:OnLookupUser(Boolean, SoaringError, SoaringContext)
+525:SoaringModule:Web_Callback_Handler(SCWebQueueState, SoaringError, Object, Object, Boolean)
+526:SoaringModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+535:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+542:HyperHLE: EAGLContext 0x36cfeff0 FPS: 27.70
+1221:HyperHLE: EAGLContext 0x36cfeff0 FPS: 1.46
 1222:spongebobenterprise[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
 
 ### x11-log.txt (last 120 lines)
+GameStarting:OnUpdate(Session)
 Session:OnUpdate()
 Replacements.RemotingServices:CreateClientProxy(Type, String, Object[])
  
@@ -348,8 +349,7 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/UnityShaderCache/111111111111111111111111111111111" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/UnityShaderCache/111111111111111111111111111111111" flags=0x0 => fd=14
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/UnityShaderCache/111111111111111111111111111111111" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/UnityShaderCache/111111111111111111111111111111111" flags=0x0 => fd=14
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Quests/q_2.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Quests/q_2.json" flags=0x0 => fd=14
-HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
-HyperHLE: EAGLContext 0x36cfeff0 FPS: 0.44
+HyperHLE: EAGLContext 0x36cfeff0 FPS: 1.46
 spongebobenterprise[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
 HyperHLE::frameworks::foundation::ns_json_serialization: NSJSONSerialization: +isValidJSONObject: called (root class "_touchHLE_NSDictionary") [this log will only be shown once]
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Blueprints/bp_0.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Blueprints/bp_0.json" flags=0x0 => fd=14
@@ -358,7 +358,7 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Blueprints/bp_2.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Blueprints/bp_2.json" flags=0x0 => fd=14
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Blueprints/bp_3.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Blueprints/bp_3.json" flags=0x0 => fd=14
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Blueprints/bp_4.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Blueprints/bp_4.json" flags=0x0 => fd=14
-HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x01a6c480; the guest heap now holds 119 MiB
+HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x01a6c480; the guest heap now holds 120 MiB
 spongebobenterprise[0] ReadTimestamp: -1 : /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/8E529A8B-15B3-5253-ABAB-C27B49359C8E/timestamp
 GameStarting:CallLoadFromNetwork(Session, Boolean)
 GameStarting:LoadEntityBlueprints(Session)

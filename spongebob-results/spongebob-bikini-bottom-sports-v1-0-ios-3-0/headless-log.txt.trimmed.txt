@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -34,109 +34,412 @@ HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
 CPU emulation begins now.
 HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/Bikini Sports"]
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x3648223c	 R2: 0x364804a0	 R3: 0x00000001
-	 R4: 0x000a9631	 R5: 0x36481f20	 R6: 0xffeffe88	 R7: 0xffeff800
-	 R8: 0x00000000	 R9: 0x364820b0	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00109e10	 SP: 0xffeff6c4	 LR: 0x000a9801	 PC: 0x3647f904
-Attempting to produce stack trace for current thread (#0):
- 0. 0x3647f904 (PC)
- 1. 0xa9801 (LR)
- 2. 0xa490d
- 3. 0xa49db
- 4. 0xa5bb7
- 5. 0xa3aa3
- 6. 0xa3389
- 7. 0xa33b1
- 8. 0xa3417
- 9. 0xaa419
-10. 0x98ce5
-11. 0x6278
-12. 0x64d4
-13. 0x99659
-14. [host function]
-15. 0x3924
-Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x364820e0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x364820e0 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::environment: HOST-CALL t0 _AudioQueueNewOutput r0=0xffeffa9c r1=0x000afa25 r2=0x36482630 r3=0x00000000 lr=0x000afae3 sp=0xffeffa90
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+HyperHLE::environment: HOST-RET t0 _AudioQueueNewOutput => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482660 r1=0x00000800 r2=0x36482654 r3=0x00000000 lr=0x000afb05 sp=0xffeffa90
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e70 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffa7c
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482660 r1=0x00000800 r2=0x36482658 r3=0x00000000 lr=0x000afb05 sp=0xffeffa90
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e90 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffa7c
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482660 r1=0x00000800 r2=0x3648265c r3=0x00000000 lr=0x000afb05 sp=0xffeffa90
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482eb0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffa7c
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueStart r0=0x36482660 r1=0x00000000 r2=0x00000000 r3=0x00000000 lr=0x000afb25 sp=0xffeffa90
+HyperHLE::environment: HOST-RET t0 _AudioQueueStart => 0x00000000
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "FlurryAPI" (0x113c84) class method "startSession:". Behaving as if message was sent to nil.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/pixtool/project.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/pixtool/project.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db" flags=0x202 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/dev/urandom" resolved="/dev/urandom" flags=0x0 => fd=6
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/texts/english.utf" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/texts/english.utf" flags=0x0 => fd=4
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x00000000 r1=0x00000001 r2=0x3f800000 r3=0x36503d50 lr=0x000b8eab sp=0xffeffd78
+HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0xffffffce
+HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x00000000 r1=0x00000001 r2=0x3f800000 r3=0x00114400 lr=0x000b8ba3 sp=0xffeffd78
+HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0xffffffce
+HyperHLE::environment: HOST-CALL t0 _AudioQueueNewInput r0=0xffeffd3c r1=0x0002f6a0 r2=0x365910fc r3=0x00000000 lr=0x0002fbc0 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueNewInput => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36507720 r1=0x00001000 r2=0x36591110 r3=0xffeffd24 lr=0x0002fbe8 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36507720 r1=0x36503da0 r2=0x00000000 r3=0x00000000 lr=0x0002fc00 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36507720 r1=0x00001000 r2=0x36591114 r3=0x00000000 lr=0x0002fc10 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36507720 r1=0x36503dc0 r2=0x00000000 r3=0x00000000 lr=0x0002fc34 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueStart r0=0x36507720 r1=0x00000000 r2=0xffeffd64 r3=0x73706b72 lr=0x0002fa10 sp=0xffeffd74
+HyperHLE::audio::mic: No host microphone available; microphone input will be silent. [this log will only be shown once]
+HyperHLE::environment: HOST-RET t0 _AudioQueueStart => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e70 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e90 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileOpenURL r0=0x3651ab90 r1=0x00000001 r2=0x00000000 r3=0x36502914 lr=0x000b8d25 sp=0xffeffb20
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 562292 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 2116864 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("res/cafSounds/SB_SOUNDS_Menue/SBTitel1.caf") (2116864 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x36519210 for GuestPathBuf("res/cafSounds/SB_SOUNDS_Menue/SBTitel1.caf")
+HyperHLE::environment: HOST-RET t0 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x64666d74 r2=0xffeffb34 r3=0x36502918 lr=0x000b8d7d sp=0xffeffb34
+HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x62636e74 r2=0xffeffb34 r3=0x36502940 lr=0x000b8d9f sp=0xffeffb34
+HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueNewOutput r0=0x36502918 r1=0x000b9a95 r2=0x365042b0 r3=0x36482420 lr=0x000b9ff1 sp=0xffeffb24
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
+HyperHLE::environment: HOST-RET t0 _AudioQueueNewOutput => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetPropertyInfo r0=0x36519210 r1=0x6d676963 r2=0xffeffb30 r3=0x00000000 lr=0x000ba013 sp=0xffeffb24
+HyperHLE::environment: HOST-RET t0 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetPropertyInfo r0=0x36519210 r1=0x636d6170 r2=0xffeffb30 r3=0x00000000 lr=0x000ba071 sp=0xffeffb24
+HyperHLE::environment: HOST-RET t0 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAddPropertyListener r0=0x36482350 r1=0x6171726e r2=0x000ba289 r3=0x365042b0 lr=0x000ba0cd sp=0xffeffb24
+HyperHLE::environment: HOST-RET t0 _AudioQueueAddPropertyListener => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x36482350 r1=0x00000001 r2=0x3f800000 r3=0x00000000 lr=0x000ba0ff sp=0xffeffb24
+HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x706b7562 r2=0xffeffb24 r3=0xffeffb28 lr=0x000b9e47 sp=0xffeffb14
+HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042b8 r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36504300 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042bc r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36482470 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042c0 r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36502950 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueuePrime r0=0x36482350 r1=0x00000001 r2=0x00000000 r3=0x000b94e1 lr=0x000b94f1 sp=0xffeffb6c
+HyperHLE::environment: HOST-RET t0 _AudioQueuePrime => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueStart r0=0x36482350 r1=0x00000000 r2=0x00000000 r3=0x000b94e1 lr=0x000b9507 sp=0xffeffb6c
+HyperHLE::environment: HOST-CALL t0 _AudioQueueGetProperty r0=0x36482350 r1=0x6171726e r2=0xffeffb50 r3=0xffeffb4c lr=0x000ba2a5 sp=0xffeffb4c
+HyperHLE::environment: HOST-RET t0 _AudioQueueGetProperty => 0x00000000
+HyperHLE::environment: HOST-RET t0 _AudioQueueStart => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileOpenURL r0=0x3650aa90 r1=0xffeffb30 r2=0x00000000 r3=0xffeffb64 lr=0x000b8883 sp=0xffeffac0
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 99042 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 372864 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileGetProperty r0=0x36481f30 r1=0x66666d74 r2=0xffeffb34 r3=0xffeffaf0 lr=0x000b8899 sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileSetProperty r0=0x36481f30 r1=0x63666d74 r2=0x00000028 r3=0xffeffac8 lr=0x000b88e3 sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileSetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileGetProperty r0=0x36481f30 r1=0x2366726d r2=0xffeffb34 r3=0xffeffb28 lr=0x000b88ff sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileRead r0=0x36481f30 r1=0xffeffb28 r2=0xffeffb18 r3=0x00000001 lr=0x000b8943 sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileRead => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileDispose r0=0x36481f30 r1=0x00001103 r2=0xffeffb64 r3=0x00001101 lr=0x000b8993 sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileDispose => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _alBufferDataStatic r0=0x00000001 r1=0x00001101 r2=0x36534000 r3=0x0005b080 lr=0x000ba8ef sp=0xffeffb58
+HyperHLE::environment: HOST-RET t0 _alBufferDataStatic => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000001 r1=0x00001009 r2=0x00000001 r3=0x0005b080 lr=0x000ba91f sp=0xffeffb58
+HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x00001003 r2=0x3f800000 r3=0x00000001 lr=0x000ba967 sp=0xffeffb58
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x0000100a r2=0x3f800000 r3=0x00000001 lr=0x000ba98b sp=0xffeffb58
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000001 r1=0x00001007 r2=0x00000001 r3=0x00000001 lr=0x000ba607 sp=0xffeffc14
+HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcePlay r0=0x00000001 r1=0x00000000 r2=0x00000001 r3=0x00000001 lr=0x000ba61b sp=0xffeffc14
+HyperHLE::environment: HOST-RET t0 _alSourcePlay => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x0000100a r2=0x3f800000 r3=0x00000001 lr=0x000ba663 sp=0xffeffc18
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/en/startup_screens/nickelodeon_logo.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/en/startup_screens/nickelodeon_logo.xml" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/common/startup_screens/nickelodeon_logo.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/common/startup_screens/nickelodeon_logo.xml" flags=0x0 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/en/startup_screens/nickelodeon_logo.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/en/startup_screens/nickelodeon_logo.png" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/common/startup_screens/nickelodeon_logo.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/common/startup_screens/nickelodeon_logo.png" flags=0x0 => fd=4
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(0x0, internalformat=0x1907, format=0x1907, type=0x1401) (app uploading texture data) [this log will only be shown once]
 
 ### headless-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 28:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
 29:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
 30:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-36:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-37:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-38:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-39:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-40:Register state immediately after panic:
+39:HyperHLE::environment: HOST-CALL t0 _AudioQueueNewOutput r0=0xffeffa9c r1=0x000afa25 r2=0x36482630 r3=0x00000000 lr=0x000afae3 sp=0xffeffa90
+40:HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+41:HyperHLE::environment: HOST-RET t0 _AudioQueueNewOutput => 0x00000000
+42:HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482660 r1=0x00000800 r2=0x36482654 r3=0x00000000 lr=0x000afb05 sp=0xffeffa90
+43:HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+44:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e70 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffa7c
+45:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+46:HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482660 r1=0x00000800 r2=0x36482658 r3=0x00000000 lr=0x000afb05 sp=0xffeffa90
+47:HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+48:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e90 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffa7c
+49:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+50:HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482660 r1=0x00000800 r2=0x3648265c r3=0x00000000 lr=0x000afb05 sp=0xffeffa90
+51:HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+52:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482eb0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffa7c
+53:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+54:HyperHLE::environment: HOST-CALL t0 _AudioQueueStart r0=0x36482660 r1=0x00000000 r2=0x00000000 r3=0x00000000 lr=0x000afb25 sp=0xffeffa90
+55:HyperHLE::environment: HOST-RET t0 _AudioQueueStart => 0x00000000
+96:HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x00000000 r1=0x00000001 r2=0x3f800000 r3=0x36503d50 lr=0x000b8eab sp=0xffeffd78
+97:HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0xffffffce
+98:HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x00000000 r1=0x00000001 r2=0x3f800000 r3=0x00114400 lr=0x000b8ba3 sp=0xffeffd78
+99:HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0xffffffce
+100:HyperHLE::environment: HOST-CALL t0 _AudioQueueNewInput r0=0xffeffd3c r1=0x0002f6a0 r2=0x365910fc r3=0x00000000 lr=0x0002fbc0 sp=0xffeffd30
+101:HyperHLE::environment: HOST-RET t0 _AudioQueueNewInput => 0x00000000
+102:HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36507720 r1=0x00001000 r2=0x36591110 r3=0xffeffd24 lr=0x0002fbe8 sp=0xffeffd30
+103:HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+104:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36507720 r1=0x36503da0 r2=0x00000000 r3=0x00000000 lr=0x0002fc00 sp=0xffeffd30
+105:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+106:HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36507720 r1=0x00001000 r2=0x36591114 r3=0x00000000 lr=0x0002fc10 sp=0xffeffd30
+107:HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+108:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36507720 r1=0x36503dc0 r2=0x00000000 r3=0x00000000 lr=0x0002fc34 sp=0xffeffd30
+109:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+110:HyperHLE::environment: HOST-CALL t0 _AudioQueueStart r0=0x36507720 r1=0x00000000 r2=0xffeffd64 r3=0x73706b72 lr=0x0002fa10 sp=0xffeffd74
+112:HyperHLE::environment: HOST-RET t0 _AudioQueueStart => 0x00000000
+113:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e70 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+114:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+115:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e90 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+116:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+117:HyperHLE::environment: HOST-CALL t0 _AudioFileOpenURL r0=0x3651ab90 r1=0x00000001 r2=0x00000000 r3=0x36502914 lr=0x000b8d25 sp=0xffeffb20
+118:HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+119:HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 562292 bytes of packet data from CAF
+120:HyperHLE::audio::caf_decoder: caf_decoder: produced 2116864 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+121:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("res/cafSounds/SB_SOUNDS_Menue/SBTitel1.caf") (2116864 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+122:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x36519210 for GuestPathBuf("res/cafSounds/SB_SOUNDS_Menue/SBTitel1.caf")
+123:HyperHLE::environment: HOST-RET t0 _AudioFileOpenURL => 0x00000000
+124:HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x64666d74 r2=0xffeffb34 r3=0x36502918 lr=0x000b8d7d sp=0xffeffb34
+125:HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+126:HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x62636e74 r2=0xffeffb34 r3=0x36502940 lr=0x000b8d9f sp=0xffeffb34
+127:HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+128:HyperHLE::environment: HOST-CALL t0 _AudioQueueNewOutput r0=0x36502918 r1=0x000b9a95 r2=0x365042b0 r3=0x36482420 lr=0x000b9ff1 sp=0xffeffb24
+129:HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
+130:HyperHLE::environment: HOST-RET t0 _AudioQueueNewOutput => 0x00000000
+131:HyperHLE::environment: HOST-CALL t0 _AudioFileGetPropertyInfo r0=0x36519210 r1=0x6d676963 r2=0xffeffb30 r3=0x00000000 lr=0x000ba013 sp=0xffeffb24
+132:HyperHLE::environment: HOST-RET t0 _AudioFileGetPropertyInfo => 0x7074793f
+133:HyperHLE::environment: HOST-CALL t0 _AudioFileGetPropertyInfo r0=0x36519210 r1=0x636d6170 r2=0xffeffb30 r3=0x00000000 lr=0x000ba071 sp=0xffeffb24
+134:HyperHLE::environment: HOST-RET t0 _AudioFileGetPropertyInfo => 0x7074793f
+135:HyperHLE::environment: HOST-CALL t0 _AudioQueueAddPropertyListener r0=0x36482350 r1=0x6171726e r2=0x000ba289 r3=0x365042b0 lr=0x000ba0cd sp=0xffeffb24
+136:HyperHLE::environment: HOST-RET t0 _AudioQueueAddPropertyListener => 0x00000000
+137:HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x36482350 r1=0x00000001 r2=0x3f800000 r3=0x00000000 lr=0x000ba0ff sp=0xffeffb24
+138:HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0x00000000
+139:HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x706b7562 r2=0xffeffb24 r3=0xffeffb28 lr=0x000b9e47 sp=0xffeffb14
+140:HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+141:HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042b8 r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+142:HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+143:HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+144:HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+145:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36504300 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+146:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+147:HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042bc r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+148:HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+149:HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+150:HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+151:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36482470 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+152:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+153:HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042c0 r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+154:HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+155:HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+156:HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+157:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36502950 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+158:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+159:HyperHLE::environment: HOST-CALL t0 _AudioQueuePrime r0=0x36482350 r1=0x00000001 r2=0x00000000 r3=0x000b94e1 lr=0x000b94f1 sp=0xffeffb6c
+160:HyperHLE::environment: HOST-RET t0 _AudioQueuePrime => 0x00000000
+161:HyperHLE::environment: HOST-CALL t0 _AudioQueueStart r0=0x36482350 r1=0x00000000 r2=0x00000000 r3=0x000b94e1 lr=0x000b9507 sp=0xffeffb6c
+162:HyperHLE::environment: HOST-CALL t0 _AudioQueueGetProperty r0=0x36482350 r1=0x6171726e r2=0xffeffb50 r3=0xffeffb4c lr=0x000ba2a5 sp=0xffeffb4c
+163:HyperHLE::environment: HOST-RET t0 _AudioQueueGetProperty => 0x00000000
+164:HyperHLE::environment: HOST-RET t0 _AudioQueueStart => 0x00000000
+165:HyperHLE::environment: HOST-CALL t0 _ExtAudioFileOpenURL r0=0x3650aa90 r1=0xffeffb30 r2=0x00000000 r3=0xffeffb64 lr=0x000b8883 sp=0xffeffac0
+166:HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+167:HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 99042 bytes of packet data from CAF
+168:HyperHLE::audio::caf_decoder: caf_decoder: produced 372864 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+169:HyperHLE::environment: HOST-RET t0 _ExtAudioFileOpenURL => 0x00000000
+170:HyperHLE::environment: HOST-CALL t0 _ExtAudioFileGetProperty r0=0x36481f30 r1=0x66666d74 r2=0xffeffb34 r3=0xffeffaf0 lr=0x000b8899 sp=0xffeffac0
+171:HyperHLE::environment: HOST-RET t0 _ExtAudioFileGetProperty => 0x00000000
+172:HyperHLE::environment: HOST-CALL t0 _ExtAudioFileSetProperty r0=0x36481f30 r1=0x63666d74 r2=0x00000028 r3=0xffeffac8 lr=0x000b88e3 sp=0xffeffac0
+173:HyperHLE::environment: HOST-RET t0 _ExtAudioFileSetProperty => 0x00000000
+174:HyperHLE::environment: HOST-CALL t0 _ExtAudioFileGetProperty r0=0x36481f30 r1=0x2366726d r2=0xffeffb34 r3=0xffeffb28 lr=0x000b88ff sp=0xffeffac0
+175:HyperHLE::environment: HOST-RET t0 _ExtAudioFileGetProperty => 0x00000000
+176:HyperHLE::environment: HOST-CALL t0 _ExtAudioFileRead r0=0x36481f30 r1=0xffeffb28 r2=0xffeffb18 r3=0x00000001 lr=0x000b8943 sp=0xffeffac0
+177:HyperHLE::environment: HOST-RET t0 _ExtAudioFileRead => 0x00000000
+178:HyperHLE::environment: HOST-CALL t0 _ExtAudioFileDispose r0=0x36481f30 r1=0x00001103 r2=0xffeffb64 r3=0x00001101 lr=0x000b8993 sp=0xffeffac0
+179:HyperHLE::environment: HOST-RET t0 _ExtAudioFileDispose => 0x00000000
+180:HyperHLE::environment: HOST-CALL t0 _alBufferDataStatic r0=0x00000001 r1=0x00001101 r2=0x36534000 r3=0x0005b080 lr=0x000ba8ef sp=0xffeffb58
+181:HyperHLE::environment: HOST-RET t0 _alBufferDataStatic => 0x00000001
+182:HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000001 r1=0x00001009 r2=0x00000001 r3=0x0005b080 lr=0x000ba91f sp=0xffeffb58
+183:HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000001
+184:HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x00001003 r2=0x3f800000 r3=0x00000001 lr=0x000ba967 sp=0xffeffb58
+185:HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+186:HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x0000100a r2=0x3f800000 r3=0x00000001 lr=0x000ba98b sp=0xffeffb58
+187:HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+188:HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000001 r1=0x00001007 r2=0x00000001 r3=0x00000001 lr=0x000ba607 sp=0xffeffc14
+189:HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000001
+190:HyperHLE::environment: HOST-CALL t0 _alSourcePlay r0=0x00000001 r1=0x00000000 r2=0x00000001 r3=0x00000001 lr=0x000ba61b sp=0xffeffc14
+191:HyperHLE::environment: HOST-RET t0 _alSourcePlay => 0x00000001
+192:HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x0000100a r2=0x3f800000 r3=0x00000001 lr=0x000ba663 sp=0xffeffc18
+193:HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+204:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/errors.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/errors.log" flags=0x601 => fd=4
+205:HyperHLE::libc::signal: Guest received fatal signal 6 (Abort trap) via raise().
 
 ### headless-log.txt (last 120 lines)
-HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
-
-HyperHLE: Base path for HyperHLE files: .
-App bundle info:
-- Display name: Bikini Sports
-- Version: 1.0
-- Identifier: com.mtvn.sbbikinibottomintl1
-- Internal name (canonical): Bikini Sports.app
-- Minimum OS version: 3.0
-- Required device capabilities: (not specified)
-- Device family: iPhone
-
-No options found for this app in touchHLE_default_options.txt
-Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-
-HyperHLE::environment: App needs non-portrait user interface orientation "UIInterfaceOrientationLandscapeRight", applying device orientation LandscapeLeft.
-HyperHLE::environment: iPhone3GS device family is chosen.
-HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-HyperHLE::mach_o: Loading armv7 slice for "Bikini Sports"
-HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
-HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-HyperHLE::dyld: Guest C++ SjLj runtime available: true
-HyperHLE::dyld: Guest C++ ABI implementations: 783 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
-CPU emulation begins now.
-HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/Bikini Sports"]
-HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x3648223c	 R2: 0x364804a0	 R3: 0x00000001
-	 R4: 0x000a9631	 R5: 0x36481f20	 R6: 0xffeffe88	 R7: 0xffeff800
-	 R8: 0x00000000	 R9: 0x364820b0	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00109e10	 SP: 0xffeff6c4	 LR: 0x000a9801	 PC: 0x3647f904
-Attempting to produce stack trace for current thread (#0):
- 0. 0x3647f904 (PC)
- 1. 0xa9801 (LR)
- 2. 0xa490d
- 3. 0xa49db
- 4. 0xa5bb7
- 5. 0xa3aa3
- 6. 0xa3389
- 7. 0xa33b1
- 8. 0xa3417
- 9. 0xaa419
-10. 0x98ce5
-11. 0x6278
-12. 0x64d4
-13. 0x99659
-14. [host function]
-15. 0x3924
-Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.db-journal" flags=0x202 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents" flags=0x0 => fd=5
+HyperHLE::fs: Warning: syncing directory as a guest file.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/texts/english.utf" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/texts/english.utf" flags=0x0 => fd=4
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x00000000 r1=0x00000001 r2=0x3f800000 r3=0x36503d50 lr=0x000b8eab sp=0xffeffd78
+HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0xffffffce
+HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x00000000 r1=0x00000001 r2=0x3f800000 r3=0x00114400 lr=0x000b8ba3 sp=0xffeffd78
+HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0xffffffce
+HyperHLE::environment: HOST-CALL t0 _AudioQueueNewInput r0=0xffeffd3c r1=0x0002f6a0 r2=0x365910fc r3=0x00000000 lr=0x0002fbc0 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueNewInput => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36507720 r1=0x00001000 r2=0x36591110 r3=0xffeffd24 lr=0x0002fbe8 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36507720 r1=0x36503da0 r2=0x00000000 r3=0x00000000 lr=0x0002fc00 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36507720 r1=0x00001000 r2=0x36591114 r3=0x00000000 lr=0x0002fc10 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36507720 r1=0x36503dc0 r2=0x00000000 r3=0x00000000 lr=0x0002fc34 sp=0xffeffd30
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueStart r0=0x36507720 r1=0x00000000 r2=0xffeffd64 r3=0x73706b72 lr=0x0002fa10 sp=0xffeffd74
+HyperHLE::audio::mic: No host microphone available; microphone input will be silent. [this log will only be shown once]
+HyperHLE::environment: HOST-RET t0 _AudioQueueStart => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e70 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482660 r1=0x36482e90 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileOpenURL r0=0x3651ab90 r1=0x00000001 r2=0x00000000 r3=0x36502914 lr=0x000b8d25 sp=0xffeffb20
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 562292 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 2116864 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("res/cafSounds/SB_SOUNDS_Menue/SBTitel1.caf") (2116864 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x36519210 for GuestPathBuf("res/cafSounds/SB_SOUNDS_Menue/SBTitel1.caf")
+HyperHLE::environment: HOST-RET t0 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x64666d74 r2=0xffeffb34 r3=0x36502918 lr=0x000b8d7d sp=0xffeffb34
+HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x62636e74 r2=0xffeffb34 r3=0x36502940 lr=0x000b8d9f sp=0xffeffb34
+HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueNewOutput r0=0x36502918 r1=0x000b9a95 r2=0x365042b0 r3=0x36482420 lr=0x000b9ff1 sp=0xffeffb24
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
+HyperHLE::environment: HOST-RET t0 _AudioQueueNewOutput => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetPropertyInfo r0=0x36519210 r1=0x6d676963 r2=0xffeffb30 r3=0x00000000 lr=0x000ba013 sp=0xffeffb24
+HyperHLE::environment: HOST-RET t0 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetPropertyInfo r0=0x36519210 r1=0x636d6170 r2=0xffeffb30 r3=0x00000000 lr=0x000ba071 sp=0xffeffb24
+HyperHLE::environment: HOST-RET t0 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAddPropertyListener r0=0x36482350 r1=0x6171726e r2=0x000ba289 r3=0x365042b0 lr=0x000ba0cd sp=0xffeffb24
+HyperHLE::environment: HOST-RET t0 _AudioQueueAddPropertyListener => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueSetParameter r0=0x36482350 r1=0x00000001 r2=0x3f800000 r3=0x00000000 lr=0x000ba0ff sp=0xffeffb24
+HyperHLE::environment: HOST-RET t0 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileGetProperty r0=0x36519210 r1=0x706b7562 r2=0xffeffb24 r3=0xffeffb28 lr=0x000b9e47 sp=0xffeffb14
+HyperHLE::environment: HOST-RET t0 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042b8 r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36504300 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042bc r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36482470 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueAllocateBuffer r0=0x36482350 r1=0x00005622 r2=0x365042c0 r3=0x00000000 lr=0x000b9f15 sp=0xffeffb14
+HyperHLE::environment: HOST-RET t0 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x36519210 r1=0x00000000 r2=0xffeffaac r3=0x00000000 lr=0x000b9b97 sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482350 r1=0x36502950 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffa34
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueuePrime r0=0x36482350 r1=0x00000001 r2=0x00000000 r3=0x000b94e1 lr=0x000b94f1 sp=0xffeffb6c
+HyperHLE::environment: HOST-RET t0 _AudioQueuePrime => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueStart r0=0x36482350 r1=0x00000000 r2=0x00000000 r3=0x000b94e1 lr=0x000b9507 sp=0xffeffb6c
+HyperHLE::environment: HOST-CALL t0 _AudioQueueGetProperty r0=0x36482350 r1=0x6171726e r2=0xffeffb50 r3=0xffeffb4c lr=0x000ba2a5 sp=0xffeffb4c
+HyperHLE::environment: HOST-RET t0 _AudioQueueGetProperty => 0x00000000
+HyperHLE::environment: HOST-RET t0 _AudioQueueStart => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileOpenURL r0=0x3650aa90 r1=0xffeffb30 r2=0x00000000 r3=0xffeffb64 lr=0x000b8883 sp=0xffeffac0
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 99042 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 372864 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileGetProperty r0=0x36481f30 r1=0x66666d74 r2=0xffeffb34 r3=0xffeffaf0 lr=0x000b8899 sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileSetProperty r0=0x36481f30 r1=0x63666d74 r2=0x00000028 r3=0xffeffac8 lr=0x000b88e3 sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileSetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileGetProperty r0=0x36481f30 r1=0x2366726d r2=0xffeffb34 r3=0xffeffb28 lr=0x000b88ff sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileRead r0=0x36481f30 r1=0xffeffb28 r2=0xffeffb18 r3=0x00000001 lr=0x000b8943 sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileRead => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _ExtAudioFileDispose r0=0x36481f30 r1=0x00001103 r2=0xffeffb64 r3=0x00001101 lr=0x000b8993 sp=0xffeffac0
+HyperHLE::environment: HOST-RET t0 _ExtAudioFileDispose => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _alBufferDataStatic r0=0x00000001 r1=0x00001101 r2=0x36534000 r3=0x0005b080 lr=0x000ba8ef sp=0xffeffb58
+HyperHLE::environment: HOST-RET t0 _alBufferDataStatic => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000001 r1=0x00001009 r2=0x00000001 r3=0x0005b080 lr=0x000ba91f sp=0xffeffb58
+HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x00001003 r2=0x3f800000 r3=0x00000001 lr=0x000ba967 sp=0xffeffb58
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x0000100a r2=0x3f800000 r3=0x00000001 lr=0x000ba98b sp=0xffeffb58
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000001 r1=0x00001007 r2=0x00000001 r3=0x00000001 lr=0x000ba607 sp=0xffeffc14
+HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcePlay r0=0x00000001 r1=0x00000000 r2=0x00000001 r3=0x00000001 lr=0x000ba61b sp=0xffeffc14
+HyperHLE::environment: HOST-RET t0 _alSourcePlay => 0x00000001
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x0000100a r2=0x3f800000 r3=0x00000001 lr=0x000ba663 sp=0xffeffc18
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000001
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/en/startup_screens/nickelodeon_logo.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/en/startup_screens/nickelodeon_logo.xml" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/common/startup_screens/nickelodeon_logo.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/common/startup_screens/nickelodeon_logo.xml" flags=0x0 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/en/startup_screens/nickelodeon_logo.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/en/startup_screens/nickelodeon_logo.png" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/common/startup_screens/nickelodeon_logo.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Bikini Sports.app/res/menu/common/startup_screens/nickelodeon_logo.png" flags=0x0 => fd=4
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(0x0, internalformat=0x1907, format=0x1907, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/errors.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/errors.log" flags=0x601 => fd=4
+HyperHLE::libc::signal: Guest received fatal signal 6 (Abort trap) via raise().
+HyperHLE::libc::mmap: No mmap or munmap calls were recorded before the guest signal.
+App called raise(6) [signal Abort trap]; ending the guest session through the return-to-host path.
+Guest session ended while returning from a host callback.

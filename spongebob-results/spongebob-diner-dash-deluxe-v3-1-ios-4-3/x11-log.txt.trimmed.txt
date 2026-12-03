@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -34,21 +34,21 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 441 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "SpongeBobDinerDash" at 0x396560
-HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
-HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
+HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
+HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "SpongeBobDinerDash" at 0x396560
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "SpongeBobDinerDash" at 0x396540
+HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "SpongeBobDinerDash" at 0x396548
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
-HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "SpongeBobDinerDash" at 0x396540
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
 HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDinerDash" at 0x396a34
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
@@ -77,10 +77,10 @@ HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type objec
 HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x3cb5f0: requested touchHLE::frameworks::foundation::ns_data::NSDataHostObject, actual host type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
 HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x3cb620: requested touchHLE::frameworks::foundation::ns_data::NSDataHostObject, actual host type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
 HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
-HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
-HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
+HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-SpongeBobDinerDash[0] 6C0F00EB-1E81-48FA-8BCB-EC571CF6963A
+SpongeBobDinerDash[0] 892F2635-6194-47A3-A4D3-6F975EFE0FDE
 HyperHLE::objc::messages: Warning: receiver 0x3004f040 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::gles: Creating an OpenGL ES 1.1 context:
@@ -136,8 +136,8 @@ Dumping registers for current thread (#0)
 	 R4: 0x00000000	 R5: 0x003369b8	 R6: 0x30050570	 R7: 0xffeff5c8
 	 R8: 0x00000014	 R9: 0x00000001	R10: 0x00000000	R11: 0x00000000
 	R12: 0x30009044	 SP: 0xffeff5c0	 LR: 0x00144a8d	 PC: 0x00144a8c
-Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1358, tv_nsec: 575743647 }))
-	 R0: 0x000493e0	 R1: 0x000003e8	 R2: 0x300a4350	 R3: 0x00000001
+Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1136, tv_nsec: 135145632 }))
+	 R0: 0x000493e0	 R1: 0x000003e8	 R2: 0x00194d49	 R3: 0x00000001
 	 R4: 0x3005dc00	 R5: 0x003d0008	 R6: 0x300792e0	 R7: 0x30156f30
 	 R8: 0x3005dc00	 R9: 0x3005ed80	R10: 0xffffffff	R11: 0x00000000
 	R12: 0x30009044	 SP: 0x30156f30	 LR: 0x001f545f	 PC: 0x30025614
@@ -222,8 +222,8 @@ HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x000000b0 (size: 0x4) from byte
 67:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
 68:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
 78:HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
-79:HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
-80:HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
+79:HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
+80:HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
 87:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
 121:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000004 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
 122:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000008 (size: 0x8) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)

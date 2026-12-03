@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -52,131 +52,501 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/common.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/common.cs.dso" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/canvas.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/canvas.cs.dso" flags=0x0 => fd=3
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:534: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x000084ff	 R1: 0x0029b2b8	 R2: 0x00000044	 R3: 0x00000000
-	 R4: 0x3004ed30	 R5: 0x0029b27c	 R6: 0x0029b27c	 R7: 0xffefece0
-	 R8: 0x3004ed10	 R9: 0x00267aec	R10: 0x00000010	R11: 0x00000000
-	R12: 0x00270cbc	 SP: 0xffefeca0	 LR: 0x001c9d08	 PC: 0x300272f4
-Attempting to produce stack trace for current thread (#0):
- 0. 0x300272f4 (PC)
- 1. 0x1c9d08 (LR)
- 2. 0x1ce3a8
- 3. 0x67820
- 4. 0x1d0718
- 5. 0xcaa54
- 6. 0x1b0b98
- 7. 0x1b0570
- 8. 0x1b0570
- 9. 0x1b0570
-10. 0x1d5650
-11. 0x1b4128
-12. 0x1bd3e0
-13. 0x1c1e9c
-14. 0x571b0
-15. 0x63fbc
-16. 0x1cbb48
-17. 0x1c662c
-18. [host function]
-19. 0x3fbbc
-Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
-HyperHLE failed: OpenGL ES is not supported in headless mode
-AudioPlayer----------------constructedAudioPlayer----------------destroyedheadless finished
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x2, first=0, count=4) (app submitting first draw) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gui/profiles.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gui/profiles.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/levelManagement.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/levelManagement.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/projectManagement.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/projectManagement.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/projectResources.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/projectResources.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/mainScreen.gui.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/mainScreen.gui.dso" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(256x256, internalformat=0x1906, format=0x1906, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2601) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gui/images/window.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gui/images/window.png" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_logoSplash_lbx.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_logoSplash_lbx.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/intro.t2d.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/intro.t2d.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/audio.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/audio.cs.dso" flags=0x0 => fd=3
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiProfiles.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiProfiles.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/game.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/game.cs.dso" flags=0x0 => fd=3
+AudioPlayer----------------constructedAudioPlayer----------------destroyedgame/gameScripts/game.cs (44): Unable to find function enableJoystick
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/IntroState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/IntroState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/IntroState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/SpongebobGame.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/SpongebobGame.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/SpongebobGame.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/StateMachine.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/StateMachine.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/StateMachine.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/SimpleState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/SimpleState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/SimpleState.cs.
+SpongebobGame::onAdd
+--------------lock
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/exec.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/exec.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/exec.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/GameState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/GameState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/GameState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/languageState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/languageState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/languageState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/StartScreenState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/StartScreenState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/StartScreenState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/MainMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/MainMenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/MainMenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/CreditsMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/CreditsMenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/CreditsMenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/OptionsMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/OptionsMenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/OptionsMenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/trainingMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/trainingMenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/trainingMenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/jellyFishGrooveMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/jellyFishGrooveMenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/jellyFishGrooveMenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/bubbleBongosMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/bubbleBongosMenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/bubbleBongosMenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/letsRockMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/letsRockMenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/letsRockMenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/careerMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/careerMenueState.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/careerMenueState.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/jellyFishGroove/jellyFishGroove.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/jellyFishGroove/jellyFishGroove.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/jellyFishGroove/jellyFishGroove.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/levelBuilderUtility.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/levelBuilderUtility.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/levelBuilderUtility.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/localizationManager.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/localizationManager.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/localizationManager.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/loadingScreen.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/loadingScreen.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/loadingScreen.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/savingController.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/savingController.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/savingController.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/facebookController.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/facebookController.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/facebookController.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/storeKitController.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/storeKitController.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/storeKitController.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/unlockManager.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/unlockManager.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/unlockManager.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/scoreManager.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/scoreManager.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/scoreManager.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/optionsManager.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/optionsManager.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/optionsManager.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/popup.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/popup.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/popup.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/tutorial.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/tutorial.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/tutorial.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/audioHandler.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/audioHandler.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/audioHandler.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiLoader.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiLoader.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiLoader.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/mainMenueLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/mainMenueLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/mainMenueLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/trainingLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/trainingLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/trainingLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/creditsLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/creditsLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/creditsLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerMenueLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerMenueLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerMenueLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/startGuiLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/startGuiLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/startGuiLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/optionsLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/optionsLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/optionsLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/languageGuiLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/languageGuiLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/languageGuiLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/popupGuiLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/popupGuiLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/popupGuiLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/tutorialLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/tutorialLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/tutorialLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/pauseMenueLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/pauseMenueLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/pauseMenueLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosStartLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosStartLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosStartLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockStartLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockStartLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockStartLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveStartLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveStartLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveStartLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGEndScreenLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGEndScreenLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGEndScreenLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerEndScreenLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerEndScreenLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerEndScreenLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGCareerEndScreenLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGCareerEndScreenLogic.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGCareerEndScreenLogic.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/spongebobDatablocks.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/spongebobDatablocks.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/spongebobDatablocks.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MGM_GFX/MGM_background.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MGM_GFX/MGM_background.pvr" flags=0x0 => fd=3
+ImageMap(MGM_backgroundImageMap)SrcBitmap(game/data/images/gui/MGM_GFX/MGM_background) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_n.pvr" flags=0x0 => fd=3
+ImageMap(MGG_GP_BTN_pause_nImageMap)SrcBitmap(game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_n) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_timelineIcon.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_timelineIcon.pvr" flags=0x0 => fd=3
+ImageMap(MGG_timelineIconImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_timelineIcon) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityBar.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityBar.png" flags=0x0 => fd=3
+ImageMap(MGG_GP_qualityBarImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityBar) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityBarMarker.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityBarMarker.pvr" flags=0x0 => fd=3
+ImageMap(MGG_GP_qualityBarMarkerImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityBarMarker) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q1.pvr" flags=0x0 => fd=3
+ImageMap(JFG_ES_ANIM_spongebob_Q1ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (JFG_ES_ANIM_spongebob_Q1ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ES_ANIM_spongebob_Q1Animation of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q2.pvr" flags=0x0 => fd=3
+ImageMap(JFG_ES_ANIM_spongebob_Q2ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (JFG_ES_ANIM_spongebob_Q2ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ES_ANIM_spongebob_Q2Animation of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q3.pvr" flags=0x0 => fd=3
+ImageMap(JFG_ES_ANIM_spongebob_Q3ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (JFG_ES_ANIM_spongebob_Q3ImageMap)
 
 ### headless-stdout.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-54:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:534: OpenGL ES is not supported in headless mode
-55:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-56:Register state immediately after panic:
-85:HyperHLE failed: OpenGL ES is not supported in headless mode
+181:ImageMap(MGM_backgroundImageMap)SrcBitmap(game/data/images/gui/MGM_GFX/MGM_background) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+183:ImageMap(MGG_GP_BTN_pause_nImageMap)SrcBitmap(game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_n) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+185:ImageMap(MGG_timelineIconImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_timelineIcon) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+187:ImageMap(MGG_GP_qualityBarImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityBar) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+189:ImageMap(MGG_GP_qualityBarMarkerImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityBarMarker) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+191:ImageMap(JFG_ES_ANIM_spongebob_Q1ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+193:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ES_ANIM_spongebob_Q1Animation of class t2dAnimationDatablock.
+195:ImageMap(JFG_ES_ANIM_spongebob_Q2ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+197:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ES_ANIM_spongebob_Q2Animation of class t2dAnimationDatablock.
+199:ImageMap(JFG_ES_ANIM_spongebob_Q3ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+201:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ES_ANIM_spongebob_Q3Animation of class t2dAnimationDatablock.
+203:ImageMap(JFG_ES_ANIM_spongebob_Q4ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q4) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+205:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ES_ANIM_spongebob_Q4Animation of class t2dAnimationDatablock.
+207:ImageMap(JFG_ES_ANIM_spongebob_Q5ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q5) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+209:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ES_ANIM_spongebob_Q5Animation of class t2dAnimationDatablock.
+211:ImageMap(JFG_ES_ANIM_spongebob_GameOverImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_gameLost) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+213:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ES_ANIM_spongebob_GameOverAnimation of class t2dAnimationDatablock.
+215:ImageMap(JFG_ES_backgroundImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ES_background) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+217:ImageMap(MGG_ANIM_comboNum_2xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_comboNum_2x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+219:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_comboNum_invisibleAnimation of class t2dAnimationDatablock.
+221:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_comboNum_2xAnimation of class t2dAnimationDatablock.
+223:ImageMap(MGG_ANIM_comboNum_3xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_comboNum_3x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+225:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_comboNum_3xAnimation of class t2dAnimationDatablock.
+227:ImageMap(MGG_ANIM_comboNum_4xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_comboNum_4x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+229:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_comboNum_4xAnimation of class t2dAnimationDatablock.
+231:ImageMap(MGG_ANIM_comboNum_8xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_comboNum_8x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+233:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_comboNum_8xAnimation of class t2dAnimationDatablock.
+235:ImageMap(MGG_GFX_interstitial_Q1ImageMap)SrcBitmap(game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+237:ImageMap(MGG_GFX_interstitial_Q2ImageMap)SrcBitmap(game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+239:ImageMap(MGG_GFX_interstitial_Q3ImageMap)SrcBitmap(game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+241:ImageMap(MGG_GFX_interstitial_Q4ImageMap)SrcBitmap(game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q4) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+243:ImageMap(MGG_GFX_interstitial_Q5ImageMap)SrcBitmap(game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q5) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+245:ImageMap(JFG_ANIM_garynomeImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_garynome) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+247:ImageMap(JFG_ANIM_garynome_1xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_garynome_1x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+249:ImageMap(JFG_ANIM_garynome_2xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_garynome_2x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+251:ImageMap(JFG_ANIM_garynome_3xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_garynome_3x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+253:ImageMap(JFG_ANIM_garynome_4xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_garynome_4x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+255:ImageMap(JFG_ANIM_garynome_8xImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_garynome_8x) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+257:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_garynomeIdleAnimation of class t2dAnimationDatablock.
+259:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_garynomeTickAnimation of class t2dAnimationDatablock.
+261:ImageMap(interstitial_backgroundImageMap)SrcBitmap(game/data/images/minigameGenerale/interstitial_background) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+263:ImageMap(MGG_ANIM_comboNum_8xShakeImageMap)SrcBitmap(game/data/images/en/MGG_ANIM/MGG_ANIM_comboNum_8xShake) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+265:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_comboNum_8xShakeInvisibleAnimation of class t2dAnimationDatablock.
+267:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_comboNum_8xShakeAnimation of class t2dAnimationDatablock.
+269:ImageMap(MGG_timelineStatusImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_timelineStatus) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+271:ImageMap(MGG_GP_BTN_pause_dImageMap)SrcBitmap(game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_d) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+273:ImageMap(MGG_timelineTimeImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_timelineBar) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+275:ImageMap(MGG_GP_qualityStatus_02ImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityStatus_02) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+277:ImageMap(MGG_GP_qualityStatus_03ImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityStatus_03) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+279:ImageMap(MGG_GP_qualityStatus_04ImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityStatus_04) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+281:ImageMap(MGG_GP_qualityStatus_05ImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityStatus_05) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+283:ImageMap(MGG_GP_qualityStatus_01ImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_GP_qualityStatus_01) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+285:ImageMap(MGG_ANIM_jellyFishPositive1ImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_jellyFishPositive1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+287:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_jellyFishPositive1Animation of class t2dAnimationDatablock.
+289:ImageMap(MGG_ANIM_jellyFishNegative1ImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_jellyFishNegative1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+291:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_jellyFishNegative1Animation of class t2dAnimationDatablock.
+293:ImageMap(MGG_ANIM_jellyFishNeutral1ImageMap)SrcBitmap(game/data/images/minigameGenerale/MGG_ANIM_jellyFishNeutral1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+295:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object MGG_ANIM_jellyFishNeutral1Animation of class t2dAnimationDatablock.
+297:ImageMap(JFG_ANIM_anemoneActive1ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+299:ImageMap(JFG_ANIM_anemoneActive2ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+301:ImageMap(JFG_ANIM_anemoneActive3ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+303:ImageMap(JFG_ANIM_anemoneActive4ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive4) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+305:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_anemoneActive1Animation of class t2dAnimationDatablock.
+307:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_anemoneActive2Animation of class t2dAnimationDatablock.
+309:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_anemoneActive3Animation of class t2dAnimationDatablock.
+311:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_anemoneActive4Animation of class t2dAnimationDatablock.
+313:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_anemoneIdle1Animation of class t2dAnimationDatablock.
+315:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_anemoneIdle2Animation of class t2dAnimationDatablock.
+317:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_anemoneIdle3Animation of class t2dAnimationDatablock.
+319:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_anemoneIdle4Animation of class t2dAnimationDatablock.
+321:ImageMap(JFG_ANIM_shellActive3_4ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_shellActive3_4) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+323:ImageMap(JFG_ANIM_shellActive1_2ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_shellActive1_2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+325:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shellIdle1Animation of class t2dAnimationDatablock.
+327:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shellIdle2Animation of class t2dAnimationDatablock.
+329:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shellIdle3Animation of class t2dAnimationDatablock.
+331:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shellIdle4Animation of class t2dAnimationDatablock.
+333:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shellActive1Animation of class t2dAnimationDatablock.
+335:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shellActive2Animation of class t2dAnimationDatablock.
+337:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shellActive3Animation of class t2dAnimationDatablock.
+339:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shellActive4Animation of class t2dAnimationDatablock.
+341:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shell1Animation_redGlow of class t2dAnimationDatablock.
+343:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shell2Animation_redGlow of class t2dAnimationDatablock.
+345:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shell3Animation_redGlow of class t2dAnimationDatablock.
+347:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shell4Animation_redGlow of class t2dAnimationDatablock.
+349:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shell1Animation_missed of class t2dAnimationDatablock.
+351:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shell2Animation_missed of class t2dAnimationDatablock.
+353:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shell3Animation_missed of class t2dAnimationDatablock.
+355:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_shell4Animation_missed of class t2dAnimationDatablock.
+357:ImageMap(JFG_backgroundLevel1_normalImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_backgroundLevel1_normal) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+359:ImageMap(JFG_backgroundLevel1_comboImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_backgroundLevel1_combo) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+361:ImageMap(JFG_ANIM_spongebobDancing_GP_Q5ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+363:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q5Animation of class t2dAnimationDatablock.
+365:ImageMap(JFG_ANIM_spongebobDancing_GP_Q3_Q4_l1ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q3_Q4_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+367:ImageMap(JFG_ANIM_spongebobDancing_GP_Q1_Q2_l1ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+369:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q1Animation of class t2dAnimationDatablock.
+371:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q2Animation of class t2dAnimationDatablock.
+373:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q3Animation of class t2dAnimationDatablock.
+375:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q4Animation of class t2dAnimationDatablock.
+377:ImageMap(JFG_backgroundLevel2_comboImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_backgroundLevel2_combo) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+379:ImageMap(JFG_backgroundLevel2_normalImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_backgroundLevel2_normal) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+381:ImageMap(JFG_ANIM_spongebobDancing_GP_Q5_Lv2ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+383:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q5Animation_Lv2 of class t2dAnimationDatablock.
+385:ImageMap(JFG_ANIM_spongebobDancing_GP_Q3_Q4_l2ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q3_Q4_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+387:ImageMap(JFG_ANIM_spongebobDancing_GP_Q1_Q2_l2ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+389:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q1Animation_Lv2 of class t2dAnimationDatablock.
+391:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q2Animation_Lv2 of class t2dAnimationDatablock.
+393:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q3Animation_Lv2 of class t2dAnimationDatablock.
+395:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q4Animation_Lv2 of class t2dAnimationDatablock.
+397:ImageMap(JFG_ANIM_spongebobDancing_GP_Q5_Lv3ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+399:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q5Animation_Lv3 of class t2dAnimationDatablock.
+401:ImageMap(JFG_backgroundLevel3_comboImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_backgroundLevel3_combo) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+403:ImageMap(JFG_backgroundLevel3_normalImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_backgroundLevel3_normal) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+405:ImageMap(JFG_ANIM_spongebobDancing_GP_Q1_Q2_l3ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+407:ImageMap(JFG_ANIM_spongebobDancing_GP_Q3_Q4_l3ImageMap)SrcBitmap(game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q3_Q4_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+409:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q1Animation_Lv3 of class t2dAnimationDatablock.
+411:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q2Animation_Lv3 of class t2dAnimationDatablock.
+413:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q3Animation_Lv3 of class t2dAnimationDatablock.
+415:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object JFG_ANIM_spongebobDancing_GP_Q4Animation_Lv3 of class t2dAnimationDatablock.
+417:ImageMap(BB_BTN_arrowLeftColor_dImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_BTN_arrowLeftColor_d) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+419:ImageMap(BB_BTN_arrowLeftColor_nImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_BTN_arrowLeftColor_n) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+421:ImageMap(BB_BTN_arrowRightColor_dImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_BTN_arrowRightColor_d) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+423:ImageMap(BB_BTN_arrowRightColor_nImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_BTN_arrowRightColor_n) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+425:ImageMap(BB_JellyFishLeft_activeImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_JellyFishLeft_active) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+427:ImageMap(BB_JellyFishRight_activeImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_JellyFishRight_active) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+429:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_jellyfishActiveRight of class t2dAnimationDatablock.
+431:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_jellyfishActiveLeft of class t2dAnimationDatablock.
+433:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_jellyfishIdleLeft of class t2dAnimationDatablock.
+435:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_jellyfishIdleRight of class t2dAnimationDatablock.
+437:ImageMap(BB_ANIM_bubble_allImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_bubble_all) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+439:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_anim_BubbleAnimationStatic_Big of class t2dAnimationDatablock.
+441:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_anim_BubbleAnimation of class t2dAnimationDatablock.
+443:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_anim_BubbleLeft of class t2dAnimationDatablock.
+445:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_anim_BubbleRight of class t2dAnimationDatablock.
+447:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_anim_BubbleAnimationStatic_Small of class t2dAnimationDatablock.
+449:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_anim_BubbleIdle of class t2dAnimationDatablock.
+451:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_anim_BubbleBurstLeft of class t2dAnimationDatablock.
+453:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_anim_BubbleBurstRight of class t2dAnimationDatablock.
+455:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_bubble_grow_big of class t2dAnimationDatablock.
+457:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_bubble_shrink_normal of class t2dAnimationDatablock.
+459:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_jellyfishActiveRight_8x of class t2dAnimationDatablock.
+461:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_jellyfishIdleRight_8x of class t2dAnimationDatablock.
+463:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_jellyfishActiveLeft_8x of class t2dAnimationDatablock.
+465:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_jellyfishIdleLeft_8x of class t2dAnimationDatablock.
+467:ImageMap(BB_JellyFishLeft_glowImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_JellyFishLeft_glow) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+469:ImageMap(BB_JellyFishRight_glowImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_JellyFishRight_glow) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+471:ImageMap(BB_backgroundLevel1ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_backgroundLevel1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+473:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q1ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+475:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q1Animation of class t2dAnimationDatablock.
+477:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q4_Q5ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q4_Q5) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+479:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q2_Q3ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q2_Q3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+481:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q2Animation of class t2dAnimationDatablock.
+483:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q3Animation of class t2dAnimationDatablock.
+485:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q4Animation of class t2dAnimationDatablock.
+487:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q5Animation of class t2dAnimationDatablock.
+489:ImageMap(BB_backgroundLevel2ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_backgroundLevel2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+491:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q1ImageMap_Lv2)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q1_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+493:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q1Animation_Lv2 of class t2dAnimationDatablock.
+495:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q2_Q3_l2ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q2_Q3_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+497:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q4_Q5_l2ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q4_Q5_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+499:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q2Animation_Lv2 of class t2dAnimationDatablock.
+501:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q3Animation_Lv2 of class t2dAnimationDatablock.
+503:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q4Animation_Lv2 of class t2dAnimationDatablock.
+505:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q5Animation_Lv2 of class t2dAnimationDatablock.
+507:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q1ImageMap_Lv3)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q1_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+509:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q1Animation_Lv3 of class t2dAnimationDatablock.
+511:ImageMap(BB_backgroundLevel3ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_backgroundLevel3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+513:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q4_Q5_l3ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q4_Q5_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+515:ImageMap(BB_ANIM_spongebobPatrickDancing_GP_Q2_Q3_l3ImageMap)SrcBitmap(game/data/images/bubbleBongos/BB_ANIM_spongebobPatrickDancing_GP_Q2_Q3_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+517:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q2Animation_Lv3 of class t2dAnimationDatablock.
+519:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q3Animation_Lv3 of class t2dAnimationDatablock.
+521:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q4Animation_Lv3 of class t2dAnimationDatablock.
+523:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object BB_ANIM_spongebobPatrickDancing_GP_Q5Animation_Lv3 of class t2dAnimationDatablock.
+525:ImageMap(LR_BTN_tap_nImageMap)SrcBitmap(game/data/images/letsRock/LR_BTN_tap_n) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+527:ImageMap(LR_guitarStringImageMap)SrcBitmap(game/data/images/letsRock/LR_guitarString) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+529:ImageMap(LR_guitarStringComboTimeImageMap)SrcBitmap(game/data/images/letsRock/LR_guitarStringComboTime) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+531:ImageMap(LR_ANIM_burger_allImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_burger_all) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+533:ImageMap(LR_burgerImageMap)SrcBitmap(game/data/images/letsRock/LR_burger) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+535:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_burger_hit of class t2dAnimationDatablock.
+537:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_burger_wrong of class t2dAnimationDatablock.
+539:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_burger_missed of class t2dAnimationDatablock.
+541:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_burger_idle of class t2dAnimationDatablock.
+543:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_burger_Gone of class t2dAnimationDatablock.
+545:ImageMap(LR_BTN_tap_redImageMap)SrcBitmap(game/data/images/letsRock/LR_BTN_tap_red) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+547:ImageMap(LR_BTN_tap_greenImageMap)SrcBitmap(game/data/images/letsRock/LR_BTN_tap_green) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+549:ImageMap(LR_backgroundLevel1ImageMap)SrcBitmap(game/data/images/letsRock/LR_backgroundLevel1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+551:ImageMap(LR_ANIM_spongebobDancing_GP_Q1ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+553:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q1Animation of class t2dAnimationDatablock.
+555:ImageMap(LR_ANIM_spongebobDancing_GP_Q2_Q3_l1ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+557:ImageMap(LR_ANIM_spongebobDancing_GP_Q4_Q5_l1ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+559:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q2Animation of class t2dAnimationDatablock.
+561:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q3Animation of class t2dAnimationDatablock.
+563:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q4Animation of class t2dAnimationDatablock.
+565:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q5Animation of class t2dAnimationDatablock.
+567:ImageMap(LR_ANIM_crowdMrKrabs_l1ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+569:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_mrKrabsAnimation of class t2dAnimationDatablock.
+571:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_crowdAnimation of class t2dAnimationDatablock.
+573:ImageMap(LR_backgroundLevel2ImageMap)SrcBitmap(game/data/images/letsRock/LR_backgroundLevel2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+575:ImageMap(LR_ANIM_spongebobDancing_GP_Q1_l2ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+577:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q1Animation_Lv2 of class t2dAnimationDatablock.
+579:ImageMap(LR_ANIM_spongebobDancing_GP_Q4_Q5_l2ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+581:ImageMap(LR_ANIM_spongebobDancing_GP_Q2_Q3_l2ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+583:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q2Animation_Lv2 of class t2dAnimationDatablock.
+585:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q3Animation_Lv2 of class t2dAnimationDatablock.
+587:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q4Animation_Lv2 of class t2dAnimationDatablock.
+589:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q5Animation_Lv2 of class t2dAnimationDatablock.
+591:ImageMap(LR_ANIM_crowdMrKrabs_l2ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+593:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_mrKrabsAnimation_Lv2 of class t2dAnimationDatablock.
+595:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_crowdAnimation_Lv2 of class t2dAnimationDatablock.
+597:ImageMap(LR_backgroundLevel3ImageMap)SrcBitmap(game/data/images/letsRock/LR_backgroundLevel3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+599:ImageMap(LR_ANIM_spongebobDancing_GP_Q1_l3ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+601:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q1Animation_Lv3 of class t2dAnimationDatablock.
+603:ImageMap(LR_ANIM_spongebobDancing_GP_Q4_Q5_l3ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+605:ImageMap(LR_ANIM_spongebobDancing_GP_Q2_Q3_l3ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+607:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q2Animation_Lv3 of class t2dAnimationDatablock.
+609:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q3Animation_Lv3 of class t2dAnimationDatablock.
+611:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q4Animation_Lv3 of class t2dAnimationDatablock.
+613:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q5Animation_Lv3 of class t2dAnimationDatablock.
+615:ImageMap(LR_ANIM_crowdMrKrabs_l3ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+617:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_mrKrabsAnimation_Lv3 of class t2dAnimationDatablock.
+619:game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_crowdAnimation_Lv3 of class t2dAnimationDatablock.
+643:HyperHLE::environment: HOST-CALL t0 _alBufferData r0=0x00000001 r1=0x00001103 r2=0x30569000 r3=0x00015888 lr=0x0006c5d4 sp=0xffefe67c
+644:HyperHLE::environment: HOST-RET t0 _alBufferData => 0x00000001
+648:HyperHLE::environment: HOST-CALL t0 _alBufferData r0=0x00000002 r1=0x00001103 r2=0x305a2000 r3=0x00079ee4 lr=0x0006c5d4 sp=0xffefe67c
+649:HyperHLE::environment: HOST-RET t0 _alBufferData => 0x00000002
+653:HyperHLE::environment: HOST-CALL t0 _alBufferData r0=0x00000003 r1=0x00001103 r2=0x305a2000 r3=0x0002b110 lr=0x0006c5d4 sp=0xffefe67c
+654:HyperHLE::environment: HOST-RET t0 _alBufferData => 0x00000003
 
 ### headless-stdout.txt (last 120 lines)
-HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
-
-HyperHLE: Base path for HyperHLE files: .
-App bundle info:
-- Display name: SpongeBob
-- Version: 2.0
-- Identifier: com.mtvn.SpongeBobJellyFishJam
-- Internal name (canonical): SpongeBob.app
-- Minimum OS version: 3.0
-- Required device capabilities: (not specified)
-- Device family: iPhone
-
-No options found for this app in touchHLE_default_options.txt
-Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-
-HyperHLE::environment: iPhone3GS device family is chosen.
-HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-HyperHLE::mach_o: Loading armv6 slice for "SpongeBob"
-HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
-HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-HyperHLE::dyld: Guest C++ SjLj runtime available: true
-HyperHLE::dyld: Guest C++ ABI implementations: 1589 symbols will bypass host stubs
-HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
-CPU emulation begins now.
-HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob"]
-HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
-Initial Command Line
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="iPhoneCmdLine.txt" resolved="iPhoneCmdLine.txt" flags=0x0 => fd=-1
-0 : /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob
-Merged Command Line
-0 : /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30088be0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
-HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: TGBAppDelegate (original: UICustomObject)
-performing mainInit()
-HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="main.cs" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/main.cs" flags=0x0 => fd=3
-SpongeBob[0] setAudioSessionActive CALLED
-SpongeBob[0] setAudioSessionActive trying to set audiosession to 1
-SpongeBob[0] setAudioSessionActive successfully set audiosession to 1
-HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/main.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/main.cs.dso" flags=0x0 => fd=3
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/main.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/main.cs.dso" flags=0x0 => fd=3
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/preferences/defaultPrefs.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/preferences/defaultPrefs.cs.dso" flags=0x0 => fd=3
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/properties.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/properties.cs.dso" flags=0x0 => fd=3
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/common.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/common.cs.dso" flags=0x0 => fd=3
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/canvas.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/canvas.cs.dso" flags=0x0 => fd=3
-HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:534: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x000084ff	 R1: 0x0029b2b8	 R2: 0x00000044	 R3: 0x00000000
-	 R4: 0x3004ed30	 R5: 0x0029b27c	 R6: 0x0029b27c	 R7: 0xffefece0
-	 R8: 0x3004ed10	 R9: 0x00267aec	R10: 0x00000010	R11: 0x00000000
-	R12: 0x00270cbc	 SP: 0xffefeca0	 LR: 0x001c9d08	 PC: 0x300272f4
-Attempting to produce stack trace for current thread (#0):
- 0. 0x300272f4 (PC)
- 1. 0x1c9d08 (LR)
- 2. 0x1ce3a8
- 3. 0x67820
- 4. 0x1d0718
- 5. 0xcaa54
- 6. 0x1b0b98
- 7. 0x1b0570
- 8. 0x1b0570
- 9. 0x1b0570
-10. 0x1d5650
-11. 0x1b4128
-12. 0x1bd3e0
-13. 0x1c1e9c
-14. 0x571b0
-15. 0x63fbc
-16. 0x1cbb48
-17. 0x1c662c
-18. [host function]
-19. 0x3fbbc
-Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
-HyperHLE failed: OpenGL ES is not supported in headless mode
-AudioPlayer----------------constructedAudioPlayer----------------destroyedheadless finished
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l1.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_spongebobDancing_GP_Q2_Q3_l1ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l1.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_spongebobDancing_GP_Q4_Q5_l1ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q2_Q3_l1ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q2Animation of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q2_Q3_l1ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q3Animation of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q4_Q5_l1ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q4Animation of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q4_Q5_l1ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q5Animation of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l1.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_crowdMrKrabs_l1ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l1) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_crowdMrKrabs_l1ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_mrKrabsAnimation of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_crowdMrKrabs_l1ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_crowdAnimation of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_backgroundLevel2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_backgroundLevel2.pvr" flags=0x0 => fd=3
+ImageMap(LR_backgroundLevel2ImageMap)SrcBitmap(game/data/images/letsRock/LR_backgroundLevel2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l2.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_spongebobDancing_GP_Q1_l2ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q1_l2ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q1Animation_Lv2 of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l2.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_spongebobDancing_GP_Q4_Q5_l2ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l2.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_spongebobDancing_GP_Q2_Q3_l2ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q2_Q3_l2ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q2Animation_Lv2 of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q2_Q3_l2ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q3Animation_Lv2 of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q4_Q5_l2ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q4Animation_Lv2 of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q4_Q5_l2ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q5Animation_Lv2 of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l2.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_crowdMrKrabs_l2ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l2) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_crowdMrKrabs_l2ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_mrKrabsAnimation_Lv2 of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_crowdMrKrabs_l2ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_crowdAnimation_Lv2 of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_backgroundLevel3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_backgroundLevel3.pvr" flags=0x0 => fd=3
+ImageMap(LR_backgroundLevel3ImageMap)SrcBitmap(game/data/images/letsRock/LR_backgroundLevel3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l3.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_spongebobDancing_GP_Q1_l3ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q1_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q1_l3ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q1Animation_Lv3 of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l3.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_spongebobDancing_GP_Q4_Q5_l3ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q4_Q5_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l3.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_spongebobDancing_GP_Q2_Q3_l3ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_spongebobDancing_GP_Q2_Q3_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q2_Q3_l3ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q2Animation_Lv3 of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q2_Q3_l3ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q3Animation_Lv3 of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q4_Q5_l3ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q4Animation_Lv3 of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_spongebobDancing_GP_Q4_Q5_l3ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_spongebobDancing_GP_Q5Animation_Lv3 of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l3.pvr" flags=0x0 => fd=3
+ImageMap(LR_ANIM_crowdMrKrabs_l3ImageMap)SrcBitmap(game/data/images/letsRock/LR_ANIM_crowdMrKrabs_l3) Error: 'Reported Maximum Hardware Texture Size is invalid!' (11)
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_crowdMrKrabs_l3ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_mrKrabsAnimation_Lv3 of class t2dAnimationDatablock.
+t2dAnimationDatablock::onAdd() - ImageMap Datablock is invalid, cannot create animation! (LR_ANIM_crowdMrKrabs_l3ImageMap)
+game/gameScripts/spongebobDatablocks.cs (0): Register object failed for object LR_ANIM_crowdAnimation_Lv3 of class t2dAnimationDatablock.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/careerDatablocks.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/careerDatablocks.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/careerDatablocks.cs.
+Missing file: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/save/sr_spongebob_data.cs!
+HyperHLE::fs: Warning: attempt to create directory at path GuestPath("Documents/"), but parent directory is read-only
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/german.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/german.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/german.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/english.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/english.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/english.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/french.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/french.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/french.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/spanish.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/spanish.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/spanish.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/italian.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/italian.cs.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/italian.cs.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/english.lso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/english.lso" flags=0x0 => fd=3
+Language english [game/gameScripts/langFiles/english.lso] activated.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/english.lso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/langFiles/english.lso" flags=0x0 => fd=3
+Language english [game/gameScripts/langFiles/english.lso] activated.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/loading.gui.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/loading.gui.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/loading.gui.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_SOUND_buttonTap.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_SOUND_buttonTap.wav" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_SOUND_buttonTap.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_SOUND_buttonTap.wav" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_SOUND_buttonTap.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_SOUND_buttonTap.wav" flags=0x0 => fd=3
+HyperHLE::environment: HOST-CALL t0 _alBufferData r0=0x00000001 r1=0x00001103 r2=0x30569000 r3=0x00015888 lr=0x0006c5d4 sp=0xffefe67c
+HyperHLE::environment: HOST-RET t0 _alBufferData => 0x00000001
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_MUSIC_buttonLeadInGame.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_MUSIC_buttonLeadInGame.wav" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_MUSIC_buttonLeadInGame.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_MUSIC_buttonLeadInGame.wav" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_MUSIC_buttonLeadInGame.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/menu/MG_MUSIC_buttonLeadInGame.wav" flags=0x0 => fd=3
+HyperHLE::environment: HOST-CALL t0 _alBufferData r0=0x00000002 r1=0x00001103 r2=0x305a2000 r3=0x00079ee4 lr=0x0006c5d4 sp=0xffefe67c
+HyperHLE::environment: HOST-RET t0 _alBufferData => 0x00000002
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/general/MGM_SOUND_buttonSS_Bubbles.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/general/MGM_SOUND_buttonSS_Bubbles.wav" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/general/MGM_SOUND_buttonSS_Bubbles.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/general/MGM_SOUND_buttonSS_Bubbles.wav" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/general/MGM_SOUND_buttonSS_Bubbles.wav" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/audio/general/MGM_SOUND_buttonSS_Bubbles.wav" flags=0x0 => fd=3
+HyperHLE::environment: HOST-CALL t0 _alBufferData r0=0x00000003 r1=0x00001103 r2=0x305a2000 r3=0x0002b110 lr=0x0006c5d4 sp=0xffefe67c
+HyperHLE::environment: HOST-RET t0 _alBufferData => 0x00000003
+--------------lock
+t2dSceneGraph::onRemove
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/languageScreen.gui.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/languageScreen.gui.dso" flags=0x0 => fd=3
+Loading compiled script /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/languageScreen.gui.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/TM_GFX/TM_background.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/TM_GFX/TM_background.pvr" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c00, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_headline_selectLang.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_headline_selectLang.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_en_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_en_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_en_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_en_d.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_de_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_de_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_de_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_de_d.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_fr_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_fr_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_fr_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_fr_d.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_es_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_es_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_es_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_es_d.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_it_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_it_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_it_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_GFX_selectLang_it_d.pvr" flags=0x0 => fd=3
+--------------unlock
+headless finished

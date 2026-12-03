@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -31,19 +31,33 @@ HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/li
 spongeball-iphone-full[0] Can not determine display type, guessing based on build type
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
+spongeball-iphone-full[0] Loading texture direct TA-en
+HyperHLE::mem: Warning: 115 MiB released; the guest heap now holds 9 MiB
+HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 5 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1024x1024, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded texture 0 with TA-en.png in format IF8888 (1024 x 1024)
+spongeball-iphone-full[0] Loading atlas TA-en
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/TA-en.ta" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/TA-en.ta" flags=0x0 => fd=3
+spongeball-iphone-full[0] Loaded texture 0 with unnamed in format IF8888 (320 x 480)
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded texture 0 with unnamed in format IF565 (320 x 480)
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c02, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded PVR texture 0 with psych.pvr (512 x 512)
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:1275: OpenGL ES needs a window
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:1275: OpenGL ES needs a window
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x000c1988	 R2: 0x30026d00	 R3: 0x30027b60
-	 R4: 0x000c1980	 R5: 0x0009ce44	 R6: 0x30027b40	 R7: 0xffeffd8c
-	 R8: 0x30025480	 R9: 0x0009bf90	R10: 0x30026cd0	R11: 0x00000000
-	R12: 0x0008892f	 SP: 0xffeffcc0	 LR: 0x000319c7	 PC: 0x30025af4
+	 R0: 0x00008892	 R1: 0x00001458	 R2: 0x000e8000	 R3: 0x000088e4
+	 R4: 0x000c1980	 R5: 0x00000000	 R6: 0x00000150	 R7: 0xffeffd8c
+	 R8: 0x00000015	 R9: 0x00082ea9	R10: 0x00000015	R11: 0x0000001f
+	R12: 0x30009044	 SP: 0xffeffcc0	 LR: 0x00031d55	 PC: 0x300259d4
 Attempting to produce stack trace for current thread (#0):
- 0. 0x30025af4 (PC)
- 1. 0x319c7 (LR)
+ 0. 0x300259d4 (PC)
+ 1. 0x31d55 (LR)
  2. 0x1fc61
  3. 0xf117
  4. 0x1fe6b
@@ -52,20 +66,20 @@ Attempting to produce stack trace for current thread (#0):
  7. [host function]
  8. 0x9488
 Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
+Guest application stopped: OpenGL ES needs a window
 
 ### headless-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-33:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-34:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-35:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-36:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-37:Register state immediately after panic:
+47:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:1275: OpenGL ES needs a window
+48:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+49:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:1275: OpenGL ES needs a window
+50:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+51:Register state immediately after panic:
 
 ### headless-log.txt (last 120 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -95,19 +109,33 @@ HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/li
 spongeball-iphone-full[0] Can not determine display type, guessing based on build type
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
+spongeball-iphone-full[0] Loading texture direct TA-en
+HyperHLE::mem: Warning: 115 MiB released; the guest heap now holds 9 MiB
+HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 5 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1024x1024, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded texture 0 with TA-en.png in format IF8888 (1024 x 1024)
+spongeball-iphone-full[0] Loading atlas TA-en
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/TA-en.ta" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/TA-en.ta" flags=0x0 => fd=3
+spongeball-iphone-full[0] Loaded texture 0 with unnamed in format IF8888 (320 x 480)
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded texture 0 with unnamed in format IF565 (320 x 480)
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c02, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded PVR texture 0 with psych.pvr (512 x 512)
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:1275: OpenGL ES needs a window
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:1275: OpenGL ES needs a window
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x000c1988	 R2: 0x30026d00	 R3: 0x30027b60
-	 R4: 0x000c1980	 R5: 0x0009ce44	 R6: 0x30027b40	 R7: 0xffeffd8c
-	 R8: 0x30025480	 R9: 0x0009bf90	R10: 0x30026cd0	R11: 0x00000000
-	R12: 0x0008892f	 SP: 0xffeffcc0	 LR: 0x000319c7	 PC: 0x30025af4
+	 R0: 0x00008892	 R1: 0x00001458	 R2: 0x000e8000	 R3: 0x000088e4
+	 R4: 0x000c1980	 R5: 0x00000000	 R6: 0x00000150	 R7: 0xffeffd8c
+	 R8: 0x00000015	 R9: 0x00082ea9	R10: 0x00000015	R11: 0x0000001f
+	R12: 0x30009044	 SP: 0xffeffcc0	 LR: 0x00031d55	 PC: 0x300259d4
 Attempting to produce stack trace for current thread (#0):
- 0. 0x30025af4 (PC)
- 1. 0x319c7 (LR)
+ 0. 0x300259d4 (PC)
+ 1. 0x31d55 (LR)
  2. 0x1fc61
  3. 0xf117
  4. 0x1fe6b
@@ -116,4 +144,4 @@ Attempting to produce stack trace for current thread (#0):
  7. [host function]
  8. 0x9488
 Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
+Guest application stopped: OpenGL ES needs a window

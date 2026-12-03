@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -39,27 +39,43 @@ HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: S
 jpop-iphone-full[0] systemVersion is 12.0.0, model is iPhone, systemName is iPhone OS
 HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0x91788) class method "startSession:". Behaving as if message was sent to nil.
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x000fd688	 R2: 0x00000001	 R3: 0x00000000
-	 R4: 0x00000001	 R5: 0x000fd685	 R6: 0x300277f0	 R7: 0xffeffdd0
-	 R8: 0x00095060	 R9: 0x0007bb9c	R10: 0x300261a0	R11: 0x00000000
-	R12: 0x0008e3fc	 SP: 0xffeffdb8	 LR: 0x0001410c	 PC: 0x30026de4
-Attempting to produce stack trace for current thread (#0):
- 0. 0x30026de4 (PC)
- 1. 0x1410c (LR)
- 2. 0x5d70
- 3. 0x1532c
- 4. 0x16150
- 5. [host function]
- 6. 0x16554
- 7. [host function]
- 8. 0x2e30
-Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
-HyperHLE failed: OpenGL ES is not supported in headless mode
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/textures.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/textures.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/font-info.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/font-info.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gameInit.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gameInit.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lua_init.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lua_init.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/constants.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/constants.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/mapDeps.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/mapDeps.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/powerupData.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/powerupData.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/persistence.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/persistence.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist-back" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist-back" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/dispatcher.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/dispatcher.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/touches.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/touches.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gamePlay.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gamePlay.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/level.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/level.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/levelSelect.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/levelSelect.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lose.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lose.lua" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/pauseMenu.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/pauseMenu.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/titleMenu.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/titleMenu.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winGame.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winGame.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winLevel.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winLevel.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/tuning.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/tuning.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/physics.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/physics.lua" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028e30]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30028cb0); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028e30 -> 480x320 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 1 MiB
+jpop-iphone-full[0] glGenTextures failed (Default)!
+jpop-iphone-full[0] Unable to load texture data for Default
+HyperHLE::libc::signal: Guest received fatal signal 6 (Abort trap) via raise().
+HyperHLE::libc::mmap: No mmap or munmap calls were recorded before the guest signal.
+App called raise(6) [signal Abort trap]; ending the guest session through the return-to-host path.
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+Guest session ended while returning from a host callback.
 headless finished
 
 ### headless-stdout.txt (interesting lines)
@@ -69,15 +85,13 @@ headless finished
 29:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
 30:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
 31:HyperHLE::dyld: Warning: unimplemented import _tmpnam; binding existing return-0 handler
-41:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-42:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-43:Register state immediately after panic:
-61:HyperHLE failed: OpenGL ES is not supported in headless mode
+71:jpop-iphone-full[0] glGenTextures failed (Default)!
+73:HyperHLE::libc::signal: Guest received fatal signal 6 (Abort trap) via raise().
 
 ### headless-stdout.txt (last 120 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -115,25 +129,41 @@ HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: S
 jpop-iphone-full[0] systemVersion is 12.0.0, model is iPhone, systemName is iPhone OS
 HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0x91788) class method "startSession:". Behaving as if message was sent to nil.
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x000fd688	 R2: 0x00000001	 R3: 0x00000000
-	 R4: 0x00000001	 R5: 0x000fd685	 R6: 0x300277f0	 R7: 0xffeffdd0
-	 R8: 0x00095060	 R9: 0x0007bb9c	R10: 0x300261a0	R11: 0x00000000
-	R12: 0x0008e3fc	 SP: 0xffeffdb8	 LR: 0x0001410c	 PC: 0x30026de4
-Attempting to produce stack trace for current thread (#0):
- 0. 0x30026de4 (PC)
- 1. 0x1410c (LR)
- 2. 0x5d70
- 3. 0x1532c
- 4. 0x16150
- 5. [host function]
- 6. 0x16554
- 7. [host function]
- 8. 0x2e30
-Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
-HyperHLE failed: OpenGL ES is not supported in headless mode
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/textures.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/textures.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/font-info.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/font-info.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gameInit.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gameInit.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lua_init.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lua_init.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/constants.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/constants.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/mapDeps.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/mapDeps.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/powerupData.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/powerupData.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/persistence.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/persistence.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist-back" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist-back" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/dispatcher.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/dispatcher.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/touches.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/touches.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gamePlay.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gamePlay.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/level.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/level.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/levelSelect.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/levelSelect.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lose.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lose.lua" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/pauseMenu.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/pauseMenu.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/titleMenu.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/titleMenu.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winGame.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winGame.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winLevel.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winLevel.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/tuning.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/tuning.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/physics.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/physics.lua" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028e30]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30028cb0); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028e30 -> 480x320 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 1 MiB
+jpop-iphone-full[0] glGenTextures failed (Default)!
+jpop-iphone-full[0] Unable to load texture data for Default
+HyperHLE::libc::signal: Guest received fatal signal 6 (Abort trap) via raise().
+HyperHLE::libc::mmap: No mmap or munmap calls were recorded before the guest signal.
+App called raise(6) [signal Abort trap]; ending the guest session through the return-to-host path.
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+Guest session ended while returning from a host callback.
 headless finished

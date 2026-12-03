@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -63,7 +63,7 @@ HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL obje
 HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=480x320 (npot_w=true npot_h=true) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(64x64, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
-HyperHLE: EAGLContext 0x30188cb0 FPS: 17.80
+HyperHLE: EAGLContext 0x30188cb0 FPS: 17.74
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
@@ -84,24 +84,24 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
@@ -111,7 +111,7 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
 44:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-65:HyperHLE: EAGLContext 0x30188cb0 FPS: 17.80
+65:HyperHLE: EAGLContext 0x30188cb0 FPS: 17.74
 66:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 67:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 70:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
@@ -129,7 +129,7 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 82:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 83:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 85:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-86:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
+86:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 87:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 88:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 89:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
@@ -144,9 +144,9 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 98:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 99:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 100:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-101:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
+101:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 102:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-103:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+103:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
 104:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 105:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 106:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
@@ -154,8 +154,8 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 
 ### x11-log.txt (last 120 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -217,7 +217,7 @@ HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL obje
 HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=480x320 (npot_w=true npot_h=true) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(64x64, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
-HyperHLE: EAGLContext 0x30188cb0 FPS: 17.80
+HyperHLE: EAGLContext 0x30188cb0 FPS: 17.74
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
@@ -238,24 +238,24 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67

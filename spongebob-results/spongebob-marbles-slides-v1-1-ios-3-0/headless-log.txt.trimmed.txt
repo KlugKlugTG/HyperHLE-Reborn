@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -31,42 +31,23 @@ HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/li
 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: spongeballAppDelegate (original: UICustomObject)
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30028f70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x000ba9b8	 R2: 0x000ba9b8	 R3: 0x00000001
-	 R4: 0x00095fa1	 R5: 0x30028e30	 R6: 0x30025860	 R7: 0xffeffdbc
-	 R8: 0x30028e60	 R9: 0x374da490	R10: 0x00000000	R11: 0x00000000
-	R12: 0x000aa730	 SP: 0xffeffc88	 LR: 0x0003f974	 PC: 0x30026634
-Attempting to produce stack trace for current thread (#0):
- 0. 0x30026634 (PC)
- 1. 0x3f974 (LR)
- 2. 0x26d84
- 3. 0x13718
- 4. 0x13510
- 5. 0x10d10
- 6. [host function]
- 7. 0x10c98
- 8. [host function]
- 9. 0x5d50
-Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
+HyperHLE::mem: Warning: 115 MiB released; the guest heap now holds 5 MiB
+HyperHLE::libc::stdlib: Assertion failed: (*name) in function loadTexture, file /Users/cms/sbms_1_1/sbms_lib/ES11/ES11.mm, line 89.
+HyperHLE::libc::signal: Guest received fatal signal 6 (Abort trap) via raise().
+HyperHLE::libc::mmap: No mmap or munmap calls were recorded before the guest signal.
+App called raise(6) [signal Abort trap]; ending the guest session through the return-to-host path.
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+Guest session ended while returning from a host callback.
 
 ### headless-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-33:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-34:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-35:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-36:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-37:Register state immediately after panic:
+34:HyperHLE::libc::stdlib: Assertion failed: (*name) in function loadTexture, file /Users/cms/sbms_1_1/sbms_lib/ES11/ES11.mm, line 89.
+35:HyperHLE::libc::signal: Guest received fatal signal 6 (Abort trap) via raise().
 
 ### headless-log.txt (last 120 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -96,26 +77,10 @@ HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/li
 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: spongeballAppDelegate (original: UICustomObject)
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30028f70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4278: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x000ba9b8	 R2: 0x000ba9b8	 R3: 0x00000001
-	 R4: 0x00095fa1	 R5: 0x30028e30	 R6: 0x30025860	 R7: 0xffeffdbc
-	 R8: 0x30028e60	 R9: 0x374da490	R10: 0x00000000	R11: 0x00000000
-	R12: 0x000aa730	 SP: 0xffeffc88	 LR: 0x0003f974	 PC: 0x30026634
-Attempting to produce stack trace for current thread (#0):
- 0. 0x30026634 (PC)
- 1. 0x3f974 (LR)
- 2. 0x26d84
- 3. 0x13718
- 4. 0x13510
- 5. 0x10d10
- 6. [host function]
- 7. 0x10c98
- 8. [host function]
- 9. 0x5d50
-Next FP is null.
-Guest application stopped: OpenGL ES is not supported in headless mode
+HyperHLE::mem: Warning: 115 MiB released; the guest heap now holds 5 MiB
+HyperHLE::libc::stdlib: Assertion failed: (*name) in function loadTexture, file /Users/cms/sbms_1_1/sbms_lib/ES11/ES11.mm, line 89.
+HyperHLE::libc::signal: Guest received fatal signal 6 (Abort trap) via raise().
+HyperHLE::libc::mmap: No mmap or munmap calls were recorded before the guest signal.
+App called raise(6) [signal Abort trap]; ending the guest session through the return-to-host path.
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+Guest session ended while returning from a host callback.

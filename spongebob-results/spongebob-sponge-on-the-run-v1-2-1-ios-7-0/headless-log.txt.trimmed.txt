@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -28,17 +28,17 @@ HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::mach_o: Loading armv7 slice for "libc++abi.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 1034 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaCleanupTypes" in "SBmoviegame" at 0x135c4d4
-HyperHLE::dyld: Warning: unhandled external relocation "_CFAttributedStringRemoveAttribute" in "SBmoviegame" at 0x135c738
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SBmoviegame" at 0x135c454
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlLineNumbersDefault" in "SBmoviegame" at 0x135c4c8
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SBmoviegame" at 0x135c458
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlLineNumbersDefault" in "SBmoviegame" at 0x135c4c8
+HyperHLE::dyld: Warning: unhandled external relocation "_CFAttributedStringRemoveAttribute" in "SBmoviegame" at 0x135c738
 HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "SBmoviegame" at 0x135c2f8
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SBmoviegame" at 0x135c454
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
 HyperHLE::dyld: Warning: unhandled external relocation "_getsectdatafromheader_64" in "SBmoviegame" at 0x135bd90
-HyperHLE::dyld: Warning: unhandled external relocation "_CGPathCreateCopyByStrokingPath" in "SBmoviegame" at 0x135c308
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaCleanupTypes" in "SBmoviegame" at 0x135c4d4
+HyperHLE::dyld: Warning: unhandled external relocation "_CGPathCreateCopyByStrokingPath" in "SBmoviegame" at 0x135c308
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
 HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
@@ -83,82 +83,59 @@ SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] 
 HyperHLE::objc::messages: Warning: Object 0x36ff5560 (class "_touchHLE_NSMutableSet", 0x36ff5550) does not respond to selector "objectsPassingTest:"! Returning 0.
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x0000821b	 R1: 0xffeff884	 R2: 0xffeff884	 R3: 0x38066d80
-	 R4: 0xffffffff	 R5: 0x3707727c	 R6: 0x014cd624	 R7: 0xffeff888
-	 R8: 0xffeffa64	 R9: 0x0000002d	R10: 0x00000000	R11: 0x00000000
-	R12: 0x30009044	 SP: 0xffeff884	 LR: 0x00aaa149	 PC: 0x38066d84
-Dumping registers for thread #1 (blocked by Condition(0x3000b000, None))
-	 R0: 0x3000b000	 R1: 0x3000afd4	 R2: 0x3019e000	 R3: 0x00000001
-	 R4: 0xffffffff	 R5: 0x3000afd0	 R6: 0x38104ee5	 R7: 0x36c5cf28
-	 R8: 0x0110f3e8	 R9: 0x36b22e10	R10: 0x00000000	R11: 0x00000000
-	R12: 0x0135bed0	 SP: 0x36c5ce70	 LR: 0x00f5dcc7	 PC: 0x38065ba4
-Dumping registers for thread #2 (blocked by Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36d54b60	 R1: 0xffffffff	 R2: 0xffffffff	 R3: 0x00000001
-	 R4: 0x2c798767	 R5: 0x36d54e70	 R6: 0x00000000	 R7: 0x36e55fb4
-	 R8: 0x36e55fbc	 R9: 0x00000000	R10: 0x36d54e90	R11: 0x00002710
-	R12: 0x0135bca8	 SP: 0x36e55f94	 LR: 0x008e08ef	 PC: 0x38065344
-Dumping registers for thread #3 (blocked by Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36e56ff0	 R1: 0xffffffff	 R2: 0xffffffff	 R3: 0x00000001
-	 R4: 0x00000001	 R5: 0x36e5ca44	 R6: 0x00000000	 R7: 0x36eecfd4
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x0135bca8	 SP: 0x36eecf00	 LR: 0x00903405	 PC: 0x38065344
-Dumping registers for thread #4 (blocked by NotBlocked)
-	 R0: 0x00000000	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x00000000
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00000000	 SP: 0x00000000	 LR: 0x00000000	 PC: 0x00000000
-Attempting to produce stack trace for current thread (#0):
- 0. 0x38066d84 (PC)
- 1. 0xaaa149 (LR)
- 2. 0xabd931
- 3. 0xaa8e39
- 4. 0xab262f
- 5. 0xab1df1
- 6. 0xac4c15
- 7. 0x805817
- 8. 0xa7dc27
- 9. 0x2215d
-10. [host function]
-11. [thread exit]
-Attempting to produce stack trace for thread #1:
- 0. 0x38065ba4 (PC)
- 1. 0xf5dcc7 (LR)
- 2. 0xf464bb
- 3. 0xf5add5
- 4. 0xf5fc15
- 5. [host function]
- 6. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x38065344 (PC)
- 1. 0x8e08ef (LR)
- 2. 0x85c40d
- 3. 0x8e0123
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #3:
- 0. 0x38065344 (PC)
- 1. 0x903405 (LR)
- 2. 0x903169
- 3. 0x8e0123
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #4:
- 0. 0x0 (PC)
- 1. 0x0 (LR)
-Next FP (0x0) is null or unaligned.
-Guest application stopped: OpenGL ES is not supported in headless mode
+SBmoviegame[0] Renderer: PowerVR SGX 535
+
+SBmoviegame[0] Vendor:   Imagination Technologies
+
+SBmoviegame[0] Version:  OpenGL ES 3.0 HyperHLE
+
+SBmoviegame[0] GLES:     3
+
+SBmoviegame[0]  GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_elemen
+
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2600) [this log will only be shown once]
+SBmoviegame[0] OPENGL LOG: Creating OpenGL ES 0.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle 922701616
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36f2c880]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36f2c880 -> 320x480 (contents_scale=1, scale_hack=1)
+SBmoviegame[0] Initialize engine version: 5.4.4f1 (5a3967d8c55d)
+
+SBmoviegame[0] Texture2DArray has out of range width (got 1 max supported 0)
+ 
+(Filename:  Line: 87)
+
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/unity default resources" flags=0x0 => fd=4
+SBmoviegame[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 876)
+
+
+SBmoviegame[0] -------- GLSL link failed, no info log provided.
+ 
+(Filename:  Line: 688)
+
+
+SBmoviegame[0] Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+
+SBmoviegame[0] WARNING: Shader 
+SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+
+SBmoviegame[0] WARNING: Shader 
+SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+
+SBmoviegame[0] PlayerInitEngineGraphics: GPU not supported; Your GPU (PowerVR SGX 535) or driver doesn't support OpenGL ES 3
+
+SBmoviegame[0]    gfx intialization failed
+
+App called exit(1); ending the guest session through the return-to-host path.
+Guest session ended while returning from a host callback.
 
 ### headless-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-30:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
-37:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
-40:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+35:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
+37:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+40:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
 41:HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
 42:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
 43:HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
@@ -182,19 +159,43 @@ Guest application stopped: OpenGL ES is not supported in headless mode
 79:SBmoviegame[0] +[UpsightDataStore dataStoreURLWithDirectory:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - UpsightDataStore
 81:SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - AssociationMap
 82:HyperHLE::objc::messages: Warning: Object 0x36ff5560 (class "_touchHLE_NSMutableSet", 0x36ff5550) does not respond to selector "objectsPassingTest:"! Returning 0.
-85:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-86:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-87:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-88:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-89:Register state immediately after panic:
+113:SBmoviegame[0] -------- GLSL link failed, no info log provided.
+118:SBmoviegame[0] Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+121:SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+124:SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+128:SBmoviegame[0]    gfx intialization failed
+130:App called exit(1); ending the guest session through the return-to-host path.
 
 ### headless-log.txt (last 120 lines)
+- Required device capabilities: armv7
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "SBmoviegame"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libc++.1.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libc++abi.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 1034 symbols will bypass host stubs
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SBmoviegame" at 0x135c458
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlLineNumbersDefault" in "SBmoviegame" at 0x135c4c8
+HyperHLE::dyld: Warning: unhandled external relocation "_CFAttributedStringRemoveAttribute" in "SBmoviegame" at 0x135c738
 HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "SBmoviegame" at 0x135c2f8
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SBmoviegame" at 0x135c454
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
 HyperHLE::dyld: Warning: unhandled external relocation "_getsectdatafromheader_64" in "SBmoviegame" at 0x135bd90
-HyperHLE::dyld: Warning: unhandled external relocation "_CGPathCreateCopyByStrokingPath" in "SBmoviegame" at 0x135c308
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaCleanupTypes" in "SBmoviegame" at 0x135c4d4
+HyperHLE::dyld: Warning: unhandled external relocation "_CGPathCreateCopyByStrokingPath" in "SBmoviegame" at 0x135c308
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
 HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
@@ -239,73 +240,50 @@ SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] 
 HyperHLE::objc::messages: Warning: Object 0x36ff5560 (class "_touchHLE_NSMutableSet", 0x36ff5550) does not respond to selector "objectsPassingTest:"! Returning 0.
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x0000821b	 R1: 0xffeff884	 R2: 0xffeff884	 R3: 0x38066d80
-	 R4: 0xffffffff	 R5: 0x3707727c	 R6: 0x014cd624	 R7: 0xffeff888
-	 R8: 0xffeffa64	 R9: 0x0000002d	R10: 0x00000000	R11: 0x00000000
-	R12: 0x30009044	 SP: 0xffeff884	 LR: 0x00aaa149	 PC: 0x38066d84
-Dumping registers for thread #1 (blocked by Condition(0x3000b000, None))
-	 R0: 0x3000b000	 R1: 0x3000afd4	 R2: 0x3019e000	 R3: 0x00000001
-	 R4: 0xffffffff	 R5: 0x3000afd0	 R6: 0x38104ee5	 R7: 0x36c5cf28
-	 R8: 0x0110f3e8	 R9: 0x36b22e10	R10: 0x00000000	R11: 0x00000000
-	R12: 0x0135bed0	 SP: 0x36c5ce70	 LR: 0x00f5dcc7	 PC: 0x38065ba4
-Dumping registers for thread #2 (blocked by Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36d54b60	 R1: 0xffffffff	 R2: 0xffffffff	 R3: 0x00000001
-	 R4: 0x2c798767	 R5: 0x36d54e70	 R6: 0x00000000	 R7: 0x36e55fb4
-	 R8: 0x36e55fbc	 R9: 0x00000000	R10: 0x36d54e90	R11: 0x00002710
-	R12: 0x0135bca8	 SP: 0x36e55f94	 LR: 0x008e08ef	 PC: 0x38065344
-Dumping registers for thread #3 (blocked by Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36e56ff0	 R1: 0xffffffff	 R2: 0xffffffff	 R3: 0x00000001
-	 R4: 0x00000001	 R5: 0x36e5ca44	 R6: 0x00000000	 R7: 0x36eecfd4
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x0135bca8	 SP: 0x36eecf00	 LR: 0x00903405	 PC: 0x38065344
-Dumping registers for thread #4 (blocked by NotBlocked)
-	 R0: 0x00000000	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x00000000
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00000000	 SP: 0x00000000	 LR: 0x00000000	 PC: 0x00000000
-Attempting to produce stack trace for current thread (#0):
- 0. 0x38066d84 (PC)
- 1. 0xaaa149 (LR)
- 2. 0xabd931
- 3. 0xaa8e39
- 4. 0xab262f
- 5. 0xab1df1
- 6. 0xac4c15
- 7. 0x805817
- 8. 0xa7dc27
- 9. 0x2215d
-10. [host function]
-11. [thread exit]
-Attempting to produce stack trace for thread #1:
- 0. 0x38065ba4 (PC)
- 1. 0xf5dcc7 (LR)
- 2. 0xf464bb
- 3. 0xf5add5
- 4. 0xf5fc15
- 5. [host function]
- 6. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x38065344 (PC)
- 1. 0x8e08ef (LR)
- 2. 0x85c40d
- 3. 0x8e0123
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #3:
- 0. 0x38065344 (PC)
- 1. 0x903405 (LR)
- 2. 0x903169
- 3. 0x8e0123
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #4:
- 0. 0x0 (PC)
- 1. 0x0 (LR)
-Next FP (0x0) is null or unaligned.
-Guest application stopped: OpenGL ES is not supported in headless mode
+SBmoviegame[0] Renderer: PowerVR SGX 535
+
+SBmoviegame[0] Vendor:   Imagination Technologies
+
+SBmoviegame[0] Version:  OpenGL ES 3.0 HyperHLE
+
+SBmoviegame[0] GLES:     3
+
+SBmoviegame[0]  GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_elemen
+
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2600) [this log will only be shown once]
+SBmoviegame[0] OPENGL LOG: Creating OpenGL ES 0.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle 922701616
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36f2c880]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36f2c880 -> 320x480 (contents_scale=1, scale_hack=1)
+SBmoviegame[0] Initialize engine version: 5.4.4f1 (5a3967d8c55d)
+
+SBmoviegame[0] Texture2DArray has out of range width (got 1 max supported 0)
+ 
+(Filename:  Line: 87)
+
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/unity default resources" flags=0x0 => fd=4
+SBmoviegame[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 876)
+
+
+SBmoviegame[0] -------- GLSL link failed, no info log provided.
+ 
+(Filename:  Line: 688)
+
+
+SBmoviegame[0] Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+
+SBmoviegame[0] WARNING: Shader 
+SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+
+SBmoviegame[0] WARNING: Shader 
+SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+
+SBmoviegame[0] PlayerInitEngineGraphics: GPU not supported; Your GPU (PowerVR SGX 535) or driver doesn't support OpenGL ES 3
+
+SBmoviegame[0]    gfx intialization failed
+
+App called exit(1); ending the guest session through the return-to-host path.
+Guest session ended while returning from a host callback.

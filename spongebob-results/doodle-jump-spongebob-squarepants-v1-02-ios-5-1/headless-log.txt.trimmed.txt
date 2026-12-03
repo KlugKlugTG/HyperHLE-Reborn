@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -26,24 +26,24 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 1740 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "SpongeBobDoodleJump" at 0xd55138
 HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "SpongeBobDoodleJump" at 0xd54e3c
-HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "SpongeBobDoodleJump" at 0xd5515c
-HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "SpongeBobDoodleJump" at 0xd5508c
-HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "SpongeBobDoodleJump" at 0xd55168
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "SpongeBobDoodleJump" at 0xd55134
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "SpongeBobDoodleJump" at 0xd55398
-HyperHLE::dyld: Warning: unhandled external relocation "_CFPropertyListCreateDeepCopy" in "SpongeBobDoodleJump" at 0xd55f78
-HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDoodleJump" at 0xd55434
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "SpongeBobDoodleJump" at 0xd5522c
-HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "SpongeBobDoodleJump" at 0xd553a4
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "SpongeBobDoodleJump" at 0xd554bc
-HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "SpongeBobDoodleJump" at 0xd55358
 HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "SpongeBobDoodleJump" at 0xd5549c
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "SpongeBobDoodleJump" at 0xd5508c
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "SpongeBobDoodleJump" at 0xd5515c
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "SpongeBobDoodleJump" at 0xd55134
+HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDoodleJump" at 0xd55434
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "SpongeBobDoodleJump" at 0xd55168
 HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "SpongeBobDoodleJump" at 0xd55228
-HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "SpongeBobDoodleJump" at 0xd55088
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "SpongeBobDoodleJump" at 0xd55230
 HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "SpongeBobDoodleJump" at 0xd55164
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "SpongeBobDoodleJump" at 0xd5522c
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "SpongeBobDoodleJump" at 0xd55230
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "SpongeBobDoodleJump" at 0xd55358
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "SpongeBobDoodleJump" at 0xd55398
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "SpongeBobDoodleJump" at 0xd554bc
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "SpongeBobDoodleJump" at 0xd55088
+HyperHLE::dyld: Warning: unhandled external relocation "_CFPropertyListCreateDeepCopy" in "SpongeBobDoodleJump" at 0xd55f78
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "SpongeBobDoodleJump" at 0xd55138
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "SpongeBobDoodleJump" at 0xd553a4
 HyperHLE::dyld: Warning: unhandled non-lazy symbol "_sys_signame" at 0xd54e3c in "SpongeBobDoodleJump"
 HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
@@ -105,42 +105,100 @@ SpongeBobDoodleJump[0] Version:  OpenGL ES 2.0 IMGSGX535-63.27
 
 SpongeBobDoodleJump[0] GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES
 
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x000084ff	 R1: 0x00dd7720	 R2: 0x00000020	 R3: 0x0064d2cd
-	 R4: 0x00dd76f4	 R5: 0x00000001	 R6: 0xffeffdd0	 R7: 0xffeffd64
-	 R8: 0x00dd6d50	 R9: 0x00c49bf1	R10: 0xffeffdf8	R11: 0x00000000
-	R12: 0x00d555f8	 SP: 0xffeffd20	 LR: 0x005dc710	 PC: 0x300244b4
-Dumping registers for thread #3 (blocked by Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } }))
-	 R0: 0x30358130	 R1: 0x00000000	 R2: 0x00000005	 R3: 0x00000002
-	 R4: 0x00000000	 R5: 0x00e4d084	 R6: 0x00000000	 R7: 0x30651f48
-	 R8: 0x00ae16e4	 R9: 0x00000000	R10: 0x00000000	R11: 0x00e4d8b4
-	R12: 0x00d55390	 SP: 0x30651f3c	 LR: 0x00b851ec	 PC: 0x30023b94
-Attempting to produce stack trace for current thread (#0):
- 0. 0x300244b4 (PC)
- 1. 0x5dc710 (LR)
- 2. 0x5dcfec
- 3. 0x5a52d8
- 4. 0x6d079c
- 5. 0x5a46b4
- 6. 0x554abc
- 7. [host function]
- 8. 0xb1b8
-Next FP is null.
-Attempting to produce stack trace for thread #3:
- 0. 0x30023b94 (PC)
- 1. 0xb851ec (LR)
- 2. 0xae1774
- 3. 0xb60ccc
- 4. 0xb7dd00
- 5. 0xb99e9c
- 6. [host function]
- 7. [thread exit]
-Guest application stopped: OpenGL ES is not supported in headless mode
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+SpongeBobDoodleJump[0] Creating OpenGLES2.0 graphics device
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3014c260]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x300272f0); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3014c260 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+SpongeBobDoodleJump[0] Initialize engine version: 4.3.3f1 (c8ca9b6b9936)
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/unity default resources" flags=0x0 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/unity default resources" flags=0x0 => fd=4
+SpongeBobDoodleJump[0] Unsupported: Sprites/Default
+
+SpongeBobDoodleJump[0] Begin MonoManager ReloadAssembly
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/UnityEngine.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/UnityEngine.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/UnityEngine.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/UnityEngine.dll into Unity Child Domain
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/gac/policy.2.0.mscorlib/0.0.0.0__b77a5c561934e089/policy.2.0.mscorlib.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/gac/policy.2.0.mscorlib/0.0.0.0__b77a5c561934e089/policy.2.0.m
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp-firstpass.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp-firstpass.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp-firstpass.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp-firstpass.dll into Unity Child Domain
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll (this message is harmless)
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/gac/policy.2.0.System.Core/0.0.0.0__7cec85d7bea7798e/policy.2.0.System.Core.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/gac/policy.2.0.System.Core/0.0.0.0__7cec85d7bea7798e/pol
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.Core.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.Core.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.Core.dll (this message is harmless)
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.Core.dll.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.Core.dll.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/System.Core/System.Core.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/System.Core/System.Core.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/System.Core/System.Core.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/System.Core/System.Core.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/gac/policy.2.0.System/0.0.0.0__7cec85d7bea7798e/policy.2.0.System.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/gac/policy.2.0.System/0.0.0.0__7cec85d7bea7798e/policy.2.0.System.
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.dll (this message is harmless)
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.dll.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.dll.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/System/System.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/System/System.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/System/System.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/System/System.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/P31RestKit/P31RestKit.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/P31RestKit/P31RestKit.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/P31RestKit/P31RestKit.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/P31RestKit/P31RestKit.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll (this message is harmless)
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/Splyt/Splyt.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/Splyt/Splyt.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/Splyt/Splyt.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/Splyt/Splyt.config" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp.dll into Unity Child Domain
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/BFSWP8Goodies.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/BFSWP8Goodies.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/BFSWP8Goodies.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/BFSWP8Goodies.dll into Unity Child Domain
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll into Unity Child Domain
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll" flags=0x0 => fd=5
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll into Unity Child Domain
+
+SpongeBobDoodleJump[0] - Completed reload, in  0.056 seconds
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=6 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/sharedassets0.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/sharedassets0.assets" flags=0x0 => fd=5
+HyperHLE::libc::posix_io: OPEN-DIAG t=6 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/sharedassets0.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/sharedassets0.assets" flags=0x0 => fd=5
+HyperHLE::mem: Warning: 16 MiB requested by guest code returning to 0x006203f4; the guest heap now holds 25 MiB
+HyperHLE::mem: Warning: 16 MiB released; the guest heap now holds 9 MiB
+HyperHLE::libc::posix_io: OPEN-DIAG t=6 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/sharedassets0.assets.resS" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/sharedassets0.assets.resS" flags=0x0 => fd=6
+HyperHLE::environment: HOST-CALL t6 _AudioFileOpenWithCallbacks r0=0x30be1228 r1=0x0093c33d r2=0x00000000 r3=0x0093c355 lr=0x0093bf0d sp=0x308ab2dc
+HyperHLE::environment: HOST-RET t6 _AudioFileOpenWithCallbacks => 0x00000000
+HyperHLE::environment: HOST-CALL t6 _AudioFileGetPropertyInfo r0=0x30bcda10 r1=0x666c7374 r2=0x308ab314 r3=0x00000000 lr=0x0093bf37 sp=0x308ab2e8
+HyperHLE::environment: HOST-RET t6 _AudioFileGetPropertyInfo => 0x00000000
+HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30bcda10 r1=0x666c7374 r2=0x308ab314 r3=0x308ab2bc lr=0x0093bf6f sp=0x308ab2bc
+HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30bcda10 r1=0x70737a65 r2=0x308ab314 r3=0x308ab310 lr=0x0093bfe5 sp=0x308ab2bc
+HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30bcda10 r1=0x706e666f r2=0x308ab314 r3=0x308ab300 lr=0x0093c013 sp=0x308ab2bc
+HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30bcda10 r1=0x62636e74 r2=0x308ab314 r3=0x308ab2f0 lr=0x0093c0a5 sp=0x308ab2bc
+HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t6 _AudioQueueNewOutput r0=0x30be1354 r1=0x0093c391 r2=0x30be1228 r3=0x00000000 lr=0x0093ba9d sp=0x308ab2e0
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 1, bits_per_channel: 0 })
 
 ### headless-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
@@ -163,122 +221,282 @@ Guest application stopped: OpenGL ES is not supported in headless mode
 63:HyperHLE::dyld: Warning: unimplemented import _CFPropertyListCreateDeepCopy; binding existing return-0 handler
 90:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
 92:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
-107:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-108:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-109:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-110:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-111:Register state immediately after panic:
+187:HyperHLE::environment: HOST-CALL t6 _AudioFileOpenWithCallbacks r0=0x30be1228 r1=0x0093c33d r2=0x00000000 r3=0x0093c355 lr=0x0093bf0d sp=0x308ab2dc
+188:HyperHLE::environment: HOST-RET t6 _AudioFileOpenWithCallbacks => 0x00000000
+189:HyperHLE::environment: HOST-CALL t6 _AudioFileGetPropertyInfo r0=0x30bcda10 r1=0x666c7374 r2=0x308ab314 r3=0x00000000 lr=0x0093bf37 sp=0x308ab2e8
+190:HyperHLE::environment: HOST-RET t6 _AudioFileGetPropertyInfo => 0x00000000
+191:HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30bcda10 r1=0x666c7374 r2=0x308ab314 r3=0x308ab2bc lr=0x0093bf6f sp=0x308ab2bc
+192:HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+193:HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30bcda10 r1=0x70737a65 r2=0x308ab314 r3=0x308ab310 lr=0x0093bfe5 sp=0x308ab2bc
+194:HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+195:HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30bcda10 r1=0x706e666f r2=0x308ab314 r3=0x308ab300 lr=0x0093c013 sp=0x308ab2bc
+196:HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+197:HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30bcda10 r1=0x62636e74 r2=0x308ab314 r3=0x308ab2f0 lr=0x0093c0a5 sp=0x308ab2bc
+198:HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+199:HyperHLE::environment: HOST-CALL t6 _AudioQueueNewOutput r0=0x30be1354 r1=0x0093c391 r2=0x30be1228 r3=0x00000000 lr=0x0093ba9d sp=0x308ab2e0
+200:HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 1, bits_per_channel: 0 })
+201:HyperHLE::environment: HOST-RET t6 _AudioQueueNewOutput => 0x00000000
+202:HyperHLE::environment: HOST-CALL t6 _AudioFileGetPropertyInfo r0=0x30bcda10 r1=0x6d676963 r2=0x308ab314 r3=0x00000000 lr=0x0093babb sp=0x308ab2e0
+203:HyperHLE::environment: HOST-RET t6 _AudioFileGetPropertyInfo => 0x7074793f
+204:HyperHLE::environment: HOST-CALL t6 _AudioFileGetPropertyInfo r0=0x30bcda10 r1=0x636d6170 r2=0x308ab314 r3=0x00000000 lr=0x0093bb49 sp=0x308ab2e0
+205:HyperHLE::environment: HOST-RET t6 _AudioFileGetPropertyInfo => 0x7074793f
+206:HyperHLE::environment: HOST-CALL t6 _AudioQueueAllocateBufferWithPacketDescriptions r0=0x30bc1b60 r1=0x0000020b r2=0x00000001 r3=0x30be1394 lr=0x0093bbcd sp=0x308ab2e0
+207:HyperHLE::environment: HOST-RET t6 _AudioQueueAllocateBufferWithPacketDescriptions => 0x00000000
+208:HyperHLE::environment: HOST-CALL t6 _AudioQueueAllocateBuffer r0=0x30bc1b60 r1=0x00000480 r2=0x30be1398 r3=0x30be1394 lr=0x0093bbe3 sp=0x308ab2e0
+209:HyperHLE::environment: HOST-RET t6 _AudioQueueAllocateBuffer => 0x00000000
+210:HyperHLE::environment: HOST-CALL t6 _AudioQueueSetOfflineRenderFormat r0=0x30bc1b60 r1=0x308ab2ec r2=0x00000000 r3=0x30be1394 lr=0x0093bc1b sp=0x308ab2e0
+211:HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueSetOfflineRenderFormat(0x30bc1b60): entering offline mode with AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 } (queue forma
+212:HyperHLE::environment: HOST-RET t6 _AudioQueueSetOfflineRenderFormat => 0x00000000
+213:HyperHLE::environment: HOST-CALL t6 _AudioQueueStop r0=0x30bc1b60 r1=0x00000001 r2=0x00000000 r3=0x00000002 lr=0x0093bc91 sp=0x308ab1c4
+214:HyperHLE::environment: HOST-RET t6 _AudioQueueStop => 0x00000000
+215:HyperHLE::environment: HOST-CALL t6 _AudioQueueSetProperty r0=0x30bc1b60 r1=0x61716370 r2=0x308ab1c8 r3=0x00000004 lr=0x0093bcbd sp=0x308ab1c4
+216:HyperHLE::environment: HOST-RET t6 _AudioQueueSetProperty => 0x00000000
+217:HyperHLE::environment: HOST-CALL t6 _AudioQueueStart r0=0x30bc1b60 r1=0x00000000 r2=0x308ab1c8 r3=0x00000004 lr=0x0093bcf1 sp=0x308ab1c4
+218:HyperHLE::environment: HOST-RET t6 _AudioQueueStart => 0x00000000
+219:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000000 lr=0x0093bda9 sp=0x308ab1c4
+220:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+221:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308ab1b0 r3=0x00000000 lr=0x0093c2f1 sp=0x308ab19c
+222:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+223:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308ab19c
+224:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+225:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+226:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+227:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+228:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+229:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+230:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+231:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+232:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+233:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+234:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+235:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+236:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+237:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+238:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+239:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+240:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+241:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+242:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+243:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+244:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+245:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+246:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+247:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+248:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+249:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+250:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+251:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+252:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+253:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+254:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+255:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+256:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+257:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+258:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+259:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+260:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+261:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+262:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+263:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+264:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+265:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+266:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+267:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+268:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+269:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+270:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+271:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+272:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+273:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+274:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+275:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+276:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+277:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+278:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+279:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+280:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+281:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+282:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+283:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+284:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+285:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+286:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+287:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+288:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+289:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+290:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+291:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+292:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+293:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+294:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+295:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+296:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+297:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+298:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+299:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+300:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+301:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+302:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+303:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+304:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+305:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+306:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+307:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+308:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+309:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+310:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+311:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+312:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+313:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+314:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+315:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+316:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+317:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+318:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+319:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+320:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+321:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+322:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+323:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+324:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+325:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+326:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+327:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+328:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+329:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+330:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+331:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+332:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+333:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+334:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+335:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+336:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+337:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+338:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+339:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+340:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+341:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+342:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+343:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+344:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+345:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+346:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+347:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+348:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+349:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+350:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+351:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+352:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+353:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+354:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+355:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+356:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+357:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+358:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+359:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+360:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+361:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+362:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+363:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+364:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+365:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+366:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+367:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+368:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+369:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+370:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+371:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+372:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+373:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+374:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+375:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+376:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+377:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+378:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+379:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+380:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+381:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+382:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+383:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+384:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+385:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+386:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+387:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+388:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+389:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+390:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+391:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+392:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+393:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+394:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+395:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+396:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+397:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+398:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+399:HyperHLE::environment: HOST-CALL t6 _AudioQueueOfflineRender r0=0x30bc1b60 r1=0x30be13a4 r2=0x30957fe0 r3=0x00000240 lr=0x0093c1a7 sp=0x308aae4c
+400:HyperHLE::environment: HOST-CALL t6 _AudioFileReadPacketData r0=0x30bcda10 r1=0x00000000 r2=0x308aae28 r3=0x00000000 lr=0x0093c2f1 sp=0x308aae14
+401:HyperHLE::environment: HOST-RET t6 _AudioFileReadPacketData => 0x00000000
+402:HyperHLE::environment: HOST-CALL t6 _AudioQueueEnqueueBuffer r0=0x30bc1b60 r1=0x3094dfe0 r2=0x00000000 r3=0x00000000 lr=0x0093c30f sp=0x308aae14
+403:HyperHLE::environment: HOST-RET t6 _AudioQueueEnqueueBuffer => 0x00000000
+404:HyperHLE::environment: HOST-RET t6 _AudioQueueOfflineRender => 0x00000000
+411:HyperHLE::environment: HOST-CALL t6 _AudioFileOpenWithCallbacks r0=0x30f705b8 r1=0x0093c33d r2=0x00000000 r3=0x0093c355 lr=0x0093bf0d sp=0x308ab2dc
+412:HyperHLE::environment: HOST-RET t6 _AudioFileOpenWithCallbacks => 0x00000000
+413:HyperHLE::environment: HOST-CALL t6 _AudioFileGetPropertyInfo r0=0x30eb4170 r1=0x666c7374 r2=0x308ab314 r3=0x00000000 lr=0x0093bf37 sp=0x308ab2e8
+414:HyperHLE::environment: HOST-RET t6 _AudioFileGetPropertyInfo => 0x00000000
+415:HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30eb4170 r1=0x666c7374 r2=0x308ab314 r3=0x308ab2bc lr=0x0093bf6f sp=0x308ab2bc
+416:HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+417:HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30eb4170 r1=0x70737a65 r2=0x308ab314 r3=0x308ab310 lr=0x0093bfe5 sp=0x308ab2bc
+418:HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+419:HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30eb4170 r1=0x706e666f r2=0x308ab314 r3=0x308ab300 lr=0x0093c013 sp=0x308ab2bc
+420:HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+421:HyperHLE::environment: HOST-CALL t6 _AudioFileGetProperty r0=0x30eb4170 r1=0x62636e74 r2=0x308ab314 r3=0x308ab2f0 lr=0x0093c0a5 sp=0x308ab2bc
+422:HyperHLE::environment: HOST-RET t6 _AudioFileGetProperty => 0x00000000
+423:HyperHLE::environment: HOST-CALL t6 _AudioQueueNewOutput r0=0x30f706e4 r1=0x0093c391 r2=0x30f705b8 r3=0x00000000 lr=0x0093ba9d sp=0x308ab2e0
+424:HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 1, bits_per_channel: 0 })
+425:HyperHLE::environment: HOST-RET t6 _AudioQueueNewOutput => 0x00000000
+426:HyperHLE::environment: HOST-CALL t6 _AudioFileGetPropertyInfo r0=0x30eb4170 r1=0x6d676963 r2=0x308ab314 r3=0x00000000 lr=0x0093babb sp=0x308ab2e0
+427:HyperHLE::environment: HOST-RET t6 _AudioFileGetPropertyInfo => 0x7074793f
+428:HyperHLE::environment: HOST-CALL t6 _AudioFileGetPropertyInfo r0=0x30eb4170 r1=0x636d6170 r2=0x308ab314 r3=0x00000000 lr=0x0093bb49 sp=0x308ab2e0
+429:HyperHLE::environment: HOST-RET t6 _AudioFileGetPropertyInfo => 0x7074793f
+430:HyperHLE::environment: HOST-CALL t6 _AudioQueueAllocateBufferWithPacketDescriptions r0=0x30e8ac50 r1=0x0000020b r2=0x00000001 r3=0x30f70724 lr=0x0093bbcd sp=0x308ab2e0
+431:HyperHLE::environment: HOST-RET t6 _AudioQueueAllocateBufferWithPacketDescriptions => 0x00000000
+432:HyperHLE::environment: HOST-CALL t6 _AudioQueueAllocateBuffer r0=0x30e8ac50 r1=0x00000480 r2=0x30f70728 r3=0x30f70724 lr=0x0093bbe3 sp=0x308ab2e0
 
 ### headless-log.txt (last 120 lines)
-HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-HyperHLE::dyld: Guest C++ SjLj runtime available: true
-HyperHLE::dyld: Guest C++ ABI implementations: 1740 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "SpongeBobDoodleJump" at 0xd55138
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "SpongeBobDoodleJump" at 0xd54e3c
-HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "SpongeBobDoodleJump" at 0xd5515c
-HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "SpongeBobDoodleJump" at 0xd5508c
-HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "SpongeBobDoodleJump" at 0xd55168
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "SpongeBobDoodleJump" at 0xd55134
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "SpongeBobDoodleJump" at 0xd55398
-HyperHLE::dyld: Warning: unhandled external relocation "_CFPropertyListCreateDeepCopy" in "SpongeBobDoodleJump" at 0xd55f78
-HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDoodleJump" at 0xd55434
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "SpongeBobDoodleJump" at 0xd5522c
-HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "SpongeBobDoodleJump" at 0xd553a4
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "SpongeBobDoodleJump" at 0xd554bc
-HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "SpongeBobDoodleJump" at 0xd55358
-HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "SpongeBobDoodleJump" at 0xd5549c
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "SpongeBobDoodleJump" at 0xd55228
-HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "SpongeBobDoodleJump" at 0xd55088
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "SpongeBobDoodleJump" at 0xd55230
-HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "SpongeBobDoodleJump" at 0xd55164
-HyperHLE::dyld: Warning: unhandled non-lazy symbol "_sys_signame" at 0xd54e3c in "SpongeBobDoodleJump"
-HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _getpriority; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _getprotobyname; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _mig_put_reply_port; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _strsignal; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _thread_set_state; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
-HyperHLE::dyld: Warning: unimplemented import _CFPropertyListCreateDeepCopy; binding existing return-0 handler
-HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-CPU emulation begins now.
-HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/SpongeBobDoodleJump"]
-HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30027c30 (class NSNumber); continuing anyway.
-HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30027c40 (class NSNumber); continuing anyway.
-HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30027c50 (class NSNumber); continuing anyway.
-HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30027c60 (class NSNumber); continuing anyway.
-HyperHLE::libc::posix_io: lseek(1, 0x0, 1) => -1
-SpongeBobDoodleJump[0] -> registered mono modules 0xca7580
-
-HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
-HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-SpongeBobDoodleJump[0] Mono path[0] = '/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed'
-
-SpongeBobDoodleJump[0] Mono config path = '/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed'
-
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/config" flags=0x0 => fd=-1
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/config" flags=0x0 => fd=-1
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mscorlib.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mscorlib.dll" flags=0x0 => fd=3
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/gac/policy.2.0.mscorlib/0.0.0.0__7cec85d7bea7798e/policy.2.0.mscorlib.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/gac/policy.2.0.mscorlib/0.0.0.0__7cec85d7bea7798e/policy.2.0.m
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mscorlib.dll.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mscorlib.dll.config" flags=0x0 => fd=-1
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/mscorlib/mscorlib.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/mono/assemblies/mscorlib/mscorlib.config" flags=0x0 => fd=-1
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/mscorlib/mscorlib.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/mscorlib/mscorlib.config" flags=0x0 => fd=-1
-HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
-SpongeBobDoodleJump[1] Could not resolve marketing-ssl.upsight-api.com
-HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
-SpongeBobDoodleJump[2] Could not resolve media.playhaven.com
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/dev/null" resolved="/dev/null" flags=0x2 => fd=-1
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/mainData" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/mainData" flags=0x0 => fd=3
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/mainData" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/mainData" flags=0x0 => fd=3
-HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
-SpongeBobDoodleJump[0] Renderer: PowerVR SGX 535
-
-SpongeBobDoodleJump[0] Vendor:   Imagination Technologies
-
-SpongeBobDoodleJump[0] Version:  OpenGL ES 2.0 IMGSGX535-63.27
-
-SpongeBobDoodleJump[0] GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES
-
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x000084ff	 R1: 0x00dd7720	 R2: 0x00000020	 R3: 0x0064d2cd
-	 R4: 0x00dd76f4	 R5: 0x00000001	 R6: 0xffeffdd0	 R7: 0xffeffd64
-	 R8: 0x00dd6d50	 R9: 0x00c49bf1	R10: 0xffeffdf8	R11: 0x00000000
-	R12: 0x00d555f8	 SP: 0xffeffd20	 LR: 0x005dc710	 PC: 0x300244b4
-Dumping registers for thread #3 (blocked by Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } }))
-	 R0: 0x30358130	 R1: 0x00000000	 R2: 0x00000005	 R3: 0x00000002
-	 R4: 0x00000000	 R5: 0x00e4d084	 R6: 0x00000000	 R7: 0x30651f48
-	 R8: 0x00ae16e4	 R9: 0x00000000	R10: 0x00000000	R11: 0x00e4d8b4
-	R12: 0x00d55390	 SP: 0x30651f3c	 LR: 0x00b851ec	 PC: 0x30023b94
+Dumping registers for thread #18 (blocked by Semaphore(SemaphoreWaiter { thread: 18, deadline: None, result: Cell { value: None } }))
+	 R0: 0x302faf80	 R1: 0x00c93d16	 R2: 0x00000003	 R3: 0x3216ef8c
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x3216eff8
+	 R8: 0x00000000	 R9: 0x302b3e50	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00d54efc	 SP: 0x3216eff8	 LR: 0x3000a000	 PC: 0x3024b674
+Dumping registers for thread #19 (blocked by Semaphore(SemaphoreWaiter { thread: 19, deadline: None, result: Cell { value: None } }))
+	 R0: 0x302fbf30	 R1: 0x00c93d16	 R2: 0x302fbf30	 R3: 0x300276f0
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x321eeff8
+	 R8: 0x00000000	 R9: 0x302fac60	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00d54efc	 SP: 0x321eeff8	 LR: 0x3000a000	 PC: 0x3024b674
 Attempting to produce stack trace for current thread (#0):
- 0. 0x300244b4 (PC)
- 1. 0x5dc710 (LR)
- 2. 0x5dcfec
- 3. 0x5a52d8
- 4. 0x6d079c
- 5. 0x5a46b4
- 6. 0x554abc
- 7. [host function]
- 8. 0xb1b8
+ 0. 0x300241f4 (PC)
+ 1. 0x5ed8b4 (LR)
+ 2. 0x5ede80
+ 3. 0x671cb4
+ 4. 0x671b84
+ 5. 0x6d73b8
+ 6. 0x680898
+ 7. 0x6808b0
+ 8. 0x6cbb68
+ 9. 0x6368a4
+10. 0x638458
+11. 0x641810
+12. 0x645ee4
+13. 0x646348
+14. 0x657a1c
+15. 0x727214
+16. 0x7279c4
+17. 0x5a47c4
+18. 0x554484
+19. 0x548f60
+20. 0x554b08
+21. [host function]
+22. 0xb1b8
 Next FP is null.
 Attempting to produce stack trace for thread #3:
  0. 0x30023b94 (PC)
@@ -289,4 +507,79 @@ Attempting to produce stack trace for thread #3:
  5. 0xb99e9c
  6. [host function]
  7. [thread exit]
-Guest application stopped: OpenGL ES is not supported in headless mode
+Attempting to produce stack trace for thread #4:
+ 0. 0x30023b94 (PC)
+ 1. 0x91cf05 (LR)
+ 2. 0x930bdd
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #5:
+ 0. 0x30023fd4 (PC)
+ 1. 0x91cc57 (LR)
+ 2. 0x930bc7
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #6:
+ 0. 0x30023b94 (PC)
+ 1. 0x729894 (LR)
+ 2. 0x728c48
+ 3. 0x728b48
+ 4. 0x775bec
+ 5. [host function]
+ 6. [thread exit]
+Attempting to produce stack trace for thread #7:
+ 0. 0x30023fd4 (PC)
+ 1. 0x91cc57 (LR)
+ 2. 0x930bc7
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #8:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #9:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #10:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #11:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #12:
+ 0. 0x30023534 (PC)
+ 1. 0xbf3965 (LR)
+ 2. [host function]
+ 3. [thread exit]
+Attempting to produce stack trace for thread #13:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #14:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #15:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #16:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #17:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #18:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #19:
+ 0. 0x3024b674 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Guest application stopped: OpenGL ES needs a window

@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -28,38 +28,38 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCreate" in "spongebobenterprise" at 0x1dc07f0
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1dbf9e0
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextBeginTransparencyLayer" in "spongebobenterprise" at 0x1dc0354
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "spongebobenterprise" at 0x1dc04c4
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "spongebobenterprise" at 0x1dc0250
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1dc0258
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "spongebobenterprise" at 0x1dc0294
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1dbf888
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "spongebobenterprise" at 0x1dc0270
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "spongebobenterprise" at 0x1dc0260
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1dbf884
-HyperHLE::dyld: Warning: unhandled external relocation "__NSDictionaryOfVariableBindings" in "spongebobenterprise" at 0x1dbfb48
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveClose" in "spongebobenterprise" at 0x1dc0458
-HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "spongebobenterprise" at 0x1dbf9dc
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1dbfaec
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1dc0254
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveDoc" in "spongebobenterprise" at 0x1dc045c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCopyBestStringLanguage" in "spongebobenterprise" at 0x1dc07ec
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerGetCurrentTokenRange" in "spongebobenterprise" at 0x1dc07f4
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToFd" in "spongebobenterprise" at 0x1dc0464
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlGetCharEncodingName" in "spongebobenterprise" at 0x1dc0444
-HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1dbf9a0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1dc0268
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerAdvanceToNextToken" in "spongebobenterprise" at 0x1dc07e8
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "spongebobenterprise" at 0x1dbf400
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1dc0264
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToBuffer" in "spongebobenterprise" at 0x1dc0460
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1dc025c
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "spongebobenterprise" at 0x1dc04c0
-HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1dbfac8
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerAdvanceToNextToken" in "spongebobenterprise" at 0x1dc07e8
+HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "spongebobenterprise" at 0x1dbf9dc
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1dbf884
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToBuffer" in "spongebobenterprise" at 0x1dc0460
 HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1dbf880
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1dc0254
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1dc0268
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1dbf888
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerGetCurrentTokenRange" in "spongebobenterprise" at 0x1dc07f4
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextBeginTransparencyLayer" in "spongebobenterprise" at 0x1dc0354
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlGetCharEncodingName" in "spongebobenterprise" at 0x1dc0444
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "spongebobenterprise" at 0x1dc0294
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1dbf9e0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1dc025c
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToFd" in "spongebobenterprise" at 0x1dc0464
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "spongebobenterprise" at 0x1dc04c4
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveDoc" in "spongebobenterprise" at 0x1dc045c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "spongebobenterprise" at 0x1dc0260
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCreate" in "spongebobenterprise" at 0x1dc07f0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1dc0258
+HyperHLE::dyld: Warning: unhandled external relocation "__NSDictionaryOfVariableBindings" in "spongebobenterprise" at 0x1dbfb48
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1dbf9a0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCopyBestStringLanguage" in "spongebobenterprise" at 0x1dc07ec
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "spongebobenterprise" at 0x1dbf400
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveClose" in "spongebobenterprise" at 0x1dc0458
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1dc0264
 HyperHLE::dyld: Warning: unhandled external relocation "_CGContextEndTransparencyLayer" in "spongebobenterprise" at 0x1dc0374
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "spongebobenterprise" at 0x1dc0250
+HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1dbfac8
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1dbfaec
 HyperHLE::dyld: Warning: unhandled non-lazy symbol "_sys_signame" at 0x1dbf400 in "spongebobenterprise"
 HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
@@ -123,14 +123,14 @@ HyperHLE::mem: Warning: 120 MiB requested by guest code returning to 0x01b24109;
 HyperHLE::mem: Warning: 120 MiB released; the guest heap now holds 11 MiB
 HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x1b19b8d
 HyperHLE::libc::posix_io: OPEN-DIAG t=5 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/session.clslog" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/session.clslog" flags=0x1 => fd=4
-HyperHLE::libc::posix_io: OPEN-DIAG t=12 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796279428529_6B110C8401B2-0001-0001-373333373134/1796279428529_73BEE372-25D6-4C54-8608-DA2162457C84/0.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
-HyperHLE::libc::posix_io: OPEN-DIAG t=13 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796279428529_6B110C8401B2-0001-0001-373333373134/1796279428529_73BEE372-25D6-4C54-8608-DA2162457C84/1.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
+HyperHLE::libc::posix_io: OPEN-DIAG t=12 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796282375874_6B1118070326-0001-0001-616163666433/1796282375874_2B6B016C-42F5-44CF-9EAC-D8CBF3A6A9B3/0.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
+HyperHLE::libc::posix_io: OPEN-DIAG t=13 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796282375874_6B1118070326-0001-0001-616163666433/1796282375874_2B6B016C-42F5-44CF-9EAC-D8CBF3A6A9B3/1.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
 HyperHLE::objc::messages: Warning: receiver 0x36e43bf0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
 HyperHLE::objc::messages: Warning: receiver 0x37048eb0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
 -> applicationDidBecomeActive()
-HyperHLE::objc::messages: Warning: Object 0x36e44e10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
-HyperHLE::objc::messages: Warning: Object 0x36a15e10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
-HyperHLE::objc::messages: Warning: Object 0x37048cb0 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
+HyperHLE::objc::messages: Warning: Object 0x36e44e30 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x36ec5c10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x36e44ef0 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
 HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x3, keyLen=32, dataLen=184)
 HyperHLE::objc::messages: Warning: receiver 0x36e43a00 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [4/8]
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
@@ -138,67 +138,67 @@ HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is del
 spongebobenterprise[0] Requesting Resolution: 320x480
 
 Requesting Resolution: 320x480
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-Register state immediately after panic:
-Dumping registers for current thread (#0)
-	 R0: 0x00008869	 R1: 0x03426718	 R2: 0x033bbed4	 R3: 0x00000000
-	 R4: 0x03426634	 R5: 0xffffffff	 R6: 0x00000000	 R7: 0xffeffc58
-	 R8: 0x03426718	 R9: 0x00000006	R10: 0x30025000	R11: 0x00000000
-	R12: 0x01dbfc78	 SP: 0xffeffb80	 LR: 0x01287e44	 PC: 0x30022054
-Dumping registers for thread #1 (blocked by Condition(0x3002b080, None))
-	 R0: 0x3002b080	 R1: 0x3002b054	 R2: 0x368fc000	 R3: 0x00000001
-	 R4: 0x3002b050	 R5: 0x00000002	 R6: 0x00000000	 R7: 0x368fbfc0
-	 R8: 0x01a6daa0	 R9: 0x034529d8	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dbf90c	 SP: 0x368fbf00	 LR: 0x01a9a3ec	 PC: 0x300212e4
-Dumping registers for thread #2 (blocked by Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36e43be0	 R1: 0x01cbcfb3	 R2: 0x00000000	 R3: 0x01e853d8
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36a14ff8
-	 R8: 0x00000000	 R9: 0x01eb43e4	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dc05b0	 SP: 0x36a14ff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #3 (blocked by Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } }))
-	 R0: 0x30025db0	 R1: 0x01cbabbf	 R2: 0x36a15ae0	 R3: 0x36a15ae0
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36a95ff8
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dc05b0	 SP: 0x36a95ff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #4 (blocked by Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36cfed30	 R1: 0x01cbcfb3	 R2: 0x00000024	 R3: 0x36afa000
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36b7dff8
-	 R8: 0x00000000	 R9: 0x36b7df48	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dbf870	 SP: 0x36b7dff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #5 (blocked by Semaphore(SemaphoreWaiter { thread: 5, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36cfee90	 R1: 0x01cbabbf	 R2: 0x00000000	 R3: 0x00000000
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36bfdff8
-	 R8: 0x00000000	 R9: 0x30000364	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dc05b0	 SP: 0x36bfdff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #6 (blocked by Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36a15af0	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36c7dff8
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00000000	 SP: 0x36c7dff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #7 (blocked by Semaphore(SemaphoreWaiter { thread: 7, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36a15af0	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36cfdff8
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00000000	 SP: 0x36cfdff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #8 (blocked by Sleeping(Instant { tv_sec: 2109, tv_nsec: 354199483 }))
-	 R0: 0x36d3eaa0	 R1: 0x00000006	 R2: 0x00000000	 R3: 0x0000041c
-	 R4: 0x36afa0d0	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36d3eff0
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x30025d30	R11: 0x00000000
-	R12: 0x01dbf83c	 SP: 0x36d3ea7c	 LR: 0x01b0fa83	 PC: 0x30020fd4
-Dumping registers for thread #9 (blocked by Semaphore(SemaphoreWaiter { thread: 9, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36a15af0	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36dbeff8
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00000000	 SP: 0x36dbeff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #10 (blocked by Semaphore(SemaphoreWaiter { thread: 10, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36ec5a40	 R1: 0x01cbcfb3	 R2: 0x00000000	 R3: 0x36cfee10
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36e3fff8
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dbf860	 SP: 0x36e3fff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #11 (blocked by Semaphore(SemaphoreWaiter { thread: 11, deadline: None, result: Cell { value: None } }))
-	 R0: 0x37047ef0	 R1: 0x01cbabbf	 R2: 0x00000003	 R3: 0x37048ee0
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36ec4ff8
+spongebobenterprise[0] Renderer: PowerVR SGX 535
+
+Renderer: PowerVR SGX 535
+spongebobenterprise[0] Vendor:   Imagination Technologies
+
+Vendor:   Imagination Technologies
+spongebobenterprise[0] Version:  OpenGL ES 3.0 HyperHLE
+
+Version:  OpenGL ES 3.0 HyperHLE
+spongebobenterprise[0] GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES
+
+GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_element_index_uint GL_
+spongebobenterprise[0] Creating OpenGL ES 3.0 graphics device
+
+Creating OpenGL ES 3.0 graphics device
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36878cf0]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30024a50); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36878cf0 -> 320x480 (contents_scale=1, scale_hack=1)
+spongebobenterprise[0] Initialize engine version: 4.6.3p3 (088b951bfc62)
+
+Initialize engine version: 4.6.3p3 (088b951bfc62)
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(4x4, internalformat=0x8058, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x813d, param=0x0) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/unity default resources" flags=0x0 => fd=7
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/unity default resources" flags=0x0 => fd=7
+spongebobenterprise[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+spongebobenterprise[0] Warning: Creation of shader 'Hidden/InternalErrorShader' failed.
+spongebobenterprise[0] WARNING: Shader 
+spongebobenterprise[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+
+Warning: Creation of shader 'Hidden/InternalErrorShader' failed.WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+spongebobenterprise[0] WARNING: Shader 
+spongebobenterprise[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+
+WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+spongebobenterprise[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+spongebobenterprise[0] Warning: Creation of shader 'Sprites/Default' failed.
+spongebobenterprise[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
+
+
+Warning: Creation of shader 'Sprites/Default' failed.Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 457)
 
 ### headless-stdout.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
@@ -236,64 +236,97 @@ Dumping registers for thread #11 (blocked by Semaphore(SemaphoreWaiter { thread:
 94:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
 95:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
 96:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
-130:HyperHLE::objc::messages: Warning: Object 0x36e44e10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
-131:HyperHLE::objc::messages: Warning: Object 0x36a15e10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
-132:HyperHLE::objc::messages: Warning: Object 0x37048cb0 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
-140:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
-141:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-142:Register state immediately after panic:
-311:HyperHLE failed: OpenGL ES is not supported in headless mode
+130:HyperHLE::objc::messages: Warning: Object 0x36e44e30 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+131:HyperHLE::objc::messages: Warning: Object 0x36ec5c10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+132:HyperHLE::objc::messages: Warning: Object 0x36e44ef0 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
+174:spongebobenterprise[0] Warning: Creation of shader 'Hidden/InternalErrorShader' failed.
+176:spongebobenterprise[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+178:Warning: Creation of shader 'Hidden/InternalErrorShader' failed.WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Pass '' shader state not supported
+180:spongebobenterprise[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+182:WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+192:spongebobenterprise[0] Warning: Creation of shader 'Sprites/Default' failed.
+198:Warning: Creation of shader 'Sprites/Default' failed.Shader uses too many vertex attributes for this platform
+202:spongebobenterprise[0] Warning: Creation of shader 'Sprites/Default' failed.
+206:Warning: Creation of shader 'Sprites/Default' failed.WARNING: Shader Unsupported: 'Sprites/Default' - Pass '' shader state not supported
+232:spongebobenterprise[0] Warning: Creation of shader 'Hidden/Internal-Flare' failed.
+236:Warning: Creation of shader 'Hidden/Internal-Flare' failed.WARNING: Shader Unsupported: 'Hidden/Internal-Flare' - Pass '' shader state not supported
+306:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
+308:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
+420:spongebobenterprise[0] Warning: Creation of shader 'Unlit/Texture' failed.
+424:Warning: Creation of shader 'Unlit/Texture' failed.WARNING: Shader Unsupported: 'Unlit/Texture' - Pass '' shader state not supported
+592:spongebobenterprise[0] Warning: Creation of shader 'Custom/RGBAlphaOverlay' failed.
+609:Warning: Creation of shader 'Custom/RGBAlphaOverlay' failed.Shader uses too many vertex attributes for this platform
+624:spongebobenterprise[0] Warning: Creation of shader 'Unlit/Transparent' failed.
+628:Warning: Creation of shader 'Unlit/Transparent' failed.WARNING: Shader Unsupported: 'Unlit/Transparent' - Pass '' shader state not supported
+633:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000000 (size: 0x8) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+700:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 27 had no registered pthread object; created synthetic object 0x364e8e20 instead of panicking
+714:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 31 had no registered pthread object; created synthetic object 0x364e5a00 instead of panicking
+724:HyperHLE::frameworks::foundation::ns_file_manager: Warning: createSymbolicLinkAtPath:withDestinationPath:error: not fully implemented
+729:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000020 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+730:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000000c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 3/64)
+731:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 4/64)
+747:spongebobenterprise[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+784:SoaringDelegateArray:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+786:SoaringCustomQueryModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+794:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+805:SoaringDelegateArray:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+807:SoaringCustomQueryModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+815:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+845:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+853:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+861:"message":"{ "error_message" : "Failed to generate connection request"}"
+863:SoaringPlayerResolver:OnGenerateUserName(Boolean, SoaringError, String, SoaringContext)
+864:SoaringDelegateArray:OnGenerateUserName(Boolean, SoaringError, String, SoaringContext)
+866:SoaringGenerateUserModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+872:SoaringPlayerResolver:OnLookupUser(Boolean, SoaringError, SoaringContext)
+873:SoaringDelegateArray:OnLookupUser(Boolean, SoaringError, SoaringContext)
+875:SoaringModule:Web_Callback_Handler(SCWebQueueState, SoaringError, Object, Object, Boolean)
+876:SoaringModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+885:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+894:"message":"{ "error_message" : "Failed to generate connection request"}"
+896:SoaringPlayerResolver:OnGenerateUserName(Boolean, SoaringError, String, SoaringContext)
+897:SoaringDelegateArray:OnGenerateUserName(Boolean, SoaringError, String, SoaringContext)
+899:SoaringGenerateUserModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+905:SoaringPlayerResolver:OnLookupUser(Boolean, SoaringError, SoaringContext)
+906:SoaringDelegateArray:OnLookupUser(Boolean, SoaringError, SoaringContext)
+908:SoaringModule:Web_Callback_Handler(SCWebQueueState, SoaringError, Object, Object, Boolean)
+909:SoaringModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+918:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+925:SoaringDelegateArray:OnLookupUser(Boolean, SoaringError, SoaringContext)
+927:SoaringModule:Web_Callback_Handler(SCWebQueueState, SoaringError, Object, Object, Boolean)
+928:SoaringModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+937:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+945:SoaringDelegateArray:OnLookupUser(Boolean, SoaringError, SoaringContext)
+947:SoaringModule:Web_Callback_Handler(SCWebQueueState, SoaringError, Object, Object, Boolean)
+948:SoaringModule:Web_Callback(SCWebQueueState, SoaringError, Object, Object)
+957:SoaringPlayerResolver:OnComponentFinished(Boolean, String, SoaringError, SoaringDictionary, SoaringContext)
+2220:spongebobenterprise[0] Warning: Creation of shader 'Unlit/TransparentMask' failed.
+2224:Warning: Creation of shader 'Unlit/TransparentMask' failed.WARNING: Shader Unsupported: 'Unlit/TransparentMask' - Pass '' shader state not supported
+2280:spongebobenterprise[0] Warning: Creation of shader 'Custom/TwoImageWithMask' failed.
+2307:Warning: Creation of shader 'Custom/TwoImageWithMask' failed.Shader uses too many vertex attributes for this platform
+2332:spongebobenterprise[0] Warning: Creation of shader 'Custom/TwoImageWithMask' failed.
+2359:Warning: Creation of shader 'Custom/TwoImageWithMask' failed.Shader uses too many vertex attributes for this platform
+2384:spongebobenterprise[0] Warning: Creation of shader 'Custom/TwoImageWithMask' failed.
+2411:Warning: Creation of shader 'Custom/TwoImageWithMask' failed.Shader uses too many vertex attributes for this platform
+2436:spongebobenterprise[0] Warning: Creation of shader 'Custom/TwoImageWithMask' failed.
+2463:Warning: Creation of shader 'Custom/TwoImageWithMask' failed.Shader uses too many vertex attributes for this platform
+2488:spongebobenterprise[0] Warning: Creation of shader 'Custom/TwoImageWithMask' failed.
+2515:Warning: Creation of shader 'Custom/TwoImageWithMask' failed.Shader uses too many vertex attributes for this platform
+2540:spongebobenterprise[0] Warning: Creation of shader 'Custom/TwoImageWithMask' failed.
+2567:Warning: Creation of shader 'Custom/TwoImageWithMask' failed.Shader uses too many vertex attributes for this platform
+2592:spongebobenterprise[0] Warning: Creation of shader 'Custom/TwoImageWithMask' failed.
+2619:Warning: Creation of shader 'Custom/TwoImageWithMask' failed.Shader uses too many vertex attributes for this platform
+2644:spongebobenterprise[0] Warning: Creation of shader 'Custom/TwoImageWithMask' failed.
+2648:Warning: Creation of shader 'Custom/TwoImageWithMask' failed.WARNING: Shader Unsupported: 'Custom/TwoImageWithMask' - Pass '' shader state not supported
+2704:spongebobenterprise[0] Warning: Creation of shader 'Custom/RGBAlphaOverlay_Mask' failed.
+2708:Warning: Creation of shader 'Custom/RGBAlphaOverlay_Mask' failed.WARNING: Shader Unsupported: 'Custom/RGBAlphaOverlay_Mask' - Pass '' shader state not supported
+2722:spongebobenterprise[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+2832:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:1275: OpenGL ES needs a window
+2833:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+2834:Register state immediately after panic:
+3128:HyperHLE failed: OpenGL ES needs a window
 
 ### headless-stdout.txt (last 120 lines)
-Dumping registers for thread #10 (blocked by Semaphore(SemaphoreWaiter { thread: 10, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36ec5a40	 R1: 0x01cbcfb3	 R2: 0x00000000	 R3: 0x36cfee10
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36e3fff8
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dbf860	 SP: 0x36e3fff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #11 (blocked by Semaphore(SemaphoreWaiter { thread: 11, deadline: None, result: Cell { value: None } }))
-	 R0: 0x37047ef0	 R1: 0x01cbabbf	 R2: 0x00000003	 R3: 0x37048ee0
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36ec4ff8
-	 R8: 0x00000000	 R9: 0x36ec4f98	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dbf558	 SP: 0x36ec4ff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #12 (blocked by Semaphore(SemaphoreWaiter { thread: 12, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36a96e70	 R1: 0x01cbcfb3	 R2: 0x37047c00	 R3: 0x37047c00
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36f45ff8
-	 R8: 0x00000000	 R9: 0x37047c00	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dc05b0	 SP: 0x36f45ff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #13 (blocked by Semaphore(SemaphoreWaiter { thread: 13, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36e43e30	 R1: 0x01cbcfb3	 R2: 0x37048df0	 R3: 0x37048df0
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36fc5ff8
-	 R8: 0x00000000	 R9: 0x37048df0	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dc05b4	 SP: 0x36fc5ff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #14 (blocked by Semaphore(SemaphoreWaiter { thread: 14, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36e43bb0	 R1: 0x01cbcfb3	 R2: 0x00000002	 R3: 0x00000000
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x37045ff8
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dbf558	 SP: 0x37045ff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #15 (blocked by Semaphore(SemaphoreWaiter { thread: 15, deadline: None, result: Cell { value: None } }))
-	 R0: 0x36a96d70	 R1: 0x01cbabbf	 R2: 0x00000003	 R3: 0x370c8f8c
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x370c8ff8
-	 R8: 0x00000000	 R9: 0x36cfeee0	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dbf558	 SP: 0x370c8ff8	 LR: 0x3000a000	 PC: 0x369946e4
-Dumping registers for thread #16 (blocked by Semaphore(SemaphoreWaiter { thread: 16, deadline: None, result: Cell { value: None } }))
-	 R0: 0x3698a210	 R1: 0x01cbabbf	 R2: 0x3698a210	 R3: 0x300264c0
-	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x37149ff8
-	 R8: 0x00000000	 R9: 0x36ec5a40	R10: 0x00000000	R11: 0x00000000
-	R12: 0x01dbf558	 SP: 0x37149ff8	 LR: 0x3000a000	 PC: 0x369946e4
-Attempting to produce stack trace for current thread (#0):
- 0. 0x30022054 (PC)
- 1. 0x1287e44 (LR)
- 2. 0x12a9a6c
- 3. 0x129858c
- 4. 0x1298a00
- 5. 0x12acc9c
- 6. 0x14031dc
- 7. 0x11ffac8
- 8. 0x1b114
- 9. [host function]
-10. 0x94f8
-Next FP is null.
-Attempting to produce stack trace for thread #1:
  0. 0x300212e4 (PC)
  1. 0x1a9a3ec (LR)
  2. 0x1a6dae0
@@ -362,6 +395,55 @@ Attempting to produce stack trace for thread #16:
  0. 0x369946e4 (PC)
  1. [host function] (LR)
  2. [thread exit]
-Guest application stopped: OpenGL ES is not supported in headless mode
-HyperHLE failed: OpenGL ES is not supported in headless mode
+Attempting to produce stack trace for thread #17:
+ 0. 0x30021634 (PC)
+ 1. 0x1431dac (LR)
+ 2. 0x155b174
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #18:
+ 0. 0x30021634 (PC)
+ 1. 0x17c5260 (LR)
+ 2. 0x17e27a8
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #19:
+ 0. 0x30021a54 (PC)
+ 1. 0x17c4dd4 (LR)
+ 2. 0x17e278c
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #20:
+ 0. 0x30021634 (PC)
+ 1. 0x14a6d88 (LR)
+ 2. 0x14a68bc
+ 3. 0x155b174
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #24:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #27:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #30:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #31:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #32:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #33:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Guest application stopped: OpenGL ES needs a window
+HyperHLE failed: OpenGL ES needs a window
 headless finished

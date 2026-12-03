@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -32,9 +32,9 @@ HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2e
 HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x0002fa10 r1=0xffeffd8c r2=0x0002fa10 r3=0x00000000 lr=0x00004465 sp=0xffeffd84
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=645120
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4097 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
 HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
-[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001001 r1=0x0000b188 r2=0x00000004 r3=0x00000004 lr=0x000044fb sp=0xffeffd98
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4097)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001001
@@ -196,7 +196,61 @@ headless finished
 
 ### headless-stdout.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+31:HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x0002fa10 r1=0xffeffd8c r2=0x0002fa10 r3=0x00000000 lr=0x00004465 sp=0xffeffd84
+36:HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+37:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001001 r1=0x0000b188 r2=0x00000004 r3=0x00000004 lr=0x000044fb sp=0xffeffd98
+39:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001001
 40:HyperHLE::objc::messages: Warning: Object 0x307a0 (class "UITableView", 0x2ddd0) does not respond to selector "setEditing:"! Returning 0.
+41:HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x00031900 r1=0xffeffe0c r2=0x00031900 r3=0x00000000 lr=0x00004465 sp=0xffeffe04
+45:HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+73:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b2e50 r1=0x000b1b20 r2=0x000b2e50 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+77:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+78:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000319e0 r1=0x000b1b20 r2=0x000319e0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+82:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+83:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x00031cf0 r1=0x000b1b20 r2=0x00031cf0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+87:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+88:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x00031f80 r1=0x000b1b20 r2=0x00031f80 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+92:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+93:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3470 r1=0x000b1b20 r2=0x000b3470 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+97:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+98:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3640 r1=0x000b1b20 r2=0x000b3640 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+102:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+103:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3770 r1=0x000b1b20 r2=0x000b3770 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+107:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+108:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3a80 r1=0x000b1b20 r2=0x000b3a80 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+112:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+113:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3c70 r1=0x000b1b20 r2=0x000b3c70 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+117:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+118:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3e40 r1=0x000b1b20 r2=0x000b3e40 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+122:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+123:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b3f50 r1=0x000b1b20 r2=0x000b3f50 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+127:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+128:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b4120 r1=0x000b1b20 r2=0x000b4120 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+132:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+133:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b4310 r1=0x000b1b20 r2=0x000b4310 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+137:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+138:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b47a0 r1=0x000b1b20 r2=0x000b47a0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+142:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+143:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5040 r1=0x000b1b20 r2=0x000b5040 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+147:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+148:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b50b0 r1=0x000b1b20 r2=0x000b50b0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+152:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+153:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5120 r1=0x000b1b20 r2=0x000b5120 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+157:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+158:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5190 r1=0x000b1b20 r2=0x000b5190 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+162:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+163:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5200 r1=0x000b1b20 r2=0x000b5200 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+167:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+168:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5270 r1=0x000b1b20 r2=0x000b5270 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+172:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+173:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b52e0 r1=0x000b1b20 r2=0x000b52e0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+177:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+178:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5350 r1=0x000b1b20 r2=0x000b5350 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+182:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+183:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b53c0 r1=0x000b1b20 r2=0x000b53c0 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+187:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+188:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000b5430 r1=0x000b1b20 r2=0x000b5430 r3=0x00000000 lr=0x00004465 sp=0x000b1b18
+192:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
 
 ### headless-stdout.txt (last 120 lines)
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hola.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=52992

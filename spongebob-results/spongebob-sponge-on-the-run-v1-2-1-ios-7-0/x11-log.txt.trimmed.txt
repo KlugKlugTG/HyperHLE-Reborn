@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -35,17 +35,17 @@ HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::mach_o: Loading armv7 slice for "libc++abi.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 1034 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SBmoviegame" at 0x135c454
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlLineNumbersDefault" in "SBmoviegame" at 0x135c4c8
-HyperHLE::dyld: Warning: unhandled external relocation "_getsectdatafromheader_64" in "SBmoviegame" at 0x135bd90
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
-HyperHLE::dyld: Warning: unhandled external relocation "_CFAttributedStringRemoveAttribute" in "SBmoviegame" at 0x135c738
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaCleanupTypes" in "SBmoviegame" at 0x135c4d4
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+HyperHLE::dyld: Warning: unhandled external relocation "_CFAttributedStringRemoveAttribute" in "SBmoviegame" at 0x135c738
 HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "SBmoviegame" at 0x135c2f8
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SBmoviegame" at 0x135c458
+HyperHLE::dyld: Warning: unhandled external relocation "_getsectdatafromheader_64" in "SBmoviegame" at 0x135bd90
 HyperHLE::dyld: Warning: unhandled external relocation "_CGPathCreateCopyByStrokingPath" in "SBmoviegame" at 0x135c308
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlLineNumbersDefault" in "SBmoviegame" at 0x135c4c8
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SBmoviegame" at 0x135c458
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SBmoviegame" at 0x135c454
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
 HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
@@ -145,7 +145,7 @@ SBmoviegame[9] The referenced script on this Behaviour (Game Object 'AmazonGameC
 (Filename:  Line: 1656)
 
 
-SBmoviegame[0] UnloadTime: 57.380722 ms
+SBmoviegame[0] UnloadTime: 33.379234 ms
 
 SBmoviegame[0] Loading 2
  
@@ -170,9 +170,9 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::frameworks::opengles::gles_guest: Warning: image_size_estimate(): unsupported format/type combination (format=0x1903, type=0x1401); treating as 0 bytes.
 HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
 HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.assets.resS" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.assets.resS" flags=0x0 => fd=6
+HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" flags=0x0 => fd=8
 HyperHLE::frameworks::opengles::gles_guest: Emulating glTexStorage2D for a PVRTC internalformat: immutable storage skipped, uploads will be software-decoded to RGBA [this log will only be shown once]
 HyperHLE::frameworks::opengles::gles_guest: Software-decoded a full PVRTC glCompressedTexSubImage2D update into RGBA storage [this log will only be shown once]
-HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" flags=0x0 => fd=8
 HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" flags=0x0 => fd=8
 HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" flags=0x0 => fd=8
 HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/resources.resource" flags=0x0 => fd=8
@@ -203,9 +203,9 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0
 ### x11-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-40:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
-43:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
-44:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+45:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
+46:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
+47:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
 48:HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
 49:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
 50:HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
@@ -229,9 +229,15 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0
 90:SBmoviegame[0] +[UpsightDataStore dataStoreURLWithDirectory:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - UpsightDataStore
 92:SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - AssociationMap
 93:HyperHLE::objc::messages: Warning: Object 0x36ff5590 (class "_touchHLE_NSMutableSet", 0x36ff5580) does not respond to selector "objectsPassingTest:"! Returning 0.
-731:HyperHLE: Core Animation compositor FPS: 0.36
-744:HyperHLE: Core Animation compositor FPS: 60.28
-747:HyperHLE: Core Animation compositor FPS: 60.00
+725:HyperHLE: Core Animation compositor FPS: 0.58
+740:HyperHLE: Core Animation compositor FPS: 60.24
+753:HyperHLE: Core Animation compositor FPS: 60.00
+754:HyperHLE: Core Animation compositor FPS: 60.00
+755:HyperHLE: Core Animation compositor FPS: 60.00
+756:HyperHLE: Core Animation compositor FPS: 60.00
+757:HyperHLE: Core Animation compositor FPS: 60.00
+758:HyperHLE: Core Animation compositor FPS: 60.00
+759:HyperHLE: Core Animation compositor FPS: 60.00
 760:HyperHLE: Core Animation compositor FPS: 60.00
 761:HyperHLE: Core Animation compositor FPS: 60.00
 762:HyperHLE: Core Animation compositor FPS: 60.00
@@ -246,8 +252,8 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0
 771:HyperHLE: Core Animation compositor FPS: 60.00
 772:HyperHLE: Core Animation compositor FPS: 60.00
 773:HyperHLE: Core Animation compositor FPS: 60.00
-774:HyperHLE: Core Animation compositor FPS: 60.00
-775:HyperHLE: Core Animation compositor FPS: 60.00
+774:HyperHLE: Core Animation compositor FPS: 59.99
+775:HyperHLE: Core Animation compositor FPS: 60.01
 776:HyperHLE: Core Animation compositor FPS: 60.00
 777:HyperHLE: Core Animation compositor FPS: 60.00
 778:HyperHLE: Core Animation compositor FPS: 60.00
@@ -261,14 +267,8 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0
 786:HyperHLE: Core Animation compositor FPS: 60.00
 787:HyperHLE: Core Animation compositor FPS: 60.00
 788:HyperHLE: Core Animation compositor FPS: 60.00
-789:HyperHLE: Core Animation compositor FPS: 60.00
-790:HyperHLE: Core Animation compositor FPS: 60.00
-791:HyperHLE: Core Animation compositor FPS: 60.00
 
 ### x11-log.txt (last 120 lines)
-HyperHLE::frameworks::opengles::gles_guest: Warning: image_size_estimate(): unsupported format/type combination (format=0x1903, type=0x1401); treating as 0 bytes.
-HyperHLE::frameworks::opengles::gles_guest: Warning: image_size_estimate(): unsupported format/type combination (format=0x1903, type=0x1401); treating as 0 bytes.
-HyperHLE::frameworks::opengles::gles_guest: Warning: image_size_estimate(): unsupported format/type combination (format=0x1903, type=0x1401); treating as 0 bytes.
 HyperHLE::frameworks::opengles::gles_guest: Warning: image_size_estimate(): unsupported format/type combination (format=0x1903, type=0x1401); treating as 0 bytes.
 HyperHLE::frameworks::opengles::gles_guest: Warning: image_size_estimate(): unsupported format/type combination (format=0x1903, type=0x1401); treating as 0 bytes.
 HyperHLE::frameworks::opengles::gles_guest: Warning: image_size_estimate(): unsupported format/type combination (format=0x1903, type=0x1401); treating as 0 bytes.
@@ -325,7 +325,7 @@ UnityEngine.SetupCoroutine:InvokeMoveNext(IEnumerator, IntPtr)
 (Filename: /Users/builduser/buildslave/unity/build/artifacts/generated/common/runtime/UnityEngineDebugBindings.gen.cpp Line: 42)
 
 
-HyperHLE: Core Animation compositor FPS: 0.36
+HyperHLE: Core Animation compositor FPS: 0.58
 HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
 HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/sharedassets1.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/sharedassets1.assets" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/level2" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/level2" flags=0x0 => fd=9
@@ -338,10 +338,9 @@ SBmoviegame[9] The referenced script on this Behaviour (Game Object 'PlanktonGeo
 
 
 HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/sharedassets2.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/sharedassets2.assets" flags=0x0 => fd=6
-HyperHLE: Core Animation compositor FPS: 60.28
 HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/sharedassets2.resource" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/sharedassets2.resource" flags=0x0 => fd=11
 HyperHLE::libc::posix_io: OPEN-DIAG t=9 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/sharedassets2.resource" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/sharedassets2.resource" flags=0x0 => fd=11
-HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.24
 SBmoviegame[9] The referenced script on this Behaviour (Game Object 'Pickup_Fairyfloss') is missing!
  
 (Filename:  Line: 1656)
@@ -373,6 +372,10 @@ HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 59.99
+HyperHLE: Core Animation compositor FPS: 60.01
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00

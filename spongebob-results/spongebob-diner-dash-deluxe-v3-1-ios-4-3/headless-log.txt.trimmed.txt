@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+HyperHLE UNOFFICIAL v0.2.3 (a27b115)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052484796.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -27,21 +27,21 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 441 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "SpongeBobDinerDash" at 0x396540
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "SpongeBobDinerDash" at 0x396560
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "SpongeBobDinerDash" at 0x396548
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
-HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
-HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
 HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDinerDash" at 0x396a34
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "SpongeBobDinerDash" at 0x396548
 HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
+HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
+HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
@@ -73,7 +73,7 @@ HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980
 HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
 HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-SpongeBobDinerDash[0] 407F2CB0-34FC-4571-8F9F-9A121512F4D5
+SpongeBobDinerDash[0] CAD87393-E33A-4879-91D2-E280F1959105
 HyperHLE::objc::messages: Warning: receiver 0x3004f040 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
@@ -102,36 +102,51 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="hiscoreserver.txt" resolved="hiscoreserver.txt" flags=0x0 => fd=-1
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3004eef0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3004eef0 -> 480x320 (contents_scale=1, scale_hack=1)
+SpongeBobDinerDash[0] failed to make complete framebuffer object 0
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/scripts/economy/boosts.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/scripts/economy/boosts.lua" flags=0x0 => fd=3
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000004 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000008 (size: 0x8) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30024e94 LR=0x374cc01b (thread 0); host fn _free called with: r0=0x301c5d50 r1=0x1 r2=0x30026010 r3=0x1 r4=0x301c5d50 r5=0xffeff6d4 r6=0x30050570 r7=0xffeff5c8; code at PC: [1eff2fe1 00000000 00000000 2d0100ef 1eff2fe1 00000000 00000000 2e0100ef ]; code at LR: [bd80b500 af08b102 f074ee80 bd80b500 af02f0ae ed80bde1 a080b500 af02f0a8 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
+
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000008 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
+HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x3004f56c	 R2: 0x3004e5c0	 R3: 0x00000034
-	 R4: 0x3004f530	 R5: 0x00000000	 R6: 0x0000003c	 R7: 0xffeff668
-	 R8: 0xffeff6a0	 R9: 0x003a7980	R10: 0x3004f530	R11: 0x00000140
-	R12: 0x30009044	 SP: 0xffeff65c	 LR: 0x0025d437	 PC: 0x30023e74
-Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1355, tv_nsec: 898765839 }))
+	 R0: 0x00000000	 R1: 0x0000000e	 R2: 0x00000000	 R3: 0x00000001
+	 R4: 0x00000000	 R5: 0x003369b8	 R6: 0x30050570	 R7: 0xffeff5c8
+	 R8: 0x00000014	 R9: 0x00000001	R10: 0x00000000	R11: 0x00000000
+	R12: 0x30009044	 SP: 0xffeff5c0	 LR: 0x00144a8d	 PC: 0x00144a8c
+Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1134, tv_nsec: 335769044 }))
 	 R0: 0x000493e0	 R1: 0x000003e8	 R2: 0x00194d49	 R3: 0x00000001
 	 R4: 0x3005db90	 R5: 0x003d0008	 R6: 0x3005e060	 R7: 0x30156f30
 	 R8: 0x3005db90	 R9: 0x3006c1a0	R10: 0xffffffff	R11: 0x00000000
 	R12: 0x30009044	 SP: 0x30156f30	 LR: 0x001f545f	 PC: 0x30025614
 Attempting to produce stack trace for current thread (#0):
- 0. 0x30023e74 (PC)
- 1. 0x25d437 (LR)
- 2. 0x25d2b9
- 3. [host function]
- 4. 0x1ef7b1
- 5. 0x206973
- 6. 0x6b937
- 7. 0x4d02b
- 8. 0x1f5e57
- 9. 0x1ff407
-10. 0x222403
-11. [host function]
-12. 0x4c683
-13. 0x3488
+ 0. 0x144a8d (PC)
+ 1. 0x144a8d (LR)
+ 2. 0x145249
+ 3. 0xba249
+ 4. 0xb8371
+ 5. 0xb7a97
+ 6. 0x4d0bb
+ 7. 0x1f5e57
+ 8. 0x1ff407
+ 9. 0x222403
+10. [host function]
+11. 0x4c683
+12. 0x3488
 Next FP is null.
 Attempting to produce stack trace for thread #2:
  0. 0x30025614 (PC)
@@ -141,7 +156,7 @@ Attempting to produce stack trace for thread #2:
  4. 0x1fc40f
  5. [host function]
  6. [thread exit]
-Guest application stopped: OpenGL ES is not supported in headless mode
+Guest application stopped: Error during CPU execution: MemoryError
 
 ### headless-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
@@ -166,33 +181,26 @@ Guest application stopped: OpenGL ES is not supported in headless mode
 71:HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
 72:HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
 73:HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
-104:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
-105:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-106:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
-107:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-108:Register state immediately after panic:
+106:SpongeBobDinerDash[0] failed to make complete framebuffer object 0
+109:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000004 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+110:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000008 (size: 0x8) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+111:HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
+113:HyperHLE::mem: touchHLE::mem:   host backtrace:
+114:   0: <touchHLE::mem::Mem>::null_check_fail
+119:HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000008 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
+120:HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
+121:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+122:HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
+123:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+124:Register state immediately after panic:
+158:Guest application stopped: Error during CPU execution: MemoryError
 
 ### headless-log.txt (last 120 lines)
-HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-HyperHLE::dyld: Guest C++ SjLj runtime available: true
-HyperHLE::dyld: Guest C++ ABI implementations: 441 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "SpongeBobDinerDash" at 0x396540
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "SpongeBobDinerDash" at 0x396560
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "SpongeBobDinerDash" at 0x396548
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
 HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
 HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
-HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDinerDash" at 0x396a34
-HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
@@ -224,7 +232,7 @@ HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980
 HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
 HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-SpongeBobDinerDash[0] 407F2CB0-34FC-4571-8F9F-9A121512F4D5
+SpongeBobDinerDash[0] CAD87393-E33A-4879-91D2-E280F1959105
 HyperHLE::objc::messages: Warning: receiver 0x3004f040 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
@@ -253,36 +261,51 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="hiscoreserver.txt" resolved="hiscoreserver.txt" flags=0x0 => fd=-1
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3004eef0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3004eef0 -> 480x320 (contents_scale=1, scale_hack=1)
+SpongeBobDinerDash[0] failed to make complete framebuffer object 0
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/scripts/economy/boosts.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/scripts/economy/boosts.lua" flags=0x0 => fd=3
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000004 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000008 (size: 0x8) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30024e94 LR=0x374cc01b (thread 0); host fn _free called with: r0=0x301c5d50 r1=0x1 r2=0x30026010 r3=0x1 r4=0x301c5d50 r5=0xffeff6d4 r6=0x30050570 r7=0xffeff5c8; code at PC: [1eff2fe1 00000000 00000000 2d0100ef 1eff2fe1 00000000 00000000 2e0100ef ]; code at LR: [bd80b500 af08b102 f074ee80 bd80b500 af02f0ae ed80bde1 a080b500 af02f0a8 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
+
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000008 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 2/64)
+HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x00000001	 R1: 0x3004f56c	 R2: 0x3004e5c0	 R3: 0x00000034
-	 R4: 0x3004f530	 R5: 0x00000000	 R6: 0x0000003c	 R7: 0xffeff668
-	 R8: 0xffeff6a0	 R9: 0x003a7980	R10: 0x3004f530	R11: 0x00000140
-	R12: 0x30009044	 SP: 0xffeff65c	 LR: 0x0025d437	 PC: 0x30023e74
-Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1355, tv_nsec: 898765839 }))
+	 R0: 0x00000000	 R1: 0x0000000e	 R2: 0x00000000	 R3: 0x00000001
+	 R4: 0x00000000	 R5: 0x003369b8	 R6: 0x30050570	 R7: 0xffeff5c8
+	 R8: 0x00000014	 R9: 0x00000001	R10: 0x00000000	R11: 0x00000000
+	R12: 0x30009044	 SP: 0xffeff5c0	 LR: 0x00144a8d	 PC: 0x00144a8c
+Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1134, tv_nsec: 335769044 }))
 	 R0: 0x000493e0	 R1: 0x000003e8	 R2: 0x00194d49	 R3: 0x00000001
 	 R4: 0x3005db90	 R5: 0x003d0008	 R6: 0x3005e060	 R7: 0x30156f30
 	 R8: 0x3005db90	 R9: 0x3006c1a0	R10: 0xffffffff	R11: 0x00000000
 	R12: 0x30009044	 SP: 0x30156f30	 LR: 0x001f545f	 PC: 0x30025614
 Attempting to produce stack trace for current thread (#0):
- 0. 0x30023e74 (PC)
- 1. 0x25d437 (LR)
- 2. 0x25d2b9
- 3. [host function]
- 4. 0x1ef7b1
- 5. 0x206973
- 6. 0x6b937
- 7. 0x4d02b
- 8. 0x1f5e57
- 9. 0x1ff407
-10. 0x222403
-11. [host function]
-12. 0x4c683
-13. 0x3488
+ 0. 0x144a8d (PC)
+ 1. 0x144a8d (LR)
+ 2. 0x145249
+ 3. 0xba249
+ 4. 0xb8371
+ 5. 0xb7a97
+ 6. 0x4d0bb
+ 7. 0x1f5e57
+ 8. 0x1ff407
+ 9. 0x222403
+10. [host function]
+11. 0x4c683
+12. 0x3488
 Next FP is null.
 Attempting to produce stack trace for thread #2:
  0. 0x30025614 (PC)
@@ -292,4 +315,4 @@ Attempting to produce stack trace for thread #2:
  4. 0x1fc40f
  5. [host function]
  6. [thread exit]
-Guest application stopped: OpenGL ES is not supported in headless mode
+Guest application stopped: Error during CPU execution: MemoryError
