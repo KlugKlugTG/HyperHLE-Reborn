@@ -8559,24 +8559,35 @@ int test_UIView_animation_default_delegate_selectors(void) {
 
 int test_UIApplication_headless_orientation_and_idle_timer(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-  UIApplication *application = [[UIApplication alloc] init];
+  UIApplication *application = [UIApplication sharedApplication];
+  BOOL owns_app = NO;
+  if (application == nil) {
+    application = [[UIApplication alloc] init];
+    owns_app = YES;
+  }
   if (application == nil) {
     [pool drain];
     return -1;
   }
   [application setStatusBarOrientation:4];
   if ([application statusBarOrientation] != 4) {
-    [application release];
+    if (owns_app) {
+      [application release];
+    }
     [pool drain];
     return -2;
   }
   [application setIdleTimerDisabled:YES];
   if (![application isIdleTimerDisabled]) {
-    [application release];
+    if (owns_app) {
+      [application release];
+    }
     [pool drain];
     return -3;
   }
-  [application release];
+  if (owns_app) {
+    [application release];
+  }
   [pool drain];
   return 0;
 }
