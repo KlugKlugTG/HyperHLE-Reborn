@@ -10,11 +10,8 @@ on:
         default: "35"
         type: string
 
-# TEMPORARY contents:write for the push-back step below (this sandbox cannot
-# reach the Actions artifact hosts). Revert and remove scratch files once
-# done.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: trench-run-diagnostic-${{ github.ref }}
@@ -278,26 +275,3 @@ jobs:
         with:
           name: trench-run-diagnostic-4
           path: results/
-
-      - name: Push trimmed diagnostic results to branch (TEMPORARY)
-        if: always()
-        run: |
-          rm -rf trench-diag-results
-          mkdir -p trench-diag-results/shots-small trench-diag-results/shots-minfilter-small
-          cp results/shots-small/*.png trench-diag-results/shots-small/ 2>/dev/null || true
-          cp results/shots-minfilter-small/*.png trench-diag-results/shots-minfilter-small/ 2>/dev/null || true
-          cp results/metrics.json trench-diag-results/ 2>/dev/null || true
-          cp results/tap-output.txt trench-diag-results/ 2>/dev/null || true
-          cp results/tap-minfilter.txt trench-diag-results/ 2>/dev/null || true
-          cp results/macho-selectors.txt trench-diag-results/ 2>/dev/null || true
-          cp results/x11-log-summary.txt trench-diag-results/ 2>/dev/null || true
-          tail -n 80 results/test-app-output.log > trench-diag-results/test-app-tail.txt 2>/dev/null || true
-          grep -E "^error" -A 8 results/test-app-output.log | head -n 80 > trench-diag-results/test-app-errors.txt 2>/dev/null || true
-          grep -E "src/frameworks/uikit/ui_(view|application)\.rs" -A 4 results/lint-output.log > trench-diag-results/lint-tail.txt 2>/dev/null || true
-          tail -n 60 results/headless-stdout.log > trench-diag-results/headless-stdout-tail.txt 2>/dev/null || true
-          tail -n 60 results/headless-log.txt > trench-diag-results/headless-log-tail.txt 2>/dev/null || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f trench-diag-results
-          git commit -m "chore: trench-run verify results [skip ci]"
-          git push origin HEAD:arena/ccdff319-hyperhle-reborn
