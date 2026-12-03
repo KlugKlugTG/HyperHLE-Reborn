@@ -1645,6 +1645,26 @@ impl Environment {
             "STALL-DIAG most recent guest-to-host call: {}",
             mem::Mem::last_host_call_symbol()
         );
+        // The live registers say what a spinning loop is comparing, which a
+        // code dump alone cannot show.
+        echo_no_panic!(
+            "STALL-DIAG regs r0={:#x} r1={:#x} r2={:#x} r3={:#x} r4={:#x} \
+             r5={:#x} r6={:#x} r7={:#x} r8={:#x} r9={:#x} r10={:#x} \
+             r11={:#x} r12={:#x}",
+            regs[0],
+            regs[1],
+            regs[2],
+            regs[3],
+            regs[4],
+            regs[5],
+            regs[6],
+            regs[7],
+            regs[8],
+            regs[9],
+            regs[10],
+            regs[11],
+            regs[12]
+        );
         self.dump_guest_code_at(regs[cpu::Cpu::PC], 8);
         for (tid, thread) in self.threads.iter().enumerate() {
             if thread.active {
@@ -1677,13 +1697,28 @@ impl Environment {
         };
         // The nearest defined symbol at or below the address, if the guest
         // binary kept any; IL2CPP release builds are usually stripped.
-        let nearest = image
-            .symbol_locations
-            .iter()
-            .chain(image.exported_symbols.iter())
+        let symbols = || {
+            image
+                .symbol_locations
+                .iter()
+                .chain(image.exported_symbols.iter())
+        };
+        let nearest = symbols()
             .filter(|(_, &addr)| addr <= address)
             .max_by_key(|&(_, &addr)| addr)
             .map(|(name, &addr)| (name.clone(), addr));
+        let next = symbols()
+            .filter(|(_, &addr)| addr > address)
+            .min_by_key(|&(_, &addr)| addr)
+            .map(|(name, &addr)| (name.clone(), addr));
+        if let Some((name, addr)) = next {
+            echo_no_panic!(
+                "STALL-DIAG next symbol after it: {} + {:#x} (at {:#x})",
+                name,
+                addr.wrapping_sub(address),
+                addr
+            );
+        }
         match nearest {
             Some((name, addr)) => echo_no_panic!(
                 "STALL-DIAG {:#x} = {} + {:#x} (symbol {} + {:#x})",

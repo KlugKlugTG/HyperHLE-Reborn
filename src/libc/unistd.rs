@@ -78,6 +78,18 @@ fn usleep(env: &mut Environment, useconds: useconds_t) -> i32 {
         return -1;
     }
 
+    // DIAG (TOUCHHLE_STALL_DIAG): a guest that polls with short sleeps
+    // instead of waiting for a wakeup burns a core and looks like a hang. The
+    // call count tells a pacing sleep from a busy poll.
+    if crate::env_flag_cached!("TOUCHHLE_STALL_DIAG") {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static CALLS: AtomicU32 = AtomicU32::new(0);
+        let n = CALLS.fetch_add(1, Ordering::Relaxed) + 1;
+        if n.is_power_of_two() {
+            log!("usleep call #{} ({} us)", n, useconds);
+        }
+    }
+
     env.sleep_guest(Duration::from_micros(useconds.into()));
     0 // success
 }
