@@ -1,0 +1,123 @@
+### headless-stdout.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0715b17)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47028330206.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Sponge Bob Diner Dash Lite
+- Version: 1.0
+- Identifier: com.mtvn.SpongeBobDinerDashLite
+- Internal name (canonical): Sponge Bob Diner Dash Lite.app
+- Minimum OS version: 2.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "Sponge Bob Diner Dash Lite"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 803 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _fputws; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash Lite.app/Sponge Bob Diner Dash Lite"]
+PATH is /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash Lite.app
+HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x364f5080	 R1: 0x36476600	 R2: 0x00000003	 R3: 0x00000000
+	 R4: 0xffeffd34	 R5: 0x00000000	 R6: 0x00000000	 R7: 0xffeffd5c
+	 R8: 0x364f5060	 R9: 0x374da464	R10: 0x00000000	R11: 0x00000000
+	R12: 0x000f3568	 SP: 0xffeffc88	 LR: 0x00003fef	 PC: 0x36480b14
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x36480b14 (PC)
+ 1. 0x3fef (LR)
+ 2. [host function]
+ 3. 0x9de9f
+ 4. 0x3e94
+Next FP is null.
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+headless finished
+
+### headless-stdout.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+27:HyperHLE::dyld: Warning: unimplemented import _fputws; binding existing return-0 handler
+28:HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+29:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+30:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+31:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+37:HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+38:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+39:Register state immediately after panic:
+53:HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+
+### headless-stdout.txt (last 120 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0715b17)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47028330206.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Sponge Bob Diner Dash Lite
+- Version: 1.0
+- Identifier: com.mtvn.SpongeBobDinerDashLite
+- Internal name (canonical): Sponge Bob Diner Dash Lite.app
+- Minimum OS version: 2.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "Sponge Bob Diner Dash Lite"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 803 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _fputws; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash Lite.app/Sponge Bob Diner Dash Lite"]
+PATH is /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash Lite.app
+HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x364f5080	 R1: 0x36476600	 R2: 0x00000003	 R3: 0x00000000
+	 R4: 0xffeffd34	 R5: 0x00000000	 R6: 0x00000000	 R7: 0xffeffd5c
+	 R8: 0x364f5060	 R9: 0x374da464	R10: 0x00000000	R11: 0x00000000
+	R12: 0x000f3568	 SP: 0xffeffc88	 LR: 0x00003fef	 PC: 0x36480b14
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x36480b14 (PC)
+ 1. 0x3fef (LR)
+ 2. [host function]
+ 3. 0x9de9f
+ 4. 0x3e94
+Next FP is null.
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+headless finished

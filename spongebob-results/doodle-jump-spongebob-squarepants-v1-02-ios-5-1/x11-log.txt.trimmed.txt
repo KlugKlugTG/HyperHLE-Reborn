@@ -1,0 +1,393 @@
+### x11-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0715b17)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47028330206.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Doodle Jump SpongeBob SquarePants
+- Version: 1.02
+- Identifier: com.hip.168727
+- Internal name (canonical): SpongeBobDoodleJump.app
+- Minimum OS version: 5.1
+- Required device capabilities: armv7
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Default@2x.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "SpongeBobDoodleJump"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 1740 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "SpongeBobDoodleJump" at 0xd54e3c
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "SpongeBobDoodleJump" at 0xd5508c
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "SpongeBobDoodleJump" at 0xd5515c
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "SpongeBobDoodleJump" at 0xd5522c
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "SpongeBobDoodleJump" at 0xd55358
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "SpongeBobDoodleJump" at 0xd55228
+HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDoodleJump" at 0xd55434
+HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "SpongeBobDoodleJump" at 0xd5549c
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "SpongeBobDoodleJump" at 0xd554bc
+HyperHLE::dyld: Warning: unhandled external relocation "_CFPropertyListCreateDeepCopy" in "SpongeBobDoodleJump" at 0xd55f78
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "SpongeBobDoodleJump" at 0xd55088
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "SpongeBobDoodleJump" at 0xd55168
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "SpongeBobDoodleJump" at 0xd55138
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "SpongeBobDoodleJump" at 0xd55398
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "SpongeBobDoodleJump" at 0xd55134
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "SpongeBobDoodleJump" at 0xd553a4
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "SpongeBobDoodleJump" at 0xd55164
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "SpongeBobDoodleJump" at 0xd55230
+HyperHLE::dyld: Warning: unhandled non-lazy symbol "_sys_signame" at 0xd54e3c in "SpongeBobDoodleJump"
+HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpriority; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getprotobyname; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _mig_put_reply_port; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _strsignal; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _thread_set_state; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFPropertyListCreateDeepCopy; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/SpongeBobDoodleJump"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30027c30 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30027c40 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30027c50 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30027c60 (class NSNumber); continuing anyway.
+HyperHLE::libc::posix_io: lseek(1, 0x0, 1) => -1
+SpongeBobDoodleJump[0] -> registered mono modules 0xca7580
+
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+SpongeBobDoodleJump[0] Mono path[0] = '/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed'
+
+SpongeBobDoodleJump[0] Mono config path = '/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed'
+
+HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
+SpongeBobDoodleJump[1] Could not resolve marketing-ssl.upsight-api.com
+HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
+SpongeBobDoodleJump[2] Could not resolve media.playhaven.com
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+SpongeBobDoodleJump[0] Renderer: PowerVR SGX 535
+
+SpongeBobDoodleJump[0] Vendor:   Imagination Technologies
+
+SpongeBobDoodleJump[0] Version:  OpenGL ES 2.0 IMGSGX535-63.27
+
+SpongeBobDoodleJump[0] GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES
+
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+SpongeBobDoodleJump[0] Creating OpenGLES2.0 graphics device
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3014c260]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x300272f0); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3014c260 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+SpongeBobDoodleJump[0] Initialize engine version: 4.3.3f1 (c8ca9b6b9936)
+
+SpongeBobDoodleJump[0] Begin MonoManager ReloadAssembly
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/UnityEngine.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/UnityEngine.dll into Unity Child Domain
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp-firstpass.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp-firstpass.dll into Unity Child Domain
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.Core.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/System.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Assembly-CSharp.dll into Unity Child Domain
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/BFSWP8Goodies.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/BFSWP8Goodies.dll into Unity Child Domain
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/P31RestKit.dll into Unity Child Domain
+
+SpongeBobDoodleJump[0] Platform assembly: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll (this message is harmless)
+
+SpongeBobDoodleJump[0] Loading /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDoodleJump.app/Data/Managed/Splyt.dll into Unity Child Domain
+
+SpongeBobDoodleJump[0] - Completed reload, in  0.067 seconds
+
+HyperHLE::mem: Warning: 16 MiB requested by guest code returning to 0x006203f4; the guest heap now holds 25 MiB
+HyperHLE::mem: Warning: 16 MiB requested by guest code returning to 0x00621348; the guest heap now holds 41 MiB
+HyperHLE::mem: Warning: 16 MiB released; the guest heap now holds 27 MiB
+HyperHLE::mem: Warning: 16 MiB released; the guest heap now holds 11 MiB
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 1, bits_per_channel: 0 })
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 1, bits_per_channel: 0 })
+HyperHLE::frameworks::foundation::ns_json_serialization: NSJSONSerialization: top-level value is not an array or dictionary
+SpongeBobDoodleJump[0] Ignoring attempt to set properties with a nil Dictionary
+HyperHLE::frameworks::foundation::ns_locale: The app requested your current locale. No country information could be retrieved, so "US" will be reported.
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::mem: Warning: 26 MiB requested by guest code returning to 0x00c04321; the guest heap now holds 55 MiB
+HyperHLE::mem: Warning: 26 MiB released; the guest heap now holds 29 MiB
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0xbfcaf5
+HyperHLE::objc::messages: Warning: Object 0x302fab30 (class "_touchHLE_NSSet", 0x302fab20) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x302faf50 (class "_touchHLE_NSSet", 0x302fab20) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x302f8b30 (class "_touchHLE_NSSet", 0x302fab20) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
+SpongeBobDoodleJump[18] [Crashlytics] Unable to locate application icon
+HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x3, keyLen=32, dataLen=184)
+SpongeBobDoodleJump[0] Multiple audio items with name '!!! Enter Unique Audio ID Here !!!'
+ 
+(Filename: /Applications/buildAgent/work/d3d49558e4d408f4/artifacts/iPhonePlayer-armv7Generated/UnityEngineDebug.cpp Line: 53)
+
+
+SpongeBobDoodleJump[0] A2MGetCountry - [NSLocale currentLocale]
+SpongeBobDoodleJump[0] A2MGetCountry - return [countryCode UTF8String]
+SpongeBobDoodleJump[0] Language code :en
+ 
+(Filename: /Applications/buildAgent/work/d3d49558e4d408f4/artifacts/iPhonePlayer-armv7Generated/UnityEngineDebug.cpp Line: 53)
+
+
+SpongeBobDoodleJump[0] Current language returned by system : English
+ 
+(Filename: /Applications/buildAgent/work/d3d49558e4d408f4/artifacts/iPhonePlayer-armv7Generated/UnityEngineDebug.cpp Line: 53)
+
+
+SpongeBobDoodleJump[0] A2MGetCountry - [NSLocale currentLocale]
+SpongeBobDoodleJump[0] A2MGetCountry - return [countryCode UTF8String]
+SpongeBobDoodleJump[0] Language set to English
+ 
+(Filename: /Applications/buildAgent/work/d3d49558e4d408f4/artifacts/iPhonePlayer-armv7Generated/UnityEngineDebug.cpp Line: 53)
+
+
+HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+SpongeBobDoodleJump[0] ArgumentOutOfRangeException: Argument is out of range.
+Parameter name: index
+  at System.Collections.Generic.List`1[System.Int32].get_Item (Int32 index) [0x00000] in <filename unknown>:0 
+  at PlayerProfile.Start () [0x00000] in <filename unknown>:0 
+
+### x11-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+54:HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
+55:HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
+56:HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+57:HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+58:HyperHLE::dyld: Warning: unimplemented import _getpriority; binding existing return-0 handler
+59:HyperHLE::dyld: Warning: unimplemented import _getprotobyname; binding existing return-0 handler
+60:HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+61:HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
+62:HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
+63:HyperHLE::dyld: Warning: unimplemented import _mig_put_reply_port; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _strsignal; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _thread_set_state; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _CFPropertyListCreateDeepCopy; binding existing return-0 handler
+90:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
+92:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
+167:HyperHLE::objc::messages: Warning: Object 0x302fab30 (class "_touchHLE_NSSet", 0x302fab20) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+168:HyperHLE::objc::messages: Warning: Object 0x302faf50 (class "_touchHLE_NSSet", 0x302fab20) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+169:HyperHLE::objc::messages: Warning: Object 0x302f8b30 (class "_touchHLE_NSSet", 0x302fab20) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
+256:SpongeBobDoodleJump[0] Failed to authenticate local user The requested operation could not be completed because local player has not been authenticated. (touchHLE: Game Center is offline)
+259:SpongeBobDoodleJump[0] Social Platform Authentification Failed
+264:SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+265:SpongeBobDoodleJump[0] request:didFailWithError: received an unknown requestType: 1
+266:SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+267:SpongeBobDoodleJump[0] request:didFailWithError: received an unknown requestType: 1
+268:SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+270:HyperHLE: EAGLContext 0x301ca5b0 FPS: 55.60
+272:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.11
+273:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.02
+274:HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+275:HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.98
+277:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.03
+278:HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+279:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+280:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.01
+281:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+282:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+283:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+284:HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+285:HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+286:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.02
+287:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+288:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+289:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+294:SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+295:SpongeBobDoodleJump[0] request:didFailWithError: received an unknown requestType: 1
+296:SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+297:SpongeBobDoodleJump[0] request:didFailWithError: received an unknown requestType: 1
+298:HyperHLE: EAGLContext 0x301ca5b0 FPS: 41.90
+299:HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+300:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+301:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.02
+302:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+303:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+304:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+305:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.02
+306:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+307:HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+308:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+309:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+311:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.01
+312:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+313:HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+
+### x11-log.txt (last 120 lines)
+
+
+HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+SpongeBobDoodleJump[0] ArgumentOutOfRangeException: Argument is out of range.
+Parameter name: index
+  at System.Collections.Generic.List`1[System.Int32].get_Item (Int32 index) [0x00000] in <filename unknown>:0 
+  at PlayerProfile.Start () [0x00000] in <filename unknown>:0 
+ 
+(Filename:  Line: -1)
+
+
+SpongeBobDoodleJump[0] Multiple audio items with name '!!! Enter Unique Audio ID Here !!!'
+ 
+(Filename: /Applications/buildAgent/work/d3d49558e4d408f4/artifacts/iPhonePlayer-armv7Generated/UnityEngineDebug.cpp Line: 53)
+
+
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+HyperHLE::frameworks::store_kit::sk_product: SKProductsRequest initWithProductIdentifiers: stubbed (IAP emulation off)
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::mem: Warning: 78 MiB released; the guest heap now holds 36 MiB
+SpongeBobDoodleJump[0] Unloading 3 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+SpongeBobDoodleJump[0] 
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 5679.
+
+SpongeBobDoodleJump[0] Total: 83.962395 ms (FindLiveObjects: 1.591601 ms CreateObjectMapping: 1.105142 ms MarkObjects: 79.331963 ms  DeleteObjects: 1.085746 ms)
+
+
+HyperHLE::mem: Warning: 78 MiB released; the guest heap now holds 36 MiB
+SpongeBobDoodleJump[0] Unloading 0 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+SpongeBobDoodleJump[0] 
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 5697.
+
+SpongeBobDoodleJump[0] Total: 46.251797 ms (FindLiveObjects: 0.716879 ms CreateObjectMapping: 0.149632 ms MarkObjects: 45.236366 ms  DeleteObjects: 0.080289 ms)
+
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x3014c260 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: copying from the guest's bound FBO to preserve Adreno tile contents
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
+HyperHLE::objc::messages: Warning: receiver 0x30247f90 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
+HyperHLE::objc::messages: Warning: receiver 0x302f2f30 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
+HyperHLE::objc::messages: Warning: receiver 0x302f9a60 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
+HyperHLE::objc::messages: Warning: receiver 0x32360200 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [4/8]
+HyperHLE::objc::messages: Warning: receiver 0x323607b0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [5/8]
+HyperHLE::objc::messages: Warning: receiver 0x32360910 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [6/8]
+HyperHLE::objc::messages: Warning: receiver 0x3235f5a0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [7/8]
+HyperHLE::objc::messages: Warning: receiver 0x32568330 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [8/8]
+HyperHLE::objc::messages: Warning: suppressing further nil-isa warnings (8 already logged). The guest app has use-after-free bugs.
+HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=97)
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?plugin=ios-unity-3.0.1&app_version=1.02&width=320&opt_out=0&hardware=iPhone2%2C1&nonce=orZ93GjgsQvYKrKLdU73sxJE2a0&idfv=BE9ACEA4-8887-5BFB-BB25-BC0B0B0A00ED&app=com.hip.168727&connection=0&sig4=whvi-YPrSC_SSkUo5FlM2ZxMWOM&idiom=0&languages=en&tz=-5.0&ssum=0&token=fd54eb7f93e942c58cf0
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/content/?app_version=1.02&connection=0&content_id=&tracking=0&idfv=BE9ACEA4-8887-5BFB-BB25-BC0B0B0A00ED&idiom=0&opt_out=0&ifa=00000000-0000-0000-0000-000000000000&height=480&app=com.hip.168727&hardware=iPhone2%2C1&token=fd54eb7f93e942c58cf00225fb06a2cf&scale=1&preload=0&plugin=ios-unity-3.
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/content/?sig4=HSR3jEssIltDH-rhPCXrWUL-1wo&plugin=ios-unity-3.0.1&placement_id=app_start_iap_no&height=480&ifa=00000000-0000-0000-0000-000000000000&content_id=&app_version=1.02&preload=0&stime=0&isa=1&idiom=0&scale=1&opt_out=0&languages=en&sdk-ios=1.23.0&idfv=BE9ACEA4-8887-5BFB-BB25-BC0B0B0
+SpongeBobDoodleJump[0] Failed to authenticate local user The requested operation could not be completed because local player has not been authenticated. (touchHLE: Game Center is offline)
+
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
+SpongeBobDoodleJump[0] Social Platform Authentification Failed
+ 
+(Filename: /Applications/buildAgent/work/d3d49558e4d408f4/artifacts/iPhonePlayer-armv7Generated/UnityEngineDebug.cpp Line: 53)
+
+
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+SpongeBobDoodleJump[0] request:didFailWithError: received an unknown requestType: 1
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+SpongeBobDoodleJump[0] request:didFailWithError: received an unknown requestType: 1
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 55.60
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.11
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.02
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.98
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.03
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.01
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.02
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/content/?token=fd54eb7f93e942c58cf00225fb06a2cf&opt_out=0&idfv=BE9ACEA4-8887-5BFB-BB25-BC0B0B0A00ED&os=iPhone+OS+12.0.0&sig4=dRir4nVazs9M0x1yTU6IhLlJ_ms&app=com.hip.168727&nonce=JSyFpYALKjZQreNQJtMfMvWz0YA&placement_id=shop_screen&sdk-ios=1.23.0&stime=19&ifa=00000000-0000-0000-0000-0000000
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/content/?hardware=iPhone2%2C1&sig4=Ej8gw0m-C6s9dpmEw2nG0xo6Jus&ifa=00000000-0000-0000-0000-000000000000&app=com.hip.168727&content_id=&width=320&preload=0&app_version=1.02&os=iPhone+OS+12.0.0&sdk-ios=1.23.0&tracking=0&opt_out=0&idiom=0&connection=0&idfv=BE9ACEA4-8887-5BFB-BB25-BC0B0B0A00ED
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+SpongeBobDoodleJump[0] request:didFailWithError: received an unknown requestType: 1
+SpongeBobDoodleJump[0] [PlayHaven-1.23.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+SpongeBobDoodleJump[0] request:didFailWithError: received an unknown requestType: 1
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 41.90
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.02
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.02
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 59.99
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.01
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00
+HyperHLE: EAGLContext 0x301ca5b0 FPS: 60.00

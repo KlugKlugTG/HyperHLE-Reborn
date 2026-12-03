@@ -1,0 +1,195 @@
+### headless-stdout.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0715b17)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47028330206.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeBob
+- Version: 1.11
+- Identifier: com.mtvn.spongebob
+- Internal name (canonical): SpongeBob.app
+- Minimum OS version: 2.1
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "SpongeBob"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SpongeBobAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SpongeBobViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x2efa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2ebd0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=645120
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4097 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4097)
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+HyperHLE::objc::messages: Warning: Object 0x307a0 (class "UITableView", 0x2ddd0) does not respond to selector "setEditing:"! Returning 0.
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_transition_interfacev1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_transition_interfacev1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=96832
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4098 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_transition_interfacev1.wav")
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30880 was deallocated while in superview 0x307d0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x309e0 was deallocated while in superview 0x30950
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30b10 was deallocated while in superview 0x30a80
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30c40 was deallocated while in superview 0x30bb0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30d70 was deallocated while in superview 0x30ce0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30ea0 was deallocated while in superview 0x30e10
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30fd0 was deallocated while in superview 0x30f40
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31100 was deallocated while in superview 0x31070
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31230 was deallocated while in superview 0x311a0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31360 was deallocated while in superview 0x312d0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31490 was deallocated while in superview 0x31400
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x315c0 was deallocated while in superview 0x31530
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x316f0 was deallocated while in superview 0x31660
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31820 was deallocated while in superview 0x31790
+HyperHLE::objc::messages: Warning: receiver 0x307d0 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
+HyperHLE::objc::messages: Warning: receiver 0x30950 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
+HyperHLE::objc::messages: Warning: receiver 0x30a80 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
+HyperHLE::objc::messages: Warning: receiver 0x30bb0 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [4/8]
+HyperHLE::objc::messages: Warning: receiver 0x30ce0 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [5/8]
+HyperHLE::objc::messages: Warning: receiver 0x30e10 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [6/8]
+HyperHLE::objc::messages: Warning: receiver 0x30f40 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [7/8]
+HyperHLE::objc::messages: Warning: receiver 0x31070 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [8/8]
+HyperHLE::objc::messages: Warning: suppressing further nil-isa warnings (8 already logged). The guest app has use-after-free bugs.
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#1)
+	 R0: 0x0002ebc0	 R1: 0x0000d26c	 R2: 0x00000001	 R3: 0x0000fcac
+	 R4: 0x00000001	 R5: 0x000318d0	 R6: 0x0002f9d0	 R7: 0x000b1fa0
+	 R8: 0x0002ef00	 R9: 0x00000000	R10: 0x0000fcac	R11: 0x0000fac8
+	R12: 0x0000f9d8	 SP: 0x000b1f78	 LR: 0x00004555	 PC: 0x0002dec4
+Dumping registers for thread #0 (blocked by Sleeping(Instant { tv_sec: 2593, tv_nsec: 683413760 }))
+	 R0: 0x0002faf0	 R1: 0x0000ab38	 R2: 0x00000000	 R3: 0x0002ebc0
+	 R4: 0x00000001	 R5: 0x0002eba0	 R6: 0xffeffe98	 R7: 0xffeffe88
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x0000f9d8	 SP: 0xffeffe7c	 LR: 0x00002097	 PC: 0x0002de94
+Attempting to produce stack trace for current thread (#1):
+ 0. 0x2dec4 (PC)
+ 1. 0x4555 (LR)
+ 2. 0x2415
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #0:
+ 0. 0x2de94 (PC)
+ 1. 0x2097 (LR)
+ 2. 0x2034
+Next FP is null.
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+headless finished
+
+### headless-stdout.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+36:HyperHLE::objc::messages: Warning: Object 0x307a0 (class "UITableView", 0x2ddd0) does not respond to selector "setEditing:"! Returning 0.
+66:HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+67:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+68:Register state immediately after panic:
+91:HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+
+### headless-stdout.txt (last 120 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0715b17)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47028330206.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeBob
+- Version: 1.11
+- Identifier: com.mtvn.spongebob
+- Internal name (canonical): SpongeBob.app
+- Minimum OS version: 2.1
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "SpongeBob"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SpongeBobAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SpongeBobViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x2efa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2ebd0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 460.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=645120
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4097 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4097)
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+HyperHLE::objc::messages: Warning: Object 0x307a0 (class "UITableView", 0x2ddd0) does not respond to selector "setEditing:"! Returning 0.
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_transition_interfacev1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_transition_interfacev1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=96832
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4098 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_transition_interfacev1.wav")
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30880 was deallocated while in superview 0x307d0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x309e0 was deallocated while in superview 0x30950
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30b10 was deallocated while in superview 0x30a80
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30c40 was deallocated while in superview 0x30bb0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30d70 was deallocated while in superview 0x30ce0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30ea0 was deallocated while in superview 0x30e10
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x30fd0 was deallocated while in superview 0x30f40
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31100 was deallocated while in superview 0x31070
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31230 was deallocated while in superview 0x311a0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31360 was deallocated while in superview 0x312d0
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31490 was deallocated while in superview 0x31400
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x315c0 was deallocated while in superview 0x31530
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x316f0 was deallocated while in superview 0x31660
+HyperHLE::frameworks::uikit::ui_view: Warning: 0x31820 was deallocated while in superview 0x31790
+HyperHLE::objc::messages: Warning: receiver 0x307d0 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
+HyperHLE::objc::messages: Warning: receiver 0x30950 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
+HyperHLE::objc::messages: Warning: receiver 0x30a80 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
+HyperHLE::objc::messages: Warning: receiver 0x30bb0 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [4/8]
+HyperHLE::objc::messages: Warning: receiver 0x30ce0 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [5/8]
+HyperHLE::objc::messages: Warning: receiver 0x30e10 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [6/8]
+HyperHLE::objc::messages: Warning: receiver 0x30f40 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [7/8]
+HyperHLE::objc::messages: Warning: receiver 0x31070 has nil isa! Ignoring message "layoutSubviews". (This usually means the object was already freed — use-after-free in guest code.) [8/8]
+HyperHLE::objc::messages: Warning: suppressing further nil-isa warnings (8 already logged). The guest app has use-after-free bugs.
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE: PANIC in thread "main" at src/environment.rs:4584: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#1)
+	 R0: 0x0002ebc0	 R1: 0x0000d26c	 R2: 0x00000001	 R3: 0x0000fcac
+	 R4: 0x00000001	 R5: 0x000318d0	 R6: 0x0002f9d0	 R7: 0x000b1fa0
+	 R8: 0x0002ef00	 R9: 0x00000000	R10: 0x0000fcac	R11: 0x0000fac8
+	R12: 0x0000f9d8	 SP: 0x000b1f78	 LR: 0x00004555	 PC: 0x0002dec4
+Dumping registers for thread #0 (blocked by Sleeping(Instant { tv_sec: 2593, tv_nsec: 683413760 }))
+	 R0: 0x0002faf0	 R1: 0x0000ab38	 R2: 0x00000000	 R3: 0x0002ebc0
+	 R4: 0x00000001	 R5: 0x0002eba0	 R6: 0xffeffe98	 R7: 0xffeffe88
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x0000f9d8	 SP: 0xffeffe7c	 LR: 0x00002097	 PC: 0x0002de94
+Attempting to produce stack trace for current thread (#1):
+ 0. 0x2dec4 (PC)
+ 1. 0x4555 (LR)
+ 2. 0x2415
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #0:
+ 0. 0x2de94 (PC)
+ 1. 0x2097 (LR)
+ 2. 0x2034
+Next FP is null.
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+headless finished

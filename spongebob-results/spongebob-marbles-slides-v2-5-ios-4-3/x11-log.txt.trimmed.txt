@@ -1,0 +1,433 @@
+### x11-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0715b17)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47028330206.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeMarble
+- Version: 2.5
+- Identifier: com.mtvn.SpongeBobMarblesSlides
+- Internal name (canonical): spongeball-iphone-full.app
+- Minimum OS version: 4.3
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/Default@2x.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "spongeball-iphone-full"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 507 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/spongeball-iphone-full"]
+spongeball-iphone-full[0] Can not determine display type, guessing based on build type
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+spongeball-iphone-full[0] Loading texture direct TA-en
+HyperHLE::mem: Warning: 115 MiB released; the guest heap now holds 9 MiB
+HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 5 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1024x1024, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded texture 1 with TA-en.png in format IF8888 (1024 x 1024)
+spongeball-iphone-full[0] Loading atlas TA-en
+spongeball-iphone-full[0] Loaded texture 2 with unnamed in format IF8888 (320 x 480)
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded texture 3 with unnamed in format IF565 (320 x 480)
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c02, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded PVR texture 4 with psych.pvr (512 x 512)
+spongeball-iphone-full[0] Loading texture newcheevo-en
+HyperHLE::mem: Warning: 116 MiB released; the guest heap now holds 0 MiB
+spongeball-iphone-full[0] Loaded texture 5 with newcheevo-en.png in format IF8888 (256 x 256)
+spongeball-iphone-full[0] Loading pvr texture newcheevo2-en
+spongeball-iphone-full[0] Loaded PVR texture 6 with newcheevo2-en.pvr (512 x 512)
+spongeball-iphone-full[0] Loading texture TROPHYSM-en
+HyperHLE::mem: Warning: 116 MiB released; the guest heap now holds 2 MiB
+spongeball-iphone-full[0] Loaded texture 7 with TROPHYSM-en.png in format IF8888 (512 x 512)
+spongeball-iphone-full[0] Loading atlas TROPHYSM-en
+spongeball-iphone-full[0] Loaded texture 8 with dirty_ball_large.png in format IF8888 (128 x 128)
+HyperHLE::mem: Warning: 116 MiB released; the guest heap now holds 0 MiB
+spongeball-iphone-full[0] Loaded texture 9 with dutchman.png in format IF8888 (256 x 512)
+spongeball-iphone-full[0] Loaded PVR texture 10 with instructions_burst.pvr (256 x 256)
+spongeball-iphone-full[0] Loading pvr texture CURT-en
+spongeball-iphone-full[0] Loaded PVR texture 11 with CURT-en.pvr (512 x 512)
+spongeball-iphone-full[0] Loading atlas CURT-en
+spongeball-iphone-full[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.sound not found
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+spongeball-iphone-full[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores not found
+spongeball-iphone-full[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores.bak not found
+HyperHLE::window: This app uses the accelerometer.
+HyperHLE::window: Connect a controller to get accelerometer simulation.
+HyperHLE::window: You can also hold right click and move the cursor to simulate the accelerometer.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "sharedInstance" to 0x9d59c; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to (null); bailing out with a nil return.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30026cd0]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30027b20); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026cd0 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
+spongeball-iphone-full[2] Could not resolve marketing-ssl.upsight-api.com
+HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
+spongeball-iphone-full[3] Could not resolve media.playhaven.com
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+spongeball-iphone-full[1] setVolume 0.750000 in state 0
+spongeball-iphone-full[0] Loaded texture 12 with logoatlas.png in format IF8888 (512 x 64)
+HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x4, first=0, count=18) (app submitting first draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30026cd0 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=false) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=320x480 (npot_w=true npot_h=true) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=97)
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?os=iPhone+OS+12.0.0&sdk-ios=1.24.0&sig4=MUCbBHmFKBCI_WN-naG578xLAZc&hardware=iPhone2%2C1&idiom=0&app=com.mtvn.SpongeBobMarblesSlides&opt_out=0&tracking=0&nonce=93KndxtJsBL56gwDcFo38OsC66k&width=320&app_version=2.5&height=480&languages=en&token=f8037583ad1243aea2da43dd2c6188a0&tz=-
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=97)
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?scount=2&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&app_version=2.5&tz=-5.0&sig4=0qyHRFOCNVwsh5Wbc3LBmHLRm0A&token=f8037583ad1243aea2da43dd2c6188a0&hardware=iPhone2%2C1&opt_out=0&sdk-ios=1.24.0&app=com.mtvn.SpongeBobMarblesSlides&tracking=0&languages=en&height=480&os=iPhone+OS+12.0
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d59c; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5ec; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5ec; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x30026f70 of type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025420; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x295fd0 of type touchHLE::frameworks::foundation::ns_array::ArrayHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: Object 0x295fd0 (class "NSArray", 0x30025420) does not respond to selector "objectAtIndex:"! Returning 0.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024ef0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024f30; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dataWithContentsOfFile:" to 0x30025440; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "new" to 0x30025420; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x300254e0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObjectsFromArray:" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025090; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fa0; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x295fe0 of type touchHLE::frameworks::foundation::ns_thread::NSThreadHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fe0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x295fe0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5c4; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5c4; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024dd0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024dd0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x296290: requested touchHLE::frameworks::foundation::ns_date_formatter::NSDateFormatterHostObject, actual host type touchHLE::objc::objects::TrivialHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "copy" to 0xa4930; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4940; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4950; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringWithString:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: Object 0x2962a0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d574; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "objectForKey:" to 0x30026b30; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x2962c0 of type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962b0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "length" to 0x2962c0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringByReplacingOccurrencesOfString:withString:options:range:" to 0x2962c0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: Object 0x2962d0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "setObject:forKey:" to 0x30026bb0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "writeToFile:atomically:" to 0x30026bb0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962c0; bailing out with a nil return.
+spongeball-iphone-full[0] Loaded PVR texture 14 with main_background.pvr (512 x 512)
+spongeball-iphone-full[0] Loading texture MAINMENU-en
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'aac '", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1024, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 6 MiB
+spongeball-iphone-full[0] Loaded texture 15 with MAINMENU-en.png in format IF8888 (1024 x 1024)
+spongeball-iphone-full[0] Loading atlas MAINMENU-en
+spongeball-iphone-full[0] Loaded PVR texture 16 with main_background_3.pvr (512 x 512)
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/content/?idiom=0&nonce=8eJVkUctwONj-NeWYgpPnKeJlDc&token=f8037583ad1243aea2da43dd2c6188a0&opt_out=0&app_version=2.5&height=480&isa=0&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&plugin=ios&scale=1&app=com.mtvn.SpongeBobMarblesSlides&sig4=Jc5V-YNZhw9PdhSUt012hGki-ao&ifa=00000000-0000-0000-0
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30026d00 FPS: 27.84
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+HyperHLE::audio::caf_decoder: caf_decoder: produced 37056 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+spongeball-iphone-full[1] SoundDataCached::ctor fail 2
+spongeball-iphone-full[1] sound banjostrum2.error=true
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+spongeball-iphone-full[0] deleting texture 12
+
+### x11-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+41:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+83:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "sharedInstance" to 0x9d59c; bailing out with a nil return.
+84:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to (null); bailing out with a nil return.
+89:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
+91:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
+107:spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+108:spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+109:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d59c; bailing out with a nil return.
+110:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5ec; bailing out with a nil return.
+111:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5ec; bailing out with a nil return.
+112:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+114:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025420; bailing out with a nil return.
+116:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+117:HyperHLE::objc::messages: Warning: Object 0x295fd0 (class "NSArray", 0x30025420) does not respond to selector "objectAtIndex:"! Returning 0.
+118:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024ef0; bailing out with a nil return.
+119:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024f30; bailing out with a nil return.
+120:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dataWithContentsOfFile:" to 0x30025440; bailing out with a nil return.
+121:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "new" to 0x30025420; bailing out with a nil return.
+122:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x300254e0; bailing out with a nil return.
+123:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObjectsFromArray:" to (null); bailing out with a nil return.
+124:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025090; bailing out with a nil return.
+125:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fa0; bailing out with a nil return.
+127:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fe0; bailing out with a nil return.
+128:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x295fe0; bailing out with a nil return.
+129:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5c4; bailing out with a nil return.
+130:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5c4; bailing out with a nil return.
+131:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+132:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024dd0; bailing out with a nil return.
+133:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024dd0; bailing out with a nil return.
+134:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+136:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "copy" to 0xa4930; bailing out with a nil return.
+137:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4940; bailing out with a nil return.
+138:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4950; bailing out with a nil return.
+139:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+140:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringWithString:" to 0x30024f70; bailing out with a nil return.
+141:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+142:HyperHLE::objc::messages: Warning: Object 0x2962a0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+143:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+144:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+145:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+146:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+147:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+148:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+149:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+150:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+151:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+152:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+153:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+154:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+155:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d574; bailing out with a nil return.
+156:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "objectForKey:" to 0x30026b30; bailing out with a nil return.
+157:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+159:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+160:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962b0; bailing out with a nil return.
+161:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+162:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "length" to 0x2962c0; bailing out with a nil return.
+163:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringByReplacingOccurrencesOfString:withString:options:range:" to 0x2962c0; bailing out with a nil return.
+164:HyperHLE::objc::messages: Warning: Object 0x2962d0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+165:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "setObject:forKey:" to 0x30026bb0; bailing out with a nil return.
+166:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+167:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "writeToFile:atomically:" to 0x30026bb0; bailing out with a nil return.
+168:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962c0; bailing out with a nil return.
+178:spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+180:HyperHLE: EAGLContext 0x30026d00 FPS: 27.84
+181:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+183:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+184:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+185:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+186:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+187:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+188:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+189:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+191:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+192:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+193:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+194:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+197:spongeball-iphone-full[1] SoundDataCached::ctor fail 2
+198:spongeball-iphone-full[1] sound banjostrum2.error=true
+199:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+215:HyperHLE: EAGLContext 0x30026d00 FPS: 28.00
+216:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+217:HyperHLE: EAGLContext 0x30026d00 FPS: 30.01
+218:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+219:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+220:HyperHLE: EAGLContext 0x30026d00 FPS: 29.99
+221:HyperHLE: EAGLContext 0x30026d00 FPS: 30.01
+222:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+223:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+224:HyperHLE: EAGLContext 0x30026d00 FPS: 29.99
+225:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+226:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+227:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+228:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+229:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+230:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+231:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+232:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+233:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+234:spongeball-iphone-full[1] SoundDataStreamed::read fail 1: err=-39, off=1479, pc=22
+235:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+236:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+237:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+238:HyperHLE: EAGLContext 0x30026d00 FPS: 30.01
+239:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+240:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+241:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+
+### x11-log.txt (last 120 lines)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x300254e0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObjectsFromArray:" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025090; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fa0; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x295fe0 of type touchHLE::frameworks::foundation::ns_thread::NSThreadHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fe0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x295fe0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5c4; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5c4; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024dd0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024dd0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x296290: requested touchHLE::frameworks::foundation::ns_date_formatter::NSDateFormatterHostObject, actual host type touchHLE::objc::objects::TrivialHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "copy" to 0xa4930; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4940; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4950; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringWithString:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: Object 0x2962a0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d574; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "objectForKey:" to 0x30026b30; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x2962c0 of type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962b0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "length" to 0x2962c0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringByReplacingOccurrencesOfString:withString:options:range:" to 0x2962c0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: Object 0x2962d0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "setObject:forKey:" to 0x30026bb0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "writeToFile:atomically:" to 0x30026bb0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962c0; bailing out with a nil return.
+spongeball-iphone-full[0] Loaded PVR texture 14 with main_background.pvr (512 x 512)
+spongeball-iphone-full[0] Loading texture MAINMENU-en
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'aac '", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1024, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 6 MiB
+spongeball-iphone-full[0] Loaded texture 15 with MAINMENU-en.png in format IF8888 (1024 x 1024)
+spongeball-iphone-full[0] Loading atlas MAINMENU-en
+spongeball-iphone-full[0] Loaded PVR texture 16 with main_background_3.pvr (512 x 512)
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/content/?idiom=0&nonce=8eJVkUctwONj-NeWYgpPnKeJlDc&token=f8037583ad1243aea2da43dd2c6188a0&opt_out=0&app_version=2.5&height=480&isa=0&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&plugin=ios&scale=1&app=com.mtvn.SpongeBobMarblesSlides&sig4=Jc5V-YNZhw9PdhSUt012hGki-ao&ifa=00000000-0000-0000-0
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30026d00 FPS: 27.84
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+HyperHLE::audio::caf_decoder: caf_decoder: produced 37056 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+spongeball-iphone-full[1] SoundDataCached::ctor fail 2
+spongeball-iphone-full[1] sound banjostrum2.error=true
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+spongeball-iphone-full[0] deleting texture 12
+spongeball-iphone-full[0] deleting texture 15
+spongeball-iphone-full[0] deleting texture 14
+spongeball-iphone-full[0] deleting texture 16
+spongeball-iphone-full[0] Loading texture TROPHY-en
+HyperHLE::mem: Warning: 114 MiB released; the guest heap now holds 6 MiB
+spongeball-iphone-full[0] Loaded texture 12 with TROPHY-en.png in format IF8888 (1024 x 512)
+spongeball-iphone-full[0] Loading atlas TROPHY-en
+spongeball-iphone-full[0] Loading pvr texture trophy_bg_1-en
+spongeball-iphone-full[0] Loaded PVR texture 14 with trophy_bg_1-en.pvr (512 x 512)
+spongeball-iphone-full[0] Loading pvr texture trophy_bg_2-en
+spongeball-iphone-full[0] Loaded PVR texture 15 with trophy_bg_2-en.pvr (512 x 512)
+spongeball-iphone-full[0] Loading pvr texture trophy_bg_3-en
+spongeball-iphone-full[0] Loaded PVR texture 16 with trophy_bg_3-en.pvr (512 x 512)
+spongeball-iphone-full[0] Loaded texture 17 with trophy_mid.png in format IF4444 (64 x 512)
+HyperHLE: EAGLContext 0x30026d00 FPS: 28.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.01
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 29.99
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.01
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 29.99
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+spongeball-iphone-full[1] SoundDataStreamed::read fail 1: err=-39, off=1479, pc=22
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.01
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00

@@ -1,0 +1,234 @@
+### x11-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0715b17)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47028330206.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeBob
+- Version: 1.60
+- Identifier: com.mtvn.spongeboblite
+- Internal name (canonical): SpongeBob.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Default@2x.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "SpongeBob"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SpongeBobAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SpongeBobViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x55bd0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0x34958) class method "startSession:". Behaving as if message was sent to nil.
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x55a10 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x56fc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 427.0 }, size: CGSize { width: 106.0, height: 53.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x555a0 frame=CGRect { origin: CGPoint { x: 213.0, y: 427.0 }, size: CGSize { width: 107.0, height: 53.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x556f0 frame=CGRect { origin: CGPoint { x: 106.0, y: 427.0 }, size: CGSize { width: 107.0, height: 53.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x55180 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=4
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x56fc0 addTarget:0x552c0 action:playNowAction: forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x555a0 addTarget:0x552c0 action:showCstAction: forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x556f0 addTarget:0x552c0 action:updateAction: forControlEvents:0x40]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE: Core Animation compositor FPS: 59.27
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.01
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+
+### x11-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+31:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+32:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+33:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+34:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+51:HyperHLE: Core Animation compositor FPS: 59.27
+52:HyperHLE: Core Animation compositor FPS: 60.00
+53:HyperHLE: Core Animation compositor FPS: 60.00
+54:HyperHLE: Core Animation compositor FPS: 60.00
+55:HyperHLE: Core Animation compositor FPS: 60.00
+56:HyperHLE: Core Animation compositor FPS: 60.00
+57:HyperHLE: Core Animation compositor FPS: 60.00
+58:HyperHLE: Core Animation compositor FPS: 60.01
+59:HyperHLE: Core Animation compositor FPS: 60.00
+60:HyperHLE: Core Animation compositor FPS: 60.00
+61:HyperHLE: Core Animation compositor FPS: 60.00
+62:HyperHLE: Core Animation compositor FPS: 60.00
+63:HyperHLE: Core Animation compositor FPS: 60.00
+64:HyperHLE: Core Animation compositor FPS: 60.00
+65:HyperHLE: Core Animation compositor FPS: 60.00
+66:HyperHLE: Core Animation compositor FPS: 60.00
+67:HyperHLE: Core Animation compositor FPS: 60.00
+68:HyperHLE: Core Animation compositor FPS: 60.00
+69:HyperHLE: Core Animation compositor FPS: 60.00
+70:HyperHLE: Core Animation compositor FPS: 60.00
+71:HyperHLE: Core Animation compositor FPS: 60.00
+72:HyperHLE: Core Animation compositor FPS: 60.00
+73:HyperHLE: Core Animation compositor FPS: 60.00
+74:HyperHLE: Core Animation compositor FPS: 60.00
+75:HyperHLE: Core Animation compositor FPS: 60.00
+76:HyperHLE: Core Animation compositor FPS: 60.00
+77:HyperHLE: Core Animation compositor FPS: 60.00
+78:HyperHLE: Core Animation compositor FPS: 60.00
+79:HyperHLE: Core Animation compositor FPS: 60.00
+80:HyperHLE: Core Animation compositor FPS: 60.00
+81:HyperHLE: Core Animation compositor FPS: 60.00
+82:HyperHLE: Core Animation compositor FPS: 60.00
+83:HyperHLE: Core Animation compositor FPS: 60.00
+84:HyperHLE: Core Animation compositor FPS: 60.00
+85:HyperHLE: Core Animation compositor FPS: 60.00
+86:HyperHLE: Core Animation compositor FPS: 60.00
+87:HyperHLE: Core Animation compositor FPS: 60.00
+88:HyperHLE: Core Animation compositor FPS: 60.00
+89:HyperHLE: Core Animation compositor FPS: 60.00
+90:HyperHLE: Core Animation compositor FPS: 60.00
+91:HyperHLE: Core Animation compositor FPS: 60.00
+
+### x11-log.txt (last 120 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (0715b17)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47028330206.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeBob
+- Version: 1.60
+- Identifier: com.mtvn.spongeboblite
+- Internal name (canonical): SpongeBob.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Default@2x.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "SpongeBob"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SpongeBobAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SpongeBobViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x55bd0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0x34958) class method "startSession:". Behaving as if message was sent to nil.
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x55a10 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x56fc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 427.0 }, size: CGSize { width: 106.0, height: 53.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x555a0 frame=CGRect { origin: CGPoint { x: 213.0, y: 427.0 }, size: CGSize { width: 107.0, height: 53.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x556f0 frame=CGRect { origin: CGPoint { x: 106.0, y: 427.0 }, size: CGSize { width: 107.0, height: 53.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x55180 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=4
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x56fc0 addTarget:0x552c0 action:playNowAction: forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x555a0 addTarget:0x552c0 action:showCstAction: forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x556f0 addTarget:0x552c0 action:updateAction: forControlEvents:0x40]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE: Core Animation compositor FPS: 59.27
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.01
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
