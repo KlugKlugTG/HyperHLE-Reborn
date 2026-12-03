@@ -160,36 +160,44 @@ pub static LAST_HOST_CALL_SYMBOL_LEN: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(0);
 
 /// Should this host-function call be logged with its arguments and return
-/// value? Off by default; opt in with `TOUCHHLE_TRACE_HOST_CALLS`, or
-/// `TOUCHHLE_TRACE_HOST_CALLS_<SYMBOL>` (for example
-/// `TOUCHHLE_TRACE_HOST_CALLS_AudioQueueEnqueueBuffer`) to trace a single API.
+/// value?
 ///
-/// The symbol table is what the guest linked against, so on a crash this is
-/// the only way to see which host APIs a game actually reaches for; games
-/// that "load but play no sound" usually go through one we only partly
-/// implement, and the log is what tells us which one.
+/// Opt in with `TOUCHHLE_TRACE_HOST_CALLS`:
+/// - unset (the default): nothing is traced;
+/// - `*`, `all` or `1`: every host call is traced;
+/// - otherwise a comma-separated list of substrings, matched case
+///   insensitively against the linked symbol name, e.g.
+///   `TOUCHHLE_TRACE_HOST_CALLS=AudioFile,ExtAudioFile,AudioQueue`.
+///
+/// The symbol table is what the guest linked against, so this is the only way
+/// to see which host APIs a game actually reaches for and with what arguments.
+/// Games that load but play no sound usually go through an API we only partly
+/// implement, and the trace is what says which one.
 fn host_call_tracing_enabled(symbol: &str) -> bool {
-    use std::sync::atomic::{AtomicU8, Ordering};
-    // 0 = not looked up yet, 1 = trace everything, 2 = trace nothing.
-    static MODE: AtomicU8 = AtomicU8::new(0);
-    let mode = MODE.load(Ordering::Relaxed);
-    if mode == 0 {
-        let mode = if std::env::var_os("TOUCHHLE_TRACE_HOST_CALLS").is_some() {
-            1
-        } else {
-            2
-        };
-        MODE.store(mode, Ordering::Relaxed);
-        if mode == 2 {
-            return false;
+    static FILTER: std::sync::OnceLock<Option<Vec<String>>> = std::sync::OnceLock::new();
+    let Some(filter) = FILTER.get_or_init(|| {
+        let raw = std::env::var("TOUCHHLE_TRACE_HOST_CALLS").ok()?;
+        let raw = raw.trim();
+        if raw.is_empty() || raw == "*" || raw == "1" || raw.eq_ignore_ascii_case("all") {
+            // Trace everything.
+            return Some(Vec::new());
         }
-    } else if mode == 2 {
+        let patterns: Vec<String> = raw
+            .split(',')
+            .map(|p| p.trim().to_ascii_lowercase())
+            .filter(|p| !p.is_empty())
+            .collect();
+        if patterns.is_empty() { None } else { Some(patterns) }
+    })
+    {
         return false;
     }
-    // Per-symbol opt-in. Names come from the same table the crash
-    // diagnostics use, so they're always valid `str`.
-    let per_symbol = format!("TOUCHHLE_TRACE_HOST_CALLS_{}", symbol.to_uppercase());
-    std::env::var_os(per_symbol).is_some()
+    let filter = filter.as_ref().unwrap();
+    if filter.is_empty() {
+        return true;
+    }
+    let symbol = symbol.to_ascii_lowercase();
+    filter.iter().any(|p| symbol.contains(p.as_str()))
 }
 
 /// How a guest process ended, independently of the host process.

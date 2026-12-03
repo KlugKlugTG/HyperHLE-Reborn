@@ -158,6 +158,12 @@ jobs:
       - name: Run every game (headless, then with a virtual display)
         run: |
           mkdir -p results
+          # Issue 398 reports games that load but play no sound (Super Bouncy
+          # Fun Time). Log every host audio call with its arguments so the log
+          # says which API the game actually loads its sounds through; the
+          # filter keeps other host calls out of the logs.
+          export TOUCHHLE_TRACE_HOST_CALLS="AudioFile,ExtAudioFile,AudioQueue,AVAudioPlayer,AudioServices,MusicPlayer,OpenAL,alSource,alBuffer"
+          export TOUCHHLE_TRACE_AUDIO=1
           read -r -a steps <<< "${{ inputs.tap_steps || '8:- 6:0.5,0.72 6:0.5,0.5 6:0.30,0.5 10:-' }}"
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
