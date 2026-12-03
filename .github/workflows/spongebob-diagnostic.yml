@@ -90,13 +90,16 @@ jobs:
 
       - name: Build the emulator
         run: |
-          if [[ "${{ inputs.profile || 'release' }}" == "release" ]]; then
+          # `$GITHUB_ENV` only reaches *later* steps, so keep a shell-local copy
+          # for the `ls` below as well.
+          profile="${{ inputs.profile || 'release' }}"
+          if [[ "$profile" == "release" ]]; then
             cargo build --release --locked 2>&1 | tee build.log
-            echo "PROFILE_DIR=release" >> "$GITHUB_ENV"
           else
             cargo build --locked 2>&1 | tee build.log
-            echo "PROFILE_DIR=debug" >> "$GITHUB_ENV"
           fi
+          echo "PROFILE_DIR=$profile" >> "$GITHUB_ENV"
+          PROFILE_DIR="$profile"
           ls -la "target/$PROFILE_DIR/touchHLE"
 
       - name: Run Rust unit tests
@@ -251,19 +254,34 @@ jobs:
           path: results/
           if-no-files-found: warn
 
-      # Temporary: this sandbox cannot reach the Actions artifact host, so the
-      # trimmed evidence is committed back to the branch (see AGENTS.md, "Agent
-      # working notes" #2). Removed before the PR is merged.
+      # Temporary: this sandbox cannot reach the Actions artifact or log host,
+      # so the trimmed evidence (including build logs, even when the build
+      # fails) is committed back to the branch. See AGENTS.md, "Agent working
+      # notes" #2. Removed before the PR is merged.
       - name: Commit trimmed results back to the branch
-        if: ${{ github.event.inputs.commit_results != 'false' }}
+        if: ${{ always() && github.event.inputs.commit_results != 'false' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf spongebob-results && mkdir -p spongebob-results
+          # Build/test logs first: they exist even when the job failed early.
+          for log in build.log results/unit-tests.log; do
+            [[ -s "$log" ]] || continue
+            name=$(echo "$log" | tr '/' '_')
+            {
+              echo "### $name (errors and warnings)"
+              grep -nEi '^error|error\[|warning:|cannot find|failed|panicked|not found|No such file' "$log" \
+                | head -200 | cut -c 1-500 || true
+              echo
+              echo "### $name (last 150 lines)"
+              tail -150 "$log" | cut -c 1-500
+            } > "spongebob-results/$name.trimmed.txt"
+          done
           for d in results/*/; do
+            [[ -d "$d" ]] || continue
             slug=$(basename "$d")
             mkdir -p "spongebob-results/$slug"
-            for log in "$d"*.txt "$d"*.json; do
+            for log in "$d"*.txt; do
               [[ -f "$log" ]] || continue
               name=$(basename "$log")
               {
