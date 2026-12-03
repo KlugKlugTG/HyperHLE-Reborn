@@ -1,9 +1,9 @@
-### results/shots/emulator.log (205 lines) - first 150 lines
-[   0.00] HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-[   0.00] HyperHLE UNOFFICIAL v0.2.3 (7c97a74)
-[   0.00] Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47098846444.
-[   0.00] 
-[   0.00] HyperHLE: Base path for HyperHLE files: .
+### results/shots/emulator.log (6484 lines) - first 150 lines
+[   0.01] HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+[   0.01] HyperHLE UNOFFICIAL v0.2.3 (368ce4a)
+[   0.01] Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47101246486.
+[   0.01] 
+[   0.01] HyperHLE: Base path for HyperHLE files: .
 [   0.02] App bundle info:
 [   0.02] - Display name: Green Lantern
 [   0.02] - Version: 1.3
@@ -17,275 +17,665 @@
 [   0.02] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 [   0.02] 
 [   0.02] HyperHLE::environment: iPhone3GS device family is chosen.
-[   0.03] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/Default.png
-[   0.72] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-[   0.72] HyperHLE::gles: Trying: Native OpenGL ES 2.0
-[   0.73] HyperHLE::gles: => Success!
-[   0.73] HyperHLE::window: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-[   0.81] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-[   0.81] HyperHLE::mach_o: Loading armv7 slice for "GreenLantern"
-[   0.81] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-[   0.81] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-[   0.81] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-[   0.81] HyperHLE::dyld: Guest C++ SjLj runtime available: true
-[   0.81] HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
-[   0.82] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
-[   0.82] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
-[   0.82] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-[   0.82] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
-[   0.83] CPU emulation begins now.
-[   0.83] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/GreenLantern"]
-[   0.86] GreenLantern[0] AppDelegate : Application did finish launching with options:
-[   0.86] {
-[   0.86] }
-[   0.87] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-[   0.87] HyperHLE::gles: Trying: Native OpenGL ES 2.0
-[   0.87] HyperHLE::gles: => Success!
-[   0.87] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-[   0.87] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-[   0.88] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
-[   0.88] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 320x480 (contents_scale=1, scale_hack=1)
-[   0.88] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
-[   0.88] GreenLantern[0] stencil buffer not available
-[   0.88] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
-[   0.88] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
-[   0.88] GreenLantern[0] stencil buffer not available
-[   0.88] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
-[   0.89] Couldn't open /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/savegame.bin
-[   0.89] Could not load profile, unable to open save file.
-[   0.92] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-[   0.93] GreenLantern[0] Existing achievements: (null)
-[   0.93] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
-[   0.93] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
-[   0.93] GreenLantern[0] stencil buffer not available
-[   0.93] Resuming
-[   0.93] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
-[   0.93] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-[   0.95] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-[   0.95] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
-[   0.95] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
-[   0.95] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30028fe0 via RAM readback (slow path). [this log will only be shown once]
-[   0.97] HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
-[   1.03] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=2, bytes_per_packet=68, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
-[   1.04] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 803284 bytes of packet data from CAF
-[   1.04] HyperHLE::audio::caf_decoder: caf_decoder: produced 3024128 bytes of 16-bit LE PCM (22050 Hz, 2 ch)
-[   1.04] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
-[   1.93] HyperHLE: Core Animation compositor FPS: 60.73
-[   2.93] HyperHLE: Core Animation compositor FPS: 60.00
-[   3.93] HyperHLE: Core Animation compositor FPS: 60.00
-[   4.95] HyperHLE: Core Animation compositor FPS: 60.00
-[   5.97] HyperHLE: Core Animation compositor FPS: 60.00
-[   6.97] HyperHLE: Core Animation compositor FPS: 60.00
-[   7.98] HyperHLE: Core Animation compositor FPS: 60.00
-[   9.00] HyperHLE: Core Animation compositor FPS: 60.00
-[  10.00] HyperHLE: Core Animation compositor FPS: 60.00
-[  11.02] HyperHLE: Core Animation compositor FPS: 60.00
-[  12.02] HyperHLE: Core Animation compositor FPS: 60.00
-[  13.03] HyperHLE: Core Animation compositor FPS: 60.00
-[  14.05] HyperHLE: Core Animation compositor FPS: 60.00
-[  15.05] HyperHLE: Core Animation compositor FPS: 60.00
-[  16.07] HyperHLE: Core Animation compositor FPS: 60.00
-[  17.08] HyperHLE: Core Animation compositor FPS: 60.00
-[  18.08] HyperHLE: Core Animation compositor FPS: 60.00
-[  19.10] HyperHLE: Core Animation compositor FPS: 60.00
-[  20.12] HyperHLE: Core Animation compositor FPS: 60.00
-[  21.13] HyperHLE: Core Animation compositor FPS: 60.00
-[  22.13] HyperHLE: Core Animation compositor FPS: 60.00
-[  23.15] HyperHLE: Core Animation compositor FPS: 60.00
-[  24.17] HyperHLE: Core Animation compositor FPS: 60.00
-[  25.18] HyperHLE: Core Animation compositor FPS: 60.00
-[  26.20] HyperHLE: Core Animation compositor FPS: 60.00
-[  27.22] HyperHLE: Core Animation compositor FPS: 60.00
-[  28.23] HyperHLE: Core Animation compositor FPS: 60.00
-[  29.23] HyperHLE: Core Animation compositor FPS: 60.00
-[  30.25] HyperHLE: Core Animation compositor FPS: 60.00
-[  31.25] HyperHLE: Core Animation compositor FPS: 60.00
-[  32.27] HyperHLE: Core Animation compositor FPS: 60.00
-[  33.28] HyperHLE: Core Animation compositor FPS: 60.00
-[  34.30] HyperHLE: Core Animation compositor FPS: 60.00
-[  35.32] HyperHLE: Core Animation compositor FPS: 60.00
-[  36.32] HyperHLE: Core Animation compositor FPS: 60.00
-[  37.33] HyperHLE: Core Animation compositor FPS: 60.00
-[  38.33] HyperHLE: Core Animation compositor FPS: 60.00
-[  39.35] HyperHLE: Core Animation compositor FPS: 60.00
-[  40.37] HyperHLE: Core Animation compositor FPS: 60.00
-[  41.37] HyperHLE: Core Animation compositor FPS: 60.00
-[  42.38] HyperHLE: Core Animation compositor FPS: 60.00
-[  43.38] HyperHLE: Core Animation compositor FPS: 60.00
-[  44.40] HyperHLE: Core Animation compositor FPS: 60.00
-[  45.40] HyperHLE: Core Animation compositor FPS: 60.00
-[  46.42] HyperHLE: Core Animation compositor FPS: 60.00
-[  47.42] HyperHLE: Core Animation compositor FPS: 60.00
-[  48.43] HyperHLE: Core Animation compositor FPS: 60.00
-[  49.43] HyperHLE: Core Animation compositor FPS: 60.00
-[  50.45] HyperHLE: Core Animation compositor FPS: 60.00
-[  51.45] HyperHLE: Core Animation compositor FPS: 60.00
-[  52.47] HyperHLE: Core Animation compositor FPS: 60.00
-[  53.48] HyperHLE: Core Animation compositor FPS: 60.00
-[  54.50] HyperHLE: Core Animation compositor FPS: 60.00
-[  55.50] HyperHLE: Core Animation compositor FPS: 60.00
-[  56.50] HyperHLE: Core Animation compositor FPS: 60.00
-[  57.52] HyperHLE: Core Animation compositor FPS: 60.00
-[  58.53] HyperHLE: Core Animation compositor FPS: 60.00
-[  59.55] HyperHLE: Core Animation compositor FPS: 60.00
-[  60.57] HyperHLE: Core Animation compositor FPS: 60.00
-[  61.57] HyperHLE: Core Animation compositor FPS: 60.00
-[  62.58] HyperHLE: Core Animation compositor FPS: 60.00
-[  63.60] HyperHLE: Core Animation compositor FPS: 60.00
-[  64.60] HyperHLE: Core Animation compositor FPS: 60.00
-[  65.60] HyperHLE: Core Animation compositor FPS: 60.00
-[  66.60] HyperHLE: Core Animation compositor FPS: 60.00
-[  67.62] HyperHLE: Core Animation compositor FPS: 60.00
-[  68.63] HyperHLE: Core Animation compositor FPS: 60.00
-[  69.63] HyperHLE: Core Animation compositor FPS: 60.00
-[  70.65] HyperHLE: Core Animation compositor FPS: 60.00
-[  71.65] HyperHLE: Core Animation compositor FPS: 60.00
-[  72.65] HyperHLE: Core Animation compositor FPS: 60.00
-[  73.67] HyperHLE: Core Animation compositor FPS: 60.00
-[  74.67] HyperHLE: Core Animation compositor FPS: 60.00
-[  75.67] HyperHLE: Core Animation compositor FPS: 60.00
-[  76.68] HyperHLE: Core Animation compositor FPS: 60.00
-[  77.70] HyperHLE: Core Animation compositor FPS: 60.00
-[  78.72] HyperHLE: Core Animation compositor FPS: 60.00
-[  79.72] HyperHLE: Core Animation compositor FPS: 60.00
-[  80.73] HyperHLE: Core Animation compositor FPS: 60.00
+[   0.04] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/Default.png
+[   2.27] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   2.27] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   2.28] HyperHLE::gles: => Success!
+[   2.28] HyperHLE::window: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   2.38] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+[   2.38] HyperHLE::mach_o: Loading armv7 slice for "GreenLantern"
+[   2.39] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+[   2.39] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   2.39] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+[   2.39] HyperHLE::dyld: Guest C++ SjLj runtime available: true
+[   2.39] HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
+[   2.39] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
+[   2.39] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
+[   2.39] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+[   2.39] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+[   2.41] CPU emulation begins now.
+[   2.41] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/GreenLantern"]
+[   2.44] GreenLantern[0] AppDelegate : Application did finish launching with options:
+[   2.44] {
+[   2.44] }
+[   2.45] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   2.45] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   2.45] HyperHLE::gles: => Success!
+[   2.46] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+[   2.46] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+[   2.46] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   2.46] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 320x480 (contents_scale=1, scale_hack=1)
+[   2.46] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+[   2.46] GreenLantern[0] stencil buffer not available
+[   2.46] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   2.46] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+[   2.46] GreenLantern[0] stencil buffer not available
+[   2.46] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+[   2.47] Couldn't open /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/savegame.bin
+[   2.47] Could not load profile, unable to open save file.
+[   2.50] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+[   2.51] GreenLantern[0] Existing achievements: (null)
+[   2.51] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
+[   2.51] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+[   2.51] GreenLantern[0] stencil buffer not available
+[   2.51] Resuming
+[   2.51] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[   2.51] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+[   2.51] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x300277d0 rejected: frame=CGRect { origin: CGPoint { x: -780.00006, y: 999.99994 }, size: CGSize { width: 100.0, height: 100.00006 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 100.0, height: 100.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.
+[   2.53] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+[   2.53] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+[   2.53] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+[   2.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x300277d0 rejected: frame=CGRect { origin: CGPoint { x: -780.00006, y: 999.99994 }, size: CGSize { width: 100.0, height: 100.00006 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 100.0, height: 100.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.
+[   2.53] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30028fe0 via RAM readback (slow path). [this log will only be shown once]
+[   2.53] HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #0 480x320 max_channel=0 nonzero_bytes=0/614400
+[   2.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x300277d0 rejected: frame=CGRect { origin: CGPoint { x: -780.00006, y: 999.99994 }, size: CGSize { width: 100.0, height: 100.00006 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 100.0, height: 100.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.
+[   2.55] HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+[   2.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.62] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=2, bytes_per_packet=68, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   2.62] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 803284 bytes of packet data from CAF
+[   2.63] HyperHLE::audio::caf_decoder: caf_decoder: produced 3024128 bytes of 16-bit LE PCM (22050 Hz, 2 ch)
+[   2.63] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+[   2.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   2.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.52] HyperHLE: Core Animation compositor FPS: 60.63
+[   3.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+[   3.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
 
 ### interesting lines
 16:[   0.02] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-31:[   0.82] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
-32:[   0.82] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
-72:[   1.93] HyperHLE: Core Animation compositor FPS: 60.73
-73:[   2.93] HyperHLE: Core Animation compositor FPS: 60.00
-74:[   3.93] HyperHLE: Core Animation compositor FPS: 60.00
-75:[   4.95] HyperHLE: Core Animation compositor FPS: 60.00
-76:[   5.97] HyperHLE: Core Animation compositor FPS: 60.00
-77:[   6.97] HyperHLE: Core Animation compositor FPS: 60.00
-78:[   7.98] HyperHLE: Core Animation compositor FPS: 60.00
-79:[   9.00] HyperHLE: Core Animation compositor FPS: 60.00
-80:[  10.00] HyperHLE: Core Animation compositor FPS: 60.00
-81:[  11.02] HyperHLE: Core Animation compositor FPS: 60.00
-82:[  12.02] HyperHLE: Core Animation compositor FPS: 60.00
-83:[  13.03] HyperHLE: Core Animation compositor FPS: 60.00
-84:[  14.05] HyperHLE: Core Animation compositor FPS: 60.00
-85:[  15.05] HyperHLE: Core Animation compositor FPS: 60.00
-86:[  16.07] HyperHLE: Core Animation compositor FPS: 60.00
-87:[  17.08] HyperHLE: Core Animation compositor FPS: 60.00
-88:[  18.08] HyperHLE: Core Animation compositor FPS: 60.00
-89:[  19.10] HyperHLE: Core Animation compositor FPS: 60.00
-90:[  20.12] HyperHLE: Core Animation compositor FPS: 60.00
-91:[  21.13] HyperHLE: Core Animation compositor FPS: 60.00
-92:[  22.13] HyperHLE: Core Animation compositor FPS: 60.00
-93:[  23.15] HyperHLE: Core Animation compositor FPS: 60.00
-94:[  24.17] HyperHLE: Core Animation compositor FPS: 60.00
-95:[  25.18] HyperHLE: Core Animation compositor FPS: 60.00
-96:[  26.20] HyperHLE: Core Animation compositor FPS: 60.00
-97:[  27.22] HyperHLE: Core Animation compositor FPS: 60.00
-98:[  28.23] HyperHLE: Core Animation compositor FPS: 60.00
-99:[  29.23] HyperHLE: Core Animation compositor FPS: 60.00
-100:[  30.25] HyperHLE: Core Animation compositor FPS: 60.00
-101:[  31.25] HyperHLE: Core Animation compositor FPS: 60.00
-102:[  32.27] HyperHLE: Core Animation compositor FPS: 60.00
-103:[  33.28] HyperHLE: Core Animation compositor FPS: 60.00
-104:[  34.30] HyperHLE: Core Animation compositor FPS: 60.00
-105:[  35.32] HyperHLE: Core Animation compositor FPS: 60.00
-106:[  36.32] HyperHLE: Core Animation compositor FPS: 60.00
-107:[  37.33] HyperHLE: Core Animation compositor FPS: 60.00
-108:[  38.33] HyperHLE: Core Animation compositor FPS: 60.00
-109:[  39.35] HyperHLE: Core Animation compositor FPS: 60.00
-110:[  40.37] HyperHLE: Core Animation compositor FPS: 60.00
-111:[  41.37] HyperHLE: Core Animation compositor FPS: 60.00
-112:[  42.38] HyperHLE: Core Animation compositor FPS: 60.00
-113:[  43.38] HyperHLE: Core Animation compositor FPS: 60.00
-114:[  44.40] HyperHLE: Core Animation compositor FPS: 60.00
-115:[  45.40] HyperHLE: Core Animation compositor FPS: 60.00
-116:[  46.42] HyperHLE: Core Animation compositor FPS: 60.00
-117:[  47.42] HyperHLE: Core Animation compositor FPS: 60.00
-118:[  48.43] HyperHLE: Core Animation compositor FPS: 60.00
-119:[  49.43] HyperHLE: Core Animation compositor FPS: 60.00
-120:[  50.45] HyperHLE: Core Animation compositor FPS: 60.00
-121:[  51.45] HyperHLE: Core Animation compositor FPS: 60.00
-122:[  52.47] HyperHLE: Core Animation compositor FPS: 60.00
-123:[  53.48] HyperHLE: Core Animation compositor FPS: 60.00
-124:[  54.50] HyperHLE: Core Animation compositor FPS: 60.00
-125:[  55.50] HyperHLE: Core Animation compositor FPS: 60.00
-126:[  56.50] HyperHLE: Core Animation compositor FPS: 60.00
-127:[  57.52] HyperHLE: Core Animation compositor FPS: 60.00
-128:[  58.53] HyperHLE: Core Animation compositor FPS: 60.00
-129:[  59.55] HyperHLE: Core Animation compositor FPS: 60.00
-130:[  60.57] HyperHLE: Core Animation compositor FPS: 60.00
-131:[  61.57] HyperHLE: Core Animation compositor FPS: 60.00
-132:[  62.58] HyperHLE: Core Animation compositor FPS: 60.00
-133:[  63.60] HyperHLE: Core Animation compositor FPS: 60.00
-134:[  64.60] HyperHLE: Core Animation compositor FPS: 60.00
-135:[  65.60] HyperHLE: Core Animation compositor FPS: 60.00
-136:[  66.60] HyperHLE: Core Animation compositor FPS: 60.00
-137:[  67.62] HyperHLE: Core Animation compositor FPS: 60.00
-138:[  68.63] HyperHLE: Core Animation compositor FPS: 60.00
-139:[  69.63] HyperHLE: Core Animation compositor FPS: 60.00
-140:[  70.65] HyperHLE: Core Animation compositor FPS: 60.00
-141:[  71.65] HyperHLE: Core Animation compositor FPS: 60.00
-142:[  72.65] HyperHLE: Core Animation compositor FPS: 60.00
-143:[  73.67] HyperHLE: Core Animation compositor FPS: 60.00
-144:[  74.67] HyperHLE: Core Animation compositor FPS: 60.00
-145:[  75.67] HyperHLE: Core Animation compositor FPS: 60.00
-146:[  76.68] HyperHLE: Core Animation compositor FPS: 60.00
-147:[  77.70] HyperHLE: Core Animation compositor FPS: 60.00
-148:[  78.72] HyperHLE: Core Animation compositor FPS: 60.00
-149:[  79.72] HyperHLE: Core Animation compositor FPS: 60.00
-150:[  80.73] HyperHLE: Core Animation compositor FPS: 60.00
-151:[  81.75] HyperHLE: Core Animation compositor FPS: 60.00
-159:[  82.29] HyperHLE: EAGLContext 0x30029c60 FPS: 0.02
-182:[  82.34] GreenLantern[0] GameCenterManager : Authentication failed with error: Error Domain=GKErrorDomain Code=6
-185:[  82.75] HyperHLE: Core Animation compositor FPS: 59.00
-189:[  83.75] HyperHLE: Core Animation compositor FPS: 60.00
-190:[  84.77] HyperHLE: Core Animation compositor FPS: 60.00
-191:[  85.77] HyperHLE: Core Animation compositor FPS: 60.00
-192:[  86.77] HyperHLE: Core Animation compositor FPS: 60.00
-193:[  87.78] HyperHLE: Core Animation compositor FPS: 60.00
-194:[  88.78] HyperHLE: Core Animation compositor FPS: 60.00
-195:[  89.80] HyperHLE: Core Animation compositor FPS: 60.00
-196:[  90.80] HyperHLE: Core Animation compositor FPS: 60.00
-197:[  91.80] HyperHLE: Core Animation compositor FPS: 60.00
-198:[  92.82] HyperHLE: Core Animation compositor FPS: 60.00
-199:[  93.82] HyperHLE: Core Animation compositor FPS: 60.00
-200:[  94.83] HyperHLE: Core Animation compositor FPS: 60.00
-201:[  95.85] HyperHLE: Core Animation compositor FPS: 60.00
-202:[  96.85] HyperHLE: Core Animation compositor FPS: 60.00
-203:[  97.87] HyperHLE: Core Animation compositor FPS: 60.00
-204:[  98.87] HyperHLE: Core Animation compositor FPS: 60.00
-205:[  99.88] HyperHLE: Core Animation compositor FPS: 60.00
+31:[   2.39] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
+32:[   2.39] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
+135:[   3.52] HyperHLE: Core Animation compositor FPS: 60.63
+196:[   4.52] HyperHLE: Core Animation compositor FPS: 60.00
+258:[   5.53] HyperHLE: Core Animation compositor FPS: 60.00
+320:[   6.55] HyperHLE: Core Animation compositor FPS: 60.00
+382:[   7.57] HyperHLE: Core Animation compositor FPS: 60.00
+444:[   8.58] HyperHLE: Core Animation compositor FPS: 60.00
+505:[   9.58] HyperHLE: Core Animation compositor FPS: 60.00
+567:[  10.60] HyperHLE: Core Animation compositor FPS: 60.00
+628:[  11.60] HyperHLE: Core Animation compositor FPS: 60.00
+689:[  12.60] HyperHLE: Core Animation compositor FPS: 60.00
+751:[  13.62] HyperHLE: Core Animation compositor FPS: 60.00
+813:[  14.63] HyperHLE: Core Animation compositor FPS: 60.00
+875:[  15.65] HyperHLE: Core Animation compositor FPS: 60.00
+936:[  16.65] HyperHLE: Core Animation compositor FPS: 60.00
+997:[  17.65] HyperHLE: Core Animation compositor FPS: 60.00
+1059:[  18.67] HyperHLE: Core Animation compositor FPS: 60.01
+1120:[  19.67] HyperHLE: Core Animation compositor FPS: 60.00
+1182:[  20.68] HyperHLE: Core Animation compositor FPS: 60.00
+1243:[  21.68] HyperHLE: Core Animation compositor FPS: 60.00
+1305:[  22.70] HyperHLE: Core Animation compositor FPS: 60.00
+1366:[  23.70] HyperHLE: Core Animation compositor FPS: 60.00
+1428:[  24.72] HyperHLE: Core Animation compositor FPS: 60.00
+1490:[  25.73] HyperHLE: Core Animation compositor FPS: 60.00
+1552:[  26.75] HyperHLE: Core Animation compositor FPS: 60.00
+1614:[  27.77] HyperHLE: Core Animation compositor FPS: 60.01
+1676:[  28.78] HyperHLE: Core Animation compositor FPS: 60.00
+1738:[  29.80] HyperHLE: Core Animation compositor FPS: 60.00
+1800:[  30.82] HyperHLE: Core Animation compositor FPS: 60.00
+1861:[  31.82] HyperHLE: Core Animation compositor FPS: 60.00
+1923:[  32.83] HyperHLE: Core Animation compositor FPS: 60.00
+1985:[  33.85] HyperHLE: Core Animation compositor FPS: 60.00
+2046:[  34.85] HyperHLE: Core Animation compositor FPS: 60.00
+2108:[  35.87] HyperHLE: Core Animation compositor FPS: 60.00
+2170:[  36.88] HyperHLE: Core Animation compositor FPS: 60.00
+2232:[  37.90] HyperHLE: Core Animation compositor FPS: 60.00
+2293:[  38.90] HyperHLE: Core Animation compositor FPS: 60.00
+2354:[  39.90] HyperHLE: Core Animation compositor FPS: 60.00
+2416:[  40.92] HyperHLE: Core Animation compositor FPS: 60.00
+2478:[  41.93] HyperHLE: Core Animation compositor FPS: 60.00
+2540:[  42.95] HyperHLE: Core Animation compositor FPS: 60.00
+2602:[  43.97] HyperHLE: Core Animation compositor FPS: 60.00
+2663:[  44.97] HyperHLE: Core Animation compositor FPS: 60.00
+2725:[  45.98] HyperHLE: Core Animation compositor FPS: 60.00
+2786:[  46.98] HyperHLE: Core Animation compositor FPS: 60.00
+2847:[  47.98] HyperHLE: Core Animation compositor FPS: 60.00
+2909:[  49.00] HyperHLE: Core Animation compositor FPS: 60.00
+2971:[  50.02] HyperHLE: Core Animation compositor FPS: 60.00
+3033:[  51.03] HyperHLE: Core Animation compositor FPS: 60.00
+3094:[  52.03] HyperHLE: Core Animation compositor FPS: 59.99
+3156:[  53.05] HyperHLE: Core Animation compositor FPS: 60.00
+3218:[  54.07] HyperHLE: Core Animation compositor FPS: 60.00
+3280:[  55.08] HyperHLE: Core Animation compositor FPS: 60.00
+3341:[  56.08] HyperHLE: Core Animation compositor FPS: 60.00
+3402:[  57.08] HyperHLE: Core Animation compositor FPS: 60.00
+3464:[  58.10] HyperHLE: Core Animation compositor FPS: 60.00
+3526:[  59.12] HyperHLE: Core Animation compositor FPS: 60.00
+3587:[  60.12] HyperHLE: Core Animation compositor FPS: 60.00
+3648:[  61.12] HyperHLE: Core Animation compositor FPS: 60.00
+3710:[  62.13] HyperHLE: Core Animation compositor FPS: 60.00
+3771:[  63.13] HyperHLE: Core Animation compositor FPS: 60.00
+3833:[  64.15] HyperHLE: Core Animation compositor FPS: 60.00
+3894:[  65.15] HyperHLE: Core Animation compositor FPS: 60.00
+3956:[  66.17] HyperHLE: Core Animation compositor FPS: 60.00
+4018:[  67.18] HyperHLE: Core Animation compositor FPS: 60.00
+4080:[  68.20] HyperHLE: Core Animation compositor FPS: 60.00
+4142:[  69.22] HyperHLE: Core Animation compositor FPS: 60.00
+4203:[  70.22] HyperHLE: Core Animation compositor FPS: 60.00
+4265:[  71.23] HyperHLE: Core Animation compositor FPS: 60.00
+4327:[  72.25] HyperHLE: Core Animation compositor FPS: 60.00
+4389:[  73.27] HyperHLE: Core Animation compositor FPS: 60.00
+4450:[  74.27] HyperHLE: Core Animation compositor FPS: 60.00
+4512:[  75.28] HyperHLE: Core Animation compositor FPS: 60.00
+4573:[  76.28] HyperHLE: Core Animation compositor FPS: 60.00
+4634:[  77.28] HyperHLE: Core Animation compositor FPS: 60.00
+4696:[  78.30] HyperHLE: Core Animation compositor FPS: 60.00
+4758:[  79.32] HyperHLE: Core Animation compositor FPS: 60.00
+4820:[  80.33] HyperHLE: Core Animation compositor FPS: 60.00
+4882:[  81.35] HyperHLE: Core Animation compositor FPS: 60.00
+4944:[  82.37] HyperHLE: Core Animation compositor FPS: 60.00
+5006:[  83.38] HyperHLE: Core Animation compositor FPS: 60.00
+5068:[  84.40] HyperHLE: Core Animation compositor FPS: 60.00
+5130:[  85.42] HyperHLE: Core Animation compositor FPS: 60.00
+5191:[  86.42] HyperHLE: Core Animation compositor FPS: 60.00
+5252:[  87.42] HyperHLE: Core Animation compositor FPS: 60.00
+5314:[  88.43] HyperHLE: Core Animation compositor FPS: 60.00
+5376:[  89.45] HyperHLE: Core Animation compositor FPS: 60.00
+5437:[  90.45] HyperHLE: Core Animation compositor FPS: 60.00
+5499:[  91.47] HyperHLE: Core Animation compositor FPS: 60.00
+5560:[  92.47] HyperHLE: Core Animation compositor FPS: 60.00
+5622:[  93.48] HyperHLE: Core Animation compositor FPS: 60.00
+5684:[  94.50] HyperHLE: Core Animation compositor FPS: 60.00
+5745:[  95.50] HyperHLE: Core Animation compositor FPS: 60.00
+5807:[  96.52] HyperHLE: Core Animation compositor FPS: 60.00
+5869:[  97.53] HyperHLE: Core Animation compositor FPS: 60.00
+5930:[  98.53] HyperHLE: Core Animation compositor FPS: 60.00
+5992:[  99.55] HyperHLE: Core Animation compositor FPS: 60.00
+6054:[ 100.57] HyperHLE: Core Animation compositor FPS: 60.00
+6116:[ 101.58] HyperHLE: Core Animation compositor FPS: 60.00
+6177:[ 102.58] HyperHLE: Core Animation compositor FPS: 60.00
+6238:[ 103.58] HyperHLE: Core Animation compositor FPS: 60.00
+6300:[ 104.60] HyperHLE: Core Animation compositor FPS: 60.00
+6361:[ 105.60] HyperHLE: Core Animation compositor FPS: 60.00
+6422:[ 106.60] HyperHLE: Core Animation compositor FPS: 60.00
+6484:[ 107.62] HyperHLE: Core Animation compositor FPS: 60.00
+
+### emulator diagnostics
+46:[   2.46] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 320x480 (contents_scale=1, scale_hack=1)
+48:[   2.46] GreenLantern[0] stencil buffer not available
+50:[   2.46] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+51:[   2.46] GreenLantern[0] stencil buffer not available
+58:[   2.51] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
+59:[   2.51] GreenLantern[0] stencil buffer not available
+63:[   2.51] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x300277d0 rejected: frame=CGRect { origin: CGPoint { x: -780.00006, y: 999.99994 }, size: CGSize { width: 100.0, height: 100.00006 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 100.0, height: 100.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x:
+67:[   2.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x300277d0 rejected: frame=CGRect { origin: CGPoint { x: -780.00006, y: 999.99994 }, size: CGSize { width: 100.0, height: 100.00006 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 100.0, height: 100.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x:
+69:[   2.53] HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #0 480x320 max_channel=0 nonzero_bytes=0/614400
+70:[   2.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x300277d0 rejected: frame=CGRect { origin: CGPoint { x: -780.00006, y: 999.99994 }, size: CGSize { width: 100.0, height: 100.00006 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 100.0, height: 100.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x:
+72:[   2.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+73:[   2.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+74:[   2.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+75:[   2.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+80:[   2.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+81:[   2.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+82:[   2.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+83:[   2.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+84:[   2.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+85:[   2.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+86:[   2.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+87:[   2.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+88:[   2.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+89:[   2.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+90:[   2.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+91:[   2.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+92:[   2.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+93:[   2.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+94:[   2.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+95:[   2.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+96:[   2.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+97:[   2.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+98:[   2.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+99:[   2.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+100:[   2.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+101:[   2.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+102:[   2.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+103:[   3.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+104:[   3.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+105:[   3.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+106:[   3.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+107:[   3.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+108:[   3.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+109:[   3.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+110:[   3.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+111:[   3.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+112:[   3.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+113:[   3.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+114:[   3.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+115:[   3.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+116:[   3.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+117:[   3.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+118:[   3.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+119:[   3.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+120:[   3.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+121:[   3.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+122:[   3.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+123:[   3.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+124:[   3.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+125:[   3.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+126:[   3.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+127:[   3.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+128:[   3.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+129:[   3.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+130:[   3.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+131:[   3.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+132:[   3.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+133:[   3.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+134:[   3.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+136:[   3.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+137:[   3.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+138:[   3.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+139:[   3.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+140:[   3.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+141:[   3.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+142:[   3.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+143:[   3.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+144:[   3.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+145:[   3.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+146:[   3.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+147:[   3.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+148:[   3.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+149:[   3.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+150:[   3.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+151:[   3.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+152:[   3.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+153:[   3.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+154:[   3.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+155:[   3.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+156:[   3.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+157:[   3.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+158:[   3.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+159:[   3.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+160:[   3.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+161:[   3.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+162:[   3.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+163:[   3.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+164:[   4.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+165:[   4.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+166:[   4.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+167:[   4.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+168:[   4.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+169:[   4.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+170:[   4.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+171:[   4.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+172:[   4.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+173:[   4.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+174:[   4.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+175:[   4.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+176:[   4.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+177:[   4.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+178:[   4.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+179:[   4.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+180:[   4.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+181:[   4.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+182:[   4.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+183:[   4.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+184:[   4.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+185:[   4.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+186:[   4.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+187:[   4.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+188:[   4.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+189:[   4.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+190:[   4.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+191:[   4.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+192:[   4.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+193:[   4.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+194:[   4.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+195:[   4.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+197:[   4.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+198:[   4.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+199:[   4.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+200:[   4.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+201:[   4.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+202:[   4.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+203:[   4.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+204:[   4.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+205:[   4.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+206:[   4.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+207:[   4.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+208:[   4.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+209:[   4.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+210:[   4.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+211:[   4.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+212:[   4.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+213:[   4.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+214:[   4.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+215:[   4.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+216:[   4.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+217:[   4.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+218:[   4.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+219:[   4.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+220:[   4.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+221:[   4.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+222:[   4.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+223:[   4.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+224:[   4.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+225:[   5.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+226:[   5.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+227:[   5.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+228:[   5.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+229:[   5.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+230:[   5.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+231:[   5.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+232:[   5.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+233:[   5.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+234:[   5.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+235:[   5.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+236:[   5.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x302aa0d0 rejected: not opaque
+237:[   5.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+238:[   5.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+239:[   5.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+240:[   5.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+241:[   5.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+242:[   5.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+243:[   5.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+244:[   5.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+245:[   5.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+246:[   5.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+247:[   5.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+248:[   5.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+249:[   5.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+250:[   5.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+251:[   5.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+252:[   5.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+253:[   5.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+254:[   5.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+255:[   5.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+256:[   5.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+257:[   5.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+259:[   5.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+260:[   5.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+261:[   5.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+262:[   5.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+263:[   5.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+264:[   5.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+265:[   5.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+266:[   5.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+267:[   5.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+268:[   5.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+269:[   5.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+270:[   5.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+271:[   5.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+272:[   5.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+273:[   5.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+274:[   5.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+275:[   5.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+276:[   5.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+277:[   5.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+278:[   5.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+279:[   5.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+280:[   5.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+281:[   5.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+282:[   5.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+283:[   5.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+284:[   5.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+285:[   5.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+286:[   6.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+287:[   6.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+288:[   6.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+289:[   6.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+290:[   6.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+291:[   6.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+292:[   6.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+293:[   6.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+294:[   6.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+295:[   6.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+296:[   6.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+297:[   6.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+298:[   6.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+299:[   6.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+300:[   6.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+301:[   6.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+302:[   6.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+303:[   6.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+304:[   6.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+305:[   6.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+306:[   6.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+307:[   6.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+308:[   6.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+309:[   6.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+310:[   6.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+311:[   6.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+312:[   6.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+313:[   6.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+314:[   6.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+315:[   6.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+316:[   6.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+317:[   6.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+318:[   6.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+319:[   6.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+321:[   6.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+322:[   6.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+323:[   6.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+324:[   6.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+325:[   6.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+326:[   6.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+327:[   6.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+328:[   6.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+329:[   6.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+330:[   6.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+331:[   6.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+332:[   6.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+333:[   6.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+334:[   6.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+335:[   6.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+336:[   6.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+337:[   6.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+338:[   6.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+339:[   6.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+340:[   6.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+341:[   6.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+342:[   6.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+343:[   6.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+344:[   6.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+345:[   6.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+346:[   6.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+347:[   7.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+348:[   7.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+349:[   7.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+350:[   7.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+351:[   7.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+352:[   7.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+353:[   7.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+354:[   7.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+355:[   7.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+356:[   7.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+357:[   7.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+358:[   7.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+359:[   7.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+360:[   7.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+361:[   7.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+362:[   7.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+363:[   7.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+364:[   7.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+365:[   7.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+366:[   7.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+367:[   7.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+368:[   7.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+369:[   7.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+370:[   7.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+371:[   7.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+372:[   7.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+373:[   7.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+374:[   7.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+375:[   7.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+376:[   7.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+377:[   7.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+378:[   7.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+379:[   7.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+380:[   7.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+381:[   7.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+383:[   7.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+384:[   7.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+385:[   7.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+386:[   7.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+387:[   7.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+388:[   7.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+389:[   7.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+390:[   7.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+391:[   7.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+392:[   7.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+393:[   7.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+394:[   7.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+395:[   7.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+396:[   7.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+397:[   7.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+398:[   7.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+399:[   7.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+400:[   7.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+401:[   7.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+402:[   7.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+403:[   7.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+404:[   7.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+405:[   7.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+406:[   7.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+407:[   7.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+408:[   8.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+409:[   8.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+410:[   8.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+411:[   8.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+412:[   8.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+413:[   8.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+414:[   8.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+415:[   8.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+416:[   8.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+417:[   8.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+418:[   8.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+419:[   8.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+420:[   8.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+421:[   8.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+422:[   8.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+423:[   8.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+424:[   8.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+425:[   8.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+426:[   8.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+427:[   8.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+428:[   8.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+429:[   8.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+430:[   8.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+431:[   8.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+432:[   8.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+433:[   8.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+434:[   8.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+435:[   8.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+436:[   8.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+437:[   8.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+438:[   8.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+439:[   8.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+440:[   8.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+441:[   8.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+442:[   8.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+443:[   8.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+445:[   8.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+446:[   8.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+447:[   8.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+448:[   8.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+449:[   8.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+450:[   8.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+451:[   8.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+452:[   8.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+453:[   8.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+454:[   8.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+455:[   8.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+456:[   8.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+457:[   8.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+458:[   8.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+459:[   8.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+460:[   8.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+461:[   8.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+462:[   8.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+463:[   8.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+464:[   8.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+465:[   8.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+466:[   8.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+467:[   8.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+468:[   8.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+469:[   9.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+470:[   9.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+471:[   9.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
 
 ### most frequent message shapes
-     90 [  N.N] HyperHLE: Core Animation compositor FPS: N.N
-      8 [   N.N] HyperHLE: Core Animation compositor FPS: N.N
-      7 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
-      5 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
-      4 [  N.N] RemoteIO: FindAssetForFileName search succeeded after N entries
-      3 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+   5400 [  N.N] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer NxADDR rejected: not opaque
+    458 [ N.N] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer NxADDR rejected: not opaque
+    447 [   N.N] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer NxADDR rejected: not opaque
+     89 [  N.N] HyperHLE: Core Animation compositor FPS: N.N
+      8 [ N.N] HyperHLE: Core Animation compositor FPS: N.N
+      7 [   N.N] HyperHLE: Core Animation compositor FPS: N.N
       3 [   N.N] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:NxADDR fromDrawable:NxADDR]
       3 [   N.N] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=NxADDR -> NxADDR (contents_scale=N, scale_hack=N)
+      3 [   N.N] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer NxADDR rejected: frame=CGRect { origin: CGPoint { x: -N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } screen=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } f
       3 [   N.N] GreenLantern[N] stencil buffer not available
       3 [   N.N] 
       2 [   N.N] HyperHLE::gles: Trying: Native OpenGL ES N.N
       2 [   N.N] HyperHLE::gles: Creating an OpenGL ES N.N context:
       2 [   N.N] HyperHLE::gles: => Success!
-      1 [  N.N] RemoteIO: FindFreeAsset searched N entries
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=false hidden=false subviews=N
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=false hidden=false subviews=N
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIActivityIndicatorView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:tapUpgrades forControlEvents:NxADDR]
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:tapTutorials forControlEvents:NxADDR]
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:tapMissionSelect forControlEvents:NxADDR]
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:tapCredits forControlEvents:NxADDR]
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:pushOptions forControlEvents:NxADDR]
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:pushLeaderboards forControlEvents:NxADDR]
-      1 [  N.N] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:pushAchievements forControlEvents:NxADDR]
-      1 [  N.N] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:NxADDR fromDrawable:NxADDR]
-      1 [  N.N] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=NxADDR -> NxADDR (contents_scale=N, scale_hack=N)
-      1 [  N.N] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
-      1 [  N.N] HyperHLE: EAGLContext NxADDR FPS: N.N
-      1 [  N.N] GreenLantern[N] stencil buffer not available
-      1 [  N.N] GreenLantern[N] GameCenterManager : Authentication failed with error: Error Domain=GKErrorDomain Code=N
       1 [   N.N] }
       1 [   N.N] {
       1 [   N.N] [ALSOFT] (EE) Could not query RTKit: No such file or directory (N)
@@ -303,6 +693,7 @@
       1 [   N.N] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=NxADDR) [this log will only be shown once]
       1 [   N.N] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
       1 [   N.N] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+      1 [   N.N] HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #N NxADDR max_channel=N nonzero_bytes=N/N
       1 [   N.N] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer NxADDR to layer NxADDR via RAM readback (slow path). [this log will only be shown once]
       1 [   N.N] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread N
       1 [   N.N] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES N.N Mesa N.N.N-NubuntuN.N.N.N / Mesa / llvmpipe (LLVM N.N.N, N bits)
@@ -316,205 +707,220 @@
       1 [   N.N] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.N.dylib", "/usr/lib/libstdc++.N.dylib", "/var/mobile/Applications/N-N-N-N-N/GreenLantern.app/GreenLantern"]
       1 [   N.N] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-N handler
       1 [   N.N] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at NxADDR
+      1 [   N.N] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.N.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b NxADDR -> NxADDR).
+      1 [   N.N] HyperHLE::dyld: Guest C++ SjLj runtime available: true
+      1 [   N.N] HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
+      1 [   N.N] HyperHLE::bundle: Using launch image: /var/mobile/Applications/N-N-N-N-N/GreenLantern.app/Default.png
+      1 [   N.N] HyperHLE::audio::caf_decoder: caf_decoder: produced N bytes of N-bit LE PCM (N Hz, N ch)
+      1 [   N.N] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleImaN, sample_rate=N, channels=N, bytes_per_packet=N, frames_per_packet=N, bits_per_channel=N, format_flags=NxADDR
+      1 [   N.N] HyperHLE::audio::caf_decoder: caf_decoder: IMAN collected N bytes of packet data from CAF
+      1 [   N.N] HyperHLE: Base path for HyperHLE files: .
+      1 [   N.N] HyperHLE UNOFFICIAL vN.N.N (NceNa)
+      1 [   N.N] GreenLantern[N] Existing achievements: (null)
+      1 [   N.N] GreenLantern[N] AppDelegate : Application did finish launching with options:
+      1 [   N.N] Couldn't open /var/mobile/Applications/N-N-N-N-N/Documents/savegame.bin
+      1 [   N.N] Could not load profile, unable to open save file.
+      1 [   N.N] CPU emulation begins now.
+      1 [   N.N] Built from branch "arena/NfeNb-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/N.
 
 ### last 200 lines
-[   0.02] App bundle info:
-[   0.02] - Display name: Green Lantern
-[   0.02] - Version: 1.3
-[   0.02] - Identifier: com.wb.GreenLantern
-[   0.02] - Internal name (canonical): GreenLantern.app
-[   0.02] - Minimum OS version: 4.1
-[   0.02] - Required device capabilities: armv7, opengles-2
-[   0.02] - Device family: iPhone, iPad
-[   0.02] 
-[   0.02] Using options from touchHLE_default_options.txt for this app: --landscape-left --prefer-gles2-context
-[   0.02] Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-[   0.02] 
-[   0.02] HyperHLE::environment: iPhone3GS device family is chosen.
-[   0.03] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/Default.png
-[   0.72] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-[   0.72] HyperHLE::gles: Trying: Native OpenGL ES 2.0
-[   0.73] HyperHLE::gles: => Success!
-[   0.73] HyperHLE::window: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-[   0.81] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-[   0.81] HyperHLE::mach_o: Loading armv7 slice for "GreenLantern"
-[   0.81] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-[   0.81] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-[   0.81] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-[   0.81] HyperHLE::dyld: Guest C++ SjLj runtime available: true
-[   0.81] HyperHLE::dyld: Guest C++ ABI implementations: 733 symbols will bypass host stubs
-[   0.82] HyperHLE::dyld: Warning: unhandled external relocation "_AudioQueueGetCurrentTime" in "GreenLantern" at 0xd4030
-[   0.82] HyperHLE::dyld: Warning: unimplemented import _AudioQueueGetCurrentTime; binding existing return-0 handler
-[   0.82] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-[   0.82] HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
-[   0.83] CPU emulation begins now.
-[   0.83] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GreenLantern.app/GreenLantern"]
-[   0.86] GreenLantern[0] AppDelegate : Application did finish launching with options:
-[   0.86] {
-[   0.86] }
-[   0.87] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-[   0.87] HyperHLE::gles: Trying: Native OpenGL ES 2.0
-[   0.87] HyperHLE::gles: => Success!
-[   0.87] HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
-[   0.87] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-[   0.88] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
-[   0.88] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 320x480 (contents_scale=1, scale_hack=1)
-[   0.88] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
-[   0.88] GreenLantern[0] stencil buffer not available
-[   0.88] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
-[   0.88] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
-[   0.88] GreenLantern[0] stencil buffer not available
-[   0.88] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
-[   0.89] Couldn't open /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/savegame.bin
-[   0.89] Could not load profile, unable to open save file.
-[   0.92] HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-[   0.93] GreenLantern[0] Existing achievements: (null)
-[   0.93] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
-[   0.93] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
-[   0.93] GreenLantern[0] stencil buffer not available
-[   0.93] Resuming
-[   0.93] [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
-[   0.93] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-[   0.95] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-[   0.95] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
-[   0.95] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
-[   0.95] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30028fe0 via RAM readback (slow path). [this log will only be shown once]
-[   0.97] HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
-[   1.03] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=22050, channels=2, bytes_per_packet=68, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
-[   1.04] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 803284 bytes of packet data from CAF
-[   1.04] HyperHLE::audio::caf_decoder: caf_decoder: produced 3024128 bytes of 16-bit LE PCM (22050 Hz, 2 ch)
-[   1.04] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
-[   1.93] HyperHLE: Core Animation compositor FPS: 60.73
-[   2.93] HyperHLE: Core Animation compositor FPS: 60.00
-[   3.93] HyperHLE: Core Animation compositor FPS: 60.00
-[   4.95] HyperHLE: Core Animation compositor FPS: 60.00
-[   5.97] HyperHLE: Core Animation compositor FPS: 60.00
-[   6.97] HyperHLE: Core Animation compositor FPS: 60.00
-[   7.98] HyperHLE: Core Animation compositor FPS: 60.00
-[   9.00] HyperHLE: Core Animation compositor FPS: 60.00
-[  10.00] HyperHLE: Core Animation compositor FPS: 60.00
-[  11.02] HyperHLE: Core Animation compositor FPS: 60.00
-[  12.02] HyperHLE: Core Animation compositor FPS: 60.00
-[  13.03] HyperHLE: Core Animation compositor FPS: 60.00
-[  14.05] HyperHLE: Core Animation compositor FPS: 60.00
-[  15.05] HyperHLE: Core Animation compositor FPS: 60.00
-[  16.07] HyperHLE: Core Animation compositor FPS: 60.00
-[  17.08] HyperHLE: Core Animation compositor FPS: 60.00
-[  18.08] HyperHLE: Core Animation compositor FPS: 60.00
-[  19.10] HyperHLE: Core Animation compositor FPS: 60.00
-[  20.12] HyperHLE: Core Animation compositor FPS: 60.00
-[  21.13] HyperHLE: Core Animation compositor FPS: 60.00
-[  22.13] HyperHLE: Core Animation compositor FPS: 60.00
-[  23.15] HyperHLE: Core Animation compositor FPS: 60.00
-[  24.17] HyperHLE: Core Animation compositor FPS: 60.00
-[  25.18] HyperHLE: Core Animation compositor FPS: 60.00
-[  26.20] HyperHLE: Core Animation compositor FPS: 60.00
-[  27.22] HyperHLE: Core Animation compositor FPS: 60.00
-[  28.23] HyperHLE: Core Animation compositor FPS: 60.00
-[  29.23] HyperHLE: Core Animation compositor FPS: 60.00
-[  30.25] HyperHLE: Core Animation compositor FPS: 60.00
-[  31.25] HyperHLE: Core Animation compositor FPS: 60.00
-[  32.27] HyperHLE: Core Animation compositor FPS: 60.00
-[  33.28] HyperHLE: Core Animation compositor FPS: 60.00
-[  34.30] HyperHLE: Core Animation compositor FPS: 60.00
-[  35.32] HyperHLE: Core Animation compositor FPS: 60.00
-[  36.32] HyperHLE: Core Animation compositor FPS: 60.00
-[  37.33] HyperHLE: Core Animation compositor FPS: 60.00
-[  38.33] HyperHLE: Core Animation compositor FPS: 60.00
-[  39.35] HyperHLE: Core Animation compositor FPS: 60.00
-[  40.37] HyperHLE: Core Animation compositor FPS: 60.00
-[  41.37] HyperHLE: Core Animation compositor FPS: 60.00
-[  42.38] HyperHLE: Core Animation compositor FPS: 60.00
-[  43.38] HyperHLE: Core Animation compositor FPS: 60.00
-[  44.40] HyperHLE: Core Animation compositor FPS: 60.00
-[  45.40] HyperHLE: Core Animation compositor FPS: 60.00
-[  46.42] HyperHLE: Core Animation compositor FPS: 60.00
-[  47.42] HyperHLE: Core Animation compositor FPS: 60.00
-[  48.43] HyperHLE: Core Animation compositor FPS: 60.00
-[  49.43] HyperHLE: Core Animation compositor FPS: 60.00
-[  50.45] HyperHLE: Core Animation compositor FPS: 60.00
-[  51.45] HyperHLE: Core Animation compositor FPS: 60.00
-[  52.47] HyperHLE: Core Animation compositor FPS: 60.00
-[  53.48] HyperHLE: Core Animation compositor FPS: 60.00
-[  54.50] HyperHLE: Core Animation compositor FPS: 60.00
-[  55.50] HyperHLE: Core Animation compositor FPS: 60.00
-[  56.50] HyperHLE: Core Animation compositor FPS: 60.00
-[  57.52] HyperHLE: Core Animation compositor FPS: 60.00
-[  58.53] HyperHLE: Core Animation compositor FPS: 60.00
-[  59.55] HyperHLE: Core Animation compositor FPS: 60.00
-[  60.57] HyperHLE: Core Animation compositor FPS: 60.00
-[  61.57] HyperHLE: Core Animation compositor FPS: 60.00
-[  62.58] HyperHLE: Core Animation compositor FPS: 60.00
-[  63.60] HyperHLE: Core Animation compositor FPS: 60.00
-[  64.60] HyperHLE: Core Animation compositor FPS: 60.00
-[  65.60] HyperHLE: Core Animation compositor FPS: 60.00
-[  66.60] HyperHLE: Core Animation compositor FPS: 60.00
-[  67.62] HyperHLE: Core Animation compositor FPS: 60.00
-[  68.63] HyperHLE: Core Animation compositor FPS: 60.00
-[  69.63] HyperHLE: Core Animation compositor FPS: 60.00
-[  70.65] HyperHLE: Core Animation compositor FPS: 60.00
-[  71.65] HyperHLE: Core Animation compositor FPS: 60.00
-[  72.65] HyperHLE: Core Animation compositor FPS: 60.00
-[  73.67] HyperHLE: Core Animation compositor FPS: 60.00
-[  74.67] HyperHLE: Core Animation compositor FPS: 60.00
-[  75.67] HyperHLE: Core Animation compositor FPS: 60.00
-[  76.68] HyperHLE: Core Animation compositor FPS: 60.00
-[  77.70] HyperHLE: Core Animation compositor FPS: 60.00
-[  78.72] HyperHLE: Core Animation compositor FPS: 60.00
-[  79.72] HyperHLE: Core Animation compositor FPS: 60.00
-[  80.73] HyperHLE: Core Animation compositor FPS: 60.00
-[  81.75] HyperHLE: Core Animation compositor FPS: 60.00
-[  82.25] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIActivityIndicatorView 0x302aab40 frame=CGRect { origin: CGPoint { x: 230.0, y: 140.0 }, size: CGSize { width: 20.0, height: 20.0 } } userInteraction=true hidden=false subviews=0
-[  82.25] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x302aaad0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=false hidden=false subviews=1
-[  82.25] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x302aab70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=0
-[  82.25] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x302aa430 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=2
-[  82.28] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028fe0]
-[  82.28] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028fe0 -> 480x320 (contents_scale=1, scale_hack=1)
-[  82.28] GreenLantern[0] stencil buffer not available
-[  82.29] HyperHLE: EAGLContext 0x30029c60 FPS: 0.02
-[  82.30] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
-[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3058ed10 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=0
-[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x3058edc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=0
-[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x3058ee00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 74.0 } } userInteraction=true hidden=false subviews=0
-[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x3058ee80 frame=CGRect { origin: CGPoint { x: 20.0, y: 4.0 }, size: CGSize { width: 270.0, height: 49.0 } } userInteraction=false hidden=false subviews=0
-[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3058ef80 frame=CGRect { origin: CGPoint { x: 306.0, y: 0.0 }, size: CGSize { width: 58.0, height: 58.0 } } userInteraction=true hidden=false subviews=0
-[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3058f230 frame=CGRect { origin: CGPoint { x: 363.0, y: 0.0 }, size: CGSize { width: 58.0, height: 58.0 } } userInteraction=true hidden=false subviews=0
-[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x3058f3c0 frame=CGRect { origin: CGPoint { x: 422.0, y: 0.0 }, size: CGSize { width: 57.0, height: 58.0 } } userInteraction=true hidden=false subviews=0
-[  82.30] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x3058eca0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=7
-[  82.30] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3058ef80 addTarget:0x302aad70 action:pushOptions forControlEvents:0x40]
-[  82.30] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3058f3c0 addTarget:0x302aad70 action:pushLeaderboards forControlEvents:0x40]
-[  82.30] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x3058f230 addTarget:0x302aad70 action:pushAchievements forControlEvents:0x40]
-[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x30591010 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=0
-[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30591080 frame=CGRect { origin: CGPoint { x: 12.0, y: 67.0 }, size: CGSize { width: 199.0, height: 43.0 } } userInteraction=true hidden=false subviews=0
-[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30591250 frame=CGRect { origin: CGPoint { x: 12.0, y: 127.0 }, size: CGSize { width: 199.0, height: 43.0 } } userInteraction=true hidden=false subviews=0
-[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30591340 frame=CGRect { origin: CGPoint { x: 12.0, y: 187.0 }, size: CGSize { width: 199.0, height: 43.0 } } userInteraction=true hidden=false subviews=0
-[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x30591430 frame=CGRect { origin: CGPoint { x: 12.0, y: 247.0 }, size: CGSize { width: 199.0, height: 43.0 } } userInteraction=true hidden=false subviews=0
-[  82.31] HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x30590fa0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 480.0, height: 320.0 } } userInteraction=true hidden=false subviews=5
-[  82.31] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30591430 addTarget:0x3058f700 action:tapCredits forControlEvents:0x40]
-[  82.31] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30591250 addTarget:0x3058f700 action:tapTutorials forControlEvents:0x40]
-[  82.31] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30591340 addTarget:0x3058f700 action:tapUpgrades forControlEvents:0x40]
-[  82.31] HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x30591080 addTarget:0x3058f700 action:tapMissionSelect forControlEvents:0x40]
-[  82.34] GreenLantern[0] GameCenterManager : Authentication failed with error: Error Domain=GKErrorDomain Code=6
-[  82.66] RemoteIO: FindFreeAsset searched 1 entries
-[  82.66] RemoteIO: FindAssetForFileName search succeeded after 1 entries
-[  82.75] HyperHLE: Core Animation compositor FPS: 59.00
-[  82.81] RemoteIO: FindAssetForFileName search succeeded after 1 entries
-[  82.96] RemoteIO: FindAssetForFileName search succeeded after 1 entries
-[  83.11] RemoteIO: FindAssetForFileName search succeeded after 1 entries
-[  83.75] HyperHLE: Core Animation compositor FPS: 60.00
-[  84.77] HyperHLE: Core Animation compositor FPS: 60.00
-[  85.77] HyperHLE: Core Animation compositor FPS: 60.00
-[  86.77] HyperHLE: Core Animation compositor FPS: 60.00
-[  87.78] HyperHLE: Core Animation compositor FPS: 60.00
-[  88.78] HyperHLE: Core Animation compositor FPS: 60.00
-[  89.80] HyperHLE: Core Animation compositor FPS: 60.00
-[  90.80] HyperHLE: Core Animation compositor FPS: 60.00
-[  91.80] HyperHLE: Core Animation compositor FPS: 60.00
-[  92.82] HyperHLE: Core Animation compositor FPS: 60.00
-[  93.82] HyperHLE: Core Animation compositor FPS: 60.00
-[  94.83] HyperHLE: Core Animation compositor FPS: 60.00
-[  95.85] HyperHLE: Core Animation compositor FPS: 60.00
-[  96.85] HyperHLE: Core Animation compositor FPS: 60.00
-[  97.87] HyperHLE: Core Animation compositor FPS: 60.00
-[  98.87] HyperHLE: Core Animation compositor FPS: 60.00
-[  99.88] HyperHLE: Core Animation compositor FPS: 60.00
+[ 104.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.60] HyperHLE: Core Animation compositor FPS: 60.00
+[ 104.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 104.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.60] HyperHLE: Core Animation compositor FPS: 60.00
+[ 105.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 105.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.60] HyperHLE: Core Animation compositor FPS: 60.00
+[ 106.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.63] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.65] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.67] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.68] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.70] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.72] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.73] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.75] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.77] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.78] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.80] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.82] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.83] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.85] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.87] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.88] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.90] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.92] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.93] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.95] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.97] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 106.98] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.00] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.02] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.03] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.05] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.07] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.08] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.10] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.12] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.13] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.15] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.17] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.18] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.20] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.22] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.23] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.25] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.27] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.28] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.30] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.32] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.33] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.35] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.37] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.38] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.40] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.42] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.43] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.45] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.47] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.48] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.50] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.52] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.53] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.55] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.57] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.58] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.60] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.62] HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x3027edb0 rejected: not opaque
+[ 107.62] HyperHLE: Core Animation compositor FPS: 60.00

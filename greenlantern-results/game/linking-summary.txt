@@ -1,1 +1,20 @@
-linking-info parse failed: Extra data: line 103 column 1 (char 8340)
+== classes: 97 total, 2 unimplemented
+    GKAchievementDescription
+    GKPlayer
+== symbols: 244 total, 1 unlinked
+    _AudioQueueGetCurrentTime
+== selectors: 550 total, 14 without implementation
+    achievedDescription
+    initWithImage:highlightedImage:
+    loadAchievementDescriptionsWithCompletionHandler:
+    loadCategoriesWithCompletionHandler:
+    loadImageWithCompletionHandler:
+    loadPlayersForIdentifiers:withCompletionHandler:
+    loadScoresWithCompletionHandler:
+    localPlayerScore
+    placeholderCompletedAchievementImage
+    rotateView:
+    scores
+    setPlayerScope:
+    setRange:
+    unachievedDescription

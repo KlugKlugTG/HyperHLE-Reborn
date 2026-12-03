@@ -227,43 +227,43 @@ EXTENSIONS: png=618, oot=500, xml=145, (none)=108, nib=105, pfx=82, pod=70, fnt=
     segment __DATA           vm 0x000f1000+0x0001c000 file 0x000f0000+0x0000b000 sects 17
     segment __LINKEDIT       vm 0x0010d000+0x000d8000 file 0x000fb000+0x000d7890 sects 0
     encryption: off 0x1000 size 0xef000 cryptid 0
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
+    dylib (cmd 0xc) /System/Library/Frameworks/Foundation.framework/Foundation
+    dylib (cmd 0xc) /System/Library/Frameworks/QuartzCore.framework/QuartzCore
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenAL.framework/OpenAL
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenGLES.framework/OpenGLES
+    dylib (cmd 0xc) /System/Library/Frameworks/UIKit.framework/UIKit
+    dylib (cmd 0xc) /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+    dylib (cmd 0xc) /System/Library/Frameworks/GameKit.framework/GameKit
+    dylib (cmd 0xc) /System/Library/Frameworks/StoreKit.framework/StoreKit
+    dylib (cmd 0xc) /System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration
+    dylib (cmd 0xc) /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+    dylib (cmd 0xc) /System/Library/Frameworks/CFNetwork.framework/CFNetwork
+    dylib (cmd 0xc) /usr/lib/libstdc++.6.dylib
+    dylib (cmd 0xc) /usr/lib/libgcc_s.1.dylib
+    dylib (cmd 0xc) /usr/lib/libSystem.B.dylib
+    dylib (cmd 0xc) /usr/lib/libobjc.A.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
 --- slice at 1916928: arm (sub 9) filetype 2 ncmds 29 flags 0x10085
     segment __PAGEZERO       vm 0x00000000+0x00001000 file 0x00000000+0x00000000 sects 0
     segment __TEXT           vm 0x00001000+0x000d3000 file 0x00000000+0x000d3000 sects 9
     segment __DATA           vm 0x000d4000+0x0001c000 file 0x000d3000+0x0000b000 sects 17
     segment __LINKEDIT       vm 0x000f0000+0x000d8000 file 0x000de000+0x000d7650 sects 0
     encryption: off 0x1000 size 0xd2000 cryptid 0
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
-    dylib (cmd 0xc) 
+    dylib (cmd 0xc) /System/Library/Frameworks/Foundation.framework/Foundation
+    dylib (cmd 0xc) /System/Library/Frameworks/QuartzCore.framework/QuartzCore
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenAL.framework/OpenAL
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenGLES.framework/OpenGLES
+    dylib (cmd 0xc) /System/Library/Frameworks/UIKit.framework/UIKit
+    dylib (cmd 0xc) /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+    dylib (cmd 0xc) /System/Library/Frameworks/GameKit.framework/GameKit
+    dylib (cmd 0xc) /System/Library/Frameworks/StoreKit.framework/StoreKit
+    dylib (cmd 0xc) /System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration
+    dylib (cmd 0xc) /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+    dylib (cmd 0xc) /System/Library/Frameworks/CFNetwork.framework/CFNetwork
+    dylib (cmd 0xc) /usr/lib/libstdc++.6.dylib
+    dylib (cmd 0xc) /usr/lib/libgcc_s.1.dylib
+    dylib (cmd 0xc) /usr/lib/libSystem.B.dylib
+    dylib (cmd 0xc) /usr/lib/libobjc.A.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
