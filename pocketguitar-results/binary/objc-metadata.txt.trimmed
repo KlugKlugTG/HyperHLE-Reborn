@@ -1,0 +1,1704 @@
+# objc-metadata.txt: 4700 lines, 138300 bytes
+## most frequent normalized lines
+    461  		       imp N
+    183  			   offset N N
+    183  			alignment N
+    183  			     size N
+    112  		     types N v8@N:N
+     88                        count N
+     80           cache N
+     80          vtable N
+     80            data N (struct class_ro_t *)
+     80              instanceStart N
+     80               instanceSize N
+     80                 ivarLayout N
+     80                baseMethods N (struct method_list_t *)
+     80              baseProtocols N
+     80                      ivars N
+     80             weakIvarLayout N
+     80             baseProperties N
+     74  			       imp N
+     66      superclass N
+     62                      entsize N
+     48  		     types N v12@N:N@N
+     48  		     types N @N@N:N
+     42  		   entsize N
+     42  		     count N
+     40                      flags N
+     40  Meta Class
+     40             isa N
+     40                      flags N RO_META
+     33  			     type N f
+     32  		      list[N] N (struct protocol_t *)
+     32  			      isa N
+     32  			protocols N
+     32  		  instanceMethods N (struct method_list_t *)
+     32  		     classMethods N (struct method_list_t *)
+     32  	  optionalInstanceMethods N
+     32  	     optionalClassMethods N
+     32  	       instanceProperties N
+     26  		      name N dealloc
+     25  		     types N v12@N:4c8
+     24  		     types N v12@N:4f8
+     24  			   entsize N
+     24  			     count N
+     24  			     types N v8@N:N
+     22  		     types N f8@N:N
+     22  			     type N i
+     20  			     name N guitar
+     17  		     types N v16@N:N@N@N
+     14  		     types N c8@N:N
+     14  N N
+     13  			     type N @"NSMutableArray"
+     12  		     types N @N@N:N@N@N
+     12  			     type N @"Guitar"
+     12  			     types N v16@N:N{CGPoint=ff}N
+     10  		     types N v12@N:4i8
+     10  		     types N i8@N:N
+     10  		     types N @N@N:N@N
+     10  		     types N @N@N:4i8
+     10  			     name N AudioSource
+     10  			      name N silent
+     10  			     types N c8@N:N
+     10  			      name N stop
+     10  			      name N start
+     10  			      name N fillAudioTo:frames:
+     10  			     types N v16@N:N^i8L12
+      9  			     type N c
+      9  			     type N @"NSString"
+      8  		     types N @N@N:N{CGRect={CGPoint=ff}{CGSize=ff}}N
+      8  		      name N didReceiveMemoryWarning
+      8  		      name N guitar
+      8  		      name N setGuitar:
+      8  			     name N name
+      8  		      name N fillAudioTo:frames:
+      8  		     types N v16@N:N^i8L12
+      7  		      name N viewWillAppear:
+      7  		     types N v16@N:N{CGPoint=ff}N
+      7  		      name N init
+      7  		     types N i16@N:N@8i12
+      6  		      name N initWithFrame:
+      6  		     types N c12@N:4i8
+      6  			     types N v12@N:N@N
+      6  		      name N stop
+      6  		     types N i12@N:N@N
+      6  			attributes N T@"Guitar",&,Vguitar
+      5  			     type N {CGPoint="x"f"y"f}
+      5  		      name N viewDidAppear:
+      5  		      name N viewWillDisappear:
+      5  		      name N shouldAutorotateToInterfaceOrientation:
+      5  		      name N initWithNibName:bundle:
+      5  		      name N start
+      5  		      name N silent
+      5  		      name N viewDidLoad
+      5  		      name N tableView:didSelectRowAtIndexPath:
+      5  		      name N tableView:cellForRowAtIndexPath:
+      5  		      name N tableView:numberOfRowsInSection:
+      5  		      name N numberOfSectionsInTableView:
+      5  			     type N @"UILabel"
+      4  		     types N i12@N:4i8
+      4  		      name N viewDidDisappear:
+      4  		      name N loadView
+      4  			     name N Gesture
+      4  			      name N released:
+      4  			      name N moved:
+      4  			      name N pressed:
+      4  		      name N setVolume:
+      4  			     name N fretboard
+      4  		      name N setValue:
+      4  		      name N name
+      4  		      name N load
+      4  			     name N title
+      4  		      name N initWithStyle:
+      4  			     type N @"UISwitch"
+      4  			     name N delegate
+      4  		      name N save
+      4  			     type N @"FretboardAdjuster"
+      4  		      name N update
+      4  			     name N level
+      4  			     name N effectIndex
+      4  			     name N index
+      4  			     type N ^i
+      3  			     name N audioPlayer
+      3  		      name N saveSettings
+      3  		     types N f12@N:4f8
+      3  		     types N f12@N:4i8
+      3  			     name N leftHanded
+      3  			     name N currentInstrument
+      3  		      name N setFretboard:
+      3  			     type N @"Fretboard"
+      3  			     type N [N@"UIImageView"]
+      3  			     type N @"UIView"
+      3  		      name N touchesEnded:withEvent:
+      3  		      name N touchesMoved:withEvent:
+      3  		      name N touchesBegan:withEvent:
+      3  		      name N volume
+      3  			     name N tunings
+      3  		     types N c12@N:N@N
+      3  		     types N @N@N:4i8@N
+      3  			     name N volume
+      3  		     types N v16@N:4i8f12
+      3  			     type N ^f
+      3  		      name N tableView:accessoryTypeForRowWithIndexPath:
+      3  		     types N i16@N:N@N@N
+      3      superclass N _OBJC_CLASS_$_Effect
+      3  		      name N formatFloatEffectOption:
+      3      superclass N _OBJC_METACLASS_$_Effect
+      3  			     type N @"Effect"
+      3  			     name N delayBase
+      2                       name N PocketGuitarAppDelegate
+      2  			     name N UIApplicationDelegate
+      2  			     name N window
+      2  			     type N @"AudioPlayer"
+      2                       name N Fretboard
+      2  		      name N leftHanded
+      2  		      name N setCurrentInstrument:
+      2  		      name N currentInstrument
+      2  		      name N loadSettings
+      2  		      name N initWithRect:
+      2  			     type N @"PluckedInstrument"
+      2  			attributes N Ti
+      2  N N _OBJC_CLASS_$_FretboardView
+      2                       name N FretboardView
+      2  N N _OBJC_CLASS_$_FretboardShadingView
+      2                       name N FretboardShadingView
+      2                       name N FBSliderControl
+      2                       name N FBSliderHandler
+      2  		      name N touchesCancelled:withEvent:
+      2                       name N GuitarViewController
+      2  		     types N v20@N:N{?=fff}N
+      2  		     types N {?=fff}N@N:N
+      2  		      name N stringUpdated:
+      2  		      name N reload
+      2  			     name N GuitarStateListener
+      2  			      name N endLoadingInstrument
+      2  			      name N beginLoadingInstrument
+      2  			      name N muted:
+      2  			      name N plucked:
+      2  			      name N stringUpdated:
+      2  			     name N UIAccelerometerDelegate
+      2  			     name N settingsNavigationController
+      2  			     name N settingsViewController
+      2  			     name N pluckedAcceleration
+      2  			     type N {?="x"f"y"f"z"f}
+      2  			     name N lastAcceleration
+      2                       name N FingerView
+      2  		      name N checkMuted
+      2  			     name N fingers
+      2  			     type N @"NSMutableDictionary"
+      2                       name N PluckGesture
+      2  		      name N released:
+      2  		      name N moved:
+      2  		      name N pressed:
+      2  		      name N initWithGuitar:
+      2                       name N FingerOnFretboardGesture
+      2  		      name N fret
+      2  		     types N @N@N:N{CGPoint=ff}N
+      2  			     name N FingerOnFretboard
+      2  			      name N fret
+      2  			     types N f8@N:N
+      2  			     name N strings
+      2  			     name N fret
+      2                       name N Guitar
+      2  		      name N fretboard
+      2  		      name N loadDefault
+      2  		     types N v16@N:N@8i12
+      2  			     name N instruments
+      2  			     name N effects
+      2  			     name N whammyEffects
+      2  			     name N currentWhammyEffect
+      2  			     name N whammyEffectSensitivity
+      2  			     name N alwaysHammerOn
+      2  			     name N backgroundSound
+      2  			     name N stateListener
+      2  			attributes N T@"Fretboard",&,Vfretboard
+      2      superclass N _OBJC_CLASS_$_WhammyEffect
+      2                       name N LowerPitch
+      2      superclass N _OBJC_METACLASS_$_WhammyEffect
+      2                       name N RaisePitch
+      2                       name N WhammyEffect
+      2  		      name N setName:
+      2  			attributes N T@"NSString",C,Vname
+      2                       name N PluckedString
+      2                       name N AudioPlayer
+      2  			     name N audioFile
+      2  			     name N currentPacket
+      2  			     type N q
+      2  			     name N lastValue
+      2                       name N AudioSampler
+      2  		      name N loaded
+      2  		      name N path
+      2  		      name N unload
+      2  			     name N baseSpeed
+      2                       name N PluckedInstrument
+      2  		      name N title
+      2  			     name N filename
+      2  			     name N tuningType
+      2  			     name N pitch
+      2  			     name N baseVolume
+      2                       name N AudioFile
+      2                       name N PitchVolumeFilter
+      2  			     name N speed
+      2  			attributes N Tf
+      2                       name N SettingsViewController
+      2  		      name N setDelegate:
+      2  		      name N delegate
+      2                       name N InstrumentSelectionViewController
+      2                       name N AboutViewController
+      2  			     name N UIWebViewDelegate
+      2                       name N FretboardEditorViewController
+      2  			     name N FretboardAdjusterDelegate
+      2  			      name N movedAdjuster:to:
+      2  			     types N v20@N:N@N{CGPoint=ff}N
+      2  			      name N positionForAdjuster:
+      2  			     types N {CGPoint=ff}N@N:N@N
+      2                       name N AdjusterController
+      2                       name N FretboardAdjuster
+      2  			     type N @"UIImageView"
+      2  			     name N view
+      2  			     name N center
+      2                       name N DistortionEffect
+      2                       name N Effect
+      2  			     name N options
+      2                       name N FloatEffectOption
+      2  		     types N @N@N:N@N@12f16f20f24
+      2  			     name N min
+      2  			     name N max
+      2                       name N EffectOption
+      2  			     name N effect
+      2  			attributes N T@"NSString",R,Vname
+      2                       name N EffectSelectionViewController
+      2  		      name N setEffectIndex:
+      2  		      name N effectIndex
+      2  			     name N selectedEffect
+      2  			attributes N Ti,VeffectIndex
+      2                       name N AlternativeTuningViewController
+      2  			     name N UIPickerViewDelegate
+      2  			     name N UIPickerViewDataSource
+      2  			      name N pickerView:numberOfRowsInComponent:
+      2  			     types N i16@N:N@8i12
+      2  			      name N numberOfComponentsInPickerView:
+      2  			     types N i12@N:N@N
+      2                       name N StringTuningView
+      2  			     name N tightenButton
+      2  			     type N @"UIButton"
+      2  			     name N looseButton
+      2                       name N AlternativeTuning
+      2                       name N DelayEffect
+      2  		      name N setDelayBase:
+      2  		      name N delayBase
+      2  			     name N FloatEffectOptionDelegate
+      2  			      name N formatFloatEffectOption:
+      2  			     types N @N@N:N@N
+      2  			     name N time
+      2  			     name N feedback
+      2  			     name N delayBuffer
+      2                       name N DelayTimeOption
+      2                       name N EffectOptionViewController
+      2  N N _OBJC_CLASS_$_EffectOptionView
+      2                       name N EffectOptionView
+      2  N N _OBJC_CLASS_$_ChorusEffect
+      2                       name N ChorusEffect
+      2                       name N AccelerometerViewController
+      1  extracted/Payload/PocketGuitar.app/PocketGuitar:
+      1  Contents of (__DATA,__objc_classlist) section
+      1  0003008c N _OBJC_CLASS_$_PocketGuitarAppDelegate
+      1             isa N _OBJC_METACLASS_$_PocketGuitarAppDelegate
+      1  		      name N setWindow:
+      1  		      name N window
+      1  		      name N applicationWillTerminate:
+      1  		      name N applicationDidFinishLaunching:
+      1  			     type N @"UIWindow"
+      1  			attributes N T@"UIWindow",&,Vwindow
+      1  N N _OBJC_CLASS_$_Fretboard
+      1             isa N _OBJC_METACLASS_$_Fretboard
+      1  		      name N setLeftHanded:
+      1  		      name N distanceBetweenFrets
+      1  		      name N size
+      1  		     types N {CGSize=ff}N@N:N
+      1  		      name N displayOffset
+      1  		      name N pickupOffset
+      1  		      name N setDisplayHeight:
+      1  		      name N setDistanceBetweenFrets:
+      1  		      name N setStringMargin:
+      1  		      name N displayHeight
+      1  		      name N stringMargin
+      1  		      name N stringIndexFromPosition:
+      1  		     types N i12@N:4f8
+      1  		      name N stringFromPosition:
+      1  		      name N fretFromPosition:
+      1  		      name N stringPositionAt:
+      1  		      name N stringFromIndex:
+      1  		      name N indexFromString:
+      1  		      name N fretPositionAt:
+      1  		      name N setStringCount:
+      1  		      name N stringCount
+      1  		      name N fretCount
+      1  		      name N loadDefaultPositions
+      1  			     name N _fretCount
+      1  			     name N _stringCount
+      1  			     name N _distanceBetweenFrets
+      1  			     name N _stringMargin
+      1  			     name N _displayHeight
+      1  			     name N _displayOffset
+      1  			     name N _rect
+      1  			     type N {CGRect="origin"{CGPoint="x"f"y"f}"size"{CGSize="width"f"height"f}}
+      1  			     name N stringCount
+      1  			attributes N T@"PluckedInstrument",&,VcurrentInstrument
+      1  			attributes N Tc,VleftHanded
+      1             isa N _OBJC_METACLASS_$_FretboardView
+      1  		      name N addSliderWithTitle:
+      1  		      name N addButtonWithTitle:
+      1  		      name N reloadFretboard
+      1  			     name N _fretboard
+      1  			     name N _fretViews
+      1  			     name N _stringViews
+      1  			     name N _dotViews
+      1  			     name N _shadingView
+      1  			     name N defaultStringImages
+      1  			     type N [N@"UIImage"]
+      1  			     name N nylonStringImage
+      1  			     type N @"UIImage"
+      1  			     name N slider
+      1  			     type N @"FBSliderControl"
+      1             isa N _OBJC_METACLASS_$_FretboardShadingView
+      1  		      name N drawRect:
+      1  		     types N v24@N:N{CGRect={CGPoint=ff}{CGSize=ff}}N
+      1  			     name N _shadingFunction
+      1  			     type N ^{CGFunction=}
+      1  0003009c N _OBJC_CLASS_$_FBSliderControl
+      1             isa N _OBJC_METACLASS_$_FBSliderControl
+      1  		      name N resetSlider
+      1  		      name N initWithFrame:text:
+      1  		     types N @N@N:N{CGRect={CGPoint=ff}{CGSize=ff}}N@N
+      1  			     name N handler
+      1  			     type N @"FBSliderHandler"
+      1  000300a0 N _OBJC_CLASS_$_FBSliderHandler
+      1             isa N _OBJC_METACLASS_$_FBSliderHandler
+      1  		      name N resetSliderAnimated:
+      1  		      name N offsetOfTouch:
+      1  		     types N f12@N:N@N
+      1  			     name N touchBeganPoint
+      1  			     name N maxOffset
+      1  			     name N defaultPoint
+      1  000300a4 N _OBJC_CLASS_$_GuitarViewController
+      1             isa N _OBJC_METACLASS_$_GuitarViewController
+      1  		      name N setSettingsViewController:
+      1  		      name N settingsViewController
+      1  		      name N setSettingsNavigationController:
+      1  		      name N settingsNavigationController
+      1  		      name N setLastAcceleration:
+      1  		      name N lastAcceleration
+      1  		      name N setPluckedAcceleration:
+      1  		      name N pluckedAcceleration
+      1  		      name N muted:
+      1  		      name N plucked:
+      1  		      name N accelerometer:didAccelerate:
+      1  		      name N endLoadingInstrument
+      1  		      name N endLoadingAnimationDidStop
+      1  		      name N beginLoadingInstrument
+      1  		      name N showSettings
+      1  			     name N fingerView
+      1  			     type N @"FingerView"
+## head
+extracted/Payload/PocketGuitar.app/PocketGuitar:
+Contents of (__DATA,__objc_classlist) section
+0003008c 0x2a218 _OBJC_CLASS_$_PocketGuitarAppDelegate
+           isa 0x2a254 _OBJC_METACLASS_$_PocketGuitarAppDelegate
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2a22c (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 4
+             instanceSize 12
+               ivarLayout 0x0
+                     name 0x1acec PocketGuitarAppDelegate
+              baseMethods 0x2a2a8 (struct method_list_t *)
+		   entsize 12
+		     count 5
+		      name 0x1a8cc setWindow:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0x2281
+		      name 0x1a788 window
+		     types 0x1a7d0 @8@0:4
+		       imp 0x2275
+		      name 0x1a8d8 dealloc
+		     types 0x1a7d8 v8@0:4
+		       imp 0x2237
+		      name 0x1a8e0 applicationWillTerminate:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0x2235
+		      name 0x1a8fc applicationDidFinishLaunching:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0x20b9
+            baseProtocols 0x2a290
+                      count 1
+		      list[0] 0x2a154 (struct protocol_t *)
+			      isa 0x0
+			     name 0x1ad04 UIApplicationDelegate
+			protocols 0x2a17c
+		  instanceMethods 0x0 (struct method_list_t *)
+		     classMethods 0x0 (struct method_list_t *)
+	  optionalInstanceMethods 0x2a184
+	     optionalClassMethods 0x0
+	       instanceProperties 0x0
+                    ivars 0x2a2ec
+                    entsize 20
+                      count 2
+			   offset 0x2a214 4
+			     name 0x1a788 window
+			     type 0x1a7a8 @"UIWindow"
+			alignment 2
+			     size 4
+			   offset 0x2a210 8
+			     name 0x1a8c0 audioPlayer
+			     type 0x1a7b4 @"AudioPlayer"
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x2a298
+                    entsize 8
+                      count 1
+			     name 0x1a788 window
+			attributes 0x1a790 T@"UIWindow",&,Vwindow
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2a268 (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1acec PocketGuitarAppDelegate
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x2a290
+                      count 1
+		      list[0] 0x2a154 (struct protocol_t *)
+			      isa 0x0
+			     name 0x1ad04 UIApplicationDelegate
+			protocols 0x2a17c
+		  instanceMethods 0x0 (struct method_list_t *)
+		     classMethods 0x0 (struct method_list_t *)
+	  optionalInstanceMethods 0x2a184
+	     optionalClassMethods 0x0
+	       instanceProperties 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030090 0x2a340 _OBJC_CLASS_$_Fretboard
+           isa 0x2a37c _OBJC_METACLASS_$_Fretboard
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2a354 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 4
+             instanceSize 52
+               ivarLayout 0x0
+                     name 0x1b13c Fretboard
+              baseMethods 0x2a3d8 (struct method_list_t *)
+		   entsize 12
+		     count 28
+		      name 0x1af0c setLeftHanded:
+		     types 0x1adfc v12@0:4c8
+		       imp 0x27b5
+		      name 0x1ad78 leftHanded
+		     types 0x1a870 c8@0:4
+		       imp 0x27a9
+		      name 0x1af1c setCurrentInstrument:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0x2789
+		      name 0x1ad38 currentInstrument
+		     types 0x1a7d0 @8@0:4
+		       imp 0x277d
+		      name 0x1af34 distanceBetweenFrets
+		     types 0x1ae08 f8@0:4
+		       imp 0x2771
+		      name 0x1af4c size
+		     types 0x1ae10 {CGSize=ff}8@0:4
+		       imp 0x275d
+		      name 0x1af54 displayOffset
+		     types 0x1ae08 f8@0:4
+		       imp 0x2751
+		      name 0x1af64 pickupOffset
+		     types 0x1ae08 f8@0:4
+		       imp 0x2731
+		      name 0x1af74 loadSettings
+		     types 0x1a7d8 v8@0:4
+		       imp 0x2645
+		      name 0x1af84 saveSettings
+		     types 0x1a7d8 v8@0:4
+		       imp 0x25bd
+		      name 0x1af94 setDisplayHeight:
+		     types 0x1ae24 v12@0:4f8
+		       imp 0x25b1
+		      name 0x1afa8 setDistanceBetweenFrets:
+		     types 0x1ae24 v12@0:4f8
+		       imp 0x25a5
+		      name 0x1afc4 setStringMargin:
+		     types 0x1ae24 v12@0:4f8
+		       imp 0x2599
+		      name 0x1afd8 displayHeight
+		     types 0x1ae08 f8@0:4
+		       imp 0x258d
+		      name 0x1afe8 stringMargin
+		     types 0x1ae08 f8@0:4
+		       imp 0x2581
+		      name 0x1aff8 stringIndexFromPosition:
+		     types 0x1ae30 i12@0:4f8
+		       imp 0x254d
+		      name 0x1b014 stringFromPosition:
+		     types 0x1ae3c f12@0:4f8
+		       imp 0x24cd
+		      name 0x1b028 fretFromPosition:
+		     types 0x1ae3c f12@0:4f8
+		       imp 0x24a5
+		      name 0x1b03c stringPositionAt:
+		     types 0x1ae48 f12@0:4i8
+		       imp 0x23fd
+		      name 0x1b050 stringFromIndex:
+		     types 0x1ae54 i12@0:4i8
+		       imp 0x23d9
+		      name 0x1b064 indexFromString:
+		     types 0x1ae54 i12@0:4i8
+		       imp 0x23b5
+		      name 0x1b078 fretPositionAt:
+		     types 0x1ae48 f12@0:4i8
+		       imp 0x2389
+		      name 0x1b088 setStringCount:
+		     types 0x1ae60 v12@0:4i8
+		       imp 0x237d
+		      name 0x1ad28 stringCount
+		     types 0x1ae6c i8@0:4
+		       imp 0x2371
+		      name 0x1b098 fretCount
+		     types 0x1ae6c i8@0:4
+		       imp 0x2365
+		      name 0x1b0a4 loadDefaultPositions
+		     types 0x1a7d8 v8@0:4
+		       imp 0x230d
+		      name 0x1a8d8 dealloc
+		     types 0x1a7d8 v8@0:4
+		       imp 0x22e9
+		      name 0x1b0bc initWithRect:
+		     types 0x1ae74 @24@0:4{CGRect={CGPoint=ff}{CGSize=ff}}8
+		       imp 0x22a1
+            baseProtocols 0x0
+                    ivars 0x2a530
+                    entsize 20
+                      count 9
+			   offset 0x2a338 4
+			     name 0x1aea0 _fretCount
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2a334 8
+			     name 0x1aeac _stringCount
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2a330 12
+			     name 0x1aebc _distanceBetweenFrets
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2a32c 16
+			     name 0x1aed4 _stringMargin
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2a328 20
+			     name 0x1aee4 _displayHeight
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2a324 24
+			     name 0x1aef4 _displayOffset
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2a320 28
+			     name 0x1ad78 leftHanded
+			     type 0x1ad9c c
+			alignment 0
+			     size 1
+			   offset 0x2a31c 32
+			     name 0x1af04 _rect
+			     type 0x1ada0 {CGRect="origin"{CGPoint="x"f"y"f}"size"{CGSize="width"f"height"f}}
+			alignment 2
+			     size 16
+			   offset 0x2a33c 48
+			     name 0x1ad38 currentInstrument
+			     type 0x1ade4 @"PluckedInstrument"
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x2a3b8
+                    entsize 8
+                      count 3
+			     name 0x1ad28 stringCount
+			attributes 0x1ad34 Ti
+			     name 0x1ad38 currentInstrument
+			attributes 0x1ad4c T@"PluckedInstrument",&,VcurrentInstrument
+			     name 0x1ad78 leftHanded
+			attributes 0x1ad84 Tc,VleftHanded
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2a390 (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1b13c Fretboard
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030094 0x2a8a0 _OBJC_CLASS_$_FretboardView
+           isa 0x2a8dc _OBJC_METACLASS_$_FretboardView
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2a8b4 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 32
+             instanceSize 160
+               ivarLayout 0x0
+                     name 0x1b678 FretboardView
+              baseMethods 0x2a918 (struct method_list_t *)
+		   entsize 12
+		     count 6
+		      name 0x1b308 addSliderWithTitle:
+		     types 0x1b1dc @12@0:4@8
+		       imp 0x2cf9
+		      name 0x1b31c addButtonWithTitle:
+		     types 0x1b1dc @12@0:4@8
+		       imp 0x2d75
+		      name 0x1b330 initWithFrame:
+		     types 0x1ae74 @24@0:4{CGRect={CGPoint=ff}{CGSize=ff}}8
+		       imp 0x2e7d
+		      name 0x1b340 reloadFretboard
+		     types 0x1a7d8 v8@0:4
+		       imp 0x3141
+		      name 0x1b350 setFretboard:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0x2cc9
+		      name 0x1a8d8 dealloc
+		     types 0x1a7d8 v8@0:4
+		       imp 0x2c7d
+            baseProtocols 0x0
+                    ivars 0x2a968
+                    entsize 20
+                      count 8
+			   offset 0x2a61c 32
+			     name 0x1b294 _fretboard
+			     type 0x1b154 @"Fretboard"
+			alignment 2
+			     size 4
+			   offset 0x2a618 36
+			     name 0x1b2a0 _fretViews
+			     type 0x1b164 [12@"UIImageView"]
+			alignment 2
+			     size 48
+			   offset 0x2a614 84
+			     name 0x1b2ac _stringViews
+			     type 0x1b178 [6@"UIImageView"]
+			alignment 2
+			     size 24
+			   offset 0x2a610 108
+			     name 0x1b2bc _dotViews
+			     type 0x1b18c [4@"UIImageView"]
+			alignment 2
+			     size 16
+			   offset 0x2a60c 124
+			     name 0x1b2c8 _shadingView
+			     type 0x1b1a0 @"UIView"
+			alignment 2
+			     size 4
+			   offset 0x2a608 128
+			     name 0x1b2d8 defaultStringImages
+			     type 0x1b1ac [6@"UIImage"]
+			alignment 2
+			     size 24
+			   offset 0x2a604 152
+			     name 0x1b2ec nylonStringImage
+			     type 0x1b1bc @"UIImage"
+			alignment 2
+			     size 4
+			   offset 0x2a600 156
+			     name 0x1b300 slider
+			     type 0x1b1c8 @"FBSliderControl"
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x0
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2a8f0 (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1b678 FretboardView
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030098 0x2a7ec _OBJC_CLASS_$_FretboardShadingView
+           isa 0x2a828 _OBJC_METACLASS_$_FretboardShadingView
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2a800 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 32
+             instanceSize 36
+               ivarLayout 0x0
+                     name 0x1b688 FretboardShadingView
+              baseMethods 0x2a864 (struct method_list_t *)
+		   entsize 12
+		     count 2
+		      name 0x1b330 initWithFrame:
+		     types 0x1ae74 @24@0:4{CGRect={CGPoint=ff}{CGSize=ff}}8
+		       imp 0x2bad
+		      name 0x1b374 drawRect:
+		     types 0x1b1f8 v24@0:4{CGRect={CGPoint=ff}{CGSize=ff}}8
+		       imp 0x3435
+            baseProtocols 0x0
+                    ivars 0x2a884
+                    entsize 20
+                      count 1
+			   offset 0x2a5fc 32
+			     name 0x1b360 _shadingFunction
+			     type 0x1b1e8 ^{CGFunction=}
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x0
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2a83c (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1b688 FretboardShadingView
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+## tail
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x2dd94
+                    entsize 8
+                      count 3
+			     name 0x1df90 index
+			attributes 0x1df98 Ti,Vindex
+			     name 0x1dfa4 looseButton
+			attributes 0x1dfb0 T@"UIButton",R,VlooseButton
+			     name 0x1dfcc tightenButton
+			attributes 0x1dfdc T@"UIButton",R,VtightenButton
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2dd6c (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1e370 StringTuningView
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030110 0x2dc0c _OBJC_CLASS_$_AlternativeTuning
+           isa 0x2dc48 _OBJC_METACLASS_$_AlternativeTuning
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2dc20 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 4
+             instanceSize 16
+               ivarLayout 0x0
+                     name 0x1e384 AlternativeTuning
+              baseMethods 0x2dc94 (struct method_list_t *)
+		   entsize 12
+		     count 5
+		      name 0x1c2dc name
+		     types 0x1a7d0 @8@0:4
+		       imp 0xbcf5
+		      name 0x1a8d8 dealloc
+		     types 0x1a7d8 v8@0:4
+		       imp 0xbca5
+		      name 0x1e22c offsetAt:
+		     types 0x1ae54 i12@0:4i8
+		       imp 0xbc95
+		      name 0x1e238 hasOffset
+		     types 0x1a870 c8@0:4
+		       imp 0xbc7d
+		      name 0x1e244 initWithName:offsets:offsetsLength:
+		     types 0x1e064 @20@0:4@8^i12i16
+		       imp 0xbc05
+            baseProtocols 0x0
+                    ivars 0x2dcd8
+                    entsize 20
+                      count 3
+			   offset 0x2dbe4 4
+			     name 0x1c2dc name
+			     type 0x1c3a0 @"NSString"
+			alignment 2
+			     size 4
+			   offset 0x2dbe0 8
+			     name 0x1e214 offsets
+			     type 0x1e060 ^i
+			alignment 2
+			     size 4
+			   offset 0x2dbdc 12
+			     name 0x1e21c offsetsLength
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x2dc84
+                    entsize 8
+                      count 1
+			     name 0x1c2dc name
+			attributes 0x1dd98 T@"NSString",R,Vname
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2dc5c (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1e384 AlternativeTuning
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030114 0x2e19c _OBJC_CLASS_$_DelayEffect
+           isa 0x2e1d8 _OBJC_METACLASS_$_DelayEffect
+    superclass 0x2d6e8 _OBJC_CLASS_$_Effect
+         cache 0x0
+        vtable 0x0
+          data 0x2e1b0 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 12
+             instanceSize 40
+               ivarLayout 0x0
+                     name 0x1e534 DelayEffect
+              baseMethods 0x2e244 (struct method_list_t *)
+		   entsize 12
+		     count 14
+		      name 0x1e4ec setTime:
+		     types 0x1ae24 v12@0:4f8
+		       imp 0xd2bd
+		      name 0x1e4bc time
+		     types 0x1ae08 f8@0:4
+		       imp 0xd2b1
+		      name 0x1e4f8 setLevel:
+		     types 0x1ae24 v12@0:4f8
+		       imp 0xd2a5
+		      name 0x1dc6c level
+		     types 0x1ae08 f8@0:4
+		       imp 0xd299
+		      name 0x1e504 setFeedback:
+		     types 0x1ae24 v12@0:4f8
+		       imp 0xd28d
+		      name 0x1e494 feedback
+		     types 0x1ae08 f8@0:4
+		       imp 0xd281
+		      name 0x1e514 setDelayBase:
+		     types 0x1ae60 v12@0:4i8
+		       imp 0xd275
+		      name 0x1e478 delayBase
+		     types 0x1ae6c i8@0:4
+		       imp 0xd269
+		      name 0x1cb88 fillAudioTo:frames:
+		     types 0x1ccbc v16@0:4^i8L12
+		       imp 0xd19d
+		      name 0x1dc90 update
+		     types 0x1a7d8 v8@0:4
+		       imp 0xd165
+		      name 0x1dc74 formatFloatEffectOption:
+		     types 0x1b1dc @12@0:4@8
+		       imp 0xd079
+		      name 0x1e524 timeInSeconds
+		     types 0x1ae08 f8@0:4
+		       imp 0xd049
+		      name 0x1a8d8 dealloc
+		     types 0x1a7d8 v8@0:4
+		       imp 0xcffd
+		      name 0x1a778 init
+		     types 0x1a7d0 @8@0:4
+		       imp 0xcec1
+            baseProtocols 0x2e214
+                      count 1
+		      list[0] 0x2e084 (struct protocol_t *)
+			      isa 0x0
+			     name 0x1e550 FloatEffectOptionDelegate
+			protocols 0x0
+		  instanceMethods 0x2e0ac (struct method_list_t *)
+			   entsize 12
+			     count 1
+			      name 0x1dc74 formatFloatEffectOption:
+			     types 0x1b1dc @12@0:4@8
+			       imp 0x0
+		     classMethods 0x0 (struct method_list_t *)
+	  optionalInstanceMethods 0x0
+	     optionalClassMethods 0x0
+	       instanceProperties 0x0
+                    ivars 0x2e2f4
+                    entsize 20
+                      count 7
+			   offset 0x2e0d8 12
+			     name 0x1dc6c level
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2e0d4 16
+			     name 0x1e4bc time
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2e0d0 20
+			     name 0x1e494 feedback
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2e0cc 24
+			     name 0x1e4d0 delaySamples
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2e0c8 28
+			     name 0x1df90 index
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2e0c4 32
+			     name 0x1e478 delayBase
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2e0c0 36
+			     name 0x1e4e0 delayBuffer
+			     type 0x1e060 ^i
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x2e21c
+                    entsize 8
+                      count 4
+			     name 0x1e478 delayBase
+			attributes 0x1e484 Ti,VdelayBase
+			     name 0x1e494 feedback
+			attributes 0x1e4a0 Tf,Vfeedback
+			     name 0x1dc6c level
+			attributes 0x1e4b0 Tf,Vlevel
+			     name 0x1e4bc time
+			attributes 0x1e4c4 Tf,Vtime
+Meta Class
+           isa 0x0
+    superclass 0x2d724 _OBJC_METACLASS_$_Effect
+         cache 0x0
+        vtable 0x0
+          data 0x2e1ec (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1e534 DelayEffect
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x2e214
+                      count 1
+		      list[0] 0x2e084 (struct protocol_t *)
+			      isa 0x0
+			     name 0x1e550 FloatEffectOptionDelegate
+			protocols 0x0
+		  instanceMethods 0x2e0ac (struct method_list_t *)
+			   entsize 12
+			     count 1
+			      name 0x1dc74 formatFloatEffectOption:
+			     types 0x1b1dc @12@0:4@8
+			       imp 0x0
+		     classMethods 0x0 (struct method_list_t *)
+	  optionalInstanceMethods 0x0
+	     optionalClassMethods 0x0
+	       instanceProperties 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030118 0x2e0dc _OBJC_CLASS_$_DelayTimeOption
+           isa 0x2e118 _OBJC_METACLASS_$_DelayTimeOption
+    superclass 0x2d588 _OBJC_CLASS_$_FloatEffectOption
+         cache 0x0
+        vtable 0x0
+          data 0x2e0f0 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 28
+             instanceSize 28
+               ivarLayout 0x0
+                     name 0x1e540 DelayTimeOption
+              baseMethods 0x2e164 (struct method_list_t *)
+		   entsize 12
+		     count 4
+		      name 0x1c678 load
+		     types 0x1a7d8 v8@0:4
+		       imp 0xce59
+		      name 0x1da7c save
+		     types 0x1a7d8 v8@0:4
+		       imp 0xcdf5
+		      name 0x1e478 delayBase
+		     types 0x1ae6c i8@0:4
+		       imp 0xcdd5
+		      name 0x1e514 setDelayBase:
+		     types 0x1ae60 v12@0:4i8
+		       imp 0xcdb5
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x2e154
+                    entsize 8
+                      count 1
+			     name 0x1e478 delayBase
+			attributes 0x1ad34 Ti
+Meta Class
+           isa 0x0
+    superclass 0x2d5c4 _OBJC_METACLASS_$_FloatEffectOption
+         cache 0x0
+        vtable 0x0
+          data 0x2e12c (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1e540 DelayTimeOption
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+0003011c 0x2e49c _OBJC_CLASS_$_EffectOptionViewController
+           isa 0x2e4d8 _OBJC_METACLASS_$_EffectOptionViewController
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2e4b0 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 72
+             instanceSize 92
+               ivarLayout 0x0
+                     name 0x1e71c EffectOptionViewController
+              baseMethods 0x2e52c (struct method_list_t *)
+		   entsize 12
+		     count 18
+		      name 0x1bb9c setGuitar:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0xd989
+		      name 0x1b860 guitar
+		     types 0x1a7d0 @8@0:4
+		       imp 0xd97d
+		      name 0x1d574 setEffectIndex:
+		     types 0x1ae60 v12@0:4i8
+		       imp 0xd971
+		      name 0x1d584 effectIndex
+		     types 0x1ae6c i8@0:4
+		       imp 0xd965
+		      name 0x1baec didReceiveMemoryWarning
+		     types 0x1a7d8 v8@0:4
+		       imp 0xd93f
+		      name 0x1bad8 viewDidDisappear:
+		     types 0x1adfc v12@0:4c8
+		       imp 0xd93d
+		      name 0x1bac4 viewWillDisappear:
+		     types 0x1adfc v12@0:4c8
+		       imp 0xd909
+		      name 0x1baa4 viewDidAppear:
+		     types 0x1adfc v12@0:4c8
+		       imp 0xd8e1
+		      name 0x1bab4 viewWillAppear:
+		     types 0x1adfc v12@0:4c8
+		       imp 0xd7b1
+		      name 0x1d354 viewDidLoad
+		     types 0x1a7d8 v8@0:4
+		       imp 0xd78d
+		      name 0x1e5e0 tableView:heightForRowAtIndexPath:
+		     types 0x1e5b4 f16@0:4@8@12
+		       imp 0xd731
+		      name 0x1d360 tableView:didSelectRowAtIndexPath:
+		     types 0x1b278 v16@0:4@8@12
+		       imp 0xd699
+		      name 0x1d384 tableView:cellForRowAtIndexPath:
+		     types 0x1b928 @16@0:4@8@12
+		       imp 0xd595
+		      name 0x1d3a8 tableView:numberOfRowsInSection:
+		     types 0x1cd7c i16@0:4@8i12
+		       imp 0xd565
+		      name 0x1d3cc numberOfSectionsInTableView:
+		     types 0x1d2b8 i12@0:4@8
+		       imp 0xd561
+		      name 0x1df04 selectedEffect
+		     types 0x1a7d0 @8@0:4
+		       imp 0xd539
+		      name 0x1a8d8 dealloc
+		     types 0x1a7d8 v8@0:4
+		       imp 0xd4fd
+		      name 0x1aa64 initWithStyle:
+		     types 0x1c374 @12@0:4i8
+		       imp 0xd9a9
+            baseProtocols 0x0
+                    ivars 0x2e60c
+                    entsize 20
+                      count 5
+			   offset 0x2e3a0 72
+			     name 0x1b860 guitar
+			     type 0x1b878 @"Guitar"
+			alignment 2
+			     size 4
+			   offset 0x2e39c 76
+			     name 0x1df04 selectedEffect
+			     type 0x1ddc8 @"Effect"
+			alignment 2
+			     size 4
+			   offset 0x2e398 80
+			     name 0x1d584 effectIndex
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2e394 84
+			     name 0x1e5d4 typeLabel
+			     type 0x1d27c @"UILabel"
+			alignment 2
+			     size 4
+			   offset 0x2e390 88
+			     name 0x1ddd4 options
+			     type 0x1b950 @"NSMutableArray"
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x2e514
+                    entsize 8
+                      count 2
+			     name 0x1d584 effectIndex
+			attributes 0x1dee4 Ti,VeffectIndex
+			     name 0x1b860 guitar
+			attributes 0x1d254 T@"Guitar",&,Vguitar
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2e4ec (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1e71c EffectOptionViewController
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030120 0x2e3a4 _OBJC_CLASS_$_EffectOptionView
+           isa 0x2e3e0 _OBJC_METACLASS_$_EffectOptionView
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2e3b8 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 32
+             instanceSize 40
+               ivarLayout 0x0
+                     name 0x1e738 EffectOptionView
+              baseMethods 0x2e41c (struct method_list_t *)
+		   entsize 12
+		     count 6
+		      name 0x1e618 heightForRow
+		     types 0x1ae08 f8@0:4
+		       imp 0xd4b1
+		      name 0x1e628 sliderValueChanged:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0xd431
+		      name 0x1e63c delayModeChanged:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0xd3cd
+		      name 0x1e650 initCell:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0xdacd
+		      name 0x1e65c updateLabel
+		     types 0x1a7d8 v8@0:4
+		       imp 0xd359
+		      name 0x1e668 initWithOption:
+		     types 0x1b1dc @12@0:4@8
+		       imp 0xd2c9
+            baseProtocols 0x0
+                    ivars 0x2e46c
+                    entsize 20
+                      count 2
+			   offset 0x2e38c 32
+			     name 0x1e604 option
+			     type 0x1e5c4 @"EffectOption"
+			alignment 2
+			     size 4
+			   offset 0x2e388 36
+			     name 0x1e60c valueLabel
+			     type 0x1d27c @"UILabel"
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x0
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2e3f4 (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1e738 EffectOptionView
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030124 0x2e69c _OBJC_CLASS_$_ChorusEffect
+           isa 0x2e6d8 _OBJC_METACLASS_$_ChorusEffect
+    superclass 0x2d6e8 _OBJC_CLASS_$_Effect
+         cache 0x0
+        vtable 0x0
+          data 0x2e6b0 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 12
+             instanceSize 48
+               ivarLayout 0x0
+                     name 0x1e7c8 ChorusEffect
+              baseMethods 0x2e714 (struct method_list_t *)
+		   entsize 12
+		     count 5
+		      name 0x1cb88 fillAudioTo:frames:
+		     types 0x1ccbc v16@0:4^i8L12
+		       imp 0xe22d
+		      name 0x1dc90 update
+		     types 0x1a7d8 v8@0:4
+		       imp 0xe141
+		      name 0x1a8d8 dealloc
+		     types 0x1a7d8 v8@0:4
+		       imp 0xe0e5
+		      name 0x1dc74 formatFloatEffectOption:
+		     types 0x1b1dc @12@0:4@8
+		       imp 0xdfa1
+		      name 0x1a778 init
+		     types 0x1a7d0 @8@0:4
+		       imp 0xde11
+            baseProtocols 0x0
+                    ivars 0x2e758
+                    entsize 20
+                      count 9
+			   offset 0x2e698 12
+			     name 0x1e4e0 delayBuffer
+			     type 0x1e060 ^i
+			alignment 2
+			     size 4
+			   offset 0x2e694 16
+			     name 0x1e778 modulationBuffer
+			     type 0x1e060 ^i
+			alignment 2
+			     size 4
+			   offset 0x2e690 20
+			     name 0x1df90 index
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2e68c 24
+			     name 0x1e78c delayTime
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2e688 28
+			     name 0x1e798 modulation
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2e684 32
+			     name 0x1e7a4 modulationLength
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2e680 36
+			     name 0x1e7b8 modulationIndex
+			     type 0x1ad94 i
+			alignment 2
+			     size 4
+			   offset 0x2e67c 40
+			     name 0x1d238 speed
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+			   offset 0x2e678 44
+			     name 0x1dc6c level
+			     type 0x1ad98 f
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x0
+Meta Class
+           isa 0x0
+    superclass 0x2d724 _OBJC_METACLASS_$_Effect
+         cache 0x0
+        vtable 0x0
+          data 0x2e6ec (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1e7c8 ChorusEffect
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+00030128 0x2e81c _OBJC_CLASS_$_AccelerometerViewController
+           isa 0x2e858 _OBJC_METACLASS_$_AccelerometerViewController
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2e830 (struct class_ro_t *)
+                    flags 0x10
+            instanceStart 72
+             instanceSize 80
+               ivarLayout 0x0
+                     name 0x1e890 AccelerometerViewController
+              baseMethods 0x2e8a4 (struct method_list_t *)
+		   entsize 12
+		     count 16
+		      name 0x1bb9c setGuitar:
+		     types 0x1a7c4 v12@0:4@8
+		       imp 0xe83d
+		      name 0x1b860 guitar
+		     types 0x1a7d0 @8@0:4
+		       imp 0xe831
+		      name 0x1baec didReceiveMemoryWarning
+		     types 0x1a7d8 v8@0:4
+		       imp 0xe80d
+		      name 0x1bad8 viewDidDisappear:
+		     types 0x1adfc v12@0:4c8
+		       imp 0xe80b
+		      name 0x1bac4 viewWillDisappear:
+		     types 0x1adfc v12@0:4c8
+		       imp 0xe809
+		      name 0x1baa4 viewDidAppear:
+		     types 0x1adfc v12@0:4c8
+		       imp 0xe7e1
+		      name 0x1bab4 viewWillAppear:
+		     types 0x1adfc v12@0:4c8
+		       imp 0xe789
+		      name 0x1d354 viewDidLoad
+		     types 0x1a7d8 v8@0:4
+		       imp 0xe765
+		      name 0x1d360 tableView:didSelectRowAtIndexPath:
+		     types 0x1b278 v16@0:4@8@12
+		       imp 0xe649
+		      name 0x1d384 tableView:cellForRowAtIndexPath:
+		     types 0x1b928 @16@0:4@8@12
+		       imp 0xe545
+		      name 0x1d6e0 tableView:accessoryTypeForRowWithIndexPath:
+		     types 0x1d6bc i16@0:4@8@12
+		       imp 0xe4cd
+		      name 0x1d3a8 tableView:numberOfRowsInSection:
+		     types 0x1cd7c i16@0:4@8i12
+		       imp 0xe4b9
+		      name 0x1d3cc numberOfSectionsInTableView:
+		     types 0x1d2b8 i12@0:4@8
+		       imp 0xe4b5
+		      name 0x1e824 sensitivityChanged
+		     types 0x1a7d8 v8@0:4
+		       imp 0xe47d
+		      name 0x1a8d8 dealloc
+		     types 0x1a7d8 v8@0:4
+		       imp 0xe441
+		      name 0x1aa64 initWithStyle:
+		     types 0x1c374 @12@0:4i8
+		       imp 0xe361
+            baseProtocols 0x0
+                    ivars 0x2e96c
+                    entsize 20
+                      count 2
+			   offset 0x2e818 72
+			     name 0x1b860 guitar
+			     type 0x1b878 @"Guitar"
+			alignment 2
+			     size 4
+			   offset 0x2e814 76
+			     name 0x1e810 sensitivitySlider
+			     type 0x1e804 @"UISlider"
+			alignment 2
+			     size 4
+           weakIvarLayout 0x0
+           baseProperties 0x2e894
+                    entsize 8
+                      count 1
+			     name 0x1b860 guitar
+			attributes 0x1d254 T@"Guitar",&,Vguitar
+Meta Class
+           isa 0x0
+    superclass 0x0
+         cache 0x0
+        vtable 0x0
+          data 0x2e86c (struct class_ro_t *)
+                    flags 0x11 RO_META
+            instanceStart 20
+             instanceSize 20
+               ivarLayout 0x0
+                     name 0x1e890 AccelerometerViewController
+              baseMethods 0x0 (struct method_list_t *)
+            baseProtocols 0x0
+                    ivars 0x0
+           weakIvarLayout 0x0
+           baseProperties 0x0
+Contents of (__DATA,__objc_classrefs) section
+0002f048 0x0
+0002f04c 0x0
+0002f050 0x0
+0002f054 0x2b08c _OBJC_CLASS_$_GuitarViewController
+0002f058 0x2c798 _OBJC_CLASS_$_SettingsViewController
+0002f05c 0x0
+0002f060 0x2a738 _OBJC_CLASS_$_FBSliderControl
+0002f064 0x0
+0002f068 0x2a7ec _OBJC_CLASS_$_FretboardShadingView
+0002f06c 0x2a620 _OBJC_CLASS_$_FBSliderHandler
+0002f070 0x0
+0002f074 0x0
+0002f078 0x0
+0002f07c 0x0
+0002f080 0x0
+0002f084 0x0
+0002f088 0x0
+0002f08c 0x0
+0002f090 0x0
+0002f094 0x0
+0002f098 0x0
+0002f09c 0x0
+0002f0a0 0x0
+0002f0a4 0x2af0c _OBJC_CLASS_$_FingerView
+0002f0a8 0x2a8a0 _OBJC_CLASS_$_FretboardView
+0002f0ac 0x2b79c _OBJC_CLASS_$_Guitar
+0002f0b0 0x0
+0002f0b4 0x2ae24 _OBJC_CLASS_$_PluckGesture
+0002f0b8 0x2accc _OBJC_CLASS_$_FingerOnFretboardGesture
+0002f0bc 0x0
+0002f0c0 0x0
+0002f0c4 0x0
+0002f0c8 0x0
+0002f0cc 0x0
+0002f0d0 0x0
+0002f0d4 0x2bbc8 _OBJC_CLASS_$_AudioPlayer
+0002f0d8 0x2b390 _OBJC_CLASS_$_PluckedString
+0002f0dc 0x2a340 _OBJC_CLASS_$_Fretboard
+0002f0e0 0x0
+0002f0e4 0x0
+0002f0e8 0x0
+0002f0ec 0x2b704 _OBJC_CLASS_$_LowerPitch
+0002f0f0 0x2b66c _OBJC_CLASS_$_RaisePitch
+0002f0f4 0x2e69c _OBJC_CLASS_$_ChorusEffect
+0002f0f8 0x2e19c _OBJC_CLASS_$_DelayEffect
+0002f0fc 0x2d2d8 _OBJC_CLASS_$_DistortionEffect
+0002f100 0x2c0a4 _OBJC_CLASS_$_PluckedInstrument
+0002f104 0x0
+0002f108 0x0
+0002f10c 0x0
+0002f110 0x0
+0002f114 0x0
+0002f118 0x0
+0002f11c 0x2c600 _OBJC_CLASS_$_PitchVolumeFilter
+0002f120 0x2c3f8 _OBJC_CLASS_$_AudioFile
+0002f124 0x0
+0002f128 0x0
+0002f12c 0x0
+0002f130 0x2be50 _OBJC_CLASS_$_AudioSampler
+0002f134 0x0
+0002f138 0x0
+0002f13c 0x0
+0002f140 0x0
+0002f144 0x0
+0002f148 0x0
+0002f14c 0x0
+0002f150 0x0
+0002f154 0x0
+0002f158 0x2d11c _OBJC_CLASS_$_FretboardEditorViewController
+0002f15c 0x2cd04 _OBJC_CLASS_$_AboutViewController
+0002f160 0x2e81c _OBJC_CLASS_$_AccelerometerViewController
+0002f164 0x2de94 _OBJC_CLASS_$_AlternativeTuningViewController
+0002f168 0x2e49c _OBJC_CLASS_$_EffectOptionViewController
+0002f16c 0x2ca28 _OBJC_CLASS_$_InstrumentSelectionViewController
+0002f170 0x0
+0002f174 0x0
+0002f178 0x0
+0002f17c 0x0
+0002f180 0x0
+0002f184 0x0
+0002f188 0x0
+0002f18c 0x0
+0002f190 0x0
+0002f194 0x0
+0002f198 0x0
+0002f19c 0x0
+0002f1a0 0x0
+0002f1a4 0x0
+0002f1a8 0x2ce58 _OBJC_CLASS_$_FretboardAdjuster
+0002f1ac 0x0
+0002f1b0 0x2cfd0 _OBJC_CLASS_$_AdjusterController
+0002f1b4 0x2a8a0 _OBJC_CLASS_$_FretboardView
+0002f1b8 0x0
+0002f1bc 0x0
+0002f1c0 0x0
+0002f1c4 0x0
+0002f1c8 0x0
+0002f1cc 0x0
+0002f1d0 0x2d588 _OBJC_CLASS_$_FloatEffectOption
+0002f1d4 0x0
+0002f1d8 0x0
+0002f1dc 0x0
+0002f1e0 0x0
+0002f1e4 0x0
+0002f1e8 0x0
+0002f1ec 0x2dc0c _OBJC_CLASS_$_AlternativeTuning
+0002f1f0 0x0
+0002f1f4 0x2a8a0 _OBJC_CLASS_$_FretboardView
+0002f1f8 0x0
+0002f1fc 0x2dd1c _OBJC_CLASS_$_StringTuningView
+0002f200 0x0
+0002f204 0x0
+0002f208 0x0
+0002f20c 0x0
+0002f210 0x0
+0002f214 0x0
+0002f218 0x0
+0002f21c 0x0
+0002f220 0x2d588 _OBJC_CLASS_$_FloatEffectOption
+0002f224 0x2e0dc _OBJC_CLASS_$_DelayTimeOption
+0002f228 0x0
+0002f22c 0x2e3a4 _OBJC_CLASS_$_EffectOptionView
+0002f230 0x2d864 _OBJC_CLASS_$_EffectSelectionViewController
+0002f234 0x0
+0002f238 0x0
+0002f23c 0x0
+0002f240 0x0
+0002f244 0x0
+0002f248 0x0
+0002f24c 0x0
+0002f250 0x2e0dc _OBJC_CLASS_$_DelayTimeOption
+0002f254 0x2d588 _OBJC_CLASS_$_FloatEffectOption
+0002f258 0x0
+0002f25c 0x2d588 _OBJC_CLASS_$_FloatEffectOption
+0002f260 0x0
+0002f264 0x0
+0002f268 0x0
+Contents of (__DATA,__objc_superrefs) section
+00030178 0x2a218 _OBJC_CLASS_$_PocketGuitarAppDelegate
+0003017c 0x2a340 _OBJC_CLASS_$_Fretboard
+00030180 0x2a8a0 _OBJC_CLASS_$_FretboardView
+00030184 0x2a7ec _OBJC_CLASS_$_FretboardShadingView
+00030188 0x2a738 _OBJC_CLASS_$_FBSliderControl
+0003018c 0x2a620 _OBJC_CLASS_$_FBSliderHandler
+00030190 0x2b08c _OBJC_CLASS_$_GuitarViewController
+00030194 0x2af0c _OBJC_CLASS_$_FingerView
+00030198 0x2ae24 _OBJC_CLASS_$_PluckGesture
+0003019c 0x2accc _OBJC_CLASS_$_FingerOnFretboardGesture
+000301a0 0x2b79c _OBJC_CLASS_$_Guitar
+000301a4 0x2b704 _OBJC_CLASS_$_LowerPitch
+000301a8 0x2b66c _OBJC_CLASS_$_RaisePitch
+000301ac 0x2bbc8 _OBJC_CLASS_$_AudioPlayer
+000301b0 0x2be50 _OBJC_CLASS_$_AudioSampler
+000301b4 0x2c0a4 _OBJC_CLASS_$_PluckedInstrument
+000301b8 0x2c3f8 _OBJC_CLASS_$_AudioFile
+000301bc 0x2c600 _OBJC_CLASS_$_PitchVolumeFilter
+000301c0 0x2c798 _OBJC_CLASS_$_SettingsViewController
+000301c4 0x2ca28 _OBJC_CLASS_$_InstrumentSelectionViewController
+000301c8 0x2cd04 _OBJC_CLASS_$_AboutViewController
+000301cc 0x2d11c _OBJC_CLASS_$_FretboardEditorViewController
+000301d0 0x2cfd0 _OBJC_CLASS_$_AdjusterController
+000301d4 0x2ce58 _OBJC_CLASS_$_FretboardAdjuster
+000301d8 0x2d2d8 _OBJC_CLASS_$_DistortionEffect
+000301dc 0x2d6e8 _OBJC_CLASS_$_Effect
+000301e0 0x2d588 _OBJC_CLASS_$_FloatEffectOption
+000301e4 0x2d438 _OBJC_CLASS_$_EffectOption
+000301e8 0x2d864 _OBJC_CLASS_$_EffectSelectionViewController
+000301ec 0x2de94 _OBJC_CLASS_$_AlternativeTuningViewController
+000301f0 0x2dd1c _OBJC_CLASS_$_StringTuningView
+000301f4 0x2dc0c _OBJC_CLASS_$_AlternativeTuning
+000301f8 0x2e19c _OBJC_CLASS_$_DelayEffect
+000301fc 0x2e0dc _OBJC_CLASS_$_DelayTimeOption
+00030200 0x2e49c _OBJC_CLASS_$_EffectOptionViewController
+00030204 0x2e3a4 _OBJC_CLASS_$_EffectOptionView
+00030208 0x2e69c _OBJC_CLASS_$_ChorusEffect
+0003020c 0x2e81c _OBJC_CLASS_$_AccelerometerViewController
+Contents of (__DATA,__objc_catlist) section
+00030c00 0x2bfd4
+              name 0x1cdcc
+               cls 0x0
+   instanceMethods 0x2bfec
+		   entsize 12
+		     count 3
+		      name 0x1c618 boolForKey:defaultValue:
+		     types 0x1cd6c c16@0:4@8c12
+		       imp 0x77a5
+		      name 0x1cd9c intForKey:defaultValue:
+		     types 0x1cd7c i16@0:4@8i12
+		       imp 0x777d
+		      name 0x1c5fc floatForKey:defaultValue:
+		     types 0x1cd8c f16@0:4@8f12
+		       imp 0x7755
+      classMethods 0x0
+         protocols 0x0
+instanceProperties 0x0
+Contents of (__DATA,__objc_protolist) section
+0003012c 0x2a154
+00030130 0x2a040
+00030134 0x2ac28
+00030138 0x2abbc
+0003013c 0x2ab80
+00030140 0x2ab3c
+00030144 0x2aa28
+00030148 0x2bde4
+0003014c 0x2c018
+00030150 0x2c37c
+00030154 0x2c58c
+00030158 0x2cc9c
+0003015c 0x2cb88
+00030160 0x2cdd4
+00030164 0x2d3b8
+00030168 0x2db68
+0003016c 0x2db18
+00030170 0x2da04
+00030174 0x2e084
+Contents of (__DATA,__objc_imageinfo) section
+  version 0
+    flags 0x0

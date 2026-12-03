@@ -1,0 +1,1704 @@
+# section-__TEXT-__cstring.txt: 2412 lines, 41104 bytes
+## most frequent normalized lines
+      1  extracted/Payload/PocketGuitar.app/PocketGuitar:
+      1  Contents of (__TEXT,__cstring) section
+      1  0001a770  release
+      1  0001a778  init
+      1  0001a77d  
+      1  0001a77e  
+      1  0001a77f  
+      1  0001a780  alloc
+      1  0001a786  
+      1  0001a787  
+      1  0001a788  window
+      1  0001a78f  
+      1  0001a790  T@\"UIWindow\",&,Vwindow
+      1  0001a7a7  
+      1  0001a7a8  @\"UIWindow\"
+      1  0001a7b4  @\"AudioPlayer\"
+      1  0001a7c3  
+      1  0001a7c4  v12@N:N@N
+      1  0001a7ce  
+      1  0001a7cf  
+      1  0001a7d0  @N@N:N
+      1  0001a7d7  
+      1  0001a7d8  v8@N:N
+      1  0001a7df  
+      1  0001a7e0  v28@N:N@N{CGRect={CGPoint=ff}{CGSize=ff}}N
+      1  0001a80c  v16@N:N@8i12
+      1  0001a819  
+      1  0001a81a  
+      1  0001a81b  
+      1  0001a81c  v24@N:N@8i12d16
+      1  0001a82c  c16@N:N@N@N
+      1  0001a839  
+      1  0001a83a  
+      1  0001a83b  
+      1  0001a83c  I8@N:N
+      1  0001a843  
+      1  0001a844  Vv8@N:N
+      1  0001a84c  c12@N:N:N
+      1  0001a856  
+      1  0001a857  
+      1  0001a858  c12@N:N@N
+      1  0001a862  
+      1  0001a863  
+      1  0001a864  c12@N:N#N
+      1  0001a86e  
+      1  0001a86f  
+      1  0001a870  c8@N:N
+      1  0001a877  
+      1  0001a878  @N@N:N:N@N@N
+      1  0001a888  @N@N:N:N@N
+      1  0001a895  
+      1  0001a896  
+      1  0001a897  
+      1  0001a898  @N@N:N:N
+      1  0001a8a2  
+      1  0001a8a3  
+      1  0001a8a4  ^{_NSZone=}N@N:N
+      1  0001a8b5  
+      1  0001a8b6  
+      1  0001a8b7  
+      1  0001a8b8  #N@N:N
+      1  0001a8bf  
+      1  0001a8c0  audioPlayer
+      1  0001a8cc  setWindow:
+      1  0001a8d7  
+      1  0001a8d8  dealloc
+      1  0001a8e0  applicationWillTerminate:
+      1  0001a8fa  
+      1  0001a8fb  
+      1  0001a8fc  applicationDidFinishLaunching:
+      1  0001a91b  
+      1  0001a91c  makeKeyAndVisible
+      1  0001a92e  
+      1  0001a92f  
+      1  0001a930  setBackgroundColor:
+      1  0001a944  blackColor
+      1  0001a94f  
+      1  0001a950  backgroundColor
+      1  0001a960  addSubview:
+      1  0001a96c  setSettingsNavigationController:
+      1  0001a98d  
+      1  0001a98e  
+      1  0001a98f  
+      1  0001a990  settingsNavigationController
+      1  0001a9ad  
+      1  0001a9ae  
+      1  0001a9af  
+      1  0001a9b0  setBarStyle:
+      1  0001a9bd  
+      1  0001a9be  
+      1  0001a9bf  
+      1  0001a9c0  barStyle
+      1  0001a9c9  
+      1  0001a9ca  
+      1  0001a9cb  
+      1  0001a9cc  navigationBar
+      1  0001a9da  
+      1  0001a9db  
+      1  0001a9dc  setFrame:
+      1  0001a9e6  
+      1  0001a9e7  
+      1  0001a9e8  frame
+      1  0001a9ee  
+      1  0001a9ef  
+      1  0001a9f0  view
+      1  0001a9f5  
+      1  0001a9f6  
+      1  0001a9f7  
+      1  0001a9f8  initWithRootViewController:
+      1  0001aa14  setDelegate:
+      1  0001aa21  
+      1  0001aa22  
+      1  0001aa23  
+      1  0001aa24  delegate
+      1  0001aa2d  
+      1  0001aa2e  
+      1  0001aa2f  
+      1  0001aa30  setSettingsViewController:
+      1  0001aa4b  
+      1  0001aa4c  settingsViewController
+      1  0001aa63  
+      1  0001aa64  initWithStyle:
+      1  0001aa73  
+      1  0001aa74  setStatusBarStyle:
+      1  0001aa87  
+      1  0001aa88  application:didChangeStatusBarFrame:
+      1  0001aaad  
+      1  0001aaae  
+      1  0001aaaf  
+      1  0001aab0  application:willChangeStatusBarFrame:
+      1  0001aad6  
+      1  0001aad7  
+      1  0001aad8  application:didChangeStatusBarOrientation:
+      1  0001ab03  
+      1  0001ab04  application:willChangeStatusBarOrientation:duration:
+      1  0001ab39  
+      1  0001ab3a  
+      1  0001ab3b  
+      1  0001ab3c  applicationSignificantTimeChange:
+      1  0001ab5e  
+      1  0001ab5f  
+      1  0001ab60  applicationDidReceiveMemoryWarning:
+      1  0001ab84  application:handleOpenURL:
+      1  0001ab9f  
+      1  0001aba0  applicationWillResignActive:
+      1  0001abbd  
+      1  0001abbe  
+      1  0001abbf  
+      1  0001abc0  applicationDidBecomeActive:
+      1  0001abdc  description
+      1  0001abe8  retainCount
+      1  0001abf4  autorelease
+      1  0001ac00  retain
+      1  0001ac07  
+      1  0001ac08  respondsToSelector:
+      1  0001ac1c  conformsToProtocol:
+      1  0001ac30  isMemberOfClass:
+      1  0001ac41  
+      1  0001ac42  
+      1  0001ac43  
+      1  0001ac44  isKindOfClass:
+      1  0001ac53  
+      1  0001ac54  isProxy
+      1  0001ac5c  performSelector:withObject:withObject:
+      1  0001ac83  
+      1  0001ac84  performSelector:withObject:
+      1  0001aca0  performSelector:
+      1  0001acb1  
+      1  0001acb2  
+      1  0001acb3  
+      1  0001acb4  zone
+      1  0001acb9  
+      1  0001acba  
+      1  0001acbb  
+      1  0001acbc  self
+      1  0001acc1  
+      1  0001acc2  
+      1  0001acc3  
+      1  0001acc4  class
+      1  0001acca  
+      1  0001accb  
+      1  0001accc  superclass
+      1  0001acd7  
+      1  0001acd8  hash
+      1  0001acdd  
+      1  0001acde  
+      1  0001acdf  
+      1  0001ace0  isEqual:
+      1  0001ace9  
+      1  0001acea  
+      1  0001aceb  
+      1  0001acec  PocketGuitarAppDelegate
+      1  0001ad04  UIApplicationDelegate
+      1  0001ad1a  
+      1  0001ad1b  
+      1  0001ad1c  NSObject
+      1  0001ad25  
+      1  0001ad26  
+      1  0001ad27  
+      1  0001ad28  stringCount
+      1  0001ad34  Ti
+      1  0001ad37  
+      1  0001ad38  currentInstrument
+      1  0001ad4a  
+      1  0001ad4b  
+      1  0001ad4c  T@\"PluckedInstrument\",&,VcurrentInstrument
+      1  0001ad77  
+      1  0001ad78  leftHanded
+      1  0001ad83  
+      1  0001ad84  Tc,VleftHanded
+      1  0001ad93  
+      1  0001ad94  i
+      1  0001ad96  
+      1  0001ad97  
+      1  0001ad98  f
+      1  0001ad9a  
+      1  0001ad9b  
+      1  0001ad9c  c
+      1  0001ad9e  
+      1  0001ad9f  
+      1  0001ada0  {CGRect=\"origin\"{CGPoint=\"x\"f\"y\"f}\"size\"{CGSize=\"width\"f\"height\"f}}
+      1  0001ade4  @\"PluckedInstrument\"
+      1  0001adf9  
+      1  0001adfa  
+      1  0001adfb  
+      1  0001adfc  v12@N:4c8
+      1  0001ae06  
+      1  0001ae07  
+      1  0001ae08  f8@N:N
+      1  0001ae0f  
+      1  0001ae10  {CGSize=ff}N@N:N
+      1  0001ae21  
+      1  0001ae22  
+      1  0001ae23  
+      1  0001ae24  v12@N:4f8
+      1  0001ae2e  
+      1  0001ae2f  
+      1  0001ae30  i12@N:4f8
+      1  0001ae3a  
+      1  0001ae3b  
+      1  0001ae3c  f12@N:4f8
+      1  0001ae46  
+      1  0001ae47  
+      1  0001ae48  f12@N:4i8
+      1  0001ae52  
+      1  0001ae53  
+      1  0001ae54  i12@N:4i8
+      1  0001ae5e  
+      1  0001ae5f  
+      1  0001ae60  v12@N:4i8
+      1  0001ae6a  
+      1  0001ae6b  
+      1  0001ae6c  i8@N:N
+      1  0001ae73  
+      1  0001ae74  @N@N:N{CGRect={CGPoint=ff}{CGSize=ff}}N
+      1  0001ae9d  
+      1  0001ae9e  
+      1  0001ae9f  
+      1  0001aea0  _fretCount
+      1  0001aeab  
+      1  0001aeac  _stringCount
+      1  0001aeb9  
+      1  0001aeba  
+      1  0001aebb  
+      1  0001aebc  _distanceBetweenFrets
+      1  0001aed2  
+      1  0001aed3  
+      1  0001aed4  _stringMargin
+      1  0001aee2  
+      1  0001aee3  
+      1  0001aee4  _displayHeight
+      1  0001aef3  
+      1  0001aef4  _displayOffset
+      1  0001af03  
+      1  0001af04  _rect
+      1  0001af0a  
+      1  0001af0b  
+      1  0001af0c  setLeftHanded:
+      1  0001af1b  
+      1  0001af1c  setCurrentInstrument:
+      1  0001af32  
+      1  0001af33  
+      1  0001af34  distanceBetweenFrets
+      1  0001af49  
+      1  0001af4a  
+      1  0001af4b  
+      1  0001af4c  size
+      1  0001af51  
+      1  0001af52  
+      1  0001af53  
+      1  0001af54  displayOffset
+      1  0001af62  
+      1  0001af63  
+      1  0001af64  pickupOffset
+      1  0001af71  
+      1  0001af72  
+      1  0001af73  
+      1  0001af74  loadSettings
+      1  0001af81  
+      1  0001af82  
+      1  0001af83  
+      1  0001af84  saveSettings
+      1  0001af91  
+      1  0001af92  
+      1  0001af93  
+      1  0001af94  setDisplayHeight:
+      1  0001afa6  
+      1  0001afa7  
+      1  0001afa8  setDistanceBetweenFrets:
+      1  0001afc1  
+      1  0001afc2  
+      1  0001afc3  
+      1  0001afc4  setStringMargin:
+      1  0001afd5  
+      1  0001afd6  
+      1  0001afd7  
+      1  0001afd8  displayHeight
+      1  0001afe6  
+      1  0001afe7  
+      1  0001afe8  stringMargin
+      1  0001aff5  
+      1  0001aff6  
+      1  0001aff7  
+      1  0001aff8  stringIndexFromPosition:
+      1  0001b011  
+      1  0001b012  
+      1  0001b013  
+      1  0001b014  stringFromPosition:
+      1  0001b028  fretFromPosition:
+      1  0001b03a  
+      1  0001b03b  
+      1  0001b03c  stringPositionAt:
+      1  0001b04e  
+      1  0001b04f  
+      1  0001b050  stringFromIndex:
+      1  0001b061  
+      1  0001b062  
+      1  0001b063  
+      1  0001b064  indexFromString:
+      1  0001b075  
+      1  0001b076  
+      1  0001b077  
+      1  0001b078  fretPositionAt:
+      1  0001b088  setStringCount:
+      1  0001b098  fretCount
+      1  0001b0a2  
+      1  0001b0a3  
+      1  0001b0a4  loadDefaultPositions
+      1  0001b0b9  
+      1  0001b0ba  
+      1  0001b0bb  
+      1  0001b0bc  initWithRect:
+      1  0001b0ca  
+      1  0001b0cb  
+      1  0001b0cc  integerForKey:
+      1  0001b0db  
+      1  0001b0dc  floatForKey:
+      1  0001b0e9  
+      1  0001b0ea  
+      1  0001b0eb  
+      1  0001b0ec  stringForKey:
+      1  0001b0fa  
+      1  0001b0fb  
+      1  0001b0fc  setInteger:forKey:
+      1  0001b10f  
+      1  0001b110  setFloat:forKey:
+      1  0001b121  
+      1  0001b122  
+      1  0001b123  
+      1  0001b124  standardUserDefaults
+      1  0001b139  
+      1  0001b13a  
+      1  0001b13b  
+      1  0001b13c  Fretboard
+      1  0001b146  
+      1  0001b147  
+      1  0001b148  distance=%f
+      1  0001b154  @\"Fretboard\"
+      1  0001b161  
+      1  0001b162  
+      1  0001b163  
+      1  0001b164  [N@\"UIImageView\"]
+      1  0001b177  
+      1  0001b178  [N@\"UIImageView\"]
+      1  0001b18a  
+      1  0001b18b  
+      1  0001b18c  [N@\"UIImageView\"]
+      1  0001b19e  
+      1  0001b19f  
+      1  0001b1a0  @\"UIView\"
+      1  0001b1aa  
+      1  0001b1ab  
+      1  0001b1ac  [N@\"UIImage\"]
+      1  0001b1ba  
+      1  0001b1bb  
+      1  0001b1bc  @\"UIImage\"
+      1  0001b1c7  
+      1  0001b1c8  @\"FBSliderControl\"
+      1  0001b1db  
+      1  0001b1dc  @N@N:N@N
+## head
+extracted/Payload/PocketGuitar.app/PocketGuitar:
+Contents of (__TEXT,__cstring) section
+0001a770  release
+0001a778  init
+0001a77d  
+0001a77e  
+0001a77f  
+0001a780  alloc
+0001a786  
+0001a787  
+0001a788  window
+0001a78f  
+0001a790  T@\"UIWindow\",&,Vwindow
+0001a7a7  
+0001a7a8  @\"UIWindow\"
+0001a7b4  @\"AudioPlayer\"
+0001a7c3  
+0001a7c4  v12@0:4@8
+0001a7ce  
+0001a7cf  
+0001a7d0  @8@0:4
+0001a7d7  
+0001a7d8  v8@0:4
+0001a7df  
+0001a7e0  v28@0:4@8{CGRect={CGPoint=ff}{CGSize=ff}}12
+0001a80c  v16@0:4@8i12
+0001a819  
+0001a81a  
+0001a81b  
+0001a81c  v24@0:4@8i12d16
+0001a82c  c16@0:4@8@12
+0001a839  
+0001a83a  
+0001a83b  
+0001a83c  I8@0:4
+0001a843  
+0001a844  Vv8@0:4
+0001a84c  c12@0:4:8
+0001a856  
+0001a857  
+0001a858  c12@0:4@8
+0001a862  
+0001a863  
+0001a864  c12@0:4#8
+0001a86e  
+0001a86f  
+0001a870  c8@0:4
+0001a877  
+0001a878  @20@0:4:8@12@16
+0001a888  @16@0:4:8@12
+0001a895  
+0001a896  
+0001a897  
+0001a898  @12@0:4:8
+0001a8a2  
+0001a8a3  
+0001a8a4  ^{_NSZone=}8@0:4
+0001a8b5  
+0001a8b6  
+0001a8b7  
+0001a8b8  #8@0:4
+0001a8bf  
+0001a8c0  audioPlayer
+0001a8cc  setWindow:
+0001a8d7  
+0001a8d8  dealloc
+0001a8e0  applicationWillTerminate:
+0001a8fa  
+0001a8fb  
+0001a8fc  applicationDidFinishLaunching:
+0001a91b  
+0001a91c  makeKeyAndVisible
+0001a92e  
+0001a92f  
+0001a930  setBackgroundColor:
+0001a944  blackColor
+0001a94f  
+0001a950  backgroundColor
+0001a960  addSubview:
+0001a96c  setSettingsNavigationController:
+0001a98d  
+0001a98e  
+0001a98f  
+0001a990  settingsNavigationController
+0001a9ad  
+0001a9ae  
+0001a9af  
+0001a9b0  setBarStyle:
+0001a9bd  
+0001a9be  
+0001a9bf  
+0001a9c0  barStyle
+0001a9c9  
+0001a9ca  
+0001a9cb  
+0001a9cc  navigationBar
+0001a9da  
+0001a9db  
+0001a9dc  setFrame:
+0001a9e6  
+0001a9e7  
+0001a9e8  frame
+0001a9ee  
+0001a9ef  
+0001a9f0  view
+0001a9f5  
+0001a9f6  
+0001a9f7  
+0001a9f8  initWithRootViewController:
+0001aa14  setDelegate:
+0001aa21  
+0001aa22  
+0001aa23  
+0001aa24  delegate
+0001aa2d  
+0001aa2e  
+0001aa2f  
+0001aa30  setSettingsViewController:
+0001aa4b  
+0001aa4c  settingsViewController
+0001aa63  
+0001aa64  initWithStyle:
+0001aa73  
+0001aa74  setStatusBarStyle:
+0001aa87  
+0001aa88  application:didChangeStatusBarFrame:
+0001aaad  
+0001aaae  
+0001aaaf  
+0001aab0  application:willChangeStatusBarFrame:
+0001aad6  
+0001aad7  
+0001aad8  application:didChangeStatusBarOrientation:
+0001ab03  
+0001ab04  application:willChangeStatusBarOrientation:duration:
+0001ab39  
+0001ab3a  
+0001ab3b  
+0001ab3c  applicationSignificantTimeChange:
+0001ab5e  
+0001ab5f  
+0001ab60  applicationDidReceiveMemoryWarning:
+0001ab84  application:handleOpenURL:
+0001ab9f  
+0001aba0  applicationWillResignActive:
+0001abbd  
+0001abbe  
+0001abbf  
+0001abc0  applicationDidBecomeActive:
+0001abdc  description
+0001abe8  retainCount
+0001abf4  autorelease
+0001ac00  retain
+0001ac07  
+0001ac08  respondsToSelector:
+0001ac1c  conformsToProtocol:
+0001ac30  isMemberOfClass:
+0001ac41  
+0001ac42  
+0001ac43  
+0001ac44  isKindOfClass:
+0001ac53  
+0001ac54  isProxy
+0001ac5c  performSelector:withObject:withObject:
+0001ac83  
+0001ac84  performSelector:withObject:
+0001aca0  performSelector:
+0001acb1  
+0001acb2  
+0001acb3  
+0001acb4  zone
+0001acb9  
+0001acba  
+0001acbb  
+0001acbc  self
+0001acc1  
+0001acc2  
+0001acc3  
+0001acc4  class
+0001acca  
+0001accb  
+0001accc  superclass
+0001acd7  
+0001acd8  hash
+0001acdd  
+0001acde  
+0001acdf  
+0001ace0  isEqual:
+0001ace9  
+0001acea  
+0001aceb  
+0001acec  PocketGuitarAppDelegate
+0001ad04  UIApplicationDelegate
+0001ad1a  
+0001ad1b  
+0001ad1c  NSObject
+0001ad25  
+0001ad26  
+0001ad27  
+0001ad28  stringCount
+0001ad34  Ti
+0001ad37  
+0001ad38  currentInstrument
+0001ad4a  
+0001ad4b  
+0001ad4c  T@\"PluckedInstrument\",&,VcurrentInstrument
+0001ad77  
+0001ad78  leftHanded
+0001ad83  
+0001ad84  Tc,VleftHanded
+0001ad93  
+0001ad94  i
+0001ad96  
+0001ad97  
+0001ad98  f
+0001ad9a  
+0001ad9b  
+0001ad9c  c
+0001ad9e  
+0001ad9f  
+0001ada0  {CGRect=\"origin\"{CGPoint=\"x\"f\"y\"f}\"size\"{CGSize=\"width\"f\"height\"f}}
+0001ade4  @\"PluckedInstrument\"
+0001adf9  
+0001adfa  
+0001adfb  
+0001adfc  v12@0:4c8
+0001ae06  
+0001ae07  
+0001ae08  f8@0:4
+0001ae0f  
+0001ae10  {CGSize=ff}8@0:4
+0001ae21  
+0001ae22  
+0001ae23  
+0001ae24  v12@0:4f8
+0001ae2e  
+0001ae2f  
+0001ae30  i12@0:4f8
+0001ae3a  
+0001ae3b  
+0001ae3c  f12@0:4f8
+0001ae46  
+0001ae47  
+0001ae48  f12@0:4i8
+0001ae52  
+0001ae53  
+0001ae54  i12@0:4i8
+0001ae5e  
+0001ae5f  
+0001ae60  v12@0:4i8
+0001ae6a  
+0001ae6b  
+0001ae6c  i8@0:4
+0001ae73  
+0001ae74  @24@0:4{CGRect={CGPoint=ff}{CGSize=ff}}8
+0001ae9d  
+0001ae9e  
+0001ae9f  
+0001aea0  _fretCount
+0001aeab  
+0001aeac  _stringCount
+0001aeb9  
+0001aeba  
+0001aebb  
+0001aebc  _distanceBetweenFrets
+0001aed2  
+0001aed3  
+0001aed4  _stringMargin
+0001aee2  
+0001aee3  
+0001aee4  _displayHeight
+0001aef3  
+0001aef4  _displayOffset
+0001af03  
+0001af04  _rect
+0001af0a  
+0001af0b  
+0001af0c  setLeftHanded:
+0001af1b  
+0001af1c  setCurrentInstrument:
+0001af32  
+0001af33  
+0001af34  distanceBetweenFrets
+0001af49  
+0001af4a  
+0001af4b  
+0001af4c  size
+0001af51  
+0001af52  
+0001af53  
+0001af54  displayOffset
+0001af62  
+0001af63  
+0001af64  pickupOffset
+0001af71  
+0001af72  
+0001af73  
+0001af74  loadSettings
+0001af81  
+0001af82  
+0001af83  
+0001af84  saveSettings
+0001af91  
+0001af92  
+0001af93  
+0001af94  setDisplayHeight:
+0001afa6  
+0001afa7  
+0001afa8  setDistanceBetweenFrets:
+0001afc1  
+0001afc2  
+0001afc3  
+0001afc4  setStringMargin:
+0001afd5  
+0001afd6  
+0001afd7  
+0001afd8  displayHeight
+0001afe6  
+0001afe7  
+0001afe8  stringMargin
+0001aff5  
+0001aff6  
+0001aff7  
+0001aff8  stringIndexFromPosition:
+0001b011  
+0001b012  
+0001b013  
+0001b014  stringFromPosition:
+0001b028  fretFromPosition:
+0001b03a  
+0001b03b  
+0001b03c  stringPositionAt:
+0001b04e  
+0001b04f  
+0001b050  stringFromIndex:
+0001b061  
+0001b062  
+0001b063  
+0001b064  indexFromString:
+0001b075  
+0001b076  
+0001b077  
+0001b078  fretPositionAt:
+0001b088  setStringCount:
+0001b098  fretCount
+0001b0a2  
+0001b0a3  
+0001b0a4  loadDefaultPositions
+0001b0b9  
+0001b0ba  
+0001b0bb  
+0001b0bc  initWithRect:
+0001b0ca  
+0001b0cb  
+0001b0cc  integerForKey:
+0001b0db  
+0001b0dc  floatForKey:
+0001b0e9  
+0001b0ea  
+0001b0eb  
+0001b0ec  stringForKey:
+0001b0fa  
+0001b0fb  
+0001b0fc  setInteger:forKey:
+0001b10f  
+0001b110  setFloat:forKey:
+0001b121  
+0001b122  
+0001b123  
+0001b124  standardUserDefaults
+0001b139  
+0001b13a  
+0001b13b  
+0001b13c  Fretboard
+0001b146  
+0001b147  
+0001b148  distance=%f
+0001b154  @\"Fretboard\"
+0001b161  
+0001b162  
+0001b163  
+0001b164  [12@\"UIImageView\"]
+0001b177  
+0001b178  [6@\"UIImageView\"]
+0001b18a  
+0001b18b  
+0001b18c  [4@\"UIImageView\"]
+0001b19e  
+0001b19f  
+0001b1a0  @\"UIView\"
+0001b1aa  
+0001b1ab  
+0001b1ac  [6@\"UIImage\"]
+0001b1ba  
+0001b1bb  
+0001b1bc  @\"UIImage\"
+0001b1c7  
+0001b1c8  @\"FBSliderControl\"
+0001b1db  
+0001b1dc  @12@0:4@8
+## tail
+0001d0e6  
+0001d0e7  
+0001d0e8  lastPathComponent
+0001d0fa  
+0001d0fb  
+0001d0fc  AudioFile
+0001d106  
+0001d107  
+0001d108  r
+0001d10a  
+0001d10b  
+0001d10c  AudioFileError
+0001d11b  
+0001d11c  ov_fopen failed with error: %x
+0001d13b  
+0001d13c  %@.tmp
+0001d143  
+0001d144  creating cache file failed with error: %x
+0001d16e  
+0001d16f  
+0001d170  writing to %@
+0001d17e  
+0001d17f  
+0001d180  writing to cache file failed with error: %x
+0001d1ac  /Users/shinya/Documents/PocketGuitar/Classes/AudioFile.m
+0001d1e5  
+0001d1e6  
+0001d1e7  
+0001d1e8  cache size mismatch: %d / %d\t
+0001d206  
+0001d207  
+0001d208  Tf
+0001d20b  
+0001d20c  @\"NSObject<AudioSource>\"
+0001d225  
+0001d226  
+0001d227  
+0001d228  rest
+0001d22d  
+0001d22e  
+0001d22f  
+0001d230  source
+0001d237  
+0001d238  speed
+0001d23e  
+0001d23f  
+0001d240  PitchVolumeFilter
+0001d252  
+0001d253  
+0001d254  T@\"Guitar\",&,Vguitar
+0001d269  
+0001d26a  
+0001d26b  
+0001d26c  T@,&,Vdelegate
+0001d27b  
+0001d27c  @\"UILabel\"
+0001d287  
+0001d288  [2@\"UILabel\"]
+0001d296  
+0001d297  
+0001d298  @\"UISwitch\"
+0001d2a4  @\"MPVolumeView\"
+0001d2b4  @
+0001d2b6  
+0001d2b7  
+0001d2b8  i12@0:4@8
+0001d2c2  
+0001d2c3  
+0001d2c4  instrumentLabel
+0001d2d4  effectLabels
+0001d2e1  
+0001d2e2  
+0001d2e3  
+0001d2e4  leftHandedSwitch
+0001d2f5  
+0001d2f6  
+0001d2f7  
+0001d2f8  alwaysHammerOnSwitch
+0001d30d  
+0001d30e  
+0001d30f  
+0001d310  rotateSwitch
+0001d31d  
+0001d31e  
+0001d31f  
+0001d320  backgroundSoundSwitch
+0001d336  
+0001d337  
+0001d338  volumeView
+0001d343  
+0001d344  needsVolumeView
+0001d354  viewDidLoad
+0001d360  tableView:didSelectRowAtIndexPath:
+0001d383  
+0001d384  tableView:cellForRowAtIndexPath:
+0001d3a5  
+0001d3a6  
+0001d3a7  
+0001d3a8  tableView:numberOfRowsInSection:
+0001d3c9  
+0001d3ca  
+0001d3cb  
+0001d3cc  numberOfSectionsInTableView:
+0001d3e9  
+0001d3ea  
+0001d3eb  
+0001d3ec  editFretboard
+0001d3fa  
+0001d3fb  
+0001d3fc  showAbout
+0001d406  
+0001d407  
+0001d408  configureAccelerometer
+0001d41f  
+0001d420  configureAlternativeTuning
+0001d43b  
+0001d43c  chooseEffectAtIndex:
+0001d451  
+0001d452  
+0001d453  
+0001d454  chooseInstrument
+0001d465  
+0001d466  
+0001d467  
+0001d468  checkIfVolumeViewNeeded
+0001d480  bounds
+0001d487  
+0001d488  setOn:
+0001d48f  
+0001d490  isOn
+0001d495  
+0001d496  
+0001d497  
+0001d498  setLeftBarButtonItem:
+0001d4ae  
+0001d4af  
+0001d4b0  leftBarButtonItem
+0001d4c2  
+0001d4c3  
+0001d4c4  navigationItem
+0001d4d3  
+0001d4d4  initWithBarButtonSystemItem:target:action:
+0001d4ff  
+0001d500  setSelectionStyle:
+0001d513  
+0001d514  selectionStyle
+0001d523  
+0001d524  setAccessoryType:
+0001d536  
+0001d537  
+0001d538  accessoryType
+0001d546  
+0001d547  
+0001d548  row
+0001d54c  section
+0001d554  initWithFrame:reuseIdentifier:
+0001d573  
+0001d574  setEffectIndex:
+0001d584  effectIndex
+0001d590  pushViewController:animated:
+0001d5ad  
+0001d5ae  
+0001d5af  
+0001d5b0  navigationController
+0001d5c5  
+0001d5c6  
+0001d5c7  
+0001d5c8  grayColor
+0001d5d2  
+0001d5d3  
+0001d5d4  systemFontOfSize:
+0001d5e6  
+0001d5e7  
+0001d5e8  hasPrefix:
+0001d5f3  
+0001d5f4  stringWithCString:
+0001d607  
+0001d608  SettingsViewController
+0001d61f  
+0001d620  iPhone
+0001d627  
+0001d628  Instrument
+0001d633  
+0001d634  Effect %d
+0001d63e  
+0001d63f  
+0001d640  Accelerometer Effect
+0001d655  
+0001d656  
+0001d657  
+0001d658  Alternative Tuning
+0001d66b  
+0001d66c  Pluck Automatically
+0001d680  System Volume
+0001d68e  
+0001d68f  
+0001d690  Adjust Positions
+0001d6a1  
+0001d6a2  
+0001d6a3  
+0001d6a4  Left-Handed
+0001d6b0  About
+0001d6b6  
+0001d6b7  
+0001d6b8  
+0001d6b9  
+0001d6ba  
+0001d6bb  
+0001d6bc  i16@0:4@8@12
+0001d6c9  
+0001d6ca  
+0001d6cb  
+0001d6cc  selectedInstrument
+0001d6df  
+0001d6e0  tableView:accessoryTypeForRowWithIndexPath:
+0001d70c  popViewControllerAnimated:
+0001d727  
+0001d728  dequeueReusableCellWithIdentifier:
+0001d74b  
+0001d74c  InstrumentSelectionViewController
+0001d76e  
+0001d76f  
+0001d770  MyIdentifier
+0001d77d  
+0001d77e  
+0001d77f  
+0001d780  c20@0:4@8@12I16
+0001d790  webView:shouldStartLoadWithRequest:navigationType:
+0001d7c3  
+0001d7c4  loadRequest:
+0001d7d1  
+0001d7d2  
+0001d7d3  
+0001d7d4  requestWithURL:
+0001d7e4  setDetectsPhoneNumbers:
+0001d7fc  detectsPhoneNumbers
+0001d810  applicationFrame
+0001d821  
+0001d822  
+0001d823  
+0001d824  mainScreen
+0001d82f  
+0001d830  openURL:
+0001d839  
+0001d83a  
+0001d83b  
+0001d83c  URL
+0001d840  webView:didFailLoadWithError:
+0001d85e  
+0001d85f  
+0001d860  webViewDidFinishLoad:
+0001d876  
+0001d877  
+0001d878  webViewDidStartLoad:
+0001d88d  
+0001d88e  
+0001d88f  
+0001d890  AboutViewController
+0001d8a4  UIWebViewDelegate
+0001d8b6  
+0001d8b7  
+0001d8b8  about
+0001d8be  
+0001d8bf  
+0001d8c0  html
+0001d8c5  
+0001d8c6  
+0001d8c7  
+0001d8c8  T@\"NSObject<FretboardAdjusterDelegate>\",Vdelegate
+0001d8fa  
+0001d8fb  
+0001d8fc  T{CGPoint=\"x\"f\"y\"f}
+0001d910  T@\"UIView\",R,Vview
+0001d923  
+0001d924  @\"FretboardAdjuster\"
+0001d939  
+0001d93a  
+0001d93b  
+0001d93c  @\"FretboardView\"
+0001d94d  
+0001d94e  
+0001d94f  
+0001d950  @\"AdjusterController\"
+0001d966  
+0001d967  
+0001d968  v20@0:4@8{CGPoint=ff}12
+0001d980  {CGPoint=ff}12@0:4@8
+0001d995  
+0001d996  
+0001d997  
+0001d998  @\"NSObject<FretboardAdjusterDelegate>\"
+0001d9bf  
+0001d9c0  @\"UIImageView\"
+0001d9cf  
+0001d9d0  f16@0:4{CGPoint=ff}8
+0001d9e5  
+0001d9e6  
+0001d9e7  
+0001d9e8  {CGPoint=ff}8@0:4
+0001d9fa  
+0001d9fb  
+0001d9fc  heightAdjuster
+0001da0b  
+0001da0c  fretAdjuster
+0001da19  
+0001da1a  
+0001da1b  
+0001da1c  stringAdjuster
+0001da2b  
+0001da2c  fretboardView
+0001da3a  
+0001da3b  
+0001da3c  adjusterController
+0001da4f  
+0001da50  movedAdjuster:to:
+0001da62  
+0001da63  
+0001da64  positionForAdjuster:
+0001da79  
+0001da7a  
+0001da7b  
+0001da7c  save
+0001da81  
+0001da82  
+0001da83  
+0001da84  adjusters
+0001da8e  
+0001da8f  
+0001da90  adjusting
+0001da9a  
+0001da9b  
+0001da9c  updateAdjusters
+0001daac  nearestAdjusterFrom:
+0001dac1  
+0001dac2  
+0001dac3  
+0001dac4  addAdjuster:
+0001dad1  
+0001dad2  
+0001dad3  
+0001dad4  selectedImageView
+0001dae6  
+0001dae7  
+0001dae8  imageView
+0001daf2  
+0001daf3  
+0001daf4  horizontal
+0001daff  
+0001db00  orientation
+0001db0c  endDrag
+0001db14  beginDrag
+0001db1e  
+0001db1f  
+0001db20  distanceFrom:
+0001db2e  
+0001db2f  
+0001db30  initWithOrientation:suffix:
+0001db4c  setNavigationBarHidden:animated:
+0001db6d  
+0001db6e  
+0001db6f  
+0001db70  previousLocationInView:
+0001db88  setUserInteractionEnabled:
+0001dba3  
+0001dba4  isUserInteractionEnabled
+0001dbbd  
+0001dbbe  
+0001dbbf  
+0001dbc0  FretboardEditorViewController
+0001dbde  
+0001dbdf  
+0001dbe0  AdjusterController
+0001dbf3  
+0001dbf4  FretboardAdjuster
+0001dc06  
+0001dc07  
+0001dc08  FretboardAdjusterDelegate
+0001dc22  
+0001dc23  
+0001dc24  arrow%@.png
+0001dc30  arrow_small%@.png
+0001dc42  
+0001dc43  
+0001dc44  _pink
+0001dc4a  
+0001dc4b  
+0001dc4c  _yellow
+0001dc54  Back
+0001dc59  
+0001dc5a  
+0001dc5b  
+0001dc5c  Default
+0001dc64  gain
+0001dc69  
+0001dc6a  
+0001dc6b  
+0001dc6c  level
+0001dc72  
+0001dc73  
+0001dc74  formatFloatEffectOption:
+0001dc8d  
+0001dc8e  
+0001dc8f  
+0001dc90  update
+0001dc97  
+0001dc98  value
+0001dc9e  
+0001dc9f  
+0001dca0  loadOptions
+0001dcac  addOption:
+0001dcb7  
+0001dcb8  optionWithName:title:defaultValue:min:max:
+0001dce3  
+0001dce4  DistortionEffect
+0001dcf5  
+0001dcf6  
+0001dcf7  
+0001dcf8  Distortion
+0001dd03  
+0001dd04  Gain
+0001dd09  
+0001dd0a  
+0001dd0b  
+0001dd0c  Level
+0001dd12  
+0001dd13  
+0001dd14  %1.0f %%
+0001dd1d  
+0001dd1e  
+0001dd1f  
+0001dd20  %1.1f
+0001dd26  
+0001dd27  
+0001dd28  textValue
+0001dd32  
+0001dd33  
+0001dd34  T@\"NSString\",R
+0001dd43  
+0001dd44  max
+0001dd48  Tf,R,Vmax
+0001dd52  
+0001dd53  
+0001dd54  min
+0001dd58  Tf,R,Vmin
+0001dd62  
+0001dd63  
+0001dd64  effect
+0001dd6b  
+0001dd6c  T@\"Effect\",Veffect
+0001dd7f  
+0001dd80  T@\"NSString\",R,Vtitle
+0001dd96  
+0001dd97  
+0001dd98  T@\"NSString\",R,Vname
+0001ddad  
+0001ddae  
+0001ddaf  
+0001ddb0  @28@0:4@8@12f16f20f24
+0001ddc6  
+0001ddc7  
+0001ddc8  @\"Effect\"
+0001ddd2  
+0001ddd3  
+0001ddd4  options
+0001dddc  saveOptions
+0001dde8  optionAtIndex:
+0001ddf7  
+0001ddf8  numberOfOptions
+0001de08  defaultValue
+0001de15  
+0001de16  
+0001de17  
+0001de18  initWithName:title:defaultValue:min:max:
+0001de41  
+0001de42  
+0001de43  
+0001de44  setEffect:
+0001de4f  
+0001de50  defaultKey
+0001de5b  
+0001de5c  initWithName:title:
+0001de70  setValue:forKey:
+0001de81  
+0001de82  
+0001de83  
+0001de84  numberWithFloat:
+0001de95  
+0001de96  
+0001de97  
+0001de98  valueForKey:
+0001dea5  
+0001dea6  
+0001dea7  
+0001dea8  copy
+0001dead  
+0001deae  
+0001deaf  
+0001deb0  Effect
+0001deb7  
+0001deb8  FloatEffectOption
+0001deca  
+0001decb  
+0001decc  EffectOption
+0001ded9  
+0001deda  
+0001dedb  
+0001dedc  %s_%@
+0001dee2  
+0001dee3  
+0001dee4  Ti,VeffectIndex
+0001def4  v20@0:4@8@12@16
+0001df04  selectedEffect
+0001df13  
+0001df14  tableView:willDisplayCell:forRowAtIndexPath:
+0001df41  
+0001df42  
+0001df43  
+0001df44  selectionEnabled:
+0001df56  
+0001df57  
+0001df58  effectAtIndex:
+0001df67  
+0001df68  EffectSelectionViewController
+0001df86  
+0001df87  
+0001df88  None
+0001df8d  
+0001df8e  
+0001df8f  
+0001df90  index
+0001df96  
+0001df97  
+0001df98  Ti,Vindex
+0001dfa2  
+0001dfa3  
+0001dfa4  looseButton
+0001dfb0  T@\"UIButton\",R,VlooseButton
+0001dfcc  tightenButton
+0001dfda  
+0001dfdb  
+0001dfdc  T@\"UIButton\",R,VtightenButton
+0001dffa  
+0001dffb  
+0001dffc  @\"UIPickerView\"
+0001e00c  [6@\"StringTuningView\"]
+0001e023  
+0001e024  v20@0:4@8i12i16
+0001e034  v16@0:4i8i12
+0001e041  
+0001e042  
+0001e043  
+0001e044  @20@0:4@8i12i16
+0001e054  @\"UIButton\"
+0001e060  ^i
+0001e063  
+0001e064  @20@0:4@8^i12i16
+0001e075  
+0001e076  
+0001e077  
+0001e078  @24@0:4@8i12i16@20
+0001e08b  
+0001e08c  f16@0:4@8i12
+0001e099  
+0001e09a  
+0001e09b  
+0001e09c  picker
+0001e0a3  
+0001e0a4  stringViews
+0001e0b0  tuningMatches:
+0001e0bf  
+0001e0c0  pickerView:didSelectRow:inComponent:
+0001e0e5  
+0001e0e6  
+0001e0e7  
+0001e0e8  loose:
+0001e0ef  
+0001e0f0  tighten:
+0001e0f9  
+0001e0fa  
+0001e0fb  
+0001e0fc  incrementLevelFor:stringIndex:
+0001e11b  
+0001e11c  updateStringViewAt:
+0001e130  noteName:
+0001e13a  
+0001e13b  
+0001e13c  pickerView:numberOfRowsInComponent:
+0001e160  numberOfComponentsInPickerView:
+0001e180  pickerView:titleForRow:forComponent:
+0001e1a5  
+0001e1a6  
+0001e1a7  
+0001e1a8  noteLabel
+0001e1b2  
+0001e1b3  
+0001e1b4  levelLabel
+0001e1bf  
+0001e1c0  setIndex:
+0001e1ca  
+0001e1cb  
+0001e1cc  setTuningNote:level:
+0001e1e1  
+0001e1e2  
+0001e1e3  
+0001e1e4  newButtonAtPosition:image:
+0001e1ff  
+0001e200  newLabelAtPosition:
+0001e214  offsets
+0001e21c  offsetsLength
+0001e22a  
+0001e22b  
+0001e22c  offsetAt:
+0001e236  
+0001e237  
+0001e238  hasOffset
+0001e242  
+0001e243  
+0001e244  initWithName:offsets:offsetsLength:
+0001e268  selectRow:inComponent:animated:
+0001e288  setShowsSelectionIndicator:
+0001e2a4  showsSelectionIndicator
+0001e2bc  greenColor
+0001e2c7  
+0001e2c8  setImage:forState:
+0001e2db  
+0001e2dc  pickerView:viewForRow:forComponent:reusingView:
+0001e30c  pickerView:rowHeightForComponent:
+0001e32e  
+0001e32f  
+0001e330  pickerView:widthForComponent:
+0001e34e  
+0001e34f  
+0001e350  AlternativeTuningViewController
+0001e370  StringTuningView
+0001e381  
+0001e382  
+0001e383  
+0001e384  AlternativeTuning
+0001e396  
+0001e397  
+0001e398  UIPickerViewDelegate
+0001e3ad  
+0001e3ae  
+0001e3af  
+0001e3b0  UIPickerViewDataSource
+0001e3c7  
+0001e3c8  C
+0001e3ca  
+0001e3cb  
+0001e3cc  D
+0001e3ce  
+0001e3cf  
+0001e3d0  E
+0001e3d2  
+0001e3d3  
+0001e3d4  F
+0001e3d6  
+0001e3d7  
+0001e3d8  G
+0001e3da  
+0001e3db  
+0001e3dc  A
+0001e3de  
+0001e3df  
+0001e3e0  B
+0001e3e2  
+0001e3e3  
+0001e3e4  0
+0001e3e6  
+0001e3e7  
+0001e3e8  tuning_arrow_up.png
+0001e3fc  tuning_arrow_down.png
+0001e412  
+0001e413  
+0001e414  -
+0001e416  
+0001e417  
+0001e418  +
+0001e41a  
+0001e41b  
+0001e41c  %@%d
+0001e421  
+0001e422  
+0001e423  
+0001e424  Custom
+0001e42b  
+0001e42c  Standard
+0001e435  
+0001e436  
+0001e437  
+0001e438  Drop D
+0001e43f  
+0001e440  Open D
+0001e447  
+0001e448  Open G
+0001e44f  
+0001e450  DADGAD
+0001e457  
+0001e458  Octave Higher
+0001e466  
+0001e467  
+0001e468  tuning_mask.png
+0001e478  delayBase
+0001e482  
+0001e483  
+0001e484  Ti,VdelayBase
+0001e492  
+0001e493  
+0001e494  feedback
+0001e49d  
+0001e49e  
+0001e49f  
+0001e4a0  Tf,Vfeedback
+0001e4ad  
+0001e4ae  
+0001e4af  
+0001e4b0  Tf,Vlevel
+0001e4ba  
+0001e4bb  
+0001e4bc  time
+0001e4c1  
+0001e4c2  
+0001e4c3  
+0001e4c4  Tf,Vtime
+0001e4cd  
+0001e4ce  
+0001e4cf  
+0001e4d0  delaySamples
+0001e4dd  
+0001e4de  
+0001e4df  
+0001e4e0  delayBuffer
+0001e4ec  setTime:
+0001e4f5  
+0001e4f6  
+0001e4f7  
+0001e4f8  setLevel:
+0001e502  
+0001e503  
+0001e504  setFeedback:
+0001e511  
+0001e512  
+0001e513  
+0001e514  setDelayBase:
+0001e522  
+0001e523  
+0001e524  timeInSeconds
+0001e532  
+0001e533  
+0001e534  DelayEffect
+0001e540  DelayTimeOption
+0001e550  FloatEffectOptionDelegate
+0001e56a  
+0001e56b  
+0001e56c  DelayEffect_delayBase
+0001e582  
+0001e583  
+0001e584  Delay
+0001e58a  
+0001e58b  
+0001e58c  Time
+0001e591  
+0001e592  
+0001e593  
+0001e594  Feedback
+0001e59d  
+0001e59e  
+0001e59f  
+0001e5a0  %1.2f s
+0001e5a8  %1.0f ms
+0001e5b1  
+0001e5b2  
+0001e5b3  
+0001e5b4  f16@0:4@8@12
+0001e5c1  
+0001e5c2  
+0001e5c3  
+0001e5c4  @\"EffectOption\"
+0001e5d4  typeLabel
+0001e5de  
+0001e5df  
+0001e5e0  tableView:heightForRowAtIndexPath:
+0001e603  
+0001e604  option
+0001e60b  
+0001e60c  valueLabel
+0001e617  
+0001e618  heightForRow
+0001e625  
+0001e626  
+0001e627  
+0001e628  sliderValueChanged:
+0001e63c  delayModeChanged:
+0001e64e  
+0001e64f  
+0001e650  initCell:
+0001e65a  
+0001e65b  
+0001e65c  updateLabel
+0001e668  initWithOption:
+0001e678  reloadData
+0001e683  
+0001e684  tableView
+0001e68e  
+0001e68f  
+0001e690  setMaximumValue:
+0001e6a1  
+0001e6a2  
+0001e6a3  
+0001e6a4  maximumValue
+0001e6b1  
+0001e6b2  
+0001e6b3  
+0001e6b4  setMinimumValue:
+0001e6c5  
+0001e6c6  
+0001e6c7  
+0001e6c8  minimumValue
+0001e6d5  
+0001e6d6  
+0001e6d7  
+0001e6d8  setSelectedSegmentIndex:
+0001e6f1  
+0001e6f2  
+0001e6f3  
+0001e6f4  selectedSegmentIndex
+0001e709  
+0001e70a  
+0001e70b  
+0001e70c  initWithItems:
+0001e71b  
+0001e71c  EffectOptionViewController
+0001e737  
+0001e738  EffectOptionView
+0001e749  
+0001e74a  
+0001e74b  
+0001e74c  Type
+0001e751  
+0001e752  
+0001e753  
+0001e754  Effect Options
+0001e763  
+0001e764  100 ms
+0001e76b  
+0001e76c  1 s
+0001e770  10 s
+0001e775  
+0001e776  
+0001e777  
+0001e778  modulationBuffer
+0001e789  
+0001e78a  
+0001e78b  
+0001e78c  delayTime
+0001e796  
+0001e797  
+0001e798  modulation
+0001e7a3  
+0001e7a4  modulationLength
+0001e7b5  
+0001e7b6  
+0001e7b7  
+0001e7b8  modulationIndex
+0001e7c8  ChorusEffect
+0001e7d5  
+0001e7d6  
+0001e7d7  
+0001e7d8  Chorus
+0001e7df  
+0001e7e0  Depth
+0001e7e6  
+0001e7e7  
+0001e7e8  Speed
+0001e7ee  
+0001e7ef  
+0001e7f0  %1.0f
+0001e7f6  
+0001e7f7  
+0001e7f8  %1.1f Hz
+0001e801  
+0001e802  
+0001e803  
+0001e804  @\"UISlider\"
+0001e810  sensitivitySlider
+0001e822  
+0001e823  
+0001e824  sensitivityChanged
+0001e837  
+0001e838  cellForRowAtIndexPath:
+0001e84f  
+0001e850  indexPathForRow:inSection:
+0001e86b  
+0001e86c  deselectRowAtIndexPath:animated:
+0001e88d  
+0001e88e  
+0001e88f  
+0001e890  AccelerometerViewController
+0001e8ac  Sensitivity
+0001e8b8  vorbis

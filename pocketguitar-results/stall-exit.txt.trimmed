@@ -1,7 +1,7 @@
-# stall-exit.txt: 1 lines, 13 bytes
+# stall-exit.txt: 1 lines, 15 bytes
 ## most frequent normalized lines
       1  stall_exit=N
 ## head
-stall_exit=1
+stall_exit=124
 ## tail
-stall_exit=1
+stall_exit=124

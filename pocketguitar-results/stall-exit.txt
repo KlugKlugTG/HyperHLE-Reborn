@@ -1,1 +1,1 @@
-stall_exit=1
+stall_exit=124

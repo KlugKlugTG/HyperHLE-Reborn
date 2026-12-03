@@ -1,0 +1,448 @@
+# host-stacks.txt: 197 lines, 20448 bytes
+## most frequent normalized lines
+     27  #N  N in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-N.N.N-1ubuntu1~N.N.N.so
+     11  
+     10  #N  N in ?? ()
+      9  [New LWP N]
+      9  #N  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:N
+      9  #N  N in __internal_syscall_cancel (a1=a1@entry=N, a2=<optimized out>, a3=a3@entry=N, a4=a4@entry=N, a5=a5@entry=N, a6=a6@entry=N, nr=N) at ./nptl/cancellation.c:N
+      9  #N  N in __futex_abstimed_wait_common64 (private=N, futex_word=N, expected=N, op=N, abstime=N, cancel=true) at ./nptl/futex-internal.c:N
+      9  #N  __futex_abstimed_wait_common (futex_word=N, expected=N, clockid=N, abstime=N, private=N, cancel=true) at ./nptl/futex-internal.c:N
+      9  #N  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=N, expected=expected@entry=N, clockid=clockid@entry=N, abstime=abstime@entry=N, private=private@entry=N) at ./nptl/futex-internal.c:N
+      9  #N  N in __pthread_cond_wait_common (cond=<optimized out>, mutex=N, clockid=N, abstime=N) at ./nptl/pthread_cond_wait.c:N
+      9  #N  ___pthread_cond_wait (cond=<optimized out>, mutex=N) at ./nptl/pthread_cond_wait.c:N
+      9  #N N in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:N
+      9  #N N in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:N
+      5  Thread N (Thread N (LWP N) "touchHLE"):
+      4    N runner    N   N N   N.9g  N S   N.N  N.N   N:N.N llvmpip+
+      4    N runner    N   N N   N.9g  N S   N.N  N.N   N:N.N touchHLE
+      4    N    Thread N (LWP N) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:N
+      4  Thread N (Thread N (LWP N) "llvmpipe-N"):
+      3    N    Thread N (LWP N) "llvmpipe-N"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:N
+      3  #N N in touchHLE::objc::messages::objc_msgSend_inner ()
+      2  #N N in <touchHLE::environment::Environment>::run_inner ()
+      2  #N N in <touchHLE::abi::GuestFunction>::call_without_pushing_stack_frame ()
+      1  emulator still running after 40s (pid N)
+      1  --- thread CPU usage
+      1  top - N:N:N up N min,  N users,  load average: N.N, N.N, N.N
+      1  Threads:  N total,   N running,   N sleeping,   N stopped,   N zombie
+      1  %Cpu(s): N.N us,  N.N sy,  N.N ni, N.N id,  N.N wa,  N.N hi,  N.N si,  N.N st 
+      1  MiB Mem :  N.N total,   N.N free,   N.N used,   N.N buff/cache     
+      1  MiB Swap:   N.N total,   N.N free,      N.N used.  N.N avail Mem 
+      1      PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+      1    N runner    N   N N   N.9g  N R  N.N  N.N   N:N.N touchHLE
+      1    N runner    N  N N   N.9g  N S   N.N  N.N   N:N.N touchHL+
+      1  --- host backtraces
+      1  [Thread debugging using libthread_db enabled]
+      1  Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.N".
+      1  N in ?? ()
+      1    Id   Target Id                                          Frame 
+      1  * N    Thread N (LWP N) "touchHLE"       N in ?? ()
+      1    N    Thread N (LWP N) "touchHL:disk$N" __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:N
+      1    N   Thread N (LWP N) "llvmpipe-N"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:N
+      1  Thread N (Thread N (LWP N) "touchHL:disk$N"):
+      1  #N N in Dynarmic::Backend::BlockRangeInformation<unsigned int>::AddRange(boost::icl::discrete_interval<unsigned int, std::less>, Dynarmic::IR::LocationDescriptor) ()
+      1  #N N in Dynarmic::Backend::X64::A32EmitX64::Emit(Dynarmic::IR::Block&) ()
+      1  #N N in Dynarmic::A32::Jit::Run() ()
+      1  #N N in touchHLE_DynarmicWrapper_run_or_step ()
+      1  #N N in <touchHLE::frameworks::uikit::ui_view_controller::CLASSES::{closure#N} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL)>>::call_once ()
+      1  #N N in <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>) -> touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true> as touchHLE::abi::CallFromGuest>::call_from_guest ()
+      1  #N N in touchHLE::objc::objc_msgSend ()
+      1  #N N in <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest ()
+      1  [Inferior N (process N) detached]
+## head
+emulator still running after 40s (pid 22867)
+--- thread CPU usage
+top - 04:22:50 up 13 min,  0 users,  load average: 1.18, 2.08, 1.47
+Threads:  10 total,   1 running,   9 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 24.4 us,  2.4 sy,  0.0 ni, 73.2 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  15983.0 total,   4378.4 free,   2878.0 used,   9123.7 buff/cache     
+MiB Swap:   3072.0 total,   3072.0 free,      0.0 used.  13105.1 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  22867 runner    20   0 6461976   1.9g  98812 R  90.9  12.3   0:40.19 touchHLE
+  22869 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 llvmpip+
+  22870 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 llvmpip+
+  22871 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 llvmpip+
+  22872 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 llvmpip+
+  22873 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHLE
+  22874 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHLE
+  22875 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHLE
+  22876 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHLE
+  22877 runner    39  19 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHL+
+--- host backtraces
+[New LWP 22877]
+[New LWP 22876]
+[New LWP 22875]
+[New LWP 22874]
+[New LWP 22873]
+[New LWP 22872]
+[New LWP 22871]
+[New LWP 22870]
+[New LWP 22869]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+0x0000779f4839aa65 in ?? ()
+  Id   Target Id                                          Frame 
+* 1    Thread 0x77a08f8a89c0 (LWP 22867) "touchHLE"       0x0000779f4839aa65 in ?? ()
+  2    Thread 0x77a05bfff6c0 (LWP 22877) "touchHL:disk$0" __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  3    Thread 0x77a06dffd6c0 (LWP 22876) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  4    Thread 0x77a06effe6c0 (LWP 22875) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  5    Thread 0x77a06ffff6c0 (LWP 22874) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  6    Thread 0x77a07d0936c0 (LWP 22873) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  7    Thread 0x77a07e0946c0 (LWP 22872) "llvmpipe-3"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  8    Thread 0x77a07f0956c0 (LWP 22871) "llvmpipe-2"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  9    Thread 0x77a0800966c0 (LWP 22870) "llvmpipe-1"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  10   Thread 0x77a0810976c0 (LWP 22869) "llvmpipe-0"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+
+Thread 10 (Thread 0x77a0810976c0 (LWP 22869) "llvmpipe-0"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554019044, a2=<optimized out>, a3=a3@entry=2349473155, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd910ae4, expected=2349473155, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd910ae4, expected=2349473155, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd910ae4, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd910a98, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd910a98) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c21df0f in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 9 (Thread 0x77a0800966c0 (LWP 22870) "llvmpipe-1"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554019396, a2=<optimized out>, a3=a3@entry=2349473155, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd910c44, expected=2349473155, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd910c44, expected=2349473155, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd910c44, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd910bf8, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd910bf8) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c21df0f in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 8 (Thread 0x77a07f0956c0 (LWP 22871) "llvmpipe-2"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554019748, a2=<optimized out>, a3=a3@entry=2349473155, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd910da4, expected=2349473155, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd910da4, expected=2349473155, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd910da4, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd910d58, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd910d58) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c21df0f in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 7 (Thread 0x77a07e0946c0 (LWP 22872) "llvmpipe-3"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554020100, a2=<optimized out>, a3=a3@entry=0, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd910f04, expected=0, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd910f04, expected=0, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd910f04, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd910eb8, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd910eb8) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c21df0f in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 6 (Thread 0x77a07d0936c0 (LWP 22873) "touchHLE"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554040616, a2=<optimized out>, a3=a3@entry=2401889693, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd915f28, expected=2401889693, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd915f28, expected=2401889693, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd915f28, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd915ee0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd915ee0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c215dec in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 5 (Thread 0x77a06ffff6c0 (LWP 22874) "touchHLE"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554040616, a2=<optimized out>, a3=a3@entry=2401889693, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd915f28, expected=2401889693, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd915f28, expected=2401889693, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd915f28, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd915ee0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd915ee0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c215dec in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 4 (Thread 0x77a06effe6c0 (LWP 22875) "touchHLE"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554040616, a2=<optimized out>, a3=a3@entry=2401889693, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd915f28, expected=2401889693, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd915f28, expected=2401889693, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd915f28, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd915ee0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd915ee0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c215dec in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 3 (Thread 0x77a06dffd6c0 (LWP 22876) "touchHLE"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554040616, a2=<optimized out>, a3=a3@entry=2401889693, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd915f28, expected=2401889693, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd915f28, expected=2401889693, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd915f28, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd915ee0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd915ee0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c215dec in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 2 (Thread 0x77a05bfff6c0 (LWP 22877) "touchHL:disk$0"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554209552, a2=<optimized out>, a3=a3@entry=0, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd93f310, expected=0, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd93f310, expected=0, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd93f310, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd93f2c0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd93f2c0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08beab39c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 1 (Thread 0x77a08f8a89c0 (LWP 22867) "touchHLE"):
+#0  0x0000779f4839aa65 in ?? ()
+#1  0x0000000000019551 in ?? ()
+#2  0x00000000000195ba in ?? ()
+#3  0x000077a041e644a8 in ?? ()
+#4  0x00005b5acf98a990 in ?? ()
+#5  0x000077a05a5fa128 in ?? ()
+#6  0x000077a05a5fa0e8 in ?? ()
+#7  0x000077a05a5fa2b0 in ?? ()
+#8  0x000077a06c0ff2e8 in ?? ()
+#9  0x000077a05a5fa150 in ?? ()
+#10 0x00005b5a9991d2aa in Dynarmic::Backend::BlockRangeInformation<unsigned int>::AddRange(boost::icl::discrete_interval<unsigned int, std::less>, Dynarmic::IR::LocationDescriptor) ()
+#11 0x00005b5a998c14f4 in Dynarmic::Backend::X64::A32EmitX64::Emit(Dynarmic::IR::Block&) ()
+#12 0x00005b5a99869dbf in Dynarmic::A32::Jit::Run() ()
+#13 0x00005b5a9985e2f9 in touchHLE_DynarmicWrapper_run_or_step ()
+#14 0x00005b5a988a88d8 in <touchHLE::environment::Environment>::run_inner ()
+#15 0x00005b5a988d206c in <touchHLE::abi::GuestFunction>::call_without_pushing_stack_frame ()
+#16 0x00005b5a988c5c46 in touchHLE::objc::messages::objc_msgSend_inner ()
+#17 0x00005b5a98a22ed2 in <touchHLE::frameworks::uikit::ui_view_controller::CLASSES::{closure#14} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL)>>::call_once ()
+#18 0x00005b5a99094bb5 in <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>) -> touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true> as touchHLE::abi::CallFromGuest>::call_from_guest ()
+#19 0x00005b5a988c61dc in touchHLE::objc::messages::objc_msgSend_inner ()
+#20 0x00005b5a98ebbb45 in touchHLE::objc::objc_msgSend ()
+#21 0x00005b5a990946a5 in <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest ()
+#22 0x00005b5a988aa9a0 in <touchHLE::environment::Environment>::run_inner ()
+#23 0x00005b5a988d206c in <touchHLE::abi::GuestFunction>::call_without_pushing_stack_frame ()
+#24 0x00005b5a988c5c46 in touchHLE::objc::messages::objc_msgSend_inner ()
+[Inferior 1 (process 22867) detached]
+## tail
+emulator still running after 40s (pid 22867)
+--- thread CPU usage
+top - 04:22:50 up 13 min,  0 users,  load average: 1.18, 2.08, 1.47
+Threads:  10 total,   1 running,   9 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 24.4 us,  2.4 sy,  0.0 ni, 73.2 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  15983.0 total,   4378.4 free,   2878.0 used,   9123.7 buff/cache     
+MiB Swap:   3072.0 total,   3072.0 free,      0.0 used.  13105.1 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  22867 runner    20   0 6461976   1.9g  98812 R  90.9  12.3   0:40.19 touchHLE
+  22869 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 llvmpip+
+  22870 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 llvmpip+
+  22871 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 llvmpip+
+  22872 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 llvmpip+
+  22873 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHLE
+  22874 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHLE
+  22875 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHLE
+  22876 runner    20   0 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHLE
+  22877 runner    39  19 6461976   1.9g  98812 S   0.0  12.3   0:00.00 touchHL+
+--- host backtraces
+[New LWP 22877]
+[New LWP 22876]
+[New LWP 22875]
+[New LWP 22874]
+[New LWP 22873]
+[New LWP 22872]
+[New LWP 22871]
+[New LWP 22870]
+[New LWP 22869]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+0x0000779f4839aa65 in ?? ()
+  Id   Target Id                                          Frame 
+* 1    Thread 0x77a08f8a89c0 (LWP 22867) "touchHLE"       0x0000779f4839aa65 in ?? ()
+  2    Thread 0x77a05bfff6c0 (LWP 22877) "touchHL:disk$0" __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  3    Thread 0x77a06dffd6c0 (LWP 22876) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  4    Thread 0x77a06effe6c0 (LWP 22875) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  5    Thread 0x77a06ffff6c0 (LWP 22874) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  6    Thread 0x77a07d0936c0 (LWP 22873) "touchHLE"       __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  7    Thread 0x77a07e0946c0 (LWP 22872) "llvmpipe-3"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  8    Thread 0x77a07f0956c0 (LWP 22871) "llvmpipe-2"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  9    Thread 0x77a0800966c0 (LWP 22870) "llvmpipe-1"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+  10   Thread 0x77a0810976c0 (LWP 22869) "llvmpipe-0"     __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+
+Thread 10 (Thread 0x77a0810976c0 (LWP 22869) "llvmpipe-0"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554019044, a2=<optimized out>, a3=a3@entry=2349473155, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd910ae4, expected=2349473155, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd910ae4, expected=2349473155, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd910ae4, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd910a98, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd910a98) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c21df0f in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 9 (Thread 0x77a0800966c0 (LWP 22870) "llvmpipe-1"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554019396, a2=<optimized out>, a3=a3@entry=2349473155, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd910c44, expected=2349473155, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd910c44, expected=2349473155, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd910c44, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd910bf8, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd910bf8) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c21df0f in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 8 (Thread 0x77a07f0956c0 (LWP 22871) "llvmpipe-2"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554019748, a2=<optimized out>, a3=a3@entry=2349473155, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd910da4, expected=2349473155, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd910da4, expected=2349473155, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd910da4, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd910d58, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd910d58) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c21df0f in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 7 (Thread 0x77a07e0946c0 (LWP 22872) "llvmpipe-3"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554020100, a2=<optimized out>, a3=a3@entry=0, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd910f04, expected=0, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd910f04, expected=0, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd910f04, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd910eb8, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd910eb8) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c21df0f in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 6 (Thread 0x77a07d0936c0 (LWP 22873) "touchHLE"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554040616, a2=<optimized out>, a3=a3@entry=2401889693, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd915f28, expected=2401889693, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd915f28, expected=2401889693, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd915f28, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd915ee0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd915ee0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c215dec in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 5 (Thread 0x77a06ffff6c0 (LWP 22874) "touchHLE"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554040616, a2=<optimized out>, a3=a3@entry=2401889693, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd915f28, expected=2401889693, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd915f28, expected=2401889693, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd915f28, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd915ee0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd915ee0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c215dec in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 4 (Thread 0x77a06effe6c0 (LWP 22875) "touchHLE"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554040616, a2=<optimized out>, a3=a3@entry=2401889693, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd915f28, expected=2401889693, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd915f28, expected=2401889693, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd915f28, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd915ee0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd915ee0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c215dec in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 3 (Thread 0x77a06dffd6c0 (LWP 22876) "touchHLE"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554040616, a2=<optimized out>, a3=a3@entry=2401889693, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd915f28, expected=2401889693, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd915f28, expected=2401889693, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd915f28, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd915ee0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd915ee0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08c215dec in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 2 (Thread 0x77a05bfff6c0 (LWP 22877) "touchHL:disk$0"):
+#0  __syscall_cancel_arch () at ../sysdeps/unix/sysv/linux/x86_64/syscall_cancel.S:56
+#1  0x000077a08f2a827c in __internal_syscall_cancel (a1=a1@entry=100445554209552, a2=<optimized out>, a3=a3@entry=0, a4=a4@entry=0, a5=a5@entry=0, a6=a6@entry=4294967295, nr=202) at ./nptl/cancellation.c:49
+#2  0x000077a08f2a8657 in __futex_abstimed_wait_common64 (private=0, futex_word=0x5b5acd93f310, expected=0, op=393, abstime=0x0, cancel=true) at ./nptl/futex-internal.c:57
+#3  __futex_abstimed_wait_common (futex_word=0x5b5acd93f310, expected=0, clockid=0, abstime=0x0, private=0, cancel=true) at ./nptl/futex-internal.c:87
+#4  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x5b5acd93f310, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#5  0x000077a08f2ab0c7 in __pthread_cond_wait_common (cond=<optimized out>, mutex=0x5b5acd93f2c0, clockid=0, abstime=0x0) at ./nptl/pthread_cond_wait.c:421
+#6  ___pthread_cond_wait (cond=<optimized out>, mutex=0x5b5acd93f2c0) at ./nptl/pthread_cond_wait.c:453
+#7  0x000077a08bef78dd in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#8  0x000077a08beab39c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#9  0x000077a08bef781c in ?? () from /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+#10 0x000077a08f2abdeb in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:454
+#11 0x000077a08f33f4dc in __GI___clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 1 (Thread 0x77a08f8a89c0 (LWP 22867) "touchHLE"):
+#0  0x0000779f4839aa65 in ?? ()
+#1  0x0000000000019551 in ?? ()
+#2  0x00000000000195ba in ?? ()
+#3  0x000077a041e644a8 in ?? ()
+#4  0x00005b5acf98a990 in ?? ()
+#5  0x000077a05a5fa128 in ?? ()
+#6  0x000077a05a5fa0e8 in ?? ()
+#7  0x000077a05a5fa2b0 in ?? ()
+#8  0x000077a06c0ff2e8 in ?? ()
+#9  0x000077a05a5fa150 in ?? ()
+#10 0x00005b5a9991d2aa in Dynarmic::Backend::BlockRangeInformation<unsigned int>::AddRange(boost::icl::discrete_interval<unsigned int, std::less>, Dynarmic::IR::LocationDescriptor) ()
+#11 0x00005b5a998c14f4 in Dynarmic::Backend::X64::A32EmitX64::Emit(Dynarmic::IR::Block&) ()
+#12 0x00005b5a99869dbf in Dynarmic::A32::Jit::Run() ()
+#13 0x00005b5a9985e2f9 in touchHLE_DynarmicWrapper_run_or_step ()
+#14 0x00005b5a988a88d8 in <touchHLE::environment::Environment>::run_inner ()
+#15 0x00005b5a988d206c in <touchHLE::abi::GuestFunction>::call_without_pushing_stack_frame ()
+#16 0x00005b5a988c5c46 in touchHLE::objc::messages::objc_msgSend_inner ()
+#17 0x00005b5a98a22ed2 in <touchHLE::frameworks::uikit::ui_view_controller::CLASSES::{closure#14} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL)>>::call_once ()
+#18 0x00005b5a99094bb5 in <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>) -> touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true> as touchHLE::abi::CallFromGuest>::call_from_guest ()
+#19 0x00005b5a988c61dc in touchHLE::objc::messages::objc_msgSend_inner ()
+#20 0x00005b5a98ebbb45 in touchHLE::objc::objc_msgSend ()
+#21 0x00005b5a990946a5 in <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest ()
+#22 0x00005b5a988aa9a0 in <touchHLE::environment::Environment>::run_inner ()
+#23 0x00005b5a988d206c in <touchHLE::abi::GuestFunction>::call_without_pushing_stack_frame ()
+#24 0x00005b5a988c5c46 in touchHLE::objc::messages::objc_msgSend_inner ()
+[Inferior 1 (process 22867) detached]

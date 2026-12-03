@@ -1,0 +1,612 @@
+# gui-host-sample.log: 283 lines, 9351 bytes
+## most frequent normalized lines
+     95   N. N
+     38   N. [host function]
+     19  STALL-DIAG no frame presented for N ms; current thread #N PC=N LR=N FP=N SP=N
+     19  STALL-DIAG thread #N blocked_by=NotBlocked
+     19  Attempting to produce stack trace for current thread (#N):
+     19   N. N (PC)
+     19   N. N (LR)
+     19  Next FP is null.
+      3  
+      1  HyperHLE UNOFFICIAL v0.N.N (7ee3a27)
+      1  Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/N.
+      1  HyperHLE: Base path for HyperHLE files: .
+      1  App bundle info:
+      1  - Display name: PocketGuitar
+      1  - Version: N.N
+      1  - Identifier: net.podmap.PocketGuitar
+      1  - Internal name (canonical): PocketGuitar.app
+      1  - Minimum OS version: (not specified)
+      1  - Required device capabilities: (not specified)
+      1  - Device family: iPhone
+      1  No options found for this app in touchHLE_default_options.txt
+      1  Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error N)
+      1  HyperHLE::environment: iPhone3GS device family is chosen.
+      1  HyperHLE::bundle: Using launch image: /var/mobile/Applications/N-N-N-N-N/PocketGuitar.app/Default.png
+      1  HyperHLE::gles: Creating an OpenGL ES N.N context:
+      1  HyperHLE::gles: Trying: Native OpenGL ES N.N
+      1  HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+      1  HyperHLE::gles: Trying: OpenGL ES N.N via touchHLE GLES1-on-GL2 layer
+      1  HyperHLE::gles: => Success!
+      1  HyperHLE::window: Driver info: OpenGL N.N (Compatibility Profile) Mesa N.N.N-1ubuntu1~N.N.N / Mesa / llvmpipe (LLVM N.N.N, N bits)
+      1  HyperHLE::environment: Guest heap: capped at N MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+      1  HyperHLE::mach_o: Loading armv6 slice for "PocketGuitar"
+      1  HyperHLE::mach_o: Skipping unsupported ARM FAT subtype N
+      1  HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.N.dylib"
+      1  HyperHLE::dyld: Guest C++ SjLj runtime available: false
+      1  HyperHLE::mem: Dynarmic Fastmem enabled with a N-byte guarded null segment.
+      1  CPU emulation begins now.
+      1  HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.N.dylib", "/var/mobile/Applications/N-N-N-N-N/PocketGuitar.app/PocketGuitar"]
+      1  HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: PocketGuitarAppDelegate (original: UICustomObject)
+      1  HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow N frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=true subviews=N
+      1  HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+      1  PocketGuitar[N] distance=N.N
+## head
+HyperHLE UNOFFICIAL v0.2.3 (7ee3a27)
+Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47033119472.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: PocketGuitar
+- Version: 1.0
+- Identifier: net.podmap.PocketGuitar
+- Internal name (canonical): PocketGuitar.app
+- Minimum OS version: (not specified)
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.6 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1 / Mesa / llvmpipe (LLVM 22.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "PocketGuitar"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/PocketGuitar"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: PocketGuitarAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x4ed00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+PocketGuitar[0] distance=80.000000
+STALL-DIAG no frame presented for 6000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 8000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 10000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 12000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 14000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 16000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 18000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 20000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 22000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 24000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 26000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 28000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 30000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 32000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 34000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 36000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 38000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 40000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 42000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+## tail
+HyperHLE UNOFFICIAL v0.2.3 (7ee3a27)
+Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47033119472.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: PocketGuitar
+- Version: 1.0
+- Identifier: net.podmap.PocketGuitar
+- Internal name (canonical): PocketGuitar.app
+- Minimum OS version: (not specified)
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.6 (Compatibility Profile) Mesa 26.2.4-1ubuntu1~26.04.1 / Mesa / llvmpipe (LLVM 22.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "PocketGuitar"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/PocketGuitar.app/PocketGuitar"]
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: PocketGuitarAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x4ed00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+PocketGuitar[0] distance=80.000000
+STALL-DIAG no frame presented for 6000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 8000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 10000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 12000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 14000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 16000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 18000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 20000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 22000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 24000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 26000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 28000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 30000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 32000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 34000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 36000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 38000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 40000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
+STALL-DIAG no frame presented for 42000 ms; current thread #0 PC=0x1a5a8 LR=0xe1c9 FP=0xffeffd5c SP=0xffeffd34
+STALL-DIAG thread #0 blocked_by=NotBlocked
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x1a5a8 (PC)
+ 1. 0xe1c9 (LR)
+ 2. 0xdf1f
+ 3. 0x608f
+ 4. 0x6a43
+ 5. 0x4ffd
+ 6. [host function]
+ 7. [host function]
+ 8. 0x2034
+Next FP is null.
