@@ -288,6 +288,12 @@ jobs:
               grep -nEi '^error|error\[|warning:|cannot find|failed|panicked|not found|No such file' "$log" \
                 | head -200 | cut -c 1-500 || true
               echo
+              echo "### $name (every diagnostic's file:line)"
+              # The message-only grep above hides *where* a diagnostic is, and
+              # the Actions log host is unreachable from the sandbox that
+              # drives this workflow, so list every location too.
+              grep -nE '^error|^warning:|^ *--> ' "$log" | head -400 | cut -c 1-300 || true
+              echo
               echo "### $name (error context: 14 lines after each error)"
               # Without the surrounding lines a compile error is undiagnosable
               # from here (the Actions log host is unreachable from the

@@ -1285,8 +1285,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     // to call `retain`/`release` with a full `&mut env` borrow below.
     let renderbuffer_result: Option<u32> = {
         let Some(window) = env.window.as_mut() else {
-            // Headless: there is no drawable to allocate storage for.
-            return 0;
+            // Headless: there is no drawable to allocate storage for. Apple's
+            // docs say passing nil for the drawable succeeds, so report the
+            // same success the nil-drawable path reports.
+            return true;
         };
         match super::sync_context(
             &mut env.framework_state.opengles,

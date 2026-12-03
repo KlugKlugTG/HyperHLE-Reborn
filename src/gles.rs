@@ -1722,21 +1722,6 @@ impl GLESContext for HeadlessGLESContext {
         "headless OpenGL ES context (renders nothing)"
     }
 
-    /// The app can't tell that it isn't rendering, so it must not be able to
-    /// probe for a real driver either: report the plain ES 1.1 profile and no
-    /// host extensions.
-    fn is_es2(&self) -> bool {
-        false
-    }
-
-    fn is_es3(&self) -> bool {
-        false
-    }
-
-    fn pvrtc_native(&self) -> bool {
-        false
-    }
-
     fn new(_window: &mut crate::window::Window) -> Result<Self, String> {
         Err("the headless context has no host window to attach to".to_string())
     }
@@ -1745,7 +1730,10 @@ impl GLESContext for HeadlessGLESContext {
         &'gl_ctx mut self,
         _window: &'win mut crate::window::Window,
     ) -> crate::gles::CurrentGLES<'gl_ctx> {
-        crate::gles::CurrentGLES::Other(Box::new(self))
+        // The context is a unit struct, so a fresh boxed copy is just as
+        // valid as the borrowed one and owns itself for as long as the
+        // current-context guard lives.
+        crate::gles::CurrentGLES::Other(Box::new(HeadlessGLESContext))
     }
 
     unsafe fn make_current_unchecked_for_window<'gl_ctx>(
@@ -1753,7 +1741,10 @@ impl GLESContext for HeadlessGLESContext {
         _make_current_fn: &mut dyn FnMut(&GLContext),
         _loader_fn: &mut dyn FnMut(&'static str) -> *const std::ffi::c_void,
     ) -> crate::gles::CurrentGLES<'gl_ctx> {
-        crate::gles::CurrentGLES::Other(Box::new(self))
+        // The context is a unit struct, so a fresh boxed copy is just as
+        // valid as the borrowed one and owns itself for as long as the
+        // current-context guard lives.
+        crate::gles::CurrentGLES::Other(Box::new(HeadlessGLESContext))
     }
 }
 
