@@ -3980,15 +3980,18 @@ impl Environment {
                             let trace_host_call = host_call_tracing_enabled(trace_symbol);
                             if trace_host_call {
                                 let regs = self.cpu.regs();
+                                let (sp, lr) = (regs[cpu::Cpu::SP], regs[cpu::Cpu::LR]);
                                 log!(
                                     "HOST-CALL t{} {} r0={:#010x} r1={:#010x} \
-                                     r2={:#010x} r3={:#010x}",
+                                     r2={:#010x} r3={:#010x} lr={:#010x} sp={:#010x}",
                                     self.current_thread,
                                     trace_symbol,
                                     regs[0],
                                     regs[1],
                                     regs[2],
-                                    regs[3]
+                                    regs[3],
+                                    lr,
+                                    sp
                                 );
                             }
                             {

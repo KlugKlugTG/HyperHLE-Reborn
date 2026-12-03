@@ -522,7 +522,23 @@ pub fn AudioFileOpenURL(
 
     let path = to_rust_path(env, in_file_ref);
     let host_object = match audio::AudioFile::open_for_reading(path.clone(), &env.fs) {
-        Ok(audio_file) => AudioFileHostObject::Real(audio_file),
+        Ok(audio_file) => {
+            // Name the asset: "which sound file is this, and did it parse?" is
+            // the first question when a game loads but plays nothing, and the
+            // path is the only identifier the guest gives us.
+            let description = audio_file.audio_description();
+            log!(
+                "AudioFileOpenURL: opened {:?} ({} bytes, {:.0} Hz, {} ch, \
+                 {} bits, format {:?})",
+                path,
+                audio_file.byte_count(),
+                description.sample_rate,
+                description.channels_per_frame,
+                description.bits_per_channel,
+                description.format
+            );
+            AudioFileHostObject::Real(audio_file)
+        }
         Err(error) => {
             log!(
                 "Внимание: AudioFileOpenURL() для пути {:?} завершился ошибкой: \
@@ -542,6 +558,11 @@ pub fn AudioFileOpenURL(
     if !out_audio_file.is_null() {
         env.mem.write(out_audio_file, guest_audio_file);
     }
+    log!(
+        "AudioFileOpenURL: AudioFileID {:?} for {:?}",
+        guest_audio_file,
+        path
+    );
 
     kAudioFileSuccess
 }

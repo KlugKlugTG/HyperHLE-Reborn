@@ -1230,22 +1230,33 @@ fn AudioQueueOfflineRender(
         } else {
             1
         };
-        if sample_rate as f64 != out_format.sample_rate {
-            static LOGGED: std::sync::Once = std::sync::Once::new();
-            LOGGED.call_once(|| {
-                log!(
-                    "AudioQueueOfflineRender: decoded audio is {} Hz but the offline \
-                     render format is {} Hz; not resampling.",
-                    sample_rate,
-                    { out_format.sample_rate }
-                )
-            });
-        }
+        // Resample to the rate the app asked for *before* storing the samples.
+        //
+        // This path exists because the app decodes the sound itself and hands
+        // the PCM to us, and it routinely decodes at the file's own rate (a
+        // 22050 Hz voice track, say) while asking for 44100 Hz output. Leaving
+        // the samples at the decoded rate makes everything play at half speed
+        // and an octave down, so the conversion happens here rather than at
+        // presentation time.
+        let out_rate = out_format.sample_rate;
+        let pcm = if (sample_rate as f64 - out_rate).abs() > f64::EPSILON {
+            log_once!(
+                "AudioQueueOfflineRender: resampling decoded audio from {} Hz to \
+                 the {} Hz the app asked for",
+                sample_rate,
+                { out_rate }
+            );
+            resample_i16(&pcm, sample_rate as f64, out_rate, decoded_channels as usize)
+        } else {
+            pcm
+        };
         let host_object = State::get(&mut env.framework_state)
             .audio_queues
             .get_mut(&in_aq)
             .unwrap();
-        if host_object.offline_pcm.is_empty() {
+        // The channel count is fixed by the first decoded buffer; later buffers
+        // are remixed to match it below.
+        if host_object.offline_pcm_channels == 0 {
             host_object.offline_pcm_channels = decoded_channels;
         }
         let samples = pcm
@@ -1267,24 +1278,36 @@ fn AudioQueueOfflineRender(
         let () = callback_proc.call_from_host(env, (callback_user_data, in_aq, buffer_ref));
     }
 
-    let Some(host_object) = State::get(&mut env.framework_state)
-        .audio_queues
-        .get_mut(&in_aq)
-    else {
-        return 0;
+    // Convert and copy in a scope of their own.
+    //
+    // Two things matter here. First, the borrow of the queue has to end before
+    // the guest-memory write below, and `Vec::drain(..)` would keep it alive
+    // for as long as the drained iterator lives (an empty `drain` range doesn't
+    // borrow the range argument, so the borrowck error is easy to miss).
+    // Second, Apple's documentation for `AudioQueueOfflineRender` is explicit
+    // that the buffer's `mAudioDataByteSize` is the number of *bytes* produced,
+    // so that's what gets written back — not a frame count.
+    let (bytes, byte_count) = {
+        let Some(host_object) = State::get(&mut env.framework_state)
+            .audio_queues
+            .get_mut(&in_aq)
+        else {
+            return 0;
+        };
+        let channels = host_object.offline_pcm_channels.max(1) as usize;
+        let available = host_object.offline_pcm.len() / channels;
+        let rendered = frames.min(available);
+        // Copy out rather than drain: same effect, no lingering borrow.
+        let end = rendered * channels;
+        let samples: Vec<i16> = host_object.offline_pcm.iter().copied().take(end).collect();
+        host_object.offline_pcm.clear();
+        let mut bytes = Vec::with_capacity(rendered * bytes_per_frame as usize);
+        write_offline_pcm(&samples, channels as u32, &out_format, &mut bytes);
+        let byte_count = bytes.len() as u32;
+        (bytes, byte_count)
     };
-    let channels = host_object.offline_pcm_channels.max(1);
-    let available = host_object.offline_pcm.len() / channels as usize;
-    let rendered = frames.min(available);
-    let samples: Vec<i16> = host_object
-        .offline_pcm
-        .drain(..rendered * channels as usize)
-        .collect();
-    let mut bytes = Vec::with_capacity(rendered * bytes_per_frame as usize);
-    write_offline_pcm(&samples, channels, &out_format, &mut bytes);
 
     let mut buffer = env.mem.read(io_buffer);
-    let byte_count = bytes.len() as GuestUSize;
     if byte_count > 0 {
         env.mem
             .bytes_at_mut(buffer.audio_data.cast(), byte_count)
@@ -1293,6 +1316,43 @@ fn AudioQueueOfflineRender(
     buffer.audio_data_byte_size = byte_count;
     env.mem.write(io_buffer, buffer);
     0 // success
+}
+
+/// Resample 16-bit little-endian interleaved PCM from `src_rate` to `dst_rate`
+/// (linear interpolation, per channel).
+///
+/// Offline rendering hands the app decoded audio at whatever rate the file
+/// happens to be in; apps that ask for a different rate expect it converted,
+/// and without this the sound plays at the wrong speed and pitch.
+fn resample_i16(src: &[u8], src_rate: f64, dst_rate: f64, channels: usize) -> Vec<u8> {
+    let channels = channels.max(1);
+    if src.is_empty() || src_rate <= 0.0 || dst_rate <= 0.0 || (src_rate - dst_rate).abs() < 1e-6 {
+        return src.to_vec();
+    }
+    let frame_bytes = channels * 2;
+    let src_frames = src.len() / frame_bytes;
+    if src_frames == 0 {
+        return Vec::new();
+    }
+    let dst_frames = ((src_frames as f64) * dst_rate / src_rate).round() as usize;
+    let mut out = Vec::with_capacity(dst_frames * frame_bytes);
+    for i in 0..dst_frames {
+        let pos = (i as f64) * src_rate / dst_rate;
+        let idx = (pos.floor() as usize).min(src_frames - 1);
+        let frac = (pos - idx as f64) as f32;
+        let idx_next = (idx + 1).min(src_frames - 1);
+        for ch in 0..channels {
+            let read = |frame: usize| {
+                let offset = frame * frame_bytes + ch * 2;
+                i16::from_le_bytes([src[offset], src[offset + 1]]) as f32
+            };
+            let sample = (read(idx) + (read(idx_next) - read(idx)) * frac)
+                .round()
+                .clamp(-32768.0, 32767.0) as i16;
+            out.extend_from_slice(&sample.to_le_bytes());
+        }
+    }
+    out
 }
 
 /// Convert interleaved samples from `from` channels to `to` channels (mono
