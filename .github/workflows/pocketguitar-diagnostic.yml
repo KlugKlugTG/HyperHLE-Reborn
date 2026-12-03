@@ -143,8 +143,9 @@ jobs:
       - name: Headless run with stall diagnostics
         run: |
           set +e
-          TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_TRACE_LAZY_LINK=1 timeout 45s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/stall.log 2>&1
+          TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_TRACE_LAZY_LINK=1 TOUCHHLE_JIT_WATCH=1 timeout 60s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/stall.log 2>&1
           echo "stall_exit=$?" | tee results/stall-exit.txt
+          grep -n 'JIT-WATCH' results/stall.log | head -n 120 || true
       - name: Screenshots and taps under a virtual display
         env:
           TOUCHHLE_STALL_DIAG: "1"
@@ -297,6 +298,7 @@ jobs:
         if: always()
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           path = Path("test-results/cargo-test.log")
@@ -308,6 +310,29 @@ jobs:
               out += ["## tail"]
               out += lines[-1200:]
               path.with_suffix(".log.trimmed").write_text("\n".join(out) + "\n")
+              # The guest's own stdout is buried between thousands of clang
+              # command lines in the captured test output, so it is extracted
+              # separately: every line of the "test_app stdout" section that
+              # is not a build-system message.
+              noise = re.compile(
+                  r'^(Running "|Building |Built successfully\.$|clang$|Not building a stub for )'
+              )
+              start = next(
+                  (i for i, l in enumerate(lines) if l.startswith("---- test_app stdout ----")),
+                  None,
+              )
+              if start is not None:
+                  end = next(
+                      (
+                          i
+                          for i in range(start + 1, len(lines))
+                          if lines[i].startswith("thread 'test_app'")
+                          or lines[i].startswith("failures:")
+                      ),
+                      len(lines),
+                  )
+                  kept = [l for l in lines[start:end] if not noise.match(l)]
+                  Path("test-results/app-stdout.txt").write_text("\n".join(kept) + "\n")
               if path.stat().st_size > 400_000:
                   path.unlink()
           PY

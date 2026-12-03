@@ -4,11 +4,14 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <optional>
+#include <thread>
 
 #include "dynarmic/frontend/A32/a32_ir_emitter.h"
 #include "dynarmic/interface/A32/a32.h"
@@ -27,6 +30,116 @@
 namespace touchHLE::cpu {
 
 using VAddr = std::uint32_t;
+
+// TEMPORARY (issue #427, PocketGuitar): a watchdog for the situation where a
+// single `Jit::Run()` call never returns because the JIT keeps compiling
+// blocks. It is inactive unless TOUCHHLE_JIT_WATCH is set to a non-zero
+// value, and it only ever prints a report and exits, so it cannot change
+// emulation behaviour.
+namespace {
+struct JitWatchState {
+  std::atomic<bool> enabled{false};
+  std::atomic<std::uint64_t> code_reads{0};
+  std::atomic<std::uint64_t> blocks{0};
+  std::atomic<std::uint32_t> ring_idx{0};
+  std::atomic<std::uint32_t> ring_pc[64]{};
+  std::atomic<std::uint32_t> ring_upper[64]{};
+  std::atomic<std::uint64_t> runs_started{0};
+  std::atomic<std::uint64_t> runs_finished{0};
+  std::atomic<std::uint32_t> entry_pc{0};
+  std::atomic<std::uint32_t> entry_cpsr{0};
+  std::atomic<std::uint32_t> entry_fpscr{0};
+  std::atomic<std::uint32_t> last_code_pc{0};
+  std::atomic<std::uint32_t> code_ring_idx{0};
+  std::atomic<std::uint32_t> code_ring_pc[16]{};
+  std::atomic<std::uint32_t> code_ring_val[16]{};
+  std::atomic<std::uint64_t> unmapped_code_reads{0};
+  bool started = false;
+};
+
+JitWatchState &jit_watch() {
+  static JitWatchState state;
+  return state;
+}
+
+void jit_watch_report() {
+  auto &w = jit_watch();
+  std::fprintf(stderr,
+               "JIT-WATCH: no run has finished for 10 s; runs_started=%llu "
+               "runs_finished=%llu blocks=%llu code_reads=%llu "
+               "unmapped_code_reads=%llu\n",
+               static_cast<unsigned long long>(w.runs_started.load()),
+               static_cast<unsigned long long>(w.runs_finished.load()),
+               static_cast<unsigned long long>(w.blocks.load()),
+               static_cast<unsigned long long>(w.code_reads.load()),
+               static_cast<unsigned long long>(w.unmapped_code_reads.load()));
+  std::fprintf(stderr,
+               "JIT-WATCH: current run entry pc=0x%08x cpsr=0x%08x "
+               "fpscr=0x%08x; last code read pc=0x%08x\n",
+               w.entry_pc.load(), w.entry_cpsr.load(), w.entry_fpscr.load(),
+               w.last_code_pc.load());
+  const std::uint32_t next = w.ring_idx.load();
+  std::uint32_t min_pc = 0xffffffff, max_pc = 0;
+  for (std::uint32_t i = 0; i < 64; i++) {
+    const std::uint32_t pc = w.ring_pc[i].load();
+    if (pc < min_pc) {
+      min_pc = pc;
+    }
+    if (pc > max_pc) {
+      max_pc = pc;
+    }
+  }
+  std::fprintf(stderr, "JIT-WATCH: last 64 block starts span 0x%08x-0x%08x\n",
+               min_pc, max_pc);
+  for (std::uint32_t i = 0; i < 64; i++) {
+    const std::uint32_t idx = (next + i) % 64;
+    std::fprintf(stderr, "JIT-WATCH:   [%2u] pc=0x%08x upper=0x%08x\n", i,
+                 w.ring_pc[idx].load(), w.ring_upper[idx].load());
+  }
+  const std::uint32_t code_next = w.code_ring_idx.load();
+  for (std::uint32_t i = 0; i < 16; i++) {
+    const std::uint32_t idx = (code_next + i) % 16;
+    std::fprintf(stderr, "JIT-WATCH:   code[%2u] 0x%08x: 0x%08x\n", i,
+                 w.code_ring_pc[idx].load(), w.code_ring_val[idx].load());
+  }
+  std::fflush(stderr);
+  std::_Exit(42);
+}
+
+void jit_watch_start() {
+  auto &w = jit_watch();
+  if (w.started) {
+    return;
+  }
+  w.started = true;
+  const char *value = std::getenv("TOUCHHLE_JIT_WATCH");
+  if (value == nullptr || value[0] == '\0' || value[0] == '0') {
+    return;
+  }
+  w.enabled.store(true);
+  std::thread([] {
+    auto &w = jit_watch();
+    std::uint64_t last_blocks = 0;
+    std::uint64_t last_runs = 0;
+    int stuck_seconds = 0;
+    for (;;) {
+      std::this_thread::sleep_for(std::chrono::seconds(1));
+      const std::uint64_t blocks = w.blocks.load();
+      const std::uint64_t runs = w.runs_finished.load();
+      if (runs == last_runs && blocks != last_blocks) {
+        stuck_seconds++;
+      } else {
+        stuck_seconds = 0;
+      }
+      last_blocks = blocks;
+      last_runs = runs;
+      if (stuck_seconds >= 10) {
+        jit_watch_report();
+      }
+    }
+  }).detach();
+}
+} // namespace
 
 // Types and functions defined in Rust
 extern "C" {
@@ -162,7 +275,20 @@ private:
     return value;
   }
 
-  bool PreCodeReadHook(bool, VAddr, Dynarmic::A32::IREmitter &ir) override {
+  bool PreCodeReadHook(bool, VAddr vaddr, Dynarmic::A32::IREmitter &ir) override {
+    // TEMPORARY (issue #427): record where blocks start. A block that has no
+    // terminal yet is being translated from its first instruction.
+    if (jit_watch().enabled.load(std::memory_order_relaxed) &&
+        !ir.block.HasTerminal()) {
+      auto &w = jit_watch();
+      const std::uint32_t idx =
+          w.ring_idx.fetch_add(1, std::memory_order_relaxed) % 64;
+      w.ring_pc[idx].store(vaddr, std::memory_order_relaxed);
+      w.ring_upper[idx].store(
+          static_cast<std::uint32_t>(ir.current_location.UniqueHash() >> 32),
+          std::memory_order_relaxed);
+      w.blocks.fetch_add(1, std::memory_order_relaxed);
+    }
     // Dynarmic normally translates up to the next control transfer. A run of
     // zero halfwords is valid Thumb (LSLS r0, r0, #0) and can span megabytes.
     // End the block at an instruction boundary so IR memory and the latency
@@ -175,21 +301,41 @@ private:
   }
 
   std::optional<std::uint32_t> MemoryReadCode(VAddr vaddr) override {
+    // TEMPORARY (issue #427): count code reads and remember the last address.
+    const bool watching = jit_watch().enabled.load(std::memory_order_relaxed);
+    if (watching) {
+      auto &w = jit_watch();
+      w.code_reads.fetch_add(1, std::memory_order_relaxed);
+      w.last_code_pc.store(vaddr, std::memory_order_relaxed);
+    }
     // Code reads are always 4-byte aligned per the UserCallbacks contract,
     // and they are by far the most frequent callback during block
     // compilation, so they benefit the most from the direct path.
+    std::optional<std::uint32_t> result;
     if (std::uint8_t *ptr = direct_ptr(vaddr, 4, 4)) {
       std::uint32_t value;
       std::memcpy(&value, ptr, 4);
-      return value;
-    }
-    bool error;
-    auto value = touchHLE_cpu_read_u32(mem, vaddr, &error);
-    if (error) {
-      return std::nullopt;
+      result = value;
     } else {
-      return value;
+      bool error;
+      auto value = touchHLE_cpu_read_u32(mem, vaddr, &error);
+      if (error) {
+        if (watching) {
+          jit_watch().unmapped_code_reads.fetch_add(
+              1, std::memory_order_relaxed);
+        }
+        return std::nullopt;
+      }
+      result = value;
     }
+    if (watching) {
+      auto &w = jit_watch();
+      const std::uint32_t idx =
+          w.code_ring_idx.fetch_add(1, std::memory_order_relaxed) % 16;
+      w.code_ring_pc[idx].store(vaddr, std::memory_order_relaxed);
+      w.code_ring_val[idx].store(*result, std::memory_order_relaxed);
+    }
+    return result;
   }
 
   void MemoryWrite8(VAddr vaddr, std::uint8_t value) override {
@@ -573,6 +719,15 @@ public:
 
   std::int32_t run_or_step(touchHLE_Mem *mem, std::uint64_t *ticks) {
     env.mem = mem;
+    // TEMPORARY (issue #427): tell the watchdog when a run starts and ends.
+    jit_watch_start();
+    if (jit_watch().enabled.load(std::memory_order_relaxed)) {
+      auto &w = jit_watch();
+      w.entry_pc.store(cpu->Regs()[15], std::memory_order_relaxed);
+      w.entry_cpsr.store(cpu->Cpsr(), std::memory_order_relaxed);
+      w.entry_fpscr.store(cpu->Fpscr(), std::memory_order_relaxed);
+      w.runs_started.fetch_add(1, std::memory_order_relaxed);
+    }
     Dynarmic::HaltReason hr;
     if (ticks) {
       env.ticks_remaining = *ticks;
@@ -598,6 +753,9 @@ public:
     env.mem = nullptr;
     if (ticks) {
       *ticks = env.ticks_remaining;
+    }
+    if (jit_watch().enabled.load(std::memory_order_relaxed)) {
+      jit_watch().runs_finished.fetch_add(1, std::memory_order_relaxed);
     }
     return res;
   }
