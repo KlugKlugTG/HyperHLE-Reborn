@@ -1,4 +1,4 @@
-# cargo-test.log: 6954 lines
+# cargo-test.log: 6955 lines
 ## head
     Updating crates.io index
    Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
@@ -8,6 +8,7 @@
    Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
    Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
    Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+warning: touchHLE_version@0.2.3: Cargo.toml version (v0.2.3) is not a prefix of latest tag (v1.5.0)!
    Compiling touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
    Compiling symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
    Compiling symphonia v0.6.0
@@ -199,8 +200,11 @@ warning: unused import: `Ptr`
   --> src/libc/dispatch_source.rs:11:44
    |
 11 | use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr};
-   |                                            ^^^
 ## tail
+                ^~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:169:12: note: receiver is instance of class declared here
+@interface NSNumber : NSValue
+           ^
 /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/cli_tests.m:7453:19: warning: class method '+numberWithChar:' not found (return type defaults to 'id') [-Wobjc-method-access]
   num = [NSNumber numberWithChar:0];
                   ^~~~~~~~~~~~~~
@@ -268,24 +272,27 @@ warning: unused import: `Ptr`
     [cycle removeAllObjects];
            ^~~~~~~~~~~~~~~~
 66 warnings generated.
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/AutoReleasePoolTest.m:9:17: warning: cannot find interface declaration for 'DeallocDetection'
-@implementation DeallocDetection : NSObject
-                ^
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/AutoReleasePoolTest.m:12:1: warning: method possibly missing a [super dealloc] call [-Wobjc-missing-super-calls]
-}
-^
-2 warnings generated.
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:43:26: warning: implicit declaration of function 'UIGraphicsGetCurrentContext' is invalid in C99 [-Wimplicit-function-declaration]
-  CGContextRef context = UIGraphicsGetCurrentContext();
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/DispatchMainQueue.m:609:39: warning: instance method '-isKindOfClass:' not found (return type defaults to 'id') [-Wobjc-method-access]
+  if (object != (id)group || ![object isKindOfClass:[NSObject class]])
+                                      ^~~~~~~~~~~~~
+1 warning generated.
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:373:27: warning: incompatible pointer types sending 'CGColorRef' (aka 'struct _CGColor *') to parameter of type 'id' [-Wincompatible-pointer-types]
+  [animation setFromValue:CGColorCreateGenericRGB(0.0, 0.70, 0.0, 1.0)];
+                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:433:26: note: passing argument to parameter 'value' here
+- (void)setFromValue:(id)value;
                          ^
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:43:16: warning: incompatible integer to pointer conversion initializing 'CGContextRef' (aka 'struct _CGContext *') with an expression of type 'int' [-Wint-conversion]
-  CGContextRef context = UIGraphicsGetCurrentContext();
-               ^         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:172:18: warning: instance method '-setNeedsDisplay' not found (return type defaults to 'id') [-Wobjc-method-access]
-  [blendTestArea setNeedsDisplay]; // FIXME: normally we should not need that...
-                 ^~~~~~~~~~~~~~~
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:33:12: note: receiver is instance of class declared here
-@interface GUITestsBlendModeTestArea : UIView {
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:374:25: warning: incompatible pointer types sending 'CGColorRef' (aka 'struct _CGColor *') to parameter of type 'id' [-Wincompatible-pointer-types]
+  [animation setToValue:CGColorCreateGenericRGB(0.75, 0.00, 0.25, 1.0)];
+                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:434:24: note: passing argument to parameter 'value' here
+- (void)setToValue:(id)value;
+                       ^
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:470:19: warning: instance method '-addSublayer:' not found (return type defaults to 'id') [-Wobjc-method-access]
+  [testArea.layer addSublayer:sublayer];
+                  ^~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:436:12: note: receiver is instance of class declared here
+@interface CALayer : NSObject
            ^
 3 warnings generated.
 /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCGFontGlyphTestsView.m:111:63: warning: incompatible pointer types sending 'CFURLRef' (aka 'const struct __CFURL *') to parameter of type 'NSURL *' [-Wincompatible-pointer-types]
@@ -375,6 +382,10 @@ warning: unused import: `Ptr`
         ^
         @"%@", 
 17 warnings generated.
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/RespondsToSelector.m:2:17: warning: cannot find interface declaration for 'TestClass'
+@implementation TestClass : NSObject {
+                ^
+1 warning generated.
 /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ObjCExceptions.m:43:28: warning: instance method '-class' not found (return type defaults to 'id') [-Wobjc-method-access]
   return progress + ([self class] == [NestedExceptionMessenger class]);
                            ^~~~~
@@ -386,6 +397,26 @@ warning: unused import: `Ptr`
                       ^~~~
                       NestedExceptionMessenger
 1 warning generated.
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:43:26: warning: implicit declaration of function 'UIGraphicsGetCurrentContext' is invalid in C99 [-Wimplicit-function-declaration]
+  CGContextRef context = UIGraphicsGetCurrentContext();
+                         ^
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:43:16: warning: incompatible integer to pointer conversion initializing 'CGContextRef' (aka 'struct _CGContext *') with an expression of type 'int' [-Wint-conversion]
+  CGContextRef context = UIGraphicsGetCurrentContext();
+               ^         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:172:18: warning: instance method '-setNeedsDisplay' not found (return type defaults to 'id') [-Wobjc-method-access]
+  [blendTestArea setNeedsDisplay]; // FIXME: normally we should not need that...
+                 ^~~~~~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:33:12: note: receiver is instance of class declared here
+@interface GUITestsBlendModeTestArea : UIView {
+           ^
+3 warnings generated.
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/AutoReleasePoolTest.m:9:17: warning: cannot find interface declaration for 'DeallocDetection'
+@implementation DeallocDetection : NSObject
+                ^
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/AutoReleasePoolTest.m:12:1: warning: method possibly missing a [super dealloc] call [-Wobjc-missing-super-calls]
+}
+^
+2 warnings generated.
 /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ValueTransformerTests.m:30:50: warning: instance method '-description' not found (return type defaults to 'id') [-Wobjc-method-access]
 - (id)transformedValue:(id)value { return [value description]; }
                                                  ^~~~~~~~~~~
@@ -399,33 +430,6 @@ warning: unused import: `Ptr`
   if (![automatic isKindOfClass:[FixtureTransformer class]])
                   ^~~~~~~~~~~~~
 4 warnings generated.
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/DispatchMainQueue.m:609:39: warning: instance method '-isKindOfClass:' not found (return type defaults to 'id') [-Wobjc-method-access]
-  if (object != (id)group || ![object isKindOfClass:[NSObject class]])
-                                      ^~~~~~~~~~~~~
-1 warning generated.
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:373:27: warning: incompatible pointer types sending 'CGColorRef' (aka 'struct _CGColor *') to parameter of type 'id' [-Wincompatible-pointer-types]
-  [animation setFromValue:CGColorCreateGenericRGB(0.0, 0.70, 0.0, 1.0)];
-                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:433:26: note: passing argument to parameter 'value' here
-- (void)setFromValue:(id)value;
-                         ^
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:374:25: warning: incompatible pointer types sending 'CGColorRef' (aka 'struct _CGColor *') to parameter of type 'id' [-Wincompatible-pointer-types]
-  [animation setToValue:CGColorCreateGenericRGB(0.75, 0.00, 0.25, 1.0)];
-                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:434:24: note: passing argument to parameter 'value' here
-- (void)setToValue:(id)value;
-                       ^
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:470:19: warning: instance method '-addSublayer:' not found (return type defaults to 'id') [-Wobjc-method-access]
-  [testArea.layer addSublayer:sublayer];
-                  ^~~~~~~~~~~
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:436:12: note: receiver is instance of class declared here
-@interface CALayer : NSObject
-           ^
-3 warnings generated.
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/RespondsToSelector.m:2:17: warning: cannot find interface declaration for 'TestClass'
-@implementation TestClass : NSObject {
-                ^
-1 warning generated.
 /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/cli_tests.m:98:18: warning: instance method '-class' not found (return type defaults to 'id') [-Wobjc-method-access]
   if ([neighbour class] != [NSObject class] || app->engine != app ||
                  ^~~~~
@@ -736,24 +740,27 @@ CFURLRef CFURLCreateWithBytes(CFAllocatorRef allocator, const UInt8 *URLBytes, C
     [cycle removeAllObjects];
            ^~~~~~~~~~~~~~~~
 66 warnings generated.
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/AutoReleasePoolTest.m:9:17: warning: cannot find interface declaration for 'DeallocDetection'
-@implementation DeallocDetection : NSObject
-                ^
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/AutoReleasePoolTest.m:12:1: warning: method possibly missing a [super dealloc] call [-Wobjc-missing-super-calls]
-}
-^
-2 warnings generated.
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:43:26: warning: implicit declaration of function 'UIGraphicsGetCurrentContext' is invalid in C99 [-Wimplicit-function-declaration]
-  CGContextRef context = UIGraphicsGetCurrentContext();
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/DispatchMainQueue.m:609:39: warning: instance method '-isKindOfClass:' not found (return type defaults to 'id') [-Wobjc-method-access]
+  if (object != (id)group || ![object isKindOfClass:[NSObject class]])
+                                      ^~~~~~~~~~~~~
+1 warning generated.
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:373:27: warning: incompatible pointer types sending 'CGColorRef' (aka 'struct _CGColor *') to parameter of type 'id' [-Wincompatible-pointer-types]
+  [animation setFromValue:CGColorCreateGenericRGB(0.0, 0.70, 0.0, 1.0)];
+                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:433:26: note: passing argument to parameter 'value' here
+- (void)setFromValue:(id)value;
                          ^
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:43:16: warning: incompatible integer to pointer conversion initializing 'CGContextRef' (aka 'struct _CGContext *') with an expression of type 'int' [-Wint-conversion]
-  CGContextRef context = UIGraphicsGetCurrentContext();
-               ^         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:172:18: warning: instance method '-setNeedsDisplay' not found (return type defaults to 'id') [-Wobjc-method-access]
-  [blendTestArea setNeedsDisplay]; // FIXME: normally we should not need that...
-                 ^~~~~~~~~~~~~~~
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m:33:12: note: receiver is instance of class declared here
-@interface GUITestsBlendModeTestArea : UIView {
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:374:25: warning: incompatible pointer types sending 'CGColorRef' (aka 'struct _CGColor *') to parameter of type 'id' [-Wincompatible-pointer-types]
+  [animation setToValue:CGColorCreateGenericRGB(0.75, 0.00, 0.25, 1.0)];
+                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:434:24: note: passing argument to parameter 'value' here
+- (void)setToValue:(id)value;
+                       ^
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m:470:19: warning: instance method '-addSublayer:' not found (return type defaults to 'id') [-Wobjc-method-access]
+  [testArea.layer addSublayer:sublayer];
+                  ^~~~~~~~~~~
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/system_headers.h:436:12: note: receiver is instance of class declared here
+@interface CALayer : NSObject
            ^
 3 warnings generated.
 /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCGFontGlyphTestsView.m:111:63: warning: incompatible pointer types sending 'CFURLRef' (aka 'const struct __CFURL *') to parameter of type 'NSURL *' [-Wincompatible-pointer-types]
@@ -843,16 +850,9 @@ CFURLRef CFURLCreateWithBytes(CFAllocatorRef allocator, const UInt8 *URLBytes, C
         ^
         @"%@", 
 17 warnings generated.
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ObjCExceptions.m:43:28: warning: instance method '-class' not found (return type defaults to 'id') [-Wobjc-method-access]
-  return progress + ([self class] == [NestedExceptionMessenger class]);
-                           ^~~~~
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ObjCExceptions.m:23:12: note: receiver is instance of class declared here
-@interface NestedExceptionMessenger : NSObject
-           ^
-/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ObjCExceptions.m:43:23: note: receiver expression is here
-  return progress + ([self class] == [NestedExceptionMessenger class]);
-                      ^~~~
-                      NestedExceptionMessenger
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/RespondsToSelector.m:2:17: warning: cannot find interface declaration for 'TestClass'
+@implementation TestClass : NSObject {
+                ^
 1 warning generated.
 Starting command-line automated tests (omit --cli-tests for UIKit test app).
 test_CTFont_registration_names_descriptors: OK
@@ -1041,8 +1041,8 @@ test_libxml_xpath_public_structs: OK
 test_libxml_xpath_scalar_layouts: OK
 test_libxml_xpath_document_and_namespace_nodes: OK
 Passed 170 out of 184 tests (13 expected failures)
-HyperHLE UNOFFICIAL v0.2.3 (de38fa7)
-Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47048166660.
+HyperHLE UNOFFICIAL v0.2.3 (64725b2)
+Built from branch "arena/4788ac3a-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47052604999.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -1084,32 +1084,32 @@ HyperHLE::libc::stdio: tmpfile() failed to create temporary file
 HyperHLE::environment::mutex: Warning: Allowing to unlock non-error-checking mutex #13 for thread 38, locked by different thread 0! (occurrence 1)
 HyperHLE::frameworks::foundation::ns_dictionary: Warning: [_touchHLE_NSMutableDictionary_non_retaining setObject:forKey:] attempt to insert nil object — ignoring
 HyperHLE::frameworks::foundation::ns_dictionary: Warning: [_touchHLE_NSMutableDictionary_non_retaining setObject:forKey:] attempt to insert nil object — ignoring
-HyperHLE::objc::exceptions: Objective-C exception raised: class=ExceptionProbe reason="Expected exception" lr=0x3a239
-HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0x39dff
-HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0x39dff
-HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0x39dff
+HyperHLE::objc::exceptions: Objective-C exception raised: class=ExceptionProbe reason="Expected exception" lr=0xaf8d
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0xab53
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0xab53
+HyperHLE::objc::exceptions: Objective-C exception raised: class=NSException reason="Expected exception" lr=0xab53
 HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 44 had no registered pthread object; created synthetic object 0x36a0d0e0 instead of panicking
+HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 44 had no registered pthread object; created synthetic object 0x36a0c230 instead of panicking
 HyperHLE::frameworks::gl_kit: GLKViewController delivered its first update/draw frame [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x36a058f0 UIViewController presentModalViewController:0x36a0c830 UINavigationController animated:false]
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: NibWindowProbe 0x36a05d00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: NibWindowProbe 0x36a0c820 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UISwitch 0x36a0cad0 frame=CGRect { origin: CGPoint { x: 200.0, y: 6.0 }, size: CGSize { width: 94.0, height: 27.0 } } userInteraction=true hidden=false subviews=0
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UISlider 0x36a09a00 frame=CGRect { origin: CGPoint { x: 20.0, y: 45.0 }, size: CGSize { width: 280.0, height: 31.0 } } userInteraction=true hidden=false subviews=0
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITextField 0x36a09960 frame=CGRect { origin: CGPoint { x: 20.0, y: 90.0 }, size: CGSize { width: 280.0, height: 25.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x36a05e70 UIViewController presentModalViewController:0x36a0c800 UINavigationController animated:false]
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: NibWindowProbe 0x36a05fc0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: NibWindowProbe 0x36a05fb0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UISwitch 0x36a098e0 frame=CGRect { origin: CGPoint { x: 200.0, y: 6.0 }, size: CGSize { width: 94.0, height: 27.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UISlider 0x36a0c700 frame=CGRect { origin: CGPoint { x: 20.0, y: 45.0 }, size: CGSize { width: 280.0, height: 31.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITextField 0x36a0c9c0 frame=CGRect { origin: CGPoint { x: 20.0, y: 90.0 }, size: CGSize { width: 280.0, height: 25.0 } } userInteraction=true hidden=false subviews=0
 HyperHLE::frameworks::uikit::ui_color: Warning: UIColor initWithCoder: unknown component count 0 — defaulting to clear color
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITableViewCellContentView 0x36a0c910 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 132.0 } } userInteraction=true hidden=false subviews=3
-HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITableViewCell 0x36a05e40 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 132.0 } } userInteraction=true hidden=false subviews=1
-HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0cad0 dispatching 1 action(s) for control event mask 0x40
-HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0cad0 dispatching 1 action(s) for control event mask 0x1000
-HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a09a00 dispatching 1 action(s) for control event mask 0x1000
-HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a09a00 dispatching 1 action(s) for control event mask 0x1000
-HyperHLE::objc::messages: Warning: Object 0x36a05e20 (class "NibControlTouch", 0x47610) does not respond to selector "previousLocationInView:"! Returning 0.
-HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a09a00 dispatching 1 action(s) for control event mask 0x1000
-HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a09960 dispatching 1 action(s) for control event mask 0x20000
-HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a09960 dispatching 1 action(s) for control event mask 0x20000
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITableViewCellContentView 0x36a0cab0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 132.0 } } userInteraction=true hidden=false subviews=3
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UITableViewCell 0x36a05e00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 132.0 } } userInteraction=true hidden=false subviews=1
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a098e0 dispatching 1 action(s) for control event mask 0x40
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a098e0 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0c700 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0c700 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::objc::messages: Warning: Object 0x36a05de0 (class "NibControlTouch", 0x47a48) does not respond to selector "previousLocationInView:"! Returning 0.
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0c700 dispatching 1 action(s) for control event mask 0x1000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0c9c0 dispatching 1 action(s) for control event mask 0x20000
+HyperHLE::frameworks::uikit::ui_view::ui_control: UIControl 0x36a0c9c0 dispatching 1 action(s) for control event mask 0x20000
 HyperHLE::libc::unistd: Warning: access(): unknown mode 0x8; returning EINVAL.
 HyperHLE::libc::posix_io: Warning: write(4, 0xffeffd3c, 0x20) encountered error Os { code: 9, kind: Uncategorized, message: "Bad file descriptor" }, returning -1
 HyperHLE::libc::posix_io: Warning: write(4, 0xffeffd3c, 0x20) encountered error Os { code: 9, kind: Uncategorized, message: "Bad file descriptor" }, returning -1
@@ -1387,10 +1387,10 @@ Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang"
 Built successfully.
 clang
 Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp.app/TestApp for iPhone OS 3...
-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/touchHLE_dylibs" "-L/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib" "-F/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/Frameworks" "-ObjC" "-fobjc-exceptions" "-fno-objc-arc" "-fno-objc-arc-exceptions" "-Wl,-U,___CFConstantStringClassReference" "-Wl,-U,__NSConcreteStackBlock" "-lstdc++.6.0.9" "-lobjc.A" "-lSystem.B" "-licucore.A" "-lsqlite3" "-lxml2.2" "-lbz2.1.0" "-lcommonCrypto" "-lresolv.9" "-framework" "JavaScriptCore" "-framework" "AudioToolbox" "-framework" "AVFoundation" "-framework" "AssetsLibrary" "-framework" "QuartzCore" "-framework" "CoreFoundation" "-framework" "CoreGraphics" "-framework" "CoreHaptics" "-framework" "CoreLocation" "-framework" "CoreMotion" "-framework" "Foundation" "-framework" "GameKit" "-framework" "MediaPlayer" "-framework" "Metal" "-framework" "MetricKit" "-framework" "OpenAL" "-framework" "OpenGLES" "-framework" "Security" "-framework" "Contacts" "-framework" "PassKit" "-framework" "SafariServices" "-framework" "StoreKit" "-framework" "SystemConfiguration" "-framework" "UIKit" "-framework" "CoreVideo" "-framework" "AddressBook" "-framework" "Accounts" "-framework" "GameController" "-framework" "CoreAudio" "-framework" "MediaToolbox" "-framework" "VideoToolbox" "-framework" "CFNetwork" "-framework" "MobileCoreServices" "-framework" "CoreMedia" "-framework" "MapKit" "-framework" "MessageUI" "-framework" "AddressBookUI" "-framework" "Social" "-framework" "Twitter" "-framework" "CoreTelephony" "-framework" "EventKit" "-framework" "EventKitUI" "-framework" "iAd" "-framework" "AdSupport" "-framework" "CoreImage" "-framework" "CoreData" "-framework" "Accelerate" "-framework" "CoreText" "-framework" "CoreBluetooth" "-framework" "GLKit" "-framework" "ImageIO" "-framework" "Photos" "-framework" "ReplayKit" "-framework" "QuickLook" "-framework" "WatchConnectivity" "-framework" "XSAPITCUI" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/main.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ValueTransformerTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/CGShadingTests.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/CGAffineTransform.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsUIKitWidgetsView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/LibXMLTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GLKitLoop.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/Initialize.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/NibControlTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ObjCStructReturn.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/DispatchMainQueue.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/RespondsToSelector.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/cli_tests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsMainMenu.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/AutoReleasePoolTest.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/PthreadKeys.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/RuntimeImportTests.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/CodeCacheTests.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/gui_tests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/LockDeadlines.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/CoreTextTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/StatusBarLaunch.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/FoundationCopyTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsNavigationBarView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsAppDelegate.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCGFontGlyphTestsView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/SyncTester.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ObjCExceptions.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsNavigationControllerView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp.app/CppVirtualInheritance.o" "-o" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp.app/TestApp"
+Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/touchHLE_dylibs" "-L/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib" "-F/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/Frameworks" "-ObjC" "-fobjc-exceptions" "-fno-objc-arc" "-fno-objc-arc-exceptions" "-Wl,-U,___CFConstantStringClassReference" "-Wl,-U,__NSConcreteStackBlock" "-lstdc++.6.0.9" "-lobjc.A" "-lSystem.B" "-licucore.A" "-lsqlite3" "-lxml2.2" "-lbz2.1.0" "-lcommonCrypto" "-lresolv.9" "-framework" "JavaScriptCore" "-framework" "AudioToolbox" "-framework" "AVFoundation" "-framework" "AssetsLibrary" "-framework" "QuartzCore" "-framework" "CoreFoundation" "-framework" "CoreGraphics" "-framework" "CoreHaptics" "-framework" "CoreLocation" "-framework" "CoreMotion" "-framework" "Foundation" "-framework" "GameKit" "-framework" "MediaPlayer" "-framework" "Metal" "-framework" "MetricKit" "-framework" "OpenAL" "-framework" "OpenGLES" "-framework" "Security" "-framework" "Contacts" "-framework" "PassKit" "-framework" "SafariServices" "-framework" "StoreKit" "-framework" "SystemConfiguration" "-framework" "UIKit" "-framework" "CoreVideo" "-framework" "AddressBook" "-framework" "Accounts" "-framework" "GameController" "-framework" "CoreAudio" "-framework" "MediaToolbox" "-framework" "VideoToolbox" "-framework" "CFNetwork" "-framework" "MobileCoreServices" "-framework" "CoreMedia" "-framework" "MapKit" "-framework" "MessageUI" "-framework" "AddressBookUI" "-framework" "Social" "-framework" "Twitter" "-framework" "CoreTelephony" "-framework" "EventKit" "-framework" "EventKitUI" "-framework" "iAd" "-framework" "AdSupport" "-framework" "CoreImage" "-framework" "CoreData" "-framework" "Accelerate" "-framework" "CoreText" "-framework" "CoreBluetooth" "-framework" "GLKit" "-framework" "ImageIO" "-framework" "Photos" "-framework" "ReplayKit" "-framework" "QuickLook" "-framework" "WatchConnectivity" "-framework" "XSAPITCUI" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/CGAffineTransform.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ObjCExceptions.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/CGShadingTests.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/gui_tests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsBlendModeView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/LockDeadlines.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsMainMenu.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/main.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/AutoReleasePoolTest.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/Initialize.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GLKitLoop.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ValueTransformerTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/StatusBarLaunch.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/LibXMLTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/cli_tests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/DispatchMainQueue.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCALayerTestsView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsAppDelegate.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/SyncTester.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/NibControlTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsCGFontGlyphTestsView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsNavigationBarView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/PthreadKeys.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/ObjCStructReturn.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsNavigationControllerView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/RuntimeImportTests.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/CoreTextTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/GUITestsUIKitWidgetsView.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/RespondsToSelector.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/FoundationCopyTests.m" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp_source/CodeCacheTests.c" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp.app/CppVirtualInheritance.o" "-o" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/TestApp.app/TestApp"
 Built successfully.
 
-thread 'test_app' (8507) panicked at tests/integration.rs:189:5:
+thread 'test_app' (8469) panicked at tests/integration.rs:189:5:
 assertion failed: output.status.success()
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -1398,6 +1398,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     test_app
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.91s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.54s
 
 error: test failed, to rerun pass `--test integration`
