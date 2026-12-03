@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (49bdc6d)
-Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47150677636.
+HyperHLE UNOFFICIAL v0.2.3 (a4f0469)
+Built from branch "arena/6907fe4b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47154959413.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:

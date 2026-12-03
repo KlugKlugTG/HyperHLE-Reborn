@@ -600,4 +600,4 @@ warning: unused dependency `gl_generator`
     |
 help: consider removing the dependency on `gl_generator`
 warning: `touchHLE` (manifest) generated 3 warnings
-    Finished `release` profile [optimized] target(s) in 5m 45s
+    Finished `release` profile [optimized] target(s) in 5m 47s
