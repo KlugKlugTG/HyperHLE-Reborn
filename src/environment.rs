@@ -1637,7 +1637,14 @@ impl Environment {
         );
         // DIAG: a spinning guest PC is only actionable once it is tied to an
         // image, a nearby symbol and the actual instructions, because the
-        // guest binary is not at hand while reading these logs.
+        // guest binary is not at hand while reading these logs. The last
+        // guest-to-host call matters too: a guest that stopped presenting
+        // while sitting in a host function is stuck in that function, not in
+        // guest code.
+        echo_no_panic!(
+            "STALL-DIAG most recent guest-to-host call: {}",
+            mem::Mem::last_host_call_symbol()
+        );
         self.dump_guest_code_at(regs[cpu::Cpu::PC], 8);
         for (tid, thread) in self.threads.iter().enumerate() {
             if thread.active {

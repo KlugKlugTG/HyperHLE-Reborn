@@ -926,7 +926,7 @@ impl Mem {
     /// dispatch. The length is clamped and the bytes validated because the
     /// pointer and length are stored by two separate relaxed stores, so a
     /// concurrent dispatch can leave them mismatched.
-    fn last_host_call_symbol() -> String {
+    pub(crate) fn last_host_call_symbol() -> String {
         use std::sync::atomic::Ordering;
         let ptr = crate::environment::LAST_HOST_CALL_SYMBOL_PTR.load(Ordering::Relaxed);
         let len = crate::environment::LAST_HOST_CALL_SYMBOL_LEN.load(Ordering::Relaxed);
