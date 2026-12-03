@@ -1,0 +1,1 @@
+extracted/Payload/TrenchBuild.app/TrenchBuild: Mach-O armv6 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|WEAK_DEFINES|BINDS_TO_WEAK>
