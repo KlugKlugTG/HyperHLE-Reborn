@@ -187,19 +187,22 @@ jobs:
       - name: Push trimmed diagnostic results to branch (TEMPORARY)
         if: always()
         run: |
+          set -x
+          git rm -rf --ignore-unmatch trench-diag-results || true
           rm -rf trench-diag-results
           mkdir -p trench-diag-results
           cp results/inspect-app.txt trench-diag-results/ || true
+          cp results/trace-stdout.txt trench-diag-results/ || true
           if [[ -f results/trace-log.txt ]]; then
             wc -l results/trace-log.txt > trench-diag-results/trace-log-stats.txt
-            head -n 600 results/trace-log.txt > trench-diag-results/trace-log-head.txt
+            head -n 800 results/trace-log.txt > trench-diag-results/trace-log-head.txt
             tail -n 200 results/trace-log.txt > trench-diag-results/trace-log-tail.txt
+            grep -E 'VIEWOP|BTN|Warning|error|panic|Movie|EAGL|UIWindow|UIView|Unity|TrenchBuild' results/trace-log.txt | head -n 400 > trench-diag-results/trace-log-grep.txt || true
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f trench-diag-results
           if ! git diff --cached --quiet; then
             git commit -m "chore: trench-run trace and inspect results [skip ci]"
-            git pull --rebase origin arena/ccdff319-hyperhle-reborn || true
-            git push origin HEAD:arena/ccdff319-hyperhle-reborn
+            git push origin HEAD:arena/ccdff319-hyperhle-reborn || (git fetch origin arena/ccdff319-hyperhle-reborn && git rebase --autostash FETCH_HEAD && git push origin HEAD:arena/ccdff319-hyperhle-reborn)
           fi
