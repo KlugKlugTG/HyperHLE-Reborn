@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -267,155 +267,172 @@ SpongeBob[0] SpongeBobViewController: initMainViewCompleted
 193:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
 194:HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000db160 r1=0x000d4adc r2=0x000db160 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
 198:HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
-201:HyperHLE: Core Animation compositor FPS: 52.94
+201:HyperHLE: Core Animation compositor FPS: 53.26
 202:HyperHLE: Core Animation compositor FPS: 60.00
 203:HyperHLE: Core Animation compositor FPS: 60.00
 204:HyperHLE: Core Animation compositor FPS: 60.00
-205:HyperHLE: Core Animation compositor FPS: 60.00
-206:HyperHLE: Core Animation compositor FPS: 60.00
-207:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-209:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-210:HyperHLE: Core Animation compositor FPS: 60.00
-211:HyperHLE: Core Animation compositor FPS: 60.00
-212:HyperHLE: Core Animation compositor FPS: 60.00
-213:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-215:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-216:HyperHLE: Core Animation compositor FPS: 60.00
-217:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-219:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-220:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-222:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-223:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-225:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+205:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+207:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+208:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+210:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+211:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+213:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+214:HyperHLE: Core Animation compositor FPS: 60.00
+215:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+217:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+218:HyperHLE: Core Animation compositor FPS: 60.00
+219:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+221:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+222:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+224:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+225:HyperHLE: Core Animation compositor FPS: 60.00
 226:HyperHLE: Core Animation compositor FPS: 60.00
-227:HyperHLE: Core Animation compositor FPS: 60.00
-228:HyperHLE: Core Animation compositor FPS: 60.00
-229:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-231:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-232:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-234:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-235:HyperHLE: Core Animation compositor FPS: 60.00
-236:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-238:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-239:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-241:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-242:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-244:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-245:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-247:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-248:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffde0
-250:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-251:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffde0
-253:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-254:HyperHLE: Core Animation compositor FPS: 60.00
-257:HyperHLE: Core Animation compositor FPS: 60.00
-258:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-260:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-261:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-263:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-264:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-266:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-267:HyperHLE: Core Animation compositor FPS: 60.00
-268:HyperHLE: Core Animation compositor FPS: 60.00
-269:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-271:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-272:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-274:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-275:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-277:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+227:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+229:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+230:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+232:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+233:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+235:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+236:HyperHLE: Core Animation compositor FPS: 60.00
+237:HyperHLE: Core Animation compositor FPS: 60.00
+238:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+240:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+241:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+243:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+244:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+246:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+247:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+249:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+250:HyperHLE: Core Animation compositor FPS: 60.00
+251:HyperHLE: Core Animation compositor FPS: 60.00
+252:HyperHLE: Core Animation compositor FPS: 60.00
+253:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+255:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+256:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+258:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+259:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+261:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+262:HyperHLE: Core Animation compositor FPS: 60.00
+263:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffde0
+265:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+266:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffde0
+268:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+269:HyperHLE: Core Animation compositor FPS: 60.00
+270:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+272:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+273:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+275:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+277:HyperHLE::objc::messages: Warning: Object 0xd7660 (class "CAEAGLLayer", 0x52dd0) does not respond to selector "integerValue"! Returning 0.
 278:HyperHLE: Core Animation compositor FPS: 60.00
 279:HyperHLE: Core Animation compositor FPS: 60.00
-280:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-282:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-283:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-285:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-286:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-288:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-289:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-291:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-292:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffe00
-294:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-295:HyperHLE: Core Animation compositor FPS: 60.00
-296:HyperHLE: Core Animation compositor FPS: 60.00
+280:HyperHLE: Core Animation compositor FPS: 60.00
+281:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+283:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+284:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+286:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+287:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+289:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+290:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+292:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+293:HyperHLE: Core Animation compositor FPS: 60.00
+294:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+296:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 297:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 299:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 300:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 302:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 303:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 305:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-306:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-308:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-309:HyperHLE: Core Animation compositor FPS: 60.00
-310:HyperHLE: Core Animation compositor FPS: 60.00
-311:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-313:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-314:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-316:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-317:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-319:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+306:HyperHLE: Core Animation compositor FPS: 60.00
+307:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffe00
+309:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+310:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+312:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+313:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+315:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+316:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+318:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+319:HyperHLE: Core Animation compositor FPS: 60.00
 320:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 322:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 323:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 325:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-326:HyperHLE: Core Animation compositor FPS: 60.00
-327:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-329:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-330:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-332:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-333:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-335:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-336:HyperHLE: Core Animation compositor FPS: 60.00
-337:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffe00
+326:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+328:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+329:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+331:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+332:HyperHLE: Core Animation compositor FPS: 60.00
+333:HyperHLE: Core Animation compositor FPS: 60.00
+334:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+336:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+337:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 339:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-340:HyperHLE: Core Animation compositor FPS: 60.00
-341:HyperHLE: Core Animation compositor FPS: 60.00
-342:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-344:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-345:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-347:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-348:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-350:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-351:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-353:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-354:HyperHLE: Core Animation compositor FPS: 60.00
-355:HyperHLE: Core Animation compositor FPS: 60.00
-356:HyperHLE: Core Animation compositor FPS: 60.00
-357:HyperHLE: Core Animation compositor FPS: 60.00
-358:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-360:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-361:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-363:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+340:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+342:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+343:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+345:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+346:HyperHLE: Core Animation compositor FPS: 60.00
+347:HyperHLE: Core Animation compositor FPS: 60.00
+348:HyperHLE: Core Animation compositor FPS: 60.00
+349:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffe00
+351:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+352:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+354:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+355:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+357:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+358:HyperHLE: Core Animation compositor FPS: 60.00
+359:HyperHLE: Core Animation compositor FPS: 60.00
+360:HyperHLE: Core Animation compositor FPS: 60.00
+361:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+363:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
 364:HyperHLE: Core Animation compositor FPS: 60.00
-365:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-367:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-368:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-370:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-371:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-373:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-374:HyperHLE: Core Animation compositor FPS: 60.00
+365:HyperHLE: Core Animation compositor FPS: 60.00
+366:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+368:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+369:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+371:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+372:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+374:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 375:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 377:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-378:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-380:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-381:HyperHLE: Core Animation compositor FPS: 60.00
-382:HyperHLE: Core Animation compositor FPS: 60.00
-383:HyperHLE: Core Animation compositor FPS: 60.00
-384:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-386:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-387:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-389:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-390:HyperHLE: Core Animation compositor FPS: 60.00
-391:HyperHLE: Core Animation compositor FPS: 60.00
-392:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-394:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-395:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-397:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-398:HyperHLE: Core Animation compositor FPS: 60.00
+378:HyperHLE: Core Animation compositor FPS: 60.00
+379:HyperHLE: Core Animation compositor FPS: 60.00
+380:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+382:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+383:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+385:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+386:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+388:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+389:HyperHLE: Core Animation compositor FPS: 60.00
+390:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+392:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+393:HyperHLE: Core Animation compositor FPS: 60.00
+394:HyperHLE: Core Animation compositor FPS: 60.00
+395:HyperHLE: Core Animation compositor FPS: 60.00
+396:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+398:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
 399:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 401:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 402:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 404:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 405:HyperHLE: Core Animation compositor FPS: 60.00
+406:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+408:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+409:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+411:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+412:HyperHLE: Core Animation compositor FPS: 60.00
+413:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+415:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+416:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+418:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+419:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+421:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+422:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+424:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+425:HyperHLE: Core Animation compositor FPS: 60.00
+426:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+428:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+429:HyperHLE: Core Animation compositor FPS: 60.00
 
 ### x11-log.txt (last 120 lines)
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
@@ -424,7 +441,20 @@ HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffe00
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -443,70 +473,10 @@ HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSoun
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffe00
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffe00
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
@@ -519,6 +489,17 @@ HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
@@ -530,10 +511,46 @@ HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003

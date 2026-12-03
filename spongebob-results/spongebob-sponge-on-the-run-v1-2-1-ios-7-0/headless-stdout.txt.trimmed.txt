@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -28,17 +28,17 @@ HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::mach_o: Loading armv7 slice for "libc++abi.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 1034 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_CFAttributedStringRemoveAttribute" in "SBmoviegame" at 0x135c738
 HyperHLE::dyld: Warning: unhandled external relocation "_getsectdatafromheader_64" in "SBmoviegame" at 0x135bd90
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaCleanupTypes" in "SBmoviegame" at 0x135c4d4
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
 HyperHLE::dyld: Warning: unhandled external relocation "_CGPathCreateCopyByStrokingPath" in "SBmoviegame" at 0x135c308
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
+HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "SBmoviegame" at 0x135c2f8
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SBmoviegame" at 0x135c458
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SBmoviegame" at 0x135c454
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlLineNumbersDefault" in "SBmoviegame" at 0x135c4c8
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
-HyperHLE::dyld: Warning: unhandled external relocation "_CFAttributedStringRemoveAttribute" in "SBmoviegame" at 0x135c738
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SBmoviegame" at 0x135c458
-HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "SBmoviegame" at 0x135c2f8
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaCleanupTypes" in "SBmoviegame" at 0x135c4d4
 HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
@@ -162,8 +162,8 @@ headless finished
 ### headless-stdout.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 32:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
-36:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
-38:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+34:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
+39:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
 41:HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
 42:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
 43:HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
@@ -200,7 +200,7 @@ headless finished
 157:App called exit(1); ending the guest session through the return-to-host path.
 
 ### headless-stdout.txt (last 120 lines)
-HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "SBmoviegame" at 0x135c2f8
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaCleanupTypes" in "SBmoviegame" at 0x135c4d4
 HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler

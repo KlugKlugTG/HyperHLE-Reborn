@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -27,21 +27,21 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 441 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "SpongeBobDinerDash" at 0x396560
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
-HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
-HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDinerDash" at 0x396a34
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "SpongeBobDinerDash" at 0x396548
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
-HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "SpongeBobDinerDash" at 0x396540
+HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDinerDash" at 0x396a34
 HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
+HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
+HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
@@ -73,14 +73,14 @@ HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980
 HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
 HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-SpongeBobDinerDash[0] B5B0527B-B6D4-4A1A-A05C-F33F284E6052
+SpongeBobDinerDash[0] B2CAB603-6B92-4D2C-9970-B11E0106343A
 HyperHLE::objc::messages: Warning: receiver 0x3004f040 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
 Playground build version 5.2.16.0HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
 SpongeBobDinerDash[0] Splash Screen: Default.png
-HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x3004f470 RootViewController presentModalViewController:0x30051250 SplashViewController animated:false]
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x3004feb0 RootViewController presentModalViewController:0x30051250 SplashViewController animated:false]
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="final.txt" resolved="final.txt" flags=0x0 => fd=-1
@@ -103,15 +103,15 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="hiscoreserver.txt" resolved="hiscoreserver.txt" flags=0x0 => fd=-1
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3004eef0]
-HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3004eef0 -> 480x320 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3004e300]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3004e300 -> 480x320 (contents_scale=1, scale_hack=1)
 SpongeBobDinerDash[0] failed to make complete framebuffer object 0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/scripts/economy/boosts.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/scripts/economy/boosts.lua" flags=0x0 => fd=3
 HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000004 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
 HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000008 (size: 0x8) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
-HyperHLE::mem: touchHLE::mem:   guest PC=0x30024e94 LR=0x374cc01b (thread 0); host fn _free called with: r0=0x301c5d50 r1=0x1 r2=0x30026010 r3=0x1 r4=0x301c5d50 r5=0xffeff6d4 r6=0x30050570 r7=0xffeff5c8; code at PC: [1eff2fe1 00000000 00000000 2d0100ef 1eff2fe1 00000000 00000000 2e0100ef ]; code at LR: [bd80b500 af08b102 f074ee80 bd80b500 af02f0ae ed80bde1 a080b500 af02f0a8 ]
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30024e94 LR=0x374cc01b (thread 0); host fn _free called with: r0=0x301c5d50 r1=0x1 r2=0x30026010 r3=0x1 r4=0x301c5d50 r5=0xffeff6d4 r6=0x300503e0 r7=0xffeff5c8; code at PC: [1eff2fe1 00000000 00000000 2d0100ef 1eff2fe1 00000000 00000000 2e0100ef ]; code at LR: [bd80b500 af08b102 f074ee80 bd80b500 af02f0ae ed80bde1 a080b500 af02f0a8 ]
 HyperHLE::mem: touchHLE::mem:   host backtrace:
    0: <touchHLE::mem::Mem>::null_check_fail
    1: touchHLE_cpu_write_u32
@@ -124,10 +124,10 @@ HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU ex
 Register state immediately after panic:
 Dumping registers for current thread (#0)
 	 R0: 0x00000000	 R1: 0x0000000e	 R2: 0x00000000	 R3: 0x00000001
-	 R4: 0x00000000	 R5: 0x003369b8	 R6: 0x30050570	 R7: 0xffeff5c8
+	 R4: 0x00000000	 R5: 0x003369b8	 R6: 0x300503e0	 R7: 0xffeff5c8
 	 R8: 0x00000014	 R9: 0x00000001	R10: 0x00000000	R11: 0x00000000
 	R12: 0x30009044	 SP: 0xffeff5c0	 LR: 0x00144a8d	 PC: 0x00144a8c
-Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 983, tv_nsec: 303864941 }))
+Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1063, tv_nsec: 549795896 }))
 	 R0: 0x000493e0	 R1: 0x000003e8	 R2: 0x00194d49	 R3: 0x00000001
 	 R4: 0x3005db90	 R5: 0x003d0008	 R6: 0x3005e060	 R7: 0x30156f30
 	 R8: 0x3005db90	 R9: 0x3006c1a0	R10: 0xffffffff	R11: 0x00000000
@@ -196,10 +196,10 @@ headless finished
 158:HyperHLE failed: Error during CPU execution: MemoryError
 
 ### headless-stdout.txt (last 120 lines)
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
-HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "SpongeBobDinerDash" at 0x396540
-HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
@@ -231,14 +231,14 @@ HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980
 HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
 HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
-SpongeBobDinerDash[0] B5B0527B-B6D4-4A1A-A05C-F33F284E6052
+SpongeBobDinerDash[0] B2CAB603-6B92-4D2C-9970-B11E0106343A
 HyperHLE::objc::messages: Warning: receiver 0x3004f040 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
 Playground build version 5.2.16.0HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
 SpongeBobDinerDash[0] Splash Screen: Default.png
-HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x3004f470 RootViewController presentModalViewController:0x30051250 SplashViewController animated:false]
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x3004feb0 RootViewController presentModalViewController:0x30051250 SplashViewController animated:false]
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="final.txt" resolved="final.txt" flags=0x0 => fd=-1
@@ -261,15 +261,15 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="hiscoreserver.txt" resolved="hiscoreserver.txt" flags=0x0 => fd=-1
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3004eef0]
-HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3004eef0 -> 480x320 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3004e300]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3004e300 -> 480x320 (contents_scale=1, scale_hack=1)
 SpongeBobDinerDash[0] failed to make complete framebuffer object 0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/scripts/economy/boosts.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/scripts/economy/boosts.lua" flags=0x0 => fd=3
 HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000004 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
 HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000008 (size: 0x8) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
 HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000000 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
-HyperHLE::mem: touchHLE::mem:   guest PC=0x30024e94 LR=0x374cc01b (thread 0); host fn _free called with: r0=0x301c5d50 r1=0x1 r2=0x30026010 r3=0x1 r4=0x301c5d50 r5=0xffeff6d4 r6=0x30050570 r7=0xffeff5c8; code at PC: [1eff2fe1 00000000 00000000 2d0100ef 1eff2fe1 00000000 00000000 2e0100ef ]; code at LR: [bd80b500 af08b102 f074ee80 bd80b500 af02f0ae ed80bde1 a080b500 af02f0a8 ]
+HyperHLE::mem: touchHLE::mem:   guest PC=0x30024e94 LR=0x374cc01b (thread 0); host fn _free called with: r0=0x301c5d50 r1=0x1 r2=0x30026010 r3=0x1 r4=0x301c5d50 r5=0xffeff6d4 r6=0x300503e0 r7=0xffeff5c8; code at PC: [1eff2fe1 00000000 00000000 2d0100ef 1eff2fe1 00000000 00000000 2e0100ef ]; code at LR: [bd80b500 af08b102 f074ee80 bd80b500 af02f0ae ed80bde1 a080b500 af02f0a8 ]
 HyperHLE::mem: touchHLE::mem:   host backtrace:
    0: <touchHLE::mem::Mem>::null_check_fail
    1: touchHLE_cpu_write_u32
@@ -282,10 +282,10 @@ HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU ex
 Register state immediately after panic:
 Dumping registers for current thread (#0)
 	 R0: 0x00000000	 R1: 0x0000000e	 R2: 0x00000000	 R3: 0x00000001
-	 R4: 0x00000000	 R5: 0x003369b8	 R6: 0x30050570	 R7: 0xffeff5c8
+	 R4: 0x00000000	 R5: 0x003369b8	 R6: 0x300503e0	 R7: 0xffeff5c8
 	 R8: 0x00000014	 R9: 0x00000001	R10: 0x00000000	R11: 0x00000000
 	R12: 0x30009044	 SP: 0xffeff5c0	 LR: 0x00144a8d	 PC: 0x00144a8c
-Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 983, tv_nsec: 303864941 }))
+Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1063, tv_nsec: 549795896 }))
 	 R0: 0x000493e0	 R1: 0x000003e8	 R2: 0x00194d49	 R3: 0x00000001
 	 R4: 0x3005db90	 R5: 0x003d0008	 R6: 0x3005e060	 R7: 0x30156f30
 	 R8: 0x3005db90	 R9: 0x3006c1a0	R10: 0xffffffff	R11: 0x00000000

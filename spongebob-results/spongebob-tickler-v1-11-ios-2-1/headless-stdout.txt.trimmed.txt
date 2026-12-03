@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -32,9 +32,9 @@ HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2e
 HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x0002fa10 r1=0xffeffd8c r2=0x0002fa10 r3=0x00000000 lr=0x00004465 sp=0xffeffd84
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=645120
-[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4097 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
 HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001001 r1=0x0000b188 r2=0x00000004 r3=0x00000004 lr=0x000044fb sp=0xffeffd98
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4097)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001001
@@ -197,7 +197,7 @@ headless finished
 ### headless-stdout.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 31:HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x0002fa10 r1=0xffeffd8c r2=0x0002fa10 r3=0x00000000 lr=0x00004465 sp=0xffeffd84
-36:HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+35:HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
 37:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001001 r1=0x0000b188 r2=0x00000004 r3=0x00000004 lr=0x000044fb sp=0xffeffd98
 39:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001001
 40:HyperHLE::objc::messages: Warning: Object 0x307a0 (class "UITableView", 0x2ddd0) does not respond to selector "setEditing:"! Returning 0.

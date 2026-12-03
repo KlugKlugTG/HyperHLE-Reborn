@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -339,8 +339,8 @@ HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x00001003 r2=0x
 238:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 239:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 240:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-241:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-242:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+242:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+243:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 244:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 245:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 246:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
@@ -425,13 +425,13 @@ HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x00001003 r2=0x
 325:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 326:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 327:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-328:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-329:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-331:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-332:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-333:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x365045b0 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
-334:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-335:HyperHLE: EAGLContext 0x36482250 FPS: 60.67
+329:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+330:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+331:HyperHLE: EAGLContext 0x36482250 FPS: 60.99
+332:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+333:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+334:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x365045b0 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
+335:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 336:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 337:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 338:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
@@ -446,9 +446,9 @@ HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x00001003 r2=0x
 347:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 348:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 349:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-350:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x36500d30 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
+350:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 351:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-352:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+352:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x36500d30 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
 353:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 354:HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 355:HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
@@ -464,6 +464,14 @@ HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000001 r1=0x00001003 r2=0x
 
 ### x11-log.txt (last 120 lines)
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x36500d30 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
@@ -505,13 +513,13 @@ HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x36500d30 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x365045a0 r1=0x00000000 r2=0xffeffdfc r3=0x00000000 lr=0x000b9b97 sp=0xffeffd84
 HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36509530 r1=0x364824c0 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffd84
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
@@ -521,10 +529,10 @@ HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x365045b0 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
-HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
@@ -552,21 +560,21 @@ HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE: EAGLContext 0x36482250 FPS: 60.00
+HyperHLE: EAGLContext 0x36482250 FPS: 59.99
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioFileReadPackets r0=0x365045a0 r1=0x00000000 r2=0xffeffdfc r3=0x00000000 lr=0x000b9b97 sp=0xffeffd84
 HyperHLE::environment: HOST-RET t0 _AudioFileReadPackets => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36509530 r1=0x3659b840 r2=0x00000000 r3=0x00000000 lr=0x000b9d7d sp=0xffeffd84
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
+HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x365045b0 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
@@ -574,12 +582,4 @@ HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
 HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ee0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ea0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36482690 r1=0x36482ec0 r2=0x00000000 r3=0x00000000 lr=0x000afa4d sp=0xffeffe50
-HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000
-HyperHLE::environment: HOST-CALL t0 _AudioQueueEnqueueBuffer r0=0x36532da0 r1=0x36500d30 r2=0x00000000 r3=0x00000000 lr=0x0002f958 sp=0xffeff928
 HyperHLE::environment: HOST-RET t0 _AudioQueueEnqueueBuffer => 0x00000000

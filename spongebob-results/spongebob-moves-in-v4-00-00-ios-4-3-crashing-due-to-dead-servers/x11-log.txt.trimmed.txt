@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -35,28 +35,28 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 1694 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceProcessResult" in "spongebobenterprise" at 0x1f05134
-HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "spongebobenterprise" at 0x1f053c4
-HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceQueryRecord" in "spongebobenterprise" at 0x1f05138
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1f05490
-HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceRefDeallocate" in "spongebobenterprise" at 0x1f0513c
-HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "spongebobenterprise" at 0x1f052f4
-HyperHLE::dyld: Warning: unhandled external relocation "_TXTRecordGetItemAtIndex" in "spongebobenterprise" at 0x1f05164
-HyperHLE::dyld: Warning: unhandled external relocation "_TXTRecordGetCount" in "spongebobenterprise" at 0x1f05160
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "spongebobenterprise" at 0x1f053a0
-HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "spongebobenterprise" at 0x1f052f0
-HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "spongebobenterprise" at 0x1f05614
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1f05608
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "spongebobenterprise" at 0x1f0539c
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1f05494
-HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "spongebobenterprise" at 0x1f056b0
-HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "spongebobenterprise" at 0x1f053cc
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1f05738
 HyperHLE::dyld: Warning: unhandled external relocation "_CFPropertyListCreateWithData" in "spongebobenterprise" at 0x1f06328
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "spongebobenterprise" at 0x1f053cc
 HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1f0548c
-HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1f05718
-HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1f055c4
 HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "spongebobenterprise" at 0x1f053d0
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "spongebobenterprise" at 0x1f05614
+HyperHLE::dyld: Warning: unhandled external relocation "_TXTRecordGetCount" in "spongebobenterprise" at 0x1f05160
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "spongebobenterprise" at 0x1f052f0
+HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceRefDeallocate" in "spongebobenterprise" at 0x1f0513c
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1f05494
+HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceQueryRecord" in "spongebobenterprise" at 0x1f05138
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "spongebobenterprise" at 0x1f0539c
+HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceProcessResult" in "spongebobenterprise" at 0x1f05134
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "spongebobenterprise" at 0x1f053a0
+HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1f05718
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1f05490
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1f055c4
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1f05738
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "spongebobenterprise" at 0x1f053c4
+HyperHLE::dyld: Warning: unhandled external relocation "_TXTRecordGetItemAtIndex" in "spongebobenterprise" at 0x1f05164
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1f05608
+HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "spongebobenterprise" at 0x1f056b0
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "spongebobenterprise" at 0x1f052f4
 HyperHLE::dyld: Warning: unimplemented import _DNSServiceProcessResult; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _DNSServiceQueryRecord; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _DNSServiceRefDeallocate; binding existing return-0 handler
@@ -231,7 +231,7 @@ HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescr
 96:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 1 had no registered pthread object; created synthetic object 0x301bda40 instead of panicking
 117:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "api2.playhaven.com" failed: failed to lookup address information: Name or service not known
 119:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
-815:HyperHLE: Core Animation compositor FPS: 0.05
+815:HyperHLE: Core Animation compositor FPS: 0.08
 
 ### x11-log.txt (last 120 lines)
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
@@ -328,16 +328,6 @@ HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescr
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:(null)]
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3013b6a0]
-HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3013b6a0 -> 480x320 (contents_scale=1, scale_hack=1)
-HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
-HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
-HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
-HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
-HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x3013b6a0 via RAM readback (slow path). [this log will only be shown once]
-HyperHLE: Core Animation compositor FPS: 0.05
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
@@ -345,11 +335,21 @@ HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescr
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
-HyperHLE::libc::posix_io: OPEN-DIAG t=23 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/sharedassets0.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/sharedassets0.assets" flags=0x0 => fd=5
-HyperHLE::libc::posix_io: OPEN-DIAG t=23 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/sharedassets0.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/sharedassets0.assets" flags=0x0 => fd=5
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
-HyperHLE::libc::posix_io: OPEN-DIAG t=23 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/unity default resources" flags=0x0 => fd=6
-HyperHLE::libc::posix_io: OPEN-DIAG t=23 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/unity default resources" flags=0x0 => fd=6
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil

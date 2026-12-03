@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -35,39 +35,39 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 1617 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceQueryRecord" in "spongebobenterprise" at 0x1c70dec
-HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "spongebobenterprise" at 0x1c71030
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1c71668
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "spongebobenterprise" at 0x1c71670
-HyperHLE::dyld: Warning: unhandled external relocation "_TXTRecordGetCount" in "spongebobenterprise" at 0x1c70e0c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1c71678
-HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceRefDeallocate" in "spongebobenterprise" at 0x1c70df0
-HyperHLE::dyld: Warning: unhandled external relocation "_herror" in "spongebobenterprise" at 0x1c71050
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "spongebobenterprise" at 0x1c71680
-HyperHLE::dyld: Warning: unhandled external relocation "_NSRangeFromString" in "spongebobenterprise" at 0x1c713ac
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1c710ec
-HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "spongebobenterprise" at 0x1c716a4
-HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "spongebobenterprise" at 0x1c7102c
-HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "spongebobenterprise" at 0x1c70f68
-HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "spongebobenterprise" at 0x1c71028
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1c71254
-HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "spongebobenterprise" at 0x1c70f64
-HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "spongebobenterprise" at 0x1c71718
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "spongebobenterprise" at 0x1c71000
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "spongebobenterprise" at 0x1c7171c
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1c710f0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "spongebobenterprise" at 0x1c71660
-HyperHLE::dyld: Warning: unhandled external relocation "_TXTRecordGetItemAtIndex" in "spongebobenterprise" at 0x1c70e10
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1c7166c
-HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1c71354
-HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceProcessResult" in "spongebobenterprise" at 0x1c70de8
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1c71674
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1c71664
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "spongebobenterprise" at 0x1c71004
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1c710e8
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1c71374
 HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1c71210
+HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceQueryRecord" in "spongebobenterprise" at 0x1c70dec
+HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceRefDeallocate" in "spongebobenterprise" at 0x1c70df0
+HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1c71354
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1c71374
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1c71664
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1c7166c
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "spongebobenterprise" at 0x1c71030
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "spongebobenterprise" at 0x1c7102c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1c71668
+HyperHLE::dyld: Warning: unhandled external relocation "_DNSServiceProcessResult" in "spongebobenterprise" at 0x1c70de8
+HyperHLE::dyld: Warning: unhandled external relocation "_TXTRecordGetItemAtIndex" in "spongebobenterprise" at 0x1c70e10
+HyperHLE::dyld: Warning: unhandled external relocation "_herror" in "spongebobenterprise" at 0x1c71050
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1c710f0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "spongebobenterprise" at 0x1c716a4
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "spongebobenterprise" at 0x1c71680
+HyperHLE::dyld: Warning: unhandled external relocation "_TXTRecordGetCount" in "spongebobenterprise" at 0x1c70e0c
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "spongebobenterprise" at 0x1c70f64
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "spongebobenterprise" at 0x1c70f68
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1c71254
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "spongebobenterprise" at 0x1c71000
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "spongebobenterprise" at 0x1c71028
+HyperHLE::dyld: Warning: unhandled external relocation "_NSRangeFromString" in "spongebobenterprise" at 0x1c713ac
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "spongebobenterprise" at 0x1c71670
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "spongebobenterprise" at 0x1c71660
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "spongebobenterprise" at 0x1c71718
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1c710ec
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1c71674
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "spongebobenterprise" at 0x1c71004
 HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "spongebobenterprise" at 0x1c71260
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1c71678
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1c710e8
 HyperHLE::dyld: Warning: unimplemented import _DNSServiceProcessResult; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _DNSServiceQueryRecord; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _DNSServiceRefDeallocate; binding existing return-0 handler
@@ -151,9 +151,9 @@ HyperHLE::gles: Trying: Native OpenGL ES 2.0
 HyperHLE::gles: => Success!
 HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
 HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36900810]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368f8ff0]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30025e90); allocating RGBA8 storage instead.
-HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36900810 -> 480x320 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368f8ff0 -> 480x320 (contents_scale=1, scale_hack=1)
 HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
 HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
@@ -203,7 +203,7 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 ### x11-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-44:HyperHLE::dyld: Warning: unhandled external relocation "_herror" in "spongebobenterprise" at 0x1c71050
+50:HyperHLE::dyld: Warning: unhandled external relocation "_herror" in "spongebobenterprise" at 0x1c71050
 70:HyperHLE::dyld: Warning: unimplemented import _DNSServiceProcessResult; binding existing return-0 handler
 71:HyperHLE::dyld: Warning: unimplemented import _DNSServiceQueryRecord; binding existing return-0 handler
 72:HyperHLE::dyld: Warning: unimplemented import _DNSServiceRefDeallocate; binding existing return-0 handler
@@ -244,10 +244,9 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 140:HyperHLE::objc::messages: Warning: Object 0x3002b450 (class "WeakReferencedObject", 0x1c8c864) does not respond to selector "queueDidAddElement:element:"! Returning 0.
 142:HyperHLE::objc::messages: Warning: Object 0x3002b450 (class "WeakReferencedObject", 0x1c8c864) does not respond to selector "queueDidAddElement:element:"! Returning 0.
 144:HyperHLE::objc::messages: Warning: Object 0x3002b450 (class "WeakReferencedObject", 0x1c8c864) does not respond to selector "queueDidAddElement:element:"! Returning 0. (suppressing further warnings for this selector)
-241:HyperHLE::objc::messages: Warning: Object 0x300eff80 (class "WeakReferencedObject", 0x1c8c864) does not respond to selector "commitChanges"! Returning 0.
+235:HyperHLE::objc::messages: Warning: Object 0x300eff80 (class "WeakReferencedObject", 0x1c8c864) does not respond to selector "commitChanges"! Returning 0.
 
 ### x11-log.txt (last 120 lines)
-HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mscorlib.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mscorlib.dll" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mono/gac/policy.2.0.mscorlib/0.0.0.0__b77a5c561934e089/policy.2.0.mscorlib.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mono/gac/policy.2.0.mscorlib/0.0.0.0__b77a5c561934e089/policy.2.0.m
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mscorlib.dll.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mscorlib.dll.config" flags=0x0 => fd=-1
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mono/assemblies/mscorlib/mscorlib.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mono/assemblies/mscorlib/mscorlib.config" flags=0x0 => fd=-1
@@ -274,9 +273,9 @@ HyperHLE::gles: Trying: Native OpenGL ES 2.0
 HyperHLE::gles: => Success!
 HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
 HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36900810]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368f8ff0]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30025e90); allocating RGBA8 storage instead.
-HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36900810 -> 480x320 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368f8ff0 -> 480x320 (contents_scale=1, scale_hack=1)
 HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
 HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
@@ -356,13 +355,14 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=14 req="/var/mobile/Applications/00000000-
 HyperHLE::libc::posix_io: OPEN-DIAG t=14 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mono/gac/policy.3.5.System.Core/0.0.0.0__b77a5c561934e089/policy.3.5.System.Core.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mono/gac/policy.3.5.System.Core/0.0.0.0__b77a5c561934e089/po
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/resources.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/resources.assets" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/resources.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/resources.assets" flags=0x0 => fd=3
+HyperHLE::objc::messages: Warning: Object 0x300eff80 (class "WeakReferencedObject", 0x1c8c864) does not respond to selector "commitChanges"! Returning 0.
 HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c02, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mono/gac/policy.2.0.System/0.0.0.0__b77a5c561934e089/policy.2.0.System.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Managed/mono/gac/policy.2.0.System/0.0.0.0__b77a5c561934e089/policy.2.0.System.
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/server_settings.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/server_settings.json" flags=0x0 => fd=7
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/global_settings.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/global_settings.json" flags=0x0 => fd=7
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Sound/Music.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Sound/Music.json" flags=0x0 => fd=7
+HyperHLE::objc::messages: Warning: receiver 0x37156280 has nil isa! Ignoring message "class". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Sound/SoundEffects.json" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/Raw/Sound/SoundEffects.json" flags=0x0 => fd=7
-HyperHLE::objc::messages: Warning: Object 0x300eff80 (class "WeakReferencedObject", 0x1c8c864) does not respond to selector "commitChanges"! Returning 0.
 spongebobenterprise[0] obj-c gc Available? yup
 HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
 HyperHLE::frameworks::uikit::ui_view::ui_alert_view: UIAlertView init title="Internet Connection Required" message="An internet connection is required the first time you play the game so your game data can be saved properly. Please quit the game and open it again once you have an internet connection."

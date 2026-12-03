@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -28,38 +28,38 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1dbf884
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCreate" in "spongebobenterprise" at 0x1dc07f0
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "spongebobenterprise" at 0x1dc0260
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextBeginTransparencyLayer" in "spongebobenterprise" at 0x1dc0354
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextEndTransparencyLayer" in "spongebobenterprise" at 0x1dc0374
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCopyBestStringLanguage" in "spongebobenterprise" at 0x1dc07ec
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1dc0254
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveClose" in "spongebobenterprise" at 0x1dc0458
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToBuffer" in "spongebobenterprise" at 0x1dc0460
 HyperHLE::dyld: Warning: unhandled external relocation "__NSDictionaryOfVariableBindings" in "spongebobenterprise" at 0x1dbfb48
 HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveDoc" in "spongebobenterprise" at 0x1dc045c
-HyperHLE::dyld: Warning: unhandled external relocation "_CGContextEndTransparencyLayer" in "spongebobenterprise" at 0x1dc0374
-HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "spongebobenterprise" at 0x1dbf9dc
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1dc0258
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToFd" in "spongebobenterprise" at 0x1dc0464
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1dbf884
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "spongebobenterprise" at 0x1dc04c4
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerAdvanceToNextToken" in "spongebobenterprise" at 0x1dc07e8
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlGetCharEncodingName" in "spongebobenterprise" at 0x1dc0444
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveClose" in "spongebobenterprise" at 0x1dc0458
 HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1dbf9a0
+HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "spongebobenterprise" at 0x1dbf9dc
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1dbfaec
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1dc0258
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1dc0268
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1dc025c
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1dbf880
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1dbf888
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1dbf9e0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "spongebobenterprise" at 0x1dc0270
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "spongebobenterprise" at 0x1dbf400
+HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1dbfac8
 HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "spongebobenterprise" at 0x1dc0250
 HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "spongebobenterprise" at 0x1dc0294
-HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToBuffer" in "spongebobenterprise" at 0x1dc0460
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1dbfaec
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerGetCurrentTokenRange" in "spongebobenterprise" at 0x1dc07f4
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1dbf880
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1dc0264
-HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1dbfac8
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "spongebobenterprise" at 0x1dbf400
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "spongebobenterprise" at 0x1dc0270
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1dc025c
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlGetCharEncodingName" in "spongebobenterprise" at 0x1dc0444
 HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "spongebobenterprise" at 0x1dc04c0
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1dbf9e0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1dc0254
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1dbf888
-HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1dc0268
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCreate" in "spongebobenterprise" at 0x1dc07f0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCopyBestStringLanguage" in "spongebobenterprise" at 0x1dc07ec
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerGetCurrentTokenRange" in "spongebobenterprise" at 0x1dc07f4
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextBeginTransparencyLayer" in "spongebobenterprise" at 0x1dc0354
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerAdvanceToNextToken" in "spongebobenterprise" at 0x1dc07e8
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1dc0264
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToFd" in "spongebobenterprise" at 0x1dc0464
 HyperHLE::dyld: Warning: unhandled non-lazy symbol "_sys_signame" at 0x1dbf400 in "spongebobenterprise"
 HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
@@ -121,8 +121,8 @@ HyperHLE::mem: Warning: 120 MiB requested by guest code returning to 0x01b24109;
 HyperHLE::mem: Warning: 120 MiB released; the guest heap now holds 11 MiB
 HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x1b19b8d
 HyperHLE::libc::posix_io: OPEN-DIAG t=5 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/session.clslog" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/session.clslog" flags=0x1 => fd=4
-HyperHLE::libc::posix_io: OPEN-DIAG t=12 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796285861144_6B1125A5003E-0001-0001-353164366666/1796285861144_108E0AE7-663D-4D82-9F6A-0C4055275D4C/0.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
-HyperHLE::libc::posix_io: OPEN-DIAG t=13 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796285861144_6B1125A5003E-0001-0001-353164366666/1796285861144_108E0AE7-663D-4D82-9F6A-0C4055275D4C/1.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
+HyperHLE::libc::posix_io: OPEN-DIAG t=12 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796289058196_6B113222006C-0001-0001-393531376536/1796289058196_CA7E0364-A13C-445A-9100-7D0BAA45C81A/0.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
+HyperHLE::libc::posix_io: OPEN-DIAG t=13 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796289058196_6B113222006C-0001-0001-393531376536/1796289058196_CA7E0364-A13C-445A-9100-7D0BAA45C81A/1.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
 HyperHLE::objc::messages: Warning: receiver 0x36e43bf0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
 HyperHLE::objc::messages: Warning: receiver 0x37048eb0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
 HyperHLE::objc::messages: Warning: Object 0x36e44e30 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
@@ -251,8 +251,8 @@ spongebobenterprise[0] WARNING: Shader
 405:spongebobenterprise[0] Warning: Creation of shader 'Custom/RGBAlphaOverlay' failed.
 422:spongebobenterprise[0] Warning: Creation of shader 'Unlit/Transparent' failed.
 429:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000000 (size: 0x8) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
-469:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 27 had no registered pthread object; created synthetic object 0x364e8e20 instead of panicking
-483:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 31 had no registered pthread object; created synthetic object 0x364e5a00 instead of panicking
+471:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 27 had no registered pthread object; created synthetic object 0x364e94f0 instead of panicking
+483:HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 31 had no registered pthread object; created synthetic object 0x3652b960 instead of panicking
 493:HyperHLE::frameworks::foundation::ns_file_manager: Warning: createSymbolicLinkAtPath:withDestinationPath:error: not fully implemented
 498:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000020 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 2/64)
 499:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x0000000c (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 3/64)

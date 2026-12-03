@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -63,7 +63,7 @@ HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL obje
 HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=480x320 (npot_w=true npot_h=true) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(64x64, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
-HyperHLE: EAGLContext 0x30188cb0 FPS: 17.77
+HyperHLE: EAGLContext 0x30188cb0 FPS: 17.76
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
@@ -74,7 +74,7 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
@@ -111,7 +111,7 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
 44:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-65:HyperHLE: EAGLContext 0x30188cb0 FPS: 17.77
+65:HyperHLE: EAGLContext 0x30188cb0 FPS: 17.76
 66:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 67:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 70:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
@@ -120,7 +120,7 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 73:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 74:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 75:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-76:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+76:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
 77:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 78:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 79:HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
@@ -154,8 +154,8 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 
 ### x11-log.txt (last 120 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -217,7 +217,7 @@ HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL obje
 HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=480x320 (npot_w=true npot_h=true) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
 HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(64x64, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
-HyperHLE: EAGLContext 0x30188cb0 FPS: 17.77
+HyperHLE: EAGLContext 0x30188cb0 FPS: 17.76
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
@@ -228,7 +228,7 @@ HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
-HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
+HyperHLE: EAGLContext 0x30188cb0 FPS: 16.66
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67
 HyperHLE: EAGLContext 0x30188cb0 FPS: 16.67

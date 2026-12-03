@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -102,9 +102,9 @@ HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first c
 HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=97)
-spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?sdk-ios=1.24.0&height=480&idiom=0&hardware=iPhone2%2C1&languages=en&opt_out=0&nonce=pwQ75ERMUqos0GBM2ZScaAQarwU&ssum=0&app=com.mtvn.SpongeBobMarblesSlides&token=f8037583ad1243aea2da43dd2c6188a0&tracking=0&os=iPhone+OS+12.0.0&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&app_version=2.
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?hardware=iPhone2%2C1&connection=0&nonce=m3p3J4zzqg8BC-eEQ4xvHyrT8dA&scount=2&app=com.mtvn.SpongeBobMarblesSlides&opt_out=0&token=f8037583ad1243aea2da43dd2c6188a0&width=320&app_version=2.5&tz=-5.0&tracking=0&languages=en&scale=1&idiom=0&sig4=a8xtuH0MwsoXALQOGk1dncPnqh4&os=iPhone+OS
 HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=97)
-spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?app=com.mtvn.SpongeBobMarblesSlides&height=480&sdk-ios=1.24.0&scale=1&token=f8037583ad1243aea2da43dd2c6188a0&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&tz=-5.0&nonce=BlEK9AvIVhfHCSutDyCQNVJTbSo&idiom=0&ssum=0&connection=0&scount=2&os=iPhone+OS+12.0.0&sig4=PU-swT_jveiiZf8bZroqQdLY74
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?nonce=7is1n95_Lk0XW90SHAc3nzCHcWE&scount=2&scale=1&languages=en&sdk-ios=1.24.0&app_version=2.5&plugin=ios&app=com.mtvn.SpongeBobMarblesSlides&token=f8037583ad1243aea2da43dd2c6188a0&width=320&ssum=0&connection=0&tz=-5.0&idiom=0&tracking=0&sig4=hu6khXEoGUj5tLXQ8a-9fvzCxSI&opt_out=0&
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
@@ -138,7 +138,7 @@ spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-HyperHLE: EAGLContext 0x30026d00 FPS: 30.93
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.94
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
@@ -208,117 +208,69 @@ spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (
 94:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
 108:spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
 110:spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
-140:HyperHLE: EAGLContext 0x30026d00 FPS: 30.93
+140:HyperHLE: EAGLContext 0x30026d00 FPS: 30.94
 173:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
 204:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
 236:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-267:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+268:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
 299:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-330:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-361:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-392:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-424:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-455:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-487:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-518:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-549:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-581:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-613:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-645:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-676:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-708:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-739:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-771:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-802:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-834:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-865:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-897:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-929:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-960:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-992:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1032:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1063:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1095:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1126:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1158:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1189:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1221:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1253:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1285:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1316:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1348:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1380:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1411:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1443:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1475:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1507:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1539:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1571:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1603:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1634:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1666:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1698:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1730:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1761:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1792:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1823:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1855:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1887:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1918:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-1950:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+331:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+362:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+394:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+427:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+458:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+490:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+522:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+553:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+585:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+616:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+648:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+680:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+711:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+742:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+774:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+806:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+838:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+870:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+901:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+932:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+964:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+996:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1037:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1069:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1100:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1132:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1164:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1196:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1227:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1258:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1290:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1321:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1353:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1385:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1417:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1449:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1480:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1512:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1544:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1575:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1606:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1637:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1669:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1700:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1732:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1763:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1795:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1827:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1859:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1891:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1923:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+1955:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
 
 ### headless-log.txt (last 120 lines)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
@@ -378,13 +330,61 @@ spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
-HyperHLE::mem: Warning: guest heap attribution: 512 MiB in large allocations (1 MiB live in the heap)
-HyperHLE::mem: Warning:   returns to 0x00025393: 234193 KiB in 1790 allocations
-HyperHLE::mem: Warning:   returns to 0x374cd325: 230249 KiB in 1792 allocations
-HyperHLE::mem: Warning:   returns to 0x00022ceb: 31220 KiB in 1790 allocations
-HyperHLE::mem: Warning:   returns to 0x00022451: 28640 KiB in 1790 allocations
-HyperHLE::mem: Warning:   returns to 0x0000b1f5: 32 KiB in 1 allocations
-HyperHLE::mem: Warning:   returns to 0x0000c917: 31 KiB in 1 allocations
-HyperHLE::mem: Warning:   returns to 0x0000d3f3: 24 KiB in 2 allocations
-HyperHLE::mem: Warning:   returns to 0x0000d29f: 12 KiB in 2 allocations
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
+spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)
 spongeball-iphone-full[0] Loaded texture 0 with logoatlas.png in format IF8888 (512 x 64)

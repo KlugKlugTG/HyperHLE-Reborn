@@ -1,7 +1,7 @@
 ### headless-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -178,7 +178,7 @@ HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
 HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x3002ba50 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
 HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
 spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
-HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3cb44218 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3cb67048 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
 HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
 HyperHLE::mem: Warning: 116 MiB released; the guest heap now holds 8 MiB
 HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x374cd325; the guest heap now holds 16 MiB
@@ -282,7 +282,7 @@ HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
 177:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x3002ba50 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
 178:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
 179:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
-180:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3cb44218 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
+180:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3cb67048 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
 181:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
 191:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x3002af30 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
 192:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
@@ -315,7 +315,7 @@ HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
 219:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x3002a9f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
 220:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
 221:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
-222:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3d738808 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
+222:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3d74b0b4 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
 223:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
 229:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x3002af10 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
 230:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
@@ -354,24 +354,22 @@ HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
 263:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x300291c0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
 264:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
 265:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
-266:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3dc68d78 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
+266:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3dc72516 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
 267:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
-272:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x3002af00 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
-273:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
-274:HyperHLE::audio::caf_decoder: caf_decoder: produced 41360 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
-275:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/banjostrum3.caf") (41360 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
-276:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x1274f0 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/banjostrum3.caf")
-277:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
-278:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x001274f0 r1=0x64666d74 r2=0x001c2d60 r3=0x00127478 lr=0x000541d4 sp=0x001c2d60
-279:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-280:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x001274f0 r1=0x706b7562 r2=0x001c2d60 r3=0x001274a0 lr=0x00054214 sp=0x001c2d60
+274:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x3002af00 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
+275:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+276:HyperHLE::audio::caf_decoder: caf_decoder: produced 41360 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+277:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/banjostrum3.caf") (41360 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+278:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x1274f0 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/banjostrum3.caf")
+279:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+280:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x001274f0 r1=0x64666d74 r2=0x001c2d60 r3=0x00127478 lr=0x000541d4 sp=0x001c2d60
 281:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-282:HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x001274f0 r1=0x6d676963 r2=0x001274a8 r3=0x00000000 lr=0x0005423c sp=0x001c2d60
-283:HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
-284:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x001274f0 r1=0x65647572 r2=0x001c2d60 r3=0x001274d8 lr=0x00054294 sp=0x001c2d60
-285:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-286:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x001274f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
-287:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+282:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x001274f0 r1=0x706b7562 r2=0x001c2d60 r3=0x001274a0 lr=0x00054214 sp=0x001c2d60
+283:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+284:HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x001274f0 r1=0x6d676963 r2=0x001274a8 r3=0x00000000 lr=0x0005423c sp=0x001c2d60
+285:HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+286:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x001274f0 r1=0x65647572 r2=0x001c2d60 r3=0x001274d8 lr=0x00054294 sp=0x001c2d60
+287:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
 288:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x001274f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
 289:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
 290:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x001274f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
@@ -391,78 +389,82 @@ HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
 304:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x001274f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
 305:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
 306:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x001274f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
-307:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
-308:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x001274f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
-309:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
-310:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
-311:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3e09ab43 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
-312:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
-318:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x3002aee0 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
-319:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
-320:HyperHLE::audio::caf_decoder: caf_decoder: produced 9466 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
-321:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/boopbutton1_regularbutton.caf") (9466 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
-322:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x126770 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/boopbutton1_regularbutton.caf")
-323:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
-324:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126770 r1=0x64666d74 r2=0x001c2d60 r3=0x001266f8 lr=0x000541d4 sp=0x001c2d60
-325:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-326:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126770 r1=0x706b7562 r2=0x001c2d60 r3=0x00126720 lr=0x00054214 sp=0x001c2d60
-327:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-328:HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x00126770 r1=0x6d676963 r2=0x00126728 r3=0x00000000 lr=0x0005423c sp=0x001c2d60
-329:HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
-330:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126770 r1=0x65647572 r2=0x001c2d60 r3=0x00126758 lr=0x00054294 sp=0x001c2d60
+307:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+308:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x001274f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
+309:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
+310:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x001274f0 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
+311:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
+312:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
+313:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3e0a3435 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
+314:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+322:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x3002aee0 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
+323:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+324:HyperHLE::audio::caf_decoder: caf_decoder: produced 9466 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+325:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/boopbutton1_regularbutton.caf") (9466 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+326:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x126770 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/boopbutton1_regularbutton.caf")
+327:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+328:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126770 r1=0x64666d74 r2=0x001c2d60 r3=0x001266f8 lr=0x000541d4 sp=0x001c2d60
+329:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+330:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126770 r1=0x706b7562 r2=0x001c2d60 r3=0x00126720 lr=0x00054214 sp=0x001c2d60
 331:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-332:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126770 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
-333:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
-334:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126770 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
-335:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+332:HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x00126770 r1=0x6d676963 r2=0x00126728 r3=0x00000000 lr=0x0005423c sp=0x001c2d60
+333:HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+334:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126770 r1=0x65647572 r2=0x001c2d60 r3=0x00126758 lr=0x00054294 sp=0x001c2d60
+335:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
 336:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126770 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
-337:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
-338:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x00126770 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
-339:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
-340:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
-341:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3e3014c8 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
-342:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
-345:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x3002ada0 r1=0x00000001 r2=0x001c3edc r3=0x001285c0 lr=0x00053988 sp=0x001c3ec8
-346:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
-347:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x3002adb0 r1=0x00128700 r2=0x00000014 r3=0x001285c0 lr=0x00054cc0 sp=0x001c3f00
-348:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
-351:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x00126770 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
-352:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
-353:HyperHLE::audio::caf_decoder: caf_decoder: produced 10700 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
-354:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/boopbutton2_lowbutton.caf") (10700 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
-355:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x126790 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/boopbutton2_lowbutton.caf")
-356:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
-357:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126790 r1=0x64666d74 r2=0x001c2d60 r3=0x00126db8 lr=0x000541d4 sp=0x001c2d60
-358:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-359:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126790 r1=0x706b7562 r2=0x001c2d60 r3=0x00126de0 lr=0x00054214 sp=0x001c2d60
-360:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-361:HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x00126790 r1=0x6d676963 r2=0x00126de8 r3=0x00000000 lr=0x0005423c sp=0x001c2d60
-362:HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
-363:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126790 r1=0x65647572 r2=0x001c2d60 r3=0x00126e18 lr=0x00054294 sp=0x001c2d60
-364:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-365:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126790 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
-366:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
-367:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126790 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
-368:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
-369:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126790 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
-370:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
-371:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x00126790 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
-372:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
-373:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
-374:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3e56798b r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
-375:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
-381:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x00126780 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
-382:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
-383:HyperHLE::audio::caf_decoder: caf_decoder: produced 100640 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
-384:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/cannon_V2.caf") (100640 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
-385:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x124700 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/cannon_V2.caf")
-386:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
-387:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00124700 r1=0x64666d74 r2=0x001c2d60 r3=0x00124688 lr=0x000541d4 sp=0x001c2d60
-388:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
-389:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00124700 r1=0x706b7562 r2=0x001c2d60 r3=0x001246b0 lr=0x00054214 sp=0x001c2d60
+337:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+338:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126770 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
+339:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+340:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126770 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
+341:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
+342:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x00126770 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
+343:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
+344:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
+345:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3e305f38 r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
+346:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+347:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x3002ada0 r1=0x00000001 r2=0x001c3edc r3=0x001285c0 lr=0x00053988 sp=0x001c3ec8
+348:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+349:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x3002adb0 r1=0x00128700 r2=0x00000014 r3=0x001285c0 lr=0x00054cc0 sp=0x001c3f00
+350:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+356:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x00126780 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
+357:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+358:HyperHLE::audio::caf_decoder: caf_decoder: produced 10700 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+359:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/boopbutton2_lowbutton.caf") (10700 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+360:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x126e30 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/boopbutton2_lowbutton.caf")
+361:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+362:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126e30 r1=0x64666d74 r2=0x001c2d60 r3=0x00126db8 lr=0x000541d4 sp=0x001c2d60
+363:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+364:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126e30 r1=0x706b7562 r2=0x001c2d60 r3=0x00126de0 lr=0x00054214 sp=0x001c2d60
+365:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+366:HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x00126e30 r1=0x6d676963 r2=0x00126de8 r3=0x00000000 lr=0x0005423c sp=0x001c2d60
+367:HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+368:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126e30 r1=0x65647572 r2=0x001c2d60 r3=0x00126e18 lr=0x00054294 sp=0x001c2d60
+369:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+370:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126e30 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
+371:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+372:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126e30 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
+373:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0x00000000
+374:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x00126e30 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054428 sp=0x001c2d78
+375:HyperHLE::environment: HOST-RET t1 _AudioFileReadPacketData => 0xffffffd9
+376:HyperHLE::environment: HOST-CALL t1 _AudioFileClose r0=0x00126e30 r1=0x00000000 r2=0x001c3da8 r3=0x00000000 lr=0x00054444 sp=0x001c2d78
+377:HyperHLE::environment: HOST-RET t1 _AudioFileClose => 0x00000000
+378:spongeball-ipad-i18n[1] SoundDataCached::ctor fail 2
+379:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x3002adb0 r1=0x00000001 r2=0x3e56c72b r3=0x00000001 lr=0x00054b2c sp=0x001c3ef4
+380:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+383:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x00126e30 r1=0x00000001 r2=0x00000000 r3=0x001c3dac lr=0x00054194 sp=0x001c2d60
+384:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+385:HyperHLE::audio::caf_decoder: caf_decoder: produced 100640 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+386:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/cannon_V2.caf") (100640 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+387:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x126e50 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-ipad-i18n.app/cannon_V2.caf")
+388:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+389:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126e50 r1=0x64666d74 r2=0x001c2d60 r3=0x00124688 lr=0x000541d4 sp=0x001c2d60
 390:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+391:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x00126e50 r1=0x706b7562 r2=0x001c2d60 r3=0x001246b0 lr=0x00054214 sp=0x001c2d60
+392:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
 
 ### headless-log.txt (last 120 lines)
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
@@ -475,11 +477,13 @@ spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (20
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
-HyperHLE: EAGLContext 0x30029130 FPS: 10.35
+spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x3002aba0 r1=0x00000001 r2=0x001c3edc r3=0x001285c0 lr=0x00053988 sp=0x001c3ec8
 HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
 HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x3002adb0 r1=0x3002a950 r2=0x00000014 r3=0x001285c0 lr=0x00054cc0 sp=0x001c3f00
 HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
+HyperHLE: EAGLContext 0x30029130 FPS: 11.25
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
@@ -499,8 +503,8 @@ HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
 HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x3002adb0 r1=0x00128700 r2=0x00000014 r3=0x001285c0 lr=0x00054cc0 sp=0x001c3f00
 HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
-HyperHLE: EAGLContext 0x30029130 FPS: 10.42
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
+HyperHLE: EAGLContext 0x30029130 FPS: 11.57
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
@@ -510,15 +514,7 @@ HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x3002adb0 r1=0x
 HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
-HyperHLE::mem: Warning: guest heap attribution: 8192 MiB in large allocations (123 MiB live in the heap)
-HyperHLE::mem: Warning:   returns to 0x374cd325: 4750628 KiB in 586 allocations
-HyperHLE::mem: Warning:   returns to 0x0001f71c: 3591134 KiB in 585 allocations
-HyperHLE::mem: Warning:   returns to 0x00024494: 37485 KiB in 585 allocations
-HyperHLE::mem: Warning:   returns to 0x00023d10: 9360 KiB in 585 allocations
-HyperHLE::mem: Warning:   returns to 0x00005024: 32 KiB in 1 allocations
-HyperHLE::mem: Warning:   returns to 0x000072f8: 31 KiB in 1 allocations
-HyperHLE::mem: Warning:   returns to 0x00007ecc: 24 KiB in 2 allocations
-HyperHLE::mem: Warning:   returns to 0x00007f30: 12 KiB in 2 allocations
+spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
@@ -528,7 +524,8 @@ HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x3002adb0 r1=0x
 HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
-HyperHLE: EAGLContext 0x30029130 FPS: 10.34
+spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
+HyperHLE: EAGLContext 0x30029130 FPS: 11.58
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x3002aba0 r1=0x00000001 r2=0x001c3edc r3=0x001285c0 lr=0x00053988 sp=0x001c3ec8
@@ -548,7 +545,8 @@ spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (20
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
-HyperHLE: EAGLContext 0x30029130 FPS: 10.38
+spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
+HyperHLE: EAGLContext 0x30029130 FPS: 11.60
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x3002aba0 r1=0x00000001 r2=0x001c3edc r3=0x001285c0 lr=0x00053988 sp=0x001c3ec8
 HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
@@ -568,11 +566,13 @@ spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (20
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
-HyperHLE: EAGLContext 0x30029130 FPS: 10.19
 HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x3002aba0 r1=0x00000001 r2=0x001c3edc r3=0x001285c0 lr=0x00053988 sp=0x001c3ec8
 HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
 HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x3002adb0 r1=0x3002a770 r2=0x00000014 r3=0x001285c0 lr=0x00054cc0 sp=0x001c3f00
 HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
+HyperHLE: EAGLContext 0x30029130 FPS: 11.59
+spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)
 spongeball-ipad-i18n[0] Loaded texture 0 with logoatlas.png in format IF8888 (2048 x 1024)

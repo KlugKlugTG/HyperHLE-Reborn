@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -47,7 +47,7 @@ SpongeBob[0] setAudioSessionActive trying to set audiosession to 1
 SpongeBob[0] setAudioSessionActive successfully set audiosession to 1
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-HyperHLE: Core Animation compositor FPS: 58.38
+HyperHLE: Core Animation compositor FPS: 58.58
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/main.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/main.cs.dso" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/main.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/main.cs.dso" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/preferences/defaultPrefs.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/preferences/defaultPrefs.cs.dso" flags=0x0 => fd=3
@@ -203,7 +203,7 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 ### x11-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-49:HyperHLE: Core Animation compositor FPS: 58.38
+49:HyperHLE: Core Animation compositor FPS: 58.58
 58:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
 82:HyperHLE: Core Animation compositor FPS: 53.00
 93:HyperHLE: Core Animation compositor FPS: 57.05
@@ -213,19 +213,19 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 264:HyperHLE::environment: HOST-RET t0 _alBufferData => 0x00000002
 268:HyperHLE::environment: HOST-CALL t0 _alBufferData r0=0x00000003 r1=0x00001103 r2=0x305bd000 r3=0x0002b110 lr=0x0006c5d4 sp=0xffefe67c
 269:HyperHLE::environment: HOST-RET t0 _alBufferData => 0x00000003
-283:HyperHLE: Core Animation compositor FPS: 46.23
-284:HyperHLE: Core Animation compositor FPS: 59.96
-285:HyperHLE: Core Animation compositor FPS: 60.04
+283:HyperHLE: Core Animation compositor FPS: 42.58
+284:HyperHLE: Core Animation compositor FPS: 60.01
+285:HyperHLE: Core Animation compositor FPS: 60.00
 286:HyperHLE: Core Animation compositor FPS: 60.00
 287:HyperHLE: Core Animation compositor FPS: 60.00
-288:HyperHLE: Core Animation compositor FPS: 60.01
+288:HyperHLE: Core Animation compositor FPS: 60.00
 289:HyperHLE: Core Animation compositor FPS: 60.00
 290:HyperHLE: Core Animation compositor FPS: 60.00
 291:HyperHLE: Core Animation compositor FPS: 60.00
 292:HyperHLE: Core Animation compositor FPS: 60.00
 293:HyperHLE: Core Animation compositor FPS: 60.00
-294:HyperHLE: Core Animation compositor FPS: 59.96
-295:HyperHLE: Core Animation compositor FPS: 60.04
+294:HyperHLE: Core Animation compositor FPS: 60.00
+295:HyperHLE: Core Animation compositor FPS: 60.00
 296:HyperHLE: Core Animation compositor FPS: 60.00
 297:HyperHLE: Core Animation compositor FPS: 60.00
 298:HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000002 r1=0x00001009 r2=0x00000001 r3=0x00000000 lr=0x00068c44 sp=0xffeff14c
@@ -294,75 +294,75 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 385:HyperHLE: Core Animation compositor FPS: 56.07
 386:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 387:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-388:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+388:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 389:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 390:HyperHLE: Core Animation compositor FPS: 60.00
 391:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
 392:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-393:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+393:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 394:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 395:HyperHLE: Core Animation compositor FPS: 60.00
-396:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+396:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 397:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-398:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+398:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 399:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 400:HyperHLE: Core Animation compositor FPS: 60.00
-401:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+401:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 402:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 403:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 404:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 405:HyperHLE: Core Animation compositor FPS: 60.00
 406:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 407:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-408:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+408:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 409:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 410:HyperHLE: Core Animation compositor FPS: 60.00
-411:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+411:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 412:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 413:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
 414:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 415:HyperHLE: Core Animation compositor FPS: 60.00
-416:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+416:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 417:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-418:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+418:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 419:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 420:HyperHLE: Core Animation compositor FPS: 60.00
-421:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+421:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 422:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-423:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+423:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 424:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 425:HyperHLE: Core Animation compositor FPS: 60.00
-426:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+426:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 427:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 428:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 429:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 430:HyperHLE: Core Animation compositor FPS: 60.00
 431:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 432:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-433:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+433:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 434:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-435:HyperHLE: Core Animation compositor FPS: 60.00
-436:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
-437:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-438:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+435:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+436:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+437:HyperHLE: Core Animation compositor FPS: 60.00
+438:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 439:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-440:HyperHLE: Core Animation compositor FPS: 60.00
-441:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-442:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-443:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+440:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+441:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+442:HyperHLE: Core Animation compositor FPS: 60.00
+443:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 444:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-445:HyperHLE: Core Animation compositor FPS: 60.00
-446:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-447:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-448:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+445:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+446:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+447:HyperHLE: Core Animation compositor FPS: 60.00
+448:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 449:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-450:HyperHLE: Core Animation compositor FPS: 60.00
-451:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
-452:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-453:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-454:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+450:HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+451:HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+452:HyperHLE: Core Animation compositor FPS: 60.00
 
 ### x11-log.txt (last 120 lines)
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000002 r1=0x0000100a r2=0x3e947ae1 r3=0x001f74bc lr=0x00068c7c sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000002
 HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000002 r1=0x00001007 r2=0x00000000 r3=0x001f74bc lr=0x00068c8c sp=0xffeff14c
 HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000002
 HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000002 r1=0x00001003 r2=0x3f800000 r3=0x001f74bc lr=0x00068c9c sp=0xffeff14c
@@ -416,45 +416,52 @@ HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper =>
 HyperHLE: Core Animation compositor FPS: 56.07
 HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
@@ -466,20 +473,11 @@ HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper =>
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
 HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
-HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
-HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00

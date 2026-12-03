@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -27,25 +27,25 @@ HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0u
 HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
 HyperHLE::mach_o: Loading armv7 slice for "SpongeBob"
 HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "SpongeBob" at 0xd4498
+HyperHLE::dyld: Warning: unhandled external relocation "_alBufferiv" in "SpongeBob" at 0xd4018
+HyperHLE::dyld: Warning: unhandled external relocation "_alGetBufferiv" in "SpongeBob" at 0xd4058
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "SpongeBob" at 0xd46cc
+HyperHLE::dyld: Warning: unhandled external relocation "_alBufferfv" in "SpongeBob" at 0xd4010
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "SpongeBob" at 0xd44a0
+HyperHLE::dyld: Warning: unhandled external relocation "_alGetBuffer3f" in "SpongeBob" at 0xd4044
+HyperHLE::dyld: Warning: unhandled external relocation "_alBuffer3i" in "SpongeBob" at 0xd4004
+HyperHLE::dyld: Warning: unhandled external relocation "_alGetBufferfv" in "SpongeBob" at 0xd4050
+HyperHLE::dyld: Warning: unhandled external relocation "_alBufferf" in "SpongeBob" at 0xd400c
+HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureSamples" in "SpongeBob" at 0xd4128
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "SpongeBob" at 0xd449c
+HyperHLE::dyld: Warning: unhandled external relocation "_alBuffer3f" in "SpongeBob" at 0xd4000
+HyperHLE::dyld: Warning: unhandled external relocation "_alBufferi" in "SpongeBob" at 0xd4014
+HyperHLE::dyld: Warning: unhandled external relocation "_alGetBuffer3i" in "SpongeBob" at 0xd4048
+HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureStop" in "SpongeBob" at 0xd412c
+HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureOpenDevice" in "SpongeBob" at 0xd4124
 HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "SpongeBob" at 0xd4550
 HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureCloseDevice" in "SpongeBob" at 0xd4120
-HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureStop" in "SpongeBob" at 0xd412c
-HyperHLE::dyld: Warning: unhandled external relocation "_alBuffer3f" in "SpongeBob" at 0xd4000
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "SpongeBob" at 0xd44a0
-HyperHLE::dyld: Warning: unhandled external relocation "_alBuffer3i" in "SpongeBob" at 0xd4004
-HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureOpenDevice" in "SpongeBob" at 0xd4124
-HyperHLE::dyld: Warning: unhandled external relocation "_alBufferiv" in "SpongeBob" at 0xd4018
-HyperHLE::dyld: Warning: unhandled external relocation "_alBufferfv" in "SpongeBob" at 0xd4010
-HyperHLE::dyld: Warning: unhandled external relocation "_alBufferf" in "SpongeBob" at 0xd400c
-HyperHLE::dyld: Warning: unhandled external relocation "_alGetBuffer3i" in "SpongeBob" at 0xd4048
-HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "SpongeBob" at 0xd46cc
-HyperHLE::dyld: Warning: unhandled external relocation "_alGetBufferfv" in "SpongeBob" at 0xd4050
-HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureSamples" in "SpongeBob" at 0xd4128
-HyperHLE::dyld: Warning: unhandled external relocation "_alBufferi" in "SpongeBob" at 0xd4014
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "SpongeBob" at 0xd4498
-HyperHLE::dyld: Warning: unhandled external relocation "_alGetBuffer3f" in "SpongeBob" at 0xd4044
-HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "SpongeBob" at 0xd449c
-HyperHLE::dyld: Warning: unhandled external relocation "_alGetBufferiv" in "SpongeBob" at 0xd4058
 HyperHLE::dyld: Warning: unhandled non-lazy symbol "_sys_signame" at 0xd46cc in "SpongeBob"
 HyperHLE::dyld: Warning: unimplemented import _alBuffer3f; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _alBuffer3i; binding existing return-0 handler
@@ -141,7 +141,7 @@ HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded w
 HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "new" to 0x1195c0; bailing out with a nil return.
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
 HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
-SpongeBob[0] [PlayHaven-1.21.1] Sending request: http://api2.playhaven.com/v3/publisher/open/?sig4=cvXIKN03VzL10a3PTVI7wdSD_68&width=320&app=com.mtvn.spongebob&idiom=0&scount=0&token=cc588a5d114e424c90fe0017e8005be2&plugin=ios&tracking=0&height=480&nonce=wzjTkN1v-LHfUABRmoEBA9cesq8&connection=0&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&tz=-5.0&hardware=iPhone2,1&opt_out=0&app_version=2.22&language
+SpongeBob[0] [PlayHaven-1.21.1] Sending request: http://api2.playhaven.com/v3/publisher/open/?scount=0&tz=-5.0&os=iPhone+OS+12.0.0&sdk-ios=1.21.1&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&width=320&connection=0&plugin=ios&height=480&nonce=Qt2yUSy8pSMbJmVZNM9_wLoVOhw&ssum=0&idiom=0&app_version=2.22&hardware=iPhone2,1&token=cc588a5d114e424c90fe0017e8005be2&scale=1&sig4=fSu12tKkdYZUNKIKt9KapWO-Ai0&la
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x2a0e00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x2a0f10 frame=CGRect { origin: CGPoint { x: 0.0, y: 428.0 }, size: CGSize { width: 214.0, height: 52.0 } } userInteraction=true hidden=false subviews=0
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x2a1180 frame=CGRect { origin: CGPoint { x: 214.0, y: 428.0 }, size: CGSize { width: 106.0, height: 52.0 } } userInteraction=true hidden=false subviews=0
@@ -151,7 +151,7 @@ HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2a12d0 addTarg
 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2a0f10 addTarget:0x2a0000 action:playNowAction: forControlEvents:0x40]
 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2a1180 addTarget:0x2a0000 action:showCstAction: forControlEvents:0x40]
 HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
-SpongeBob[0] [PlayHaven-1.21.1] Sending request: http://api2.playhaven.com/v3/publisher/content/?ifa=00000000-0000-0000-0000-000000000000&height=480&idiom=0&scale=1&token=cc588a5d114e424c90fe0017e8005be2&nonce=VTHvIS29qm0qlprfFZ2QOE_iID8&placement_id=app_start&opt_out=0&content_id=&preload=0&os=iPhone+OS+12.0.0&languages=en&width=320&app=com.mtvn.spongebob&app_version=2.22&idfv=8E529A8B-15B3-5253-
+SpongeBob[0] [PlayHaven-1.21.1] Sending request: http://api2.playhaven.com/v3/publisher/content/?idiom=0&sig4=DfT6z-BRM6qEs2W9HT5AjCi9JwM&hardware=iPhone2,1&plugin=ios&stime=0&ifa=00000000-0000-0000-0000-000000000000&isa=1&content_id=&height=480&token=cc588a5d114e424c90fe0017e8005be2&scale=1&placement_id=app_start&preload=0&languages=en&app=com.mtvn.spongebob&tracking=0&sdk-ios=1.21.1&app_version=
 HyperHLE::objc::messages: Warning: receiver 0x29fbe0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "api2.playhaven.com" failed: failed to lookup address information: Name or service not known
@@ -161,7 +161,7 @@ SpongeBob[3] Could not resolve media.playhaven.com
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 SpongeBob[0] [PlayHaven-1.21.1] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
 SpongeBob[0] [PlayHaven-1.21.1] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
-HyperHLE: Core Animation compositor FPS: 54.25
+HyperHLE: Core Animation compositor FPS: 59.32
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -203,7 +203,7 @@ HyperHLE: Core Animation compositor FPS: 60.00
 ### x11-log.txt (interesting lines)
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
-42:HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureSamples" in "SpongeBob" at 0xd4128
+39:HyperHLE::dyld: Warning: unhandled external relocation "_alcCaptureSamples" in "SpongeBob" at 0xd4128
 49:HyperHLE::dyld: Warning: unimplemented import _alBuffer3f; binding existing return-0 handler
 50:HyperHLE::dyld: Warning: unimplemented import _alBuffer3i; binding existing return-0 handler
 51:HyperHLE::dyld: Warning: unimplemented import _alBufferf; binding existing return-0 handler
@@ -290,7 +290,7 @@ HyperHLE: Core Animation compositor FPS: 60.00
 158:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
 161:SpongeBob[0] [PlayHaven-1.21.1] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
 162:SpongeBob[0] [PlayHaven-1.21.1] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
-163:HyperHLE: Core Animation compositor FPS: 54.25
+163:HyperHLE: Core Animation compositor FPS: 59.32
 164:HyperHLE: Core Animation compositor FPS: 60.00
 165:HyperHLE: Core Animation compositor FPS: 60.00
 166:HyperHLE: Core Animation compositor FPS: 60.00
@@ -392,7 +392,7 @@ HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded w
 HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "new" to 0x1195c0; bailing out with a nil return.
 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
 HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
-SpongeBob[0] [PlayHaven-1.21.1] Sending request: http://api2.playhaven.com/v3/publisher/open/?sig4=cvXIKN03VzL10a3PTVI7wdSD_68&width=320&app=com.mtvn.spongebob&idiom=0&scount=0&token=cc588a5d114e424c90fe0017e8005be2&plugin=ios&tracking=0&height=480&nonce=wzjTkN1v-LHfUABRmoEBA9cesq8&connection=0&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&tz=-5.0&hardware=iPhone2,1&opt_out=0&app_version=2.22&language
+SpongeBob[0] [PlayHaven-1.21.1] Sending request: http://api2.playhaven.com/v3/publisher/open/?scount=0&tz=-5.0&os=iPhone+OS+12.0.0&sdk-ios=1.21.1&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&width=320&connection=0&plugin=ios&height=480&nonce=Qt2yUSy8pSMbJmVZNM9_wLoVOhw&ssum=0&idiom=0&app_version=2.22&hardware=iPhone2,1&token=cc588a5d114e424c90fe0017e8005be2&scale=1&sig4=fSu12tKkdYZUNKIKt9KapWO-Ai0&la
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x2a0e00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x2a0f10 frame=CGRect { origin: CGPoint { x: 0.0, y: 428.0 }, size: CGSize { width: 214.0, height: 52.0 } } userInteraction=true hidden=false subviews=0
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton 0x2a1180 frame=CGRect { origin: CGPoint { x: 214.0, y: 428.0 }, size: CGSize { width: 106.0, height: 52.0 } } userInteraction=true hidden=false subviews=0
@@ -402,7 +402,7 @@ HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2a12d0 addTarg
 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2a0f10 addTarget:0x2a0000 action:playNowAction: forControlEvents:0x40]
 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2a1180 addTarget:0x2a0000 action:showCstAction: forControlEvents:0x40]
 HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=134)
-SpongeBob[0] [PlayHaven-1.21.1] Sending request: http://api2.playhaven.com/v3/publisher/content/?ifa=00000000-0000-0000-0000-000000000000&height=480&idiom=0&scale=1&token=cc588a5d114e424c90fe0017e8005be2&nonce=VTHvIS29qm0qlprfFZ2QOE_iID8&placement_id=app_start&opt_out=0&content_id=&preload=0&os=iPhone+OS+12.0.0&languages=en&width=320&app=com.mtvn.spongebob&app_version=2.22&idfv=8E529A8B-15B3-5253-
+SpongeBob[0] [PlayHaven-1.21.1] Sending request: http://api2.playhaven.com/v3/publisher/content/?idiom=0&sig4=DfT6z-BRM6qEs2W9HT5AjCi9JwM&hardware=iPhone2,1&plugin=ios&stime=0&ifa=00000000-0000-0000-0000-000000000000&isa=1&content_id=&height=480&token=cc588a5d114e424c90fe0017e8005be2&scale=1&placement_id=app_start&preload=0&languages=en&app=com.mtvn.spongebob&tracking=0&sdk-ios=1.21.1&app_version=
 HyperHLE::objc::messages: Warning: receiver 0x29fbe0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "api2.playhaven.com" failed: failed to lookup address information: Name or service not known
@@ -412,7 +412,7 @@ SpongeBob[3] Could not resolve media.playhaven.com
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 SpongeBob[0] [PlayHaven-1.21.1] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
 SpongeBob[0] [PlayHaven-1.21.1] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
-HyperHLE: Core Animation compositor FPS: 54.25
+HyperHLE: Core Animation compositor FPS: 59.32
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00

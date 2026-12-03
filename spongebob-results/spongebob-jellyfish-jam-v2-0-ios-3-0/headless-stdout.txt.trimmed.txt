@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -68,8 +68,8 @@ HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/intro.t2d.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/intro.t2d.dso" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/audio.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/audio.cs.dso" flags=0x0 => fd=3
 HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
-[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
-HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+
 [ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiProfiles.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiProfiles.cs.dso" flags=0x0 => fd=3
 HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/game.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/game.cs.dso" flags=0x0 => fd=3

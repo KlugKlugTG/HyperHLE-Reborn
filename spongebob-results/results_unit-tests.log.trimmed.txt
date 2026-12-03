@@ -612,15 +612,15 @@ test mem::allocator::memory_limit_tests::fixed_and_aligned_pages_obey_limits_and
 test mem::allocator::memory_limit_tests::growing_in_place_counts_the_extra_bytes ... ok
 test mem::allocator::probe_tests::alloc_never_returns_null_address_when_memory_is_available ... ok
 test mem::mem_tests::cstr_at_utf8_lossy_keeps_non_utf8_paths_usable ... ok
-test mem::mem_tests::kernel_io_accesses_untouched_guest_pages ... ok
 test mem::mem_tests::lazy_commit_far_addresses ... ok
+test mem::mem_tests::kernel_io_accesses_untouched_guest_pages ... ok
 test image::tests::pvrtc_parallel_decoding_matches_reference_output ... ok
 test mem::mem_tests::fastmem_null_guard_preserves_guest_memory_access ... ok
 test mem::mem_tests::memmove_handles_overlapping_and_null_page_ranges ... ok
 test mem::mem_tests::ptr_arithmetic_wraps_modulo_2_32 ... ok
 test mem::mem_tests::wild_host_pointer_becomes_null_instead_of_panicking ... ok
-test mem::mem_tests::null_stub_never_truncates_or_overruns_across_page_boundary ... ok
 test mem::mem_tests::null_page_writes_round_trip ... ok
+test mem::mem_tests::null_stub_never_truncates_or_overruns_across_page_boundary ... ok
 test objc::classes::class_registration_tests::copied_class_list_is_allocated_and_reports_its_count ... ok
 test objc::classes::class_registration_tests::protocol_get_name_reads_guest_metadata ... ok
 test objc::classes::class_registration_tests::class_conformance_includes_protocol_adoption_and_superclasses ... ok
@@ -639,9 +639,9 @@ test objc::type_encoding::tests::counts_arguments ... ok
 test objc::type_encoding::tests::extracts_types ... ok
 test options::option_parsing_tests::bind_buttons_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::button_names_round_trip_and_feed_marker_labels ... ok
-test objc::selectors::selector_lookup_tests::lookup_or_register_registers_unknown_selector_on_demand ... ok
-test options::option_parsing_tests::fix_movie_player_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::button_to_touch_accepts_every_documented_button_name ... ok
+test options::option_parsing_tests::fix_movie_player_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::fix_text_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::force_composition_can_be_enabled_and_disabled ... ok
 test options::option_parsing_tests::local_game_center_sign_in_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::memory_limit_parses_mib_and_off ... ok
@@ -657,28 +657,28 @@ test perf_hints::tests::does_not_guess_for_homogeneous_unknown_or_incomplete_cpu
 test perf_hints::tests::includes_cores_within_ten_percent_of_maximum ... ok
 test perf_hints::tests::leaves_homogeneous_or_unknown_topology_unpinned ... ok
 test perf_hints::tests::selects_cortex_a75_cores_when_frequency_limits_are_identical ... ok
-test objc::classes::class_registration_tests::binary_class_registration_reads_swift_tagged_metadata ... ok
 test perf_hints::tests::selects_high_capacity_cluster ... ok
 test property_list::tests::accepts_trailing_data_after_complete_xml_root ... ok
 test property_list::tests::rejects_invalid_contents_before_end_of_xml_root ... ok
 test quick_menu::tests::edits_are_only_reported_when_the_panel_closes ... ok
-test options::option_parsing_tests::fix_text_is_opt_in_and_can_be_disabled ... ok
-test quick_menu::tests::ram_choices_cycle_through_every_preset ... ok
 test quick_menu::tests::fps_choices_map_to_limits_and_cycle ... ok
+test quick_menu::tests::ram_choices_cycle_through_every_preset ... ok
 test quick_menu::tests::the_button_sits_in_the_top_left_corner ... ok
 test quick_menu::tests::the_open_panel_fits_inside_the_viewport ... ok
-test runtime_profile::tests::suspended_coroutine_does_not_own_other_threads_work ... ok
 test quick_menu::tests::unchanged_custom_fps_limit_is_not_replaced_by_a_preset ... ok
+test runtime_profile::tests::suspended_coroutine_does_not_own_other_threads_work ... ok
+test objc::classes::class_registration_tests::binary_class_registration_reads_swift_tagged_metadata ... ok
 test trainer::classify::tests::arbitrary_addresses_and_initial_values_remain_unknown ... ok
 test trainer::classify::tests::field_names_are_stronger_than_unrelated_neighbouring_words ... ok
+test trainer::classify::tests::filter_cycle_reaches_each_category_then_all ... ok
 test trainer::classify::tests::irregular_float_changes_do_not_look_like_a_steady_timer ... ok
 test trainer::classify::tests::keywords_are_complete_case_insensitive_and_can_conflict ... ok
-test trainer::classify::tests::filter_cycle_reaches_each_category_then_all ... ok
+test objc::selectors::selector_lookup_tests::lookup_or_register_registers_unknown_selector_on_demand ... ok
 test trainer::classify::tests::memory_inspection_is_bounded_read_only_and_does_not_cross_allocations ... ok
 test trainer::classify::tests::timer_guess_needs_repeated_fractional_float_decreases ... ok
 test trainer::classify::tests::unit_decrements_alone_are_ambiguous_but_reload_cycles_add_evidence ... ok
 test trainer::tests::activity_reports_before_after_but_not_trainer_writes_or_frozen_aliases ... ok
-test objc::messages::unregistered_selector_tests::msg_send_with_unregistered_selector_returns_nil ... ok
+test trainer::classify::tests::large_searches_are_inspected_incrementally ... ok
 test trainer::tests::cancelled_or_expired_confirmation_cannot_write ... ok
 test trainer::tests::category_bulk_only_targets_matches_in_the_selected_group ... ok
 test trainer::tests::changed_category_rejects_an_entire_pending_batch ... ok
@@ -686,12 +686,12 @@ test trainer::tests::changed_or_freed_memory_after_preview_prevents_every_write 
 test trainer::tests::changed_values_or_input_require_a_new_confirmation ... ok
 test trainer::tests::changing_ui_type_cannot_widen_a_bulk_write ... ok
 test stack::tests::startup_vectors_have_separate_terminators ... ok
-test trainer::classify::tests::large_searches_are_inspected_incrementally ... ok
 test trainer::tests::float_input_is_numeric_not_an_integer_bit_pattern ... ok
+test trainer::tests::frozen_aliases_do_not_teach_ammo_patterns ... ok
 test trainer::tests::ineligible_hits_are_filtered_and_counted ... ok
 test trainer::tests::invalid_memory_accesses_fail_without_a_panic_or_sink_write ... ok
-test trainer::tests::frozen_aliases_do_not_teach_ammo_patterns ... ok
 test trainer::tests::mark_comparison_is_read_only_and_rebases_after_filtering ... ok
+test objc::messages::unregistered_selector_tests::msg_send_with_unregistered_selector_returns_nil ... ok
 test trainer::tests::mode_change_cannot_confirm_another_modes_preview ... ok
 test trainer::tests::normal_mode_reports_actual_contents_after_overlapping_writes ... ok
 test trainer::tests::normal_mode_still_rejects_invalid_types_and_expired_addresses ... ok
@@ -753,5 +753,5 @@ test trainer::tests::auto_search_does_not_find_truncated_values ... ok
 test trainer::tests::empty_refine_never_restarts_a_search ... ok
 test trainer::tests::sixty_four_bit_types_parse_format_and_scan ... ok
 
-test result: ok. 673 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.58s
+test result: ok. 673 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
 

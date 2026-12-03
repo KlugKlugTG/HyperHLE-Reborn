@@ -7,8 +7,8 @@ step 4: screenshot step04.png
 Render FPS reports: 0, last: []
 FAIL: frames are not being presented
 FAIL: fatal guest or OpenGL diagnostics were logged:
-[   2.27] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x1000 (PC is outside any code section). Faking function return to LR (0x2a7fa1) to bypass the guest trap. LR=0x2a7fa1 cpsr=0x40000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
-[   2.27] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x1000 (PC is outside any code section). Unwinding the frame record at r7=0xffeff470 (saved r7=0xffeff488, saved LR=0x2a5617, caller SP=0xffeff478) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a7fa1 cpsr=0x40000010 thumb=false instruction_len=4 (occurrence 4 of a
+[   1.00] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x1000 (PC is outside any code section). Faking function return to LR (0x2a7fa1) to bypass the guest trap. LR=0x2a7fa1 cpsr=0x40000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+[   1.00] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x1000 (PC is outside any code section). Unwinding the frame record at r7=0xffeff470 (saved r7=0xffeff488, saved LR=0x2a5617, caller SP=0xffeff478) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a7fa1 cpsr=0x40000010 thumb=false instruction_len=4 (occurrence 4 of a
 FAIL
 tap exit: 1
 
@@ -27,7 +27,7 @@ step 4: screenshot step04.png
 Render FPS reports: 0, last: []
 FAIL: frames are not being presented
 FAIL: fatal guest or OpenGL diagnostics were logged:
-[   2.27] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x1000 (PC is outside any code section). Faking function return to LR (0x2a7fa1) to bypass the guest trap. LR=0x2a7fa1 cpsr=0x40000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
-[   2.27] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x1000 (PC is outside any code section). Unwinding the frame record at r7=0xffeff470 (saved r7=0xffeff488, saved LR=0x2a5617, caller SP=0xffeff478) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a7fa1 cpsr=0x40000010 thumb=false instruction_len=4 (occurrence 4 of a
+[   1.00] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x1000 (PC is outside any code section). Faking function return to LR (0x2a7fa1) to bypass the guest trap. LR=0x2a7fa1 cpsr=0x40000010 thumb=false instruction_len=4 (occurrence 1 of at most 256)
+[   1.00] HyperHLE::environment: Warning: Ignored UndefinedInstruction at 0x1000 (PC is outside any code section). Unwinding the frame record at r7=0xffeff470 (saved r7=0xffeff488, saved LR=0x2a5617, caller SP=0xffeff478) and returning 0 to bypass the guest trap, because branching to LR keeps re-trapping at the same site. LR=0x2a7fa1 cpsr=0x40000010 thumb=false instruction_len=4 (occurrence 4 of a
 FAIL
 tap exit: 1

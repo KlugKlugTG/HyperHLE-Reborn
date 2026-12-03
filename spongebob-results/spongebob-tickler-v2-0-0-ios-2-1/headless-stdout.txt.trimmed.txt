@@ -1,7 +1,7 @@
 ### headless-stdout.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -278,8 +278,8 @@ HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 209:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 210:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 212:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-213:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-215:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+213:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+215:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
 216:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 218:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 219:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
@@ -290,8 +290,8 @@ HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 227:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 228:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 230:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-231:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-233:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+231:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+233:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
 234:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 236:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 237:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
@@ -300,8 +300,8 @@ HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 242:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 243:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 245:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-246:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-248:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+246:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+248:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 249:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 251:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 252:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
@@ -328,20 +328,20 @@ HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 284:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 285:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 287:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-288:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-290:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+288:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+290:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
 291:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 293:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-294:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-296:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+294:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+296:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 297:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 299:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 300:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 302:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 303:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 305:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-306:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-308:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+306:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+308:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 309:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 311:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 312:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
@@ -424,30 +424,6 @@ HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 428:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 429:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 431:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-432:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-434:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-435:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-437:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-438:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-440:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-441:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-443:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-444:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-446:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
-447:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-449:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-450:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-452:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-453:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-455:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-456:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-458:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-459:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-461:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-462:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-464:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-465:HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-467:HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 
 ### headless-stdout.txt (last 120 lines)
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
@@ -545,9 +521,9 @@ HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
-HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
-HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
-HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
 HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
 HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003

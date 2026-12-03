@@ -1,7 +1,7 @@
 ### x11-log.txt (first 200 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -49,7 +49,13 @@ HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x56fc0 addTarge
 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x555a0 addTarget:0x552c0 action:showCstAction: forControlEvents:0x40]
 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x556f0 addTarget:0x552c0 action:updateAction: forControlEvents:0x40]
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-HyperHLE: Core Animation compositor FPS: 59.18
+HyperHLE: Core Animation compositor FPS: 59.36
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.01
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -70,14 +76,8 @@ HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 59.99
+HyperHLE: Core Animation compositor FPS: 60.01
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -98,13 +98,13 @@ HyperHLE: Core Animation compositor FPS: 60.00
 32:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
 33:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
 34:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
-51:HyperHLE: Core Animation compositor FPS: 59.18
+51:HyperHLE: Core Animation compositor FPS: 59.36
 52:HyperHLE: Core Animation compositor FPS: 60.00
 53:HyperHLE: Core Animation compositor FPS: 60.00
 54:HyperHLE: Core Animation compositor FPS: 60.00
 55:HyperHLE: Core Animation compositor FPS: 60.00
 56:HyperHLE: Core Animation compositor FPS: 60.00
-57:HyperHLE: Core Animation compositor FPS: 60.00
+57:HyperHLE: Core Animation compositor FPS: 60.01
 58:HyperHLE: Core Animation compositor FPS: 60.00
 59:HyperHLE: Core Animation compositor FPS: 60.00
 60:HyperHLE: Core Animation compositor FPS: 60.00
@@ -125,8 +125,8 @@ HyperHLE: Core Animation compositor FPS: 60.00
 75:HyperHLE: Core Animation compositor FPS: 60.00
 76:HyperHLE: Core Animation compositor FPS: 60.00
 77:HyperHLE: Core Animation compositor FPS: 60.00
-78:HyperHLE: Core Animation compositor FPS: 60.00
-79:HyperHLE: Core Animation compositor FPS: 60.00
+78:HyperHLE: Core Animation compositor FPS: 59.99
+79:HyperHLE: Core Animation compositor FPS: 60.01
 80:HyperHLE: Core Animation compositor FPS: 60.00
 81:HyperHLE: Core Animation compositor FPS: 60.00
 82:HyperHLE: Core Animation compositor FPS: 60.00
@@ -142,8 +142,8 @@ HyperHLE: Core Animation compositor FPS: 60.00
 
 ### x11-log.txt (last 120 lines)
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
-Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+HyperHLE UNOFFICIAL v0.2.3 (6ae5c06)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47067552536.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -191,7 +191,13 @@ HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x56fc0 addTarge
 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x555a0 addTarget:0x552c0 action:showCstAction: forControlEvents:0x40]
 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x556f0 addTarget:0x552c0 action:updateAction: forControlEvents:0x40]
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-HyperHLE: Core Animation compositor FPS: 59.18
+HyperHLE: Core Animation compositor FPS: 59.36
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 60.01
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
@@ -212,14 +218,8 @@ HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
-HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE: Core Animation compositor FPS: 59.99
+HyperHLE: Core Animation compositor FPS: 60.01
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
 HyperHLE: Core Animation compositor FPS: 60.00
