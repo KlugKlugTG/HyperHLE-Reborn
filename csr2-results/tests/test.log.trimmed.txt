@@ -56,22 +56,22 @@
 390:warning: value assigned to `long_pressed_icon` is never read
 399:warning: variable does not need to be mutable
 407:warning: variable does not need to be mutable
-415:warning: value assigned to `regs` is never read
+415:warning: unnecessary `unsafe` block
 424:warning: unnecessary `unsafe` block
 433:warning: unnecessary `unsafe` block
 442:warning: unnecessary `unsafe` block
-451:warning: unnecessary `unsafe` block
-460:warning: variable does not need to be mutable
-468:warning: unused variable: `error`
-508:warning: value assigned to `press` is never read
-517:warning: unused variable: `matches_txt`
-523:warning: unused variable: `matches_a`
-529:warning: variable does not need to be mutable
-537:warning: variable does not need to be mutable
-545:warning: variable does not need to be mutable
-553:warning: variable does not need to be mutable
-561:warning: variable does not need to be mutable
-569:warning: unreachable pattern
+451:warning: variable does not need to be mutable
+459:warning: unused variable: `error`
+499:warning: value assigned to `regs` is never read
+508:warning: unused variable: `matches_txt`
+514:warning: unused variable: `matches_a`
+520:warning: variable does not need to be mutable
+528:warning: variable does not need to be mutable
+536:warning: variable does not need to be mutable
+544:warning: variable does not need to be mutable
+552:warning: variable does not need to be mutable
+560:warning: unreachable pattern
+570:warning: value assigned to `press` is never read
 579:warning: unused variable: `buffer`
 619:warning: unused variable: `domain_name`
 659:warning: unused variable: `abs`
@@ -80,11 +80,11 @@
 714:warning: unused variable: `field_bg_pos_adj`
 720:warning: unused variable: `search_text_pos_adj`
 726:warning: unused variable: `state`
-766:warning: value assigned to `settings` is never read
-774:warning: unused variable: `new_filename`
-780:warning: unnecessary `unsafe` block
-786:warning: unused variable: `idx_start`
-792:warning: unused variable: `window`
+766:warning: unused variable: `new_filename`
+772:warning: unnecessary `unsafe` block
+778:warning: unused variable: `idx_start`
+784:warning: unused variable: `window`
+790:warning: value assigned to `settings` is never read
 798:warning: unused variable: `name`
 804:warning: unnecessary `unsafe` block
 810:warning: variable `text_vmaddr` is assigned to, but never used
@@ -415,39 +415,39 @@
 400:    --> src/environment/app_picker.rs:3459:13
 407:warning: variable does not need to be mutable
 408:    --> src/environment/app_picker.rs:3512:13
-415:warning: value assigned to `regs` is never read
-416:   --> src/abi.rs:807:9
+415:warning: unnecessary `unsafe` block
+416:   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
 424:warning: unnecessary `unsafe` block
-425:   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
+425:    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
 433:warning: unnecessary `unsafe` block
-434:    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
+434:    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
 442:warning: unnecessary `unsafe` block
-443:    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
-451:warning: unnecessary `unsafe` block
-452:    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
-460:warning: variable does not need to be mutable
-461:    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
-468:warning: unused variable: `error`
-469:   --> src/objc/classes.rs:229:15
-493:   --> src/objc/classes.rs:229:15
-508:warning: value assigned to `press` is never read
-509:    --> src/environment/app_picker.rs:1920:13
-517:warning: unused variable: `matches_txt`
-518:   --> src/frameworks/core_foundation/cf_net_service.rs:627:17
-523:warning: unused variable: `matches_a`
-524:   --> src/frameworks/core_foundation/cf_net_service.rs:628:17
-529:warning: variable does not need to be mutable
-530:    --> src/frameworks/core_foundation/cf_net_service.rs:1077:14
-537:warning: variable does not need to be mutable
-538:    --> src/frameworks/core_foundation/cf_net_service.rs:1275:13
-545:warning: variable does not need to be mutable
-546:    --> src/frameworks/core_foundation/cf_net_service.rs:1404:17
-553:warning: variable does not need to be mutable
-554:    --> src/frameworks/core_foundation/cf_net_service.rs:1604:21
-561:warning: variable does not need to be mutable
-562:    --> src/frameworks/core_foundation/cf_net_service.rs:1692:14
-569:warning: unreachable pattern
-570:   --> src/frameworks/core_foundation/cf_string.rs:245:34
+443:    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
+451:warning: variable does not need to be mutable
+452:    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
+459:warning: unused variable: `error`
+460:   --> src/objc/classes.rs:229:15
+484:   --> src/objc/classes.rs:229:15
+499:warning: value assigned to `regs` is never read
+500:   --> src/abi.rs:807:9
+508:warning: unused variable: `matches_txt`
+509:   --> src/frameworks/core_foundation/cf_net_service.rs:627:17
+514:warning: unused variable: `matches_a`
+515:   --> src/frameworks/core_foundation/cf_net_service.rs:628:17
+520:warning: variable does not need to be mutable
+521:    --> src/frameworks/core_foundation/cf_net_service.rs:1077:14
+528:warning: variable does not need to be mutable
+529:    --> src/frameworks/core_foundation/cf_net_service.rs:1275:13
+536:warning: variable does not need to be mutable
+537:    --> src/frameworks/core_foundation/cf_net_service.rs:1404:17
+544:warning: variable does not need to be mutable
+545:    --> src/frameworks/core_foundation/cf_net_service.rs:1604:21
+552:warning: variable does not need to be mutable
+553:    --> src/frameworks/core_foundation/cf_net_service.rs:1692:14
+560:warning: unreachable pattern
+561:   --> src/frameworks/core_foundation/cf_string.rs:245:34
+570:warning: value assigned to `press` is never read
+571:    --> src/environment/app_picker.rs:1920:13
 579:warning: unused variable: `buffer`
 580:   --> src/objc/classes.rs:229:15
 604:   --> src/objc/classes.rs:229:15
@@ -468,16 +468,16 @@
 726:warning: unused variable: `state`
 727:   --> src/objc/classes.rs:229:15
 751:   --> src/objc/classes.rs:229:15
-766:warning: value assigned to `settings` is never read
-767:   --> src/frameworks/metal.rs:200:9
-774:warning: unused variable: `new_filename`
-775:    --> src/fs.rs:1875:13
-780:warning: unnecessary `unsafe` block
-781:    --> src/gles/gles1_on_gles2.rs:3294:19
-786:warning: unused variable: `idx_start`
-787:   --> src/gles/gles2_glsl.rs:433:21
-792:warning: unused variable: `window`
-793:   --> src/gles.rs:169:12
+766:warning: unused variable: `new_filename`
+767:    --> src/fs.rs:1875:13
+772:warning: unnecessary `unsafe` block
+773:    --> src/gles/gles1_on_gles2.rs:3294:19
+778:warning: unused variable: `idx_start`
+779:   --> src/gles/gles2_glsl.rs:433:21
+784:warning: unused variable: `window`
+785:   --> src/gles.rs:169:12
+790:warning: value assigned to `settings` is never read
+791:   --> src/frameworks/metal.rs:200:9
 798:warning: unused variable: `name`
 799:  --> src/libc/ifaddrs.rs:26:17
 804:warning: unnecessary `unsafe` block
@@ -690,28 +690,29 @@
 3175-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 3176-
 --
-4946:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (15659) panicked at src/environment.rs:4999:17:
-4947-intentional guest coroutine failure
-4948-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-4949-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
-4950-test frameworks::audio_toolbox::audio_queue::offline_render_tests::remixes_channels ... ok
-4951-test frameworks::audio_toolbox::audio_queue::offline_render_tests::writes_requested_sample_formats ... ok
-4952-test frameworks::audio_toolbox::audio_queue::tests::adts_frames_are_split_into_raw_access_units ... ok
-4953-test frameworks::audio_toolbox::audio_queue::tests::conform_pcm_matches_the_queued_format ... ok
-4954-test frameworks::audio_toolbox::audio_queue::tests::downmix_averages_each_interleaved_frame ... ok
-4955-test frameworks::audio_toolbox::audio_queue::tests::downmix_drops_incomplete_frames ... ok
-4956-test frameworks::audio_toolbox::audio_queue::tests::input_capacity_counts_whole_packets_only ... ok
-4957-test frameworks::audio_toolbox::audio_queue::tests::input_format_support_matches_ios_recording_formats ... ok
-4958-test frameworks::audio_toolbox::audio_queue::tests::queue_timeline_tracks_start_pause_and_play_rate ... ok
-4959-test frameworks::audio_toolbox::audio_unit::tests::planar_f32_stereo_is_interleaved_and_decoded ... ok
-4960-test frameworks::audio_toolbox::audio_unit::tests::planar_pcm_rejects_mismatched_plane_lengths ... ok
+4912:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (15972) panicked at src/environment.rs:5034:17:
+4913-intentional guest coroutine failure
+4914-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+4915-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
+4916-test environment::undecodable::tests::arm_state_is_left_alone ... ok
+4917-test environment::undecodable::tests::data_blob_inside_text_is_not_code ... ok
+4918-test environment::undecodable::tests::first_halfword_mask_covers_all_three_32bit_spaces ... ok
+4919-test environment::undecodable::tests::run_counts_both_directions ... ok
+4920-test environment::undecodable::tests::run_of_four_32bit_encodings_is_data ... ok
+4921-test environment::undecodable::tests::run_of_three_32bit_encodings_is_still_code ... ok
+4922-test environment::undecodable::tests::second_data_blob_from_the_same_log_is_not_code ... ok
+4923-test environment::undecodable::tests::two_byte_fault_is_left_alone ... ok
+4924-test environment::undecodable::tests::unimplemented_instruction_in_real_code_is_code ... ok
+4925-test environment::undecodable::tests::unmapped_memory_ends_the_run ... ok
+4926-test font::arabic::tests::combining_mark_stays_with_its_base ... ok
 --
-5101:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
-5102-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
-5103-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
-5104-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-5105-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-5106-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
+5100:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
+5101-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
+5102-test frameworks::opengles::eagl::presentation_buffer_tests::colour_readback_keeps_guest_depth_binding_and_framebuffer ... ok
+5103-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
+5104-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switchok
+5105-
+5106-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
 5107-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
 5108-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
 5109-HyperHLE::frameworks::opengles::gles_guest: Skipping draw with an enabled NULL vertex array and no VBO [this log will only be shown once]
@@ -720,9 +721,8 @@
 5112-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
 5113-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
 5114-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
-5115-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::does_not_misfire_on_extension_identifiers ... ok
 --
-5743:test result: ok. 679 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.92s
+5743:test result: ok. 679 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.24s
 5744-
 5745-     Running unittests src/bin.rs (target/debug/build/touchHLE/d4cbc66ab6d5736a/out/touchHLE-d4cbc66ab6d5736a)
 5746-
@@ -748,8 +748,8 @@
 Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/BundledDylib.app/BundledDylib for iPhone OS 3...
 Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn
 Built successfully.
-HyperHLE UNOFFICIAL v0.2.3 (e5dee57)
-Built from branch "fix/issue-514-csr-racing-2" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47211583470.
+HyperHLE UNOFFICIAL v0.2.3 (fd49c12)
+Built from branch "fix/issue-514-csr-racing-2" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47214214001.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -790,7 +790,7 @@ Finished running BundledDylib.
 
 test test_app ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.66s
 
      Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/5d24663fd6c874df/out/trainer_atlas_test-5d24663fd6c874df)
 
