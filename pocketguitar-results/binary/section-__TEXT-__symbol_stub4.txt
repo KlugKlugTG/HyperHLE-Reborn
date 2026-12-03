@@ -1,0 +1,260 @@
+extracted/Payload/PocketGuitar.app/PocketGuitar:
+Contents of (__TEXT,__symbol_stub4) section
+   1a368:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioFileOpenURL
+   1a36c:	00 f0 9c e5	ldr	pc, [r12]
+   1a370:	10 ef 02 00	andeq	lr, r2, r0, lsl pc
+   1a374:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioQueueAllocateBuffer
+   1a378:	00 f0 9c e5	ldr	pc, [r12]
+   1a37c:	14 ef 02 00	andeq	lr, r2, r4, lsl pc
+   1a380:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioQueueEnqueueBuffer
+   1a384:	00 f0 9c e5	ldr	pc, [r12]
+   1a388:	28 ef 02 00	andeq	lr, r2, r8, lsr #30
+   1a38c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioQueueNewOutput
+   1a390:	00 f0 9c e5	ldr	pc, [r12]
+   1a394:	18 ef 02 00	andeq	lr, r2, r8, lsl pc
+   1a398:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioQueuePause
+   1a39c:	00 f0 9c e5	ldr	pc, [r12]
+   1a3a0:	04 ef 02 00	andeq	lr, r2, r4, lsl #30
+   1a3a4:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioQueueSetParameter
+   1a3a8:	00 f0 9c e5	ldr	pc, [r12]
+   1a3ac:	08 ef 02 00	andeq	lr, r2, r8, lsl #30
+   1a3b0:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioQueueStart
+   1a3b4:	00 f0 9c e5	ldr	pc, [r12]
+   1a3b8:	0c ef 02 00	andeq	lr, r2, r12, lsl #30
+   1a3bc:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioQueueStop
+   1a3c0:	00 f0 9c e5	ldr	pc, [r12]
+   1a3c4:	00 ef 02 00	andeq	lr, r2, r0, lsl #30
+   1a3c8:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioSessionInitialize
+   1a3cc:	00 f0 9c e5	ldr	pc, [r12]
+   1a3d0:	3c ef 02 00	andeq	lr, r2, r12, lsr pc
+   1a3d4:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioSessionSetActive
+   1a3d8:	00 f0 9c e5	ldr	pc, [r12]
+   1a3dc:	40 ef 02 00	andeq	lr, r2, r0, asr #30
+   1a3e0:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _AudioSessionSetProperty
+   1a3e4:	00 f0 9c e5	ldr	pc, [r12]
+   1a3e8:	38 ef 02 00	andeq	lr, r2, r8, lsr pc
+   1a3ec:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _CGColorSpaceCreateDeviceRGB
+   1a3f0:	00 f0 9c e5	ldr	pc, [r12]
+   1a3f4:	2c f0 02 00	andeq	pc, r2, r12, lsr #32
+   1a3f8:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _CGContextDrawShading
+   1a3fc:	00 f0 9c e5	ldr	pc, [r12]
+   1a400:	24 f0 02 00	andeq	pc, r2, r4, lsr #32
+   1a404:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _CGContextFillRect
+   1a408:	00 f0 9c e5	ldr	pc, [r12]
+   1a40c:	18 f0 02 00	andeq	pc, r2, r8, lsl r0
+   1a410:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _CGContextSetRGBFillColor
+   1a414:	00 f0 9c e5	ldr	pc, [r12]
+   1a418:	1c f0 02 00	andeq	pc, r2, r12, lsl r0
+   1a41c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _CGFunctionCreate
+   1a420:	00 f0 9c e5	ldr	pc, [r12]
+   1a424:	34 f0 02 00	andeq	pc, r2, r4, lsr r0
+   1a428:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _CGRectInset
+   1a42c:	00 f0 9c e5	ldr	pc, [r12]
+   1a430:	a4 ef 02 00	andeq	lr, r2, r4, lsr #31
+   1a434:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _CGShadingCreateAxial
+   1a438:	00 f0 9c e5	ldr	pc, [r12]
+   1a43c:	28 f0 02 00	andeq	pc, r2, r8, lsr #32
+   1a440:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _CGShadingRelease
+   1a444:	00 f0 9c e5	ldr	pc, [r12]
+   1a448:	20 f0 02 00	andeq	pc, r2, r0, lsr #32
+   1a44c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _NSLog
+   1a450:	00 f0 9c e5	ldr	pc, [r12]
+   1a454:	a8 ef 02 00	andeq	lr, r2, r8, lsr #31
+   1a458:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _NSSearchPathForDirectoriesInDomains
+   1a45c:	00 f0 9c e5	ldr	pc, [r12]
+   1a460:	f4 ee 02 00	strdeq	lr, pc, [r2], -r4
+   1a464:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _UIApplicationMain
+   1a468:	00 f0 9c e5	ldr	pc, [r12]
+   1a46c:	e8 ef 02 00	andeq	lr, r2, r8, ror #31
+   1a470:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _UIGraphicsGetCurrentContext
+   1a474:	00 f0 9c e5	ldr	pc, [r12]
+   1a478:	30 f0 02 00	andeq	pc, r2, r0, lsr r0
+   1a47c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: __Unwind_SjLj_Register
+   1a480:	00 f0 9c e5	ldr	pc, [r12]
+   1a484:	34 ef 02 00	andeq	lr, r2, r4, lsr pc
+   1a488:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: __Unwind_SjLj_Resume
+   1a48c:	00 f0 9c e5	ldr	pc, [r12]
+   1a490:	20 ef 02 00	andeq	lr, r2, r0, lsr #30
+   1a494:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: __Unwind_SjLj_Unregister
+   1a498:	00 f0 9c e5	ldr	pc, [r12]
+   1a49c:	1c ef 02 00	andeq	lr, r2, r12, lsl pc
+   1a4a0:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___adddf3vfp
+   1a4a4:	00 f0 9c e5	ldr	pc, [r12]
+   1a4a8:	cc ef 02 00	andeq	lr, r2, r12, asr #31
+   1a4ac:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___addsf3vfp
+   1a4b0:	00 f0 9c e5	ldr	pc, [r12]
+   1a4b4:	d4 ef 02 00	ldrdeq	lr, pc, [r2], -r4
+   1a4b8:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___divdf3vfp
+   1a4bc:	00 f0 9c e5	ldr	pc, [r12]
+   1a4c0:	c4 ef 02 00	andeq	lr, r2, r4, asr #31
+   1a4c4:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___divsf3vfp
+   1a4c8:	00 f0 9c e5	ldr	pc, [r12]
+   1a4cc:	b4 ef 02 00	strheq	lr, [r2], -r4
+   1a4d0:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___divsi3
+   1a4d4:	00 f0 9c e5	ldr	pc, [r12]
+   1a4d8:	4c ef 02 00	andeq	lr, r2, r12, asr #30
+   1a4dc:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___eqsf2vfp
+   1a4e0:	00 f0 9c e5	ldr	pc, [r12]
+   1a4e4:	f4 ef 02 00	strdeq	lr, pc, [r2], -r4
+   1a4e8:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___error
+   1a4ec:	00 f0 9c e5	ldr	pc, [r12]
+   1a4f0:	94 ef 02 00	muleq	r2, r4, pc
+   1a4f4:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___extendsfdf2vfp
+   1a4f8:	00 f0 9c e5	ldr	pc, [r12]
+   1a4fc:	d0 ef 02 00	ldrdeq	lr, pc, [r2], -r0
+   1a500:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___fixsfsivfp
+   1a504:	00 f0 9c e5	ldr	pc, [r12]
+   1a508:	b0 ef 02 00	strheq	lr, [r2], -r0
+   1a50c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___floatsidfvfp
+   1a510:	00 f0 9c e5	ldr	pc, [r12]
+   1a514:	c8 ef 02 00	andeq	lr, r2, r8, asr #31
+   1a518:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___floatsisfvfp
+   1a51c:	00 f0 9c e5	ldr	pc, [r12]
+   1a520:	dc ef 02 00	ldrdeq	lr, pc, [r2], -r12
+   1a524:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___gesf2vfp
+   1a528:	00 f0 9c e5	ldr	pc, [r12]
+   1a52c:	0c f0 02 00	andeq	pc, r2, r12
+   1a530:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___gtsf2vfp
+   1a534:	00 f0 9c e5	ldr	pc, [r12]
+   1a538:	44 f0 02 00	andeq	pc, r2, r4, asr #32
+   1a53c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___lesf2vfp
+   1a540:	00 f0 9c e5	ldr	pc, [r12]
+   1a544:	40 f0 02 00	andeq	pc, r2, r0, asr #32
+   1a548:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___ltsf2vfp
+   1a54c:	00 f0 9c e5	ldr	pc, [r12]
+   1a550:	9c ef 02 00	muleq	r2, r12, pc
+   1a554:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___modsi3
+   1a558:	00 f0 9c e5	ldr	pc, [r12]
+   1a55c:	64 ef 02 00	andeq	lr, r2, r4, ror #30
+   1a560:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___muldf3vfp
+   1a564:	00 f0 9c e5	ldr	pc, [r12]
+   1a568:	c0 ef 02 00	andeq	lr, r2, r0, asr #31
+   1a56c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___muldi3
+   1a570:	00 f0 9c e5	ldr	pc, [r12]
+   1a574:	78 ef 02 00	andeq	lr, r2, r8, ror pc
+   1a578:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___mulsf3vfp
+   1a57c:	00 f0 9c e5	ldr	pc, [r12]
+   1a580:	d8 ef 02 00	ldrdeq	lr, pc, [r2], -r8
+   1a584:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___nesf2vfp
+   1a588:	00 f0 9c e5	ldr	pc, [r12]
+   1a58c:	04 f0 02 00	andeq	pc, r2, r4
+   1a590:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___subdf3vfp
+   1a594:	00 f0 9c e5	ldr	pc, [r12]
+   1a598:	3c f0 02 00	andeq	pc, r2, r12, lsr r0
+   1a59c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___subsf3vfp
+   1a5a0:	00 f0 9c e5	ldr	pc, [r12]
+   1a5a4:	b8 ef 02 00	strheq	lr, [r2], -r8
+   1a5a8:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___truncdfsf2vfp
+   1a5ac:	00 f0 9c e5	ldr	pc, [r12]
+   1a5b0:	bc ef 02 00	strheq	lr, [r2], -r12
+   1a5b4:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: ___unordsf2vfp
+   1a5b8:	00 f0 9c e5	ldr	pc, [r12]
+   1a5bc:	10 f0 02 00	andeq	pc, r2, r0, lsl r0
+   1a5c0:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _bzero
+   1a5c4:	00 f0 9c e5	ldr	pc, [r12]
+   1a5c8:	2c ef 02 00	andeq	lr, r2, r12, lsr #30
+   1a5cc:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _calloc
+   1a5d0:	00 f0 9c e5	ldr	pc, [r12]
+   1a5d4:	fc ee 02 00	strdeq	lr, pc, [r2], -r12
+   1a5d8:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _ceilf
+   1a5dc:	00 f0 9c e5	ldr	pc, [r12]
+   1a5e0:	14 f0 02 00	andeq	pc, r2, r4, lsl r0
+   1a5e4:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _class_getName
+   1a5e8:	00 f0 9c e5	ldr	pc, [r12]
+   1a5ec:	6c ef 02 00	andeq	lr, r2, r12, ror #30
+   1a5f0:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _close
+   1a5f4:	00 f0 9c e5	ldr	pc, [r12]
+   1a5f8:	8c ef 02 00	andeq	lr, r2, r12, lsl #31
+   1a5fc:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _cos
+   1a600:	00 f0 9c e5	ldr	pc, [r12]
+   1a604:	38 f0 02 00	andeq	pc, r2, r8, lsr r0
+   1a608:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _fclose
+   1a60c:	00 f0 9c e5	ldr	pc, [r12]
+   1a610:	88 ef 02 00	andeq	lr, r2, r8, lsl #31
+   1a614:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _floorf
+   1a618:	00 f0 9c e5	ldr	pc, [r12]
+   1a61c:	ac ef 02 00	andeq	lr, r2, r12, lsr #31
+   1a620:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _fopen
+   1a624:	00 f0 9c e5	ldr	pc, [r12]
+   1a628:	f0 ee 02 00	strdeq	lr, pc, [r2], -r0
+   1a62c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _free
+   1a630:	00 f0 9c e5	ldr	pc, [r12]
+   1a634:	f8 ee 02 00	strdeq	lr, pc, [r2], -r8
+   1a638:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _fseek
+   1a63c:	00 f0 9c e5	ldr	pc, [r12]
+   1a640:	48 ef 02 00	andeq	lr, r2, r8, asr #30
+   1a644:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _fstat
+   1a648:	00 f0 9c e5	ldr	pc, [r12]
+   1a64c:	84 ef 02 00	andeq	lr, r2, r4, lsl #31
+   1a650:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _log
+   1a654:	00 f0 9c e5	ldr	pc, [r12]
+   1a658:	f8 ef 02 00	strdeq	lr, pc, [r2], -r8
+   1a65c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _malloc
+   1a660:	00 f0 9c e5	ldr	pc, [r12]
+   1a664:	80 ef 02 00	andeq	lr, r2, r0, lsl #31
+   1a668:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _memchr
+   1a66c:	00 f0 9c e5	ldr	pc, [r12]
+   1a670:	44 ef 02 00	andeq	lr, r2, r4, asr #30
+   1a674:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _memcmp
+   1a678:	00 f0 9c e5	ldr	pc, [r12]
+   1a67c:	54 ef 02 00	andeq	lr, r2, r4, asr pc
+   1a680:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _memcpy
+   1a684:	00 f0 9c e5	ldr	pc, [r12]
+   1a688:	68 ef 02 00	andeq	lr, r2, r8, ror #30
+   1a68c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _memmove
+   1a690:	00 f0 9c e5	ldr	pc, [r12]
+   1a694:	fc ef 02 00	strdeq	lr, pc, [r2], -r12
+   1a698:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _memset
+   1a69c:	00 f0 9c e5	ldr	pc, [r12]
+   1a6a0:	5c ef 02 00	andeq	lr, r2, r12, asr pc
+   1a6a4:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _objc_enumerationMutation
+   1a6a8:	00 f0 9c e5	ldr	pc, [r12]
+   1a6ac:	08 f0 02 00	andeq	pc, r2, r8
+   1a6b0:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _objc_msgSend
+   1a6b4:	00 f0 9c e5	ldr	pc, [r12]
+   1a6b8:	ec ef 02 00	andeq	lr, r2, r12, ror #31
+   1a6bc:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _objc_msgSendSuper2
+   1a6c0:	00 f0 9c e5	ldr	pc, [r12]
+   1a6c4:	e4 ef 02 00	andeq	lr, r2, r4, ror #31
+   1a6c8:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _objc_msgSend_stret
+   1a6cc:	00 f0 9c e5	ldr	pc, [r12]
+   1a6d0:	a0 ef 02 00	andeq	lr, r2, r0, lsr #31
+   1a6d4:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _objc_setProperty
+   1a6d8:	00 f0 9c e5	ldr	pc, [r12]
+   1a6dc:	e0 ef 02 00	andeq	lr, r2, r0, ror #31
+   1a6e0:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _objc_sync_enter
+   1a6e4:	00 f0 9c e5	ldr	pc, [r12]
+   1a6e8:	30 ef 02 00	andeq	lr, r2, r0, lsr pc
+   1a6ec:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _objc_sync_exit
+   1a6f0:	00 f0 9c e5	ldr	pc, [r12]
+   1a6f4:	24 ef 02 00	andeq	lr, r2, r4, lsr #30
+   1a6f8:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _open
+   1a6fc:	00 f0 9c e5	ldr	pc, [r12]
+   1a700:	98 ef 02 00	muleq	r2, r8, pc
+   1a704:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _pow
+   1a708:	00 f0 9c e5	ldr	pc, [r12]
+   1a70c:	f0 ef 02 00	strdeq	lr, pc, [r2], -r0
+   1a710:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _qsort
+   1a714:	00 f0 9c e5	ldr	pc, [r12]
+   1a718:	50 ef 02 00	andeq	lr, r2, r0, asr pc
+   1a71c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _read
+   1a720:	00 f0 9c e5	ldr	pc, [r12]
+   1a724:	7c ef 02 00	andeq	lr, r2, r12, ror pc
+   1a728:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _realloc
+   1a72c:	00 f0 9c e5	ldr	pc, [r12]
+   1a730:	58 ef 02 00	andeq	lr, r2, r8, asr pc
+   1a734:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _sinf
+   1a738:	00 f0 9c e5	ldr	pc, [r12]
+   1a73c:	60 ef 02 00	andeq	lr, r2, r0, ror #30
+   1a740:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _sqrt
+   1a744:	00 f0 9c e5	ldr	pc, [r12]
+   1a748:	00 f0 02 00	andeq	pc, r2, r0
+   1a74c:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _sqrtf
+   1a750:	00 f0 9c e5	ldr	pc, [r12]
+   1a754:	70 ef 02 00	andeq	lr, r2, r0, ror pc
+   1a758:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _uname
+   1a75c:	00 f0 9c e5	ldr	pc, [r12]
+   1a760:	74 ef 02 00	andeq	lr, r2, r4, ror pc
+   1a764:	00 c0 9f e5	ldr	r12, [pc] @ literal pool symbol address: _write
+   1a768:	00 f0 9c e5	ldr	pc, [r12]
+   1a76c:	90 ef 02 00	muleq	r2, r0, pc

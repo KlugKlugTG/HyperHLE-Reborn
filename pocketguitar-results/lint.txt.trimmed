@@ -1,12 +1,12 @@
-# lint.txt: 321 lines, 15406 bytes
+# lint.txt: 329 lines, 15797 bytes
 ## most frequent normalized lines
-     29  
+     30  
      21      |
+     15       |
      13     |
-     13       |
      11  --
+      4      --> src/environment.rs:N:N
       3     --> src/environment.rs:N:N
-      3      --> src/environment.rs:N:N
       3     --> src/frameworks/core_graphics/cg_context.rs:N:N
       3  N | |     }
       2  N
@@ -19,6 +19,8 @@
       2    --> src/frameworks/uikit/ui_storyboard.rs:N:N
       2  N | |                 dfo
       2      | |_____________^
+      2  warning: using `chunks_exact` with a constant chunk size
+      2  N |                 .chunks_exact(N)
       2  warning: this `if` statement can be collapsed
       2  help: collapse nested if block
       2  warning: the use of negated comparison operators on partially ordered types produces code that is hard to read and refactor, please consider using the `partial_cmp` method instead, to make it clear that the two values could be incomparable
@@ -135,6 +137,8 @@
       1      |  __________________________________________________________________^
       1  N | |             } else {
       1      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-N.N.N/index.html#if_same_then_else
+      1       |                  ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<N>().N.iter()`
+      1       = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-N.N.N/index.html#chunks_exact_to_as_chunks
       1  warning: the variable `i` is used as a loop counter
       1  N |         for _ in N..MAX_STACK_TRACE_FRAMES {
       1       |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using: `for i in (N..).take(MAX_STACK_TRACE_FRAMES)`
@@ -169,9 +173,7 @@
       1      |        ^^^^^^^^^^^^^^^
       1      = note: `#[warn(clippy::neg_cmp_op_on_partial_ord)]` on by default
       1      |                           ^^^^^^^^^^^^^^^
-      1  warning: using `chunks_exact` with a constant chunk size
       1     --> src/frameworks/core_graphics/cg_font.rs:N:N
-      1  N |                 .chunks_exact(N)
       1      |                  ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<N>().N.iter()`
       1      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-N.N.N/index.html#chunks_exact_to_as_chunks
       1  N |             return false;
@@ -218,22 +220,22 @@
 ## head
 === comment lines over 80 columns in changed files (dev-scripts/lint.sh rule)
 src/environment.rs:81:    /// The thread's return value, including an explicit main-thread pthread_exit.
-src/environment.rs:554:            // SAFETY: Environment::new runs during startup before guest worker threads
-src/environment.rs:555:            // are created. These env vars are read by compatibility shims inside this
-src/environment.rs:562:                // PotatoGold's audio path was crashing on some Linux setups unless
-src/environment.rs:563:                // OpenAL Soft used the null backend. This keeps the app playable even
-src/environment.rs:635:        // `--device-family=auto`: when the user hasn't pinned a specific family,
-src/environment.rs:998:        // The 1MB corosensei default is too small for deeply-nested guest -> host
-src/environment.rs:2404:            // DIAG (TOUCHHLE_STALL_DIAG=1): if the guest keeps running but stops
-src/environment.rs:2585:    /// Remember that Unity's mandatory serialized player archive is unavailable.
-src/environment.rs:4088:                            // The thread-exit routine is an SVC followed by a trap/undefined
-src/environment.rs:4089:                            // instruction. If we continue guest execution after handling the SVC,
-src/environment.rs:4090:                            // PC falls through into that trap and loops forever:
-src/environment.rs:4091:                            //   UndefinedInstruction at 0x3000a014 with LR=0x3000a010
-src/environment.rs:4093:                            // Returning to host lets the coroutine that called into guest code
-src/environment.rs:4094:                            // finish normally. The secondary-thread coroutine will then store the
-src/environment.rs:4095:                            // return value and mark the thread inactive in the existing normal path.
-src/environment.rs:4182:                    // BypassAsphaltDRM: deep stack unwind past the license check
+src/environment.rs:560:            // SAFETY: Environment::new runs during startup before guest worker threads
+src/environment.rs:561:            // are created. These env vars are read by compatibility shims inside this
+src/environment.rs:568:                // PotatoGold's audio path was crashing on some Linux setups unless
+src/environment.rs:569:                // OpenAL Soft used the null backend. This keeps the app playable even
+src/environment.rs:641:        // `--device-family=auto`: when the user hasn't pinned a specific family,
+src/environment.rs:1004:        // The 1MB corosensei default is too small for deeply-nested guest -> host
+src/environment.rs:2454:            // DIAG (TOUCHHLE_STALL_DIAG=1): if the guest keeps running but stops
+src/environment.rs:2635:    /// Remember that Unity's mandatory serialized player archive is unavailable.
+src/environment.rs:4172:                            // The thread-exit routine is an SVC followed by a trap/undefined
+src/environment.rs:4173:                            // instruction. If we continue guest execution after handling the SVC,
+src/environment.rs:4174:                            // PC falls through into that trap and loops forever:
+src/environment.rs:4175:                            //   UndefinedInstruction at 0x3000a014 with LR=0x3000a010
+src/environment.rs:4177:                            // Returning to host lets the coroutine that called into guest code
+src/environment.rs:4178:                            // finish normally. The secondary-thread coroutine will then store the
+src/environment.rs:4179:                            // return value and mark the thread inactive in the existing normal path.
+src/environment.rs:4266:                    // BypassAsphaltDRM: deep stack unwind past the license check
 src/frameworks/uikit/ui_application.rs:254:    // this, calling [director setDeviceOrientation:kCCDeviceOrientationPortrait]
 src/frameworks/uikit/ui_application.rs:833:// On iOS 8+, apps call [UIApplication registerUserNotificationSettings:settings]
 src/frameworks/uikit/ui_application.rs:834:// with an instance of this class. Since touchHLE does not deliver notifications,
@@ -250,7 +252,7 @@ src/frameworks/core_graphics/cg_context.rs:1625:/// `void CGContextShowGlyphs(CG
 src/frameworks/uikit.rs:709:    // UITableViewAutomaticDimension (CGFloat = -1.0) — self-sizing rows/headers.
 src/frameworks/uikit.rs:1070:    // so guard explicitly instead of unwrapping the absent window and panicking.
 === clippy: total diagnostics
-1114
+1116
 === clippy: diagnostics in changed files
 26 | use crate::Environment;
    |     ^^^^^^^^^^^^^^^^^^
@@ -363,75 +365,83 @@ warning: constant `UIStoryboardSegueSourceKey` is never used
 --
 
 warning: redundant reference in `format!` argument
-   --> src/environment.rs:438:72
+   --> src/environment.rs:444:72
     |
-438 |             .ok_or_else(|| format!("Failed to find {:?} name mapping", &node.name))?;
+444 |             .ok_or_else(|| format!("Failed to find {:?} name mapping", &node.name))?;
     |                                                                        ^^^^^^^^^^ help: remove the redundant `&`: `node.name`
     |
     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#useless_borrows_in_formatting
     = note: `#[warn(clippy::useless_borrows_in_formatting)]` on by default
 
 warning: this `if` has identical blocks
-   --> src/environment.rs:681:57
+   --> src/environment.rs:687:57
     |
-681 |               if override_is_ipad && bundle_supports_ipad {
+687 |               if override_is_ipad && bundle_supports_ipad {
     |  _________________________________________________________^
-682 | |                 dfo
-683 | |             } else if !override_is_ipad && bundle_supports_phone {
+688 | |                 dfo
+689 | |             } else if !override_is_ipad && bundle_supports_phone {
     | |_____________^
     |
 note: same as this
-   --> src/environment.rs:683:66
+   --> src/environment.rs:689:66
     |
-683 |               } else if !override_is_ipad && bundle_supports_phone {
+689 |               } else if !override_is_ipad && bundle_supports_phone {
     |  __________________________________________________________________^
-684 | |                 dfo
-685 | |             } else {
+690 | |                 dfo
+691 | |             } else {
     | |_____________^
     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#if_same_then_else
 
-warning: the variable `i` is used as a loop counter
-    --> src/environment.rs:1831:9
+warning: using `chunks_exact` with a constant chunk size
+    --> src/environment.rs:1742:18
      |
-1831 |         for _ in 0..MAX_STACK_TRACE_FRAMES {
+1742 |                 .chunks_exact(4)
+     |                  ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<4>().0.iter()`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+warning: the variable `i` is used as a loop counter
+    --> src/environment.rs:1881:9
+     |
+1881 |         for _ in 0..MAX_STACK_TRACE_FRAMES {
      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using: `for i in (2..).take(MAX_STACK_TRACE_FRAMES)`
      |
      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#explicit_counter_loop
      = note: `#[warn(clippy::explicit_counter_loop)]` on by default
 
 warning: this `if` statement can be collapsed
-    --> src/environment.rs:2319:13
+    --> src/environment.rs:2369:13
      |
-2319 | /             if crate::quick_menu::take_exit_request() {
-2320 | |                 if !self.begin_return_to_picker(&mut curr_host_context) {
-2321 | |                     self.threads[self.current_thread].host_context = Some(curr_host_context);
-2322 | |                     return Some(GuestTermination::ReturnToPicker);
-2323 | |                 }
-2324 | |             }
+2369 | /             if crate::quick_menu::take_exit_request() {
+2370 | |                 if !self.begin_return_to_picker(&mut curr_host_context) {
+2371 | |                     self.threads[self.current_thread].host_context = Some(curr_host_context);
+2372 | |                     return Some(GuestTermination::ReturnToPicker);
+2373 | |                 }
+2374 | |             }
      | |_____________^
      |
      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#collapsible_if
 help: collapse nested if block
      |
-2319 ~             if crate::quick_menu::take_exit_request()
-2320 ~                 && !self.begin_return_to_picker(&mut curr_host_context) {
+2369 ~             if crate::quick_menu::take_exit_request()
+2370 ~                 && !self.begin_return_to_picker(&mut curr_host_context) {
 --
 
 warning: this `map_or` can be simplified
-    --> src/environment.rs:2649:9
+    --> src/environment.rs:2699:9
      |
-2649 | /         self.threads
-2650 | |             .get_mut(self.current_thread)
-2651 | |             .map_or(false, |thread| {
-2652 | |                 std::mem::replace(&mut thread.direct_guest_call, direct)
-2653 | |             })
+2699 | /         self.threads
+2700 | |             .get_mut(self.current_thread)
+2701 | |             .map_or(false, |thread| {
+2702 | |                 std::mem::replace(&mut thread.direct_guest_call, direct)
+2703 | |             })
      | |______________^
      |
      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_map_or
 help: use `is_some_and` instead
      |
-2651 -             .map_or(false, |thread| {
-2651 +             .is_some_and(|thread| {
+2701 -             .map_or(false, |thread| {
+2701 +             .is_some_and(|thread| {
      |
 --
 2209 +             for <item> in result.iter().skip((last_starter_idx + 1)) {
@@ -540,22 +550,22 @@ LINT_VERDICT: clippy diagnostics in files changed for issue #427
 ## tail
 === comment lines over 80 columns in changed files (dev-scripts/lint.sh rule)
 src/environment.rs:81:    /// The thread's return value, including an explicit main-thread pthread_exit.
-src/environment.rs:554:            // SAFETY: Environment::new runs during startup before guest worker threads
-src/environment.rs:555:            // are created. These env vars are read by compatibility shims inside this
-src/environment.rs:562:                // PotatoGold's audio path was crashing on some Linux setups unless
-src/environment.rs:563:                // OpenAL Soft used the null backend. This keeps the app playable even
-src/environment.rs:635:        // `--device-family=auto`: when the user hasn't pinned a specific family,
-src/environment.rs:998:        // The 1MB corosensei default is too small for deeply-nested guest -> host
-src/environment.rs:2404:            // DIAG (TOUCHHLE_STALL_DIAG=1): if the guest keeps running but stops
-src/environment.rs:2585:    /// Remember that Unity's mandatory serialized player archive is unavailable.
-src/environment.rs:4088:                            // The thread-exit routine is an SVC followed by a trap/undefined
-src/environment.rs:4089:                            // instruction. If we continue guest execution after handling the SVC,
-src/environment.rs:4090:                            // PC falls through into that trap and loops forever:
-src/environment.rs:4091:                            //   UndefinedInstruction at 0x3000a014 with LR=0x3000a010
-src/environment.rs:4093:                            // Returning to host lets the coroutine that called into guest code
-src/environment.rs:4094:                            // finish normally. The secondary-thread coroutine will then store the
-src/environment.rs:4095:                            // return value and mark the thread inactive in the existing normal path.
-src/environment.rs:4182:                    // BypassAsphaltDRM: deep stack unwind past the license check
+src/environment.rs:560:            // SAFETY: Environment::new runs during startup before guest worker threads
+src/environment.rs:561:            // are created. These env vars are read by compatibility shims inside this
+src/environment.rs:568:                // PotatoGold's audio path was crashing on some Linux setups unless
+src/environment.rs:569:                // OpenAL Soft used the null backend. This keeps the app playable even
+src/environment.rs:641:        // `--device-family=auto`: when the user hasn't pinned a specific family,
+src/environment.rs:1004:        // The 1MB corosensei default is too small for deeply-nested guest -> host
+src/environment.rs:2454:            // DIAG (TOUCHHLE_STALL_DIAG=1): if the guest keeps running but stops
+src/environment.rs:2635:    /// Remember that Unity's mandatory serialized player archive is unavailable.
+src/environment.rs:4172:                            // The thread-exit routine is an SVC followed by a trap/undefined
+src/environment.rs:4173:                            // instruction. If we continue guest execution after handling the SVC,
+src/environment.rs:4174:                            // PC falls through into that trap and loops forever:
+src/environment.rs:4175:                            //   UndefinedInstruction at 0x3000a014 with LR=0x3000a010
+src/environment.rs:4177:                            // Returning to host lets the coroutine that called into guest code
+src/environment.rs:4178:                            // finish normally. The secondary-thread coroutine will then store the
+src/environment.rs:4179:                            // return value and mark the thread inactive in the existing normal path.
+src/environment.rs:4266:                    // BypassAsphaltDRM: deep stack unwind past the license check
 src/frameworks/uikit/ui_application.rs:254:    // this, calling [director setDeviceOrientation:kCCDeviceOrientationPortrait]
 src/frameworks/uikit/ui_application.rs:833:// On iOS 8+, apps call [UIApplication registerUserNotificationSettings:settings]
 src/frameworks/uikit/ui_application.rs:834:// with an instance of this class. Since touchHLE does not deliver notifications,
@@ -572,7 +582,7 @@ src/frameworks/core_graphics/cg_context.rs:1625:/// `void CGContextShowGlyphs(CG
 src/frameworks/uikit.rs:709:    // UITableViewAutomaticDimension (CGFloat = -1.0) — self-sizing rows/headers.
 src/frameworks/uikit.rs:1070:    // so guard explicitly instead of unwrapping the absent window and panicking.
 === clippy: total diagnostics
-1114
+1116
 === clippy: diagnostics in changed files
 26 | use crate::Environment;
    |     ^^^^^^^^^^^^^^^^^^
@@ -685,75 +695,83 @@ warning: constant `UIStoryboardSegueSourceKey` is never used
 --
 
 warning: redundant reference in `format!` argument
-   --> src/environment.rs:438:72
+   --> src/environment.rs:444:72
     |
-438 |             .ok_or_else(|| format!("Failed to find {:?} name mapping", &node.name))?;
+444 |             .ok_or_else(|| format!("Failed to find {:?} name mapping", &node.name))?;
     |                                                                        ^^^^^^^^^^ help: remove the redundant `&`: `node.name`
     |
     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#useless_borrows_in_formatting
     = note: `#[warn(clippy::useless_borrows_in_formatting)]` on by default
 
 warning: this `if` has identical blocks
-   --> src/environment.rs:681:57
+   --> src/environment.rs:687:57
     |
-681 |               if override_is_ipad && bundle_supports_ipad {
+687 |               if override_is_ipad && bundle_supports_ipad {
     |  _________________________________________________________^
-682 | |                 dfo
-683 | |             } else if !override_is_ipad && bundle_supports_phone {
+688 | |                 dfo
+689 | |             } else if !override_is_ipad && bundle_supports_phone {
     | |_____________^
     |
 note: same as this
-   --> src/environment.rs:683:66
+   --> src/environment.rs:689:66
     |
-683 |               } else if !override_is_ipad && bundle_supports_phone {
+689 |               } else if !override_is_ipad && bundle_supports_phone {
     |  __________________________________________________________________^
-684 | |                 dfo
-685 | |             } else {
+690 | |                 dfo
+691 | |             } else {
     | |_____________^
     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#if_same_then_else
 
-warning: the variable `i` is used as a loop counter
-    --> src/environment.rs:1831:9
+warning: using `chunks_exact` with a constant chunk size
+    --> src/environment.rs:1742:18
      |
-1831 |         for _ in 0..MAX_STACK_TRACE_FRAMES {
+1742 |                 .chunks_exact(4)
+     |                  ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<4>().0.iter()`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+warning: the variable `i` is used as a loop counter
+    --> src/environment.rs:1881:9
+     |
+1881 |         for _ in 0..MAX_STACK_TRACE_FRAMES {
      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using: `for i in (2..).take(MAX_STACK_TRACE_FRAMES)`
      |
      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#explicit_counter_loop
      = note: `#[warn(clippy::explicit_counter_loop)]` on by default
 
 warning: this `if` statement can be collapsed
-    --> src/environment.rs:2319:13
+    --> src/environment.rs:2369:13
      |
-2319 | /             if crate::quick_menu::take_exit_request() {
-2320 | |                 if !self.begin_return_to_picker(&mut curr_host_context) {
-2321 | |                     self.threads[self.current_thread].host_context = Some(curr_host_context);
-2322 | |                     return Some(GuestTermination::ReturnToPicker);
-2323 | |                 }
-2324 | |             }
+2369 | /             if crate::quick_menu::take_exit_request() {
+2370 | |                 if !self.begin_return_to_picker(&mut curr_host_context) {
+2371 | |                     self.threads[self.current_thread].host_context = Some(curr_host_context);
+2372 | |                     return Some(GuestTermination::ReturnToPicker);
+2373 | |                 }
+2374 | |             }
      | |_____________^
      |
      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#collapsible_if
 help: collapse nested if block
      |
-2319 ~             if crate::quick_menu::take_exit_request()
-2320 ~                 && !self.begin_return_to_picker(&mut curr_host_context) {
+2369 ~             if crate::quick_menu::take_exit_request()
+2370 ~                 && !self.begin_return_to_picker(&mut curr_host_context) {
 --
 
 warning: this `map_or` can be simplified
-    --> src/environment.rs:2649:9
+    --> src/environment.rs:2699:9
      |
-2649 | /         self.threads
-2650 | |             .get_mut(self.current_thread)
-2651 | |             .map_or(false, |thread| {
-2652 | |                 std::mem::replace(&mut thread.direct_guest_call, direct)
-2653 | |             })
+2699 | /         self.threads
+2700 | |             .get_mut(self.current_thread)
+2701 | |             .map_or(false, |thread| {
+2702 | |                 std::mem::replace(&mut thread.direct_guest_call, direct)
+2703 | |             })
      | |______________^
      |
      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_map_or
 help: use `is_some_and` instead
      |
-2651 -             .map_or(false, |thread| {
-2651 +             .is_some_and(|thread| {
+2701 -             .map_or(false, |thread| {
+2701 +             .is_some_and(|thread| {
      |
 --
 2209 +             for <item> in result.iter().skip((last_starter_idx + 1)) {
