@@ -1,0 +1,322 @@
+### headless-stdout.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeRun
+- Version: 181
+- Identifier: com.mtvn.SBmoviegame
+- Internal name (canonical): SBmoviegame.app
+- Minimum OS version: 7.0
+- Required device capabilities: armv7
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "SBmoviegame"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libc++.1.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libc++abi.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 1034 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_getsectdatafromheader_64" in "SBmoviegame" at 0x135bd90
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaCleanupTypes" in "SBmoviegame" at 0x135c4d4
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
+HyperHLE::dyld: Warning: unhandled external relocation "_CGPathCreateCopyByStrokingPath" in "SBmoviegame" at 0x135c308
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SBmoviegame" at 0x135c454
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlLineNumbersDefault" in "SBmoviegame" at 0x135c4c8
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
+HyperHLE::dyld: Warning: unhandled external relocation "_CFAttributedStringRemoveAttribute" in "SBmoviegame" at 0x135c738
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SBmoviegame" at 0x135c458
+HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "SBmoviegame" at 0x135c2f8
+HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlLineNumbersDefault; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSchemaCleanupTypes; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSchemaSetParserErrors; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSchemaSetValidErrors; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSetGenericErrorFunc; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFAttributedStringRemoveAttribute; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0.
+SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - UpsightDefaults
+SBmoviegame[0] -[USDataStoreBasedDefaultsImpl initWithDataStore:] [ERROR] Cannot initialize UpsightDefaults with nil data store!
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libc++abi.dylib", "/usr/lib/libc++.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/SBmoviegame"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3806aba0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3806abb0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3806abc0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3806abd0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x1da49
+
+HyperHLE::libc::posix_io: lseek(1, 0x0, 1) => -1
+SBmoviegame[0] -> registered mono modules 0x11a8390
+
+-> applicationDidFinishLaunching()
+HyperHLE::libc::clocale: newlocale: stubbed, returning sentinel
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/Managed/Metadata/global-metadata.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/Managed/Metadata/global-metadata.dat" flags=0x0 => fd=3
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/globalgamemanagers" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/globalgamemanagers" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
+HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0.
+SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - DefaultDataStore
+SBmoviegame[0] Default datastore will be saved at (null)
+HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0. (suppressing further warnings for this selector)
+SBmoviegame[0] +[UpsightDataStore dataStoreURLWithDirectory:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - UpsightDataStore
+HyperHLE::frameworks::foundation::ns_json_serialization: NSJSONSerialization: +isValidJSONObject: called (root class "_touchHLE_NSMutableDictionary") [this log will only be shown once]
+SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - AssociationMap
+HyperHLE::objc::messages: Warning: Object 0x36ff5560 (class "_touchHLE_NSMutableSet", 0x36ff5550) does not respond to selector "objectsPassingTest:"! Returning 0.
+-> applicationDidBecomeActive()
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+SBmoviegame[0] Renderer: PowerVR SGX 535
+
+Renderer: PowerVR SGX 535
+SBmoviegame[0] Vendor:   Imagination Technologies
+
+Vendor:   Imagination Technologies
+SBmoviegame[0] Version:  OpenGL ES 3.0 HyperHLE
+
+Version:  OpenGL ES 3.0 HyperHLE
+SBmoviegame[0] GLES:     3
+
+GLES:     3
+SBmoviegame[0]  GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_elemen
+
+ GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_element_index_uint GL
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2600) [this log will only be shown once]
+SBmoviegame[0] OPENGL LOG: Creating OpenGL ES 0.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle 922701616
+
+OPENGL LOG: Creating OpenGL ES 0.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle 922701616
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36f2c880]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36f2c880 -> 320x480 (contents_scale=1, scale_hack=1)
+SBmoviegame[0] Initialize engine version: 5.4.4f1 (5a3967d8c55d)
+
+Initialize engine version: 5.4.4f1 (5a3967d8c55d)
+SBmoviegame[0] Texture2DArray has out of range width (got 1 max supported 0)
+ 
+(Filename:  Line: 87)
+
+
+Texture2DArray has out of range width (got 1 max supported 0)
+ 
+(Filename:  Line: 87)
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/unity default resources" flags=0x0 => fd=4
+SBmoviegame[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 876)
+
+
+Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 876)
+
+SBmoviegame[0] -------- GLSL link failed, no info log provided.
+ 
+(Filename:  Line: 688)
+
+
+-------- GLSL link failed, no info log provided.
+ 
+(Filename:  Line: 688)
+
+SBmoviegame[0] Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+
+Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+SBmoviegame[0] WARNING: Shader 
+SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+
+WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+SBmoviegame[0] WARNING: Shader 
+SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+
+WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+SBmoviegame[0] PlayerInitEngineGraphics: GPU not supported; Your GPU (PowerVR SGX 535) or driver doesn't support OpenGL ES 3
+
+PlayerInitEngineGraphics: GPU not supported; Your GPU (PowerVR SGX 535) or driver doesn't support OpenGL ES 3
+SBmoviegame[0]    gfx intialization failed
+
+   gfx intialization failed
+App called exit(1); ending the guest session through the return-to-host path.
+Guest session ended while returning from a host callback.
+headless finished
+
+### headless-stdout.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+32:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetParserErrors" in "SBmoviegame" at 0x135c4f0
+36:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSchemaSetValidErrors" in "SBmoviegame" at 0x135c4f4
+38:HyperHLE::dyld: Warning: unhandled external relocation "_xmlSetGenericErrorFunc" in "SBmoviegame" at 0x135c4fc
+41:HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
+42:HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+43:HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
+44:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+45:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+46:HyperHLE::dyld: Warning: unimplemented import _xmlLineNumbersDefault; binding existing return-0 handler
+47:HyperHLE::dyld: Warning: unimplemented import _xmlSchemaCleanupTypes; binding existing return-0 handler
+48:HyperHLE::dyld: Warning: unimplemented import _xmlSchemaSetParserErrors; binding existing return-0 handler
+49:HyperHLE::dyld: Warning: unimplemented import _xmlSchemaSetValidErrors; binding existing return-0 handler
+50:HyperHLE::dyld: Warning: unimplemented import _xmlSetGenericErrorFunc; binding existing return-0 handler
+51:HyperHLE::dyld: Warning: unimplemented import _CFAttributedStringRemoveAttribute; binding existing return-0 handler
+52:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+53:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+54:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+57:HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0.
+58:SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - UpsightDefaults
+59:SBmoviegame[0] -[USDataStoreBasedDefaultsImpl initWithDataStore:] [ERROR] Cannot initialize UpsightDefaults with nil data store!
+77:HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0.
+78:SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - DefaultDataStore
+80:HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0. (suppressing further warnings for this selector)
+81:SBmoviegame[0] +[UpsightDataStore dataStoreURLWithDirectory:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - UpsightDataStore
+83:SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - AssociationMap
+84:HyperHLE::objc::messages: Warning: Object 0x36ff5560 (class "_touchHLE_NSMutableSet", 0x36ff5550) does not respond to selector "objectsPassingTest:"! Returning 0.
+131:SBmoviegame[0] -------- GLSL link failed, no info log provided.
+136:-------- GLSL link failed, no info log provided.
+140:SBmoviegame[0] Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+142:Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+144:SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+146:WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+148:SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+150:WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+154:SBmoviegame[0]    gfx intialization failed
+156:   gfx intialization failed
+157:App called exit(1); ending the guest session through the return-to-host path.
+
+### headless-stdout.txt (last 120 lines)
+HyperHLE::dyld: Warning: unhandled external relocation "_CGPathAddLines" in "SBmoviegame" at 0x135c2f8
+HyperHLE::dyld: Warning: unimplemented import _getsectdatafromheader_64; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGPathAddLines; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGPathCreateCopyByStrokingPath; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlLineNumbersDefault; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSchemaCleanupTypes; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSchemaSetParserErrors; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSchemaSetValidErrors; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSetGenericErrorFunc; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFAttributedStringRemoveAttribute; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0.
+SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - UpsightDefaults
+SBmoviegame[0] -[USDataStoreBasedDefaultsImpl initWithDataStore:] [ERROR] Cannot initialize UpsightDefaults with nil data store!
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libc++abi.dylib", "/usr/lib/libc++.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/SBmoviegame"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3806aba0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3806abb0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3806abc0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3806abd0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x1da49
+
+HyperHLE::libc::posix_io: lseek(1, 0x0, 1) => -1
+SBmoviegame[0] -> registered mono modules 0x11a8390
+
+-> applicationDidFinishLaunching()
+HyperHLE::libc::clocale: newlocale: stubbed, returning sentinel
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/Managed/Metadata/global-metadata.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/Managed/Metadata/global-metadata.dat" flags=0x0 => fd=3
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/globalgamemanagers" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/globalgamemanagers" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
+HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0.
+SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - DefaultDataStore
+SBmoviegame[0] Default datastore will be saved at (null)
+HyperHLE::objc::messages: Warning: Object 0x3806aa80 (class "NSFileManager", 0x38063b60) does not respond to selector "URLForDirectory:inDomain:appropriateForURL:create:error:"! Returning 0. (suppressing further warnings for this selector)
+SBmoviegame[0] +[UpsightDataStore dataStoreURLWithDirectory:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - UpsightDataStore
+HyperHLE::frameworks::foundation::ns_json_serialization: NSJSONSerialization: +isValidJSONObject: called (root class "_touchHLE_NSMutableDictionary") [this log will only be shown once]
+SBmoviegame[0] -[UpsightDataStore initWithDatabaseDirectoryURL:fileNamePrefix:] [ERROR] Nil input argument: aDirectoryURL - (null), aPrefix - AssociationMap
+HyperHLE::objc::messages: Warning: Object 0x36ff5560 (class "_touchHLE_NSMutableSet", 0x36ff5550) does not respond to selector "objectsPassingTest:"! Returning 0.
+-> applicationDidBecomeActive()
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+SBmoviegame[0] Renderer: PowerVR SGX 535
+
+Renderer: PowerVR SGX 535
+SBmoviegame[0] Vendor:   Imagination Technologies
+
+Vendor:   Imagination Technologies
+SBmoviegame[0] Version:  OpenGL ES 3.0 HyperHLE
+
+Version:  OpenGL ES 3.0 HyperHLE
+SBmoviegame[0] GLES:     3
+
+GLES:     3
+SBmoviegame[0]  GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_elemen
+
+ GL_APPLE_texture_2D_limited_npot GL_APPLE_texture_format_BGRA8888 GL_APPLE_texture_max_level GL_EXT_debug_label GL_EXT_discard_framebuffer GL_EXT_occlusion_query_boolean GL_EXT_read_format_bgra GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_depth24 GL_OES_depth_texture GL_OES_element_index_uint GL
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2600) [this log will only be shown once]
+SBmoviegame[0] OPENGL LOG: Creating OpenGL ES 0.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle 922701616
+
+OPENGL LOG: Creating OpenGL ES 0.0 graphics device ; Context level  <OpenGL ES 3.0> ; Context handle 922701616
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x36f2c880]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x36f2c880 -> 320x480 (contents_scale=1, scale_hack=1)
+SBmoviegame[0] Initialize engine version: 5.4.4f1 (5a3967d8c55d)
+
+Initialize engine version: 5.4.4f1 (5a3967d8c55d)
+SBmoviegame[0] Texture2DArray has out of range width (got 1 max supported 0)
+ 
+(Filename:  Line: 87)
+
+
+Texture2DArray has out of range width (got 1 max supported 0)
+ 
+(Filename:  Line: 87)
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=3 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SBmoviegame.app/Data/unity default resources" flags=0x0 => fd=4
+SBmoviegame[0] Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 876)
+
+
+Shader uses too many vertex attributes for this platform
+ 
+(Filename:  Line: 876)
+
+SBmoviegame[0] -------- GLSL link failed, no info log provided.
+ 
+(Filename:  Line: 688)
+
+
+-------- GLSL link failed, no info log provided.
+ 
+(Filename:  Line: 688)
+
+SBmoviegame[0] Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+
+Note: Creation of internal variant of shader 'Hidden/InternalErrorShader' failed.
+SBmoviegame[0] WARNING: Shader 
+SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+
+WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Pass '' has no vertex shader
+SBmoviegame[0] WARNING: Shader 
+SBmoviegame[0] Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+
+WARNING: Shader Unsupported: 'Hidden/InternalErrorShader' - Setting to default shader.
+SBmoviegame[0] PlayerInitEngineGraphics: GPU not supported; Your GPU (PowerVR SGX 535) or driver doesn't support OpenGL ES 3
+
+PlayerInitEngineGraphics: GPU not supported; Your GPU (PowerVR SGX 535) or driver doesn't support OpenGL ES 3
+SBmoviegame[0]    gfx intialization failed
+
+   gfx intialization failed
+App called exit(1); ending the guest session through the return-to-host path.
+Guest session ended while returning from a host callback.
+headless finished

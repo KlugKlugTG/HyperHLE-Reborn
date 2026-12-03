@@ -1,0 +1,585 @@
+### x11-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeMarble
+- Version: 2.5
+- Identifier: com.mtvn.SpongeBobMarblesSlides
+- Internal name (canonical): spongeball-iphone-full.app
+- Minimum OS version: 4.3
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/Default@2x.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "spongeball-iphone-full"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 507 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/spongeball-iphone-full"]
+spongeball-iphone-full[0] Can not determine display type, guessing based on build type
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+spongeball-iphone-full[0] Loading texture direct TA-en
+HyperHLE::mem: Warning: 115 MiB released; the guest heap now holds 9 MiB
+HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 5 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(1024x1024, internalformat=0x1908, format=0x1908, type=0x1401) (app uploading texture data) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded texture 1 with TA-en.png in format IF8888 (1024 x 1024)
+spongeball-iphone-full[0] Loading atlas TA-en
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/TA-en.ta" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/TA-en.ta" flags=0x0 => fd=3
+spongeball-iphone-full[0] Loaded texture 2 with unnamed in format IF8888 (320 x 480)
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded texture 3 with unnamed in format IF565 (320 x 480)
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c02, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+spongeball-iphone-full[0] Loaded PVR texture 4 with psych.pvr (512 x 512)
+spongeball-iphone-full[0] Loading texture newcheevo-en
+HyperHLE::mem: Warning: 116 MiB released; the guest heap now holds 0 MiB
+spongeball-iphone-full[0] Loaded texture 5 with newcheevo-en.png in format IF8888 (256 x 256)
+spongeball-iphone-full[0] Loading pvr texture newcheevo2-en
+spongeball-iphone-full[0] Loaded PVR texture 6 with newcheevo2-en.pvr (512 x 512)
+spongeball-iphone-full[0] Loading texture TROPHYSM-en
+HyperHLE::mem: Warning: 116 MiB released; the guest heap now holds 2 MiB
+spongeball-iphone-full[0] Loaded texture 7 with TROPHYSM-en.png in format IF8888 (512 x 512)
+spongeball-iphone-full[0] Loading atlas TROPHYSM-en
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/TROPHYSM-en.ta" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/TROPHYSM-en.ta" flags=0x0 => fd=3
+spongeball-iphone-full[0] Loaded texture 8 with dirty_ball_large.png in format IF8888 (128 x 128)
+HyperHLE::mem: Warning: 116 MiB released; the guest heap now holds 0 MiB
+spongeball-iphone-full[0] Loaded texture 9 with dutchman.png in format IF8888 (256 x 512)
+spongeball-iphone-full[0] Loaded PVR texture 10 with instructions_burst.pvr (256 x 256)
+spongeball-iphone-full[0] Loading pvr texture CURT-en
+spongeball-iphone-full[0] Loaded PVR texture 11 with CURT-en.pvr (512 x 512)
+spongeball-iphone-full[0] Loading atlas CURT-en
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/CURT-en.ta" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/CURT-en.ta" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/message-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/message-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.sound" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.sound" flags=0x0 => fd=-1
+spongeball-iphone-full[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/settings.sound not found
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack1-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack1-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack2-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack2-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack3-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack3-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack4-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack4-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack5-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack5-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack6-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack6-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack7-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack7-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack8-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack8-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack9-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack9-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack10-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/pack10-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/cheevo-info-en" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/cheevo-info-en" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/achievements" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/achievements" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores" flags=0x0 => fd=-1
+spongeball-iphone-full[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores not found
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores.bak" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores.bak" flags=0x0 => fd=-1
+spongeball-iphone-full[0] /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/scores.bak not found
+HyperHLE::window: This app uses the accelerometer.
+HyperHLE::window: Connect a controller to get accelerometer simulation.
+HyperHLE::window: You can also hold right click and move the cursor to simulate the accelerometer.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "sharedInstance" to 0x9d59c; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to (null); bailing out with a nil return.
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30026cd0]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30027b20); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026cd0 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
+spongeball-iphone-full[2] Could not resolve marketing-ssl.upsight-api.com
+HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
+spongeball-iphone-full[3] Could not resolve media.playhaven.com
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+spongeball-iphone-full[1] setVolume 0.750000 in state 0
+spongeball-iphone-full[0] Loaded texture 12 with logoatlas.png in format IF8888 (512 x 64)
+HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x4, first=0, count=18) (app submitting first draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30026cd0 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=false) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=320x480 (npot_w=true npot_h=true) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=97)
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?ssum=0&nonce=MtT7zeRke2KgYUlU5VTfOkgE1zU&idiom=0&height=480&opt_out=0&connection=0&idfv=8E529A8B-15B3-5253-ABAB-C27B49359C8E&token=f8037583ad1243aea2da43dd2c6188a0&scale=1&hardware=iPhone2%2C1&languages=en&tracking=0&scount=2&app=com.mtvn.SpongeBobMarblesSlides&sig4=r8I_m10PDdAKBa
+HyperHLE::frameworks::common_crypto: CCHmac(algorithm=0, keyLen=32, dataLen=97)
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Sending request: https://marketing-ssl.upsight-api.com/v3/publisher/open/?hardware=iPhone2%2C1&plugin=ios&app=com.mtvn.SpongeBobMarblesSlides&tz=-5.0&sig4=m53qdMVfC3MK8jQq7SAfpI64GLI&ssum=0&nonce=t7vgElaQWCO2yIc_lkxvV0nq8x0&languages=en&app_version=2.5&width=320&scount=2&opt_out=0&tracking=0&scale=1&sdk-ios=1.24.0&height=480&token=f8037583ad1243aea2da43
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d59c; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5ec; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5ec; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x30026f70 of type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025420; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x295fd0 of type touchHLE::frameworks::foundation::ns_array::ArrayHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: Object 0x295fd0 (class "NSArray", 0x30025420) does not respond to selector "objectAtIndex:"! Returning 0.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024ef0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024f30; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dataWithContentsOfFile:" to 0x30025440; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "new" to 0x30025420; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x300254e0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObjectsFromArray:" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025090; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fa0; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x295fe0 of type touchHLE::frameworks::foundation::ns_thread::NSThreadHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fe0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x295fe0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5c4; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5c4; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024dd0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024dd0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x296290: requested touchHLE::frameworks::foundation::ns_date_formatter::NSDateFormatterHostObject, actual host type touchHLE::objc::objects::TrivialHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "copy" to 0xa4930; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4940; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4950; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringWithString:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: Object 0x2962a0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d574; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "objectForKey:" to 0x30026b30; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow_mut for missing object 0x2962c0 of type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962b0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "length" to 0x2962c0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringByReplacingOccurrencesOfString:withString:options:range:" to 0x2962c0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: Object 0x2962d0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "setObject:forKey:" to 0x30026bb0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "writeToFile:atomically:" to 0x30026bb0; bailing out with a nil return.
+HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962c0; bailing out with a nil return.
+spongeball-iphone-full[0] Loaded PVR texture 14 with main_background.pvr (512 x 512)
+spongeball-iphone-full[0] Loading texture MAINMENU-en
+HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x00296730 r1=0x00000001 r2=0x00000000 r3=0x002967cc lr=0x0004737f sp=0x001d0de0
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/sbmsg_themeloop_level3.caf") (561088 bytes, 44100 Hz, 2 ch, 0 bits, format Mpeg4Aac)
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x2967d0 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/sbmsg_themeloop_level3.caf")
+HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x64666d74 r2=0x001d0de0 r3=0x00296758 lr=0x000473a5 sp=0x001d0de0
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x706b7562 r2=0x001d0de0 r3=0x00296780 lr=0x000473db sp=0x001d0de0
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x002967d0 r1=0x6d676963 r2=0x00296788 r3=0x00000000 lr=0x000473f9 sp=0x001d0de0
+HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x65647572 r2=0x001d0de0 r3=0x002967b8 lr=0x00047431 sp=0x001d0de0
+
+### x11-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+41:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+102:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "sharedInstance" to 0x9d59c; bailing out with a nil return.
+103:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to (null); bailing out with a nil return.
+108:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "marketing-ssl.upsight-api.com" failed: failed to lookup address information: Name or service not known
+110:HyperHLE::frameworks::core_foundation::cf_host: CFHost: DNS lookup for "media.playhaven.com" failed: failed to lookup address information: Name or service not known
+126:spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+127:spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+128:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d59c; bailing out with a nil return.
+129:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5ec; bailing out with a nil return.
+130:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5ec; bailing out with a nil return.
+131:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+133:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025420; bailing out with a nil return.
+135:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+136:HyperHLE::objc::messages: Warning: Object 0x295fd0 (class "NSArray", 0x30025420) does not respond to selector "objectAtIndex:"! Returning 0.
+137:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024ef0; bailing out with a nil return.
+138:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024f30; bailing out with a nil return.
+139:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dataWithContentsOfFile:" to 0x30025440; bailing out with a nil return.
+140:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "new" to 0x30025420; bailing out with a nil return.
+141:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x300254e0; bailing out with a nil return.
+142:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObjectsFromArray:" to (null); bailing out with a nil return.
+143:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30025090; bailing out with a nil return.
+144:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fa0; bailing out with a nil return.
+146:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "retain" to 0x295fe0; bailing out with a nil return.
+147:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x295fe0; bailing out with a nil return.
+148:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d5c4; bailing out with a nil return.
+149:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x9d5c4; bailing out with a nil return.
+150:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+151:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x30024dd0; bailing out with a nil return.
+152:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024dd0; bailing out with a nil return.
+153:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+155:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "copy" to 0xa4930; bailing out with a nil return.
+156:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4940; bailing out with a nil return.
+157:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "description" to 0xa4950; bailing out with a nil return.
+158:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+159:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringWithString:" to 0x30024f70; bailing out with a nil return.
+160:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+161:HyperHLE::objc::messages: Warning: Object 0x2962a0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+162:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+163:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+164:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+165:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+166:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+167:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+168:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+169:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+170:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+171:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+172:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30025520; bailing out with a nil return.
+173:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "init" to (null); bailing out with a nil return.
+174:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "initialize" to 0x9d574; bailing out with a nil return.
+175:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "objectForKey:" to 0x30026b30; bailing out with a nil return.
+176:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30026890; bailing out with a nil return.
+178:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "addObject:" to 0x30024d70; bailing out with a nil return.
+179:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962b0; bailing out with a nil return.
+180:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "allocWithZone:" to 0x30024f70; bailing out with a nil return.
+181:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "length" to 0x2962c0; bailing out with a nil return.
+182:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "stringByReplacingOccurrencesOfString:withString:options:range:" to 0x2962c0; bailing out with a nil return.
+183:HyperHLE::objc::messages: Warning: Object 0x2962d0 (class "NSString", 0x30024f70) does not respond to selector "initWithFormat:"! Returning 0.
+184:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "setObject:forKey:" to 0x30026bb0; bailing out with a nil return.
+185:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "alloc" to 0x30026890; bailing out with a nil return.
+186:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "writeToFile:atomically:" to 0x30026bb0; bailing out with a nil return.
+187:HyperHLE::objc::messages: Warning: objc_msgSend recursion limit (128) exceeded while dispatching "dealloc" to 0x2962c0; bailing out with a nil return.
+190:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x00296730 r1=0x00000001 r2=0x00000000 r3=0x002967cc lr=0x0004737f sp=0x001d0de0
+191:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/sbmsg_themeloop_level3.caf") (561088 bytes, 44100 Hz, 2 ch, 0 bits, format Mpeg4Aac)
+192:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x2967d0 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/sbmsg_themeloop_level3.caf")
+193:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+194:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x64666d74 r2=0x001d0de0 r3=0x00296758 lr=0x000473a5 sp=0x001d0de0
+195:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+196:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x706b7562 r2=0x001d0de0 r3=0x00296780 lr=0x000473db sp=0x001d0de0
+197:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+198:HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x002967d0 r1=0x6d676963 r2=0x00296788 r3=0x00000000 lr=0x000473f9 sp=0x001d0de0
+199:HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+200:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x65647572 r2=0x001d0de0 r3=0x002967b8 lr=0x00047431 sp=0x001d0de0
+201:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+202:HyperHLE::environment: HOST-CALL t1 _AudioQueueNewOutput r0=0x00296758 r1=0x00047fb9 r2=0x0010be20 r3=0x0010bf20 lr=0x000482bd sp=0x001d0ddc
+203:HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'aac '", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1024, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+204:HyperHLE::environment: HOST-RET t1 _AudioQueueNewOutput => 0x00000000
+205:HyperHLE::environment: HOST-CALL t1 _AudioQueueAddPropertyListener r0=0x002967e0 r1=0x6171726e r2=0x00048131 r3=0x0010be20 lr=0x000482f7 sp=0x001d0ddc
+206:HyperHLE::environment: HOST-RET t1 _AudioQueueAddPropertyListener => 0x00000000
+207:HyperHLE::environment: HOST-CALL t1 _AudioQueueAllocateBuffer r0=0x002967e0 r1=0x00004000 r2=0x0010be28 r3=0x00000001 lr=0x0004824b sp=0x001d0de4
+208:HyperHLE::environment: HOST-RET t1 _AudioQueueAllocateBuffer => 0x00000000
+209:HyperHLE::environment: HOST-CALL t1 _AudioQueueAllocateBuffer r0=0x002967e0 r1=0x00004000 r2=0x0010be2c r3=0x00000001 lr=0x0004824b sp=0x001d0de4
+210:HyperHLE::environment: HOST-RET t1 _AudioQueueAllocateBuffer => 0x00000000
+211:HyperHLE::environment: HOST-CALL t1 _AudioQueueAllocateBuffer r0=0x002967e0 r1=0x00004000 r2=0x0010be30 r3=0x00000001 lr=0x0004824b sp=0x001d0de4
+212:HyperHLE::environment: HOST-RET t1 _AudioQueueAllocateBuffer => 0x00000000
+213:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x00000000 r3=0x00000001 lr=0x000483d7 sp=0x001d0e04
+214:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+215:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d0dc0 r3=0x002967f0 lr=0x00047e91 sp=0x001d0da8
+216:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+217:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d0de4
+218:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+219:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d0dc0 r3=0x002967f0 lr=0x00047e91 sp=0x001d0da8
+220:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+221:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d0de4
+222:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+223:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d0dc0 r3=0x002967f0 lr=0x00047e91 sp=0x001d0da8
+224:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+225:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d0de4
+226:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+227:HyperHLE::environment: HOST-CALL t1 _AudioQueuePrime r0=0x002967e0 r1=0x00000000 r2=0x00000000 r3=0x00000000 lr=0x0004845d sp=0x001d0e04
+228:HyperHLE::environment: HOST-RET t1 _AudioQueuePrime => 0x00000000
+229:HyperHLE::environment: HOST-CALL t1 _AudioQueueStart r0=0x002967e0 r1=0x00000000 r2=0x00000000 r3=0x00000000 lr=0x00048473 sp=0x001d0e04
+230:HyperHLE::environment: HOST-CALL t1 _AudioQueueGetProperty r0=0x002967e0 r1=0x6171726e r2=0x001d0de0 r3=0x001d0de4 lr=0x00048177 sp=0x001d0de0
+231:HyperHLE::environment: HOST-RET t1 _AudioQueueGetProperty => 0x00000000
+232:HyperHLE::environment: HOST-RET t1 _AudioQueueStart => 0x00000000
+233:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3d7258be r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+234:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+242:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3e22fc96 r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+243:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+244:spongeball-iphone-full[0] [PlayHaven-1.24.0] Request failed with error: Network access is disabled for this app. Enable --allow-network-access to connect.
+246:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3e84b17e r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+247:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+248:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3eb7e4b2 r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+249:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+250:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+251:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+252:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+253:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+254:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3eeb851f r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+255:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+256:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3f0f258c r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+257:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+258:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3f28bf26 r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+259:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+260:HyperHLE: EAGLContext 0x30026d00 FPS: 27.85
+261:HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3f400000 r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+262:HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+263:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+264:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+265:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+266:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+267:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+268:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+269:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+270:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+271:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+273:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+274:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+275:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+276:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+277:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+278:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+279:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+280:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+281:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+282:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+283:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+284:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+285:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+286:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+287:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+288:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+289:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+290:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+291:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+292:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+293:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+294:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+295:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+296:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+297:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+298:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+299:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+300:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+301:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+302:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+303:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+304:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+305:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+306:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+307:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+308:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+309:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+310:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+311:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+312:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+313:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+314:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+315:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+316:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+317:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+318:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+319:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+320:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+321:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+322:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+323:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+324:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+325:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+326:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+327:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+328:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+329:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+330:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+331:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+332:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+333:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+334:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+335:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+336:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+337:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+338:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+339:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+340:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+341:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+342:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+343:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+345:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+346:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+347:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+348:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+349:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+350:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+351:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+352:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+353:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+354:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+355:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+356:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+357:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+358:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+359:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+360:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+361:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+362:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+363:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+364:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+365:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+366:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+367:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+368:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+369:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+370:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+371:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+372:HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+373:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+374:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+375:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+376:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+377:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+378:HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+379:HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+380:HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+381:HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x002972d0 r1=0x00000001 r2=0x00000000 r3=0x001cfd70 lr=0x0004737f sp=0x001cfd18
+382:HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=22050, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0x2
+383:HyperHLE::audio::caf_decoder: caf_decoder: produced 37056 bytes of 16-bit LE PCM (22050 Hz, 1 ch)
+384:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/banjostrum2.caf") (37056 bytes, 22050 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+385:HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x2972f0 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/banjostrum2.caf")
+386:HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+387:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002972f0 r1=0x64666d74 r2=0x001cfd18 r3=0x00297358 lr=0x000473a5 sp=0x001cfd18
+388:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+389:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002972f0 r1=0x706b7562 r2=0x001cfd18 r3=0x00297380 lr=0x000473db sp=0x001cfd18
+390:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+391:HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x002972f0 r1=0x6d676963 r2=0x00297388 r3=0x00000000 lr=0x000473f9 sp=0x001cfd18
+392:HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+393:HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002972f0 r1=0x65647572 r2=0x001cfd18 r3=0x002973b8 lr=0x00047431 sp=0x001cfd18
+394:HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+395:HyperHLE::environment: HOST-CALL t1 _AudioFileReadPacketData r0=0x002972f0 r1=0x00000000 r2=0x001cfd6c r3=0x00000000 lr=0x0004757b sp=0x001cfd30
+
+### x11-log.txt (last 120 lines)
+HyperHLE::environment: HOST-CALL t1 _AudioQueueStop r0=0x002967e0 r1=0x00000000 r2=0x000005c7 r3=0x00000016 lr=0x00047ff9 sp=0x001d1f04
+HyperHLE::environment: HOST-RET t1 _AudioQueueStop => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueGetProperty r0=0x002967e0 r1=0x6171726e r2=0x001d1efc r3=0x001d1f00 lr=0x00048177 sp=0x001d1efc
+HyperHLE::environment: HOST-RET t1 _AudioQueueGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileOpenURL r0=0x00296740 r1=0x00000001 r2=0x00000000 r3=0x002967cc lr=0x0004737f sp=0x001d0df0
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/sbmsg_themeloop_level3.caf") (561088 bytes, 44100 Hz, 2 ch, 0 bits, format Mpeg4Aac)
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x2967d0 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongeball-iphone-full.app/sbmsg_themeloop_level3.caf")
+HyperHLE::environment: HOST-RET t1 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x64666d74 r2=0x001d0df0 r3=0x00296758 lr=0x000473a5 sp=0x001d0df0
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x706b7562 r2=0x001d0df0 r3=0x00296780 lr=0x000473db sp=0x001d0df0
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetPropertyInfo r0=0x002967d0 r1=0x6d676963 r2=0x00296788 r3=0x00000000 lr=0x000473f9 sp=0x001d0df0
+HyperHLE::environment: HOST-RET t1 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t1 _AudioFileGetProperty r0=0x002967d0 r1=0x65647572 r2=0x001d0df0 r3=0x002967b8 lr=0x00047431 sp=0x001d0df0
+HyperHLE::environment: HOST-RET t1 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueReset r0=0x002967e0 r1=0x65647572 r2=0x001d0df0 r3=0x002967b8 lr=0x000483a7 sp=0x001d0e14
+HyperHLE::environment: HOST-RET t1 _AudioQueueReset => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x00000000 r3=0x0000004e lr=0x000483d7 sp=0x001d0e14
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d0dd0 r3=0x002967f0 lr=0x00047e91 sp=0x001d0db8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d0df4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d0dd0 r3=0x002967f0 lr=0x00047e91 sp=0x001d0db8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d0df4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d0dd0 r3=0x002967f0 lr=0x00047e91 sp=0x001d0db8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d0df4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueuePrime r0=0x002967e0 r1=0x00000000 r2=0x00000000 r3=0x00000000 lr=0x0004845d sp=0x001d0e14
+HyperHLE::environment: HOST-RET t1 _AudioQueuePrime => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueStart r0=0x002967e0 r1=0x00000000 r2=0x00000000 r3=0x00000000 lr=0x00048473 sp=0x001d0e14
+HyperHLE::environment: HOST-CALL t1 _AudioQueueGetProperty r0=0x002967e0 r1=0x6171726e r2=0x001d0df0 r3=0x001d0df4 lr=0x00048177 sp=0x001d0df0
+HyperHLE::environment: HOST-RET t1 _AudioQueueGetProperty => 0x00000000
+HyperHLE::environment: HOST-RET t1 _AudioQueueStart => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x00000000 r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3dccccce r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3e4cccce r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3e99999a r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3eccccce r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3f000000 r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3f19999a r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3f333333 r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueSetParameter r0=0x002967e0 r1=0x00000001 r2=0x3f400000 r3=0x00000002 lr=0x000484b7 sp=0x001d0ec8
+HyperHLE::environment: HOST-RET t1 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296990 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296950 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioFileReadPackets r0=0x002967d0 r1=0x00000001 r2=0x001d1ec0 r3=0x002967f0 lr=0x00047e91 sp=0x001d1ea8
+HyperHLE::environment: HOST-RET t1 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioQueueEnqueueBuffer r0=0x002967e0 r1=0x00296970 r2=0x00000016 r3=0x002967f0 lr=0x00048071 sp=0x001d1ee4
+HyperHLE::environment: HOST-RET t1 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30026d00 FPS: 30.00

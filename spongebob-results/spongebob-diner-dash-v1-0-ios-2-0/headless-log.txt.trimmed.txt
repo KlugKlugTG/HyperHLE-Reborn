@@ -1,0 +1,179 @@
+### headless-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeBob Diner Dash
+- Version: 1.0 iPhoneCake
+- Identifier: com.mtvn.SpongeBobDinerDash
+- Internal name (canonical): Sponge Bob Diner Dash.app
+- Minimum OS version: 2.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "Sponge Bob Diner Dash"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 795 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _fputws; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash.app/Sponge Bob Diner Dash"]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="final.txt" resolved="final.txt" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash.app/assets/settings.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="final.txt" resolved="final.txt" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/strings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash.app/assets/strings.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3652fc20]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3652fc20 -> 320x480 (contents_scale=1, scale_hack=1)
+Sponge Bob Diner Dash[0] PlaygroundView_cocoatouch::initWithFrame could not initialize EAGL/OGLES
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 22050 Гц
+Sponge Bob Diner Dash[0] ALERT: Stubbed SetWindowTitle called
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/restaurants/chezflos.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash.app/assets/restaurants/chezflos.xml" flags=0x0 => fd=3
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000018 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x36480a14 LR=0x411d7 (thread 0); host fn _strcmp called with: r0=0x3652fff0 r1=0x120454 r2=0x364d7970 r3=0x0 r4=0x364fc380 r5=0xffeff820 r6=0x120454 r7=0xffeff760; code at PC: [1eff2fe1 00000000 00000000 c80000ef 1eff2fe1 00000000 00000000 c90000ef ]; code at LR: [2801d1a0 6803e024 68a542f1 d10020f0 bdf0b55e 46554644 4670b4a1 f096ef16 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
+
+HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x00000000	 R1: 0x00120454	 R2: 0x364d7970	 R3: 0x00000000
+	 R4: 0x364d7970	 R5: 0x00000000	 R6: 0x000e46d0	 R7: 0xffeff920
+	 R8: 0x364d7970	 R9: 0x374da464	R10: 0x00000000	R11: 0x000e46d0
+	R12: 0x00100444	 SP: 0xffeff768	 LR: 0x000b7943	 PC: 0x000b7942
+Attempting to produce stack trace for current thread (#0):
+ 0. 0xb7943 (PC)
+ 1. 0xb7943 (LR)
+ 2. 0xb7bef
+ 3. 0xb7c79
+ 4. 0xa6cd3
+ 5. 0x3903
+ 6. [host function]
+ 7. 0xa664b
+ 8. 0x35cc
+Next FP is null.
+Guest application stopped: Error during CPU execution: MemoryError
+
+### headless-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+27:HyperHLE::dyld: Warning: unimplemented import _fputws; binding existing return-0 handler
+28:HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+29:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+30:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+31:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+49:HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+50:HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000018 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
+52:HyperHLE::mem: touchHLE::mem:   host backtrace:
+53:   0: <touchHLE::mem::Mem>::null_check_fail
+58:HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
+59:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+60:HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
+61:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+62:Register state immediately after panic:
+79:Guest application stopped: Error during CPU execution: MemoryError
+
+### headless-log.txt (last 120 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (b2c30b3)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47059637702.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeBob Diner Dash
+- Version: 1.0 iPhoneCake
+- Identifier: com.mtvn.SpongeBobDinerDash
+- Internal name (canonical): Sponge Bob Diner Dash.app
+- Minimum OS version: 2.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "Sponge Bob Diner Dash"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 795 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _fputws; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash.app/Sponge Bob Diner Dash"]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="final.txt" resolved="final.txt" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash.app/assets/settings.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="final.txt" resolved="final.txt" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/strings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash.app/assets/strings.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3652fc20]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3652fc20 -> 320x480 (contents_scale=1, scale_hack=1)
+Sponge Bob Diner Dash[0] PlaygroundView_cocoatouch::initWithFrame could not initialize EAGL/OGLES
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 22050 Гц
+Sponge Bob Diner Dash[0] ALERT: Stubbed SetWindowTitle called
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/restaurants/chezflos.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Sponge Bob Diner Dash.app/assets/restaurants/chezflos.xml" flags=0x0 => fd=3
+HyperHLE::mem: touchHLE::mem: NULL-PAGE READ at 0x00000010 (size: 0x4) from bytes_at (likely nil ObjC object field access — returning zero) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem: NULL-PAGE WRITE at 0x00000018 (size: 0x4) from bytes_at_mut (likely nil ObjC object field write — discarding) (unique sites logged: 1/64)
+HyperHLE::mem: touchHLE::mem:   guest PC=0x36480a14 LR=0x411d7 (thread 0); host fn _strcmp called with: r0=0x3652fff0 r1=0x120454 r2=0x364d7970 r3=0x0 r4=0x364fc380 r5=0xffeff820 r6=0x120454 r7=0xffeff760; code at PC: [1eff2fe1 00000000 00000000 c80000ef 1eff2fe1 00000000 00000000 c90000ef ]; code at LR: [2801d1a0 6803e024 68a542f1 d10020f0 bdf0b55e 46554644 4670b4a1 f096ef16 ]
+HyperHLE::mem: touchHLE::mem:   host backtrace:
+   0: <touchHLE::mem::Mem>::null_check_fail
+   1: touchHLE_cpu_write_u32
+   2: _ZN8touchHLE3cpu11Environment13MemoryWrite32Ejj
+   3: <unknown>
+
+HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:3886: Error during CPU execution: MemoryError
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x00000000	 R1: 0x00120454	 R2: 0x364d7970	 R3: 0x00000000
+	 R4: 0x364d7970	 R5: 0x00000000	 R6: 0x000e46d0	 R7: 0xffeff920
+	 R8: 0x364d7970	 R9: 0x374da464	R10: 0x00000000	R11: 0x000e46d0
+	R12: 0x00100444	 SP: 0xffeff768	 LR: 0x000b7943	 PC: 0x000b7942
+Attempting to produce stack trace for current thread (#0):
+ 0. 0xb7943 (PC)
+ 1. 0xb7943 (LR)
+ 2. 0xb7bef
+ 3. 0xb7c79
+ 4. 0xa6cd3
+ 5. 0x3903
+ 6. [host function]
+ 7. 0xa664b
+ 8. 0x35cc
+Next FP is null.
+Guest application stopped: Error during CPU execution: MemoryError
