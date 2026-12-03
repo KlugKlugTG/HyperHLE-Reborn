@@ -4308,7 +4308,7 @@ fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<
             "GenFramebuffers n={} => {:?}",
             n,
             (0..n_usize)
-                .map(|i| unsafe { *framebuffers.add(i) })
+                .map(|i| unsafe { *framebuffers.add(i as usize) })
                 .collect::<Vec<_>>()
         );
     })
@@ -4334,7 +4334,7 @@ fn glGenRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: MutPt
             "GenRenderbuffers n={} => {:?}",
             n,
             (0..n_usize)
-                .map(|i| unsafe { *renderbuffers.add(i) })
+                .map(|i| unsafe { *renderbuffers.add(i as usize) })
                 .collect::<Vec<_>>()
         );
     })
