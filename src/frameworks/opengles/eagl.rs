@@ -178,6 +178,39 @@ fn effective_eagl_api(
     requested
 }
 
+/// Hand out a context for a headless run (`env.window == None`).
+///
+/// Every real GL backend needs a host window, so there is nothing to render.
+/// But apps check `initWithAPI:`'s return value and take an error path when it
+/// is `nil` — frequently before they have finished starting up, which kills
+/// them right at the first frame. Returning a valid context that renders
+/// nothing keeps the guest on the code path it takes on a real device, so the
+/// app runs its whole initialization; the drawing calls then all go nowhere.
+fn headless_eagl_context(env: &mut Environment, this: id, api: EAGLRenderingAPI) -> id {
+    let effective_api = effective_eagl_api(
+        api,
+        env.options.prefer_gles2_context,
+        env.options.force_gles1_context,
+        env.options.no_gles3,
+    );
+    if rejects_gles3_request(effective_api, env.options.no_gles3) {
+        // Same pretence as with a window: a pre-A7 device has no ES 3.0.
+        return nil;
+    }
+    log_once!(
+        "EAGL: running headless, handing out an OpenGL ES context that \
+         renders nothing (no window to draw into)"
+    );
+    let gles_ctx = crate::gles::create_gles_headless_ctx();
+    {
+        let host_object = env.objc.borrow_mut::<EAGLContextHostObject>(this);
+        host_object.gles_ctx = Some(gles_ctx);
+        host_object.api = effective_api;
+        host_object.drawable_framebuffer = 0;
+    }
+    this
+}
+
 /// Apply the `--no-gles3` pretence to a forced EAGL API.
 ///
 /// `TOUCHHLE_FORCE_EAGL_API=3` normally pins the driver to an ES 3.0 one, but
@@ -807,7 +840,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     let resource_group_token = group_host.resource_group_token;
     let representative = group_host.contexts.first().copied();
 
-    let window = env.window.as_mut().expect("OpenGL ES is not supported in headless mode");
+    let Some(window) = env.window.as_mut() else {
+        return headless_eagl_context(env, this, api);
+    };
     let prev_context = if let Some(context) = representative {
         env.objc.borrow_mut::<EAGLContextHostObject>(context).gles_ctx.as_mut().unwrap()
     } else {
@@ -830,13 +865,18 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.options.no_gles3,
     );
 
+    if env.window.is_none() {
+        // Headless: see `headless_eagl_context`.
+        return headless_eagl_context(env, this, effective_api);
+    }
+
     let mut gles_ins = match effective_api {
         kEAGLRenderingAPIOpenGLES3 => create_gles3_ctx(env),
         kEAGLRenderingAPIOpenGLES2 => create_gles2_ctx(env),
         _ => create_gles1_ctx(env),
     };
 
-    let window = env.window.as_mut().expect("OpenGL ES is not supported in headless mode");
+    let window = env.window.as_mut().unwrap();
     let drawable_framebuffer = {
         #[allow(unused_mut)]
         let mut gles_ctx = gles_ins.make_current(window);
@@ -896,13 +936,18 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.options.no_gles3,
     );
 
+    if env.window.is_none() {
+        // Headless: see `headless_eagl_context`.
+        return headless_eagl_context(env, this, effective_api);
+    }
+
     let mut gles_ins = match effective_api {
         kEAGLRenderingAPIOpenGLES3 => create_gles3_ctx(env),
         kEAGLRenderingAPIOpenGLES2 => create_gles2_ctx(env),
         _ => create_gles1_ctx(env),
     };
 
-    let window = env.window.as_mut().expect("OpenGL ES is not supported in headless mode");
+    let window = env.window.as_mut().unwrap();
     let drawable_framebuffer = {
         #[allow(unused_mut)]
         let mut gles_ctx = gles_ins.make_current(window);
@@ -1231,7 +1276,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     // `window` (which mutably borrows `env.window`) is dropped before we need
     // to call `retain`/`release` with a full `&mut env` borrow below.
     let renderbuffer_result: Option<u32> = {
-        let window = env.window.as_mut().expect("OpenGL ES is not supported in headless mode");
+        let Some(window) = env.window.as_mut() else {
+            // Headless: there is no drawable to allocate storage for.
+            return 0;
+        };
         match super::sync_context(
             &mut env.framework_state.opengles,
             &mut env.objc,

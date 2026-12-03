@@ -4641,6 +4641,12 @@ impl Environment {
         // the coroutine boundary so it's ok.
         unsafe impl Send for WindowWrapper<'_> {}
 
+        /// Why this is fatal: routing through here means the caller needs a
+        /// real window (moving pixels, text input, dialogs), which headless
+        /// runs don't have. Callers that only *want* a window must check
+        /// `env.window.is_none()` first and skip the window-only work; a panic
+        /// here means some code path we haven't taught about headless mode
+        /// exists, and the fix belongs at that call site, not here.
         const NO_WINDOW_MSG: &str =
             "on_parent_stack_in_coroutine() was called while touchHLE is running in \
              headless mode (no window). This function is only for code paths that \
@@ -4651,9 +4657,8 @@ impl Environment {
         if !self.yielder.is_null() {
             unsafe {
                 let yielder = self.yielder.as_ref().unwrap();
-                let wrapped = WindowWrapper {
-                    window: self.window.as_mut().expect(NO_WINDOW_MSG),
-                };
+                let window = self.window.as_mut().expect(NO_WINDOW_MSG);
+                let wrapped = WindowWrapper { window };
                 let res = yielder.on_parent_stack(|| {
                     let wrapped = wrapped;
                     wrapped.window.on_main_stack = true;

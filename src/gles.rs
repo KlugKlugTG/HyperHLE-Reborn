@@ -1699,6 +1699,69 @@ impl GLESImplementation {
     }
 }
 
+/// A stand-in OpenGL ES context for headless runs.
+///
+/// Real games check whether `[[EAGLContext alloc] initWithAPI:...]` returns
+/// something non-nil and take an error path when it doesn't, often before
+/// drawing anything at all. Every real backend needs a host window, which
+/// headless runs don't have, so refusing the context makes the guest follow a
+/// path it never takes on a device — the game dies during startup and we can't
+/// even see how far its logic gets. Handing out a valid, non-drawing context
+/// instead lets the app run its whole initialization, which is what the headless
+/// CI harness and startup traces need. Anything that actually wants pixels
+/// still needs the virtual-display harness.
+pub fn create_gles_headless_ctx() -> Box<dyn GLESContext> {
+    Box::new(HeadlessGLESContext)
+}
+
+/// An OpenGL ES context that accepts every call and draws nothing.
+struct HeadlessGLESContext;
+
+impl GLESContext for HeadlessGLESContext {
+    fn description() -> &'static str {
+        "headless OpenGL ES context (renders nothing)"
+    }
+
+    fn new(_window: &mut crate::window::Window) -> Result<Self, String> {
+        Err("the headless context has no host window to attach to".to_string())
+    }
+
+    fn make_current<'gl_ctx, 'win: 'gl_ctx>(
+        &'gl_ctx mut self,
+        _window: &'win mut crate::window::Window,
+    ) -> crate::gles::CurrentGLES<'gl_ctx> {
+        crate::gles::CurrentGLES::Other(Box::new(self))
+    }
+
+    unsafe fn make_current_unchecked_for_window<'gl_ctx>(
+        &'gl_ctx mut self,
+        _make_current_fn: &mut dyn FnMut(&GLContext),
+        _loader_fn: &mut dyn FnMut(&'static str) -> *const std::ffi::c_void,
+    ) -> crate::gles::CurrentGLES<'gl_ctx> {
+        crate::gles::CurrentGLES::Other(Box::new(self))
+    }
+}
+
+impl GLES for HeadlessGLESContext {
+    unsafe fn driver_description(&self) -> String {
+        String::from("touchHLE headless context (no rendering)")
+    }
+
+    unsafe fn GetError(&mut self) -> GLenum {
+        gles11_raw::NO_ERROR
+    }
+
+    unsafe fn GetIntegerv(&mut self, _pname: GLenum, _params: *mut GLint) {}
+
+    unsafe fn GetFloatv(&mut self, _pname: GLenum, _params: *mut GLfloat) {}
+
+    unsafe fn GetBooleanv(&mut self, _pname: GLenum, _params: *mut GLboolean) {}
+
+    unsafe fn GetString(&mut self, _name: GLenum) -> *const GLubyte {
+        std::ptr::null()
+    }
+}
+
 pub fn create_gles1_translator_ctx_no_parent_stack(
     window: &mut crate::window::Window,
 ) -> Box<dyn GLESContext> {
