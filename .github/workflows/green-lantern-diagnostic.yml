@@ -19,7 +19,7 @@ on:
         type: string
       tap_steps:
         description: Space-separated WAIT:X,Y steps for the tap helper
-        default: "4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 6:- 2:0.24,0.275 10:- 10:- 10:-"
+        default: "4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 6:- 2:0.24,0.275 8:- 2:0.575,0.766 10:- 10:- 10:- 10:-"
         type: string
       extra_args:
         description: Extra emulator arguments for the windowed run
@@ -272,7 +272,7 @@ jobs:
         run: |
           mkdir -p results/shots
           rm -rf run-x11 && cp -r emulator run-x11
-          read -r -a steps <<< "${{ inputs.tap_steps || '4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 6:- 2:0.24,0.275 10:- 10:- 10:-' }}"
+          read -r -a steps <<< "${{ inputs.tap_steps || '4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 6:- 2:0.24,0.275 8:- 2:0.575,0.766 10:- 10:- 10:- 10:-' }}"
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
           read -r -a extra <<< "${{ inputs.extra_args || '' }}"
