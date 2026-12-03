@@ -69,6 +69,34 @@ pub struct HostDylib {
 /// Debug: number of upcoming host calls to log.
 pub static TRACE_HOST_CALLS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
+/// Number of lazy links performed since start-up. A guest that spins on a
+/// lazily-linked stub makes this climb without bound, so the stall diagnostics
+/// report it.
+pub static LAZY_LINK_COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// Lines of `TOUCHHLE_TRACE_LAZY_LINK` output already produced. The trace is
+/// capped so a guest that spins on a stub cannot flood the log.
+static LAZY_LINK_TRACE_LINES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+const LAZY_LINK_TRACE_LIMIT: u32 = 24;
+
+/// Returns whether another lazy-link trace line may be logged.
+fn lazy_link_trace_allowed() -> bool {
+    if !crate::env_flag_cached!("TOUCHHLE_TRACE_LAZY_LINK") {
+        return false;
+    }
+    let lines = LAZY_LINK_TRACE_LINES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if lines < LAZY_LINK_TRACE_LIMIT {
+        return true;
+    }
+    if lines == LAZY_LINK_TRACE_LIMIT {
+        log!(
+            "Lazy link trace: further lines suppressed after {} entries.",
+            LAZY_LINK_TRACE_LIMIT
+        );
+    }
+    false
+}
+
 pub type HostFunction = &'static dyn CallFromGuest;
 
 /// Type for lists of functions exported by host implementations of dynamic
@@ -468,6 +496,11 @@ pub struct Dyld {
     /// keyed by `(svc_pc, svc)`, with the number of times each was reported.
     /// A stray trap can be hit on every frame, so logging is capped.
     stray_svc_reports: HashMap<(u32, u32), u32>,
+    /// Guest function that the most recent lazy link bound to a rewritten
+    /// stub, if it rewrote one. The environment consumes this if the CPU
+    /// traps on the same stub again instead of taking the rewritten
+    /// instructions (see [Self::take_pending_guest_call]).
+    pending_guest_call: Option<u32>,
 }
 
 impl Dyld {
@@ -506,6 +539,7 @@ impl Dyld {
             guest_sjlj_runtime_available: false,
             guest_cxxabi_exports: HashMap::new(),
             stray_svc_reports: HashMap::new(),
+            pending_guest_call: None,
         }
     }
 
@@ -1767,6 +1801,97 @@ impl Dyld {
         }
     }
 
+    /// Links by restoring the original stub function, then updating
+    /// __la_symbol_ptr to the appropriate function.
+    fn link_by_restoring_stub(
+        &mut self,
+        mem: &mut Mem,
+        cpu: &mut Cpu,
+        symbol: &str,
+        linked_function: u32,
+        svc_pc: u32,
+        entry_size: u32,
+        pic_offset: u32,
+    ) -> (MutPtr<u32>, MutPtr<u32>) {
+        let original_instructions: &[u32] = match entry_size {
+            4 => Dyld::SYMBOL_STUB1_INSTRUCTIONS.as_slice(),
+            12 => Dyld::SYMBOL_STUB_INSTRUCTIONS.as_slice(),
+            16 => Dyld::PIC_SYMBOL_STUB_INSTRUCTIONS.as_slice(),
+            other => {
+                // setup_lazy_linking already filters out unsupported
+                // sizes; if we reach here something is badly out of
+                // sync. Treat as a 12-byte normal stub to keep things
+                // moving rather than aborting the host.
+                log!(
+                    "Warning: link_by_restoring_stub: unsupported entry size {}; \
+                     falling back to 12-byte stub.",
+                    other
+                );
+                Dyld::SYMBOL_STUB_INSTRUCTIONS.as_slice()
+            }
+        };
+        let instruction_count: GuestUSize = original_instructions.len().try_into().unwrap();
+
+        // Restore the original stub, which calls the __la_symbol_ptr
+        let stub_function_ptr: MutPtr<u32> = Ptr::from_bits(svc_pc);
+        if entry_size == 4 {
+            mem.write(stub_function_ptr, original_instructions[0] | pic_offset)
+        } else {
+            for (i, &instr) in original_instructions.iter().enumerate() {
+                mem.write(stub_function_ptr + i.try_into().unwrap(), instr)
+            }
+        }
+
+        cpu.invalidate_cache_range(stub_function_ptr.to_bits(), instruction_count * 4);
+        // Update the __la_symbol_ptr
+        let la_symbol_ptr: MutPtr<u32> = if entry_size == 12 {
+            // Normal stub: absolute address
+            let addr = mem.read(stub_function_ptr + instruction_count);
+            Ptr::from_bits(addr)
+        } else {
+            // The PIC (position-independent code) stub uses a
+            // PC-relative offset rather than an absolute address.
+            if entry_size == 4 {
+                let offset = mem.read(stub_function_ptr) & 0xFFF;
+                Ptr::from_bits(stub_function_ptr.to_bits() + offset + 8)
+            } else {
+                let offset = mem.read(stub_function_ptr + instruction_count);
+                Ptr::from_bits(stub_function_ptr.to_bits() + offset + 12)
+            }
+        };
+        let previous = mem.read(la_symbol_ptr);
+        mem.write(la_symbol_ptr, linked_function);
+        // Remember where the stub now jumps to. If the CPU traps on this stub
+        // again instead of executing the rewritten instructions, the
+        // environment calls the function directly instead of spinning.
+        self.pending_guest_call = Some(linked_function);
+        if lazy_link_trace_allowed() {
+            let stub_words: Vec<String> = (0..instruction_count)
+                .map(|i| format!("{:#010x}", mem.read::<u32, true>(stub_function_ptr + i)))
+                .collect();
+            log!(
+                "Lazy link: {} at {:#x} (entry size {}) -> {:#x}; stub {:?} is now {:?}, \
+                 __la_symbol_ptr {:?} {:#x} -> {:#x}",
+                symbol,
+                svc_pc,
+                entry_size,
+                linked_function,
+                stub_function_ptr,
+                stub_words,
+                la_symbol_ptr,
+                previous,
+                mem.read::<u32, true>(la_symbol_ptr),
+            );
+        }
+        (stub_function_ptr, la_symbol_ptr)
+    }
+
+    /// The guest function that the lazy link that just ran bound to a
+    /// rewritten stub, if it rewrote one. Only returns it once.
+    pub fn take_pending_guest_call(&mut self) -> Option<u32> {
+        self.pending_guest_call.take()
+    }
+
     fn do_lazy_link(
         &mut self,
         bins: &[MachO],
@@ -1774,64 +1899,7 @@ impl Dyld {
         cpu: &mut Cpu,
         svc_pc: u32,
     ) -> Option<HostFunction> {
-        // Links by restoring the original stub function, then updating
-        // __la_symbol_ptr to the appropriate function.
-        fn link_by_restoring_stub(
-            mem: &mut Mem,
-            cpu: &mut Cpu,
-            linked_function: u32,
-            svc_pc: u32,
-            entry_size: u32,
-            pic_offset: u32,
-        ) -> (MutPtr<u32>, MutPtr<u32>) {
-            let original_instructions: &[u32] = match entry_size {
-                4 => Dyld::SYMBOL_STUB1_INSTRUCTIONS.as_slice(),
-                12 => Dyld::SYMBOL_STUB_INSTRUCTIONS.as_slice(),
-                16 => Dyld::PIC_SYMBOL_STUB_INSTRUCTIONS.as_slice(),
-                other => {
-                    // setup_lazy_linking already filters out unsupported
-                    // sizes; if we reach here something is badly out of
-                    // sync. Treat as a 12-byte normal stub to keep things
-                    // moving rather than aborting the host.
-                    log!(
-                        "Warning: link_by_restoring_stub: unsupported entry size {}; falling back to 12-byte stub.",
-                        other
-                    );
-                    Dyld::SYMBOL_STUB_INSTRUCTIONS.as_slice()
-                }
-            };
-            let instruction_count: GuestUSize = original_instructions.len().try_into().unwrap();
-
-            // Restore the original stub, which calls the __la_symbol_ptr
-            let stub_function_ptr: MutPtr<u32> = Ptr::from_bits(svc_pc);
-            if entry_size == 4 {
-                mem.write(stub_function_ptr, original_instructions[0] | pic_offset)
-            } else {
-                for (i, &instr) in original_instructions.iter().enumerate() {
-                    mem.write(stub_function_ptr + i.try_into().unwrap(), instr)
-                }
-            }
-
-            cpu.invalidate_cache_range(stub_function_ptr.to_bits(), instruction_count * 4);
-            // Update the __la_symbol_ptr
-            let la_symbol_ptr: MutPtr<u32> = if entry_size == 12 {
-                // Normal stub: absolute address
-                let addr = mem.read(stub_function_ptr + instruction_count);
-                Ptr::from_bits(addr)
-            } else {
-                // The PIC (position-independent code) stub uses a
-                // PC-relative offset rather than an absolute address.
-                if entry_size == 4 {
-                    let offset = mem.read(stub_function_ptr) & 0xFFF;
-                    Ptr::from_bits(stub_function_ptr.to_bits() + offset + 8)
-                } else {
-                    let offset = mem.read(stub_function_ptr + instruction_count);
-                    Ptr::from_bits(stub_function_ptr.to_bits() + offset + 12)
-                }
-            };
-            mem.write(la_symbol_ptr, linked_function);
-            (stub_function_ptr, la_symbol_ptr)
-        }
+        self.pending_guest_call = None;
 
         let Some((stub_bin, stubs, pic_offset, offset)) = bins.iter().find_map(|bin| {
             let stubs = bin.get_section(SectionType::SymbolStubs)?;
@@ -1881,6 +1949,18 @@ impl Dyld {
             );
         };
 
+        LAZY_LINK_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if lazy_link_trace_allowed() {
+            log!(
+                "Lazy link requested: {} at {:#x} (stub {} of {:?}, entry size {})",
+                symbol,
+                svc_pc,
+                idx,
+                stub_bin.name,
+                info.entry_size
+            );
+        }
+
         if self.guest_sjlj_runtime_available && is_guest_cxxabi_symbol(symbol) {
             if let Some(addr) = self.guest_cxxabi_export(symbol) {
                 register_cxxabi_typeinfo_vtable(
@@ -1888,9 +1968,10 @@ impl Dyld {
                     addr,
                     &mut self.cxxabi_typeinfo_vtable_kinds,
                 );
-                let (stub_function_ptr, la_symbol_ptr) = link_by_restoring_stub(
+                let (stub_function_ptr, la_symbol_ptr) = self.link_by_restoring_stub(
                     mem,
                     cpu,
+                    symbol,
                     addr,
                     svc_pc,
                     info.entry_size,
@@ -1906,13 +1987,19 @@ impl Dyld {
             }
         }
 
-        if let Some(&addr) = self.non_lazy_host_functions.get(symbol) {
+        // Copy the address out before borrowing `self` mutably again below.
+        let non_lazy_host_function = self
+            .non_lazy_host_functions
+            .get(symbol)
+            .map(|function| (function.addr_with_thumb_bit(), *function));
+        if let Some((target, addr)) = non_lazy_host_function {
             // The host function was already linked non-lazily, point the
             // stub and __la_symbol_ptr to the function.
-            let (stub_function_ptr, la_symbol_ptr) = link_by_restoring_stub(
+            let (stub_function_ptr, la_symbol_ptr) = self.link_by_restoring_stub(
                 mem,
                 cpu,
-                addr.addr_with_thumb_bit(),
+                symbol,
+                target,
                 svc_pc,
                 info.entry_size,
                 pic_offset,
@@ -1933,9 +2020,10 @@ impl Dyld {
         // guest dylibs: letting a real throw reach the guest unwinder ends in
         // `std::terminate` → guest `exit(0)` (no unwinder on our side).
         if let Some(stub) = self.cxxabi_intercept(mem, symbol) {
-            let (stub_function_ptr, la_symbol_ptr) = link_by_restoring_stub(
+            let (stub_function_ptr, la_symbol_ptr) = self.link_by_restoring_stub(
                 mem,
                 cpu,
+                symbol,
                 stub.addr_with_thumb_bit(),
                 svc_pc,
                 info.entry_size,
@@ -1966,8 +2054,15 @@ impl Dyld {
                     addr,
                     &mut self.cxxabi_typeinfo_vtable_kinds,
                 );
-                let (stub_function_ptr, la_symbol_ptr) =
-                    link_by_restoring_stub(mem, cpu, addr, svc_pc, info.entry_size, pic_offset);
+                let (stub_function_ptr, la_symbol_ptr) = self.link_by_restoring_stub(
+                    mem,
+                    cpu,
+                    symbol,
+                    addr,
+                    svc_pc,
+                    info.entry_size,
+                    pic_offset,
+                );
                 log_dbg!(
                     "Linked {} at {:?}/{:?} to {:#x} from {}",
                     symbol,
@@ -1982,15 +2077,27 @@ impl Dyld {
         }
 
         if let Some(&(symbol, f)) = search_host_dylibs(|dylib| dylib.function_exports, symbol) {
-            // Allocate an SVC ID for this host function
-            let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
+            // Allocate an SVC ID for this host function, or reuse the one it
+            // already has: a stub whose rewrite the CPU does not pick up traps
+            // here again, and a new ID per trap would grow without bound.
+            let idx: u32 = match self
+                .linked_host_functions
+                .iter()
+                .position(|&(linked, _)| linked == symbol)
+            {
+                Some(idx) => idx as u32,
+                None => {
+                    let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
+                    self.linked_host_functions.push((symbol, f));
+                    idx
+                }
+            };
             let mut svc = idx + Self::SVC_LINKED_FUNCTIONS_BASE;
             // Indicate to the handler to return manually after call
             if info.entry_size == 4 {
                 assert!(svc < Self::SVC_LAZY_LINK_RET_FLAG);
                 svc |= Self::SVC_LAZY_LINK_RET_FLAG;
             }
-            self.linked_host_functions.push((symbol, f));
             // Rewrite stub function to call this host function
             let stub_function_ptr: MutPtr<u32> = Ptr::from_bits(svc_pc);
             mem.write(stub_function_ptr, encode_a32_svc(svc));
@@ -2010,8 +2117,15 @@ impl Dyld {
         }
 
         if let Some(addr) = local_code_symbol(stub_bin, symbol) {
-            let (stub_function_ptr, la_symbol_ptr) =
-                link_by_restoring_stub(mem, cpu, addr, svc_pc, info.entry_size, pic_offset);
+            let (stub_function_ptr, la_symbol_ptr) = self.link_by_restoring_stub(
+                mem,
+                cpu,
+                symbol,
+                addr,
+                svc_pc,
+                info.entry_size,
+                pic_offset,
+            );
             log!(
                 "Linked same-image private function {} at {:?}/{:?} to {:#x} from {}",
                 symbol,
@@ -2042,15 +2156,25 @@ impl Dyld {
         // `linked_host_functions` requires a `&'static str`, so leak the name.
         let leaked_symbol: &'static str = Box::leak(symbol.to_string().into_boxed_str());
         let f: HostFunction = &(unimplemented_function_stub as fn(&mut Environment) -> i32);
-        // Allocate an SVC ID for this stub (same pattern as the host-dylib
-        // branch above).
-        let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
+        // Allocate an SVC ID for this stub, or reuse an existing one for the
+        // same symbol (same pattern as the host-dylib branch above).
+        let idx: u32 = match self
+            .linked_host_functions
+            .iter()
+            .position(|&(linked, _)| linked == leaked_symbol)
+        {
+            Some(idx) => idx as u32,
+            None => {
+                let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
+                self.linked_host_functions.push((leaked_symbol, f));
+                idx
+            }
+        };
         let mut svc = idx + Self::SVC_LINKED_FUNCTIONS_BASE;
         if info.entry_size == 4 {
             assert!(svc < Self::SVC_LAZY_LINK_RET_FLAG);
             svc |= Self::SVC_LAZY_LINK_RET_FLAG;
         }
-        self.linked_host_functions.push((leaked_symbol, f));
         // Rewrite the stub function to trap into our SVC handler.
         let stub_function_ptr: MutPtr<u32> = Ptr::from_bits(svc_pc);
         mem.write(stub_function_ptr, encode_a32_svc(svc));

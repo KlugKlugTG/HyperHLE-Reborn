@@ -130,7 +130,7 @@ jobs:
           "$objdump" --macho -d "$bin" | gzip -9 > ../results/binary/disasm.txt.gz 2>&1 || true
           # Objective-C metadata, so that objc_msgSend call sites in the
           # disassembly can be resolved to selectors offline.
-          for section in __TEXT,__objc_methname __TEXT,__objc_classname __TEXT,__objc_methtype __TEXT,__cstring __DATA,__objc_selrefs __DATA,__objc_classrefs __DATA,__objc_classlist __DATA,__objc_superrefs; do
+          for section in __TEXT,__objc_methname __TEXT,__objc_classname __TEXT,__objc_methtype __TEXT,__cstring __DATA,__objc_selrefs __DATA,__objc_classrefs __DATA,__objc_classlist __DATA,__objc_superrefs __TEXT,__symbol_stub4 __DATA,__la_symbol_ptr; do
             "$objdump" --macho --full-contents --section="$section" "$bin" > "../results/binary/section-${section/,/-}.txt" 2>&1 || true
           done
           "$objdump" --macho --objc-meta-data "$bin" > ../results/binary/objc-metadata.txt 2>&1 || true
@@ -138,17 +138,18 @@ jobs:
       - name: Strict headless run
         run: |
           set +e
-          timeout 90s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/headless.log 2>&1
+          TOUCHHLE_TRACE_LAZY_LINK=1 timeout 90s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/headless.log 2>&1
           echo "headless_exit=$?" | tee results/headless-exit.txt
       - name: Headless run with stall diagnostics
         run: |
           set +e
-          TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_GUEST_THREADS=1 timeout 45s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/stall.log 2>&1
+          TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_TRACE_LAZY_LINK=1 timeout 45s emulator/touchHLE "$PWD/private-inputs/pocketguitar.ipa" --headless --no-error-popup > results/stall.log 2>&1
           echo "stall_exit=$?" | tee results/stall-exit.txt
       - name: Screenshots and taps under a virtual display
         env:
           TOUCHHLE_STALL_DIAG: "1"
           TOUCHHLE_TRACE_GUEST_THREADS: "1"
+          TOUCHHLE_TRACE_LAZY_LINK: "1"
         run: |
           set +e
           xvfb-run -a -s '-screen 0 1280x960x24' timeout 240s python3 dev-scripts/ai-tap-sequence.py "$PWD/private-inputs/pocketguitar.ipa" --exe "$PWD/emulator/touchHLE" --cwd "$PWD/emulator" --out results/shots --step '5:-' --step '10:-' --step '5:0.5,0.25' --step '10:-' --step '5:0.5,0.6' --final-wait 10 -- --no-error-popup --overlay=off > results/tap.log 2>&1
@@ -238,6 +239,8 @@ jobs:
   test-app:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    permissions:
+      contents: write # TEMPORARY: commit the test output back to the branch.
     env:
       CFLAGS: -std=gnu17
       RUSTFLAGS: -C link-arg=-latomic
@@ -281,4 +284,45 @@ jobs:
       - name: Install common-3.0 SDK
         run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
       - name: Full test suite including TestApp
-        run: cargo test --locked
+        run: |
+          mkdir -p test-results
+          set +e
+          cargo test --locked > test-results/cargo-test.log 2>&1
+          status=$?
+          set -e
+          echo "cargo_test_exit=$status" | tee test-results/cargo-test-exit.txt
+          tail -n 120 test-results/cargo-test.log
+          exit "$status"
+      - name: Commit the test output back to the branch
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("test-results/cargo-test.log")
+          if path.exists():
+              lines = path.read_text(errors="replace").splitlines()
+              out = [f"# cargo-test.log: {len(lines)} lines"]
+              out += ["## head"]
+              out += lines[:200]
+              out += ["## tail"]
+              out += lines[-1200:]
+              path.with_suffix(".log.trimmed").write_text("\n".join(out) + "\n")
+              if path.stat().st_size > 400_000:
+                  path.unlink()
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4 5; do
+            git reset --hard HEAD
+            git pull --rebase origin arena/4788ac3a-hyperhle-reborn || true
+            rm -rf pocketguitar-test-results
+            mkdir -p pocketguitar-test-results
+            cp -r test-results/. pocketguitar-test-results/
+            git add -f pocketguitar-test-results
+            git commit -m "[skip ci] Temporary test output for $(git rev-parse --short HEAD)" || echo "nothing to commit"
+            if git push origin HEAD:arena/4788ac3a-hyperhle-reborn; then
+              break
+            fi
+            sleep 10
+          done

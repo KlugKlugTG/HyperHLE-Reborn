@@ -228,6 +228,12 @@ pub struct Environment {
     /// pointer. See `debug_cpu_error`.
     cpu_error_bypass_last_lr: Option<u32>,
     cpu_error_bypass_lr_count: u32,
+    /// Address of the stub the lazy linker last restarted execution at, if
+    /// the CPU trapped on it and nothing has run since. Trapping on the same
+    /// stub twice in a row means the rewritten stub was not executed, so the
+    /// environment calls the bound function directly instead of rewinding
+    /// forever (see `handle_cpu_state`).
+    last_lazy_link_restart: Option<u32>,
     /// Tracks consecutive guest CPU-trap bypasses at the same faulting PC,
     /// regardless of the return address. The `(pc, lr)` pair and the
     /// "same LR" counters above both miss the case where one bogus PC is
@@ -1202,6 +1208,7 @@ impl Environment {
             cpu_error_bypass_total: 0,
             cpu_error_bypass_last_lr: None,
             cpu_error_bypass_lr_count: 0,
+            last_lazy_link_restart: None,
             cpu_error_bypass_last_pc: None,
             cpu_error_bypass_pc_count: 0,
             last_deliberate_trap_bypass: None,
@@ -1427,6 +1434,7 @@ impl Environment {
             cpu_error_bypass_total: 0,
             cpu_error_bypass_last_lr: None,
             cpu_error_bypass_lr_count: 0,
+            last_lazy_link_restart: None,
             cpu_error_bypass_last_pc: None,
             cpu_error_bypass_pc_count: 0,
             last_deliberate_trap_bypass: None,
@@ -1511,6 +1519,7 @@ impl Environment {
             cpu_error_bypass_total: 0,
             cpu_error_bypass_last_lr: None,
             cpu_error_bypass_lr_count: 0,
+            last_lazy_link_restart: None,
             cpu_error_bypass_last_pc: None,
             cpu_error_bypass_pc_count: 0,
             last_deliberate_trap_bypass: None,
@@ -1719,6 +1728,47 @@ impl Environment {
             regs[cpu::Cpu::LR],
             regs[abi::FRAME_POINTER],
             regs[cpu::Cpu::SP],
+        );
+        // Show the words at the PC. A spin inside a lazy-linking stub (or a
+        // stub whose pointer still points at itself) is otherwise invisible:
+        // the surrounding stack trace only shows the stub's caller. The PC
+        // can be garbage, so this must not panic.
+        let pc = regs[cpu::Cpu::PC] & !1;
+        let words: Vec<String> = match self
+            .mem
+            .get_bytes_fallible(mem::ConstVoidPtr::from_bits(pc), 16)
+        {
+            Some(bytes) => bytes
+                .chunks_exact(4)
+                .enumerate()
+                .map(|(i, chunk)| {
+                    let word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+                    format!("{:#x}:{:#010x}", pc.wrapping_add(i as u32 * 4), word)
+                })
+                .collect(),
+            None => vec!["(unmapped)".to_string()],
+        };
+        echo_no_panic!(
+            "STALL-DIAG CPSR={:#x} code at PC: {}",
+            self.cpu.cpsr(),
+            words.join(" ")
+        );
+        // Where the guest has been returning to the host from. A spin on a
+        // lazily-linked stub shows the same address over and over; a guest
+        // loop shows the addresses of the host calls it makes. The lazy-link
+        // counter separates the two: it only climbs if stubs keep trapping.
+        let ring_idx = GUEST_PC_RING_IDX.load(Ordering::Relaxed);
+        let ring: Vec<String> = (0..GUEST_PC_RING.len())
+            .map(|offset| {
+                let pc = GUEST_PC_RING[(ring_idx.wrapping_add(offset)) % GUEST_PC_RING.len()]
+                    .load(Ordering::Relaxed);
+                format!("{:#x}", pc)
+            })
+            .collect();
+        echo_no_panic!(
+            "STALL-DIAG lazy links so far: {}; last guest PCs (oldest first): {}",
+            crate::dyld::LAZY_LINK_COUNT.load(Ordering::Relaxed),
+            ring.join(" ")
         );
         for (tid, thread) in self.threads.iter().enumerate() {
             if thread.active {
@@ -3962,6 +4012,7 @@ impl Environment {
                 // batch in between.)
                 self.cpu_error_bypass_last_lr = None;
                 self.cpu_error_bypass_lr_count = 0;
+                self.last_lazy_link_restart = None;
                 ThreadNextAction::Continue
             }
             cpu::CpuState::Svc(svc) => {
@@ -3992,6 +4043,7 @@ impl Environment {
                             // bypass runaway counter (see `debug_cpu_error`).
                             self.cpu_error_bypass_last_lr = None;
                             self.cpu_error_bypass_lr_count = 0;
+                            self.last_lazy_link_restart = None;
                             // Snapshot r0-r7 before the host function runs, so
                             // a nil-page write inside it can report the guest
                             // arguments that produced the nil pointer.
@@ -4068,7 +4120,39 @@ impl Environment {
                             let lazy_link = svc & !dyld::Dyld::SVC_LAZY_LINK_RET_FLAG
                                 == dyld::Dyld::SVC_LAZY_LINK;
                             if lazy_link {
-                                self.cpu.regs_mut()[cpu::Cpu::PC] = svc_pc;
+                                // The lazy linker rewrote the stub so that it
+                                // jumps to the bound function, so execution
+                                // restarts at the stub. If the CPU traps here
+                                // again without running anything in between,
+                                // the rewrite did not take effect (e.g. the
+                                // JIT kept a stale translation of the stub)
+                                // and rewinding would spin forever. Call the
+                                // bound function directly instead: LR already
+                                // points back at the stub's caller.
+                                let trapped_again =
+                                    self.last_lazy_link_restart == Some(svc_pc);
+                                self.last_lazy_link_restart = Some(svc_pc);
+                                let direct_call = if trapped_again {
+                                    self.dyld.take_pending_guest_call()
+                                } else {
+                                    None
+                                };
+                                if let Some(target) = direct_call {
+                                    log!(
+                                        "Warning: lazy-linked stub at {:#x} trapped \
+                                         again after being rewritten; calling the \
+                                         bound function at {:#x} directly.",
+                                        svc_pc,
+                                        target
+                                    );
+                                    self.last_lazy_link_restart = None;
+                                    self.cpu
+                                        .branch(GuestFunction::from_addr_with_thumb_bit(
+                                            target,
+                                        ));
+                                } else {
+                                    self.cpu.regs_mut()[cpu::Cpu::PC] = svc_pc;
+                                }
                             }
                             ThreadNextAction::Continue
                         }
