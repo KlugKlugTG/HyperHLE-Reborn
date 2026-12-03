@@ -1,0 +1,326 @@
+### headless-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeBob
+- Version: 2.00
+- Identifier: com.mtvn.spongebob
+- Internal name (canonical): SpongeBob.app
+- Minimum OS version: 2.1
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "SpongeBob"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: false
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob"]
+SpongeBob[0] SpongeBobViewController: loadView
+SpongeBob[0] SpongeBobViewController: viewDidLoad
+HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x000542c0 r1=0xffeffdc4 r2=0x000542c0 r3=0x00000000 lr=0x00002f3d sp=0xffeffdbc
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=645120
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4097 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/opening2.wav")
+HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x00054340 r1=0xffeffdc4 r2=0x00054340 r3=0x00000000 lr=0x00002f3d sp=0xffeffdbc
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_singlev1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_singlev1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=26912
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4098 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_singlev1.wav")
+HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioServicesCreateSystemSoundID r0=0x000543c0 r1=0xffeffdc4 r2=0x000543c0 r3=0x00000000 lr=0x00002f3d sp=0xffeffdbc
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_mulitplev1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_mulitplev1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=66516
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4099 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_mulitplev1.wav")
+HyperHLE::environment: HOST-RET t0 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001001 r1=0x000240d0 r2=0x000237a0 r3=0x00000004 lr=0x0000300f sp=0xffeffda0
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4097)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001001
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+SpongeBob[1] SpongeBobViewController: initMainView
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d5890 r1=0x000d4adc r2=0x000d5890 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hola.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hola.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=52992
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4100 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hola.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d5a90 r1=0x000d4adc r2=0x000d5a90 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellooo.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellooo.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=85248
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4101 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellooo.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d5db0 r1=0x000d4adc r2=0x000d5db0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellooo.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellooo.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=85248
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4102 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellooo.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d6050 r1=0x000d4adc r2=0x000d6050 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellocanyouhearme.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellocanyouhearme.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=204098
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4103 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hellocanyouhearme.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d6570 r1=0x000d4adc r2=0x000d6570 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_eyeblinkv1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_eyeblinkv1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=17230
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4104 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_eyeblinkv1.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d6790 r1=0x000d4adc r2=0x000d6790 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_eyeblinkv1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_eyeblinkv1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=17230
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4105 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_eyeblinkv1.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d68d0 r1=0x000d4adc r2=0x000d68d0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/beautiful_day.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/beautiful_day.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=251136
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4106 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/beautiful_day.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d6bf0 r1=0x000d4adc r2=0x000d6bf0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/ayecaramba.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/ayecaramba.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=124416
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4107 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/ayecaramba.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d6df0 r1=0x000d4adc r2=0x000d6df0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hi_there.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hi_there.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=66816
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4108 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hi_there.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d6fd0 r1=0x000d4adc r2=0x000d6fd0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/laugh.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/laugh.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=152064
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4109 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/laugh.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d70f0 r1=0x000d4adc r2=0x000d70f0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hello_friend.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hello_friend.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=92160
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4110 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/hello_friend.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d72d0 r1=0x000d4adc r2=0x000d72d0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/what_ya_doin.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/what_ya_doin.wav") -> al_format=0x1103, al_freq=22050, pcm_bytes=78336
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4111 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/what_ya_doin.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d74d0 r1=0x000d4adc r2=0x000d74d0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/its_spongebob.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/its_spongebob.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=289150
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4112 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/its_spongebob.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000d7970 r1=0x000d4adc r2=0x000d7970 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/wooo.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/wooo.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=134678
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4113 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/wooo.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000daaa0 r1=0x000d4adc r2=0x000daaa0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music1.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=865456
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4114 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music1.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000dab20 r1=0x000d4adc r2=0x000dab20 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music2.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music2.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=879416
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4115 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music2.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000daba0 r1=0x000d4adc r2=0x000daba0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music3.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music3.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=879416
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4116 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music3.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000dac20 r1=0x000d4adc r2=0x000dac20 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music4.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music4.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=879416
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4117 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music4.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000daca0 r1=0x000d4adc r2=0x000daca0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music5.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music5.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=879416
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4118 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/music5.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000dad20 r1=0x000d4adc r2=0x000dad20 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_garyv1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_garyv1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=35796
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4119 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_garyv1.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000dada0 r1=0x000d4adc r2=0x000dada0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_singlev1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_singlev1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=26912
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4120 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_singlev1.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000dae20 r1=0x000d4adc r2=0x000dae20 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_mulitplev1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_mulitplev1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=66516
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4121 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_bubbblepop_mulitplev1.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000daea0 r1=0x000d4adc r2=0x000daea0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_jumpv1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_jumpv1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=44864
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4122 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_jumpv1.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000daf20 r1=0x000d4adc r2=0x000daf20 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_stretchv1.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_stretchv1.wav") -> al_format=0x1101, al_freq=44100, pcm_bytes=87016
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4123 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/sbi_stretchv1.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000dafa0 r1=0x000d4adc r2=0x000dafa0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Meditation.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Meditation.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=308388
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4124 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Meditation.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000db020 r1=0x000d4adc r2=0x000db020 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/flute5.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/flute5.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=312952
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4125 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/flute5.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000db0a0 r1=0x000d4adc r2=0x000db0a0 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Corkscrew.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Corkscrew.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=363628
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4126 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Corkscrew.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::environment: HOST-CALL t1 _AudioServicesCreateSystemSoundID r0=0x000db120 r1=0x000d4adc r2=0x000db120 r3=0x00000000 lr=0x00002f3d sp=0x000d4ad4
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: opening GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/RipSpongey.wav")
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/RipSpongey.wav") -> al_format=0x1103, al_freq=44100, pcm_bytes=180480
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesCreateSystemSoundID: id=4127 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/RipSpongey.wav")
+HyperHLE::environment: HOST-RET t1 _AudioServicesCreateSystemSoundID => 0x00000000
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+SpongeBob[0] SpongeBobViewController: initMainViewCompleted
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+
+### headless-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+### headless-log.txt (last 120 lines)
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001002 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4098)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001002
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003
+HyperHLE::environment: HOST-CALL t0 _AudioServicesPlaySystemSound r0=0x00001003 r1=0x000240d0 r2=0x00030040 r3=0x00000004 lr=0x0000300f sp=0xffeffdb8
+HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(4099)
+HyperHLE::environment: HOST-RET t0 _AudioServicesPlaySystemSound => 0x00001003

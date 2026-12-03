@@ -1,0 +1,368 @@
+### x11-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SpongeBob
+- Version: 2.0
+- Identifier: com.mtvn.SpongeBobJellyFishJam
+- Internal name (canonical): SpongeBob.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "SpongeBob"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 1589 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/SpongeBob"]
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="iPhoneCmdLine.txt" resolved="iPhoneCmdLine.txt" flags=0x0 => fd=-1
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30088be0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: TGBAppDelegate (original: UICustomObject)
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="main.cs" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/main.cs" flags=0x0 => fd=3
+SpongeBob[0] setAudioSessionActive CALLED
+SpongeBob[0] setAudioSessionActive trying to set audiosession to 1
+SpongeBob[0] setAudioSessionActive successfully set audiosession to 1
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE: Core Animation compositor FPS: 57.65
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/main.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/main.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/main.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/main.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/preferences/defaultPrefs.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/preferences/defaultPrefs.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/properties.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/properties.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/common.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/common.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/canvas.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/canvas.cs.dso" flags=0x0 => fd=3
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+HyperHLE::window: This app uses the accelerometer.
+HyperHLE::window: Connect a controller to get accelerometer simulation.
+HyperHLE::window: You can also hold right click and move the cursor to simulate the accelerometer.
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4000) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x2, first=0, count=4) (app submitting first draw) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gui/profiles.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gui/profiles.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/levelManagement.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/levelManagement.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/projectManagement.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/projectManagement.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/projectResources.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/projectResources.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/mainScreen.gui.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/mainScreen.gui.dso" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(256x256, internalformat=0x1906, format=0x1906, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2601) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gui/images/window.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gui/images/window.png" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_logoSplash_lbx.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_logoSplash_lbx.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/intro.t2d.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/intro.t2d.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_logoSplash_lbx.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MM_GFX/MM_logoSplash_lbx.pvr" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c00, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+HyperHLE: Core Animation compositor FPS: 49.18
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/audio.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/common/gameScripts/audio.cs.dso" flags=0x0 => fd=3
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiProfiles.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiProfiles.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/game.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/game.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/IntroState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/IntroState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/SpongebobGame.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/SpongebobGame.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/StateMachine.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/StateMachine.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/SimpleState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/SimpleState.cs.dso" flags=0x0 => fd=3
+HyperHLE::gles::gles1_on_gl2: Warning: Tolerating glDisableClientState(0x8b9c) of a client-state array OpenGL ES 1.1 doesn't have; ignoring it, like real GLES' GL_INVALID_ENUM [first occurrence only]
+HyperHLE: Core Animation compositor FPS: 57.05
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/exec.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/exec.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/GameState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/GameState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/languageState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/languageState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/StartScreenState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/StartScreenState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/MainMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/MainMenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/CreditsMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/CreditsMenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/OptionsMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/OptionsMenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/trainingMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/trainingMenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/jellyFishGrooveMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/jellyFishGrooveMenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/bubbleBongosMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/bubbleBongosMenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/letsRockMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/letsRockMenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/careerMenueState.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/gameStates/MenueStates/careerMenueState.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/jellyFishGroove/jellyFishGroove.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/jellyFishGroove/jellyFishGroove.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/levelBuilderUtility.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/levelBuilderUtility.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/localizationManager.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/localizationManager.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/loadingScreen.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/loadingScreen.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/savingController.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/savingController.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/facebookController.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/facebookController.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/storeKitController.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/storeKitController.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/unlockManager.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/unlockManager.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/scoreManager.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/scoreManager.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/optionsManager.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/optionsManager.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/popup.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/popup.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/tutorial.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/tutorial.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/audioHandler.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/audioHandler.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiLoader.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/guiLoader.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/mainMenueLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/mainMenueLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/trainingLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/trainingLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/creditsLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/creditsLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerMenueLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerMenueLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/startGuiLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/startGuiLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/optionsLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/optionsLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/languageGuiLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/languageGuiLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/popupGuiLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/popupGuiLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/tutorialLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/tutorialLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/pauseMenueLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/pauseMenueLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosStartLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/bubbleBongosStartLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockStartLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/letsRockStartLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveStartLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/jellyFishGrooveStartLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGEndScreenLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGEndScreenLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerEndScreenLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/careerEndScreenLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGCareerEndScreenLogic.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/logic/MGCareerEndScreenLogic.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/spongebobDatablocks.cs.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gameScripts/spongebobDatablocks.cs.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MGM_GFX/MGM_background.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MGM_GFX/MGM_background.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_timelineIcon.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_timelineIcon.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityBar.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityBar.png" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityBarMarker.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityBarMarker.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q2.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q3.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q4.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q4.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q5.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_Q5.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_gameLost.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_ANIM_spongebob_gameLost.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_background.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ES_background.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_comboNum_2x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_comboNum_2x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_comboNum_3x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_comboNum_3x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_comboNum_4x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_comboNum_4x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_comboNum_8x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_comboNum_8x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q2.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q3.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q4.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q4.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q5.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GFX_interstitial_Q5.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_1x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_1x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_2x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_2x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_3x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_3x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_4x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_4x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_8x.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_garynome_8x.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/interstitial_background.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/interstitial_background.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_ANIM/MGG_ANIM_comboNum_8xShake.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_ANIM/MGG_ANIM_comboNum_8xShake.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_timelineStatus.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_timelineStatus.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/en/MGG_GFX/MGG_GP_BTN_pause_d.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_timelineBar.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_timelineBar.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_02.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_02.png" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_03.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_03.png" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_04.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_04.png" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_05.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_05.png" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_01.png" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_GP_qualityStatus_01.png" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_jellyFishPositive1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_jellyFishPositive1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_jellyFishNegative1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_jellyFishNegative1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_jellyFishNeutral1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/minigameGenerale/MGG_ANIM_jellyFishNeutral1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive2.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive3.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive4.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_anemoneActive4.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_shellActive3_4.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_shellActive3_4.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_shellActive1_2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_shellActive1_2.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel1_normal.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel1_normal.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel1_combo.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel1_combo.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q3_Q4_l1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q3_Q4_l1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l1.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l1.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel2_combo.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel2_combo.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel2_normal.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel2_normal.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv2.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q3_Q4_l2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q3_Q4_l2.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l2.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l2.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q5_Lv3.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel3_combo.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel3_combo.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel3_normal.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_backgroundLevel3_normal.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l3.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/jellyFishGroove/JFG_ANIM_spongebobDancing_GP_Q1_Q2_l3.pvr" flags=0x0 => fd=3
+
+### x11-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+22:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+49:HyperHLE: Core Animation compositor FPS: 57.65
+58:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+82:HyperHLE: Core Animation compositor FPS: 49.18
+93:HyperHLE: Core Animation compositor FPS: 57.05
+270:HyperHLE: Core Animation compositor FPS: 46.00
+284:HyperHLE: Core Animation compositor FPS: 57.00
+285:HyperHLE: Core Animation compositor FPS: 60.00
+286:HyperHLE: Core Animation compositor FPS: 60.00
+287:HyperHLE: Core Animation compositor FPS: 60.00
+288:HyperHLE: Core Animation compositor FPS: 60.00
+289:HyperHLE: Core Animation compositor FPS: 60.00
+290:HyperHLE: Core Animation compositor FPS: 60.00
+291:HyperHLE: Core Animation compositor FPS: 60.00
+292:HyperHLE: Core Animation compositor FPS: 60.00
+293:HyperHLE: Core Animation compositor FPS: 60.00
+294:HyperHLE: Core Animation compositor FPS: 60.00
+295:HyperHLE: Core Animation compositor FPS: 60.00
+296:HyperHLE: Core Animation compositor FPS: 60.00
+297:HyperHLE: Core Animation compositor FPS: 60.00
+325:HyperHLE: Core Animation compositor FPS: 59.02
+326:HyperHLE: Core Animation compositor FPS: 60.00
+327:HyperHLE: Core Animation compositor FPS: 60.00
+328:HyperHLE: Core Animation compositor FPS: 60.00
+329:HyperHLE: Core Animation compositor FPS: 60.00
+330:HyperHLE: Core Animation compositor FPS: 60.00
+357:HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x300ccf50 initWithContentsOfURL:0x300ccf60 game/data/audio/menu/MG_MUSIC_menueMusic.mp3 outError:(null)]
+382:HyperHLE: Core Animation compositor FPS: 56.00
+387:HyperHLE: Core Animation compositor FPS: 60.00
+392:HyperHLE: Core Animation compositor FPS: 60.00
+397:HyperHLE: Core Animation compositor FPS: 60.00
+402:HyperHLE: Core Animation compositor FPS: 60.00
+407:HyperHLE: Core Animation compositor FPS: 60.00
+412:HyperHLE: Core Animation compositor FPS: 60.00
+417:HyperHLE: Core Animation compositor FPS: 60.00
+422:HyperHLE: Core Animation compositor FPS: 60.00
+427:HyperHLE: Core Animation compositor FPS: 60.00
+432:HyperHLE: Core Animation compositor FPS: 60.00
+437:HyperHLE: Core Animation compositor FPS: 60.00
+442:HyperHLE: Core Animation compositor FPS: 60.00
+447:HyperHLE: Core Animation compositor FPS: 60.00
+452:HyperHLE: Core Animation compositor FPS: 60.00
+
+### x11-log.txt (last 120 lines)
+HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000002 r1=0x00001007 r2=0x00000000 r3=0x001f74bc lr=0x00068c8c sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000002 r1=0x00001003 r2=0x3f800000 r3=0x001f74bc lr=0x00068c9c sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000002 r1=0x00001001 r2=0x00000168 r3=0x001f74bc lr=0x00068cac sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000002 r1=0x00001002 r2=0x00000168 r3=0x001f74bc lr=0x00068cbc sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000002 r1=0x00001022 r2=0x3f800000 r3=0x001f74bc lr=0x00068ccc sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSourcei r0=0x00000002 r1=0x00000202 r2=0x00000001 r3=0x001f74bc lr=0x00068d2c sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcei => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSource3f r0=0x00000002 r1=0x00001004 r2=0x00000000 r3=0x00000000 lr=0x00068d44 sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSource3f => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000002 r1=0x00001020 r2=0x3f800000 r3=0x00000000 lr=0x00068d54 sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSourcef r0=0x00000002 r1=0x00001023 r2=0x42c80000 r3=0x00000000 lr=0x00068d64 sp=0xffeff14c
+HyperHLE::environment: HOST-RET t0 _alSourcef => 0x00000002
+HyperHLE::environment: HOST-CALL t0 _alSourcePlay r0=0x00000002 r1=0x00000002 r2=0x002a52e0 r3=0x002a5298 lr=0x0006a84c sp=0xffeff274
+HyperHLE::environment: HOST-RET t0 _alSourcePlay => 0x00000002
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/mainMenue.t2d.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/levels/mainMenue.t2d.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MGM_GFX/MGM_background.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/gui/MGM_GFX/MGM_background.pvr" flags=0x0 => fd=3
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x300ccf50 initWithContentsOfURL:0x300ccf60 game/data/audio/menu/MG_MUSIC_menueMusic.mp3 outError:(null)]
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("game/data/audio/menu/MG_MUSIC_menueMusic.mp3") (5202432 bytes, 44100 Hz, 2 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x300ccf90 for GuestPathBuf("game/data/audio/menu/MG_MUSIC_menueMusic.mp3")
+SpongeBob[0] audioplayer created with path game/data/audio/menu/MG_MUSIC_menueMusic.mp3
+SpongeBob[0] - AVSoundObject setRepeat -1
+SpongeBob[0] setupAudioSession CALLED
+SpongeBob[0] setAudioSessionActive CALLED
+SpongeBob[0] setAudioSessionActive trying to set audiosession to 1
+SpongeBob[0] setAudioSessionActive successfully set audiosession to 1
+SpongeBob[0] Play Was called
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x300ccf50 play]
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+HyperHLE::environment: HOST-CALL t0 _alSourceStop r0=0x00000002 r1=0x00000010 r2=0x00000002 r3=0x002a5298 lr=0x00069b60 sp=0xffefedf0
+HyperHLE::environment: HOST-RET t0 _alSourceStop => 0x00000002
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/de/mainMenue.gui.dso" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/gui/screens/de/mainMenue.gui.dso" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_training_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_training_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_training_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_training_d.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_career_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_career_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_career_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_career_d.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_credits_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_credits_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_credits_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_credits_d.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_options_n.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_options_n.pvr" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_options_d.pvr" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBob.app/game/data/images/de/MM_GFX/MM_BTN_options_d.pvr" flags=0x0 => fd=3
+HyperHLE: Core Animation compositor FPS: 56.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceba0 r3=0x30145ff0 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb60 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070
+HyperHLE: Core Animation compositor FPS: 60.00
+HyperHLE::environment: HOST-CALL t0 __touchHLE_AVAudioPlayerOutputBufferHelper r0=0x300ccf50 r1=0x300ceb30 r2=0x300ceb80 r3=0xffeffc70 lr=0x3000a000 sp=0xffeffc8c
+HyperHLE::environment: HOST-RET t0 __touchHLE_AVAudioPlayerOutputBufferHelper => 0x30026070

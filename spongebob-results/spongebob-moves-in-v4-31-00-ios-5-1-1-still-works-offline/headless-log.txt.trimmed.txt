@@ -1,0 +1,368 @@
+### headless-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Moves In
+- Version: 4.31.00
+- Identifier: com.mtvn.sbmi
+- Internal name (canonical): spongebobenterprise.app
+- Minimum OS version: 5.1.1
+- Required device capabilities: armv7, gamekit
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: App needs non-portrait user interface orientation "UIInterfaceOrientationLandscapeRight", applying device orientation LandscapeLeft.
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "spongebobenterprise"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCreate" in "spongebobenterprise" at 0x1dc07f0
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "spongebobenterprise" at 0x1dbf9e0
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextBeginTransparencyLayer" in "spongebobenterprise" at 0x1dc0354
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "spongebobenterprise" at 0x1dc04c4
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "spongebobenterprise" at 0x1dc0250
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "spongebobenterprise" at 0x1dc0258
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "spongebobenterprise" at 0x1dc0294
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_put_reply_port" in "spongebobenterprise" at 0x1dbf888
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "spongebobenterprise" at 0x1dc0270
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "spongebobenterprise" at 0x1dc0260
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_get_reply_port" in "spongebobenterprise" at 0x1dbf884
+HyperHLE::dyld: Warning: unhandled external relocation "__NSDictionaryOfVariableBindings" in "spongebobenterprise" at 0x1dbfb48
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveClose" in "spongebobenterprise" at 0x1dc0458
+HyperHLE::dyld: Warning: unhandled external relocation "_sendfile" in "spongebobenterprise" at 0x1dbf9dc
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "spongebobenterprise" at 0x1dbfaec
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "spongebobenterprise" at 0x1dc0254
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveDoc" in "spongebobenterprise" at 0x1dc045c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerCopyBestStringLanguage" in "spongebobenterprise" at 0x1dc07ec
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerGetCurrentTokenRange" in "spongebobenterprise" at 0x1dc07f4
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToFd" in "spongebobenterprise" at 0x1dc0464
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlGetCharEncodingName" in "spongebobenterprise" at 0x1dc0444
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "spongebobenterprise" at 0x1dbf9a0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "spongebobenterprise" at 0x1dc0268
+HyperHLE::dyld: Warning: unhandled external relocation "_CFStringTokenizerAdvanceToNextToken" in "spongebobenterprise" at 0x1dc07e8
+HyperHLE::dyld: Warning: unhandled external relocation "_sys_signame" in "spongebobenterprise" at 0x1dbf400
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "spongebobenterprise" at 0x1dc0264
+HyperHLE::dyld: Warning: unhandled external relocation "_xmlSaveToBuffer" in "spongebobenterprise" at 0x1dc0460
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "spongebobenterprise" at 0x1dc025c
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "spongebobenterprise" at 0x1dc04c0
+HyperHLE::dyld: Warning: unhandled external relocation "_thread_set_state" in "spongebobenterprise" at 0x1dbfac8
+HyperHLE::dyld: Warning: unhandled external relocation "_mig_dealloc_reply_port" in "spongebobenterprise" at 0x1dbf880
+HyperHLE::dyld: Warning: unhandled external relocation "_CGContextEndTransparencyLayer" in "spongebobenterprise" at 0x1dc0374
+HyperHLE::dyld: Warning: unhandled non-lazy symbol "_sys_signame" at 0x1dbf400 in "spongebobenterprise"
+HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _mig_put_reply_port; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _thread_set_state; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import __NSDictionaryOfVariableBindings; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGContextBeginTransparencyLayer; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CGContextEndTransparencyLayer; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlGetCharEncodingName; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSaveClose; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSaveDoc; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSaveToBuffer; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _xmlSaveToFd; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFStringTokenizerAdvanceToNextToken; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFStringTokenizerCopyBestStringLanguage; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFStringTokenizerCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFStringTokenizerGetCurrentTokenRange; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/spongebobenterprise"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30026a30 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30026a40 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30026a50 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30026a60 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x17fac
+HyperHLE::libc::posix_io: lseek(1, 0x0, 1) => -1
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+spongebobenterprise[0] -> registered mono modules 0x1cdd610
+
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/mainData" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/mainData" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/mainData" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/Data/mainData" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::foundation::ns_bundle: TODO: [NSBundle unload] — returning NO
+HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
+HyperHLE::objc::messages: Warning: receiver 0x36a15a30 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
+HyperHLE::frameworks::foundation::ns_locale: The app requested your current locale. No country information could be retrieved, so "US" will be reported.
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::libc::posix_io: OPEN-DIAG t=5 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/spongebobenterprise" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/spongebobenterprise.app/spongebobenterprise" flags=0x0 => fd=4
+HyperHLE::mem: Warning: 120 MiB requested by guest code returning to 0x01b24109; the guest heap now holds 131 MiB
+HyperHLE::mem: Warning: 120 MiB released; the guest heap now holds 11 MiB
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x1b19b8d
+HyperHLE::libc::posix_io: OPEN-DIAG t=5 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/session.clslog" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/session.clslog" flags=0x1 => fd=4
+HyperHLE::libc::posix_io: OPEN-DIAG t=12 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796279428529_6B110C8401B2-0001-0001-373333373134/1796279428529_73BEE372-25D6-4C54-8608-DA2162457C84/0.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
+HyperHLE::libc::posix_io: OPEN-DIAG t=13 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mtvn.sbmi/analytics/v1/ACTIVE/1796279428529_6B110C8401B2-0001-0001-373333373134/1796279428529_73BEE372-25D6-4C54-8608-DA2162457C84/1.log" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/Caches/com.crashlytics.data/com.mt
+HyperHLE::objc::messages: Warning: receiver 0x36e43bf0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [2/8]
+HyperHLE::objc::messages: Warning: receiver 0x37048eb0 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [3/8]
+HyperHLE::objc::messages: Warning: Object 0x36e44e10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x36a15e10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x37048cb0 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
+HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x3, keyLen=32, dataLen=184)
+HyperHLE::objc::messages: Warning: receiver 0x36e43a00 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [4/8]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+spongebobenterprise[0] Requesting Resolution: 320x480
+
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x00008869	 R1: 0x03426718	 R2: 0x033bbed4	 R3: 0x00000000
+	 R4: 0x03426634	 R5: 0xffffffff	 R6: 0x00000000	 R7: 0xffeffc58
+	 R8: 0x03426718	 R9: 0x00000006	R10: 0x30025000	R11: 0x00000000
+	R12: 0x01dbfc78	 SP: 0xffeffb80	 LR: 0x01287e44	 PC: 0x30022054
+Dumping registers for thread #1 (blocked by Condition(0x3002b080, None))
+	 R0: 0x3002b080	 R1: 0x3002b054	 R2: 0x368fc000	 R3: 0x00000001
+	 R4: 0x3002b050	 R5: 0x00000002	 R6: 0x00000000	 R7: 0x368fbfc0
+	 R8: 0x01a6daa0	 R9: 0x034529d8	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf90c	 SP: 0x368fbf00	 LR: 0x01a9a3ec	 PC: 0x300212e4
+Dumping registers for thread #2 (blocked by Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36e43be0	 R1: 0x01cbcfb3	 R2: 0x00000000	 R3: 0x01e853d8
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36a14ff8
+	 R8: 0x00000000	 R9: 0x01eb43e4	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dc05b0	 SP: 0x36a14ff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #3 (blocked by Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } }))
+	 R0: 0x30025db0	 R1: 0x01cbabbf	 R2: 0x36a15ae0	 R3: 0x36a15ae0
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36a95ff8
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dc05b0	 SP: 0x36a95ff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #4 (blocked by Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36cfed30	 R1: 0x01cbcfb3	 R2: 0x00000024	 R3: 0x36afa000
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36b7dff8
+	 R8: 0x00000000	 R9: 0x36b7df48	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf870	 SP: 0x36b7dff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #5 (blocked by Semaphore(SemaphoreWaiter { thread: 5, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36cfee90	 R1: 0x01cbabbf	 R2: 0x00000000	 R3: 0x00000000
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36bfdff8
+	 R8: 0x00000000	 R9: 0x30000364	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dc05b0	 SP: 0x36bfdff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #6 (blocked by Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36a15af0	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36c7dff8
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00000000	 SP: 0x36c7dff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #7 (blocked by Semaphore(SemaphoreWaiter { thread: 7, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36a15af0	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36cfdff8
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00000000	 SP: 0x36cfdff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #8 (blocked by Sleeping(Instant { tv_sec: 2109, tv_nsec: 354199483 }))
+	 R0: 0x36d3eaa0	 R1: 0x00000006	 R2: 0x00000000	 R3: 0x0000041c
+	 R4: 0x36afa0d0	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36d3eff0
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x30025d30	R11: 0x00000000
+	R12: 0x01dbf83c	 SP: 0x36d3ea7c	 LR: 0x01b0fa83	 PC: 0x30020fd4
+Dumping registers for thread #9 (blocked by Semaphore(SemaphoreWaiter { thread: 9, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36a15af0	 R1: 0x00000000	 R2: 0x00000000	 R3: 0x00000000
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36dbeff8
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00000000	 SP: 0x36dbeff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #10 (blocked by Semaphore(SemaphoreWaiter { thread: 10, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36ec5a40	 R1: 0x01cbcfb3	 R2: 0x00000000	 R3: 0x36cfee10
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36e3fff8
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf860	 SP: 0x36e3fff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #11 (blocked by Semaphore(SemaphoreWaiter { thread: 11, deadline: None, result: Cell { value: None } }))
+	 R0: 0x37047ef0	 R1: 0x01cbabbf	 R2: 0x00000003	 R3: 0x37048ee0
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36ec4ff8
+	 R8: 0x00000000	 R9: 0x36ec4f98	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf558	 SP: 0x36ec4ff8	 LR: 0x3000a000	 PC: 0x369946e4
+
+### headless-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+63:HyperHLE::dyld: Warning: unimplemented import _mig_dealloc_reply_port; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _mig_get_reply_port; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _mig_put_reply_port; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _sendfile; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _thread_set_state; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import __NSDictionaryOfVariableBindings; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+77:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+78:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+79:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+80:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+81:HyperHLE::dyld: Warning: unimplemented import _CGContextBeginTransparencyLayer; binding existing return-0 handler
+82:HyperHLE::dyld: Warning: unimplemented import _CGContextEndTransparencyLayer; binding existing return-0 handler
+83:HyperHLE::dyld: Warning: unimplemented import _xmlGetCharEncodingName; binding existing return-0 handler
+84:HyperHLE::dyld: Warning: unimplemented import _xmlSaveClose; binding existing return-0 handler
+85:HyperHLE::dyld: Warning: unimplemented import _xmlSaveDoc; binding existing return-0 handler
+86:HyperHLE::dyld: Warning: unimplemented import _xmlSaveToBuffer; binding existing return-0 handler
+87:HyperHLE::dyld: Warning: unimplemented import _xmlSaveToFd; binding existing return-0 handler
+88:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+89:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+90:HyperHLE::dyld: Warning: unimplemented import _CFStringTokenizerAdvanceToNextToken; binding existing return-0 handler
+91:HyperHLE::dyld: Warning: unimplemented import _CFStringTokenizerCopyBestStringLanguage; binding existing return-0 handler
+92:HyperHLE::dyld: Warning: unimplemented import _CFStringTokenizerCreate; binding existing return-0 handler
+93:HyperHLE::dyld: Warning: unimplemented import _CFStringTokenizerGetCurrentTokenRange; binding existing return-0 handler
+94:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+95:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+96:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+127:HyperHLE::objc::messages: Warning: Object 0x36e44e10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+128:HyperHLE::objc::messages: Warning: Object 0x36a15e10 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0.
+129:HyperHLE::objc::messages: Warning: Object 0x37048cb0 (class "_touchHLE_NSSet", 0x37048c30) does not respond to selector "mutableCopyWithZone:"! Returning 0. (suppressing further warnings for this selector)
+136:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
+137:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+138:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:594: OpenGL ES is not supported in headless mode
+139:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+140:Register state immediately after panic:
+
+### headless-log.txt (last 120 lines)
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00000000	 SP: 0x36dbeff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #10 (blocked by Semaphore(SemaphoreWaiter { thread: 10, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36ec5a40	 R1: 0x01cbcfb3	 R2: 0x00000000	 R3: 0x36cfee10
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36e3fff8
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf860	 SP: 0x36e3fff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #11 (blocked by Semaphore(SemaphoreWaiter { thread: 11, deadline: None, result: Cell { value: None } }))
+	 R0: 0x37047ef0	 R1: 0x01cbabbf	 R2: 0x00000003	 R3: 0x37048ee0
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36ec4ff8
+	 R8: 0x00000000	 R9: 0x36ec4f98	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf558	 SP: 0x36ec4ff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #12 (blocked by Semaphore(SemaphoreWaiter { thread: 12, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36a96e70	 R1: 0x01cbcfb3	 R2: 0x37047c00	 R3: 0x37047c00
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36f45ff8
+	 R8: 0x00000000	 R9: 0x37047c00	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dc05b0	 SP: 0x36f45ff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #13 (blocked by Semaphore(SemaphoreWaiter { thread: 13, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36e43e30	 R1: 0x01cbcfb3	 R2: 0x37048df0	 R3: 0x37048df0
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x36fc5ff8
+	 R8: 0x00000000	 R9: 0x37048df0	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dc05b4	 SP: 0x36fc5ff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #14 (blocked by Semaphore(SemaphoreWaiter { thread: 14, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36e43bb0	 R1: 0x01cbcfb3	 R2: 0x00000002	 R3: 0x00000000
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x37045ff8
+	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf558	 SP: 0x37045ff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #15 (blocked by Semaphore(SemaphoreWaiter { thread: 15, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36a96d70	 R1: 0x01cbabbf	 R2: 0x00000003	 R3: 0x370c8f8c
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x370c8ff8
+	 R8: 0x00000000	 R9: 0x36cfeee0	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf558	 SP: 0x370c8ff8	 LR: 0x3000a000	 PC: 0x369946e4
+Dumping registers for thread #16 (blocked by Semaphore(SemaphoreWaiter { thread: 16, deadline: None, result: Cell { value: None } }))
+	 R0: 0x3698a210	 R1: 0x01cbabbf	 R2: 0x3698a210	 R3: 0x300264c0
+	 R4: 0x00000000	 R5: 0x00000000	 R6: 0x00000000	 R7: 0x37149ff8
+	 R8: 0x00000000	 R9: 0x36ec5a40	R10: 0x00000000	R11: 0x00000000
+	R12: 0x01dbf558	 SP: 0x37149ff8	 LR: 0x3000a000	 PC: 0x369946e4
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30022054 (PC)
+ 1. 0x1287e44 (LR)
+ 2. 0x12a9a6c
+ 3. 0x129858c
+ 4. 0x1298a00
+ 5. 0x12acc9c
+ 6. 0x14031dc
+ 7. 0x11ffac8
+ 8. 0x1b114
+ 9. [host function]
+10. 0x94f8
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x300212e4 (PC)
+ 1. 0x1a9a3ec (LR)
+ 2. 0x1a6dae0
+ 3. 0x1a93324
+ 4. 0x1a9e5ec
+ 5. [host function]
+ 6. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #5:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #6:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #7:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #8:
+ 0. 0x30020fd4 (PC)
+ 1. 0x1b0fa83 (LR)
+ 2. [host function]
+ 3. [thread exit]
+Attempting to produce stack trace for thread #9:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #10:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #11:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #12:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #13:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #14:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #15:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Attempting to produce stack trace for thread #16:
+ 0. 0x369946e4 (PC)
+ 1. [host function] (LR)
+ 2. [thread exit]
+Guest application stopped: OpenGL ES is not supported in headless mode

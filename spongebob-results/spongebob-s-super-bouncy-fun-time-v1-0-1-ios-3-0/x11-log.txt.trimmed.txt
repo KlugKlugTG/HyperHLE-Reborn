@@ -1,0 +1,378 @@
+### x11-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SB Fun Time!
+- Version: 1.0.1
+- Identifier: com.mtvn.sbft
+- Internal name (canonical): jpop-iphone-full.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: App needs non-portrait user interface orientation "UIInterfaceOrientationLandscapeLeft", applying device orientation LandscapeRight.
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "jpop-iphone-full"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 461 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _tmpnam; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/jpop-iphone-full"]
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x30028f40 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: SkullEngineAppDelegate (original: UICustomObject)
+jpop-iphone-full[0] systemVersion is 12.0.0, model is iPhone, systemName is iPhone OS
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0x91788) class method "startSession:". Behaving as if message was sent to nil.
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/textures.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/textures.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/font-info.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/font-info.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30028e30]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x30028cb0); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30028e30 -> 480x320 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
+HyperHLE::mem: Warning: 114 MiB released; the guest heap now holds 0 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(320x480, internalformat=0x1907, format=0x1907, type=0x1401) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x4, first=0, count=6) (app submitting first draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30028e30 via RAM readback (slow path). [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gameInit.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gameInit.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lua_init.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lua_init.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/constants.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/constants.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/mapDeps.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/mapDeps.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/powerupData.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/powerupData.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/persistence.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/persistence.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist-back" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/persist-back" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/dispatcher.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/dispatcher.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/touches.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/touches.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gamePlay.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/gamePlay.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/level.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/level.lua" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/levelSelect.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/levelSelect.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lose.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lose.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/pauseMenu.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/pauseMenu.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/titleMenu.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/titleMenu.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winGame.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winGame.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winLevel.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/winLevel.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/tuning.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/tuning.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/physics.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/physics.lua" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::mem: Warning: 112 MiB released; the guest heap now holds 6 MiB
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/layout.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/layout.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/ctlPos.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/ctlPos.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/magic1.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/magic1.lua" flags=0x0 => fd=3
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 2 MiB
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 2 MiB
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderInit.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderInit.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lua_init.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/lua_init.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/es11.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/es11.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/powerupData.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/powerupData.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderDebug.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderDebug.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderGame.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderGame.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderLevelSelect.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderLevelSelect.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderLose.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderLose.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderPauseMenu.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderPauseMenu.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderTitleMenu.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderTitleMenu.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderWinLevel.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/renderWinLevel.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/layout.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/layout.lua" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/ctlPos.lua" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/ctlPos.lua" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(512x512, internalformat=0x8c02, image_size=131072) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 4 MiB
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 4 MiB
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 3 MiB
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 2 MiB
+HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/bg1.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/bg1.xml" flags=0x0 => fd=3
+HyperHLE::mem: Warning: 113 MiB released; the guest heap now holds 4 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(1, 0, 0, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=414, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE: EAGLContext 0x30029ff0 FPS: 1.87
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30028e30 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=false) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: First present_renderbuffer ES1.1 path: renderbuffer=1 size=480x320 (npot_w=true npot_h=true) [this log will only be shown once]
+HyperHLE::environment: HOST-CALL t2 _AudioFileOpenURL r0=0x30212560 r1=0x00000001 r2=0x00000000 r3=0x301a5f6c lr=0x000185d4 sp=0x3032ae08
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: opened GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/SBFT4_8bit+18_themesong.m4a") (5130240 bytes, 44100 Hz, 1 ch, 16 bits, format LinearPcm { is_float: false, is_little_endian: true })
+HyperHLE::frameworks::audio_toolbox::audio_file: AudioFileOpenURL: AudioFileID 0x300fce60 for GuestPathBuf("/var/mobile/Applications/00000000-0000-0000-0000-000000000000/jpop-iphone-full.app/SBFT4_8bit+18_themesong.m4a")
+HyperHLE::environment: HOST-RET t2 _AudioFileOpenURL => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileGetProperty r0=0x300fce60 r1=0x64666d74 r2=0x3032ae08 r3=0x301a5ef8 lr=0x00018614 sp=0x3032ae08
+HyperHLE::environment: HOST-RET t2 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileGetProperty r0=0x300fce60 r1=0x706b7562 r2=0x3032ae08 r3=0x301a5f20 lr=0x00018660 sp=0x3032ae08
+HyperHLE::environment: HOST-RET t2 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileGetPropertyInfo r0=0x300fce60 r1=0x6d676963 r2=0x301a5f28 r3=0x00000000 lr=0x00018688 sp=0x3032ae08
+HyperHLE::environment: HOST-RET t2 _AudioFileGetPropertyInfo => 0x7074793f
+HyperHLE::environment: HOST-CALL t2 _AudioFileGetProperty r0=0x300fce60 r1=0x65647572 r2=0x3032ae08 r3=0x301a5f58 lr=0x000186e4 sp=0x3032ae08
+HyperHLE::environment: HOST-RET t2 _AudioFileGetProperty => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueNewOutput r0=0x301a5ef8 r1=0x0001960c r2=0x30170ee0 r3=0x30170f20 lr=0x00019af0 sp=0x3032ae08
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2, channels_per_frame: 1, bits_per_channel: 16 })
+HyperHLE::environment: HOST-RET t2 _AudioQueueNewOutput => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueAddPropertyListener r0=0x301e12e0 r1=0x6171726e r2=0x00019868 r3=0x30170ee0 lr=0x00019b3c sp=0x3032ae08
+HyperHLE::environment: HOST-RET t2 _AudioQueueAddPropertyListener => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueAllocateBuffer r0=0x301e12e0 r1=0x0000675c r2=0x30170ee8 r3=0x00000001 lr=0x00019a64 sp=0x3032ae0c
+HyperHLE::environment: HOST-RET t2 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueAllocateBuffer r0=0x301e12e0 r1=0x0000675c r2=0x30170eec r3=0x00000001 lr=0x00019a64 sp=0x3032ae0c
+HyperHLE::environment: HOST-RET t2 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueAllocateBuffer r0=0x301e12e0 r1=0x0000675c r2=0x30170ef0 r3=0x00000001 lr=0x00019a64 sp=0x3032ae0c
+HyperHLE::environment: HOST-RET t2 _AudioQueueAllocateBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueSetParameter r0=0x301e12e0 r1=0x00000001 r2=0x00000000 r3=0x00000001 lr=0x00019c70 sp=0x3032ae2c
+HyperHLE::environment: HOST-RET t2 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x300fce60 r1=0x00000001 r2=0x3032ade8 r3=0x003b8000 lr=0x00019428 sp=0x3032add0
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032ae0c
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x300fce60 r1=0x00000001 r2=0x3032ade8 r3=0x003b8000 lr=0x00019428 sp=0x3032add0
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032ae0c
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x300fce60 r1=0x00000001 r2=0x3032ade8 r3=0x003b8000 lr=0x00019428 sp=0x3032add0
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032ae0c
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueuePrime r0=0x301e12e0 r1=0x00000000 r2=0x00000000 r3=0x00000000 lr=0x00019d18 sp=0x3032ae2c
+HyperHLE::environment: HOST-RET t2 _AudioQueuePrime => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueStart r0=0x301e12e0 r1=0x00000000 r2=0x00000000 r3=0x00000000 lr=0x00019d3c sp=0x3032ae2c
+HyperHLE::environment: HOST-CALL t2 _AudioQueueGetProperty r0=0x301e12e0 r1=0x6171726e r2=0x3032ae08 r3=0x3032ae0c lr=0x000198d4 sp=0x3032ae08
+HyperHLE::environment: HOST-RET t2 _AudioQueueGetProperty => 0x00000000
+HyperHLE::environment: HOST-RET t2 _AudioQueueStart => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueSetParameter r0=0x301e12e0 r1=0x00000001 r2=0x00000000 r3=0x00000000 lr=0x00019d94 sp=0x3032aee4
+HyperHLE::environment: HOST-RET t2 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueSetParameter r0=0x301e12e0 r1=0x00000001 r2=0x3e6f9db2 r3=0x00000000 lr=0x00019d94 sp=0x3032aee4
+HyperHLE::environment: HOST-RET t2 _AudioQueueSetParameter => 0x00000000
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE::environment: HOST-CALL t2 _AudioQueueSetParameter r0=0x301e12e0 r1=0x00000001 r2=0x3ef2b021 r3=0x00000000 lr=0x00019d94 sp=0x3032aee4
+HyperHLE::environment: HOST-RET t2 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueSetParameter r0=0x301e12e0 r1=0x00000001 r2=0x3f36c8b4 r3=0x00000000 lr=0x00019d94 sp=0x3032aee4
+HyperHLE::environment: HOST-RET t2 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x300fce60 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueSetParameter r0=0x301e12e0 r1=0x00000001 r2=0x3f743958 r3=0x00000000 lr=0x00019d94 sp=0x3032aee4
+HyperHLE::environment: HOST-RET t2 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueSetParameter r0=0x301e12e0 r1=0x00000001 r2=0x3f800000 r3=0x00000000 lr=0x00019d94 sp=0x3032aee4
+HyperHLE::environment: HOST-RET t2 _AudioQueueSetParameter => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x300fce60 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 30.75
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x300fce60 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x300fce60 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x300fce60 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+
+### x11-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+23:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+34:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+35:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+36:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+37:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+38:HyperHLE::dyld: Warning: unimplemented import _tmpnam; binding existing return-0 handler
+49:HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+120:HyperHLE: EAGLContext 0x30029ff0 FPS: 1.87
+188:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.75
+206:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+219:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.01
+236:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+249:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+262:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+279:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+292:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+309:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.01
+323:HyperHLE: EAGLContext 0x30029ff0 FPS: 29.99
+336:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+353:HyperHLE: EAGLContext 0x30029ff0 FPS: 29.99
+396:jpop-iphone-full[2] SoundDataCached::ctor fail 2
+397:jpop-iphone-full[2] sound 8BB1.error=true
+402:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+462:HyperHLE: EAGLContext 0x30029ff0 FPS: 25.92
+479:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.03
+492:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+509:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+522:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+535:HyperHLE: EAGLContext 0x30029ff0 FPS: 29.99
+560:jpop-iphone-full[2] SoundDataCached::ctor fail 2
+561:jpop-iphone-full[2] sound 8BB2b.error=true
+574:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+587:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.02
+604:HyperHLE: EAGLContext 0x30029ff0 FPS: 29.99
+617:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.01
+634:HyperHLE: EAGLContext 0x30029ff0 FPS: 29.99
+647:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+648:jpop-iphone-full[2] sound 8BB2b.error=true
+661:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+678:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.02
+691:HyperHLE: EAGLContext 0x30029ff0 FPS: 29.99
+704:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+721:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+734:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+751:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.02
+764:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+777:HyperHLE: EAGLContext 0x30029ff0 FPS: 29.99
+794:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.01
+807:HyperHLE: EAGLContext 0x30029ff0 FPS: 29.98
+820:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.02
+837:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+850:HyperHLE: EAGLContext 0x30029ff0 FPS: 30.01
+
+### x11-log.txt (last 120 lines)
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 30.02
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 29.99
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 30.01
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 29.98
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 30.02
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 30.00
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE: EAGLContext 0x30029ff0 FPS: 30.01
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x300d9830 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301ec690 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioFileReadPackets r0=0x30181ca0 r1=0x00000001 r2=0x3032bee0 r3=0x003b8000 lr=0x00019428 sp=0x3032bec8
+HyperHLE::environment: HOST-RET t2 _AudioFileReadPackets => 0x00000000
+HyperHLE::environment: HOST-CALL t2 _AudioQueueEnqueueBuffer r0=0x301e12e0 r1=0x301b3200 r2=0x000033ae r3=0x003b8000 lr=0x0001975c sp=0x3032bf04
+HyperHLE::environment: HOST-RET t2 _AudioQueueEnqueueBuffer => 0x00000000

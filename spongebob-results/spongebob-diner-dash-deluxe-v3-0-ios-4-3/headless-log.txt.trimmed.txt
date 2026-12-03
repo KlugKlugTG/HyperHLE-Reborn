@@ -1,0 +1,295 @@
+### headless-log.txt (first 200 lines)
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (ec6a205)
+Built from branch "arena/1093a38c-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47046156881.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: SB Dash D
+- Version: 3.0
+- Identifier: com.mtvn.SpongeBobDinerDash
+- Internal name (canonical): SpongeBobDinerDash.app
+- Minimum OS version: 4.3
+- Required device capabilities: (not specified)
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: App needs non-portrait user interface orientation "UIInterfaceOrientationLandscapeRight", applying device orientation LandscapeLeft.
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "SpongeBobDinerDash"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 441 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "SpongeBobDinerDash" at 0x396560
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
+HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDinerDash" at 0x396a34
+HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
+HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "SpongeBobDinerDash" at 0x396548
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "SpongeBobDinerDash" at 0x396540
+HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _nftw; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _strsignal; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _tmpnam; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/SpongeBobDinerDash"]
+HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x1, keyLen=16, dataLen=13)
+HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x1, keyLen=16, dataLen=36)
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x3cb5e0: requested touchHLE::frameworks::foundation::ns_data::NSDataHostObject, actual host type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x3cb5f0: requested touchHLE::frameworks::foundation::ns_data::NSDataHostObject, actual host type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x3cb620: requested touchHLE::frameworks::foundation::ns_data::NSDataHostObject, actual host type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+SpongeBobDinerDash[0] 7B5A81D5-E3E3-45B4-AE6D-9ED83B60AF4A
+HyperHLE::objc::messages: Warning: receiver 0x3004f040 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+SpongeBobDinerDash[0] Splash Screen: Default.png
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x3004f460 RootViewController presentModalViewController:0x30051250 SplashViewController animated:false]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="final.txt" resolved="final.txt" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/strings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/strings.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/flurryevents.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/flurryevents.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x21edd1
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 22050 Гц
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/non_localized_strings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/non_localized_strings.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x0 => fd=-1
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/shop.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/shop.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::store_kit::sk_product: SKProductsRequest initWithProductIdentifiers: stubbed (IAP emulation off)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="hiscoreserver.txt" resolved="hiscoreserver.txt" flags=0x0 => fd=-1
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x00000001	 R1: 0x3004f55c	 R2: 0x3004e5c0	 R3: 0x00000034
+	 R4: 0x3004f520	 R5: 0x00000000	 R6: 0x0000003c	 R7: 0xffeff668
+	 R8: 0xffeff6a0	 R9: 0x003a7980	R10: 0x3004f520	R11: 0x00000140
+	R12: 0x30009044	 SP: 0xffeff65c	 LR: 0x0025d48f	 PC: 0x30023e74
+Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1311, tv_nsec: 552077939 }))
+	 R0: 0x000493e0	 R1: 0x000003e8	 R2: 0x00194da1	 R3: 0x00000001
+	 R4: 0x3005db90	 R5: 0x003d0008	 R6: 0x3005e060	 R7: 0x30156f30
+	 R8: 0x3005db90	 R9: 0x3006c1a0	R10: 0xffffffff	R11: 0x00000000
+	R12: 0x30009044	 SP: 0x30156f30	 LR: 0x001f54b7	 PC: 0x30025614
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30023e74 (PC)
+ 1. 0x25d48f (LR)
+ 2. 0x25d311
+ 3. [host function]
+ 4. 0x1ef809
+ 5. 0x2069cb
+ 6. 0x6bb67
+ 7. 0x4d25b
+ 8. 0x1f5eaf
+ 9. 0x1ff45f
+10. 0x22245b
+11. [host function]
+12. 0x4c8b3
+13. 0x37d0
+Next FP is null.
+Attempting to produce stack trace for thread #2:
+ 0. 0x30025614 (PC)
+ 1. 0x1f54b7 (LR)
+ 2. 0x15f417
+ 3. 0x194dc5
+ 4. 0x1fc467
+ 5. [host function]
+ 6. [thread exit]
+Guest application stopped: OpenGL ES is not supported in headless mode
+
+### headless-log.txt (interesting lines)
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+44:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+45:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+46:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+47:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+48:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+49:HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+50:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+51:HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+52:HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+53:HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+54:HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+55:HyperHLE::dyld: Warning: unimplemented import _nftw; binding existing return-0 handler
+56:HyperHLE::dyld: Warning: unimplemented import _strsignal; binding existing return-0 handler
+57:HyperHLE::dyld: Warning: unimplemented import _tmpnam; binding existing return-0 handler
+58:HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+59:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+60:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+61:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+71:HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
+72:HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
+73:HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
+104:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+105:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+106:HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+107:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+108:Register state immediately after panic:
+
+### headless-log.txt (last 120 lines)
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 441 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageCopyResponseStatusLine" in "SpongeBobDinerDash" at 0x396560
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyRealm" in "SpongeBobDinerDash" at 0x396544
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresAccountDomain" in "SpongeBobDinerDash" at 0x396550
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCreatePreferredIdentifierForTag" in "SpongeBobDinerDash" at 0x396590
+HyperHLE::dyld: Warning: unhandled external relocation "_strsignal" in "SpongeBobDinerDash" at 0x396a34
+HyperHLE::dyld: Warning: unhandled external relocation "_nftw" in "SpongeBobDinerDash" at 0x396934
+HyperHLE::dyld: Warning: unhandled external relocation "_CFNetworkCopyProxiesForAutoConfigurationScript" in "SpongeBobDinerDash" at 0x396578
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationIsValid" in "SpongeBobDinerDash" at 0x39654c
+HyperHLE::dyld: Warning: unhandled external relocation "_tmpnam" in "SpongeBobDinerDash" at 0x396a70
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPMessageApplyCredentialDictionary" in "SpongeBobDinerDash" at 0x396558
+HyperHLE::dyld: Warning: unhandled external relocation "_UTTypeCopyPreferredTagWithClass" in "SpongeBobDinerDash" at 0x39658c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationRequiresUserNameAndPassword" in "SpongeBobDinerDash" at 0x396554
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCreateFromResponse" in "SpongeBobDinerDash" at 0x396548
+HyperHLE::dyld: Warning: unhandled external relocation "_CFHTTPAuthenticationCopyMethod" in "SpongeBobDinerDash" at 0x396540
+HyperHLE::dyld: Warning: unhandled external relocation "_umask" in "SpongeBobDinerDash" at 0x396a74
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyMethod; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCopyRealm; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationCreateFromResponse; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationIsValid; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresAccountDomain; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPAuthenticationRequiresUserNameAndPassword; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageApplyCredentialDictionary; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFHTTPMessageCopyResponseStatusLine; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFNetworkCopyProxiesForAutoConfigurationScript; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCopyPreferredTagWithClass; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _UTTypeCreatePreferredIdentifierForTag; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _nftw; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _strsignal; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _tmpnam; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _umask; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/SpongeBobDinerDash"]
+HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x1, keyLen=16, dataLen=13)
+HyperHLE::frameworks::common_crypto: CCCrypt(op=0, alg=0, options=0x1, keyLen=16, dataLen=36)
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x3cb5e0: requested touchHLE::frameworks::foundation::ns_data::NSDataHostObject, actual host type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x3cb5f0: requested touchHLE::frameworks::foundation::ns_data::NSDataHostObject, actual host type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::objects: Warning: SUPER HACK! Faking borrow for wrong-type object 0x3cb620: requested touchHLE::frameworks::foundation::ns_data::NSDataHostObject, actual host type touchHLE::frameworks::foundation::ns_string::StringHostObject (suppressing further warnings for this object/type pair)
+HyperHLE::objc::messages: Warning: Object 0x3004e310 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x3004efb0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x3004f0d0 (class "NSData", 0x30023980) does not respond to selector "encodeWithCoder:"! Returning 0. (suppressing further warnings for this selector)
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+SpongeBobDinerDash[0] 7B5A81D5-E3E3-45B4-AE6D-9ED83B60AF4A
+HyperHLE::objc::messages: Warning: receiver 0x3004f040 has nil isa! Ignoring message "release". (This usually means the object was already freed — use-after-free in guest code.) [1/8]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::opengles::eagl: EAGL: running headless, handing out an OpenGL ES context that renders nothing (no window to draw into) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+SpongeBobDinerDash[0] Splash Screen: Default.png
+HyperHLE::frameworks::uikit::ui_view_controller: [(UIViewController*)0x3004f460 RootViewController presentModalViewController:0x30051250 SplashViewController animated:false]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="final.txt" resolved="final.txt" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/strings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/strings.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/flurryevents.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/flurryevents.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x21edd1
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 22050 Гц
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/non_localized_strings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/non_localized_strings.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x0 => fd=-1
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x0 => fd=-1
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/shop.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/shop.xml" flags=0x0 => fd=3
+HyperHLE::frameworks::store_kit::sk_product: SKProductsRequest initWithProductIdentifiers: stubbed (IAP emulation off)
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/prefs.dat" flags=0x601 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="assets/settings.xml" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/SpongeBobDinerDash.app/assets/settings.xml" flags=0x0 => fd=3
+HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="hiscoreserver.txt" resolved="hiscoreserver.txt" flags=0x0 => fd=-1
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/frameworks/opengles/gles_guest.rs:4539: OpenGL ES is not supported in headless mode
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x00000001	 R1: 0x3004f55c	 R2: 0x3004e5c0	 R3: 0x00000034
+	 R4: 0x3004f520	 R5: 0x00000000	 R6: 0x0000003c	 R7: 0xffeff668
+	 R8: 0xffeff6a0	 R9: 0x003a7980	R10: 0x3004f520	R11: 0x00000140
+	R12: 0x30009044	 SP: 0xffeff65c	 LR: 0x0025d48f	 PC: 0x30023e74
+Dumping registers for thread #2 (blocked by GuestSleeping(Instant { tv_sec: 1311, tv_nsec: 552077939 }))
+	 R0: 0x000493e0	 R1: 0x000003e8	 R2: 0x00194da1	 R3: 0x00000001
+	 R4: 0x3005db90	 R5: 0x003d0008	 R6: 0x3005e060	 R7: 0x30156f30
+	 R8: 0x3005db90	 R9: 0x3006c1a0	R10: 0xffffffff	R11: 0x00000000
+	R12: 0x30009044	 SP: 0x30156f30	 LR: 0x001f54b7	 PC: 0x30025614
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30023e74 (PC)
+ 1. 0x25d48f (LR)
+ 2. 0x25d311
+ 3. [host function]
+ 4. 0x1ef809
+ 5. 0x2069cb
+ 6. 0x6bb67
+ 7. 0x4d25b
+ 8. 0x1f5eaf
+ 9. 0x1ff45f
+10. 0x22245b
+11. [host function]
+12. 0x4c8b3
+13. 0x37d0
+Next FP is null.
+Attempting to produce stack trace for thread #2:
+ 0. 0x30025614 (PC)
+ 1. 0x1f54b7 (LR)
+ 2. 0x15f417
+ 3. 0x194dc5
+ 4. 0x1fc467
+ 5. [host function]
+ 6. [thread exit]
+Guest application stopped: OpenGL ES is not supported in headless mode

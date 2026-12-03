@@ -1,0 +1,7 @@
+### tap-stdout.txt (first 200 lines)
+tap exit: 124
+
+### tap-stdout.txt (interesting lines)
+
+### tap-stdout.txt (last 120 lines)
+tap exit: 124
