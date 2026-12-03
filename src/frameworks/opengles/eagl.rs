@@ -1064,6 +1064,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         });
     }
 
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        let bounds: CGRect = msg![env; drawable bounds];
+        let transform: crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform =
+            msg![env; drawable affineTransform];
+        log!(
+            "ROTATION-DIAG renderbufferStorage:fromDrawable: layer={:?} bounds={:?} transform={:?}",
+            drawable,
+            bounds,
+            transform
+        );
+    }
     let (width, height) = {
         // ULTRAHLE_MINIONJUMP_RENDERBUFFER_BEGIN
         if matches!(

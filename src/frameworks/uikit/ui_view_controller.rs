@@ -958,6 +958,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (UIInterfaceOrientation)interfaceOrientation {
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if n < 20 {
+            log!("ROTATION-DIAG UIViewController interfaceOrientation getter (call #{})", n);
+        }
+    }
     // UIKit reports the view controller's current interface orientation,
     // which tracks the app-wide interface orientation. Returning 0
     // (UIInterfaceOrientationUnknown) made landscape apps that query this

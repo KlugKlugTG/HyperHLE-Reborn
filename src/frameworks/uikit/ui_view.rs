@@ -41,6 +41,37 @@ use crate::objc::{
 };
 use crate::Environment;
 
+/// DIAG (TOUCHHLE_TRACE_ROTATION=1): log geometry changes of views backed by
+/// a `CAEAGLLayer`, so we can see how an app sets up its OpenGL view when it
+/// switches orientation or renderer.
+fn rotation_diag_eagl_view(env: &mut Environment, this: id, what: &str) {
+    if !crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        return;
+    }
+    let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
+    if layer == nil {
+        return;
+    }
+    let layer_class: Class = msg![env; layer class];
+    if env.objc.get_class_name(layer_class) != "CAEAGLLayer" {
+        return;
+    }
+    let view_class: Class = msg![env; this class];
+    let view_class_name = env.objc.get_class_name(view_class).to_owned();
+    let bounds: CGRect = msg![env; this bounds];
+    let frame: CGRect = msg![env; this frame];
+    let transform: CGAffineTransform = msg![env; this transform];
+    log!(
+        "ROTATION-DIAG [{} {:?} {}] bounds={:?} frame={:?} transform={:?}",
+        view_class_name,
+        this,
+        what,
+        bounds,
+        frame,
+        transform
+    );
+}
+
 /// Selector configuration for a `UIView` class-level animation block.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 pub(super) enum SelectorSetting {
@@ -1313,6 +1344,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())layoutSubviews {
+    rotation_diag_eagl_view(env, this, "layoutSubviews");
     // Apple docs: "The default implementation uses any constraints you have
     // set to determine the size and position of any subviews." For legacy
     // autoresizing mask-based layout (iOS ≤ 5 era), the default implementation
@@ -1939,6 +1971,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; layer bounds]
 }
 - (())setBounds:(CGRect)bounds {
+    rotation_diag_eagl_view(env, this, "setBounds: (before)");
     let mut bounds = touchhle_cocos_sanitize_rect(bounds);
 
     if crate::env_flag_cached!("TOUCHHLE_FORCE_LANDSCAPE_VIEW_BOUNDS") {
@@ -1969,6 +2002,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let old_bounds: CGRect = msg![env; layer bounds];
     () = msg![env; layer setBounds:bounds];
     resize_subviews_with_old_size(env, this, old_bounds.size);
+    rotation_diag_eagl_view(env, this, "setBounds: (after)");
 }
 - (CGPoint)center {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
@@ -1989,6 +2023,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; layer frame]
 }
 - (())setFrame:(CGRect)frame {
+    rotation_diag_eagl_view(env, this, "setFrame: (before)");
     // ULTRAHLE_MINIONJUMP_SETFRAME_BEGIN
     let frame = if ultrahle_minionjump_force_landscape_ccglview(env, this) {
         touchhle_cocos_landscape_rect(env)
@@ -2027,14 +2062,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     let old_bounds: CGRect = msg![env; layer bounds];
     () = msg![env; layer setFrame:frame];
     resize_subviews_with_old_size(env, this, old_bounds.size);
+    rotation_diag_eagl_view(env, this, "setFrame: (after)");
 }
 - (CGAffineTransform)transform {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
     msg![env; layer affineTransform]
 }
 - (())setTransform:(CGAffineTransform)transform {
+    rotation_diag_eagl_view(env, this, "setTransform: (before)");
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
-    msg![env; layer setAffineTransform:transform]
+    () = msg![env; layer setAffineTransform:transform];
+    rotation_diag_eagl_view(env, this, "setTransform: (after)");
 }
 
 - (bool)clearsContextBeforeDrawing { env.objc.borrow::<UIViewHostObject>(this).clears_context_before_drawing }

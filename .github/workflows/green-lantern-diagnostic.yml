@@ -277,7 +277,7 @@ jobs:
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
           read -r -a extra <<< "${{ inputs.extra_args || '' }}"
-          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_DUMP_READBACK=1' }}
+          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_DUMP_READBACK=1 TOUCHHLE_TRACE_ROTATION=1' }}
           set +e
           timeout 300s xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py "$GAME_DIR/game.ipa" \
@@ -380,6 +380,8 @@ jobs:
               grep -n 'RUNTIME-PROFILE' "$1" | head -150 | cut -c 1-300 || true
               echo "### FULLSCREEN-DIAG (first 12)"
               grep -n 'FULLSCREEN-DIAG' "$1" | head -12 | cut -c 1-700 || true
+              echo "### rotation diagnostics (first 300)"
+              grep -n 'ROTATION-DIAG' "$1" | head -300 | cut -c 1-500 || true
               echo
               echo "### most frequent message shapes"
               sed -E 's/0x[0-9a-f]+/0xADDR/g; s/[0-9]+/N/g' "$1" | sort | uniq -c | sort -rn | head -60 | cut -c 1-300 || true

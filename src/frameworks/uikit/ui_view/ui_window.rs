@@ -306,6 +306,20 @@ pub const CLASSES: ClassExports = objc_classes! {
 // `-addSubview:`.
 - (())setRootViewController:(id)view_controller {
     log_dbg!("[(UIWindow*){:?} setRootViewController:{:?}]", this, view_controller);
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        let name = if view_controller == nil {
+            "<nil>".to_string()
+        } else {
+            let vc_class: crate::objc::Class = msg![env; view_controller class];
+            env.objc.get_class_name(vc_class).to_owned()
+        };
+        log!(
+            "ROTATION-DIAG [UIWindow {:?} setRootViewController:{} {:?}]",
+            this,
+            name,
+            view_controller
+        );
+    }
 
     let previous = env
         .framework_state
@@ -461,6 +475,32 @@ pub const CLASSES: ClassExports = objc_classes! {
         //  here we use whichever is clearer contextually.)
         let should = msg![env; vc shouldAutorotateToInterfaceOrientation:orientation];
         log_dbg!("[{:?} shouldAutorotateToInterfaceOrientation:{:?}] => {:?}", vc, orientation, should);
+        if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+            // DIAG: also ask about the other landscape orientation. Real UIKit
+            // asks with the interface orientation, whose landscape values are
+            // the device values swapped (UIApplication.h), so this shows what
+            // the app would answer for each one.
+            let vc_class: crate::objc::Class = msg![env; vc class];
+            let vc_class_name = env.objc.get_class_name(vc_class).to_owned();
+            let other = if orientation == UIDeviceOrientationLandscapeLeft {
+                UIDeviceOrientationLandscapeRight
+            } else {
+                UIDeviceOrientationLandscapeLeft
+            };
+            let other_should: bool = msg![env; vc shouldAutorotateToInterfaceOrientation:other];
+            let device = env.window.as_ref().map(|window| window.current_rotation());
+            log!(
+                "ROTATION-DIAG autorotation view={:?} vc={} ({:?}) device={:?} asked={} should={} other_landscape={} other_should={}",
+                view,
+                vc_class_name,
+                vc,
+                device,
+                orientation,
+                should,
+                other,
+                other_should
+            );
+        }
         if should
             && crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS")
             && env.options.present_rotate == Some(0)

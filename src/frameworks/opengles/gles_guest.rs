@@ -892,6 +892,16 @@ fn glScissor(env: &mut Environment, x: GLint, y: GLint, width: GLsizei, height: 
             );
         }
     }
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        static SEEN_SCISSORS: std::sync::Mutex<Vec<(GLint, GLint, GLsizei, GLsizei)>> =
+            std::sync::Mutex::new(Vec::new());
+        let mut seen = SEEN_SCISSORS.lock().unwrap();
+        let vp = (x, y, width, height);
+        if !seen.contains(&vp) && seen.len() < 40 {
+            log!("ROTATION-DIAG glScissor({}, {}, {}, {})", x, y, width, height);
+            seen.push(vp);
+        }
+    }
     let factor = env.options.scale_hack.get() as GLsizei;
     let (x, y) = (x * factor, y * factor);
     let (width, height) = (width * factor, height * factor);
@@ -968,6 +978,16 @@ pub(crate) fn glViewport(
                 width,
                 height
             );
+        }
+    }
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        static SEEN_VIEWPORTS: std::sync::Mutex<Vec<(GLint, GLint, GLsizei, GLsizei)>> =
+            std::sync::Mutex::new(Vec::new());
+        let mut seen = SEEN_VIEWPORTS.lock().unwrap();
+        let vp = (x, y, width, height);
+        if !seen.contains(&vp) && seen.len() < 40 {
+            log!("ROTATION-DIAG glViewport({}, {}, {}, {})", x, y, width, height);
+            seen.push(vp);
         }
     }
     let factor = env.options.scale_hack.get() as GLsizei;
