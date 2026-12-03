@@ -47,7 +47,6 @@ env:
   ALSOFT_DRIVERS: "null"
   RUSTFLAGS: "-C link-arg=-latomic"
   LIBGL_ALWAYS_SOFTWARE: "1"
-  GAMES_DIR: ${{ runner.temp }}/spongebob-games
 
 jobs:
   diagnose:
@@ -115,7 +114,9 @@ jobs:
 
       - name: Download the SpongeBob games on the runner
         run: |
+          export GAMES_DIR="$RUNNER_TEMP/spongebob-games"
           mkdir -p "$GAMES_DIR"
+          echo "GAMES_DIR=$GAMES_DIR" >> "$GITHUB_ENV"
           python3 - <<'PYCODE'
           import json, os, urllib.request, urllib.parse
           ident = 'spongebob-ios-archive'
