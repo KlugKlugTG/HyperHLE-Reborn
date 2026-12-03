@@ -1,53 +1,360 @@
 ### build.log (errors and warnings)
-12:error: no rules expected `,`
-29:error: could not compile `touchHLE` (lib) due to 1 previous error
+12:error[E0407]: method `is_es2` is not a member of trait `GLESContext`
+20:error[E0407]: method `is_es3` is not a member of trait `GLESContext`
+28:error[E0407]: method `pvrtc_native` is not a member of trait `GLESContext`
+36:warning: unused import: `DeviceOrientation`
+44:warning: unused import: `native_backtrace_lines`
+50:warning: unused import: `SystemTime`
+56:warning: type `vDSP_Length` should have an upper camel case name
+64:warning: unused import: `CFStringCompare`
+70:warning: unused import: `SafeWrite`
+76:warning: unused imports: `eofErr` and `paramErr`
+82:warning: unused import: `super::ca_layer::CALayerHostObject`
+88:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+94:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+100:warning: unused import: `crate::Environment`
+106:warning: unused import: `HashSet`
+112:warning: unused import: `todo_objc_setter`
+118:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+124:warning: unused import: `crate::Environment`
+130:warning: unused import: `crate::mem::ConstVoidPtr`
+136:warning: unused import: `crate::objc::nil`
+142:warning: unused import: `WRITE_ONLY_OES`
+148:warning: unused import: `Ordering`
+154:warning: unused import: `nil`
+160:warning: unused import: `autorelease`
+166:warning: unused import: `crate::Environment`
+172:warning: unused import: `msg_class`
+178:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+184:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+190:warning: unused import: `self`
+196:warning: unused import: `crate::frameworks::uikit::ui_application`
+202:warning: unused import: `super::gles_generic::GLES`
+208:warning: unused imports: `ConstantExports` and `HostConstant`
+214:warning: type `locale_t` should have an upper camel case name
+220:warning: unused import: `Ptr`
+226:warning: unused import: `crate::abi::GuestFunction`
+232:warning: unused import: `SafeWrite`
+238:warning: unused import: `MutVoidPtr`
+244:warning: unused import: `Category`
+250:warning: unused import: `crate::gles::gles2_raw as gles2`
+256:warning: variable does not need to be mutable
+266:warning: variable does not need to be mutable
+274:warning: variable does not need to be mutable
+282:warning: variable does not need to be mutable
+290:warning: variable does not need to be mutable
+298:warning: variable does not need to be mutable
+306:warning: variable does not need to be mutable
+314:warning: variable does not need to be mutable
+322:error[E0308]: mismatched types
+331:warning: variable does not need to be mutable
+339:warning: variable does not need to be mutable
+347:warning: variable does not need to be mutable
+355:error[E0277]: the trait bound `&mut HeadlessGLESContext: gles_generic::GLES` is not satisfied
+368:error[E0277]: the trait bound `&mut HeadlessGLESContext: gles_generic::GLES` is not satisfied
+381:warning: unreachable expression
+398:warning: unused import: `GLES`
+404:warning: unused variable: `env`
+412:warning: unused variable: `env`
+418:warning: unnecessary `unsafe` block
+426:warning: value assigned to `press` is never read
+437:warning: value assigned to `long_pressed_icon` is never read
+446:warning: variable does not need to be mutable
+454:warning: variable does not need to be mutable
+462:warning: unnecessary `unsafe` block
+471:warning: unnecessary `unsafe` block
+480:warning: unnecessary `unsafe` block
+489:warning: unnecessary `unsafe` block
+498:warning: variable does not need to be mutable
+506:warning: unused variable: `error`
+546:warning: unused variable: `matches_txt`
+552:warning: unused variable: `matches_a`
+558:warning: variable does not need to be mutable
+566:warning: variable does not need to be mutable
+574:warning: variable does not need to be mutable
+582:warning: variable does not need to be mutable
+590:warning: variable does not need to be mutable
+598:warning: unreachable pattern
+608:warning: unused variable: `buffer`
+648:warning: unused variable: `domain_name`
+688:warning: unused variable: `abs`
+694:warning: unused variable: `bounds`
+734:warning: unreachable pattern
+743:warning: unused variable: `field_bg_pos_adj`
+749:warning: unused variable: `search_text_pos_adj`
+755:warning: unused variable: `state`
+795:warning: unused variable: `new_filename`
+801:warning: unnecessary `unsafe` block
+807:warning: unused variable: `idx_start`
+813:warning: unused variable: `window`
+819:warning: unused variable: `name`
+825:warning: unnecessary `unsafe` block
+831:warning: variable `text_vmaddr` is assigned to, but never used
+839:warning: value assigned to `text_vmaddr` is never read
+847:warning: unreachable pattern
+855:warning: unused variable: `EAFNOSUPPORT`
+870:warning: value assigned to `count` is never read
+879:warning: unused variable: `env`
+885:warning: unused variable: `env`
+891:warning: unused variable: `env`
+897:warning: unreachable pattern
+906:warning: unreachable pattern
+915:warning: variable does not need to be mutable
+923:warning: unused variable: `enabled`
+929:warning: unused variable: `mem`
+935:warning: variable does not need to be mutable
+943:warning: unused variable: `abs`
+949:warning: variable does not need to be mutable
+957:warning: unused variable: `vx`
+963:warning: unused variable: `vy`
+971:warning: `touchHLE` (lib) generated 102 warnings
+972:error: could not compile `touchHLE` (lib) due to 6 previous errors; 102 warnings emitted
+973:warning: unused dependency `cmake`
+981:warning: unused dependency `gl_generator`
+988:warning: `touchHLE` (manifest) generated 2 warnings
 
 ### build.log (error context: 14 lines after each error)
-12:error: no rules expected `,`
-13-    --> src/frameworks/audio_toolbox/audio_queue.rs:1249:46
+12:error[E0407]: method `is_es2` is not a member of trait `GLESContext`
+13-    --> src/gles.rs:1728:5
 14-     |
-15-1249 |                  the {} Hz the app asked for",
-16-     |                                              ^ no rules expected this token in macro call
-17-     |
-18-    ::: src/log.rs:70:1
-19-     |
-20-  70 | macro_rules! log_once {
-21-     | --------------------- when calling this macro
+15-1728 | /     fn is_es2(&self) -> bool {
+16-1729 | |         false
+17-1730 | |     }
+18-     | |_____^ not a member of trait `GLESContext`
+19-
+20:error[E0407]: method `is_es3` is not a member of trait `GLESContext`
+21-    --> src/gles.rs:1732:5
 22-     |
-23-note: while trying to match meta-variable `$msg:literal`
-24-    --> src/log.rs:71:6
-25-     |
-26-  71 |     ($msg:literal) => {{
+23-1732 | /     fn is_es3(&self) -> bool {
+24-1733 | |         false
+25-1734 | |     }
+26-     | |_____^ not a member of trait `GLESContext`
+27-
+28:error[E0407]: method `pvrtc_native` is not a member of trait `GLESContext`
+29-    --> src/gles.rs:1736:5
+30-     |
+31-1736 | /     fn pvrtc_native(&self) -> bool {
+32-1737 | |         false
+33-1738 | |     }
+34-     | |_____^ not a member of trait `GLESContext`
+35-
+36-warning: unused import: `DeviceOrientation`
+37-  --> src/bundle.rs:17:35
+38-   |
+39-17 | use crate::window::{DeviceFamily, DeviceOrientation};
+40-   |                                   ^^^^^^^^^^^^^^^^^
+41-   |
+42-   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 --
-29:error: could not compile `touchHLE` (lib) due to 1 previous error
+322:error[E0308]: mismatched types
+323-    --> src/frameworks/opengles/eagl.rs:1289:20
+324-     |
+325-1018 | - (bool)renderbufferStorage:(NSUInteger)target
+326-     |    ---- expected `bool` because of return type
+327-...
+328-1289 |             return 0;
+329-     |                    ^ expected `bool`, found integer
+330-
+331-warning: variable does not need to be mutable
+332-   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
+333-    |
+334-173 |     let mut host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+335-    |         ----^^^^
+336-    |         |
+--
+355:error[E0277]: the trait bound `&mut HeadlessGLESContext: gles_generic::GLES` is not satisfied
+356-    --> src/gles.rs:1748:41
+357-     |
+358-1748 |         crate::gles::CurrentGLES::Other(Box::new(self))
+359-     |                                         ^^^^^^^^^^^^^^ the trait `gles_generic::GLES` is not implemented for `&mut HeadlessGLESContext`
+360-     |
+361-help: the trait `gles_generic::GLES` is implemented for `HeadlessGLESContext`
+362-    --> src/gles.rs:1760:1
+363-     |
+364-1760 | impl GLES for HeadlessGLESContext {
+365-     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+366-     = note: required for the cast from `Box<&mut HeadlessGLESContext>` to `Box<dyn gles_generic::GLES>`
+367-
+368:error[E0277]: the trait bound `&mut HeadlessGLESContext: gles_generic::GLES` is not satisfied
+369-    --> src/gles.rs:1756:41
+370-     |
+371-1756 |         crate::gles::CurrentGLES::Other(Box::new(self))
+372-     |                                         ^^^^^^^^^^^^^^ the trait `gles_generic::GLES` is not implemented for `&mut HeadlessGLESContext`
+373-     |
+374-help: the trait `gles_generic::GLES` is implemented for `HeadlessGLESContext`
+375-    --> src/gles.rs:1760:1
+376-     |
+377-1760 | impl GLES for HeadlessGLESContext {
+378-     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+379-     = note: required for the cast from `Box<&mut HeadlessGLESContext>` to `Box<dyn gles_generic::GLES>`
+380-
+381-warning: unreachable expression
+382-    --> src/window.rs:3381:9
+--
+972:error: could not compile `touchHLE` (lib) due to 6 previous errors; 102 warnings emitted
+973-warning: unused dependency `cmake`
+974-   --> Cargo.toml:152:1
+975-    |
+976-152 | cmake = { workspace = true }
+977-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+978-    |
+979-    = note: `cargo::unused_dependencies` is set to `warn` by default
+980-help: consider removing the dependency on `cmake`
+981-warning: unused dependency `gl_generator`
+982-   --> Cargo.toml:153:1
+983-    |
+984-153 | gl_generator = { workspace = true }
+985-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+986-    |
 
 ### build.log (last 150 lines)
-    Updating crates.io index
-   Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
-   Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
-   Compiling touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
-   Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
-   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
-   Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
-   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
-   Compiling touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
-   Compiling symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
-   Compiling symphonia v0.6.0
-error: no rules expected `,`
-    --> src/frameworks/audio_toolbox/audio_queue.rs:1249:46
-     |
-1249 |                  the {} Hz the app asked for",
-     |                                              ^ no rules expected this token in macro call
-     |
-    ::: src/log.rs:70:1
-     |
-  70 | macro_rules! log_once {
-     | --------------------- when calling this macro
-     |
-note: while trying to match meta-variable `$msg:literal`
-    --> src/log.rs:71:6
-     |
-  71 |     ($msg:literal) => {{
-     |      ^^^^^^^^^^^^
+warning: value assigned to `text_vmaddr` is never read
+   --> src/libc/mach_o.rs:926:17
+    |
+926 |                 text_vmaddr = vmaddr;
+    |                 ^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
 
-error: could not compile `touchHLE` (lib) due to 1 previous error
+warning: unreachable pattern
+   --> src/libc/netdb.rs:804:9
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |         ----------------- matches all the relevant values
+804 |         Err(_) => return EAI_FAIL,
+    |         ^^^^^^ no value can reach this
+
+warning: unused variable: `EAFNOSUPPORT`
+   --> src/libc/netdb.rs:803:13
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |             ^^^^^^^^^^^^
+    |
+help: you might have meant to pattern match on the similarly named constant `EAFNOSUPPORT`
+    |
+803 |         Err(libc::errno::EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +++++++++++++
+help: if this is intentional, prefix it with an underscore
+    |
+803 |         Err(_EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +
+
+warning: value assigned to `count` is never read
+    --> src/libc/posix_io.rs:1734:21
+     |
+1734 |     let mut count = 0i32;
+     |                     ^^^^ this value is reassigned later and never used
+...
+1745 |         count = ready;
+     |         ------------- `count` is overwritten here before the previous value is read
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:18:16
+   |
+18 | fn res_9_ninit(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:24:19
+   |
+24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:29:17
+   |
+29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unreachable pattern
+   --> src/libc/time.rs:916:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+916 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/libc/time.rs:947:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+947 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+    --> src/libc/time.rs:1129:9
+     |
+1129 |     let mut usage = rusage {
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `enabled`
+   --> src/trainer.rs:323:17
+    |
+323 |             let enabled = self.enabled;
+    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
+
+warning: unused variable: `mem`
+   --> src/trainer.rs:656:9
+    |
+656 |         mem: &Mem,
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
+
+warning: variable does not need to be mutable
+   --> src/trainer_ui.rs:424:13
+    |
+424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `abs`
+   --> src/trainer_ui.rs:601:21
+    |
+601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+warning: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+Some errors have detailed explanations: E0277, E0308, E0407.
+For more information about an error, try `rustc --explain E0277`.
+warning: `touchHLE` (lib) generated 102 warnings
+error: could not compile `touchHLE` (lib) due to 6 previous errors; 102 warnings emitted
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
