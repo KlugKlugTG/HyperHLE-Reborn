@@ -127,25 +127,25 @@ jobs:
           set +e
           xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py \
-            --touchhle run-x11/touchHLE \
-            --ipa "$RUNNER_TEMP/trench/game.ipa" \
-            --screenshot-dir results/shots \
-            --metrics-json results/metrics.json \
-            --run-seconds "${{ inputs.run_seconds || '35' }}" \
-            --no-wait-open-fail \
-            --extra-arg=--no-error-popup \
-            --extra-arg=--overlay=off \
-            --step 3:wait \
-            --step 8:wait \
-            --step 12:wait \
-            --step 16:wait \
-            --step 20:tap:240:160 \
-            --step 25:tap:240:194 \
-            --step 30:wait \
+            "$RUNNER_TEMP/trench/game.ipa" \
+            --exe ./touchHLE \
+            --cwd run-x11 \
+            --out results/shots \
+            --step "3:-" \
+            --step "5:-" \
+            --step "5:0.5,0.5" \
+            --step "5:0.5,0.5" \
+            --step "8:-" \
+            --step "8:-" \
+            --final-wait 5 \
+            --require-nonblack-frame \
+            --require-frame-change \
+            -- --no-error-popup --overlay=off \
             > results/tap-output.txt 2>&1
           echo "tap script exit status: $?" >> results/tap-output.txt
           set -e
           cp run-x11/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
+          cp results/shots/metrics.json results/metrics.json 2>/dev/null || true
 
       - name: Summarize logs and resize screenshots
         if: always()

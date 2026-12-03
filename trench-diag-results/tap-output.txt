@@ -1,8 +1,0 @@
-usage: ai-tap-sequence.py [-h] [--exe EXE] [--cwd CWD] [--out OUT]
-                          [--window-title WINDOW_TITLE] [--step STEP]
-                          [--final-wait FINAL_WAIT] [--require-touch-delivery]
-                          [--require-nonblack-frame] [--require-frame-change]
-                          [--require-frame-content] [--require-eagl-frames]
-                          app
-ai-tap-sequence.py: error: unrecognized arguments: --touchhle --ipa /home/runner/work/_temp/trench/game.ipa --screenshot-dir results/shots --metrics-json results/metrics.json --run-seconds 35 --no-wait-open-fail --extra-arg=--no-error-popup --extra-arg=--overlay=off
-tap script exit status: 2
