@@ -900,7 +900,13 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
         return None;
     }
     let frame: CGRect = msg![env; this frame];
-    let (mut x, mut y, mut w, mut h) = env.window().guest_frame_to_window_px(frame);
+    // Mapping the frame to host pixels needs a window; a headless run has
+    // nothing to draw a native overlay on anyway. (Mapped in a short-lived
+    // borrow: the `msg!` calls below need `env` back.)
+    let (mut x, mut y, mut w, mut h) = match env.window.as_ref() {
+        Some(window) => window.guest_frame_to_window_px(frame),
+        None => return None,
+    };
     if w <= 0 || h <= 0 {
         // The view itself has no extent yet. Apps commonly add the web
         // view to a container and let autoresizing size it — which never
@@ -910,7 +916,10 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
         let superview: id = msg![env; this superview];
         if superview != nil {
             let super_frame: CGRect = msg![env; superview frame];
-            let (sx, sy, sw, sh) = env.window().guest_frame_to_window_px(super_frame);
+            let (sx, sy, sw, sh) = match env.window.as_ref() {
+                Some(window) => window.guest_frame_to_window_px(super_frame),
+                None => (0, 0, 0, 0),
+            };
             if sw > 0 && sh > 0 {
                 log!("UIWebView overlay: view has no extent yet; using superview frame");
                 x = sx;

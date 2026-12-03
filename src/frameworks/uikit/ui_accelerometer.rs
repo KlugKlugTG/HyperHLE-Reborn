@@ -74,7 +74,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.framework_state.uikit.ui_accelerometer.delegate = None;
     } else {
         if env.framework_state.uikit.ui_accelerometer.delegate != Some(delegate) {
-            env.window().print_accelerometer_notice(&env.options);
+            // The notice is about host input devices; headless runs have none.
+            if let Some(window) = env.window.as_ref() {
+                window.print_accelerometer_notice(&env.options);
+            }
         }
         env.framework_state.uikit.ui_accelerometer.delegate = Some(delegate);
     }
@@ -169,7 +172,12 @@ pub(super) fn handle_accelerometer(env: &mut Environment) -> Option<Instant> {
     // UIKit creates and drains autorelease pools when handling events.
     let pool: id = msg_class![env; NSAutoreleasePool new];
 
-    let (x, y, z) = env.window().get_acceleration(&env.options);
+    // A headless run has no mouse or controller to read; report a device
+    // that is lying flat on a table instead of panicking.
+    let (x, y, z) = match env.window.as_ref() {
+        Some(window) => window.get_acceleration(&env.options),
+        None => (0.0, 0.0, 1.0),
+    };
     let timestamp: NSTimeInterval = {
         let process_info = msg_class![env; NSProcessInfo processInfo];
         msg![env; process_info systemUptime]

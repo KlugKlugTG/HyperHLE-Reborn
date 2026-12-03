@@ -143,21 +143,17 @@ struct UITraitCollectionHostObject {
 impl HostObject for UITraitCollectionHostObject {}
 
 fn screen_trait_values(env: &mut crate::Environment) -> (NSInteger, NSInteger, NSInteger, CGFloat) {
-    if env.window.is_none() {
-        return (
-            UI_USER_INTERFACE_IDIOM_PHONE,
-            UI_USER_INTERFACE_SIZE_CLASS_COMPACT,
-            UI_USER_INTERFACE_SIZE_CLASS_REGULAR,
-            1.0,
-        );
-    }
-    let idiom = if env.window().device_family().is_ipad() {
+    // The window-backed values are only available with a window, so fall back
+    // to the emulated device's own configuration in headless runs; that is
+    // still the device the app thinks it is running on.
+    let family = crate::window::device_family_of(env);
+    let idiom = if family.is_ipad() {
         UI_USER_INTERFACE_IDIOM_PAD
     } else {
         UI_USER_INTERFACE_IDIOM_PHONE
     };
     let landscape = matches!(
-        env.window().current_rotation(),
+        crate::window::current_rotation_of(env),
         crate::window::DeviceOrientation::LandscapeLeft
             | crate::window::DeviceOrientation::LandscapeRight
     );
@@ -181,7 +177,7 @@ fn screen_trait_values(env: &mut crate::Environment) -> (NSInteger, NSInteger, N
         idiom,
         horizontal,
         vertical,
-        env.window().screen_scale() as CGFloat,
+        crate::window::screen_scale_of(env) as CGFloat,
     )
 }
 

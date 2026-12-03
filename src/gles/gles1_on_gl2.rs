@@ -185,6 +185,33 @@ pub const ARRAYS: &[ArrayInfo] = &[
     },
 ];
 
+/// Log (once per enum value) a `glEnableClientState`/`glDisableClientState`
+/// argument that OpenGL ES 1.1 doesn't define.
+///
+/// GLES 1.1 only has the four client-state arrays in [ARRAYS]; desktop GL
+/// engines that were ported to iOS still reach for arrays like
+/// `GL_INDEX_ARRAY` (0x8079, e.g. Torque Game Builder's quad batch), which
+/// real OpenGL ES answers with `GL_INVALID_ENUM` and ignores. Asserting here
+/// instead took the whole emulator down — that is what made "SpongeBob
+/// Jellyfish Jam" (`com.mtvn.SpongeBobJellyFishJam`) close immediately after
+/// launching — so ignore the call like the `glEnable`/`glDisable` paths above
+/// do for capabilities we don't know.
+fn log_unknown_client_array(fn_name: &str, array: GLenum) {
+    static SEEN: OnceLock<Mutex<HashSet<GLenum>>> = OnceLock::new();
+    let first = SEEN
+        .get_or_init(|| Mutex::new(HashSet::new()))
+        .lock()
+        .map(|mut seen| seen.insert(array))
+        .unwrap_or(true);
+    if first {
+        log!(
+            "Warning: Tolerating {fn_name}({array:#x}) of a client-state array \
+             OpenGL ES 1.1 doesn't have; ignoring it, like real GLES' \
+             GL_INVALID_ENUM [first occurrence only]"
+        );
+    }
+}
+
 /// Table of `glGet` parameters shared by OpenGL ES 1.1 and OpenGL 2.1.
 const GET_PARAMS: ParamTable = ParamTable(&[
     (gl21::ACTIVE_TEXTURE, ParamType::Int, 1),
@@ -1385,8 +1412,9 @@ impl GLES for GLES1OnGL2<'_> {
                 "Tolerating glEnableClientState({:#x}) of a capability",
                 array
             );
-        } else {
-            assert!(ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == array));
+        } else if !ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == array) {
+            log_unknown_client_array("glEnableClientState", array);
+            return;
         }
         gl21::EnableClientState(array);
     }
@@ -1404,8 +1432,9 @@ impl GLES for GLES1OnGL2<'_> {
                 "Tolerating glDisableClientState({:#x}) of a capability",
                 array
             );
-        } else {
-            assert!(ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == array));
+        } else if !ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == array) {
+            log_unknown_client_array("glDisableClientState", array);
+            return;
         }
         gl21::DisableClientState(array);
     }

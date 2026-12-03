@@ -138,7 +138,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_DEVICE_ORIENTATION_END
 
-    match env.window().current_rotation() {
+    // `window::current_rotation_of` also works headless, where a
+    // `-[UIDevice orientation]` query used to take the guest down.
+    match crate::window::current_rotation_of(env) {
         DeviceOrientation::Portrait      => UIDeviceOrientationPortrait,
         DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
         DeviceOrientation::LandscapeLeft  => UIDeviceOrientationLandscapeLeft,
@@ -147,7 +149,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setOrientation:(UIDeviceOrientation)orientation {
-    env.window_mut().rotate_device(match orientation {
+    let device_orientation = match orientation {
         UIDeviceOrientationPortrait      => DeviceOrientation::Portrait,
         UIDeviceOrientationPortraitUpsideDown => DeviceOrientation::PortraitUpsideDown,
         UIDeviceOrientationLandscapeLeft  => DeviceOrientation::LandscapeLeft,
@@ -156,7 +158,15 @@ pub const CLASSES: ClassExports = objc_classes! {
             log!("Warning: UIDevice setOrientation:{} not handled, ignoring", orientation);
             return;
         }
-    });
+    };
+    // Rotating the host window needs a window; headless runs (the app picker's
+    // CI harness among them) only have to remember what the app asked for, so
+    // that `-[UIDevice orientation]` reports it back.
+    if let Some(window) = env.window.as_mut() {
+        window.rotate_device(device_orientation);
+    } else {
+        crate::window::set_headless_rotation(device_orientation);
+    }
 }
 
 - (bool)isGeneratingDeviceOrientationNotifications {
@@ -175,7 +185,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_MODEL_END
 
-    let family = env.window().device_family();
+    let family = crate::window::device_family_of(env);
     let model = if family.is_ipad() {
         "iPad"
     } else if family.is_ipod_touch() {
@@ -198,7 +208,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_NAME_END
 
-    let family = env.window().device_family();
+    let family = crate::window::device_family_of(env);
     let name = if family.is_ipad() {
         "iPad"
     } else if family.is_ipod_touch() {
@@ -280,7 +290,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_IDIOM_END
 
-    if env.window().device_family().is_ipad() {
+    if crate::window::device_family_of(env).is_ipad() {
         UIUserInterfaceIdiomPad
     } else {
         UIUserInterfaceIdiomPhone
@@ -352,7 +362,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // This must agree with sysctl/uname: apps with device whitelists (e.g.
     // BioShock) check the model through UIDevice categories like this one
     // and refuse to start the engine if they see an unsupported device.
-    let machine_name = env.window().device_family().machine_name();
+    let machine_name = crate::window::device_family_of(env).machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 
@@ -366,7 +376,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_HWMODEL_END
 
-    let machine_name = env.window().device_family().machine_name();
+    let machine_name = crate::window::device_family_of(env).machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 

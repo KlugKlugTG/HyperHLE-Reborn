@@ -159,6 +159,39 @@ pub static LAST_HOST_CALL_SYMBOL_PTR: std::sync::atomic::AtomicUsize =
 pub static LAST_HOST_CALL_SYMBOL_LEN: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(0);
 
+/// Should this host-function call be logged with its arguments and return
+/// value? Off by default; opt in with `TOUCHHLE_TRACE_HOST_CALLS`, or
+/// `TOUCHHLE_TRACE_HOST_CALLS_<SYMBOL>` (for example
+/// `TOUCHHLE_TRACE_HOST_CALLS_AudioQueueEnqueueBuffer`) to trace a single API.
+///
+/// The symbol table is what the guest linked against, so on a crash this is
+/// the only way to see which host APIs a game actually reaches for; games
+/// that "load but play no sound" usually go through one we only partly
+/// implement, and the log is what tells us which one.
+fn host_call_tracing_enabled(symbol: &str) -> bool {
+    use std::sync::atomic::{AtomicU8, Ordering};
+    // 0 = not looked up yet, 1 = trace everything, 2 = trace nothing.
+    static MODE: AtomicU8 = AtomicU8::new(0);
+    let mode = MODE.load(Ordering::Relaxed);
+    if mode == 0 {
+        let mode = if std::env::var_os("TOUCHHLE_TRACE_HOST_CALLS").is_some() {
+            1
+        } else {
+            2
+        };
+        MODE.store(mode, Ordering::Relaxed);
+        if mode == 2 {
+            return false;
+        }
+    } else if mode == 2 {
+        return false;
+    }
+    // Per-symbol opt-in. Names come from the same table the crash
+    // diagnostics use, so they're always valid `str`.
+    let per_symbol = format!("TOUCHHLE_TRACE_HOST_CALLS_{}", symbol.to_uppercase());
+    std::env::var_os(per_symbol).is_some()
+}
+
 /// How a guest process ended, independently of the host process.
 #[derive(Clone, Copy, Debug)]
 pub enum GuestTermination {
@@ -705,6 +738,10 @@ impl Environment {
         };
         log!("{:?} device family is chosen.", device_family);
         options.device_family = Some(device_family);
+        // UIKit's device identity has to be answerable without a window:
+        // headless runs have none, and `-[UIDevice model]` & friends used to
+        // panic there instead of reporting the emulated device.
+        window::set_device_family(device_family);
 
         // Read the executable before constructing the Mach-O image below;
         // this lets us reuse the bytes instead of reading the file twice.
@@ -3928,9 +3965,32 @@ impl Environment {
                                 }
                             }
                             let previous_origin = self.replace_direct_guest_call(true);
+                            let trace_symbol = self.dyld.svc_symbol(svc);
+                            let trace_host_call = host_call_tracing_enabled(trace_symbol);
+                            if trace_host_call {
+                                let regs = self.cpu.regs();
+                                log!(
+                                    "HOST-CALL t{} {} r0={:#010x} r1={:#010x} \
+                                     r2={:#010x} r3={:#010x}",
+                                    self.current_thread,
+                                    trace_symbol,
+                                    regs[0],
+                                    regs[1],
+                                    regs[2],
+                                    regs[3]
+                                );
+                            }
                             {
-                                let _profile = crate::runtime_profile::scope(self.current_thread, self.dyld.svc_symbol(svc));
+                                let _profile = crate::runtime_profile::scope(self.current_thread, trace_symbol);
                                 f.call_from_guest(self);
+                            }
+                            if trace_host_call {
+                                log!(
+                                    "HOST-RET t{} {} => {:#010x}",
+                                    self.current_thread,
+                                    trace_symbol,
+                                    self.cpu.regs()[0]
+                                );
                             }
                             self.replace_direct_guest_call(previous_origin);
 

@@ -177,8 +177,11 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
         // when the app runs in landscape: the app rotates its own drawing and
         // the presenter rotates the finished frame. A panel built by the host
         // has to pre-rotate itself the same way, or it shows up sideways.
+        // The device orientation is tracked with or without a window; a
+        // headless run (the app picker's CI harness among them) still has to
+        // lay the panel out the way the app would see it.
         let panel_transform = panel_transform_for_orientation(
-            env.window().current_rotation(),
+            crate::window::current_rotation_of(env),
         );
         let _: () = msg![env; panel setTransform:panel_transform];
 

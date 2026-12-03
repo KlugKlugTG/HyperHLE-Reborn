@@ -33,7 +33,8 @@ use std::env;
 use std::f32::consts::{FRAC_PI_2, PI};
 use std::num::NonZeroU32;
 use std::ptr::null_mut;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 static ANDROID_ANGLE_UNAVAILABLE: AtomicBool = AtomicBool::new(false);
@@ -578,6 +579,85 @@ pub enum DeviceOrientation {
     PortraitUpsideDown,
     LandscapeLeft,
     LandscapeRight,
+}
+
+/// Device family chosen for the app that is currently running, recorded when
+/// its [Environment] is set up.
+///
+/// UIKit's device identity (`-[UIDevice model]`, `userInterfaceIdiom`,
+/// `hw.machine`) has to be answered from this rather than from the window:
+/// headless runs (`--headless`, used by the app picker's CI compatibility
+/// harness) have no window at all, and every query used to panic with "no
+/// window", taking the guest down instead of answering it.
+static DEVICE_FAMILY_OVERRIDE: Mutex<Option<DeviceFamily>> = Mutex::new(None);
+
+/// Orientation requested by the app running headless, see
+/// [set_headless_rotation].
+static HEADLESS_DEVICE_ORIENTATION: AtomicU8 = AtomicU8::new(0);
+
+/// Record the device family chosen for the app that is being launched.
+pub fn set_device_family(device_family: DeviceFamily) {
+    *DEVICE_FAMILY_OVERRIDE.lock().unwrap() = Some(device_family);
+}
+
+/// Device family of the running app, with or without a window.
+///
+/// UIKit's device identity (`-[UIDevice model]`, `userInterfaceIdiom`,
+/// `hw.machine`, `uname`) has to be answerable in headless runs too, which
+/// have no window to ask; see [DEVICE_FAMILY_OVERRIDE].
+pub fn device_family_of(env: &Environment) -> DeviceFamily {
+    match env.window.as_ref() {
+        Some(window) => window.device_family(),
+        None => match DEVICE_FAMILY_OVERRIDE.lock().unwrap().as_ref() {
+            Some(family) => *family,
+            None => DeviceFamily::iPhone,
+        },
+    }
+}
+
+/// Screen scale of the running app, with or without a window; see
+/// [device_family_of].
+pub fn screen_scale_of(env: &Environment) -> f32 {
+    match env.window.as_ref() {
+        Some(window) => window.screen_scale(),
+        None => device_family_of(env).scale_factor(),
+    }
+}
+
+/// Orientation the emulated device is in, with or without a window.
+///
+/// [Window::rotate_device] only moves the host window; the value the guest
+/// sees is tracked on [Window], which does not exist in headless runs. There,
+/// report what the app asked for (its startup orientation and any
+/// `setOrientation:`/`setStatusBarOrientation:` call), which is the same
+/// information.
+pub fn current_rotation_of(env: &Environment) -> DeviceOrientation {
+    match env.window.as_ref() {
+        Some(window) => window.current_rotation(),
+        None => HEADLESS_DEVICE_ORIENTATION
+            .load(Ordering::Relaxed)
+            .try_into()
+            .unwrap_or(DeviceOrientation::Portrait),
+    }
+}
+
+/// Remember the orientation a headless run asked for, so that
+/// [current_rotation_of] can report it back.
+pub fn set_headless_rotation(orientation: DeviceOrientation) {
+    HEADLESS_DEVICE_ORIENTATION.store(orientation as u8, Ordering::Relaxed);
+}
+
+impl TryFrom<u8> for DeviceOrientation {
+    type Error = ();
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        Ok(match value {
+            0 => DeviceOrientation::Portrait,
+            1 => DeviceOrientation::PortraitUpsideDown,
+            2 => DeviceOrientation::LandscapeLeft,
+            3 => DeviceOrientation::LandscapeRight,
+            _ => return Err(()),
+        })
+    }
 }
 fn normalize_portrait_size(size: (u32, u32)) -> (u32, u32) {
     if size.0 <= size.1 {
@@ -3476,6 +3556,12 @@ impl Window {
 }
 
 pub fn open_url(env: &mut Environment, url: &str) -> Result<(), String> {
+    // Headless runs have no desktop or browser to hand the URL to; reporting
+    // success would let the guest believe the user saw it.
+    if env.window.is_none() {
+        log!("Warning: open_url({:?}) ignored: running headless (no window)", url);
+        return Err("Running headless: no window to open URLs in".into());
+    }
     // On Android prefer our own JNI path to the system browser: SDL's
     // SDL_OpenURL goes through SDLActivity.openURL, which works, but doing
     // it directly keeps the intent flags predictable and avoids issues when
@@ -3507,6 +3593,11 @@ pub fn open_url(env: &mut Environment, url: &str) -> Result<(), String> {
 /// On Android this ensures URI permissions are granted for DocumentsProvider
 /// URIs. On other platforms it is identical to `open_url`.
 pub fn open_file_manager_url(env: &mut Environment, url: &str) -> Result<(), String> {
+    // See the note in `open_url` about headless runs.
+    if env.window.is_none() {
+        log!("Warning: open_file_manager_url({:?}) ignored: running headless", url);
+        return Err("Running headless: no window to open URLs in".into());
+    }
     #[cfg(target_os = "android")]
     {
         if url.starts_with("content://") {
@@ -3740,6 +3831,18 @@ pub fn show_alert_dialog(
     message: &str,
     buttons: &[&str],
 ) -> i32 {
+    // A dialog needs a host UI to be shown in, which headless runs don't
+    // have. The guest still has to be told the dialog went away, so log it
+    // and let the caller dismiss the alert as if the user had tapped the
+    // first button.
+    if env.window.is_none() {
+        log!(
+            "Warning: Alert {:?} ({:?}) not shown: running headless (no window)",
+            title,
+            message
+        );
+        return 0;
+    }
     let title = title.to_string();
     let message = message.to_string();
     let buttons: Vec<String> = buttons.iter().map(|s| s.to_string()).collect();

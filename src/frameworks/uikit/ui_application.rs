@@ -130,6 +130,18 @@ pub const UIApplicationStateActive: UIApplicationState = 0;
 pub const UIApplicationStateInactive: UIApplicationState = 1;
 pub const UIApplicationStateBackground: UIApplicationState = 2;
 
+/// Rotate the emulated device to `device_orientation`, or just remember the
+/// request when running headless (no window to rotate).
+fn rotate_device_or_record(env: &mut Environment, device_orientation: DeviceOrientation) {
+    if env.window.is_some() {
+        env.on_parent_stack_in_coroutine(move |window, _| {
+            window.rotate_device(device_orientation)
+        });
+    } else {
+        crate::window::set_headless_rotation(device_orientation);
+    }
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -231,7 +243,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_STATUSBAR_END
 
-    match env.window().current_rotation() {
+    // Works headless too; `-[UIApplication statusBarOrientation]` used to
+    // panic there ("no window") and take the guest down.
+    match crate::window::current_rotation_of(env) {
         DeviceOrientation::Portrait => UIDeviceOrientationPortrait,
         DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
         DeviceOrientation::LandscapeLeft => UIDeviceOrientationLandscapeLeft,
@@ -273,17 +287,20 @@ pub const CLASSES: ClassExports = objc_classes! {
             // Per Apple docs UIDeviceOrientationUnknown (0) means the
             // orientation cannot be determined.  Ignore it.
         }
+        // `on_parent_stack_in_coroutine` needs a real window, so headless
+        // runs (the app picker's CI harness among them) only record the
+        // orientation for `-[UIDevice orientation]` to report back.
         UIDeviceOrientationPortrait => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::Portrait));
+            rotate_device_or_record(env, DeviceOrientation::Portrait)
         }
         UIDeviceOrientationPortraitUpsideDown => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::PortraitUpsideDown));
+            rotate_device_or_record(env, DeviceOrientation::PortraitUpsideDown)
         }
         UIDeviceOrientationLandscapeLeft => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::LandscapeLeft));
+            rotate_device_or_record(env, DeviceOrientation::LandscapeLeft)
         }
         UIDeviceOrientationLandscapeRight => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::LandscapeRight));
+            rotate_device_or_record(env, DeviceOrientation::LandscapeRight)
         }
         _ => {
             log!("Warning: Orientation {} not handled yet (ignoring to prevent panic)", orientation);
@@ -298,10 +315,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)isIdleTimerDisabled {
-    !env.window().is_screen_saver_enabled()
+    // Screen-saver state is a host-window property; headless runs have no
+    // display to blank, so "the screen saver is active" is simply false.
+    env.window.as_ref().map(|w| !w.is_screen_saver_enabled()).unwrap_or(true)
 }
 - (())setIdleTimerDisabled:(bool)disabled {
-    env.on_parent_stack_in_coroutine(|window, _| window.set_screen_saver_enabled(!disabled))
+    // Screen-saver state lives on the host window, so this is a no-op in
+    // headless runs (there is no display to blank) rather than a panic.
+    if env.window.is_some() {
+        env.on_parent_stack_in_coroutine(move |window, _| {
+            window.set_screen_saver_enabled(!disabled)
+        });
+    }
 }
 
 - (bool)canOpenURL:(id)url { // NSURL
