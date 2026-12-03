@@ -19,7 +19,7 @@ on:
         type: string
       tap_steps:
         description: Space-separated WAIT:X,Y steps for the tap helper
-        default: "8:- 2:0.5,0.5 4:- 2:0.3,0.3 6:- 10:- 10:-"
+        default: "4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 8:- 6:- 6:0.5,0.5 8:- 6:0.5,0.8 8:- 6:0.5,0.2 8:- 10:-"
         type: string
       extra_args:
         description: Extra emulator arguments for the windowed run
@@ -27,7 +27,7 @@ on:
         type: string
       trace_env:
         description: Environment variables for the windowed run
-        default: "TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1"
+        default: "TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1"
         type: string
       skip_tests:
         description: Skip the lint + full test suite job
@@ -272,18 +272,18 @@ jobs:
         run: |
           mkdir -p results/shots
           rm -rf run-x11 && cp -r emulator run-x11
-          read -r -a steps <<< "${{ inputs.tap_steps || '8:- 2:0.5,0.5 4:- 2:0.3,0.3 6:- 10:- 10:-' }}"
+          read -r -a steps <<< "${{ inputs.tap_steps || '4:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 3:- 2:0.5,0.5 8:- 6:- 6:0.5,0.5 8:- 6:0.5,0.8 8:- 6:0.5,0.2 8:- 10:-' }}"
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
           read -r -a extra <<< "${{ inputs.extra_args || '' }}"
-          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1' }}
+          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1' }}
           set +e
           timeout 300s xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py "$GAME_DIR/game.ipa" \
               --exe "$GITHUB_WORKSPACE/run-x11/touchHLE" \
               --cwd "$GITHUB_WORKSPACE/run-x11" \
               --out "$GITHUB_WORKSPACE/results/shots" \
-              "${tap_args[@]}" --final-wait 5 \
+              "${tap_args[@]}" --final-wait 5 --require-nonblack-frame \
               -- --no-error-popup --overlay=off "${extra[@]}" \
             > results/tap-stdout.txt 2>&1
           echo "tap script exit status: $?" >> results/tap-stdout.txt
@@ -291,6 +291,12 @@ jobs:
           cp run-x11/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
           cp run-x11/DUMP.txt results/x11-dump.txt 2>/dev/null || true
           cp results/shots/metrics.json results/metrics.json 2>/dev/null || true
+          # Frames the compositor read back from its own render target and
+          # from the host window (TOUCHHLE_DUMP_COMPOSITE=1).
+          rm -rf results/composite
+          if [[ -d run-x11/composite-dump ]]; then
+            cp -r run-x11/composite-dump results/composite
+          fi
           ls -la results/shots | head -40
 
       - name: Summarize the logs
@@ -340,9 +346,20 @@ jobs:
               echo "### emulator diagnostics"
               grep -nE 'PRESENT-DIAG|PRESENT-ROUTE|EAGLContext .* FPS|RBSIZE|stencil|HOSTCALL|STALL-DIAG|Attempting to produce stack trace|^ *[0-9]+\. 0x|blocked_by' "$1" \
                 | head -300 | cut -c 1-500 || true
-              echo "### FBO / message / layer / touch traces"
-              grep -nE 'FBO-TRACE|MSGTRACE|LAYER |COMPOSITE-GEOM|THREAD |TOUCH|touch' "$1" \
-                | head -400 | cut -c 1-600 || true
+              echo "### FBO trace (first 200)"
+              grep -n 'FBO-TRACE' "$1" | head -200 | cut -c 1-400 || true
+              echo "### message trace (first 1500 unique class+selector pairs)"
+              grep -n 'MSGTRACE' "$1" | head -1500 | cut -c 1-300 || true
+              echo "### view operations (first 200)"
+              grep -n 'VIEWOP' "$1" | head -200 | cut -c 1-400 || true
+              echo "### touch trace (first 120)"
+              grep -nE 'TOUCH' "$1" | head -120 | cut -c 1-400 || true
+              echo "### layer tree dumps (first 90)"
+              grep -nE 'LAYER |COMPOSITE-GEOM|THREAD ' "$1" | head -90 | cut -c 1-900 || true
+              echo "### composite readback and resource traces (first 150)"
+              grep -nE 'COMPOSITE-DIAG|RESOURCE-TRACE|UIImage:' "$1" | head -150 | cut -c 1-400 || true
+              echo "### fixed-function and image diagnostics (first 40)"
+              grep -nE 'fixed-function|not found in bundle' "$1" | head -40 | cut -c 1-400 || true
               echo "### runtime profile (first 150 lines)"
               grep -n 'RUNTIME-PROFILE' "$1" | head -150 | cut -c 1-300 || true
               echo "### FULLSCREEN-DIAG (first 12)"
@@ -383,6 +400,16 @@ jobs:
               i=$((i + 1))
               [[ $i -le 12 ]] || break
               convert "$png" -resize 480x -quality 75 "$out/shots/$(basename "${png%.png}").jpg" || true
+            done
+          fi
+          if [[ -d results/composite ]]; then
+            mkdir -p "$out/composite"
+            i=0
+            for ppm in results/composite/*.ppm; do
+              [[ -f "$ppm" ]] || continue
+              i=$((i + 1))
+              [[ $i -le 50 ]] || break
+              convert "$ppm" -quality 80 "$out/composite/$(basename "${ppm%.ppm}").jpg" || true
             done
           fi
           du -sh "$RESULT_DIR" || true

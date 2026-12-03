@@ -196,6 +196,132 @@ unsafe fn load_matrix(gles: &mut dyn GLES, matrix: Matrix<4>) {
     gles.LoadMatrixf(matrix.columns().as_ptr() as *const _);
 }
 
+/// Summary of an RGBA8 image, for the black-screen diagnostics below.
+#[derive(Debug, PartialEq, Eq)]
+struct RgbaStats {
+    /// Pixels with at least one non-zero colour channel.
+    non_black: usize,
+    /// Pixels with a non-zero alpha channel.
+    non_transparent: usize,
+    /// Highest value of any channel.
+    max: u8,
+}
+
+fn rgba_stats(pixels: &[u8]) -> RgbaStats {
+    let mut stats = RgbaStats {
+        non_black: 0,
+        non_transparent: 0,
+        max: 0,
+    };
+    for pixel in pixels.chunks_exact(4) {
+        stats.max = stats.max.max(pixel.iter().copied().max().unwrap_or(0));
+        if pixel[..3].iter().any(|&channel| channel != 0) {
+            stats.non_black += 1;
+        }
+        if pixel[3] != 0 {
+            stats.non_transparent += 1;
+        }
+    }
+    stats
+}
+
+#[cfg(test)]
+#[test]
+fn rgba_stats_counts_black_and_transparent_pixels() {
+    let stats = rgba_stats(&[
+        0, 0, 0, 0, // transparent black
+        0, 0, 0, 255, // opaque black
+        10, 0, 0, 255, // opaque red
+        0, 0, 5, 0, // transparent blue
+        1, 2, 3, // incomplete pixel, ignored
+    ]);
+    assert_eq!(
+        stats,
+        RgbaStats {
+            non_black: 2,
+            non_transparent: 2,
+            max: 255,
+        }
+    );
+}
+
+/// Read a rectangle of a framebuffer back as RGBA8.
+unsafe fn composite_readback(
+    gles: &mut dyn GLES,
+    framebuffer: GLuint,
+    rect: (u32, u32, u32, u32),
+) -> Vec<u8> {
+    let (x, y, width, height) = rect;
+    let mut pixels = vec![0u8; width as usize * height as usize * 4];
+    gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, framebuffer);
+    gles.ReadPixels(
+        x as _,
+        y as _,
+        width as _,
+        height as _,
+        gles11::RGBA,
+        gles11::UNSIGNED_BYTE,
+        pixels.as_mut_ptr() as *mut GLvoid,
+    );
+    pixels
+}
+
+/// DIAG (TOUCHHLE_DUMP_COMPOSITE=1): read back the frame the compositor just
+/// produced, from both the render-to-texture target and the host window
+/// framebuffer, and log how much of it is non-black. A few frames are also
+/// written to `composite-dump/*.ppm`. This tells apart "the layers were
+/// composited black" from "the frame was lost while presenting it".
+unsafe fn dump_composite_diag(
+    gles: &mut dyn GLES,
+    composite_framebuffer: GLuint,
+    composite_size: (u32, u32),
+    host_framebuffer: GLuint,
+    viewport: (u32, u32, u32, u32),
+) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static FRAME: AtomicU32 = AtomicU32::new(0);
+
+    let frame = FRAME.fetch_add(1, Ordering::Relaxed);
+    // The first frame is often legitimately blank. After that, one sample
+    // every five seconds for the first two minutes is enough to follow a
+    // session, and it keeps both the readback cost and the number of dump
+    // files small.
+    if frame != 0 && (frame % 300 != 0 || frame > 7200) {
+        return;
+    }
+
+    let targets = [
+        ("texture", composite_framebuffer, (0, 0, composite_size.0, composite_size.1)),
+        ("window", host_framebuffer, viewport),
+    ];
+    for (name, framebuffer, rect) in targets {
+        let pixels = composite_readback(gles, framebuffer, rect);
+        let stats = rgba_stats(&pixels);
+        let pixel_count = rect.2 as usize * rect.3 as usize;
+        log!(
+            "COMPOSITE-DIAG frame={} target={} rect=({}, {}, {}, {}) non_black={}/{} non_transparent={}/{} max={}",
+            frame,
+            name,
+            rect.0,
+            rect.1,
+            rect.2,
+            rect.3,
+            stats.non_black,
+            pixel_count,
+            stats.non_transparent,
+            pixel_count,
+            stats.max
+        );
+        let path = format!("composite-dump/{}_f{:05}.ppm", name, frame);
+        if std::fs::create_dir_all("composite-dump").is_ok() {
+            crate::debug::write_ppm(&path, rect.2, rect.3, &crate::debug::rgba8_to_rgb8(&pixels));
+        }
+    }
+    // Leave the host framebuffer bound, as `present_frame` did.
+    gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, host_framebuffer);
+    let _ = gles.GetError();
+}
+
 // Core Animation presents at refresh boundaries and drops missed frames.
 // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/Introduction/Introduction.html
 const COMPOSITION_INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / 60);
@@ -388,6 +514,13 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
 
     let window = env.window.as_mut().unwrap();
     let mut gles = window.make_internal_gl_ctx_current();
+    if !gles.supports_fixed_function() {
+        log_once!(
+            "Warning: the internal OpenGL ES context has no fixed-function \
+             pipeline, so the Core Animation compositor cannot draw any layer \
+             with it and the window will stay black."
+        );
+    }
 
     // The compositor shares the GL context with the guest app, but on real
     // iOS Core Animation composites on its own render queue: the app's GL
@@ -564,6 +697,13 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
             fb_height,
         ));
     }
+    let composite_framebuffer = env
+        .framework_state
+        .core_animation
+        .composition
+        .texture_framebuffer
+        .map(|(_, framebuffer, _, _)| framebuffer)
+        .unwrap_or(0);
 
     // Set up various other GL objects that will be reused on every frame.
     let misc_gl_objects = env
@@ -713,8 +853,16 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                         env.objc.get_class_name(c).to_string()
                     }
                 };
+                let image = if h.contents != nil
+                    && core_surface::surface(&env.objc, h.contents).is_none()
+                {
+                    let image = cg_image::borrow_image(&env.objc, h.contents);
+                    Some((image.dimensions(), rgba_stats(image.pixels())))
+                } else {
+                    None
+                };
                 log!(
-                    "LAYER {:indent$}{} ({:?}) delegate={} bounds={:?} pos={:?} transform={:?} hidden={} opaque={} opacity={} bg={:?} contents={} pixels={} ctx={}",
+                    "LAYER {:indent$}{} ({:?}) delegate={} bounds={:?} pos={:?} transform={:?} hidden={} opaque={} opacity={} bg={:?} contents={} pixels={} ctx={} image={:?}",
                     "",
                     cls(layer),
                     layer,
@@ -729,6 +877,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                     h.contents != nil,
                     h.presented_pixels.as_ref().map(|p| (p.1, p.2)).is_some(),
                     h.cg_context.is_some(),
+                    image,
                     indent = depth * 2
                 );
                 for &s in &h.sublayers {
@@ -792,6 +941,15 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
             present_frame_args.2,
             present_frame_args.3,
         );
+        if crate::env_flag_cached!("TOUCHHLE_DUMP_COMPOSITE") {
+            dump_composite_diag(
+                gles.as_mut(),
+                composite_framebuffer,
+                (fb_width, fb_height),
+                host_framebuffer,
+                present_frame_args.0,
+            );
+        }
         // Hand the context back to the guest with the buffer bindings it
         // left behind (see the save at the top of this function).
         gles.BindBuffer(gles11::ARRAY_BUFFER, saved_array_buffer as _);

@@ -289,6 +289,19 @@ fn fullscreen_frame_matches_screen(frame: CGRect, screen: CGRect) -> bool {
         && nearly_equal(frame_size.height, screen_size.height, TOLERANCE)
 }
 
+/// `find_fullscreen_eagl_layer` is consulted on every compositor frame, so
+/// the `FULLSCREEN-DIAG` lines (TOUCHHLE_TRACE_PRESENT=1) are rate-limited:
+/// the first few rejections, then one every few seconds.
+fn fullscreen_diag_should_log() -> bool {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static CALLS: AtomicU32 = AtomicU32::new(0);
+    if !crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+        return false;
+    }
+    let calls = CALLS.fetch_add(1, Ordering::Relaxed);
+    calls < 12 || calls % 600 == 0
+}
+
 /// If there is an opaque `CAEAGLLayer` that covers the entire screen, this
 /// returns a pointer to it. Otherwise, it returns [nil].
 pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
@@ -381,7 +394,7 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
             || opacity != 1.0
             || !transform_is_usable
         {
-            if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+            if fullscreen_diag_should_log() {
                 log!(
                     "FULLSCREEN-DIAG layer {:?} rejected: frame={:?} screen={:?} frame_match={} bounds={:?} bounds_origin={:?} anchor={:?} hidden={} opacity={} transform={:?} sl2l={:?} orientation={:?} transform_kind={:?} transform_usable={}",
                     layer,
@@ -436,7 +449,7 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
     }
 
     if !env.objc.borrow::<CALayerHostObject>(layer).opaque {
-        if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+        if fullscreen_diag_should_log() {
             log!("FULLSCREEN-DIAG layer {:?} rejected: not opaque", layer);
         }
         return nil;
@@ -444,7 +457,7 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
 
     let ca_eagl_layer_class: Class = msg_class![env; CAEAGLLayer class];
     if !msg![env; layer isKindOfClass:ca_eagl_layer_class] {
-        if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+        if fullscreen_diag_should_log() {
             log!("FULLSCREEN-DIAG layer {:?} rejected: not a CAEAGLLayer", layer);
         }
         return nil;
