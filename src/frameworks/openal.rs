@@ -646,7 +646,7 @@ fn alIsExtensionPresent(env: &mut Environment, ext_name: ConstPtr<u8>) -> ALbool
     // Match `alGetString(AL_EXTENSIONS)`, which advertises Apple's
     // `AL_EXT_STATIC_BUFFER` extension (`alBufferDataStatic`).
     let res = if s.eq_ignore_ascii_case("AL_EXT_STATIC_BUFFER") {
-        al::AL_TRUE
+        1
     } else {
         let ss = CString::new(s).unwrap();
         unsafe { context.IsExtensionPresent(ss.as_ptr()) }
