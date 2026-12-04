@@ -1318,7 +1318,7 @@ mod stream_format_tests {
 
     #[test]
     fn parses_mp3_stream_as_compressed_packets() {
-        let mp3_bytes = include_bytes!("../../../../tests/fixtures/sine-440hz-mono.mp3");
+        let mp3_bytes = include_bytes!("../../../tests/fixtures/sine-440hz-mono.mp3");
         let (desc, payload, ftype, _) = parse_stream_buffer(mp3_bytes, 0).unwrap();
         assert_eq!(ftype, fourcc(b"MPG3"));
         assert!(matches!(desc.format, AudioFormat::MpegLayer3));
