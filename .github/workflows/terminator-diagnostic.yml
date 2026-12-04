@@ -74,8 +74,8 @@ jobs:
         run: |
           mkdir -p results
           set -o pipefail
-          cargo build --release --locked
-          cargo test --lib --locked 2>&1 | tee results/unit-tests.log
+          cargo build --release 2>&1 | tee results/build.log
+          cargo test --lib 2>&1 | tee results/unit-tests.log
           cd dev-scripts
           ./make-linux-bundle.sh ../target/release/touchHLE
           mv touchHLE_linux_bundle ../emulator
@@ -367,12 +367,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           out="terminator-diag-results"
           rm -rf "$out" && mkdir -p "$out/shots-small"
-          for f in archive-metadata.txt info-plist.txt bundle-files.txt audio-assets.txt \
+          for f in build.log unit-tests.log archive-metadata.txt info-plist.txt \
+                   bundle-files.txt audio-assets.txt \
                    exe-info.txt undefined-symbols.txt audio-symbols.txt audio-strings.txt \
                    pulse-info.txt pulse-sink-inputs.txt audio-analysis.txt audio-log-filtered.txt \
                    tap-stdout.txt; do
             if [[ -f "results/$f" ]]; then
-              head -c 250000 "results/$f" > "$out/$f"
+              tail -c 250000 "results/$f" > "$out/$f"
             fi
           done
           if [[ -f "results/headless-log.txt" ]]; then
@@ -449,7 +450,7 @@ jobs:
       - name: Full test suite including TestApp
         run: |
           set -o pipefail
-          cargo test --locked 2>&1 | tee test-app-output.log
+          cargo test 2>&1 | tee test-app-output.log
           grep -E "^(test result|error|failures:)" test-app-output.log | tail -20 || true
 
       - uses: actions/upload-artifact@v4
