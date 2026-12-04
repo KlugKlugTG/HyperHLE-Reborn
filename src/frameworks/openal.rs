@@ -969,14 +969,20 @@ fn alGetSourceiv(env: &mut Environment, source: ALuint, param: ALenum, values: M
     unsafe { context.GetSourceiv(source, param, values) };
 }
 
+#[inline]
+fn trace_openal_enabled() -> bool {
+    crate::log::ENABLED_MODULES.contains(&module_path!())
+        || crate::env_flag_cached!("TOUCHHLE_TRACE_AUDIO")
+}
+
 fn alSourcePlay(env: &mut Environment, source: ALuint) {
     try_get_context!(env, context);
     unsafe { context.SourcePlay(source) };
     // Streaming sources call SourcePlay every audio buffer refill, so the
     // post-play diagnostic readback is only worth doing (and printing) when
-    // debug logging for this module is enabled. Avoid calling GetError() here
-    // so tracing never clears an error flag the guest inspects.
-    if crate::log::is_module_enabled(module_path!()) {
+    // debug logging or TOUCHHLE_TRACE_AUDIO is enabled. Avoid calling
+    // GetError() here so tracing never clears an error flag the guest inspects.
+    if trace_openal_enabled() {
         let mut state: ALint = 0;
         let mut gain: ALfloat = 0.0;
         let mut max_gain: ALfloat = 0.0;
@@ -991,7 +997,7 @@ fn alSourcePlay(env: &mut Environment, source: ALuint) {
             context.GetSourcei(source, al::AL_BUFFER, &mut buffer as *mut _);
             context.GetSourcei(source, al::AL_BUFFERS_QUEUED, &mut queued as *mut _);
         }
-        log_dbg!(
+        log!(
             "alSourcePlay(source={}) -> state=0x{:x}, gain={}, max_gain={}, pitch={}, buffer={}, queued={}",
             source,
             state,
@@ -1176,11 +1182,12 @@ fn alBufferData(
             return;
         }
     };
+    let trace = trace_openal_enabled();
     let (data_ptr, nonzero_bytes): (*const ALvoid, usize) = if data.is_null() {
         (std::ptr::null(), 0)
     } else {
         let data_slice = env.mem.bytes_at(data.cast(), size_usize);
-        let nz = if crate::log::is_module_enabled(module_path!()) {
+        let nz = if trace {
             data_slice.iter().filter(|&&b| b != 0).count()
         } else {
             0
@@ -1188,16 +1195,18 @@ fn alBufferData(
         (data_slice.as_ptr() as *const _, nz)
     };
     // Streaming audio refills the same buffers many times per second, so this
-    // log line is debug-only to avoid drowning out other diagnostics.
-    log_dbg!(
-        "alBufferData(buffer={}, format=0x{:x}, data={:?}, size={}, samplerate={}, nonzero={})",
-        buffer,
-        format,
-        data,
-        size,
-        samplerate,
-        nonzero_bytes
-    );
+    // log line is gated on debug logging / TOUCHHLE_TRACE_AUDIO.
+    if trace {
+        log!(
+            "alBufferData(buffer={}, format=0x{:x}, data={:?}, size={}, samplerate={}, nonzero={})",
+            buffer,
+            format,
+            data,
+            size,
+            samplerate,
+            nonzero_bytes
+        );
+    }
     try_get_context!(env, context);
     unsafe { context.BufferData(buffer, format, data_ptr, size, samplerate) };
 }

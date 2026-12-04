@@ -488,8 +488,7 @@ jobs:
         run: |
           if ! rustfmt --edition 2021 --check \
             src/audio/symphonia_formats.rs \
-            src/frameworks/audio_toolbox/audio_file_stream.rs \
-            src/log.rs > fmt.log 2>&1; then
+            src/frameworks/audio_toolbox/audio_file_stream.rs > fmt.log 2>&1; then
             echo "::error title=rustfmt::$(head -n 20 fmt.log | tr '\n' ' ')"
             cat fmt.log
             exit 1
@@ -510,13 +509,11 @@ jobs:
               "src/frameworks/core_audio_types.rs",
               "src/frameworks/openal.rs",
               "src/libc/sys/xattr.rs",
-              "src/log.rs",
           }
           strict_warn_files = {
               "src/audio/symphonia_formats.rs",
               "src/frameworks/audio_toolbox/audio_converter.rs",
               "src/frameworks/audio_toolbox/audio_file_stream.rs",
-              "src/log.rs",
           }
 
           def parse_diags(path):

@@ -700,7 +700,7 @@ fn deliver_packets_inner(
                 guest_data.cast_const().cast()
             };
 
-            let nz = if crate::log::is_module_enabled(module_path!()) {
+            let nz = if crate::log::ENABLED_MODULES.contains(&module_path!()) {
                 data.iter().filter(|&&b| b != 0).count()
             } else {
                 0
@@ -858,7 +858,7 @@ pub fn AudioFileStreamParseBytes(
         .map(|parsed| parsed.reported.clone())
         .unwrap_or_default();
     let asbd = describe_format(&description);
-    let in_nz = if crate::log::is_module_enabled(module_path!()) {
+    let in_nz = if crate::log::ENABLED_MODULES.contains(&module_path!()) {
         data.iter().filter(|&&b| b != 0).count()
     } else {
         0
