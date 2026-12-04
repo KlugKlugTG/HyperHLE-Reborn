@@ -13,7 +13,9 @@ use crate::libc::errno::{
     EPERM,
 };
 use crate::libc::posix_io::{FileDescriptor, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
-use crate::mem::{ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, MutPtr, PAGE_SIZE};
+use crate::mem::{
+    ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, MutPtr, MutVoidPtr, PAGE_SIZE,
+};
 use crate::Environment;
 use std::time::Duration;
 
@@ -595,6 +597,15 @@ const SYS_FORK: i32 = 2;
 const SYS_PTRACE: i32 = 26;
 const SYS_STAT: i32 = 188;
 const SYS_THREAD_SELFID: i32 = 372;
+// Extended attributes (`<sys/xattr.h>`), implemented in `sys::xattr`.
+const SYS_GETXATTR: i32 = 234;
+const SYS_FGETXATTR: i32 = 235;
+const SYS_SETXATTR: i32 = 236;
+const SYS_FSETXATTR: i32 = 237;
+const SYS_REMOVEXATTR: i32 = 238;
+const SYS_FREMOVEXATTR: i32 = 239;
+const SYS_LISTXATTR: i32 = 240;
+const SYS_FLISTXATTR: i32 = 241;
 const SYS_GETPID: i32 = 20;
 const SYS_GETPPID: i32 = 39;
 const SYS_GETUID: i32 = 24;
@@ -636,6 +647,80 @@ fn syscall(env: &mut Environment, number: i32, args: DotDotDot) -> i32 {
             let path: ConstPtr<u8> = args.next(env);
             let buffer: MutPtr<crate::libc::posix_io::stat::stat> = args.next(env);
             crate::libc::posix_io::stat::stat(env, path, buffer)
+        }
+        // Extended attributes. Apps that reach them through
+        // `syscall(SYS_listxattr, …)` instead of libSystem's `listxattr()`
+        // must get the same answer as the wrapper, so these all forward to
+        // the same implementation.
+        SYS_LISTXATTR => {
+            let mut args = args.start();
+            let path: ConstPtr<u8> = args.next(env);
+            let namebuf: MutPtr<u8> = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::listxattr(env, path, namebuf, size, options)
+        }
+        SYS_FLISTXATTR => {
+            let mut args = args.start();
+            let fd: FileDescriptor = args.next(env);
+            let namebuf: MutPtr<u8> = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::flistxattr(env, fd, namebuf, size, options)
+        }
+        SYS_GETXATTR => {
+            let mut args = args.start();
+            let path: ConstPtr<u8> = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let value: MutVoidPtr = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let position: u32 = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::getxattr(env, path, name, value, size, position, options)
+        }
+        SYS_FGETXATTR => {
+            let mut args = args.start();
+            let fd: FileDescriptor = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let value: MutVoidPtr = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let position: u32 = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::fgetxattr(env, fd, name, value, size, position, options)
+        }
+        SYS_SETXATTR => {
+            let mut args = args.start();
+            let path: ConstPtr<u8> = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let value: ConstVoidPtr = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let position: u32 = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::setxattr(env, path, name, value, size, position, options)
+        }
+        SYS_FSETXATTR => {
+            let mut args = args.start();
+            let fd: FileDescriptor = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let value: ConstVoidPtr = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let position: u32 = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::fsetxattr(env, fd, name, value, size, position, options)
+        }
+        SYS_REMOVEXATTR => {
+            let mut args = args.start();
+            let path: ConstPtr<u8> = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::removexattr(env, path, name, options)
+        }
+        SYS_FREMOVEXATTR => {
+            let mut args = args.start();
+            let fd: FileDescriptor = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::fremovexattr(env, fd, name, options)
         }
         SYS_GETPID => self::getpid(env),
         SYS_GETPPID => self::getppid(env),
