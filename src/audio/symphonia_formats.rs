@@ -243,6 +243,10 @@ pub fn demux_isomp4_to_packets(bytes: &[u8]) -> Option<(AudioFormat, CompressedP
     .flatten()
 }
 
+fn has_adts_sync(buf: &[u8]) -> bool {
+    buf.len() >= 7 && buf[0] == 0xFF && (buf[1] & 0xF6) == 0xF0
+}
+
 fn demux_isomp4_to_packets_inner(bytes: &[u8]) -> Option<(AudioFormat, CompressedPackets)> {
     let mss = MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
     let mut format = symphonia::default::get_probe()
@@ -307,15 +311,10 @@ fn demux_isomp4_to_packets_inner(bytes: &[u8]) -> Option<(AudioFormat, Compresse
         if packet.track_id != track_id || packet.data.is_empty() {
             continue;
         }
-        if is_aac {
-            let already_adts = packet.data.len() >= 7
-                && packet.data[0] == 0xFF
-                && (packet.data[1] & 0xF6) == 0xF0;
-            if !already_adts {
-                let header =
-                    adts_header_for_stream(sample_rate, channels_per_frame, packet.data.len())?;
-                packet_bytes.extend_from_slice(&header);
-            }
+        if is_aac && !has_adts_sync(&packet.data) {
+            let header =
+                adts_header_for_stream(sample_rate, channels_per_frame, packet.data.len())?;
+            packet_bytes.extend_from_slice(&header);
         }
         packet_bytes.extend_from_slice(&packet.data);
         packet_offsets.push(packet_bytes.len());
@@ -406,11 +405,7 @@ impl FrameDecoder {
     /// if the frame couldn't be decoded, which is normal for the first frames
     /// after a discontinuity.
     pub fn decode_frame(&mut self, frame: &[u8]) -> Option<(&[u8], u32, u32)> {
-        let payload = if self.is_aac
-            && frame.len() >= 7
-            && frame[0] == 0xFF
-            && (frame[1] & 0xF6) == 0xF0
-        {
+        let payload = if self.is_aac && has_adts_sync(frame) {
             let hdr_len = if (frame[1] & 0x01) != 0 { 7 } else { 9 };
             frame.get(hdr_len..)?
         } else {
