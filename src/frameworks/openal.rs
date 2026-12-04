@@ -644,7 +644,9 @@ fn alIsExtensionPresent(env: &mut Environment, ext_name: ConstPtr<u8>) -> ALbool
     try_get_context!(env, context, 0);
     let s = env.mem.cstr_at_utf8(ext_name).unwrap();
     let ss = CString::new(s).unwrap();
-    unsafe { context.IsExtensionPresent(ss.as_ptr()) }
+    let res = unsafe { context.IsExtensionPresent(ss.as_ptr()) };
+    log_dbg!("alIsExtensionPresent({:?}) => {}", s, res);
+    res
 }
 
 fn alEnable(env: &mut Environment, capability: ALenum) {
@@ -827,6 +829,12 @@ fn alDeleteSources(env: &mut Environment, n: ALsizei, sources: ConstPtr<ALuint>)
 }
 
 fn alSourcef(env: &mut Environment, source: ALuint, param: ALenum, value: ALfloat) {
+    log_dbg!(
+        "alSourcef(source={}, param=0x{:x}, value={})",
+        source,
+        param,
+        value
+    );
     try_get_context!(env, context);
     unsafe { context.Sourcef(source, param, value) };
 }
@@ -844,10 +852,24 @@ fn alSource3f(
     value2: ALfloat,
     value3: ALfloat,
 ) {
+    log_dbg!(
+        "alSource3f(source={}, param=0x{:x}, values=({}, {}, {}))",
+        source,
+        param,
+        value1,
+        value2,
+        value3
+    );
     try_get_context!(env, context);
     unsafe { context.Source3f(source, param, value1, value2, value3) };
 }
 fn alSourcei(env: &mut Environment, source: ALuint, param: ALenum, value: ALint) {
+    log_dbg!(
+        "alSourcei(source={}, param=0x{:x}, value={})",
+        source,
+        param,
+        value
+    );
     try_get_context!(env, context);
     unsafe { context.Sourcei(source, param, value) };
 }
@@ -940,25 +962,32 @@ fn alSourcePlay(env: &mut Environment, source: ALuint) {
     unsafe { context.SourcePlay(source) };
     // Streaming sources call SourcePlay every audio buffer refill, so the
     // post-play diagnostic readback is only worth doing (and printing) when
-    // debug logging for this module is enabled.
-    if crate::log::ENABLED_MODULES.contains(&module_path!()) {
+    // debug logging for this module is enabled. Avoid calling GetError() here
+    // so tracing never clears an error flag the guest inspects.
+    if crate::log::is_module_enabled(module_path!()) {
         let mut state: ALint = 0;
+        let mut gain: ALfloat = 0.0;
         let mut max_gain: ALfloat = 0.0;
+        let mut pitch: ALfloat = 0.0;
         let mut buffer: ALint = 0;
-        let err: ALenum;
+        let mut queued: ALint = 0;
         unsafe {
             context.GetSourcei(source, al::AL_SOURCE_STATE, &mut state as *mut _);
+            context.GetSourcef(source, al::AL_GAIN, &mut gain as *mut _);
             context.GetSourcef(source, al::AL_MAX_GAIN, &mut max_gain as *mut _);
+            context.GetSourcef(source, al::AL_PITCH, &mut pitch as *mut _);
             context.GetSourcei(source, al::AL_BUFFER, &mut buffer as *mut _);
-            err = context.GetError();
+            context.GetSourcei(source, al::AL_BUFFERS_QUEUED, &mut queued as *mut _);
         }
         log_dbg!(
-            "alSourcePlay(source={}) -> state=0x{:x}, max_gain={}, buffer={}, err=0x{:x}",
+            "alSourcePlay(source={}) -> state=0x{:x}, gain={}, max_gain={}, pitch={}, buffer={}, queued={}",
             source,
             state,
+            gain,
             max_gain,
+            pitch,
             buffer,
-            err
+            queued
         );
     }
 }
@@ -1135,20 +1164,26 @@ fn alBufferData(
             return;
         }
     };
-    let data_ptr: *const ALvoid = if data.is_null() {
-        std::ptr::null()
+    let (data_ptr, nonzero_bytes): (*const ALvoid, usize) = if data.is_null() {
+        (std::ptr::null(), 0)
     } else {
         let data_slice = env.mem.bytes_at(data.cast(), size_usize);
-        data_slice.as_ptr() as *const _
+        let nz = if crate::log::is_module_enabled(module_path!()) {
+            data_slice.iter().filter(|&&b| b != 0).count()
+        } else {
+            0
+        };
+        (data_slice.as_ptr() as *const _, nz)
     };
     // Streaming audio refills the same buffers many times per second, so this
     // log line is debug-only to avoid drowning out other diagnostics.
     log_dbg!(
-        "alBufferData(buffer={}, format=0x{:x}, size={}, samplerate={})",
+        "alBufferData(buffer={}, format=0x{:x}, size={}, samplerate={}, nonzero={})",
         buffer,
         format,
         size,
-        samplerate
+        samplerate,
+        nonzero_bytes
     );
     try_get_context!(env, context);
     unsafe { context.BufferData(buffer, format, data_ptr, size, samplerate) };

@@ -58,7 +58,7 @@ macro_rules! log_no_panic {
 /// when debugging.
 macro_rules! log_dbg {
     ($($arg:tt)+) => {
-        if $crate::log::ENABLED_MODULES.contains(&module_path!()) {
+        if $crate::log::is_module_enabled(module_path!()) {
             log!($($arg)*);
         }
     }
@@ -166,3 +166,23 @@ pub const ENABLED_MODULES: &[&str] = &["touchHLE::frameworks::media_player::movi
 // run-loop time it needs to dispatch touches.
 #[cfg(target_os = "ios")]
 pub const ENABLED_MODULES: &[&str] = &[];
+
+/// Returns true when `log_dbg!` output is active for `module`, either via
+/// [ENABLED_MODULES] or via `TOUCHHLE_TRACE_AUDIO=1` for audio subsystems.
+#[doc(hidden)]
+#[inline]
+pub fn is_module_enabled(module: &str) -> bool {
+    if ENABLED_MODULES.contains(&module) {
+        return true;
+    }
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_AUDIO")
+        && (module.starts_with("touchHLE::audio")
+            || module.starts_with("touchHLE::frameworks::openal")
+            || module.starts_with("touchHLE::frameworks::audio_toolbox")
+            || module.starts_with("touchHLE::frameworks::avfoundation")
+            || module.starts_with("touchHLE::frameworks::media_player"))
+    {
+        return true;
+    }
+    false
+}
