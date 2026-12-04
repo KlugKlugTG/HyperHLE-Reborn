@@ -1,0 +1,4580 @@
+    Updating crates.io index
+   Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+   Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+   Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+   Compiling touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
+   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+   Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+   Compiling touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
+   Compiling symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
+   Compiling symphonia v0.6.0
+warning: unused import: `DeviceOrientation`
+  --> src/bundle.rs:17:35
+   |
+17 | use crate::window::{DeviceFamily, DeviceOrientation};
+   |                                   ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `native_backtrace_lines`
+   --> src/crash_handler.rs:537:24
+    |
+537 | pub use imp::{install, native_backtrace_lines, set_log_fd};
+    |                        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SystemTime`
+  --> src/environment/app_picker.rs:50:36
+   |
+50 | use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+   |                                    ^^^^^^^^^^
+
+warning: type `vDSP_Length` should have an upper camel case name
+  --> src/frameworks/accelerate.rs:28:6
+   |
+28 | type vDSP_Length = u32;
+   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
+   |
+   = note: `#[warn(non_camel_case_types)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: unused import: `CFStringCompare`
+  --> src/frameworks/address_book.rs:11:53
+   |
+11 | use crate::frameworks::core_foundation::cf_string::{CFStringCompare, CFStringRef};
+   |                                                     ^^^^^^^^^^^^^^^
+
+warning: unused import: `SafeWrite`
+  --> src/frameworks/audio_toolbox/audio_components.rs:22:72
+   |
+22 | use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, SafeRead, SafeWrite};
+   |                                                                        ^^^^^^^^^
+
+warning: unused imports: `eofErr` and `paramErr`
+  --> src/frameworks/audio_toolbox/audio_file_stream.rs:27:38
+   |
+27 | use crate::frameworks::carbon_core::{eofErr, paramErr, OSStatus};
+   |                                      ^^^^^^  ^^^^^^^^
+
+warning: unused import: `super::ca_layer::CALayerHostObject`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:14:5
+   |
+14 | use super::ca_layer::CALayerHostObject;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:15:40
+   |
+15 | use crate::frameworks::core_graphics::{cg_affine_transform::CGAffineTransformIdentity, CGFloat, CGPoint, CGRect, CGSize};
+   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                    ^^^^^^  ^^^^^^
+
+warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:16:41
+   |
+16 | use crate::frameworks::core_animation::{ca_layer::kCAGravityResize, ca_transform3d::CATransform3DIdentity};
+   |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::Environment`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:19:5
+   |
+19 | use crate::Environment;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `HashSet`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:20:33
+   |
+20 | use std::collections::{HashMap, HashSet};
+   |                                 ^^^^^^^
+
+warning: unused import: `todo_objc_setter`
+  --> src/frameworks/foundation/ns_dictionary.rs:30:5
+   |
+30 |     todo_objc_setter, Class, ClassExports, HostObject, NSZonePtr, SEL,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+    --> src/frameworks/foundation/ns_dictionary.rs:1121:9
+     |
+1121 |     use crate::frameworks::foundation::ns_json_serialization;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::Environment`
+  --> src/frameworks/foundation/url_protocol.rs:21:5
+   |
+21 | use crate::Environment;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::mem::ConstVoidPtr`
+  --> src/frameworks/game_kit.rs:28:5
+   |
+28 | use crate::mem::ConstVoidPtr;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::objc::nil`
+  --> src/frameworks/opengles/gles_guest.rs:15:5
+   |
+15 | use crate::objc::nil;
+   |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `WRITE_ONLY_OES`
+  --> src/frameworks/opengles/gles_guest.rs:21:71
+   |
+21 |     ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER_BINDING, WRITE_ONLY_OES,
+   |                                                                       ^^^^^^^^^^^^^^
+
+warning: unused import: `Ordering`
+    --> src/frameworks/opengles/gles_guest.rs:2494:41
+     |
+2494 |     use std::sync::atomic::{AtomicBool, Ordering};
+     |                                         ^^^^^^^^
+
+warning: unused import: `nil`
+ --> src/frameworks/contacts.rs:7:23
+  |
+7 | use crate::objc::{id, nil, objc_classes, ClassExports, NSZonePtr, TrivialHostObject};
+  |                       ^^^
+
+warning: unused import: `autorelease`
+  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:23:5
+   |
+23 |     autorelease, id, msg, msg_class, nil, objc_classes, objc_retainBlock, release, retain,
+   |     ^^^^^^^^^^^
+
+warning: unused import: `crate::Environment`
+  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:26:5
+   |
+26 | use crate::Environment;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `msg_class`
+  --> src/frameworks/uikit.rs:12:18
+   |
+12 | use crate::{msg, msg_class, Environment};
+   |                  ^^^^^^^^^
+
+warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+  --> src/frameworks/uikit.rs:16:5
+   |
+16 | use crate::frameworks::core_graphics::cg_geometry::CGSize;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+  --> src/frameworks/uikit/ui_bezier_path.rs:16:5
+   |
+16 | use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `self`
+  --> src/frameworks/uikit/ui_image_picker_controller.rs:11:48
+   |
+11 | use crate::frameworks::foundation::ns_string::{self, get_static_str, to_rust_string};
+   |                                                ^^^^
+
+warning: unused import: `crate::frameworks::uikit::ui_application`
+  --> src/frameworks/uikit/ui_view/ui_control.rs:20:5
+   |
+20 | use crate::frameworks::uikit::ui_application;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::gles_generic::GLES`
+  --> src/gles/gles2_on_gl3.rs:39:5
+   |
+39 | use super::gles_generic::GLES;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConstantExports` and `HostConstant`
+  --> src/libc/clocale.rs:10:19
+   |
+10 | use crate::dyld::{ConstantExports, FunctionExports, HostConstant};
+   |                   ^^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+
+warning: type `locale_t` should have an upper camel case name
+  --> src/libc/clocale.rs:25:10
+   |
+25 | pub type locale_t = MutVoidPtr;
+   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
+
+warning: unused import: `Ptr`
+  --> src/libc/dispatch_source.rs:11:44
+   |
+11 | use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr};
+   |                                            ^^^
+
+warning: unused import: `crate::abi::GuestFunction`
+  --> src/libc/hashtable.rs:28:5
+   |
+28 | use crate::abi::GuestFunction;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SafeWrite`
+  --> src/libc/mach/vm_map.rs:16:43
+   |
+16 |     ConstPtr, Mem, MutPtr, Ptr, SafeRead, SafeWrite, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK,
+   |                                           ^^^^^^^^^
+
+warning: unused import: `MutVoidPtr`
+  --> src/libc/pwd.rs:30:38
+   |
+30 | use crate::mem::{GuestUSize, MutPtr, MutVoidPtr, Ptr, SafeRead};
+   |                                      ^^^^^^^^^^
+
+warning: unused import: `Category`
+  --> src/trainer_ui.rs:25:32
+   |
+25 | use crate::trainer::classify::{Category, ResultFilter};
+   |                                ^^^^^^^^
+
+warning: unused import: `crate::gles::gles2_raw as gles2`
+    --> src/trainer_ui.rs:1869:9
+     |
+1869 |     use crate::gles::gles2_raw as gles2;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
+    |
+159 |         let mut host = env.objc.borrow_mut::<NSHTTPCookieHostObject>(this);
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:224:13
+    |
+224 |         let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:258:17
+    |
+258 |             let mut host2 = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |                 ----^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:266:13
+    |
+266 |         let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:287:9
+    |
+287 |     let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:339:17
+    |
+339 |             let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |                 ----^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:359:17
+    |
+359 |             let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |                 ----^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:495:9
+    |
+495 |     let mut host = env.objc.borrow_mut::<NSNetServiceBrowserHostObject>(this);
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
+    |
+173 |     let mut host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src/frameworks/uikit/ui_menu.rs:66:13
+   |
+66 |         let mut host = env.objc.borrow_mut::<UIMenuItemHostObject>(this);
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
+    |
+195 |         let mut hostobj = env.objc.borrow_mut::<UITextViewHostObject>(this);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unreachable expression
+    --> src/window.rs:3663:9
+     |
+3650 | /             return if self.preserve_aspect_ratio {
+3651 | |                 if self.aspect_ratio_constraint.is_native() && native_ratio_matches {
+3652 | |                     (0, 0, drawable_size.0, drawable_size.1)
+3653 | |                 } else {
+...    |
+3657 | |                 (0, 0, drawable_size.0, drawable_size.1)
+3658 | |             };
+     | |_____________- any code following this expression is unreachable
+...
+3663 |           geometry::fit_viewport((app_width, app_height), self.window.drawable_size())
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unreachable expression
+     |
+     = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `GLES`
+  --> src/window.rs:21:45
+   |
+21 |     LoggingGLESContext, GLESImplementation, GLES,
+   |                                             ^^^^
+
+warning: unused variable: `env`
+   --> src/dyld/swift_runtime.rs:111:17
+    |
+111 | fn swift_retain(env: &mut Environment, object: MutVoidPtr) -> MutVoidPtr {
+    |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `env`
+   --> src/dyld/swift_runtime.rs:119:19
+    |
+119 | fn swift_retain_n(env: &mut Environment, object: MutVoidPtr, _n: u32) -> MutVoidPtr {
+    |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unnecessary `unsafe` block
+    --> src/dyld.rs:2210:46
+     |
+2210 |             read_printable_guest_string(env, unsafe { rep + 12 }, 96)
+     |                                              ^^^^^^ unnecessary `unsafe` block
+     |
+     = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `press` is never read
+    --> src/environment/app_picker.rs:1920:13
+     |
+1920 |             press = None;
+     |             ^^^^^^^^^^^^ this value is reassigned later and never used
+...
+1950 |             press = None;
+     |             ------------ `press` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `long_pressed_icon` is never read
+    --> src/environment/app_picker.rs:1921:13
+     |
+1921 |             long_pressed_icon = None;
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+1951 |             long_pressed_icon = None;
+     |             ------------------------ `long_pressed_icon` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/environment/app_picker.rs:3459:13
+     |
+3459 |         let mut host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/environment/app_picker.rs:3512:13
+     |
+3512 |         let mut host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
+    |
+402 |     unsafe {
+    |     ------ because it's nested under this `unsafe` block
+...
+413 |         unsafe {
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
+     |
+2059 |         let err = unsafe {
+     |                   ------ because it's nested under this `unsafe` block
+2060 |             // Clear any pre-existing error so we only observe GenSources'.
+2061 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
+     |
+2076 |                 unsafe {
+     |                 ------ because it's nested under this `unsafe` block
+2077 |                     context.DeleteSources(1, &al_source);
+2078 |                     unsafe {
+     |                     ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
+     |
+2085 |         unsafe {
+     |         ------ because it's nested under this `unsafe` block
+2086 |             context.Sourcef(al_source, al::AL_MAX_GAIN, volume);
+2087 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
+     |
+1244 |                     let mut host = env
+     |                         ----^^^^
+     |                         |
+     |                         help: remove this `mut`
+
+warning: unused variable: `error`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/avfoundation/av_capture.rs:408:35
+    |
+408 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+409 | |
+410 | | (env, this, _cmd);
+...   |
+905 | | };
+    | |_- in this macro invocation
+    |
+help: `error` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/avfoundation/av_capture.rs:408:35
+    |
+408 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+409 | |
+410 | | (env, this, _cmd);
+...   |
+905 | | };
+    | |_- in this macro invocation
+
+warning: unused variable: `matches_txt`
+   --> src/frameworks/core_foundation/cf_net_service.rs:627:17
+    |
+627 |             let matches_txt = matches!(qtype, TYPE_TXT | TYPE_ANY) && lname == full_l;
+    |                 ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_matches_txt`
+
+warning: unused variable: `matches_a`
+   --> src/frameworks/core_foundation/cf_net_service.rs:628:17
+    |
+628 |             let matches_a = matches!(qtype, TYPE_A | TYPE_ANY) && lname == host_l;
+    |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_matches_a`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1077:14
+     |
+1077 |     let Some(mut socket) = MdnsSocket::new() else {
+     |              ----^^^^^^
+     |              |
+     |              help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1275:13
+     |
+1275 |         let mut host = env.objc.borrow_mut::<CFNetServiceHostObject>(service);
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1404:17
+     |
+1404 |             let mut host = env.objc.borrow_mut::<CFNetServiceMonitorHostObject>(monitor);
+     |                 ----^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1604:21
+     |
+1604 |         if let Some(mut s2) = MdnsSocket::new() {
+     |                     ----^^
+     |                     |
+     |                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1692:14
+     |
+1692 |     let Some(mut socket) = MdnsSocket::new() else {
+     |              ----^^^^^^
+     |              |
+     |              help: remove this `mut`
+
+warning: unreachable pattern
+   --> src/frameworks/core_foundation/cf_string.rs:245:34
+    |
+245 |         kCFStringEncodingUTF16 | kCFStringEncodingUnicode => "utf-16",
+    |         ----------------------   ^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |         |
+    |         matches all the relevant values
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `buffer`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/foundation/ns_input_stream.rs:88:35
+    |
+ 88 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 89 | |
+ 90 | | (env, this, _cmd);
+...   |
+585 | | };
+    | |_- in this macro invocation
+    |
+help: `buffer` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/foundation/ns_input_stream.rs:88:35
+    |
+ 88 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 89 | |
+ 90 | | (env, this, _cmd);
+...   |
+585 | | };
+    | |_- in this macro invocation
+
+warning: unused variable: `domain_name`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/foundation/ns_user_defaults.rs:48:35
+    |
+ 48 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 49 | |
+ 50 | | (env, this, _cmd);
+...   |
+508 | | };
+    | |_- in this macro invocation
+    |
+help: `domain_name` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/foundation/ns_user_defaults.rs:48:35
+    |
+ 48 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 49 | |
+ 50 | | (env, this, _cmd);
+...   |
+508 | | };
+    | |_- in this macro invocation
+
+warning: unused variable: `abs`
+   --> src/frameworks/foundation/url_protocol.rs:178:9
+    |
+178 |     let abs: id = if url != nil { msg![env; url absoluteString] } else { nil };
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: unused variable: `bounds`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/media_player/mp_volume_view.rs:116:35
+    |
+116 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+117 | |
+118 | | (env, this, _cmd);
+...   |
+269 | | };
+    | |_- in this macro invocation
+    |
+help: `bounds` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/media_player/mp_volume_view.rs:116:35
+    |
+116 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+117 | |
+118 | | (env, this, _cmd);
+...   |
+269 | | };
+    | |_- in this macro invocation
+
+warning: unreachable pattern
+    --> src/frameworks/opengles/gles_guest.rs:6009:17
+     |
+6003 |                 b'(' | b'[' => depth += 1,
+     |                 ----------- matches all the relevant values
+...
+6009 |                 b'(' if depth == 0 => {
+     |                 ^^^^ no value can reach this
+
+warning: unused variable: `field_bg_pos_adj`
+  --> src/frameworks/uikit/ui_search_bar.rs:84:9
+   |
+84 |         field_bg_pos_adj, search_text_pos_adj,
+   |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_field_bg_pos_adj`
+
+warning: unused variable: `search_text_pos_adj`
+  --> src/frameworks/uikit/ui_search_bar.rs:84:27
+   |
+84 |         field_bg_pos_adj, search_text_pos_adj,
+   |                           ^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_search_text_pos_adj`
+
+warning: unused variable: `state`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/uikit/ui_view/ui_image_view.rs:46:35
+    |
+ 46 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 47 | |
+ 48 | | (env, this, _cmd);
+...   |
+229 | | };
+    | |_- in this macro invocation
+    |
+help: `state` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/uikit/ui_view/ui_image_view.rs:46:35
+    |
+ 46 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 47 | |
+ 48 | | (env, this, _cmd);
+...   |
+229 | | };
+    | |_- in this macro invocation
+
+warning: unused variable: `new_filename`
+    --> src/fs.rs:1875:13
+     |
+1875 |         let new_filename = existing_new_filename;
+     |             ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_new_filename`
+
+warning: unnecessary `unsafe` block
+    --> src/gles/gles1_on_gles2.rs:3294:19
+     |
+3294 |         let mvp = unsafe { self.state.mvp() };
+     |                   ^^^^^^ unnecessary `unsafe` block
+
+warning: unused variable: `idx_start`
+   --> src/gles/gles2_glsl.rs:433:21
+    |
+433 |                 let idx_start = m;
+    |                     ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_idx_start`
+
+warning: unused variable: `window`
+   --> src/gles.rs:169:12
+    |
+169 |     fn new(window: &mut crate::window::Window) -> Result<Self, String> {
+    |            ^^^^^^ help: if this is intentional, prefix it with an underscore: `_window`
+
+warning: unused variable: `name`
+  --> src/libc/ifaddrs.rs:26:17
+   |
+26 |             let name = if ia.ifa_name.is_null() {
+   |                 ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+
+warning: unnecessary `unsafe` block
+   --> src/libc/ifaddrs.rs:220:22
+    |
+220 |             cursor = unsafe { (*ia).ifa_next };
+    |                      ^^^^^^ unnecessary `unsafe` block
+
+warning: variable `text_vmaddr` is assigned to, but never used
+   --> src/libc/mach_o.rs:914:9
+    |
+914 |     let mut text_vmaddr = 0x4000u32;
+    |         ^^^^^^^^^^^^^^^
+    |
+    = note: consider using `_text_vmaddr` instead
+
+warning: value assigned to `text_vmaddr` is never read
+   --> src/libc/mach_o.rs:926:17
+    |
+926 |                 text_vmaddr = vmaddr;
+    |                 ^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unreachable pattern
+   --> src/libc/netdb.rs:804:9
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |         ----------------- matches all the relevant values
+804 |         Err(_) => return EAI_FAIL,
+    |         ^^^^^^ no value can reach this
+
+warning: unused variable: `EAFNOSUPPORT`
+   --> src/libc/netdb.rs:803:13
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |             ^^^^^^^^^^^^
+    |
+help: you might have meant to pattern match on the similarly named constant `EAFNOSUPPORT`
+    |
+803 |         Err(libc::errno::EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +++++++++++++
+help: if this is intentional, prefix it with an underscore
+    |
+803 |         Err(_EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +
+
+warning: value assigned to `count` is never read
+    --> src/libc/posix_io.rs:1748:21
+     |
+1748 |     let mut count = 0i32;
+     |                     ^^^^ this value is reassigned later and never used
+...
+1759 |         count = ready;
+     |         ------------- `count` is overwritten here before the previous value is read
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:18:16
+   |
+18 | fn res_9_ninit(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:24:19
+   |
+24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:29:17
+   |
+29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unreachable pattern
+   --> src/libc/time.rs:916:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+916 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/libc/time.rs:947:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+947 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+    --> src/libc/time.rs:1129:9
+     |
+1129 |     let mut usage = rusage {
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `enabled`
+   --> src/trainer.rs:323:17
+    |
+323 |             let enabled = self.enabled;
+    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
+
+warning: unused variable: `mem`
+   --> src/trainer.rs:656:9
+    |
+656 |         mem: &Mem,
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
+
+warning: variable does not need to be mutable
+   --> src/trainer_ui.rs:424:13
+    |
+424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `abs`
+   --> src/trainer_ui.rs:601:21
+    |
+601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+warning: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+warning: type `GLKMatrix4` is more private than the item `GLKMatrix4Invert`
+   --> src/frameworks/gl_kit.rs:207:1
+    |
+207 | / pub fn GLKMatrix4Invert(
+208 | |     env: &mut Environment,
+209 | |     matrix: GLKMatrix4,
+210 | |     is_invertible: MutPtr<u8>,
+211 | | ) -> GLKMatrix4 {
+    | |_______________^ function `GLKMatrix4Invert` is reachable at visibility `pub(crate)`
+    |
+note: but type `GLKMatrix4` is only usable at visibility `pub(in crate::frameworks)`
+   --> src/frameworks/gl_kit.rs:41:1
+    |
+ 41 | pub(super) struct GLKMatrix4 {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: function `open_content_uri` is never used
+   --> src/android_web_view.rs:749:12
+    |
+749 |     pub fn open_content_uri(_uri: &str) -> bool {
+    |            ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `magic_cookie` is never used
+   --> src/audio.rs:516:12
+    |
+168 | impl AudioFile {
+    | -------------- method in this implementation
+...
+516 |     pub fn magic_cookie(&self) -> &[u8] {
+    |            ^^^^^^^^^^^^
+
+warning: function `average_power_db` is never used
+   --> src/audio/mic.rs:430:8
+    |
+430 | pub fn average_power_db() -> f32 {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: method `icon_path` is never used
+   --> src/bundle.rs:387:8
+    |
+ 30 | impl Bundle {
+    | ----------- method in this implementation
+...
+387 |     fn icon_path(&self) -> GuestPathBuf {
+    |        ^^^^^^^^^
+
+warning: type alias `SwiftFnCache` is never used
+  --> src/dyld/swift_runtime.rs:47:10
+   |
+47 | pub type SwiftFnCache = HashMap<String, GuestFunction>;
+   |          ^^^^^^^^^^^^
+
+warning: type alias `SwiftDataSlots` is never used
+  --> src/dyld/swift_runtime.rs:49:10
+   |
+49 | pub type SwiftDataSlots = HashMap<String, u32>;
+   |          ^^^^^^^^^^^^^^
+
+warning: function `swift_force_load` is never used
+   --> src/dyld/swift_runtime.rs:224:4
+    |
+224 | fn swift_force_load(_env: &mut Environment) -> u32 {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: variant `Destructive` is never constructed
+  --> src/environment/app_picker/classic.rs:22:67
+   |
+22 | pub(super) enum Finish { Navigation, BarButton, Silver, Selected, Destructive, Track, BlueTrack, Knob, TabBar, Alert }
+   |                 ------ variant in this enum                       ^^^^^^^^^^^
+   |
+   = note: `Finish` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: field `core_foundation` is never read
+  --> src/frameworks.rs:95:5
+   |
+91 | pub struct State {
+   |            ----- field in this struct
+...
+95 |     core_foundation: core_foundation::State,
+   |     ^^^^^^^^^^^^^^^
+
+warning: constant `kFFTRadix2` is never used
+  --> src/frameworks/accelerate.rs:38:7
+   |
+38 | const kFFTRadix2: i32 = 0;
+   |       ^^^^^^^^^^
+
+warning: constant `kAudioFileNotOptimizedError` is never used
+   --> src/frameworks/audio_toolbox/audio_file.rs:129:7
+    |
+129 | const kAudioFileNotOptimizedError: OSStatus = fourcc(b"optm") as _;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioFileInvalidChunkError` is never used
+   --> src/frameworks/audio_toolbox/audio_file.rs:130:7
+    |
+130 | const kAudioFileInvalidChunkError: OSStatus = fourcc(b"chk?") as _;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioFileInvalidFileError` is never used
+   --> src/frameworks/audio_toolbox/audio_file.rs:133:7
+    |
+133 | const kAudioFileInvalidFileError: OSStatus = fourcc(b"dta?") as _;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioFileEndOfFileError` is never used
+   --> src/frameworks/audio_toolbox/audio_file.rs:136:7
+    |
+136 | const kAudioFileEndOfFileError: OSStatus = eofErr;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioFileWritePermission` is never used
+   --> src/frameworks/audio_toolbox/audio_file.rs:154:11
+    |
+154 | pub const kAudioFileWritePermission: AudioFilePermissions = 2;
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioFileReadWritePermission` is never used
+   --> src/frameworks/audio_toolbox/audio_file.rs:155:11
+    |
+155 | pub const kAudioFileReadWritePermission: AudioFilePermissions = 3;
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioFileStreamPropertyFlag_CacheProperty` is never used
+  --> src/frameworks/audio_toolbox/audio_file_stream.rs:56:7
+   |
+56 | const kAudioFileStreamPropertyFlag_CacheProperty: u32 = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `file_type_hint` is never read
+  --> src/frameworks/audio_toolbox/audio_file_stream.rs:93:5
+   |
+89 | pub struct AudioFileStreamHostObject {
+   |            ------------------------- field in this struct
+...
+93 |     file_type_hint: AudioFileTypeID,
+   |     ^^^^^^^^^^^^^^
+
+warning: constant `kAudioServicesBadSystemSoundIDError` is never used
+  --> src/frameworks/audio_toolbox/audio_services.rs:31:7
+   |
+31 | const kAudioServicesBadSystemSoundIDError: OSStatus = fourcc(b"!ids") as _;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioSessionCategory_AmbientSound` is never used
+  --> src/frameworks/audio_toolbox/audio_session.rs:58:7
+   |
+58 | const kAudioSessionCategory_AmbientSound: u32 = fourcc(b"ambi");
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitScope_Group` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:163:7
+    |
+163 | const kAudioUnitScope_Group: AudioUnitScope = 3;
+    |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitScope_Part` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:164:7
+    |
+164 | const kAudioUnitScope_Part: AudioUnitScope = 4;
+    |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitScope_Note` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:165:7
+    |
+165 | const kAudioUnitScope_Note: AudioUnitScope = 5;
+    |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_ParameterList` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:174:7
+    |
+174 | const kAudioUnitProperty_ParameterList: AudioUnitPropertyID = 3;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_ParameterInfo` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:175:7
+    |
+175 | const kAudioUnitProperty_ParameterInfo: AudioUnitPropertyID = 4;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_CPULoad` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:176:7
+    |
+176 | const kAudioUnitProperty_CPULoad: AudioUnitPropertyID = 6;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_SupportedNumChannels` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:180:7
+    |
+180 | const kAudioUnitProperty_SupportedNumChannels: AudioUnitPropertyID = 13;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_ParameterValueStrings` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:182:7
+    |
+182 | const kAudioUnitProperty_ParameterValueStrings: AudioUnitPropertyID = 16;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_TailTime` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:184:7
+    |
+184 | const kAudioUnitProperty_TailTime: AudioUnitPropertyID = 20;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_FactoryPresets` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:188:7
+    |
+188 | const kAudioUnitProperty_FactoryPresets: AudioUnitPropertyID = 24;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_RenderQuality` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:189:7
+    |
+189 | const kAudioUnitProperty_RenderQuality: AudioUnitPropertyID = 26;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_HostCallbacks` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:190:7
+    |
+190 | const kAudioUnitProperty_HostCallbacks: AudioUnitPropertyID = 27;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_ElementName` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:192:7
+    |
+192 | const kAudioUnitProperty_ElementName: AudioUnitPropertyID = 30;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:193:7
+    |
+193 | const kAudioUnitProperty_SupportedChannelLayoutTags: AudioUnitPropertyID = 32;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_PresentPreset` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:194:7
+    |
+194 | const kAudioUnitProperty_PresentPreset: AudioUnitPropertyID = 36;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_DependentParameters` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:195:7
+    |
+195 | const kAudioUnitProperty_DependentParameters: AudioUnitPropertyID = 45;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:196:7
+    |
+196 | const kAudioUnitProperty_InputSamplesInOutput: AudioUnitPropertyID = 49;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_FrequencyResponse` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:198:7
+    |
+198 | const kAudioUnitProperty_FrequencyResponse: AudioUnitPropertyID = 52;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:199:7
+    |
+199 | const kAudioUnitProperty_ParameterHistoryInfo: AudioUnitPropertyID = 53;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_NickName` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:200:7
+    |
+200 | const kAudioUnitProperty_NickName: AudioUnitPropertyID = 54;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_OfflineRender` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:201:7
+    |
+201 | const kAudioUnitProperty_OfflineRender: AudioUnitPropertyID = 37;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_ParameterIDName` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:202:7
+    |
+202 | const kAudioUnitProperty_ParameterIDName: AudioUnitPropertyID = 34;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioOutputUnitProperty_StartTime` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:205:7
+    |
+205 | const kAudioOutputUnitProperty_StartTime: AudioUnitPropertyID = 2004;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioMixerProperty_Volume` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:208:7
+    |
+208 | const kAudioMixerProperty_Volume: AudioUnitPropertyID = 7;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioMixerProperty_Metering` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:209:7
+    |
+209 | const kAudioMixerProperty_Metering: AudioUnitPropertyID = 1003;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kAudioUnitProperty_MeteringMode` is never used
+   --> src/frameworks/audio_toolbox/audio_unit.rs:210:7
+    |
+210 | const kAudioUnitProperty_MeteringMode: AudioUnitPropertyID = 1003;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `AudioUnitComplexRender` is never used
+    --> src/frameworks/audio_toolbox/audio_unit.rs:1750:4
+     |
+1750 | fn AudioUnitComplexRender(
+     |    ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kExtAudioFileError_NonPCMClientFormat` is never used
+  --> src/frameworks/audio_toolbox/ext_audio_file.rs:74:7
+   |
+74 | const kExtAudioFileError_NonPCMClientFormat: OSStatus = fourcc(b"!pcm") as _;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kExtAudioFileError_InvalidDataFormat` is never used
+  --> src/frameworks/audio_toolbox/ext_audio_file.rs:76:7
+   |
+76 | const kExtAudioFileError_InvalidDataFormat: OSStatus = fourcc(b"fmt?") as _;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRecordPermissionUndetermined` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:43:11
+   |
+43 | pub const AVAudioSessionRecordPermissionUndetermined: u32 = u32::from_be_bytes(*b"undt");
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionCategoryOptionMixWithOthers` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:72:7
+   |
+72 | const AVAudioSessionCategoryOptionMixWithOthers: AVAudioSessionCategoryOptions = 0x1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionCategoryOptionDuckOthers` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:73:7
+   |
+73 | const AVAudioSessionCategoryOptionDuckOthers: AVAudioSessionCategoryOptions = 0x2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionCategoryOptionAllowBluetooth` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:74:7
+   |
+74 | const AVAudioSessionCategoryOptionAllowBluetooth: AVAudioSessionCategoryOptions = 0x4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionCategoryOptionDefaultToSpeaker` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:75:7
+   |
+75 | const AVAudioSessionCategoryOptionDefaultToSpeaker: AVAudioSessionCategoryOptions = 0x8;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:76:7
+   |
+76 | const AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers:
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionCategoryOptionAllowBluetoothA2DP` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:78:7
+   |
+78 | const AVAudioSessionCategoryOptionAllowBluetoothA2DP: AVAudioSessionCategoryOptions = 0x20;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionCategoryOptionAllowAirPlay` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:79:7
+   |
+79 | const AVAudioSessionCategoryOptionAllowAirPlay: AVAudioSessionCategoryOptions = 0x40;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `AVAudioSessionInterruptionType` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:91:6
+   |
+91 | type AVAudioSessionInterruptionType = NSUInteger;
+   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionInterruptionTypeBegan` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:92:7
+   |
+92 | const AVAudioSessionInterruptionTypeBegan: AVAudioSessionInterruptionType = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionInterruptionTypeEnded` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:93:7
+   |
+93 | const AVAudioSessionInterruptionTypeEnded: AVAudioSessionInterruptionType = 0;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `AVAudioSessionRouteChangeReason` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:97:6
+   |
+97 | type AVAudioSessionRouteChangeReason = NSUInteger;
+   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRouteChangeReasonUnknown` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:98:7
+   |
+98 | const AVAudioSessionRouteChangeReasonUnknown: AVAudioSessionRouteChangeReason = 0;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRouteChangeReasonNewDeviceAvailable` is never used
+  --> src/frameworks/avfoundation/av_audio_session.rs:99:7
+   |
+99 | const AVAudioSessionRouteChangeReasonNewDeviceAvailable: AVAudioSessionRouteChangeReason = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRouteChangeReasonOldDeviceUnavailable` is never used
+   --> src/frameworks/avfoundation/av_audio_session.rs:100:7
+    |
+100 | const AVAudioSessionRouteChangeReasonOldDeviceUnavailable: AVAudioSessionRouteChangeReason = 2;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRouteChangeReasonCategoryChange` is never used
+   --> src/frameworks/avfoundation/av_audio_session.rs:101:7
+    |
+101 | const AVAudioSessionRouteChangeReasonCategoryChange: AVAudioSessionRouteChangeReason = 3;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRouteChangeReasonOverride` is never used
+   --> src/frameworks/avfoundation/av_audio_session.rs:102:7
+    |
+102 | const AVAudioSessionRouteChangeReasonOverride: AVAudioSessionRouteChangeReason = 4;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRouteChangeReasonWakeFromSleep` is never used
+   --> src/frameworks/avfoundation/av_audio_session.rs:103:7
+    |
+103 | const AVAudioSessionRouteChangeReasonWakeFromSleep: AVAudioSessionRouteChangeReason = 6;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory` is never used
+   --> src/frameworks/avfoundation/av_audio_session.rs:104:7
+    |
+104 | const AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory: AVAudioSessionRouteChangeReason =
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AVAudioSessionRouteChangeReasonRouteConfigurationChange` is never used
+   --> src/frameworks/avfoundation/av_audio_session.rs:106:7
+    |
+106 | const AVAudioSessionRouteChangeReasonRouteConfigurationChange: AVAudioSessionRouteChangeReason = 8;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamOpen` is never used
+  --> src/frameworks/cf_network.rs:56:4
+   |
+56 | fn CFReadStreamOpen(env: &mut Environment, stream: u32) -> bool {
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamHasBytesAvailable` is never used
+  --> src/frameworks/cf_network.rs:60:4
+   |
+60 | fn CFReadStreamHasBytesAvailable(env: &mut Environment, stream: u32) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamRead` is never used
+  --> src/frameworks/cf_network.rs:64:4
+   |
+64 | fn CFReadStreamRead(
+   |    ^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamClose` is never used
+  --> src/frameworks/cf_network.rs:74:4
+   |
+74 | fn CFReadStreamClose(env: &mut Environment, stream: u32) {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamSetProperty` is never used
+  --> src/frameworks/cf_network.rs:79:4
+   |
+79 | fn CFReadStreamSetProperty(
+   |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamCopyProperty` is never used
+  --> src/frameworks/cf_network.rs:88:4
+   |
+88 | fn CFReadStreamCopyProperty(_env: &mut Environment, _stream: u32, _property: u32) -> u32 {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamScheduleWithRunLoop` is never used
+  --> src/frameworks/cf_network.rs:92:4
+   |
+92 | fn CFReadStreamScheduleWithRunLoop(
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamUnscheduleFromRunLoop` is never used
+   --> src/frameworks/cf_network.rs:100:4
+    |
+100 | fn CFReadStreamUnscheduleFromRunLoop(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamSetClient` is never used
+   --> src/frameworks/cf_network.rs:108:4
+    |
+108 | fn CFReadStreamSetClient(
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFReadStreamGetStatus` is never used
+   --> src/frameworks/cf_network.rs:118:4
+    |
+118 | fn CFReadStreamGetStatus(_env: &mut Environment, _stream: u32) -> u32 {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `errSecSuccess` is never used
+    --> src/frameworks/common_crypto.rs:1437:7
+     |
+1437 | const errSecSuccess: i32 = 0;
+     |       ^^^^^^^^^^^^^
+
+warning: constant `errSecItemNotFound` is never used
+    --> src/frameworks/common_crypto.rs:1438:7
+     |
+1438 | const errSecItemNotFound: i32 = -25300;
+     |       ^^^^^^^^^^^^^^^^^^
+
+warning: constant `errSecParam` is never used
+    --> src/frameworks/common_crypto.rs:1439:7
+     |
+1439 | const errSecParam: i32 = -50;
+     |       ^^^^^^^^^^^
+
+warning: function `SecItemCopyMatching` is never used
+    --> src/frameworks/common_crypto.rs:1442:4
+     |
+1442 | fn SecItemCopyMatching(
+     |    ^^^^^^^^^^^^^^^^^^^
+
+warning: function `SecItemAdd` is never used
+    --> src/frameworks/common_crypto.rs:1452:4
+     |
+1452 | fn SecItemAdd(
+     |    ^^^^^^^^^^
+
+warning: function `SecItemUpdate` is never used
+    --> src/frameworks/common_crypto.rs:1462:4
+     |
+1462 | fn SecItemUpdate(
+     |    ^^^^^^^^^^^^^
+
+warning: function `SecItemDelete` is never used
+    --> src/frameworks/common_crypto.rs:1472:4
+     |
+1472 | fn SecItemDelete(_env: &mut Environment, _query: crate::mem::ConstVoidPtr) -> i32 {
+     |    ^^^^^^^^^^^^^
+
+warning: struct `CATransform3D` is never constructed
+  --> src/frameworks/core_animation.rs:83:12
+   |
+83 | pub struct CATransform3D {
+   |            ^^^^^^^^^^^^^
+
+warning: constant `kEAGLColorFormatRGB565` is never used
+  --> src/frameworks/core_animation/ca_eagl_layer.rs:26:11
+   |
+26 | pub const kEAGLColorFormatRGB565: &str = "RGB565";
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kEAGLColorFormatSRGBA8` is never used
+  --> src/frameworks/core_animation/ca_eagl_layer.rs:27:11
+   |
+27 | pub const kEAGLColorFormatSRGBA8: &str = "SRGBA8";
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `is_retained_backing` is never used
+   --> src/frameworks/core_animation/ca_eagl_layer.rs:770:8
+    |
+770 | pub fn is_retained_backing(env: &mut Environment, layer: id) -> bool {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `drawable_width` is never used
+   --> src/frameworks/core_animation/ca_eagl_layer.rs:776:8
+    |
+776 | pub fn drawable_width(env: &mut Environment, layer: id) -> u32 {
+    |        ^^^^^^^^^^^^^^
+
+warning: function `drawable_height` is never used
+   --> src/frameworks/core_animation/ca_eagl_layer.rs:785:8
+    |
+785 | pub fn drawable_height(env: &mut Environment, layer: id) -> u32 {
+    |        ^^^^^^^^^^^^^^^
+
+warning: methods `get_bounds_frame`, `set_bounds_metal`, and `set_frame_metal` are never used
+   --> src/frameworks/core_animation/ca_layer.rs:156:19
+    |
+136 | impl CALayerHostObject {
+    | ---------------------- methods in this implementation
+...
+156 |     pub(crate) fn get_bounds_frame(&self) -> CGRect {
+    |                   ^^^^^^^^^^^^^^^^
+...
+159 |     pub(crate) fn set_bounds_metal(&mut self, bounds: CGRect) {
+    |                   ^^^^^^^^^^^^^^^^
+...
+162 |     pub(crate) fn set_frame_metal(&mut self, frame: CGRect) {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: constant `kCATransitionFade` is never used
+   --> src/frameworks/core_animation/ca_layer.rs:292:11
+    |
+292 | pub const kCATransitionFade: &str = "fade";
+    |           ^^^^^^^^^^^^^^^^^
+
+warning: constant `kCATransitionMoveIn` is never used
+   --> src/frameworks/core_animation/ca_layer.rs:293:11
+    |
+293 | pub const kCATransitionMoveIn: &str = "moveIn";
+    |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCATransitionPush` is never used
+   --> src/frameworks/core_animation/ca_layer.rs:294:11
+    |
+294 | pub const kCATransitionPush: &str = "push";
+    |           ^^^^^^^^^^^^^^^^^
+
+warning: constant `kCATransitionReveal` is never used
+   --> src/frameworks/core_animation/ca_layer.rs:295:11
+    |
+295 | pub const kCATransitionReveal: &str = "reveal";
+    |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCATransitionFromRight` is never used
+   --> src/frameworks/core_animation/ca_layer.rs:296:11
+    |
+296 | pub const kCATransitionFromRight: &str = "fromRight";
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCATransitionFromLeft` is never used
+   --> src/frameworks/core_animation/ca_layer.rs:297:11
+    |
+297 | pub const kCATransitionFromLeft: &str = "fromLeft";
+    |           ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCATransitionFromTop` is never used
+   --> src/frameworks/core_animation/ca_layer.rs:298:11
+    |
+298 | pub const kCATransitionFromTop: &str = "fromTop";
+    |           ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCATransitionFromBottom` is never used
+   --> src/frameworks/core_animation/ca_layer.rs:299:11
+    |
+299 | pub const kCATransitionFromBottom: &str = "fromBottom";
+    |           ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `cf_binary_heap` is never read
+   --> src/frameworks/core_foundation.rs:122:9
+    |
+121 | pub struct State {
+    |            ----- field in this struct
+122 |     pub cf_binary_heap: cf_binary_heap::CFBinaryHeapState,
+    |         ^^^^^^^^^^^^^^
+
+warning: struct `CFRange` is never constructed
+  --> src/frameworks/core_foundation/cf_array.rs:25:12
+   |
+25 | pub struct CFRange {
+   |            ^^^^^^^
+
+warning: function `safe_index` is never used
+  --> src/frameworks/core_foundation/cf_array.rs:53:4
+   |
+53 | fn safe_index(idx: CFIndex) -> Result<NSUInteger, ()> {
+   |    ^^^^^^^^^^
+
+warning: function `CFArrayGetTypeID` is never used
+   --> src/frameworks/core_foundation/cf_array.rs:650:8
+    |
+650 | pub fn CFArrayGetTypeID(_env: &mut Environment) -> u32 {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: field `callout` is never read
+  --> src/frameworks/core_foundation/cf_file_descriptor.rs:51:5
+   |
+48 | struct CFFileDescriptorHostObject {
+   |        -------------------------- field in this struct
+...
+51 |     callout: GuestFunction,
+   |     ^^^^^^^
+
+warning: constant `kCFNetServiceFlagIsRegistrationDomain` is never used
+  --> src/frameworks/core_foundation/cf_net_service.rs:75:11
+   |
+75 | pub const kCFNetServiceFlagIsRegistrationDomain: CFOptionFlags = 4;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFNetServiceFlagRemove` is never used
+  --> src/frameworks/core_foundation/cf_net_service.rs:76:11
+   |
+76 | pub const kCFNetServiceFlagRemove: CFOptionFlags = 8;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `TYPE_AAAA` is never used
+   --> src/frameworks/core_foundation/cf_net_service.rs:127:7
+    |
+127 | const TYPE_AAAA: u16 = 28;
+    |       ^^^^^^^^^
+
+warning: field `service_type` is never read
+    --> src/frameworks/core_foundation/cf_net_service.rs:1513:9
+     |
+1510 | pub struct DiscoveredService {
+     |            ----------------- field in this struct
+...
+1513 |     pub service_type: String,
+     |         ^^^^^^^^^^^^
+
+warning: constant `kCFRunLoopRunStopped` is never used
+  --> src/frameworks/core_foundation/cf_run_loop.rs:92:7
+   |
+92 | const kCFRunLoopRunStopped: i32 = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFRunLoopRunTimedOut` is never used
+  --> src/frameworks/core_foundation/cf_run_loop.rs:93:7
+   |
+93 | const kCFRunLoopRunTimedOut: i32 = 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFRunLoopRunHandledSource` is never used
+  --> src/frameworks/core_foundation/cf_run_loop.rs:94:7
+   |
+94 | const kCFRunLoopRunHandledSource: i32 = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFRunLoopBeforeSources` is never used
+   --> src/frameworks/core_foundation/cf_run_loop.rs:100:18
+    |
+100 | pub(crate) const kCFRunLoopBeforeSources: CFRunLoopActivity = 1 << 2;
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFRunLoopBeforeWaiting` is never used
+   --> src/frameworks/core_foundation/cf_run_loop.rs:101:18
+    |
+101 | pub(crate) const kCFRunLoopBeforeWaiting: CFRunLoopActivity = 1 << 5;
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamStatusOpening` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:25:7
+   |
+25 | const kCFStreamStatusOpening: CFStreamStatus = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamEventNone` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:35:7
+   |
+35 | const kCFStreamEventNone: CFStreamEventType = 0;
+   |       ^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamEventOpenCompleted` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:36:7
+   |
+36 | const kCFStreamEventOpenCompleted: CFStreamEventType = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamEventHasBytesAvailable` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:37:7
+   |
+37 | const kCFStreamEventHasBytesAvailable: CFStreamEventType = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamEventCanAcceptBytes` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:38:7
+   |
+38 | const kCFStreamEventCanAcceptBytes: CFStreamEventType = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamEventErrorOccurred` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:39:7
+   |
+39 | const kCFStreamEventErrorOccurred: CFStreamEventType = 8;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamEventEndEncountered` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:40:7
+   |
+40 | const kCFStreamEventEndEncountered: CFStreamEventType = 16;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamErrorDomainPOSIX` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:45:7
+   |
+45 | const kCFStreamErrorDomainPOSIX: CFStreamErrorDomain = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFStreamErrorDomainMacOSStatus` is never used
+  --> src/frameworks/core_foundation/cf_stream.rs:46:7
+   |
+46 | const kCFStreamErrorDomainMacOSStatus: CFStreamErrorDomain = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `cf_network_read_stream_open` is never used
+   --> src/frameworks/core_foundation/cf_stream.rs:582:15
+    |
+582 | pub(crate) fn cf_network_read_stream_open(env: &mut Environment, stream: u32) -> bool {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `cf_network_read_stream_has_bytes_available` is never used
+   --> src/frameworks/core_foundation/cf_stream.rs:586:15
+    |
+586 | pub(crate) fn cf_network_read_stream_has_bytes_available(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `cf_network_read_stream_read` is never used
+   --> src/frameworks/core_foundation/cf_stream.rs:594:15
+    |
+594 | pub(crate) fn cf_network_read_stream_read(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `cf_network_read_stream_close` is never used
+   --> src/frameworks/core_foundation/cf_stream.rs:603:15
+    |
+603 | pub(crate) fn cf_network_read_stream_close(env: &mut Environment, stream: u32) {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFCompareCaseInsensitive` is never used
+  --> src/frameworks/core_foundation/cf_string.rs:57:11
+   |
+57 | pub const kCFCompareCaseInsensitive: CFOptionFlags = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFCompareBackwards` is never used
+  --> src/frameworks/core_foundation/cf_string.rs:58:11
+   |
+58 | pub const kCFCompareBackwards: CFOptionFlags = 4;
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFCompareAnchored` is never used
+  --> src/frameworks/core_foundation/cf_string.rs:59:11
+   |
+59 | pub const kCFCompareAnchored: CFOptionFlags = 8;
+   |           ^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFCompareNonliteral` is never used
+  --> src/frameworks/core_foundation/cf_string.rs:60:11
+   |
+60 | pub const kCFCompareNonliteral: CFOptionFlags = 16;
+   |           ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFCompareLocalized` is never used
+  --> src/frameworks/core_foundation/cf_string.rs:61:11
+   |
+61 | pub const kCFCompareLocalized: CFOptionFlags = 32;
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFCompareNumerically` is never used
+  --> src/frameworks/core_foundation/cf_string.rs:62:11
+   |
+62 | pub const kCFCompareNumerically: CFOptionFlags = 64;
+   |           ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFStringGetTypeID` is never used
+    --> src/frameworks/core_foundation/cf_string.rs:1674:4
+     |
+1674 | fn CFStringGetTypeID(_env: &mut Environment) -> u32 {
+     |    ^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFURLComponentNetLocation` is never used
+  --> src/frameworks/core_foundation/cf_url.rs:41:11
+   |
+41 | pub const kCFURLComponentNetLocation: CFURLComponentType = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFURLComponentResourceSpecifier` is never used
+  --> src/frameworks/core_foundation/cf_url.rs:43:11
+   |
+43 | pub const kCFURLComponentResourceSpecifier: CFURLComponentType = 4;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFURLComponentUserInfo` is never used
+  --> src/frameworks/core_foundation/cf_url.rs:46:11
+   |
+46 | pub const kCFURLComponentUserInfo: CFURLComponentType = 7;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCFURLComponentParameterString` is never used
+  --> src/frameworks/core_foundation/cf_url.rs:49:11
+   |
+49 | pub const kCFURLComponentParameterString: CFURLComponentType = 10;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CFURLGetTypeID` is never used
+    --> src/frameworks/core_foundation/cf_url.rs:1145:4
+     |
+1145 | fn CFURLGetTypeID(_env: &mut Environment) -> u32 {
+     |    ^^^^^^^^^^^^^^
+
+warning: struct `State` is never constructed
+  --> src/frameworks/core_graphics.rs:68:12
+   |
+68 | pub struct State {
+   |            ^^^^^
+
+warning: fields `offset_x`, `offset_y`, `blur`, and `color` are never read
+  --> src/frameworks/core_graphics/cg_context.rs:96:9
+   |
+94 | pub struct CGShadowState {
+   |            ------------- fields in this struct
+95 |     pub enabled: bool,
+96 |     pub offset_x: CGFloat,
+   |         ^^^^^^^^
+97 |     pub offset_y: CGFloat,
+   |         ^^^^^^^^
+98 |     pub blur: CGFloat,
+   |         ^^^^
+99 |     pub color: (CGFloat, CGFloat, CGFloat, CGFloat),
+   |         ^^^^^
+   |
+   = note: `CGShadowState` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: constant `kCGFontPostScriptFormatType1` is never used
+  --> src/frameworks/core_graphics/cg_font.rs:35:11
+   |
+35 | pub const kCGFontPostScriptFormatType1: CGFontPostScriptFormat = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGFontPostScriptFormatType3` is never used
+  --> src/frameworks/core_graphics/cg_font.rs:36:11
+   |
+36 | pub const kCGFontPostScriptFormatType3: CGFontPostScriptFormat = 3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGFontIndexMax` is never used
+  --> src/frameworks/core_graphics/cg_font.rs:41:11
+   |
+41 | pub const kCGFontIndexMax: CGFontIndex = 0xFFFE;
+   |           ^^^^^^^^^^^^^^^
+
+warning: constant `kCGGlyphMax` is never used
+  --> src/frameworks/core_graphics/cg_font.rs:42:11
+   |
+42 | pub const kCGGlyphMax: CGGlyph = kCGFontIndexMax;
+   |           ^^^^^^^^^^^
+
+warning: constant `kCGEncodingFontSpecific` is never used
+  --> src/frameworks/core_graphics/cg_font.rs:45:11
+   |
+45 | pub const kCGEncodingFontSpecific: i32 = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGEncodingMacRoman` is never used
+  --> src/frameworks/core_graphics/cg_font.rs:46:11
+   |
+46 | pub const kCGEncodingMacRoman: i32 = 1;
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: fields `domain_dimension`, `range_dimension`, `domain`, `range`, and `evaluate` are never read
+  --> src/frameworks/core_graphics/cg_function.rs:32:5
+   |
+30 | pub struct CGFunctionHostObject {
+   |            -------------------- fields in this struct
+31 |     info: MutVoidPtr,
+32 |     domain_dimension: GuestUSize,
+   |     ^^^^^^^^^^^^^^^^
+33 |     range_dimension: GuestUSize,
+   |     ^^^^^^^^^^^^^^^
+34 |     /// 2 floats per input dimension (min, max); empty if no domain given.
+35 |     domain: Vec<CGFloat>,
+   |     ^^^^^^
+36 |     /// 2 floats per output dimension; empty if no range given.
+37 |     range: Vec<CGFloat>,
+   |     ^^^^^
+38 |     evaluate: u32,
+   |     ^^^^^^^^
+
+warning: function `evaluate` is never used
+   --> src/frameworks/core_graphics/cg_function.rs:129:8
+    |
+129 | pub fn evaluate(env: &mut Environment, f: CGFunctionRef, input: &[CGFloat]) -> Vec<CGFloat> {
+    |        ^^^^^^^^
+
+warning: constant `kCGImageStatusUnexpectedEOF` is never used
+  --> src/frameworks/core_graphics/cg_image.rs:33:11
+   |
+33 | pub const kCGImageStatusUnexpectedEOF: CGImageSourceStatus = -5;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGImageStatusUnknownType` is never used
+  --> src/frameworks/core_graphics/cg_image.rs:35:11
+   |
+35 | pub const kCGImageStatusUnknownType: CGImageSourceStatus = -3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGImageStatusReadingHeader` is never used
+  --> src/frameworks/core_graphics/cg_image.rs:36:11
+   |
+36 | pub const kCGImageStatusReadingHeader: CGImageSourceStatus = -2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGImageStatusIncomplete` is never used
+  --> src/frameworks/core_graphics/cg_image.rs:37:11
+   |
+37 | pub const kCGImageStatusIncomplete: CGImageSourceStatus = -1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGPatternTilingNoDistortion` is never used
+  --> src/frameworks/core_graphics/cg_pattern.rs:41:11
+   |
+41 | pub const kCGPatternTilingNoDistortion: CGPatternTiling = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGPatternTilingConstantSpacingMinimalDistortion` is never used
+  --> src/frameworks/core_graphics/cg_pattern.rs:42:11
+   |
+42 | pub const kCGPatternTilingConstantSpacingMinimalDistortion: CGPatternTiling = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCGPatternTilingConstantSpacing` is never used
+  --> src/frameworks/core_graphics/cg_pattern.rs:43:11
+   |
+43 | pub const kCGPatternTilingConstantSpacing: CGPatternTiling = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `bounds`, `matrix`, `x_step`, `y_step`, `tiling`, and `is_colored` are never read
+  --> src/frameworks/core_graphics/cg_pattern.rs:68:5
+   |
+64 | struct CGPatternHostObject {
+   |        ------------------- fields in this struct
+...
+68 |     bounds: CGRect,
+   |     ^^^^^^
+69 |     /// Pattern → user space transform.
+70 |     matrix: CGAffineTransform,
+   |     ^^^^^^
+71 |     /// Horizontal/vertical pattern repetition step (in pattern space).
+72 |     x_step: CGFloat,
+   |     ^^^^^^
+73 |     y_step: CGFloat,
+   |     ^^^^^^
+74 |     /// Tile anti-aliasing strategy.
+75 |     tiling: CGPatternTiling,
+   |     ^^^^^^
+...
+78 |     is_colored: bool,
+   |     ^^^^^^^^^^
+
+warning: constant `CL_AUTHORIZATION_STATUS_NOT_DETERMINED` is never used
+   --> src/frameworks/core_location.rs:104:7
+    |
+104 | const CL_AUTHORIZATION_STATUS_NOT_DETERMINED: CLAuthorizationStatus = 0;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CL_AUTHORIZATION_STATUS_RESTRICTED` is never used
+   --> src/frameworks/core_location.rs:105:7
+    |
+105 | const CL_AUTHORIZATION_STATUS_RESTRICTED: CLAuthorizationStatus = 1;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED` is never used
+   --> src/frameworks/core_location.rs:107:7
+    |
+107 | const CL_AUTHORIZATION_STATUS_AUTHORIZED: CLAuthorizationStatus = 3; // iOS <8 name
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_ALWAYS` is never used
+   --> src/frameworks/core_location.rs:108:7
+    |
+108 | const CL_AUTHORIZATION_STATUS_AUTHORIZED_ALWAYS: CLAuthorizationStatus = 3;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_WHEN_IN_USE` is never used
+   --> src/frameworks/core_location.rs:109:7
+    |
+109 | const CL_AUTHORIZATION_STATUS_AUTHORIZED_WHEN_IN_USE: CLAuthorizationStatus = 4;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CL_DEVICE_ORIENTATION_UNKNOWN` is never used
+   --> src/frameworks/core_location.rs:112:7
+    |
+112 | const CL_DEVICE_ORIENTATION_UNKNOWN: CLDeviceOrientation = 0;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CL_ACTIVITY_TYPE_AUTOMOTIVE_NAVIGATION` is never used
+   --> src/frameworks/core_location.rs:117:7
+    |
+117 | const CL_ACTIVITY_TYPE_AUTOMOTIVE_NAVIGATION: CLActivityType = 2;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CL_ACTIVITY_TYPE_FITNESS` is never used
+   --> src/frameworks/core_location.rs:118:7
+    |
+118 | const CL_ACTIVITY_TYPE_FITNESS: CLActivityType = 3;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CL_ACTIVITY_TYPE_OTHER_NAVIGATION` is never used
+   --> src/frameworks/core_location.rs:119:7
+    |
+119 | const CL_ACTIVITY_TYPE_OTHER_NAVIGATION: CLActivityType = 4;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kCTLineTruncationEnd` is never used
+  --> src/frameworks/core_text.rs:79:11
+   |
+79 | pub const kCTLineTruncationEnd: CTLineTruncationType = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `K_CV_PIXEL_BUFFER_LOCK_READ_ONLY` is never used
+   --> src/frameworks/core_video.rs:152:7
+    |
+152 | const K_CV_PIXEL_BUFFER_LOCK_READ_ONLY: i32 = 0x00000001;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `K_CV_PIXEL_BUFFER_LOCK_WRITE_ONLY` is never used
+   --> src/frameworks/core_video.rs:153:7
+    |
+153 | const K_CV_PIXEL_BUFFER_LOCK_WRITE_ONLY: i32 = 0x00000002;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `CVPixelBufferGetExtendedPixels` is never used
+   --> src/frameworks/core_video.rs:424:8
+    |
+424 | pub fn CVPixelBufferGetExtendedPixels(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `ui_layout_fitting_compressed_size` is never used
+   --> src/frameworks/foundation.rs:420:4
+    |
+420 | fn ui_layout_fitting_compressed_size(env: &mut Environment) -> ConstVoidPtr {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `ui_layout_fitting_expanded_size` is never used
+   --> src/frameworks/foundation.rs:430:4
+    |
+430 | fn ui_layout_fitting_expanded_size(env: &mut Environment) -> ConstVoidPtr {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `ABPersonSortOrdering` is never used
+  --> src/frameworks/foundation/ab_people_picker_navigation_controller.rs:15:10
+   |
+15 | pub type ABPersonSortOrdering = u32;
+   |          ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AB_PERSON_SORT_BY_FIRST_NAME` is never used
+  --> src/frameworks/foundation/ab_people_picker_navigation_controller.rs:16:11
+   |
+16 | pub const AB_PERSON_SORT_BY_FIRST_NAME: ABPersonSortOrdering = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AB_PERSON_SORT_BY_LAST_NAME` is never used
+  --> src/frameworks/foundation/ab_people_picker_navigation_controller.rs:17:11
+   |
+17 | pub const AB_PERSON_SORT_BY_LAST_NAME: ABPersonSortOrdering = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `ABPersonCompositeNameFormat` is never used
+  --> src/frameworks/foundation/ab_people_picker_navigation_controller.rs:19:10
+   |
+19 | pub type ABPersonCompositeNameFormat = u32;
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_FIRST_NAME_FIRST` is never used
+  --> src/frameworks/foundation/ab_people_picker_navigation_controller.rs:20:11
+   |
+20 | pub const AB_PERSON_COMPOSITE_NAME_FORMAT_FIRST_NAME_FIRST: ABPersonCompositeNameFormat = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_LAST_NAME_FIRST` is never used
+  --> src/frameworks/foundation/ab_people_picker_navigation_controller.rs:21:11
+   |
+21 | pub const AB_PERSON_COMPOSITE_NAME_FORMAT_LAST_NAME_FIRST: ABPersonCompositeNameFormat = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `ATTrackingManagerAuthorizationStatusNotDetermined` is never used
+  --> src/frameworks/foundation/asidentifier_manager.rs:38:11
+   |
+38 | pub const ATTrackingManagerAuthorizationStatusNotDetermined: ATTrackingManagerAuthorizationStatus =
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `ATTrackingManagerAuthorizationStatusRestricted` is never used
+  --> src/frameworks/foundation/asidentifier_manager.rs:40:11
+   |
+40 | pub const ATTrackingManagerAuthorizationStatusRestricted: ATTrackingManagerAuthorizationStatus = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `ATTrackingManagerAuthorizationStatusAuthorized` is never used
+  --> src/frameworks/foundation/asidentifier_manager.rs:42:11
+   |
+42 | pub const ATTrackingManagerAuthorizationStatusAuthorized: ATTrackingManagerAuthorizationStatus = 3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ChipmunkSpaceHostObject` is never constructed
+  --> src/frameworks/foundation/chipmunk_space.rs:19:12
+   |
+19 | pub struct ChipmunkSpaceHostObject {
+   |            ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `ChipmunkHastySpaceHostObject` is never constructed
+  --> src/frameworks/foundation/chipmunk_space.rs:57:12
+   |
+57 | pub struct ChipmunkHastySpaceHostObject {
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CLASSES` is never used
+  --> src/frameworks/foundation/chipmunk_space.rs:73:11
+   |
+73 | pub const CLASSES: ClassExports = objc_classes! {
+   |           ^^^^^^^
+
+warning: constant `NSEraCalendarUnit` is never used
+  --> src/frameworks/foundation/ns_calendar.rs:23:11
+   |
+23 | pub const NSEraCalendarUnit: NSUInteger = 1 << 1; // kCFCalendarUnitEra
+   |           ^^^^^^^^^^^^^^^^^
+
+warning: constant `NSWeekCalendarUnit` is never used
+  --> src/frameworks/foundation/ns_calendar.rs:30:11
+   |
+30 | pub const NSWeekCalendarUnit: NSUInteger = 1 << 8; // kCFCalendarUnitWeek
+   |           ^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSWeekdayOrdinalCalendarUnit` is never used
+  --> src/frameworks/foundation/ns_calendar.rs:32:11
+   |
+32 | pub const NSWeekdayOrdinalCalendarUnit: NSUInteger = 1 << 10;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSWeekOfMonthCalendarUnit` is never used
+  --> src/frameworks/foundation/ns_calendar.rs:33:11
+   |
+33 | pub const NSWeekOfMonthCalendarUnit: NSUInteger = 1 << 12;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSWeekOfYearCalendarUnit` is never used
+  --> src/frameworks/foundation/ns_calendar.rs:34:11
+   |
+34 | pub const NSWeekOfYearCalendarUnit: NSUInteger = 1 << 13;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSYearForWeekOfYearCalendarUnit` is never used
+  --> src/frameworks/foundation/ns_calendar.rs:35:11
+   |
+35 | pub const NSYearForWeekOfYearCalendarUnit: NSUInteger = 1 << 14;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SECS_PER_DAY` is never used
+  --> src/frameworks/foundation/ns_date.rs:24:7
+   |
+24 | const SECS_PER_DAY: NSTimeInterval = 86400.0;
+   |       ^^^^^^^^^^^^
+
+warning: constant `SECS_PER_HOUR` is never used
+  --> src/frameworks/foundation/ns_date.rs:25:7
+   |
+25 | const SECS_PER_HOUR: NSTimeInterval = 3600.0;
+   |       ^^^^^^^^^^^^^
+
+warning: constant `SECS_PER_MINUTE` is never used
+  --> src/frameworks/foundation/ns_date.rs:26:7
+   |
+26 | const SECS_PER_MINUTE: NSTimeInterval = 60.0;
+   |       ^^^^^^^^^^^^^^^
+
+warning: function `get_current_date` is never used
+   --> src/frameworks/foundation/ns_date.rs:369:8
+    |
+369 | pub fn get_current_date(env: &mut crate::Environment) -> id {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: function `date_from_unix_timestamp` is never used
+   --> src/frameworks/foundation/ns_date.rs:374:8
+    |
+374 | pub fn date_from_unix_timestamp(env: &mut crate::Environment, timestamp: f64) -> id {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `date_from_reference_interval` is never used
+   --> src/frameworks/foundation/ns_date.rs:379:8
+    |
+379 | pub fn date_from_reference_interval(env: &mut crate::Environment, interval: NSTimeInterval) -> id {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `get_time_interval` is never used
+   --> src/frameworks/foundation/ns_date.rs:384:8
+    |
+384 | pub fn get_time_interval(env: &mut crate::Environment, date: id) -> NSTimeInterval {
+    |        ^^^^^^^^^^^^^^^^^
+
+warning: function `is_date_in_past` is never used
+   --> src/frameworks/foundation/ns_date.rs:392:8
+    |
+392 | pub fn is_date_in_past(env: &mut crate::Environment, date: id) -> bool {
+    |        ^^^^^^^^^^^^^^^
+
+warning: function `is_date_in_future` is never used
+   --> src/frameworks/foundation/ns_date.rs:401:8
+    |
+401 | pub fn is_date_in_future(env: &mut crate::Environment, date: id) -> bool {
+    |        ^^^^^^^^^^^^^^^^^
+
+warning: function `days_between_dates` is never used
+   --> src/frameworks/foundation/ns_date.rs:410:8
+    |
+410 | pub fn days_between_dates(env: &mut crate::Environment, from_date: id, to_date: id) -> i32 {
+    |        ^^^^^^^^^^^^^^^^^^
+
+warning: function `hours_between_dates` is never used
+   --> src/frameworks/foundation/ns_date.rs:419:8
+    |
+419 | pub fn hours_between_dates(env: &mut crate::Environment, from_date: id, to_date: id) -> i32 {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `date_by_adding_days` is never used
+   --> src/frameworks/foundation/ns_date.rs:428:8
+    |
+428 | pub fn date_by_adding_days(env: &mut crate::Environment, date: id, days: i32) -> id {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `date_by_adding_hours` is never used
+   --> src/frameworks/foundation/ns_date.rs:437:8
+    |
+437 | pub fn date_by_adding_hours(env: &mut crate::Environment, date: id, hours: i32) -> id {
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `date_by_adding_minutes` is never used
+   --> src/frameworks/foundation/ns_date.rs:446:8
+    |
+446 | pub fn date_by_adding_minutes(env: &mut crate::Environment, date: id, minutes: i32) -> id {
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `format_date_iso8601` is never used
+   --> src/frameworks/foundation/ns_date.rs:455:8
+    |
+455 | pub fn format_date_iso8601(env: &mut crate::Environment, date: id) -> String {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `get_date_components` is never used
+   --> src/frameworks/foundation/ns_date.rs:476:8
+    |
+476 | pub fn get_date_components(env: &mut crate::Environment, date: id) -> (i32, i8, i8, i8, i8, f64) {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `are_dates_on_same_day` is never used
+   --> src/frameworks/foundation/ns_date.rs:495:8
+    |
+495 | pub fn are_dates_on_same_day(env: &mut crate::Environment, date1: id, date2: id) -> bool {
+    |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `start_of_day` is never used
+   --> src/frameworks/foundation/ns_date.rs:506:8
+    |
+506 | pub fn start_of_day(env: &mut crate::Environment, date: id) -> id {
+    |        ^^^^^^^^^^^^
+
+warning: function `end_of_day` is never used
+   --> src/frameworks/foundation/ns_date.rs:522:8
+    |
+522 | pub fn end_of_day(env: &mut crate::Environment, date: id) -> id {
+    |        ^^^^^^^^^^
+
+warning: constant `NSDateFormatterShortStyle` is never used
+  --> src/frameworks/foundation/ns_date_formatter.rs:19:7
+   |
+19 | const NSDateFormatterShortStyle: NSDateFormatterStyle = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDateFormatterMediumStyle` is never used
+  --> src/frameworks/foundation/ns_date_formatter.rs:20:7
+   |
+20 | const NSDateFormatterMediumStyle: NSDateFormatterStyle = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDateFormatterLongStyle` is never used
+  --> src/frameworks/foundation/ns_date_formatter.rs:21:7
+   |
+21 | const NSDateFormatterLongStyle: NSDateFormatterStyle = 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDateFormatterFullStyle` is never used
+  --> src/frameworks/foundation/ns_date_formatter.rs:22:7
+   |
+22 | const NSDateFormatterFullStyle: NSDateFormatterStyle = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSRoundDown` is never used
+  --> src/frameworks/foundation/ns_decimal_number.rs:20:7
+   |
+20 | const NSRoundDown: NSRoundingMode = 1;
+   |       ^^^^^^^^^^^
+
+warning: constant `NSRoundUp` is never used
+  --> src/frameworks/foundation/ns_decimal_number.rs:21:7
+   |
+21 | const NSRoundUp: NSRoundingMode = 2;
+   |       ^^^^^^^^^
+
+warning: constant `NSRoundBankers` is never used
+  --> src/frameworks/foundation/ns_decimal_number.rs:22:7
+   |
+22 | const NSRoundBankers: NSRoundingMode = 3; // round half to even
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `NSCalculationNoError` is never used
+  --> src/frameworks/foundation/ns_decimal_number.rs:27:7
+   |
+27 | const NSCalculationNoError: NSCalculationError = 0;
+   |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSCalculationLossOfPrecision` is never used
+  --> src/frameworks/foundation/ns_decimal_number.rs:28:7
+   |
+28 | const NSCalculationLossOfPrecision: NSCalculationError = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSCalculationUnderflow` is never used
+  --> src/frameworks/foundation/ns_decimal_number.rs:29:7
+   |
+29 | const NSCalculationUnderflow: NSCalculationError = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSCalculationOverflow` is never used
+  --> src/frameworks/foundation/ns_decimal_number.rs:30:7
+   |
+30 | const NSCalculationOverflow: NSCalculationError = 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSCalculationDivideByZero` is never used
+  --> src/frameworks/foundation/ns_decimal_number.rs:31:7
+   |
+31 | const NSCalculationDivideByZero: NSCalculationError = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `raise_on_exactness`, `raise_on_overflow`, `raise_on_underflow`, and `raise_on_divide_by_zero` are never read
+  --> src/frameworks/foundation/ns_decimal_number.rs:49:5
+   |
+46 | struct NSDecimalNumberHandlerHostObject {
+   |        -------------------------------- fields in this struct
+...
+49 |     raise_on_exactness: bool,
+   |     ^^^^^^^^^^^^^^^^^^
+50 |     raise_on_overflow: bool,
+   |     ^^^^^^^^^^^^^^^^^
+51 |     raise_on_underflow: bool,
+   |     ^^^^^^^^^^^^^^^^^^
+52 |     raise_on_divide_by_zero: bool,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileReadUnknownError` is never used
+  --> src/frameworks/foundation/ns_error.rs:25:11
+   |
+25 | pub const NSFileReadUnknownError: NSInteger = 256;
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileWriteUnknownError` is never used
+  --> src/frameworks/foundation/ns_error.rs:26:11
+   |
+26 | pub const NSFileWriteUnknownError: NSInteger = 512;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileWriteNoPermissionError` is never used
+  --> src/frameworks/foundation/ns_error.rs:27:11
+   |
+27 | pub const NSFileWriteNoPermissionError: NSInteger = 513;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileWriteOutOfSpaceError` is never used
+  --> src/frameworks/foundation/ns_error.rs:28:11
+   |
+28 | pub const NSFileWriteOutOfSpaceError: NSInteger = 640;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSKeyValueValidationError` is never used
+  --> src/frameworks/foundation/ns_error.rs:29:11
+   |
+29 | pub const NSKeyValueValidationError: NSInteger = 1024;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFormattingError` is never used
+  --> src/frameworks/foundation/ns_error.rs:30:11
+   |
+30 | pub const NSFormattingError: NSInteger = 2048;
+   |           ^^^^^^^^^^^^^^^^^
+
+warning: constant `NSUserCancelledError` is never used
+  --> src/frameworks/foundation/ns_error.rs:31:11
+   |
+31 | pub const NSUserCancelledError: NSInteger = 3072;
+   |           ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFeatureUnsupportedError` is never used
+  --> src/frameworks/foundation/ns_error.rs:32:11
+   |
+32 | pub const NSFeatureUnsupportedError: NSInteger = 3328;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSExecutableNotLoadableError` is never used
+  --> src/frameworks/foundation/ns_error.rs:33:11
+   |
+33 | pub const NSExecutableNotLoadableError: NSInteger = 3584;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLErrorUnknown` is never used
+  --> src/frameworks/foundation/ns_error.rs:37:11
+   |
+37 | pub const NSURLErrorUnknown: NSInteger = -1;
+   |           ^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLErrorCancelled` is never used
+  --> src/frameworks/foundation/ns_error.rs:38:11
+   |
+38 | pub const NSURLErrorCancelled: NSInteger = -999;
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLErrorBadURL` is never used
+  --> src/frameworks/foundation/ns_error.rs:39:11
+   |
+39 | pub const NSURLErrorBadURL: NSInteger = -1000;
+   |           ^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLErrorTimedOut` is never used
+  --> src/frameworks/foundation/ns_error.rs:40:11
+   |
+40 | pub const NSURLErrorTimedOut: NSInteger = -1001;
+   |           ^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLErrorNotConnectedToInternet` is never used
+  --> src/frameworks/foundation/ns_error.rs:41:11
+   |
+41 | pub const NSURLErrorNotConnectedToInternet: NSInteger = -1009;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDemoApplicationDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:24:7
+   |
+24 | const NSDemoApplicationDirectory: NSSearchPathDirectory = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDeveloperApplicationDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:25:7
+   |
+25 | const NSDeveloperApplicationDirectory: NSSearchPathDirectory = 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSAdminApplicationDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:26:7
+   |
+26 | const NSAdminApplicationDirectory: NSSearchPathDirectory = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDeveloperDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:28:7
+   |
+28 | const NSDeveloperDirectory: NSSearchPathDirectory = 6;
+   |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDocumentationDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:30:7
+   |
+30 | const NSDocumentationDirectory: NSSearchPathDirectory = 8;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSCoreServiceDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:32:7
+   |
+32 | const NSCoreServiceDirectory: NSSearchPathDirectory = 10;
+   |       ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSInputMethodsDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:38:7
+   |
+38 | const NSInputMethodsDirectory: NSSearchPathDirectory = 16;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSPrinterDescriptionDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:42:7
+   |
+42 | const NSPrinterDescriptionDirectory: NSSearchPathDirectory = 20;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSSharedPublicDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:43:7
+   |
+43 | const NSSharedPublicDirectory: NSSearchPathDirectory = 21;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSItemReplacementDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:45:7
+   |
+45 | const NSItemReplacementDirectory: NSSearchPathDirectory = 99;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSAllLibrariesDirectory` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:47:7
+   |
+47 | const NSAllLibrariesDirectory: NSSearchPathDirectory = 101;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSNetworkDomainMask` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:53:7
+   |
+53 | const NSNetworkDomainMask: NSSearchPathDomainMask = 4;
+   |       ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSSystemDomainMask` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:54:7
+   |
+54 | const NSSystemDomainMask: NSSearchPathDomainMask = 8;
+   |       ^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileSystemNodes` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:63:7
+   |
+63 | const NSFileSystemNodes: &str = "NSFileSystemNodes";
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileSystemFreeNodes` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:64:7
+   |
+64 | const NSFileSystemFreeNodes: &str = "NSFileSystemFreeNodes";
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileSystemNumber` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:71:11
+   |
+71 | pub const NSFileSystemNumber: &str = "NSFileSystemNumber";
+   |           ^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileHFSCreatorCode` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:73:11
+   |
+73 | pub const NSFileHFSCreatorCode: &str = "NSFileHFSCreatorCode";
+   |           ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileHFSTypeCode` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:74:11
+   |
+74 | pub const NSFileHFSTypeCode: &str = "NSFileHFSTypeCode";
+   |           ^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLVolumeNameKey` is never used
+  --> src/frameworks/foundation/ns_file_manager.rs:99:11
+   |
+99 | pub const NSURLVolumeNameKey: &str = "NSURLVolumeNameKey";
+   |           ^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLVolumeLocalizedNameKey` is never used
+   --> src/frameworks/foundation/ns_file_manager.rs:100:11
+    |
+100 | pub const NSURLVolumeLocalizedNameKey: &str = "NSURLVolumeLocalizedNameKey";
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLVolumeTotalCapacityKey` is never used
+   --> src/frameworks/foundation/ns_file_manager.rs:101:11
+    |
+101 | pub const NSURLVolumeTotalCapacityKey: &str = "NSURLVolumeTotalCapacityKey";
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLVolumeAvailableCapacityKey` is never used
+   --> src/frameworks/foundation/ns_file_manager.rs:102:11
+    |
+102 | pub const NSURLVolumeAvailableCapacityKey: &str = "NSURLVolumeAvailableCapacityKey";
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `NSFileManagerItemReplacementOptions` is never used
+   --> src/frameworks/foundation/ns_file_manager.rs:105:6
+    |
+105 | type NSFileManagerItemReplacementOptions = NSUInteger;
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileManagerItemReplacementUsingNewMetadataOnly` is never used
+   --> src/frameworks/foundation/ns_file_manager.rs:106:7
+    |
+106 | const NSFileManagerItemReplacementUsingNewMetadataOnly: NSFileManagerItemReplacementOptions = 1;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSFileManagerItemReplacementWithoutDeletingBackupItem` is never used
+   --> src/frameworks/foundation/ns_file_manager.rs:107:7
+    |
+107 | const NSFileManagerItemReplacementWithoutDeletingBackupItem: NSFileManagerItemReplacementOptions =
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDirectoryEnumerationSkipsSubdirectoryDescendants` is never used
+   --> src/frameworks/foundation/ns_file_manager.rs:112:7
+    |
+112 | const NSDirectoryEnumerationSkipsSubdirectoryDescendants: NSDirectoryEnumerationOptions = 1;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSDirectoryEnumerationSkipsPackageDescendants` is never used
+   --> src/frameworks/foundation/ns_file_manager.rs:113:7
+    |
+113 | const NSDirectoryEnumerationSkipsPackageDescendants: NSDirectoryEnumerationOptions = 2;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `path_exists` is never used
+    --> src/frameworks/foundation/ns_file_manager.rs:1362:8
+     |
+1362 | pub fn path_exists(env: &mut Environment, path: id) -> bool {
+     |        ^^^^^^^^^^^
+
+warning: function `is_directory` is never used
+    --> src/frameworks/foundation/ns_file_manager.rs:1370:8
+     |
+1370 | pub fn is_directory(env: &mut Environment, path: id) -> bool {
+     |        ^^^^^^^^^^^^
+
+warning: function `create_directory_if_needed` is never used
+    --> src/frameworks/foundation/ns_file_manager.rs:1388:8
+     |
+1388 | pub fn create_directory_if_needed(env: &mut Environment, path: id) -> bool {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `remove_item` is never used
+    --> src/frameworks/foundation/ns_file_manager.rs:1404:8
+     |
+1404 | pub fn remove_item(env: &mut Environment, path: id) -> bool {
+     |        ^^^^^^^^^^^
+
+warning: function `copy_item` is never used
+    --> src/frameworks/foundation/ns_file_manager.rs:1415:8
+     |
+1415 | pub fn copy_item(env: &mut Environment, src: id, dst: id) -> bool {
+     |        ^^^^^^^^^
+
+warning: function `move_item` is never used
+    --> src/frameworks/foundation/ns_file_manager.rs:1426:8
+     |
+1426 | pub fn move_item(env: &mut Environment, src: id, dst: id) -> bool {
+     |        ^^^^^^^^^
+
+warning: constant `NSStreamStatusOpening` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:19:7
+   |
+19 | const NSStreamStatusOpening: NSStreamStatus = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamStatusReading` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:21:7
+   |
+21 | const NSStreamStatusReading: NSStreamStatus = 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamStatusWriting` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:22:7
+   |
+22 | const NSStreamStatusWriting: NSStreamStatus = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `NSStreamEvent` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:27:6
+   |
+27 | type NSStreamEvent = NSUInteger;
+   |      ^^^^^^^^^^^^^
+
+warning: constant `NSStreamEventNone` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:28:7
+   |
+28 | const NSStreamEventNone: NSStreamEvent = 0;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamEventOpenCompleted` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:29:7
+   |
+29 | const NSStreamEventOpenCompleted: NSStreamEvent = 1 << 0;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamEventHasBytesAvailable` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:30:7
+   |
+30 | const NSStreamEventHasBytesAvailable: NSStreamEvent = 1 << 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamEventCanAcceptBytes` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:31:7
+   |
+31 | const NSStreamEventCanAcceptBytes: NSStreamEvent = 1 << 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamEventErrorOccurred` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:32:7
+   |
+32 | const NSStreamEventErrorOccurred: NSStreamEvent = 1 << 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamEventEndEncountered` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:33:7
+   |
+33 | const NSStreamEventEndEncountered: NSStreamEvent = 1 << 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamNetworkServiceType` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:38:11
+   |
+38 | pub const NSStreamNetworkServiceType: &str = "NSStreamNetworkServiceType";
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamSOCKSProxyConfigurationKey` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:39:11
+   |
+39 | pub const NSStreamSOCKSProxyConfigurationKey: &str = "NSStreamSOCKSProxyConfigurationKey";
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSStreamSSLSettings` is never used
+  --> src/frameworks/foundation/ns_input_stream.rs:40:11
+   |
+40 | pub const NSStreamSSLSettings: &str = "NSStreamSSLSettings";
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSJSONReadingMutableLeaves` is never used
+  --> src/frameworks/foundation/ns_json_serialization.rs:35:11
+   |
+35 | pub const NSJSONReadingMutableLeaves: NSJSONReadingOptions = 1 << 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `NSInteger` is never used
+  --> src/frameworks/foundation/ns_lock.rs:20:6
+   |
+20 | type NSInteger = i32;
+   |      ^^^^^^^^^
+
+warning: struct `NSConditionLockState` is never constructed
+  --> src/frameworks/foundation/ns_lock.rs:33:8
+   |
+33 | struct NSConditionLockState {
+   |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `NSConditionLockHostObject` is never constructed
+  --> src/frameworks/foundation/ns_lock.rs:38:8
+   |
+38 | struct NSConditionLockHostObject {
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `objc_argument_type` is never used
+  --> src/frameworks/foundation/ns_object_kvc.rs:16:15
+   |
+16 | pub(super) fn objc_argument_type(encoding: &[u8], argument_index: usize) -> Option<u8> {
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `box_kvc_ivar_result` is never used
+   --> src/frameworks/foundation/ns_object_kvc.rs:169:15
+    |
+169 | pub(super) fn box_kvc_ivar_result(
+    |               ^^^^^^^^^^^^^^^^^^^
+
+warning: function `kvc_setter_argument_type` is never used
+   --> src/frameworks/foundation/ns_object_kvc.rs:303:15
+    |
+303 | pub(super) fn kvc_setter_argument_type(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `send_kvc_setter` is never used
+   --> src/frameworks/foundation/ns_object_kvc.rs:411:15
+    |
+411 | pub(super) fn send_kvc_setter(
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `deserialize_plist_from_xml_data` is never used
+   --> src/frameworks/foundation/ns_property_list_serialization.rs:232:15
+    |
+232 | pub(crate) fn deserialize_plist_from_xml_data(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSNonLossyASCIIStringEncoding` is never used
+  --> src/frameworks/foundation/ns_string.rs:49:11
+   |
+49 | pub const NSNonLossyASCIIStringEncoding: NSUInteger = 7;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `size_with_font_min_font_size_actual_font_size_for_width_line_break_mode` is never used
+    --> src/frameworks/foundation/ns_string.rs:3457:4
+     |
+3457 | fn size_with_font_min_font_size_actual_font_size_for_width_line_break_mode(
+     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `QOS_CLASS_USER_INTERACTIVE` is never used
+  --> src/frameworks/foundation/ns_thread.rs:88:7
+   |
+88 | const QOS_CLASS_USER_INTERACTIVE: i32 = 0x21;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `QOS_CLASS_USER_INITIATED` is never used
+  --> src/frameworks/foundation/ns_thread.rs:89:7
+   |
+89 | const QOS_CLASS_USER_INITIATED: i32 = 0x19;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `QOS_CLASS_UTILITY` is never used
+  --> src/frameworks/foundation/ns_thread.rs:91:7
+   |
+91 | const QOS_CLASS_UTILITY: i32 = 0x11;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `QOS_CLASS_BACKGROUND` is never used
+  --> src/frameworks/foundation/ns_thread.rs:92:7
+   |
+92 | const QOS_CLASS_BACKGROUND: i32 = 0x09;
+   |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `target`, `selector`, and `object` are never read
+ --> src/frameworks/foundation/ns_undo_manager.rs:6:9
+  |
+5 | pub struct UndoAction {
+  |            ---------- fields in this struct
+6 |     pub target: id,
+  |         ^^^^^^
+7 |     pub selector: SEL,
+  |         ^^^^^^^^
+8 |     pub object: id,
+  |         ^^^^^^
+
+warning: constant `NSURLRequestReloadIgnoringLocalCache` is never used
+  --> src/frameworks/foundation/ns_url_request.rs:17:7
+   |
+17 | const NSURLRequestReloadIgnoringLocalCache: NSURLRequestCachePolicy = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLRequestReturnCacheDataElseLoad` is never used
+  --> src/frameworks/foundation/ns_url_request.rs:20:7
+   |
+20 | const NSURLRequestReturnCacheDataElseLoad: NSURLRequestCachePolicy = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLRequestReturnCacheDataDontLoad` is never used
+  --> src/frameworks/foundation/ns_url_request.rs:21:7
+   |
+21 | const NSURLRequestReturnCacheDataDontLoad: NSURLRequestCachePolicy = 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `NSURLRequestReloadRevalidatingCacheData` is never used
+  --> src/frameworks/foundation/ns_url_request.rs:22:7
+   |
+22 | const NSURLRequestReloadRevalidatingCacheData: NSURLRequestCachePolicy = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `handles_cookies` is never read
+  --> src/frameworks/foundation/ns_url_request.rs:45:5
+   |
+36 | struct NSURLRequestHostObject {
+   |        ---------------------- field in this struct
+...
+45 |     handles_cookies: bool,
+   |     ^^^^^^^^^^^^^^^
+
+warning: function `new_uuid` is never used
+   --> src/frameworks/foundation/ns_uuid.rs:314:8
+    |
+314 | pub fn new_uuid(env: &mut crate::Environment) -> id {
+    |        ^^^^^^^^
+
+warning: function `uuid_from_string` is never used
+   --> src/frameworks/foundation/ns_uuid.rs:319:8
+    |
+319 | pub fn uuid_from_string(env: &mut crate::Environment, s: &str) -> id {
+    |        ^^^^^^^^^^^^^^^^
+
+warning: constant `ADAdTypeMediumRectangle` is never used
+  --> src/frameworks/game_kit/ad_banner_view.rs:48:7
+   |
+48 | const ADAdTypeMediumRectangle: ADAdType = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `ADBannerContentSizeIdentifier` is never used
+  --> src/frameworks/game_kit/ad_banner_view.rs:50:6
+   |
+50 | type ADBannerContentSizeIdentifier = id; // NSString*
+   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `banner_loaded` and `action_in_progress` are never read
+  --> src/frameworks/game_kit/ad_banner_view.rs:58:5
+   |
+55 | struct ADBannerViewHostObject {
+   |        ---------------------- fields in this struct
+...
+58 |     banner_loaded: bool,
+   |     ^^^^^^^^^^^^^
+59 |     action_in_progress: bool,
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: field `loaded` is never read
+  --> src/frameworks/game_kit/ad_banner_view.rs:68:5
+   |
+66 | struct ADInterstitialAdHostObject {
+   |        -------------------------- field in this struct
+67 |     delegate: id,
+68 |     loaded: bool,
+   |     ^^^^^^
+
+warning: struct `GKMatchmakerHostObject` is never constructed
+  --> src/frameworks/game_kit/gk_matchmaker.rs:75:8
+   |
+75 | struct GKMatchmakerHostObject;
+   |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `pattern_str` is never read
+  --> src/frameworks/libicucore.rs:11:5
+   |
+ 9 | struct RegexState {
+   |        ---------- field in this struct
+10 |     re: Regex,
+11 |     pattern_str: String,
+   |     ^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_MUSIC` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:15:11
+   |
+15 | pub const MP_MEDIA_TYPE_MUSIC: MPMediaType = 1 << 0;
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_PODCAST` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:16:11
+   |
+16 | pub const MP_MEDIA_TYPE_PODCAST: MPMediaType = 1 << 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_AUDIO_BOOK` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:17:11
+   |
+17 | pub const MP_MEDIA_TYPE_AUDIO_BOOK: MPMediaType = 1 << 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_ANY_AUDIO` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:18:11
+   |
+18 | pub const MP_MEDIA_TYPE_ANY_AUDIO: MPMediaType = 0x00ff;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_MOVIE` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:19:11
+   |
+19 | pub const MP_MEDIA_TYPE_MOVIE: MPMediaType = 1 << 8;
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_TV_SHOW` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:20:11
+   |
+20 | pub const MP_MEDIA_TYPE_TV_SHOW: MPMediaType = 1 << 9;
+   |           ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_VIDEO_PODCAST` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:21:11
+   |
+21 | pub const MP_MEDIA_TYPE_VIDEO_PODCAST: MPMediaType = 1 << 10;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_MUSIC_VIDEO` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:22:11
+   |
+22 | pub const MP_MEDIA_TYPE_MUSIC_VIDEO: MPMediaType = 1 << 11;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_VIDEO_ITunes` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:23:11
+   |
+23 | pub const MP_MEDIA_TYPE_VIDEO_ITunes: MPMediaType = 1 << 12;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MP_MEDIA_TYPE_ANY_VIDEO` is never used
+  --> src/frameworks/media_player/media_picker_controller.rs:24:11
+   |
+24 | pub const MP_MEDIA_TYPE_ANY_VIDEO: MPMediaType = 0xff00;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MF_MAIL_COMPOSE_RESULT_SAVED` is never used
+  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:21:11
+   |
+21 | pub const MF_MAIL_COMPOSE_RESULT_SAVED: MFMailComposeResult = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MF_MAIL_COMPOSE_RESULT_SENT` is never used
+  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:22:11
+   |
+22 | pub const MF_MAIL_COMPOSE_RESULT_SENT: MFMailComposeResult = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MF_MAIL_COMPOSE_RESULT_FAILED` is never used
+  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:23:11
+   |
+23 | pub const MF_MAIL_COMPOSE_RESULT_FAILED: MFMailComposeResult = 3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MF_MESSAGE_COMPOSE_RESULT_SENT` is never used
+  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:31:11
+   |
+31 | pub const MF_MESSAGE_COMPOSE_RESULT_SENT: MFMessageComposeResult = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `MF_MESSAGE_COMPOSE_RESULT_FAILED` is never used
+  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:32:11
+   |
+32 | pub const MF_MESSAGE_COMPOSE_RESULT_FAILED: MFMessageComposeResult = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `prepared` is never read
+   --> src/frameworks/media_toolbox.rs:236:5
+    |
+233 | struct TapState {
+    |        -------- field in this struct
+...
+236 |     prepared: bool,
+    |     ^^^^^^^^
+
+warning: function `prepare_tap` is never used
+   --> src/frameworks/media_toolbox.rs:302:4
+    |
+302 | fn prepare_tap(
+    |    ^^^^^^^^^^^
+
+warning: function `unprepare_tap` is never used
+   --> src/frameworks/media_toolbox.rs:326:4
+    |
+326 | fn unprepare_tap(env: &mut Environment, tap: MTAudioProcessingTapRef) {
+    |    ^^^^^^^^^^^^^
+
+warning: function `destroy_tap` is never used
+   --> src/frameworks/media_toolbox.rs:347:4
+    |
+347 | fn destroy_tap(env: &mut Environment, tap: MTAudioProcessingTapRef) {
+    |    ^^^^^^^^^^^
+
+warning: fields `attributes`, `stride`, `step_function`, `step_rate`, `frame`, and `bounds` are never read
+  --> src/frameworks/metal.rs:58:5
+   |
+40 | struct MetalObjectHostObject {
+   |        --------------------- fields in this struct
+...
+58 |     attributes: id,
+   |     ^^^^^^^^^^
+59 |     stride: NSUInteger,
+   |     ^^^^^^
+...
+62 |     step_function: NSUInteger,
+   |     ^^^^^^^^^^^^^
+63 |     step_rate: NSUInteger,
+   |     ^^^^^^^^^
+...
+70 |     frame: CGRect,
+   |     ^^^^^
+71 |     bounds: CGRect,
+   |     ^^^^^^
+
+warning: constant `GL_CONDITION_SATISFIED` is never used
+    --> src/frameworks/opengles/gles_guest.rs:9127:7
+     |
+9127 | const GL_CONDITION_SATISFIED: GLenum = 0x911C;
+     |       ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `ERR_SEC_ALLOC_FAILED` is never used
+  --> src/frameworks/security.rs:29:11
+   |
+29 | pub const ERR_SEC_ALLOC_FAILED: OSStatus = -108;
+   |           ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `ERR_SEC_DUPLICATE_ITEM` is never used
+  --> src/frameworks/security.rs:32:11
+   |
+32 | pub const ERR_SEC_DUPLICATE_ITEM: OSStatus = -25299;
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `ERR_SEC_DECODE` is never used
+  --> src/frameworks/security.rs:33:11
+   |
+33 | pub const ERR_SEC_DECODE: OSStatus = -26275;
+   |           ^^^^^^^^^^^^^^
+
+warning: constant `ERR_SEC_AUTH_FAILED` is never used
+  --> src/frameworks/security.rs:34:11
+   |
+34 | pub const ERR_SEC_AUTH_FAILED: OSStatus = -25293;
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `ERR_SEC_INTERACTION_NOT_ALLOWED` is never used
+  --> src/frameworks/security.rs:35:11
+   |
+35 | pub const ERR_SEC_INTERACTION_NOT_ALLOWED: OSStatus = -25308;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kSecTrustResultInvalid` is never used
+  --> src/frameworks/security.rs:54:11
+   |
+54 | pub const kSecTrustResultInvalid: SecTrustResultType = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kSecTrustResultProceed` is never used
+  --> src/frameworks/security.rs:55:11
+   |
+55 | pub const kSecTrustResultProceed: SecTrustResultType = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kSecTrustResultDeny` is never used
+  --> src/frameworks/security.rs:56:11
+   |
+56 | pub const kSecTrustResultDeny: SecTrustResultType = 3;
+   |           ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kSecTrustResultRecoverableTrustFailure` is never used
+  --> src/frameworks/security.rs:58:11
+   |
+58 | pub const kSecTrustResultRecoverableTrustFailure: SecTrustResultType = 5;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kSecTrustResultFatalTrustFailure` is never used
+  --> src/frameworks/security.rs:59:11
+   |
+59 | pub const kSecTrustResultFatalTrustFailure: SecTrustResultType = 6;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `kSecTrustResultOtherError` is never used
+  --> src/frameworks/security.rs:60:11
+   |
+60 | pub const kSecTrustResultOtherError: SecTrustResultType = 7;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `method_type` is never read
+  --> src/frameworks/pass_kit.rs:24:16
+   |
+21 | pub(crate) struct PKPaymentHostObject {
+   |                   ------------------- field in this struct
+...
+24 |     pub(crate) method_type: u32,
+   |                ^^^^^^^^^^^
+
+warning: constant `SK_PAYMENT_TRANSACTION_STATE_FAILED` is never used
+  --> src/frameworks/store_kit.rs:25:11
+   |
+25 | pub const SK_PAYMENT_TRANSACTION_STATE_FAILED: crate::frameworks::foundation::NSInteger = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIActivityCategoryShare` is never used
+  --> src/frameworks/uikit/ui_activity.rs:32:11
+   |
+32 | pub const UIActivityCategoryShare: UIActivityCategory = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIAlertActionStyleDestructive` is never used
+  --> src/frameworks/uikit/ui_alert_controller.rs:23:11
+   |
+23 | pub const UIAlertActionStyleDestructive: UIAlertActionStyle = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIAlertControllerStyleActionSheet` is never used
+  --> src/frameworks/uikit/ui_alert_controller.rs:26:11
+   |
+26 | pub const UIAlertControllerStyleActionSheet: UIAlertControllerStyle = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIApplicationStateInactive` is never used
+   --> src/frameworks/uikit/ui_application.rs:133:11
+    |
+133 | pub const UIApplicationStateInactive: UIApplicationState = 1;
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIApplicationStateBackground` is never used
+   --> src/frameworks/uikit/ui_application.rs:134:11
+    |
+134 | pub const UIApplicationStateBackground: UIApplicationState = 2;
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventTypePresses` is never used
+  --> src/frameworks/uikit/ui_event.rs:20:7
+   |
+20 | const UIEventTypePresses: UIEventType = 1;
+   |       ^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventTypeMotion` is never used
+  --> src/frameworks/uikit/ui_event.rs:21:7
+   |
+21 | const UIEventTypeMotion: UIEventType = 2;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventTypeRemoteControl` is never used
+  --> src/frameworks/uikit/ui_event.rs:22:7
+   |
+22 | const UIEventTypeRemoteControl: UIEventType = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeMotionShake` is never used
+  --> src/frameworks/uikit/ui_event.rs:25:7
+   |
+25 | const UIEventSubtypeMotionShake: UIEventSubtype = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlPlay` is never used
+  --> src/frameworks/uikit/ui_event.rs:26:7
+   |
+26 | const UIEventSubtypeRemoteControlPlay: UIEventSubtype = 100;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlPause` is never used
+  --> src/frameworks/uikit/ui_event.rs:27:7
+   |
+27 | const UIEventSubtypeRemoteControlPause: UIEventSubtype = 101;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlStop` is never used
+  --> src/frameworks/uikit/ui_event.rs:28:7
+   |
+28 | const UIEventSubtypeRemoteControlStop: UIEventSubtype = 102;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlTogglePlayPause` is never used
+  --> src/frameworks/uikit/ui_event.rs:29:7
+   |
+29 | const UIEventSubtypeRemoteControlTogglePlayPause: UIEventSubtype = 103;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlNextTrack` is never used
+  --> src/frameworks/uikit/ui_event.rs:30:7
+   |
+30 | const UIEventSubtypeRemoteControlNextTrack: UIEventSubtype = 104;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlPreviousTrack` is never used
+  --> src/frameworks/uikit/ui_event.rs:31:7
+   |
+31 | const UIEventSubtypeRemoteControlPreviousTrack: UIEventSubtype = 105;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlBeginSeekingBackward` is never used
+  --> src/frameworks/uikit/ui_event.rs:32:7
+   |
+32 | const UIEventSubtypeRemoteControlBeginSeekingBackward: UIEventSubtype = 106;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlEndSeekingBackward` is never used
+  --> src/frameworks/uikit/ui_event.rs:33:7
+   |
+33 | const UIEventSubtypeRemoteControlEndSeekingBackward: UIEventSubtype = 107;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlBeginSeekingForward` is never used
+  --> src/frameworks/uikit/ui_event.rs:34:7
+   |
+34 | const UIEventSubtypeRemoteControlBeginSeekingForward: UIEventSubtype = 108;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIEventSubtypeRemoteControlEndSeekingForward` is never used
+  --> src/frameworks/uikit/ui_event.rs:35:7
+   |
+35 | const UIEventSubtypeRemoteControlEndSeekingForward: UIEventSubtype = 109;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: method `to_cg_path` is never used
+   --> src/frameworks/uikit/ui_bezier_path.rs:135:8
+    |
+ 27 | impl UIBezierPathHostObject {
+    | --------------------------- method in this implementation
+...
+135 |     fn to_cg_path(&self, env: &mut Environment, mutable: bool) -> CGPathRef {
+    |        ^^^^^^^^^^
+
+warning: fields `sans_regular_ja` and `sans_bold_ja` are never read
+  --> src/frameworks/uikit/ui_font.rs:26:5
+   |
+23 | pub(super) struct State {
+   |                   ----- fields in this struct
+...
+26 |     sans_regular_ja: Option<Font>,
+   |     ^^^^^^^^^^^^^^^
+27 |     sans_bold_ja: Option<Font>,
+   |     ^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeASCIICapable` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:40:7
+   |
+40 | const UIKeyboardTypeASCIICapable: UIKeyboardType = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeNumbersAndPunctuation` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:41:7
+   |
+41 | const UIKeyboardTypeNumbersAndPunctuation: UIKeyboardType = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeURL` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:42:7
+   |
+42 | const UIKeyboardTypeURL: UIKeyboardType = 3;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeNumberPad` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:43:7
+   |
+43 | const UIKeyboardTypeNumberPad: UIKeyboardType = 4;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypePhonePad` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:44:7
+   |
+44 | const UIKeyboardTypePhonePad: UIKeyboardType = 5;
+   |       ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeNamePhonePad` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:45:7
+   |
+45 | const UIKeyboardTypeNamePhonePad: UIKeyboardType = 6;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeEmailAddress` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:46:7
+   |
+46 | const UIKeyboardTypeEmailAddress: UIKeyboardType = 7;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeDecimalPad` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:47:7
+   |
+47 | const UIKeyboardTypeDecimalPad: UIKeyboardType = 8;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeTwitter` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:48:7
+   |
+48 | const UIKeyboardTypeTwitter: UIKeyboardType = 9;
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardTypeWebSearch` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:49:7
+   |
+49 | const UIKeyboardTypeWebSearch: UIKeyboardType = 10;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardAppearanceDark` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:53:7
+   |
+53 | const UIKeyboardAppearanceDark: UIKeyboardAppearance = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardAppearanceLight` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:54:7
+   |
+54 | const UIKeyboardAppearanceLight: UIKeyboardAppearance = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardAppearanceAlert` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:55:7
+   |
+55 | const UIKeyboardAppearanceAlert: UIKeyboardAppearance = UIKeyboardAppearanceDark;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyGo` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:59:7
+   |
+59 | const UIReturnKeyGo: UIReturnKeyType = 1;
+   |       ^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyGoogle` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:60:7
+   |
+60 | const UIReturnKeyGoogle: UIReturnKeyType = 2;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyJoin` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:61:7
+   |
+61 | const UIReturnKeyJoin: UIReturnKeyType = 3;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyNext` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:62:7
+   |
+62 | const UIReturnKeyNext: UIReturnKeyType = 4;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyRoute` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:63:7
+   |
+63 | const UIReturnKeyRoute: UIReturnKeyType = 5;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeySearch` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:64:7
+   |
+64 | const UIReturnKeySearch: UIReturnKeyType = 6;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeySend` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:65:7
+   |
+65 | const UIReturnKeySend: UIReturnKeyType = 7;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyYahoo` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:66:7
+   |
+66 | const UIReturnKeyYahoo: UIReturnKeyType = 8;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyDone` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:67:7
+   |
+67 | const UIReturnKeyDone: UIReturnKeyType = 9;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyEmergencyCall` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:68:7
+   |
+68 | const UIReturnKeyEmergencyCall: UIReturnKeyType = 10;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIReturnKeyContinue` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:69:7
+   |
+69 | const UIReturnKeyContinue: UIReturnKeyType = 11;
+   |       ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITextAutocapitalizationTypeWords` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:73:7
+   |
+73 | const UITextAutocapitalizationTypeWords: UITextAutocapitalizationType = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITextAutocapitalizationTypeSentences` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:74:7
+   |
+74 | const UITextAutocapitalizationTypeSentences: UITextAutocapitalizationType = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITextAutocapitalizationTypeAllCharacters` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:75:7
+   |
+75 | const UITextAutocapitalizationTypeAllCharacters: UITextAutocapitalizationType = 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITextAutocorrectionTypeNo` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:79:7
+   |
+79 | const UITextAutocorrectionTypeNo: UITextAutocorrectionType = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITextAutocorrectionTypeYes` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:80:7
+   |
+80 | const UITextAutocorrectionTypeYes: UITextAutocorrectionType = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITextSpellCheckingTypeNo` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:84:7
+   |
+84 | const UITextSpellCheckingTypeNo: UITextSpellCheckingType = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITextSpellCheckingTypeYes` is never used
+  --> src/frameworks/uikit/ui_keyboard.rs:85:7
+   |
+85 | const UITextSpellCheckingTypeYes: UITextSpellCheckingType = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIBarStyleBlack` is never used
+  --> src/frameworks/uikit/ui_navigation_bar.rs:20:7
+   |
+20 | const UIBarStyleBlack: UIBarStyle = 1;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `UIBarStyleBlackOpaque` is never used
+  --> src/frameworks/uikit/ui_navigation_bar.rs:21:7
+   |
+21 | const UIBarStyleBlackOpaque: UIBarStyle = 2;
+   |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIBarStyleBlackTranslucent` is never used
+  --> src/frameworks/uikit/ui_navigation_bar.rs:22:7
+   |
+22 | const UIBarStyleBlackTranslucent: UIBarStyle = 3;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UI_PAGE_VIEW_CONTROLLER_TRANSITION_STYLE_SCROLL` is never used
+  --> src/frameworks/uikit/ui_page_view_controller.rs:26:11
+   |
+26 | pub const UI_PAGE_VIEW_CONTROLLER_TRANSITION_STYLE_SCROLL: UIPageViewControllerTransitionStyle = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UI_PAGE_VIEW_CONTROLLER_NAVIGATION_ORIENTATION_VERTICAL` is never used
+  --> src/frameworks/uikit/ui_page_view_controller.rs:29:11
+   |
+29 | pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_ORIENTATION_VERTICAL:
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UI_PAGE_VIEW_CONTROLLER_NAVIGATION_DIRECTION_REVERSE` is never used
+  --> src/frameworks/uikit/ui_page_view_controller.rs:33:11
+   |
+33 | pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_DIRECTION_REVERSE:
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UI_PAGE_VIEW_CONTROLLER_SPINE_LOCATION_MID` is never used
+  --> src/frameworks/uikit/ui_page_view_controller.rs:36:11
+   |
+36 | pub const UI_PAGE_VIEW_CONTROLLER_SPINE_LOCATION_MID: UIPageViewControllerSpineLocation = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UI_PAGE_VIEW_CONTROLLER_SPINE_LOCATION_MAX` is never used
+  --> src/frameworks/uikit/ui_page_view_controller.rs:37:11
+   |
+37 | pub const UI_PAGE_VIEW_CONTROLLER_SPINE_LOCATION_MAX: UIPageViewControllerSpineLocation = 3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `UILocalNotificationHostObject` is never constructed
+  --> src/frameworks/uikit/ui_pasteboard.rs:36:8
+   |
+36 | struct UILocalNotificationHostObject {
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIPopoverArrowDirectionUp` is never used
+  --> src/frameworks/uikit/ui_popover_controller.rs:16:11
+   |
+16 | pub const UIPopoverArrowDirectionUp: UIPopoverArrowDirection = 1 << 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIPopoverArrowDirectionDown` is never used
+  --> src/frameworks/uikit/ui_popover_controller.rs:17:11
+   |
+17 | pub const UIPopoverArrowDirectionDown: UIPopoverArrowDirection = 1 << 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIPopoverArrowDirectionLeft` is never used
+  --> src/frameworks/uikit/ui_popover_controller.rs:18:11
+   |
+18 | pub const UIPopoverArrowDirectionLeft: UIPopoverArrowDirection = 1 << 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIPopoverArrowDirectionRight` is never used
+  --> src/frameworks/uikit/ui_popover_controller.rs:19:11
+   |
+19 | pub const UIPopoverArrowDirectionRight: UIPopoverArrowDirection = 1 << 3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIPopoverArrowDirectionAny` is never used
+  --> src/frameworks/uikit/ui_popover_controller.rs:20:11
+   |
+20 | pub const UIPopoverArrowDirectionAny: UIPopoverArrowDirection = UIPopoverArrowDirectionUp
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `current_mode` is never read
+  --> src/frameworks/uikit/ui_screen.rs:31:5
+   |
+29 | pub struct State {
+   |            ----- field in this struct
+30 |     main_screen: Option<id>,
+31 |     current_mode: Option<id>,
+   |     ^^^^^^^^^^^^
+
+warning: function `screen_pixel_size_for_current_orientation` is never used
+  --> src/frameworks/uikit/ui_screen.rs:62:4
+   |
+62 | fn screen_pixel_size_for_current_orientation(env: &mut crate::Environment) -> (CGFloat, CGFloat) {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIStoryboardSegueDestinationKey` is never used
+  --> src/frameworks/uikit/ui_storyboard.rs:39:11
+   |
+39 | pub const UIStoryboardSegueDestinationKey: &str = "destination";
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIStoryboardSegueSourceKey` is never used
+  --> src/frameworks/uikit/ui_storyboard.rs:40:11
+   |
+40 | pub const UIStoryboardSegueSourceKey: &str = "source";
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CONSTANTS` is never used
+  --> src/frameworks/uikit/ui_storyboard.rs:42:11
+   |
+42 | pub const CONSTANTS: ConstantExports = &[
+   |           ^^^^^^^^^
+
+warning: constant `UITEXT_STORAGE_DIRECTION_FORWARD` is never used
+  --> src/frameworks/uikit/ui_text_input.rs:41:11
+   |
+41 | pub const UITEXT_STORAGE_DIRECTION_FORWARD: UITextDirection = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITEXT_LAYOUT_DIRECTION_RIGHT` is never used
+  --> src/frameworks/uikit/ui_text_input.rs:44:11
+   |
+44 | pub const UITEXT_LAYOUT_DIRECTION_RIGHT: UITextDirection = 3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITEXT_LAYOUT_DIRECTION_UP` is never used
+  --> src/frameworks/uikit/ui_text_input.rs:45:11
+   |
+45 | pub const UITEXT_LAYOUT_DIRECTION_UP: UITextDirection = 4;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UITEXT_LAYOUT_DIRECTION_DOWN` is never used
+  --> src/frameworks/uikit/ui_text_input.rs:46:11
+   |
+46 | pub const UITEXT_LAYOUT_DIRECTION_DOWN: UITextDirection = 5;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `root_view_controller` is never read
+   --> src/frameworks/uikit/ui_view.rs:145:5
+    |
+138 | pub(crate) struct UIViewHostObject {
+    |                   ---------------- field in this struct
+...
+145 |     root_view_controller: id,
+    |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `ultrahle_minionjump_landscape_rect` is never used
+   --> src/frameworks/uikit/ui_view.rs:490:4
+    |
+490 | fn ultrahle_minionjump_landscape_rect() -> CGRect {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `reuse_identifier` is never read
+  --> src/frameworks/uikit/ui_view/ui_collection_view.rs:52:5
+   |
+45 | struct UICollectionViewCellHostObject {
+   |        ------------------------------ field in this struct
+...
+52 |     reuse_identifier: id,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: constant `UIControlEventTouchDownRepeat` is never used
+  --> src/frameworks/uikit/ui_view/ui_control.rs:29:7
+   |
+29 | const UIControlEventTouchDownRepeat: UIControlEvents = 1 << 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIControlEventEditingDidBegin` is never used
+  --> src/frameworks/uikit/ui_view/ui_control.rs:38:11
+   |
+38 | pub const UIControlEventEditingDidBegin: UIControlEvents = 1 << 16;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIControlEventEditingDidEnd` is never used
+  --> src/frameworks/uikit/ui_view/ui_control.rs:40:11
+   |
+40 | pub const UIControlEventEditingDidEnd: UIControlEvents = 1 << 18;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIControlEventEditingDidEndOnExit` is never used
+  --> src/frameworks/uikit/ui_view/ui_control.rs:41:7
+   |
+41 | const UIControlEventEditingDidEndOnExit: UIControlEvents = 1 << 19;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `UIWebViewNavigationType` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:25:10
+   |
+25 | pub type UIWebViewNavigationType = i32;
+   |          ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIWebViewNavigationTypeLinkClicked` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:26:11
+   |
+26 | pub const UIWebViewNavigationTypeLinkClicked: UIWebViewNavigationType = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIWebViewNavigationTypeFormSubmitted` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:27:11
+   |
+27 | pub const UIWebViewNavigationTypeFormSubmitted: UIWebViewNavigationType = 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIWebViewNavigationTypeBackForward` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:28:11
+   |
+28 | pub const UIWebViewNavigationTypeBackForward: UIWebViewNavigationType = 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIWebViewNavigationTypeReload` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:29:11
+   |
+29 | pub const UIWebViewNavigationTypeReload: UIWebViewNavigationType = 3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIWebViewNavigationTypeFormResubmitted` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:30:11
+   |
+30 | pub const UIWebViewNavigationTypeFormResubmitted: UIWebViewNavigationType = 4;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIWebViewNavigationTypeOther` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:31:11
+   |
+31 | pub const UIWebViewNavigationTypeOther: UIWebViewNavigationType = 5;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIDataDetectorTypeLink` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:36:11
+   |
+36 | pub const UIDataDetectorTypeLink: UIDataDetectorTypes = 1 << 1;
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIDataDetectorTypeAddress` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:37:11
+   |
+37 | pub const UIDataDetectorTypeAddress: UIDataDetectorTypes = 1 << 2;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIDataDetectorTypeCalendarEvent` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:38:11
+   |
+38 | pub const UIDataDetectorTypeCalendarEvent: UIDataDetectorTypes = 1 << 3;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIDataDetectorTypeNone` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:39:11
+   |
+39 | pub const UIDataDetectorTypeNone: UIDataDetectorTypes = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIDataDetectorTypeAll` is never used
+  --> src/frameworks/uikit/ui_view/ui_web_view.rs:40:11
+   |
+40 | pub const UIDataDetectorTypeAll: UIDataDetectorTypes = u32::MAX as UIDataDetectorTypes;
+   |           ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `webview_did_remove_from_superview` is never used
+   --> src/frameworks/uikit/ui_view/ui_web_view.rs:887:15
+    |
+887 | pub(crate) fn webview_did_remove_from_superview(env: &mut Environment, this: id) {
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `UIKeyboardBoundsUserInfoKey` is never used
+   --> src/frameworks/uikit/ui_view/ui_window.rs:710:11
+    |
+710 | pub const UIKeyboardBoundsUserInfoKey: &str = "UIKeyboardBoundsUserInfoKey";
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `interactve_pop_gesture_enabled` is never read
+  --> src/frameworks/uikit/ui_view_controller/ui_navigation_controller.rs:32:5
+   |
+20 | struct UINavigationControllerHostObject {
+   |        -------------------------------- field in this struct
+...
+32 |     interactve_pop_gesture_enabled: bool,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `configure_translator_tracing` is never used
+    --> src/gles.rs:1597:15
+     |
+1597 | pub(crate) fn configure_translator_tracing(_enabled: bool) {}
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `configure_angle_driver` is never used
+    --> src/gles.rs:1616:8
+     |
+1616 | pub fn configure_angle_driver(enabled: bool) {
+     |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `create_gles1_translator_ctx_no_parent_stack` is never used
+    --> src/gles.rs:1705:8
+     |
+1705 | pub fn create_gles1_translator_ctx_no_parent_stack(
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `create_gles1_gles3_translator_ctx_no_parent_stack` is never used
+    --> src/gles.rs:1715:8
+     |
+1715 | pub fn create_gles1_gles3_translator_ctx_no_parent_stack(
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `create_gles1_gles3_translator_ctx` is never used
+    --> src/gles.rs:1726:8
+     |
+1726 | pub fn create_gles1_gles3_translator_ctx(env: &mut Environment) -> Box<dyn GLESContext> {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `create_gles1_translator_ctx` is never used
+    --> src/gles.rs:1732:8
+     |
+1732 | pub fn create_gles1_translator_ctx(env: &mut Environment) -> Box<dyn GLESContext> {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `discard_ext` is never read
+   --> src/gles/gles1_native.rs:324:5
+    |
+304 | pub struct GLES1Native<'gl_ctx> {
+    |            ----------- field in this struct
+...
+324 |     discard_ext: bool,
+    |     ^^^^^^^^^^^
+
+warning: fields `fixed_buffers` and `mapped_buffer` are never read
+   --> src/gles/gles1_on_gles2.rs:142:5
+    |
+112 | struct TranslatorState {
+    |        --------------- fields in this struct
+...
+142 |     fixed_buffers: [Vec<GLfloat>; 3],
+    |     ^^^^^^^^^^^^^
+...
+149 |     mapped_buffer: Option<(GLenum, GLuint)>,
+    |     ^^^^^^^^^^^^^
+
+warning: field `gles3` is never read
+   --> src/gles/gles1_on_gles2.rs:300:5
+    |
+297 | pub struct GLES1OnGLES2Context {
+    |            ------------------- field in this struct
+...
+300 |     gles3: bool,
+    |     ^^^^^
+
+warning: method `bind_array` is never used
+    --> src/gles/gles1_on_gles2.rs:4173:15
+     |
+4008 | impl GLES1OnGLES2<'_> {
+     | --------------------- method in this implementation
+...
+4173 |     unsafe fn bind_array(&mut self, index: GLuint, array: &ArrayState) {
+     |               ^^^^^^^^^^
+
+warning: fields `discard_ext` and `map_buffer_stagings` are never read
+   --> src/gles/gles2_native.rs:629:5
+    |
+622 | pub struct GLES2Native<'gl_ctx> {
+    |            ----------- fields in this struct
+...
+629 |     discard_ext: bool,
+    |     ^^^^^^^^^^^
+...
+640 |     map_buffer_stagings: Vec<(GLenum, Vec<u8>)>,
+    |     ^^^^^^^^^^^^^^^^^^^
+
+warning: enum `FallbackMapKind` is never used
+  --> src/gles/gles3_native.rs:37:6
+   |
+37 | enum FallbackMapKind {
+   |      ^^^^^^^^^^^^^^^
+
+warning: struct `FallbackMapping` is never constructed
+  --> src/gles/gles3_native.rs:44:8
+   |
+44 | struct FallbackMapping {
+   |        ^^^^^^^^^^^^^^^
+
+warning: static `FALLBACK_MAPPINGS` is never used
+  --> src/gles/gles3_native.rs:55:8
+   |
+55 | static FALLBACK_MAPPINGS: OnceLock<Mutex<HashMap<GLenum, FallbackMapping>>> = OnceLock::new();
+   |        ^^^^^^^^^^^^^^^^^
+
+warning: function `fallback_mappings` is never used
+  --> src/gles/gles3_native.rs:57:4
+   |
+57 | fn fallback_mappings() -> &'static Mutex<HashMap<GLenum, FallbackMapping>> {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `query_buffer_size_native` is never used
+  --> src/gles/gles3_native.rs:62:11
+   |
+62 | unsafe fn query_buffer_size_native(target: GLenum) -> usize {
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `register_fallback_mapping` is never used
+  --> src/gles/gles3_native.rs:68:4
+   |
+68 | fn register_fallback_mapping(target: GLenum, ptr: *mut GLvoid, size: usize, kind: FallbackMapKind) {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `take_fallback_mapping` is never used
+  --> src/gles/gles3_native.rs:90:4
+   |
+90 | fn take_fallback_mapping(target: GLenum) -> Option<FallbackMapping> {
+   |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `alloc_mirror` is never used
+  --> src/gles/gles3_native.rs:94:4
+   |
+94 | fn alloc_mirror(size: usize) -> *mut u8 {
+   |    ^^^^^^^^^^^^
+
+warning: function `free_mirror` is never used
+  --> src/gles/gles3_native.rs:98:4
+   |
+98 | fn free_mirror(ptr: *mut u8, size: usize) {
+   |    ^^^^^^^^^^^
+
+warning: multiple methods are never used
+    --> src/gles/gles_generic.rs:520:15
+     |
+ 431 | pub trait GLES {
+     |           ---- methods in this trait
+...
+ 520 |     unsafe fn DiscardFramebufferEXT(
+     |               ^^^^^^^^^^^^^^^^^^^^^
+...
+ 534 |     fn discard_ext_supported(&self) -> bool {
+     |        ^^^^^^^^^^^^^^^^^^^^^
+...
+1420 |     unsafe fn GenRenderbuffers(&mut self, _n: GLsizei, _renderbuffers: *mut GLuint) {
+     |               ^^^^^^^^^^^^^^^^
+...
+1423 |     unsafe fn IsFramebuffer(&mut self, _framebuffer: GLuint) -> GLboolean {
+     |               ^^^^^^^^^^^^^
+...
+1426 |     unsafe fn IsRenderbuffer(&mut self, _renderbuffer: GLuint) -> GLboolean {
+     |               ^^^^^^^^^^^^^^
+...
+1432 |     unsafe fn BindRenderbuffer(&mut self, _target: GLenum, _renderbuffer: GLuint) {
+     |               ^^^^^^^^^^^^^^^^
+...
+1435 |     unsafe fn RenderbufferStorage(
+     |               ^^^^^^^^^^^^^^^^^^^
+...
+1456 |     unsafe fn FramebufferTexture2D(
+     |               ^^^^^^^^^^^^^^^^^^^^
+...
+1472 |     unsafe fn DeleteFramebuffers(&mut self, _n: GLsizei, _framebuffers: *const GLuint) {
+     |               ^^^^^^^^^^^^^^^^^^
+...
+1475 |     unsafe fn DeleteRenderbuffers(&mut self, _n: GLsizei, _renderbuffers: *const GLuint) {
+     |               ^^^^^^^^^^^^^^^^^^^
+...
+1478 |     unsafe fn GenerateMipmap(&mut self, _target: GLenum) {
+     |               ^^^^^^^^^^^^^^
+...
+1493 |     unsafe fn GetRenderbufferParameteriv(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+1513 |     unsafe fn MapBufferOES(&mut self, _target: GLenum, _access: GLenum) -> *mut GLvoid {
+     |               ^^^^^^^^^^^^
+...
+1516 |     unsafe fn UnmapBufferOES(&mut self, _target: GLenum) -> GLboolean {
+     |               ^^^^^^^^^^^^^^
+...
+2029 |     unsafe fn GetAttachedShaders(
+     |               ^^^^^^^^^^^^^^^^^^
+...
+2195 |     unsafe fn GetBufferPointerv(
+     |               ^^^^^^^^^^^^^^^^^
+...
+3095 |     unsafe fn FenceSync(&mut self, _condition: GLenum, _flags: GLbitfield) -> usize {
+     |               ^^^^^^^^^
+...
+3102 |     unsafe fn IsSync(&mut self, _sync: usize) -> GLboolean {
+     |               ^^^^^^
+...
+3196 |     unsafe fn GetStringi(&mut self, _name: GLenum, _index: GLuint) -> *const GLubyte {
+     |               ^^^^^^^^^^
+
+warning: variant `FloatSpecial` is never constructed
+   --> src/gles/util.rs:210:5
+    |
+192 | pub enum ParamType {
+    |          --------- variant in this enum
+...
+210 |     FloatSpecial,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `ParamType` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: function `decode_texture_to_rgba8` is never used
+   --> src/gles/util.rs:426:15
+    |
+426 | pub unsafe fn decode_texture_to_rgba8(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `write_bytes` is never used
+  --> src/libc/codesign.rs:45:4
+   |
+45 | fn write_bytes(
+   |    ^^^^^^^^^^^
+
+warning: type alias `dispatch_data_t` is never used
+  --> src/libc/dispatch.rs:56:10
+   |
+56 | pub type dispatch_data_t = MutVoidPtr;
+   |          ^^^^^^^^^^^^^^^
+
+warning: constant `DISPATCH_QUEUE_CONCURRENT` is never used
+  --> src/libc/dispatch.rs:70:7
+   |
+70 | const DISPATCH_QUEUE_CONCURRENT: i32 = 1;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `ELAST` is never used
+   --> src/libc/errno.rs:122:11
+    |
+122 | pub const ELAST: i32 = 106;
+    |           ^^^^^
+
+warning: fields `netmask` and `broadcast` are never read
+   --> src/libc/ifaddrs.rs:153:9
+    |
+147 | pub struct HostInterface {
+    |            ------------- fields in this struct
+...
+153 |     pub netmask: std::net::Ipv4Addr,
+    |         ^^^^^^^
+154 |     /// Directed broadcast address, if known.
+155 |     pub broadcast: Option<std::net::Ipv4Addr>,
+    |         ^^^^^^^^^
+    |
+    = note: `HostInterface` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: type alias `MachExceptionType` is never used
+  --> src/libc/mach/arm/task.rs:60:6
+   |
+60 | type MachExceptionType = i32;
+   |      ^^^^^^^^^^^^^^^^^
+
+warning: constant `EXC_BAD_ACCESS` is never used
+  --> src/libc/mach/arm/task.rs:61:7
+   |
+61 | const EXC_BAD_ACCESS: MachExceptionType = 1;
+   |       ^^^^^^^^^^^^^^
+
+warning: type alias `MachExceptionMaskType` is never used
+  --> src/libc/mach/arm/task.rs:64:6
+   |
+64 | type MachExceptionMaskType = u32;
+   |      ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `EXC_MASK_BAD_ACCESS` is never used
+  --> src/libc/mach/arm/task.rs:65:7
+   |
+65 | const EXC_MASK_BAD_ACCESS: MachExceptionMaskType = 1 << EXC_BAD_ACCESS;
+   |       ^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `task_t` is never used
+  --> src/libc/mach/arm/thread_act.rs:20:10
+   |
+20 | pub type task_t = mach_port_t;
+   |          ^^^^^^
+
+warning: type alias `thread_act_array_t` is never used
+  --> src/libc/mach/arm/thread_act.rs:23:6
+   |
+23 | type thread_act_array_t = MutPtr<thread_act_t>;
+   |      ^^^^^^^^^^^^^^^^^^
+
+warning: type alias `exception_mask_t` is never used
+  --> src/libc/mach/arm/thread_act.rs:27:6
+   |
+27 | type exception_mask_t = u32;
+   |      ^^^^^^^^^^^^^^^^
+
+warning: type alias `exception_behavior_t` is never used
+  --> src/libc/mach/arm/thread_act.rs:28:6
+   |
+28 | type exception_behavior_t = i32;
+   |      ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `task_threads` is never used
+  --> src/libc/mach/arm/thread_act.rs:43:4
+   |
+43 | fn task_threads(
+   |    ^^^^^^^^^^^^
+
+warning: type alias `MachExceptionType` is never used
+  --> src/libc/mach/arm/thread_act.rs:74:6
+   |
+74 | type MachExceptionType = i32;
+   |      ^^^^^^^^^^^^^^^^^
+
+warning: constant `EXC_BAD_ACCESS` is never used
+  --> src/libc/mach/arm/thread_act.rs:75:7
+   |
+75 | const EXC_BAD_ACCESS: MachExceptionType = 1;
+   |       ^^^^^^^^^^^^^^
+
+warning: type alias `MachExceptionMaskType` is never used
+  --> src/libc/mach/arm/thread_act.rs:78:6
+   |
+78 | type MachExceptionMaskType = u32;
+   |      ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `EXC_MASK_BAD_ACCESS` is never used
+  --> src/libc/mach/arm/thread_act.rs:79:7
+   |
+79 | const EXC_MASK_BAD_ACCESS: MachExceptionMaskType = 1 << EXC_BAD_ACCESS;
+   |       ^^^^^^^^^^^^^^^^^^^
+
+warning: type alias `MachExceptionBehaviourType` is never used
+  --> src/libc/mach/arm/thread_act.rs:82:6
+   |
+82 | type MachExceptionBehaviourType = i32;
+   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `EXCEPTION_DEFAULT` is never used
+  --> src/libc/mach/arm/thread_act.rs:83:7
+   |
+83 | const EXCEPTION_DEFAULT: MachExceptionBehaviourType = 1;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: function `task_set_exception_ports` is never used
+  --> src/libc/mach/arm/thread_act.rs:85:4
+   |
+85 | fn task_set_exception_ports(
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `if_nameindex` is never constructed
+  --> src/libc/net/if_.rs:14:8
+   |
+14 | struct if_nameindex {}
+   |        ^^^^^^^^^^^^
+
+warning: function `if_nameindex` is never used
+  --> src/libc/net/if_.rs:16:4
+   |
+16 | fn if_nameindex(_env: &mut Environment) -> ConstPtr<if_nameindex> {
+   |    ^^^^^^^^^^^^
+
+warning: constant `TRY_AGAIN` is never used
+  --> src/libc/netdb.rs:39:7
+   |
+39 | const TRY_AGAIN: i32 = 2;
+   |       ^^^^^^^^^
+
+warning: constant `NI_MAXHOST` is never used
+  --> src/libc/netdb.rs:42:7
+   |
+42 | const NI_MAXHOST: u32 = 1025;
+   |       ^^^^^^^^^^
+
+warning: constant `NI_MAXSERV` is never used
+  --> src/libc/netdb.rs:43:7
+   |
+43 | const NI_MAXSERV: u32 = 32;
+   |       ^^^^^^^^^^
+
+warning: constant `NI_NOFQDN` is never used
+  --> src/libc/netdb.rs:45:7
+   |
+45 | const NI_NOFQDN: i32 = 0x01;
+   |       ^^^^^^^^^
+
+warning: constant `NI_NUMERICHOST` is never used
+  --> src/libc/netdb.rs:46:7
+   |
+46 | const NI_NUMERICHOST: i32 = 0x02;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `NI_NAMEREQD` is never used
+  --> src/libc/netdb.rs:47:7
+   |
+47 | const NI_NAMEREQD: i32 = 0x04;
+   |       ^^^^^^^^^^^
+
+warning: constant `NI_DGRAM` is never used
+  --> src/libc/netdb.rs:49:7
+   |
+49 | const NI_DGRAM: i32 = 0x10;
+   |       ^^^^^^^^
+
+warning: constant `H_ERRNO_TRY_AGAIN` is never used
+  --> src/libc/netdb.rs:56:11
+   |
+56 | pub const H_ERRNO_TRY_AGAIN: i32 = TRY_AGAIN;
+   |           ^^^^^^^^^^^^^^^^^
+
+warning: constant `F_PEOFPOSMODE` is never used
+   --> src/libc/posix_io.rs:204:7
+    |
+204 | const F_PEOFPOSMODE: FileControlCommand = 3;
+    |       ^^^^^^^^^^^^^
+
+warning: constant `F_VOLPOSMODE` is never used
+   --> src/libc/posix_io.rs:206:7
+    |
+206 | const F_VOLPOSMODE: FileControlCommand = 4;
+    |       ^^^^^^^^^^^^
+
+warning: constant `S_IFIFO` is never used
+  --> src/libc/posix_io/stat.rs:34:11
+   |
+34 | pub const S_IFIFO: mode_t = 0o0010000;
+   |           ^^^^^^^
+
+warning: constant `SCHED_OTHER` is never used
+  --> src/libc/sched.rs:27:7
+   |
+27 | const SCHED_OTHER: i32 = 1;
+   |       ^^^^^^^^^^^
+
+warning: field `next_temporary_file_id` is never read
+  --> src/libc/stdio.rs:48:5
+   |
+46 | pub struct State {
+   |            ----- field in this struct
+47 |     file_streams: HashMap<MutPtr<FILE>, FILEHostObject>,
+48 |     next_temporary_file_id: u64,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `INTEGER_SPECIFIERS` is never used
+  --> src/libc/stdio/printf.rs:48:7
+   |
+48 | const INTEGER_SPECIFIERS: [u8; 9] = [b'd', b'i', b'o', b'u', b'x', b'X', b'D', b'U', b'O'];
+   |       ^^^^^^^^^^^^^^^^^^
+
+warning: constant `FLOAT_SPECIFIERS` is never used
+  --> src/libc/stdio/printf.rs:49:7
+   |
+49 | const FLOAT_SPECIFIERS: [u8; 8] = [b'f', b'F', b'e', b'E', b'g', b'G', b'a', b'A'];
+   |       ^^^^^^^^^^^^^^^^
+
+warning: function `NSLog` is never used
+    --> src/libc/stdio/printf.rs:2422:4
+     |
+2422 | fn NSLog(env: &mut Environment, format: id, args: DotDotDot) -> i32 {
+     |    ^^^^^
+
+warning: function `NSLogv` is never used
+    --> src/libc/stdio/printf.rs:2426:4
+     |
+2426 | fn NSLogv(env: &mut Environment, format: id, arg: VaList) -> i32 {
+     |    ^^^^^^
+
+warning: function `mbstowcs` is never used
+    --> src/libc/stdlib.rs:1303:4
+     |
+1303 | fn mbstowcs(
+     |    ^^^^^^^^
+
+warning: function `wcstombs` is never used
+    --> src/libc/stdlib.rs:1324:4
+     |
+1324 | fn wcstombs(
+     |    ^^^^^^^^
+
+warning: function `strerror` is never used
+   --> src/libc/string.rs:638:4
+    |
+638 | fn strerror(_env: &mut Environment, errnum: i32) -> ConstPtr<u8> {
+    |    ^^^^^^^^
+
+warning: constant `CLOCKS_PER_SEC` is never used
+  --> src/libc/time.rs:50:7
+   |
+50 | const CLOCKS_PER_SEC: clock_t = 1000000;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `IOPOL_IMPORTANT` is never used
+   --> src/libc/unistd.rs:779:7
+    |
+779 | const IOPOL_IMPORTANT: i32 = 1;
+    |       ^^^^^^^^^^^^^^^
+
+warning: constant `IOPOL_PASSIVE` is never used
+   --> src/libc/unistd.rs:780:7
+    |
+780 | const IOPOL_PASSIVE: i32 = 2;
+    |       ^^^^^^^^^^^^^
+
+warning: constant `IOPOL_THROTTLE` is never used
+   --> src/libc/unistd.rs:781:7
+    |
+781 | const IOPOL_THROTTLE: i32 = 3;
+    |       ^^^^^^^^^^^^^^
+
+warning: constant `IOPOL_UTILITY` is never used
+   --> src/libc/unistd.rs:782:7
+    |
+782 | const IOPOL_UTILITY: i32 = 4;
+    |       ^^^^^^^^^^^^^
+
+warning: method `non_null` is never used
+   --> src/mem.rs:113:12
+    |
+ 89 | impl<T, const MUT: bool> Ptr<T, MUT> {
+    | ------------------------------------ method in this implementation
+...
+113 |     pub fn non_null(self) -> Option<NonNullPtr<T>> {
+    |            ^^^^^^^^
+
+warning: constant `OBJC_ASSOCIATION_ASSIGN` is never used
+   --> src/objc.rs:262:7
+    |
+262 | const OBJC_ASSOCIATION_ASSIGN: ObjcAssociationPolicy = 0;
+    |       ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `parent` is never read
+    --> src/objc/messages.rs:1856:5
+     |
+1851 | struct GDataCompatNode {
+     |        --------------- field in this struct
+...
+1856 |     parent: Option<usize>,
+     |     ^^^^^^
+     |
+     = note: `GDataCompatNode` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `debug_all_class_selectors_as_strings` is never used
+   --> src/objc/methods.rs:342:12
+    |
+211 | impl ObjC {
+    | --------- method in this implementation
+...
+342 |     pub fn debug_all_class_selectors_as_strings(&self, mem: &Mem, class: Class) -> Vec<String> {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `object_lookup_ivar_encoding` and `object_lookup_ivar_type` are never used
+   --> src/objc/properties.rs:420:12
+    |
+290 | impl ObjC {
+    | --------- methods in this implementation
+...
+420 |     pub fn object_lookup_ivar_encoding(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+459 |     pub fn object_lookup_ivar_type(&self, mem: &Mem, obj: id, name: &String) -> Option<Vec<u8>> {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `RESOURCES_ARE_EXTERNAL_FILES` is never used
+   --> src/paths.rs:105:11
+    |
+105 | pub const RESOURCES_ARE_EXTERNAL_FILES: bool =
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `PHOTO_ALBUM_DIR` is never used
+   --> src/paths.rs:150:11
+    |
+150 | pub const PHOTO_ALBUM_DIR: &str = "DCIM/100APPLE";
+    |           ^^^^^^^^^^^^^^^
+
+warning: field `freeze` is never read
+   --> src/trainer.rs:231:9
+    |
+227 | pub struct Patch {
+    |            ----- field in this struct
+...
+231 |     pub freeze: bool,
+    |         ^^^^^^
+    |
+    = note: `Patch` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `observe` is never used
+   --> src/trainer/classify.rs:127:12
+    |
+100 | impl Analysis {
+    | ------------- method in this implementation
+...
+127 |     pub fn observe(&mut self, t: VType, before: u64, after: u64) {
+    |            ^^^^^^^
+
+warning: variant `ApplyHack` is never constructed
+  --> src/trainer_ui.rs:51:5
+   |
+34 | pub enum TrainerCmd {
+   |          ---------- variant in this enum
+...
+51 |     ApplyHack { addr: u32, vtype: VType, bits: u64 },
+   |     ^^^^^^^^^
+   |
+   = note: `TrainerCmd` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: function `set_hardware_enabled` is never used
+   --> src/trainer_ui.rs:192:8
+    |
+192 | pub fn set_hardware_enabled(enabled: bool) {
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `point` is never used
+   --> src/button_bind.rs:254:8
+    |
+226 | impl Pad {
+    | -------- method in this implementation
+...
+254 |     fn point(self, direction: usize) -> (f32, f32) {
+    |        ^^^^^
+
+warning: method `label` is never used
+   --> src/button_bind.rs:316:8
+    |
+308 | impl PadKind {
+    | ------------ method in this implementation
+...
+316 |     fn label(self) -> &'static str {
+    |        ^^^^^
+
+warning: function `dir8` is never used
+   --> src/button_bind.rs:375:4
+    |
+375 | fn dir8(x: f32, y: f32) -> Option<usize> {
+    |    ^^^^
+
+warning: function `lerp2` is never used
+    --> src/button_bind.rs:1001:4
+     |
+1001 | fn lerp2(from: (f32, f32), to: (f32, f32), t: f32) -> (f32, f32) {
+     |    ^^^^^
+
+warning: function `open_file_manager_url` is never used
+    --> src/window.rs:3871:8
+     |
+3871 | pub fn open_file_manager_url(env: &mut Environment, url: &str) -> Result<(), String> {
+     |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: direct cast of function item into an integer
+   --> src/crash_handler.rs:526:40
+    |
+526 |             act.sa_sigaction = handler as usize;
+    |                                        ^^^^^^^^
+    |
+    = note: `#[warn(function_casts_as_integer)]` on by default
+help: first cast to a pointer `as *const ()`
+    |
+526 |             act.sa_sigaction = handler as *const () as usize;
+    |                                        ++++++++++++
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+    --> src/environment/app_picker.rs:1095:5
+     |
+1095 |     drop(host);
+     |     ^^^^^----^
+     |          |
+     |          argument has type `&mut AppPickerDelegateHostObject`
+     |
+     = note: `#[warn(dropping_references)]` on by default
+help: use `let _ = ...` to ignore the expression or result
+     |
+1095 -     drop(host);
+1095 +     let _ = host;
+     |
+
+warning: unused unary operation that must be used
+   --> src/environment/mutex.rs:247:21
+    |
+247 | /                     *mutex
+248 | |                         .phantom_locks
+249 | |                         .entry(current_thread)
+250 | |                         .and_modify(|c| *c += 1)
+251 | |                         .or_insert(1);
+    | |_____________________________________^ the unary operation produces a value
+    |
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+247 |                     let _ = *mutex
+    |                     +++++++
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_number_formatter.rs:244:5
+    |
+244 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&NSNumberFormatterHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+244 -     drop(host);
+244 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_progress.rs:247:5
+    |
+247 |     drop(source);
+    |     ^^^^^------^
+    |          |
+    |          argument has type `&NSProgressHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+247 -     drop(source);
+247 +     let _ = source;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:173:5
+    |
+173 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+173 -     drop(host);
+173 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:205:5
+    |
+205 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+205 -     drop(host);
+205 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:232:9
+    |
+232 |         drop(host);
+    |         ^^^^^----^
+    |              |
+    |              argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+232 -         drop(host);
+232 +         let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:260:13
+    |
+260 |             drop(host2);
+    |             ^^^^^-----^
+    |                  |
+    |                  argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+260 -             drop(host2);
+260 +             let _ = host2;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:290:5
+    |
+290 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+290 -     drop(host);
+290 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:498:5
+    |
+498 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceBrowserHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+498 -     drop(host);
+498 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+  --> src/frameworks/foundation/url_protocol.rs:87:9
+   |
+87 |         drop(state);
+   |         ^^^^^-----^
+   |              |
+   |              argument has type `&mut url_protocol::State`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+87 -         drop(state);
+87 +         let _ = state;
+   |
+
+warning: `touchHLE` (lib) generated 645 warnings (run `cargo fix --lib -p touchHLE` to apply 77 suggestions)
+warning: unused dependency `windows-sys`
+   --> Cargo.toml:122:1
+    |
+122 | / windows-sys = { version = "0.61.0", features = [
+123 | |     "Win32_Foundation",
+124 | |     "Win32_System_Memory",
+125 | |     "Win32_System_Diagnostics_Debug",
+...   |
+131 | |     "Win32_UI_WindowsAndMessaging",
+132 | | ] }
+    | |___^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `windows-sys`
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 6m 21s

@@ -1,0 +1,1173 @@
+   Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+   Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+   Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+   Compiling touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
+   Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+   Compiling touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
+   Compiling symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
+   Compiling symphonia v0.6.0
+warning: unused import: `DeviceOrientation`
+  --> src/bundle.rs:17:35
+   |
+17 | use crate::window::{DeviceFamily, DeviceOrientation};
+   |                                   ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `native_backtrace_lines`
+   --> src/crash_handler.rs:537:24
+    |
+537 | pub use imp::{install, native_backtrace_lines, set_log_fd};
+    |                        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SystemTime`
+  --> src/environment/app_picker.rs:50:36
+   |
+50 | use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+   |                                    ^^^^^^^^^^
+
+warning: type `vDSP_Length` should have an upper camel case name
+  --> src/frameworks/accelerate.rs:28:6
+   |
+28 | type vDSP_Length = u32;
+   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
+   |
+   = note: `#[warn(non_camel_case_types)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: unused import: `CFStringCompare`
+  --> src/frameworks/address_book.rs:11:53
+   |
+11 | use crate::frameworks::core_foundation::cf_string::{CFStringCompare, CFStringRef};
+   |                                                     ^^^^^^^^^^^^^^^
+
+warning: unused import: `SafeWrite`
+  --> src/frameworks/audio_toolbox/audio_components.rs:22:72
+   |
+22 | use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, SafeRead, SafeWrite};
+   |                                                                        ^^^^^^^^^
+
+warning: unused imports: `eofErr` and `paramErr`
+  --> src/frameworks/audio_toolbox/audio_file_stream.rs:27:38
+   |
+27 | use crate::frameworks::carbon_core::{eofErr, paramErr, OSStatus};
+   |                                      ^^^^^^  ^^^^^^^^
+
+warning: unused import: `super::ca_layer::CALayerHostObject`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:14:5
+   |
+14 | use super::ca_layer::CALayerHostObject;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:15:40
+   |
+15 | use crate::frameworks::core_graphics::{cg_affine_transform::CGAffineTransformIdentity, CGFloat, CGPoint, CGRect, CGSize};
+   |                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                    ^^^^^^  ^^^^^^
+
+warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:16:41
+   |
+16 | use crate::frameworks::core_animation::{ca_layer::kCAGravityResize, ca_transform3d::CATransform3DIdentity};
+   |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::Environment`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:19:5
+   |
+19 | use crate::Environment;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `HashSet`
+  --> src/frameworks/core_animation/ca_gradient_layer.rs:20:33
+   |
+20 | use std::collections::{HashMap, HashSet};
+   |                                 ^^^^^^^
+
+warning: unused import: `todo_objc_setter`
+  --> src/frameworks/foundation/ns_dictionary.rs:30:5
+   |
+30 |     todo_objc_setter, Class, ClassExports, HostObject, NSZonePtr, SEL,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+    --> src/frameworks/foundation/ns_dictionary.rs:1121:9
+     |
+1121 |     use crate::frameworks::foundation::ns_json_serialization;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::Environment`
+  --> src/frameworks/foundation/url_protocol.rs:21:5
+   |
+21 | use crate::Environment;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::mem::ConstVoidPtr`
+  --> src/frameworks/game_kit.rs:28:5
+   |
+28 | use crate::mem::ConstVoidPtr;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::objc::nil`
+  --> src/frameworks/opengles/gles_guest.rs:15:5
+   |
+15 | use crate::objc::nil;
+   |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `WRITE_ONLY_OES`
+  --> src/frameworks/opengles/gles_guest.rs:21:71
+   |
+21 |     ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER_BINDING, WRITE_ONLY_OES,
+   |                                                                       ^^^^^^^^^^^^^^
+
+warning: unused import: `Ordering`
+    --> src/frameworks/opengles/gles_guest.rs:2494:41
+     |
+2494 |     use std::sync::atomic::{AtomicBool, Ordering};
+     |                                         ^^^^^^^^
+
+warning: unused import: `nil`
+ --> src/frameworks/contacts.rs:7:23
+  |
+7 | use crate::objc::{id, nil, objc_classes, ClassExports, NSZonePtr, TrivialHostObject};
+  |                       ^^^
+
+warning: unused import: `autorelease`
+  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:23:5
+   |
+23 |     autorelease, id, msg, msg_class, nil, objc_classes, objc_retainBlock, release, retain,
+   |     ^^^^^^^^^^^
+
+warning: unused import: `crate::Environment`
+  --> src/frameworks/store_kit/sk_store_product_view_controller.rs:26:5
+   |
+26 | use crate::Environment;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `msg_class`
+  --> src/frameworks/uikit.rs:12:18
+   |
+12 | use crate::{msg, msg_class, Environment};
+   |                  ^^^^^^^^^
+
+warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+  --> src/frameworks/uikit.rs:16:5
+   |
+16 | use crate::frameworks::core_graphics::cg_geometry::CGSize;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+  --> src/frameworks/uikit/ui_bezier_path.rs:16:5
+   |
+16 | use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `self`
+  --> src/frameworks/uikit/ui_image_picker_controller.rs:11:48
+   |
+11 | use crate::frameworks::foundation::ns_string::{self, get_static_str, to_rust_string};
+   |                                                ^^^^
+
+warning: unused import: `crate::frameworks::uikit::ui_application`
+  --> src/frameworks/uikit/ui_view/ui_control.rs:20:5
+   |
+20 | use crate::frameworks::uikit::ui_application;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::gles_generic::GLES`
+  --> src/gles/gles2_on_gl3.rs:39:5
+   |
+39 | use super::gles_generic::GLES;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConstantExports` and `HostConstant`
+  --> src/libc/clocale.rs:10:19
+   |
+10 | use crate::dyld::{ConstantExports, FunctionExports, HostConstant};
+   |                   ^^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+
+warning: type `locale_t` should have an upper camel case name
+  --> src/libc/clocale.rs:25:10
+   |
+25 | pub type locale_t = MutVoidPtr;
+   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
+
+warning: unused import: `Ptr`
+  --> src/libc/dispatch_source.rs:11:44
+   |
+11 | use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr};
+   |                                            ^^^
+
+warning: unused import: `crate::abi::GuestFunction`
+  --> src/libc/hashtable.rs:28:5
+   |
+28 | use crate::abi::GuestFunction;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SafeWrite`
+  --> src/libc/mach/vm_map.rs:16:43
+   |
+16 |     ConstPtr, Mem, MutPtr, Ptr, SafeRead, SafeWrite, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK,
+   |                                           ^^^^^^^^^
+
+warning: unused import: `MutVoidPtr`
+  --> src/libc/pwd.rs:30:38
+   |
+30 | use crate::mem::{GuestUSize, MutPtr, MutVoidPtr, Ptr, SafeRead};
+   |                                      ^^^^^^^^^^
+
+warning: unused import: `crate::gles::gles2_raw as gles2`
+    --> src/trainer_ui.rs:1869:9
+     |
+1869 |     use crate::gles::gles2_raw as gles2;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unnecessary parentheses around method argument
+    --> src/button_bind.rs:3718:28
+     |
+3718 |             distances.push(((last.position.0 - circle.cx).hypot(last.position.1 - circle.cy)));
+     |                            ^                                                                ^
+     |
+     = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+     |
+3718 -             distances.push(((last.position.0 - circle.cx).hypot(last.position.1 - circle.cy)));
+3718 +             distances.push((last.position.0 - circle.cx).hypot(last.position.1 - circle.cy));
+     |
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
+    |
+159 |         let mut host = env.objc.borrow_mut::<NSHTTPCookieHostObject>(this);
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:224:13
+    |
+224 |         let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:258:17
+    |
+258 |             let mut host2 = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |                 ----^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:266:13
+    |
+266 |         let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:287:9
+    |
+287 |     let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:339:17
+    |
+339 |             let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |                 ----^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:359:17
+    |
+359 |             let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    |                 ----^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/foundation/ns_net_service.rs:495:9
+    |
+495 |     let mut host = env.objc.borrow_mut::<NSNetServiceBrowserHostObject>(this);
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/uikit/ui_gesture_recognizer.rs:173:9
+    |
+173 |     let mut host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src/frameworks/uikit/ui_menu.rs:66:13
+   |
+66 |         let mut host = env.objc.borrow_mut::<UIMenuItemHostObject>(this);
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/frameworks/uikit/ui_view/ui_scroll_view/ui_text_view.rs:195:13
+    |
+195 |         let mut hostobj = env.objc.borrow_mut::<UITextViewHostObject>(this);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:678:30
+    |
+678 |         assert_eq!(get_errno(&env), 0);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:682:30
+    |
+682 |         assert_eq!(get_errno(&env), ENOENT);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:684:30
+    |
+684 |         assert_eq!(get_errno(&env), ENOTDIR);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:686:30
+    |
+686 |         assert_eq!(get_errno(&env), EFAULT);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:688:30
+    |
+688 |         assert_eq!(get_errno(&env), EINVAL);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:693:30
+    |
+693 |         assert_eq!(get_errno(&env), ENOTSUP);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:695:30
+    |
+695 |         assert_eq!(get_errno(&env), EBADF);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:699:30
+    |
+699 |         assert_eq!(get_errno(&env), EACCES);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:705:30
+    |
+705 |         assert_eq!(get_errno(&env), ERANGE);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:716:30
+    |
+716 |         assert_eq!(get_errno(&env), ERANGE);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:720:30
+    |
+720 |         assert_eq!(get_errno(&env), ENOATTR);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:727:30
+    |
+727 |         assert_eq!(get_errno(&env), EEXIST);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:732:30
+    |
+732 |         assert_eq!(get_errno(&env), ENOATTR);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+error[E0308]: mismatched types
+   --> src/libc/sys/xattr.rs:747:30
+    |
+747 |         assert_eq!(get_errno(&env), ENOATTR);
+    |                    --------- ^^^^ types differ in mutability
+    |                    |
+    |                    arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut Environment`
+                       found reference `&Environment`
+note: function defined here
+   --> src/libc/errno.rs:163:8
+    |
+163 | pub fn get_errno(env: &mut Environment) -> i32 {
+    |        ^^^^^^^^^ ---------------------
+
+warning: unreachable expression
+    --> src/window.rs:3663:9
+     |
+3650 | /             return if self.preserve_aspect_ratio {
+3651 | |                 if self.aspect_ratio_constraint.is_native() && native_ratio_matches {
+3652 | |                     (0, 0, drawable_size.0, drawable_size.1)
+3653 | |                 } else {
+...    |
+3657 | |                 (0, 0, drawable_size.0, drawable_size.1)
+3658 | |             };
+     | |_____________- any code following this expression is unreachable
+...
+3663 |           geometry::fit_viewport((app_width, app_height), self.window.drawable_size())
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unreachable expression
+     |
+     = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `GLES`
+  --> src/window.rs:21:45
+   |
+21 |     LoggingGLESContext, GLESImplementation, GLES,
+   |                                             ^^^^
+
+warning: value assigned to `regs` is never read
+   --> src/abi.rs:807:9
+    |
+807 |         regs[2] = 4; // what `characterAtIndex:4` leaves in r2
+    |         ^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `env`
+   --> src/dyld/swift_runtime.rs:111:17
+    |
+111 | fn swift_retain(env: &mut Environment, object: MutVoidPtr) -> MutVoidPtr {
+    |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `env`
+   --> src/dyld/swift_runtime.rs:119:19
+    |
+119 | fn swift_retain_n(env: &mut Environment, object: MutVoidPtr, _n: u32) -> MutVoidPtr {
+    |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unnecessary `unsafe` block
+    --> src/dyld.rs:2210:46
+     |
+2210 |             read_printable_guest_string(env, unsafe { rep + 12 }, 96)
+     |                                              ^^^^^^ unnecessary `unsafe` block
+     |
+     = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `press` is never read
+    --> src/environment/app_picker.rs:1920:13
+     |
+1920 |             press = None;
+     |             ^^^^^^^^^^^^ this value is reassigned later and never used
+...
+1950 |             press = None;
+     |             ------------ `press` is overwritten here before the previous value is read
+
+warning: value assigned to `long_pressed_icon` is never read
+    --> src/environment/app_picker.rs:1921:13
+     |
+1921 |             long_pressed_icon = None;
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+1951 |             long_pressed_icon = None;
+     |             ------------------------ `long_pressed_icon` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/environment/app_picker.rs:3459:13
+     |
+3459 |         let mut host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/environment/app_picker.rs:3512:13
+     |
+3512 |         let mut host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+   --> src/frameworks/audio_toolbox/audio_queue.rs:413:9
+    |
+402 |     unsafe {
+    |     ------ because it's nested under this `unsafe` block
+...
+413 |         unsafe {
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/frameworks/audio_toolbox/audio_queue.rs:2061:13
+     |
+2059 |         let err = unsafe {
+     |                   ------ because it's nested under this `unsafe` block
+2060 |             // Clear any pre-existing error so we only observe GenSources'.
+2061 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/frameworks/audio_toolbox/audio_queue.rs:2078:21
+     |
+2076 |                 unsafe {
+     |                 ------ because it's nested under this `unsafe` block
+2077 |                     context.DeleteSources(1, &al_source);
+2078 |                     unsafe {
+     |                     ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/frameworks/audio_toolbox/audio_queue.rs:2087:13
+     |
+2085 |         unsafe {
+     |         ------ because it's nested under this `unsafe` block
+2086 |             context.Sourcef(al_source, al::AL_MAX_GAIN, volume);
+2087 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+    --> src/frameworks/avfoundation/av_audio_player.rs:1244:25
+     |
+1244 |                     let mut host = env
+     |                         ----^^^^
+     |                         |
+     |                         help: remove this `mut`
+
+warning: unused variable: `error`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/avfoundation/av_capture.rs:408:35
+    |
+408 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+409 | |
+410 | | (env, this, _cmd);
+...   |
+905 | | };
+    | |_- in this macro invocation
+    |
+help: `error` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/avfoundation/av_capture.rs:408:35
+    |
+408 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+409 | |
+410 | | (env, this, _cmd);
+...   |
+905 | | };
+    | |_- in this macro invocation
+
+warning: unused variable: `matches_txt`
+   --> src/frameworks/core_foundation/cf_net_service.rs:627:17
+    |
+627 |             let matches_txt = matches!(qtype, TYPE_TXT | TYPE_ANY) && lname == full_l;
+    |                 ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_matches_txt`
+
+warning: unused variable: `matches_a`
+   --> src/frameworks/core_foundation/cf_net_service.rs:628:17
+    |
+628 |             let matches_a = matches!(qtype, TYPE_A | TYPE_ANY) && lname == host_l;
+    |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_matches_a`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1077:14
+     |
+1077 |     let Some(mut socket) = MdnsSocket::new() else {
+     |              ----^^^^^^
+     |              |
+     |              help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1275:13
+     |
+1275 |         let mut host = env.objc.borrow_mut::<CFNetServiceHostObject>(service);
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1404:17
+     |
+1404 |             let mut host = env.objc.borrow_mut::<CFNetServiceMonitorHostObject>(monitor);
+     |                 ----^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1604:21
+     |
+1604 |         if let Some(mut s2) = MdnsSocket::new() {
+     |                     ----^^
+     |                     |
+     |                     help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/frameworks/core_foundation/cf_net_service.rs:1692:14
+     |
+1692 |     let Some(mut socket) = MdnsSocket::new() else {
+     |              ----^^^^^^
+     |              |
+     |              help: remove this `mut`
+
+warning: unreachable pattern
+   --> src/frameworks/core_foundation/cf_string.rs:245:34
+    |
+245 |         kCFStringEncodingUTF16 | kCFStringEncodingUnicode => "utf-16",
+    |         ----------------------   ^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |         |
+    |         matches all the relevant values
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `buffer`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/foundation/ns_input_stream.rs:88:35
+    |
+ 88 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 89 | |
+ 90 | | (env, this, _cmd);
+...   |
+585 | | };
+    | |_- in this macro invocation
+    |
+help: `buffer` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/foundation/ns_input_stream.rs:88:35
+    |
+ 88 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 89 | |
+ 90 | | (env, this, _cmd);
+...   |
+585 | | };
+    | |_- in this macro invocation
+
+warning: unused variable: `domain_name`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/foundation/ns_user_defaults.rs:48:35
+    |
+ 48 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 49 | |
+ 50 | | (env, this, _cmd);
+...   |
+508 | | };
+    | |_- in this macro invocation
+    |
+help: `domain_name` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/foundation/ns_user_defaults.rs:48:35
+    |
+ 48 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 49 | |
+ 50 | | (env, this, _cmd);
+...   |
+508 | | };
+    | |_- in this macro invocation
+
+warning: unused variable: `abs`
+   --> src/frameworks/foundation/url_protocol.rs:178:9
+    |
+178 |     let abs: id = if url != nil { msg![env; url absoluteString] } else { nil };
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: unused variable: `bounds`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/media_player/mp_volume_view.rs:116:35
+    |
+116 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+117 | |
+118 | | (env, this, _cmd);
+...   |
+269 | | };
+    | |_- in this macro invocation
+    |
+help: `bounds` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/media_player/mp_volume_view.rs:116:35
+    |
+116 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+117 | |
+118 | | (env, this, _cmd);
+...   |
+269 | | };
+    | |_- in this macro invocation
+
+warning: value assigned to `settings` is never read
+   --> src/frameworks/metal.rs:200:9
+    |
+200 |         settings.min_filter = 0;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unreachable pattern
+    --> src/frameworks/opengles/gles_guest.rs:6009:17
+     |
+6003 |                 b'(' | b'[' => depth += 1,
+     |                 ----------- matches all the relevant values
+...
+6009 |                 b'(' if depth == 0 => {
+     |                 ^^^^ no value can reach this
+
+warning: unused variable: `field_bg_pos_adj`
+  --> src/frameworks/uikit/ui_search_bar.rs:84:9
+   |
+84 |         field_bg_pos_adj, search_text_pos_adj,
+   |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_field_bg_pos_adj`
+
+warning: unused variable: `search_text_pos_adj`
+  --> src/frameworks/uikit/ui_search_bar.rs:84:27
+   |
+84 |         field_bg_pos_adj, search_text_pos_adj,
+   |                           ^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_search_text_pos_adj`
+
+warning: unused variable: `state`
+   --> src/objc/classes.rs:229:15
+    |
+208 | / macro_rules! _objc_method {
+209 | |     (
+210 | |         $env:ident,
+211 | |         $this:ident,
+...   |
+229 | |             $($arg: $ty,)*
+    | |               ^^^^
+...   |
+242 | | }
+    | |_- this warning originates in the macro `$crate::_objc_method` which comes from the expansion of the macro `objc_classes`
+    |
+   ::: src/frameworks/uikit/ui_view/ui_image_view.rs:46:35
+    |
+ 46 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 47 | |
+ 48 | | (env, this, _cmd);
+...   |
+229 | | };
+    | |_- in this macro invocation
+    |
+help: `state` is captured in macro and introduced a unused variable
+   --> src/objc/classes.rs:229:15
+    |
+229 |               $($arg: $ty,)*
+    |                 ^^^^
+    |
+   ::: src/frameworks/uikit/ui_view/ui_image_view.rs:46:35
+    |
+ 46 |   pub const CLASSES: ClassExports = objc_classes! {
+    |  ___________________________________-
+ 47 | |
+ 48 | | (env, this, _cmd);
+...   |
+229 | | };
+    | |_- in this macro invocation
+
+warning: unused variable: `new_filename`
+    --> src/fs.rs:1875:13
+     |
+1875 |         let new_filename = existing_new_filename;
+     |             ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_new_filename`
+
+warning: unnecessary `unsafe` block
+    --> src/gles/gles1_on_gles2.rs:3294:19
+     |
+3294 |         let mvp = unsafe { self.state.mvp() };
+     |                   ^^^^^^ unnecessary `unsafe` block
+
+warning: unused variable: `idx_start`
+   --> src/gles/gles2_glsl.rs:433:21
+    |
+433 |                 let idx_start = m;
+    |                     ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_idx_start`
+
+warning: unused variable: `window`
+   --> src/gles.rs:169:12
+    |
+169 |     fn new(window: &mut crate::window::Window) -> Result<Self, String> {
+    |            ^^^^^^ help: if this is intentional, prefix it with an underscore: `_window`
+
+warning: unused variable: `name`
+  --> src/libc/ifaddrs.rs:26:17
+   |
+26 |             let name = if ia.ifa_name.is_null() {
+   |                 ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+
+warning: unnecessary `unsafe` block
+   --> src/libc/ifaddrs.rs:220:22
+    |
+220 |             cursor = unsafe { (*ia).ifa_next };
+    |                      ^^^^^^ unnecessary `unsafe` block
+
+warning: variable `text_vmaddr` is assigned to, but never used
+   --> src/libc/mach_o.rs:914:9
+    |
+914 |     let mut text_vmaddr = 0x4000u32;
+    |         ^^^^^^^^^^^^^^^
+    |
+    = note: consider using `_text_vmaddr` instead
+
+warning: value assigned to `text_vmaddr` is never read
+   --> src/libc/mach_o.rs:926:17
+    |
+926 |                 text_vmaddr = vmaddr;
+    |                 ^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unreachable pattern
+   --> src/libc/netdb.rs:804:9
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |         ----------------- matches all the relevant values
+804 |         Err(_) => return EAI_FAIL,
+    |         ^^^^^^ no value can reach this
+
+warning: unused variable: `EAFNOSUPPORT`
+   --> src/libc/netdb.rs:803:13
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |             ^^^^^^^^^^^^
+    |
+help: you might have meant to pattern match on the similarly named constant `EAFNOSUPPORT`
+    |
+803 |         Err(libc::errno::EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +++++++++++++
+help: if this is intentional, prefix it with an underscore
+    |
+803 |         Err(_EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +
+
+warning: value assigned to `count` is never read
+    --> src/libc/posix_io.rs:1748:21
+     |
+1748 |     let mut count = 0i32;
+     |                     ^^^^ this value is reassigned later and never used
+...
+1759 |         count = ready;
+     |         ------------- `count` is overwritten here before the previous value is read
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:18:16
+   |
+18 | fn res_9_ninit(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:24:19
+   |
+24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:29:17
+   |
+29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unreachable pattern
+   --> src/libc/time.rs:916:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+916 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/libc/time.rs:947:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+947 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+    --> src/libc/time.rs:1129:9
+     |
+1129 |     let mut usage = rusage {
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `enabled`
+   --> src/trainer.rs:323:17
+    |
+323 |             let enabled = self.enabled;
+    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
+
+warning: unused variable: `mem`
+   --> src/trainer.rs:656:9
+    |
+656 |         mem: &Mem,
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
+
+warning: variable does not need to be mutable
+   --> src/trainer_ui.rs:424:13
+    |
+424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `abs`
+   --> src/trainer_ui.rs:601:21
+    |
+601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+warning: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+For more information about this error, try `rustc --explain E0308`.
+warning: `touchHLE` (lib test) generated 104 warnings
+error: could not compile `touchHLE` (lib test) due to 14 previous errors; 104 warnings emitted
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
