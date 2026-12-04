@@ -1,0 +1,300 @@
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18155)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18209)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18176)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE: EAGLContext 0x30029e40 FPS: 53.67
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18147)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18091)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18088)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18091)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18147)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18082)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18216)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18216)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18189)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18127)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE: EAGLContext 0x30029e40 FPS: 53.92
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18176)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18151)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18177)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18085)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18070)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18100)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18030)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18170)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18212)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE: EAGLContext 0x30029e40 FPS: 53.86
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18191)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18214)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18210)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 3600 reached (render loop is alive)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18198)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18216)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18135)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18090)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18082)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18142)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18128)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE: EAGLContext 0x30029e40 FPS: 53.66
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18182)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18113)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18169)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18158)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18139)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18160)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18164)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18159)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18186)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE: EAGLContext 0x30029e40 FPS: 53.96
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=67, format=0x1103, size=18432, samplerate=44100, nonzero=18160)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=64, format=0x1103, size=18432, samplerate=44100, nonzero=18202)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=65, format=0x1103, size=18432, samplerate=44100, nonzero=18207)
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alGetError() => 0x0
+HyperHLE::frameworks::openal: alBufferData(buffer=66, format=0x1103, size=18432, samplerate=44100, nonzero=18227)
+HyperHLE::frameworks::openal: alGetError() => 0x0

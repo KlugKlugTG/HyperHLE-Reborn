@@ -1,0 +1,47 @@
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (f88061f-dirty)
+Built from branch "arena/f84ca598-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47397989215.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Terminator
+- Version: 1.0.4
+- Identifier: com.gameloft.Terminator
+- Internal name (canonical): Terminator.app
+- Minimum OS version: 2.2.1
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "Terminator"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Terminator.app/Terminator"]
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x30029dc0	 R1: 0x00111248	 R2: 0x30029dc0	 R3: 0x30028fd0
+	 R4: 0x00126800	 R5: 0x30026540	 R6: 0x0012f4f8	 R7: 0xffeffe60
+	 R8: 0x00000000	 R9: 0x374da490	R10: 0x00000000	R11: 0x00000000
+	R12: 0x0012dcec	 SP: 0xffeffd54	 LR: 0x000c6af8	 PC: 0x30027184
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x30027184 (PC)
+ 1. 0xc6af8 (LR)
+ 2. 0xc6bd0
+ 3. [host function]
+ 4. 0x2034
+Next FP is null.
+Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!

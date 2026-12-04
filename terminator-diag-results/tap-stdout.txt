@@ -1,0 +1,15 @@
+step 0: screenshot step00.png
+step 1: screenshot step01.png
+step 2: screenshot step02.png, 1 tap(s) (0.50,0.50)
+step 3: screenshot step03.png
+step 4: screenshot step04.png, 1 tap(s) (0.50,0.75)
+step 5: screenshot step05.png, 1 tap(s) (0.50,0.50)
+step 6: screenshot step06.png, 1 tap(s) (0.50,0.60)
+step 7: screenshot step07.png, 1 tap(s) (0.80,0.80)
+step 8: screenshot step08.png, 1 tap(s) (0.20,0.80)
+step 9: screenshot step09.png, 1 tap(s) (0.50,0.35)
+step 10: screenshot step10.png, 3 tap(s) (0.85,0.85)
+step 11: screenshot step11.png
+Render FPS reports: 68, last: [53.67, 53.92, 53.86, 53.66, 53.96]
+PASS
+tap exit status: 0

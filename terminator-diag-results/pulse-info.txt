@@ -1,0 +1,15 @@
+Server String: /run/user/1001/pulse/native
+Library Protocol Version: 35
+Server Protocol Version: 35
+Is Local: yes
+Client Index: 2
+Tile Size: 65472
+User Name: runner
+Host Name: ip-10-0-135-221
+Server Name: pulseaudio
+Server Version: 16.1
+Default Sample Specification: s16le 2ch 44100Hz
+Default Channel Map: front-left,front-right
+Default Sink: ci_sink
+Default Source: ci_sink.monitor
+Cookie: bda5:748f
