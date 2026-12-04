@@ -1184,9 +1184,10 @@ fn alBufferData(
     // Streaming audio refills the same buffers many times per second, so this
     // log line is debug-only to avoid drowning out other diagnostics.
     log_dbg!(
-        "alBufferData(buffer={}, format=0x{:x}, size={}, samplerate={}, nonzero={})",
+        "alBufferData(buffer={}, format=0x{:x}, data={:?}, size={}, samplerate={}, nonzero={})",
         buffer,
         format,
+        data,
         size,
         samplerate,
         nonzero_bytes

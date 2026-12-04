@@ -281,7 +281,7 @@ jobs:
           pactl set-default-sink ci_sink
           pactl info | tee results/pulse-info.txt
 
-      - name: Smoke-test headless mode
+      - name: Smoke-test headless mode (default vs --zero-memory-on-alloc)
         run: |
           rm -rf run-headless && cp -r emulator run-headless
           cd run-headless
@@ -290,10 +290,26 @@ jobs:
             timeout 15s ./touchHLE "$RUNNER_TEMP/terminator/game.ipa" --headless --no-error-popup \
             > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
           echo "headless exit status: $?" >> "$GITHUB_WORKSPACE/results/headless-stdout.txt"
-          set -e
           cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
 
-      - name: Run with Xvfb, PulseAudio WAV capture, and exploratory screenshots/taps
+          rm -rf "$GITHUB_WORKSPACE/run-headless-zmoa" && cp -r "$GITHUB_WORKSPACE/emulator" "$GITHUB_WORKSPACE/run-headless-zmoa"
+          cd "$GITHUB_WORKSPACE/run-headless-zmoa"
+          ALSOFT_DRIVERS=null TOUCHHLE_TRACE_AUDIO=1 \
+            timeout 15s ./touchHLE "$RUNNER_TEMP/terminator/game.ipa" --headless --no-error-popup --zero-memory-on-alloc \
+            > "$GITHUB_WORKSPACE/results/headless-zmoa-stdout.txt" 2>&1
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-zmoa-log.txt" 2>/dev/null || true
+          set -e
+
+          cd "$GITHUB_WORKSPACE"
+          {
+            echo "=== DEFAULT HEADLESS (first 40 audio stream / buffer lines) ==="
+            grep -aE "AudioFileStream|alBufferData" results/headless-log.txt | head -n 40 || true
+            echo ""
+            echo "=== --zero-memory-on-alloc HEADLESS (first 40 audio stream / buffer lines) ==="
+            grep -aE "AudioFileStream|alBufferData" results/headless-zmoa-log.txt | head -n 40 || true
+          } > results/headless-buf-compare.txt
+
+      - name: Run with Xvfb, PulseAudio WAV capture, and UI/gameplay taps
         run: |
           mkdir -p results/shots
           rm -rf run-x11 && cp -r emulator run-x11
@@ -314,15 +330,15 @@ jobs:
             --step "4:-" \
             --step "6:-" \
             --step "6:0.50,0.50" \
-            --step "6:-" \
-            --step "6:0.50,0.75" \
-            --step "5:0.50,0.50" \
-            --step "5:0.50,0.60" \
-            --step "5:0.80,0.80" \
-            --step "5:0.20,0.80" \
-            --step "5:0.50,0.35" \
-            --step "5:0.85,0.85*3" \
             --step "5:-" \
+            --step "5:0.67,0.50" \
+            --step "5:0.165,0.88" \
+            --step "5:0.67,0.68" \
+            --step "5:0.165,0.88" \
+            --step "5:0.67,0.33" \
+            --step "6:0.67,0.50" \
+            --step "8:0.88,0.12" \
+            --step "8:0.85,0.80*4" \
             --final-wait 4 \
             -- --no-error-popup --overlay=off \
             > results/tap-stdout.txt 2>&1

@@ -53,9 +53,12 @@ const kAudioFileStreamProperty_FormatList: AudioFileStreamPropertyID = fourcc(b"
 const kAudioFileStreamProperty_AudioDataByteCount: AudioFileStreamPropertyID = fourcc(b"bcnt");
 const kAudioFileStreamProperty_AudioDataPacketCount: AudioFileStreamPropertyID = fourcc(b"pcnt");
 const kAudioFileStreamProperty_MaximumPacketSize: AudioFileStreamPropertyID = fourcc(b"psze");
-const kAudioFileStreamProperty_PacketSizeUpperBound: AudioFileStreamPropertyID = fourcc(b"pksz");
+const kAudioFileStreamProperty_PacketSizeUpperBound: AudioFileStreamPropertyID = fourcc(b"pkub");
+const kAudioFileStreamProperty_PacketSizeUpperBoundAlias: AudioFileStreamPropertyID =
+    fourcc(b"pksz");
 const kAudioFileStreamProperty_DataOffset: AudioFileStreamPropertyID = fourcc(b"doff");
-const kAudioFileStreamProperty_MagicCookieData: AudioFileStreamPropertyID = fourcc(b"mgc ");
+const kAudioFileStreamProperty_MagicCookieData: AudioFileStreamPropertyID = fourcc(b"mgic");
+const kAudioFileStreamProperty_MagicCookieDataAlias: AudioFileStreamPropertyID = fourcc(b"mgc ");
 const kAudioFileStreamProperty_BitRate: AudioFileStreamPropertyID = fourcc(b"brat");
 
 /// Apple `AudioFileStreamPropertyFlags`.
@@ -87,6 +90,10 @@ enum StreamPayload {
         /// Total audio data byte count declared by the container header.
         total_byte_count: u64,
         bytes_per_packet: u32,
+        /// True when `pcm_bytes` is a verbatim slice of `buffer[data_offset..]`
+        /// (e.g. uncompressed RIFF WAVE), allowing zero-copy delivery from the
+        /// caller's `inData` buffer when contiguous.
+        raw_in_buffer: bool,
     },
 }
 
@@ -174,6 +181,10 @@ pub struct AudioFileStreamHostObject {
     /// is not inside the stream (the app gets it from elsewhere, e.g. an
     /// `AudioFile`).
     client_magic_cookie: Option<Vec<u8>>,
+    /// Guest buffers allocated to hold reassembled/decoded packet data until
+    /// `AudioFileStreamClose` (matching apps that hold `inInputData` pointers
+    /// until closing the stream).
+    allocated_buffers: Vec<MutVoidPtr>,
 }
 
 #[derive(Default)]
@@ -273,6 +284,7 @@ pub fn AudioFileStreamOpen(
                 parsed: None,
                 next_packet: 0,
                 client_magic_cookie: None,
+                allocated_buffers: Vec::new(),
             },
         );
     env.mem.write(out_audio_file_stream, stream);
@@ -293,9 +305,14 @@ pub fn AudioFileStreamClose(
     if in_audio_file_stream.is_null() {
         return kAudioFileStreamError_UnsupportedFileType;
     }
-    State::get(&mut env.framework_state)
+    if let Some(host_object) = State::get(&mut env.framework_state)
         .audio_file_streams
-        .remove(&in_audio_file_stream);
+        .remove(&in_audio_file_stream)
+    {
+        for ptr in host_object.allocated_buffers {
+            env.mem.free(ptr);
+        }
+    }
     env.mem.free(in_audio_file_stream.cast());
     0
 }
@@ -471,6 +488,7 @@ fn try_parse_riff_wave_lpcm(
                 pcm_bytes,
                 total_byte_count,
                 bytes_per_packet: bpf,
+                raw_in_buffer: true,
             };
             return Some(Ok((
                 description,
@@ -541,6 +559,7 @@ fn parse_stream_buffer(
             pcm_bytes,
             total_byte_count: actual as u64,
             bytes_per_packet: bpf,
+            raw_in_buffer: false,
         },
         file_type,
         0,
@@ -548,7 +567,13 @@ fn parse_stream_buffer(
 }
 
 /// Delivers every packet completed since the last call to `ParseBytes`.
-fn deliver_packets(env: &mut Environment, stream: AudioFileStreamID) {
+fn deliver_packets(
+    env: &mut Environment,
+    stream: AudioFileStreamID,
+    in_data: ConstVoidPtr,
+    prev_buf_len: usize,
+    in_data_byte_size: u32,
+) {
     // Take the stream out of the map for the duration of the loop: the
     // callbacks run guest code, and holding a borrow of `env.framework_state`
     // would make `env.mem` unusable.
@@ -558,13 +583,25 @@ fn deliver_packets(env: &mut Environment, stream: AudioFileStreamID) {
     else {
         return;
     };
-    deliver_packets_inner(env, &mut host_object);
+    deliver_packets_inner(
+        env,
+        &mut host_object,
+        in_data,
+        prev_buf_len,
+        in_data_byte_size,
+    );
     State::get(&mut env.framework_state)
         .audio_file_streams
         .insert(stream, host_object);
 }
 
-fn deliver_packets_inner(env: &mut Environment, host_object: &mut AudioFileStreamHostObject) {
+fn deliver_packets_inner(
+    env: &mut Environment,
+    host_object: &mut AudioFileStreamHostObject,
+    in_data: ConstVoidPtr,
+    prev_buf_len: usize,
+    in_data_byte_size: u32,
+) {
     let Some(proc) = host_object.packets_proc else {
         return;
     };
@@ -577,6 +614,7 @@ fn deliver_packets_inner(env: &mut Environment, host_object: &mut AudioFileStrea
         StreamPayload::LinearPcm {
             ref pcm_bytes,
             bytes_per_packet,
+            raw_in_buffer,
             ..
         } => {
             if bytes_per_packet == 0 {
@@ -592,17 +630,44 @@ fn deliver_packets_inner(env: &mut Environment, host_object: &mut AudioFileStrea
             let run_bytes = packet_count * bytes_per_packet;
             let data = &pcm_bytes[start_byte..start_byte + run_bytes as usize];
 
-            let guest_data: MutPtr<u8> = env.mem.alloc(run_bytes).cast();
-            env.mem
-                .bytes_at_mut(guest_data, run_bytes)
-                .copy_from_slice(data);
+            // When the PCM payload lies contiguously inside the caller's
+            // current `inData` buffer (e.g. an uncompressed RIFF WAVE passed
+            // to `AudioFileStreamParseBytes`), hand back a pointer directly
+            // into `inData`, matching Apple's zero-copy parser on iOS.
+            // Otherwise keep the temporary guest buffer alive until
+            // `AudioFileStreamClose` rather than freeing (and scrubbing) it
+            // before `AudioFileStreamParseBytes` returns.
+            let buf_start = (parsed.data_offset.max(0) as usize).saturating_add(start_byte);
+            let buf_end = buf_start.saturating_add(run_bytes as usize);
+            let input_ptr: ConstVoidPtr = if raw_in_buffer
+                && !in_data.is_null()
+                && buf_start >= prev_buf_len
+                && buf_end <= prev_buf_len.saturating_add(in_data_byte_size as usize)
+            {
+                let rel_offset = (buf_start - prev_buf_len) as u32;
+                (in_data.cast::<u8>() + rel_offset).cast()
+            } else {
+                let guest_data: MutPtr<u8> = env.mem.alloc(run_bytes).cast();
+                env.mem
+                    .bytes_at_mut(guest_data, run_bytes)
+                    .copy_from_slice(data);
+                host_object.allocated_buffers.push(guest_data.cast());
+                guest_data.cast_const().cast()
+            };
 
+            let nz = if crate::log::is_module_enabled(module_path!()) {
+                data.iter().filter(|&&b| b != 0).count()
+            } else {
+                0
+            };
             log_dbg!(
-                "AudioFileStreamPacketsProc(LPCM: bytes={}, packets={}, sr={}, bpc={})",
+                "AudioFileStreamPacketsProc(LPCM: input={:?}, bytes={}, packets={}, sr={}, bpc={}, nonzero={})",
+                input_ptr,
                 run_bytes,
                 packet_count,
                 { parsed.description.sample_rate },
-                { parsed.description.bits_per_channel }
+                { parsed.description.bits_per_channel },
+                nz
             );
 
             <GuestFunction as CallFromHost<
@@ -615,12 +680,11 @@ fn deliver_packets_inner(env: &mut Environment, host_object: &mut AudioFileStrea
                     client_data,
                     run_bytes,
                     packet_count,
-                    guest_data.cast_const().cast(),
+                    input_ptr,
                     ConstVoidPtr::null(),
                 ),
             );
 
-            env.mem.free(guest_data.cast());
             host_object.next_packet = available_packets;
         }
         StreamPayload::Compressed(ref packets) => {
@@ -655,13 +719,11 @@ fn deliver_packets_inner(env: &mut Environment, host_object: &mut AudioFileStrea
                     .packet_bytes
                     .get(start as usize..(start + u64::from(run_bytes)) as usize)
                     .unwrap_or_default();
-                // The data must live in guest memory: the callback receives a
-                // plain pointer, and iOS only guarantees it for the duration
-                // of the call.
                 let guest_data: MutPtr<u8> = env.mem.alloc(data.len() as u32).cast();
                 env.mem
                     .bytes_at_mut(guest_data, data.len() as u32)
                     .copy_from_slice(data);
+                host_object.allocated_buffers.push(guest_data.cast());
                 let guest_descriptions = if desc_is_uniform(&descriptions) {
                     // iOS passes NULL when every packet has the same size, and
                     // the size is then `number_bytes / number_packets`.
@@ -695,7 +757,6 @@ fn deliver_packets_inner(env: &mut Environment, host_object: &mut AudioFileStrea
                     ),
                 );
 
-                env.mem.free(guest_data.cast());
                 if !guest_descriptions.is_null() {
                     env.mem.free(guest_descriptions.cast().cast_mut());
                 }
@@ -733,6 +794,7 @@ pub fn AudioFileStreamParseBytes(
     let Some(host_object) = registration(env, in_audio_file_stream) else {
         return kAudioFileStreamError_UnsupportedFileType;
     };
+    let prev_buf_len = host_object.buffer.len();
     host_object.buffer.extend_from_slice(&data);
     let hint = host_object.file_type_hint;
     let buffer = host_object.buffer.clone();
@@ -751,10 +813,17 @@ pub fn AudioFileStreamParseBytes(
         .map(|parsed| parsed.reported.clone())
         .unwrap_or_default();
     let asbd = describe_format(&description);
+    let in_nz = if crate::log::is_module_enabled(module_path!()) {
+        data.iter().filter(|&&b| b != 0).count()
+    } else {
+        0
+    };
     log_dbg!(
-        "AudioFileStreamParseBytes({:?}, +{} bytes, total={}) -> file={} fmt={} sr={} ch={} bpc={} bytes={}",
+        "AudioFileStreamParseBytes({:?}, in_data={:?}, +{} bytes, in_nonzero={}, total={}) -> file={} fmt={} sr={} ch={} bpc={} bytes={}",
         in_audio_file_stream,
+        in_data,
         in_data_byte_size,
+        in_nz,
         buffer.len(),
         debug_fourcc(file_type),
         debug_fourcc(asbd.format_id),
@@ -826,7 +895,13 @@ pub fn AudioFileStreamParseBytes(
         kAudioFileStreamProperty_ReadyToProducePackets,
     );
 
-    deliver_packets(env, in_audio_file_stream);
+    deliver_packets(
+        env,
+        in_audio_file_stream,
+        in_data,
+        prev_buf_len,
+        in_data_byte_size,
+    );
     0
 }
 
@@ -914,6 +989,7 @@ fn property_size(
         kAudioFileStreamProperty_FileFormat
         | kAudioFileStreamProperty_BitRate
         | kAudioFileStreamProperty_PacketSizeUpperBound
+        | kAudioFileStreamProperty_PacketSizeUpperBoundAlias
         | kAudioFileStreamProperty_MaximumPacketSize
         | kAudioFileStreamProperty_ReadyToProducePackets => 4,
         kAudioFileStreamProperty_AudioDataByteCount
@@ -927,7 +1003,8 @@ fn property_size(
         kAudioFileStreamProperty_FormatList => {
             (std::mem::size_of::<AudioStreamBasicDescription>() + 4) as u32
         }
-        kAudioFileStreamProperty_MagicCookieData => {
+        kAudioFileStreamProperty_MagicCookieData
+        | kAudioFileStreamProperty_MagicCookieDataAlias => {
             return Some(take_magic_cookie(host_object)?.len() as u32)
         }
         _ => return None,
@@ -941,7 +1018,9 @@ fn is_writable_property(property_id: AudioFileStreamPropertyID) -> bool {
     // it out of band, and the bit rate for what it is about to play.
     matches!(
         property_id,
-        kAudioFileStreamProperty_MagicCookieData | kAudioFileStreamProperty_BitRate
+        kAudioFileStreamProperty_MagicCookieData
+            | kAudioFileStreamProperty_MagicCookieDataAlias
+            | kAudioFileStreamProperty_BitRate
     )
 }
 
@@ -982,7 +1061,9 @@ fn property_is_known(property_id: AudioFileStreamPropertyID) -> bool {
             | kAudioFileStreamProperty_DataOffset
             | kAudioFileStreamProperty_MaximumPacketSize
             | kAudioFileStreamProperty_PacketSizeUpperBound
+            | kAudioFileStreamProperty_PacketSizeUpperBoundAlias
             | kAudioFileStreamProperty_MagicCookieData
+            | kAudioFileStreamProperty_MagicCookieDataAlias
             | kAudioFileStreamProperty_BitRate
             | kAudioFileStreamProperty_ReadyToProducePackets
     )
@@ -1037,13 +1118,15 @@ fn read_property(
                 .to_vec(),
         ),
         kAudioFileStreamProperty_PacketSizeUpperBound
+        | kAudioFileStreamProperty_PacketSizeUpperBoundAlias
         | kAudioFileStreamProperty_MaximumPacketSize => Some(
             parsed
                 .map_or(0u32, |p| p.payload.packet_size_upper_bound())
                 .to_le_bytes()
                 .to_vec(),
         ),
-        kAudioFileStreamProperty_MagicCookieData => take_magic_cookie(host_object),
+        kAudioFileStreamProperty_MagicCookieData
+        | kAudioFileStreamProperty_MagicCookieDataAlias => take_magic_cookie(host_object),
         kAudioFileStreamProperty_BitRate => {
             Some(parsed.map_or(0u32, bit_rate).to_le_bytes().to_vec())
         }
@@ -1082,6 +1165,14 @@ pub fn AudioFileStreamGetProperty(
             .copy_from_slice(&reply[..n]);
     }
     env.mem.write(io_property_data_size, n as u32);
+    log_dbg!(
+        "AudioFileStreamGetProperty({:?}, prop={}, req_size={} -> {}, out={:?})",
+        in_audio_file_stream,
+        debug_fourcc(in_property_id),
+        size,
+        n,
+        out_property_data
+    );
     0
 }
 
@@ -1117,7 +1208,8 @@ pub fn AudioFileStreamSetProperty(
         return kAudioFileStreamError_UnsupportedFileType;
     };
     match in_property_id {
-        kAudioFileStreamProperty_MagicCookieData => {
+        kAudioFileStreamProperty_MagicCookieData
+        | kAudioFileStreamProperty_MagicCookieDataAlias => {
             host_object.client_magic_cookie = Some(data);
             0
         }
