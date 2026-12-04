@@ -582,7 +582,12 @@ fn parse_stream_buffer(
         } else {
             fourcc(b"MPG3")
         };
-        return Some((description, StreamPayload::Compressed(packets), file_type, 0));
+        return Some((
+            description,
+            StreamPayload::Compressed(packets),
+            file_type,
+            0,
+        ));
     }
 
     if is_raw_mpeg_or_adts_stream(buffer, file_type_hint) {
@@ -1371,7 +1376,10 @@ mod stream_format_tests {
             bits_per_channel: 16,
         });
         let flags16 = pcm16.format_flags;
-        assert_eq!(flags16, kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked);
+        assert_eq!(
+            flags16,
+            kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked
+        );
         assert_eq!(flags16 & kAudioFormatFlagIsBigEndian, 0);
 
         // 8-bit WAV PCM is unsigned on iOS/CoreAudio (`Packed`, not `Signed`).
