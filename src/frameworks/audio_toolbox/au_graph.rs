@@ -15,6 +15,7 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
+use crate::abi::GuestFunction;
 use crate::dyld::FunctionExports;
 use crate::environment::Environment;
 use crate::export_c_func;
@@ -23,11 +24,12 @@ use crate::frameworks::audio_toolbox::audio_components::{
 };
 use crate::frameworks::audio_toolbox::audio_unit::{
     notify_audio_unit_is_running, setup_audio_unit_for_render, AudioUnit,
+    AudioUnitAddRenderNotify, AudioUnitRemoveRenderNotify,
 };
 use crate::frameworks::carbon_core::{paramErr, OSStatus};
 use crate::frameworks::core_foundation::cf_run_loop::CFRunLoopGetMain;
 use crate::frameworks::foundation::ns_run_loop;
-use crate::mem::{guest_size_of, ConstPtr, MutPtr, SafeRead};
+use crate::mem::{guest_size_of, ConstPtr, ConstVoidPtr, MutPtr, SafeRead};
 
 // =========================================================================
 // MARK: - Типы
@@ -83,6 +85,8 @@ struct GraphState {
     bridged_output: Option<AudioUnit>,
     /// Which node is the graph's output (RemoteIO).
     output_node: Option<AUNode>,
+    /// Render notifies added before `AUGraphOpen` created the output unit.
+    pending_render_notifies: Vec<(GuestFunction, ConstVoidPtr)>,
 }
 
 #[derive(Default)]
@@ -285,6 +289,19 @@ fn AUGraphOpen(env: &mut Environment, graph: AUGraph) -> OSStatus {
     if let Some(state) = State::get(&mut env.framework_state).graphs.get_mut(&graph) {
         state.is_open = true;
     }
+
+    let pending: Vec<(GuestFunction, ConstVoidPtr)> = State::get(&mut env.framework_state)
+        .graphs
+        .get_mut(&graph)
+        .map(|s| std::mem::take(&mut s.pending_render_notifies))
+        .unwrap_or_default();
+    if !pending.is_empty() {
+        if let Some(out_unit) = graph_output_unit(env, graph) {
+            for (proc, ref_con) in pending {
+                AudioUnitAddRenderNotify(env, out_unit, proc, ref_con);
+            }
+        }
+    }
     0
 }
 
@@ -324,7 +341,7 @@ fn AUGraphStart(env: &mut Environment, graph: AUGraph) -> OSStatus {
         Some(s) => s.nodes.values().filter_map(|n| n.audio_unit).collect(),
         None => return paramErr,
     };
-    log_dbg!("AUGraphStart({:?}) {} unit(s)", graph, units.len());
+    log_once!("AUGraphStart({:?}) {} unit(s)", graph, units.len());
 
     for unit in units {
         setup_audio_unit_for_render(env, unit);
@@ -576,38 +593,76 @@ fn AUGraphSetNodeInputCallback(
     dest_input_number: u32,
     in_input_callback: ConstPtr<AURenderCallbackStruct>,
 ) -> OSStatus {
-    let cb = env
-        .mem
-        .read::<AURenderCallbackStruct, false>(in_input_callback);
-    let dest_unit: Option<AudioUnit> = State::get(&mut env.framework_state)
-        .graphs
-        .get(&graph)
-        .and_then(|s| s.nodes.get(&dest_node))
-        .and_then(|n| n.audio_unit);
+    let cb_opt = if in_input_callback.is_null() {
+        None
+    } else {
+        let cb = env
+            .mem
+            .read::<AURenderCallbackStruct, false>(in_input_callback);
+        if cb.input_proc.addr_with_thumb_bit() == 0 {
+            None
+        } else {
+            Some(cb)
+        }
+    };
+    let (dest_unit, graph_running) = match State::get(&mut env.framework_state).graphs.get(&graph)
+    {
+        Some(s) => (
+            s.nodes.get(&dest_node).and_then(|n| n.audio_unit),
+            s.is_running,
+        ),
+        None => return paramErr,
+    };
 
     let Some(dest_unit) = dest_unit else {
         return paramErr;
     };
 
-    let proc_copy = cb.input_proc;
-    let ref_con_copy = cb.input_proc_ref_con;
-
+    let mut needs_setup = false;
     if let Some(obj) = audio_components::State::get(&mut env.framework_state)
         .audio_component_instances
         .get_mut(&dest_unit)
     {
         let bus = obj.mixer_buses.entry(dest_input_number).or_default();
-        bus.render_callback = Some(cb);
-        if bus.last_render_time.is_none() {
-            bus.last_render_time = Some(Instant::now());
+        bus.render_callback = cb_opt;
+        if cb_opt.is_some() {
+            if bus.last_render_time.is_none() {
+                bus.last_render_time = Some(Instant::now());
+            }
+            needs_setup = (graph_running || obj.started) && bus.al_source.is_none();
         }
+    }
+    if needs_setup {
+        setup_audio_unit_for_render(env, dest_unit);
     }
 
     log_dbg!(
-        "AUGraphSetNodeInputCallback({:?}, dest_node={}, bus={}, proc={:?}, ref_con={:?}) -> unit={:?}",
-        graph, dest_node, dest_input_number, proc_copy, ref_con_copy, dest_unit
+        "AUGraphSetNodeInputCallback({:?}, dest_node={}, bus={}, set={}) -> unit={:?}",
+        graph,
+        dest_node,
+        dest_input_number,
+        cb_opt.is_some(),
+        dest_unit
     );
     0
+}
+
+fn graph_output_unit(env: &mut Environment, graph: AUGraph) -> Option<AudioUnit> {
+    let state = State::get(&mut env.framework_state).graphs.get(&graph)?;
+    if let Some(out_node) = state.output_node {
+        if let Some(unit) = state.nodes.get(&out_node).and_then(|n| n.audio_unit) {
+            return Some(unit);
+        }
+    }
+    state
+        .nodes
+        .values()
+        .find(|n| {
+            let ct = n.desc.component_type;
+            ct == kAudioUnitType_Output && n.audio_unit.is_some()
+        })
+        .and_then(|n| n.audio_unit)
+        .or_else(|| state.nodes.values().find_map(|n| n.audio_unit))
 }
 
 fn AUGraphUpdate(env: &mut Environment, _graph: AUGraph, out_is_updated: MutPtr<u8>) -> OSStatus {
@@ -618,20 +673,39 @@ fn AUGraphUpdate(env: &mut Environment, _graph: AUGraph, out_is_updated: MutPtr<
 }
 
 fn AUGraphAddRenderNotify(
-    _env: &mut Environment,
-    _graph: AUGraph,
-    _proc: ConstPtr<u8>,
-    _ref_con: ConstPtr<u8>,
+    env: &mut Environment,
+    graph: AUGraph,
+    proc: GuestFunction,
+    ref_con: ConstVoidPtr,
 ) -> OSStatus {
+    if proc.to_ptr().is_null() {
+        return paramErr;
+    }
+    if let Some(out_unit) = graph_output_unit(env, graph) {
+        return AudioUnitAddRenderNotify(env, out_unit, proc, ref_con);
+    }
+    let Some(state) = State::get(&mut env.framework_state).graphs.get_mut(&graph) else {
+        return paramErr;
+    };
+    state.pending_render_notifies.push((proc, ref_con));
     0
 }
 
 fn AUGraphRemoveRenderNotify(
-    _env: &mut Environment,
-    _graph: AUGraph,
-    _proc: ConstPtr<u8>,
-    _ref_con: ConstPtr<u8>,
+    env: &mut Environment,
+    graph: AUGraph,
+    proc: GuestFunction,
+    ref_con: ConstVoidPtr,
 ) -> OSStatus {
+    if let Some(out_unit) = graph_output_unit(env, graph) {
+        return AudioUnitRemoveRenderNotify(env, out_unit, proc, ref_con);
+    }
+    let Some(state) = State::get(&mut env.framework_state).graphs.get_mut(&graph) else {
+        return paramErr;
+    };
+    state
+        .pending_render_notifies
+        .retain(|(p, r)| p.to_ptr() != proc.to_ptr() || *r != ref_con);
     0
 }
 

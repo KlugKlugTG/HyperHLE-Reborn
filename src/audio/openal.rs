@@ -229,6 +229,17 @@ impl OpenALContext {
             device,
             context
         );
+        let device_name = unsafe {
+            let ptr = al_sys::alcGetString(device, ALC_DEVICE_SPECIFIER);
+            if ptr.is_null() {
+                "<unknown>".to_string()
+            } else {
+                std::ffi::CStr::from_ptr(ptr)
+                    .to_string_lossy()
+                    .into_owned()
+            }
+        };
+        log_once!("OpenAL backend initialized: device=\"{}\"", device_name);
         Ok(Self {
             context,
             device,

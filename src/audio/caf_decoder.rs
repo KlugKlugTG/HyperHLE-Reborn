@@ -66,8 +66,8 @@ use std::panic::AssertUnwindSafe;
 /// uses so the rest of the audio pipeline can consume it uniformly.
 ///
 /// Currently supported audio data formats inside the CAF container:
-/// - `lpcm` — Linear PCM (8/16/24/32-bit signed integer, big- or
-///   little-endian). Float PCM is rejected.
+/// - `lpcm` — Linear PCM (8/16/24/32-bit signed integer and 32/64-bit IEEE
+///   float, big- or little-endian).
 /// - `ima4` — Apple IMA 4:1 ADPCM (mono or stereo).
 /// - `ulaw` — ITU-T G.711 µ-law 2:1 compression (8-bit → 16-bit).
 /// - `alaw` — ITU-T G.711 A-law 2:1 compression (8-bit → 16-bit).
@@ -217,17 +217,15 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
             // "mFormatFlags Field"):
             //   kCAFLinearPCMFormatFlagIsFloat        = (1L << 0)  // bit 0
             //   kCAFLinearPCMFormatFlagIsLittleEndian = (1L << 1)  // bit 1
-            //
-            // Float PCM is rejected here because the rest of the pipeline only
-            // accepts 16-bit signed integer little-endian PCM.
             let is_float = (desc.format_flags & 0x1) != 0;
             let is_little_endian = (desc.format_flags & 0x2) != 0;
-            if is_float {
-                return Err("LPCM float is not supported by this decoder");
-            }
 
             let bits = desc.bits_per_channel;
-            if !matches!(bits, 8 | 16 | 24 | 32) {
+            if is_float {
+                if !matches!(bits, 32 | 64) {
+                    return Err("Float LPCM bits_per_channel must be 32 or 64");
+                }
+            } else if !matches!(bits, 8 | 16 | 24 | 32) {
                 return Err("LPCM bits_per_channel must be 8, 16, 24, or 32");
             }
 
@@ -241,34 +239,50 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
                 for sample in pkt.chunks_exact(bytes_per_sample) {
                     let mut buf = [0u8; 8];
                     buf[..sample.len()].copy_from_slice(sample);
-                    let s16 = match (bits, is_little_endian) {
-                        (8, _) => {
-                            // CAF 8-bit LPCM is signed per spec; sign-extend to 16-bit
-                            // and scale (high-align): shift left by 8.
+                    let s16 = match (is_float, bits, is_little_endian) {
+                        (true, 32, true) => {
+                            let f = f32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
+                            (f.clamp(-1.0, 1.0) * 32767.0) as i16
+                        }
+                        (true, 32, false) => {
+                            let f = f32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]);
+                            (f.clamp(-1.0, 1.0) * 32767.0) as i16
+                        }
+                        (true, 64, true) => {
+                            let f = f64::from_le_bytes(buf);
+                            (f.clamp(-1.0, 1.0) * 32767.0) as i16
+                        }
+                        (true, 64, false) => {
+                            let f = f64::from_be_bytes(buf);
+                            (f.clamp(-1.0, 1.0) * 32767.0) as i16
+                        }
+                        (false, 8, _) => {
+                            // CAF 8-bit LPCM is signed per spec; sign-extend to
+                            // 16-bit and scale (high-align): shift left by 8.
                             let v = buf[0] as i8;
                             (v as i16) << 8
                         }
-                        (16, true) => i16::from_le_bytes([buf[0], buf[1]]),
-                        (16, false) => i16::from_be_bytes([buf[0], buf[1]]),
-                        (24, true) => {
-                            // Packed little-endian 24-bit signed → i16 (discard LSB byte).
+                        (false, 16, true) => i16::from_le_bytes([buf[0], buf[1]]),
+                        (false, 16, false) => i16::from_be_bytes([buf[0], buf[1]]),
+                        (false, 24, true) => {
+                            // Packed LE 24-bit signed -> i16 (drop LSB byte).
                             let v = (buf[0] as i32)
                                 | ((buf[1] as i32) << 8)
                                 | (((buf[2] as i8) as i32) << 16);
                             (v >> 8) as i16
                         }
-                        (24, false) => {
-                            // Packed big-endian 24-bit signed → i16 (discard LSB byte).
+                        (false, 24, false) => {
+                            // Packed BE 24-bit signed -> i16 (drop LSB byte).
                             let v = (buf[2] as i32)
                                 | ((buf[1] as i32) << 8)
                                 | (((buf[0] as i8) as i32) << 16);
                             (v >> 8) as i16
                         }
-                        (32, true) => {
+                        (false, 32, true) => {
                             let v = i32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
                             (v >> 16) as i16
                         }
-                        (32, false) => {
+                        (false, 32, false) => {
                             let v = i32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]);
                             (v >> 16) as i16
                         }
@@ -423,5 +437,46 @@ fn alaw_to_linear(a_val: u8) -> i16 {
         t as i16
     } else {
         -(t as i16)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_caf_to_pcm;
+    use std::io::Cursor;
+
+    #[test]
+    fn decodes_float32_le_caf_with_unknown_chunk_size() {
+        let mut caf = Vec::new();
+        // CAF file header: 'caff', version=1, flags=0.
+        caf.extend_from_slice(b"caff");
+        caf.extend_from_slice(&1u16.to_be_bytes());
+        caf.extend_from_slice(&0u16.to_be_bytes());
+        // 'desc' chunk (size 32): 44100 Hz, 'lpcm', flags=3 (float|LE),
+        // bytesPerPacket=4, framesPerPacket=1, channels=1, bitsPerChannel=32.
+        caf.extend_from_slice(b"desc");
+        caf.extend_from_slice(&32i64.to_be_bytes());
+        caf.extend_from_slice(&44100.0f64.to_be_bytes());
+        caf.extend_from_slice(b"lpcm");
+        caf.extend_from_slice(&3u32.to_be_bytes());
+        caf.extend_from_slice(&4u32.to_be_bytes());
+        caf.extend_from_slice(&1u32.to_be_bytes());
+        caf.extend_from_slice(&1u32.to_be_bytes());
+        caf.extend_from_slice(&32u32.to_be_bytes());
+        // 'data' chunk with mChunkSize = -1, editCount = 0, two f32 samples.
+        caf.extend_from_slice(b"data");
+        caf.extend_from_slice(&(-1i64).to_be_bytes());
+        caf.extend_from_slice(&0u32.to_be_bytes());
+        caf.extend_from_slice(&0.5f32.to_le_bytes());
+        caf.extend_from_slice(&(-0.5f32).to_le_bytes());
+
+        let decoded = decode_caf_to_pcm(Cursor::new(caf)).unwrap();
+        assert_eq!(decoded.sample_rate, 44100);
+        assert_eq!(decoded.channels, 1);
+        assert_eq!(decoded.bytes.len(), 4);
+        let s0 = i16::from_le_bytes([decoded.bytes[0], decoded.bytes[1]]);
+        let s1 = i16::from_le_bytes([decoded.bytes[2], decoded.bytes[3]]);
+        assert!((s0 - 16383).abs() <= 1);
+        assert!((s1 + 16383).abs() <= 1);
     }
 }
