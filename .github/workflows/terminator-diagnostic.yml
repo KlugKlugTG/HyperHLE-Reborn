@@ -68,19 +68,6 @@ jobs:
         with:
           cmakeVersion: "~3.29.0"
 
-      - name: Build release emulator and run unit tests
-        env:
-          ALSOFT_DRIVERS: "null"
-        run: |
-          mkdir -p results
-          set -o pipefail
-          cargo build --release 2>&1 | tee results/build.log
-          cargo test --lib 2>&1 | tee results/unit-tests.log
-          cd dev-scripts
-          ./make-linux-bundle.sh ../target/release/touchHLE
-          mv touchHLE_linux_bundle ../emulator
-          cd ..
-
       - name: Download Terminator 1.0.4 on the runner via archive.org metadata API
         run: |
           mkdir -p "$RUNNER_TEMP/terminator" results
@@ -226,13 +213,57 @@ jobs:
 
           exe="$app/$(python3 -c "import plistlib,sys; print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
           file "$exe" | tee results/exe-info.txt
-          llvm-objdump --macho --dylibs-used "$exe" >> results/exe-info.txt 2>&1 || true
-          llvm-nm --undefined-only "$exe" 2>/dev/null | sort > results/undefined-symbols.txt || true
-          grep -iE "audio|openal|_al|sound|music|av|media|queue|unit|converter|extaudio|caf|ima|pcm|wave" \
-            results/undefined-symbols.txt > results/audio-symbols.txt || true
-          llvm-objdump --macho --objc-meta-data "$exe" > results/objc-metadata.txt 2>&1 || true
+          python3 - "$exe" results <<'PYMACHO'
+          import struct, sys
+          exe_path, out_dir = sys.argv[1], sys.argv[2]
+          data = open(exe_path, "rb").read()
+          magic, cputype, cpusub, filetype, ncmds, sizeofcmds, flags = struct.unpack_from("<IIIIIII", data, 0)
+          dylibs, undefs = [], []
+          off = 28
+          for _ in range(ncmds):
+              cmd, cmdsize = struct.unpack_from("<II", data, off)
+              if cmd in (0xC, 0x18): # LC_LOAD_DYLIB / LC_LOAD_WEAK_DYLIB
+                  name_off = struct.unpack_from("<I", data, off + 8)[0]
+                  end = data.find(b"\x00", off + name_off, off + cmdsize)
+                  dylibs.append(data[off + name_off:end].decode("latin1"))
+              elif cmd == 0x2: # LC_SYMTAB
+                  symoff, nsyms, stroff, strsize = struct.unpack_from("<IIII", data, off + 8)
+                  for i in range(nsyms):
+                      strx, n_type, n_sect, n_desc, n_val = struct.unpack_from("<IBBHI", data, symoff + i * 12)
+                      if (n_type & 0x0E) == 0x0 and strx < strsize:
+                          end = data.find(b"\x00", stroff + strx, stroff + strsize)
+                          undefs.append(data[stroff + strx:end].decode("latin1"))
+              off += cmdsize
+          with open(f"{out_dir}/exe-info.txt", "a") as f:
+              f.write(f"Mach-O magic=0x{magic:08x} cputype={cputype} cpusub={cpusub}\n")
+              for d in dylibs:
+                  f.write(f"  dylib: {d}\n")
+          undefs = sorted(set(undefs))
+          with open(f"{out_dir}/undefined-symbols.txt", "w") as f:
+              for s in undefs:
+                  f.write(s + "\n")
+          kws = ("audio","openal","_al","sound","music","av","media","queue","unit","converter","extaudio","caf","ima","pcm","wave")
+          with open(f"{out_dir}/audio-symbols.txt", "w") as f:
+              for s in undefs:
+                  sl = s.lower()
+                  if any(k in sl for k in kws):
+                      f.write(s + "\n")
+          PYMACHO
           strings -a "$exe" | grep -iE "audio|sound|sfx|music|openal|alBuffer|alSource|caf|wav|mp3|ima4|adpcm|pcm|error|fail" \
             | head -n 500 > results/audio-strings.txt || true
+
+      - name: Build release emulator and run unit tests
+        env:
+          ALSOFT_DRIVERS: "null"
+        run: |
+          mkdir -p results
+          set -o pipefail
+          cargo build --release -p touchHLE 2>&1 | tee results/build.txt
+          cargo test --lib -p touchHLE 2>&1 | tee results/unit-tests.txt
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/touchHLE
+          mv touchHLE_linux_bundle ../emulator
+          cd ..
 
       - name: Start PulseAudio null-sink for mixed WAV capture
         run: |
@@ -367,7 +398,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           out="terminator-diag-results"
           rm -rf "$out" && mkdir -p "$out/shots-small"
-          for f in build.log unit-tests.log archive-metadata.txt info-plist.txt \
+          for f in build.txt unit-tests.txt archive-metadata.txt info-plist.txt \
                    bundle-files.txt audio-assets.txt \
                    exe-info.txt undefined-symbols.txt audio-symbols.txt audio-strings.txt \
                    pulse-info.txt pulse-sink-inputs.txt audio-analysis.txt audio-log-filtered.txt \
@@ -385,7 +416,7 @@ jobs:
           fi
           cp results/shots-small/*.png "$out/shots-small/" 2>/dev/null || true
           cp results/shots/metrics.json "$out/metrics.json" 2>/dev/null || true
-          git add "$out"
+          git add -f "$out"
           git commit -m "ci: Terminator diagnostic results [skip ci]" || echo "nothing to commit"
           for attempt in 1 2 3 4 5; do
             git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
@@ -450,7 +481,7 @@ jobs:
       - name: Full test suite including TestApp
         run: |
           set -o pipefail
-          cargo test 2>&1 | tee test-app-output.log
+          cargo test -p touchHLE 2>&1 | tee test-app-output.log
           grep -E "^(test result|error|failures:)" test-app-output.log | tail -20 || true
 
       - uses: actions/upload-artifact@v4
