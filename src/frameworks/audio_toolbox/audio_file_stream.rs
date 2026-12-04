@@ -461,10 +461,7 @@ fn try_parse_riff_wave_lpcm(
             }
             fmt_info = Some((eff_tag, channels, sample_rate, block_align, bits_per_sample));
         } else if chunk_id == b"data" {
-            let Some((eff_tag, channels, sample_rate, block_align, bits_per_sample)) = fmt_info
-            else {
-                return None;
-            };
+            let (eff_tag, channels, sample_rate, block_align, bits_per_sample) = fmt_info?;
             let bpf = u32::from(block_align);
             let bpf_usize = bpf as usize;
             let avail = buffer.len().saturating_sub(payload_start).min(chunk_size);
@@ -498,10 +495,7 @@ fn try_parse_riff_wave_lpcm(
         }
 
         let padded = chunk_size.saturating_add(chunk_size & 1);
-        offset = match payload_start.checked_add(padded) {
-            Some(next) => next,
-            None => return None,
-        };
+        offset = payload_start.checked_add(padded)?;
     }
 
     // Still waiting for the remaining header chunks (`fmt ` or `data`).

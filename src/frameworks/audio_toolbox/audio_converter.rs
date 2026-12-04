@@ -130,7 +130,7 @@ pub fn pcm_shape_from_asbd(asbd: &AudioStreamBasicDescription) -> Option<PcmShap
     if channels == 0 || channels > 8 || !matches!(bits, 8 | 16 | 24 | 32) {
         return None;
     }
-    let bytes_per_channel = (bits / 8) as u32;
+    let bytes_per_channel = bits / 8;
     let bytes_per_frame = if asbd.bytes_per_frame > 0 {
         asbd.bytes_per_frame
     } else {
@@ -261,9 +261,7 @@ fn write_f32_sample(out: &mut Vec<u8>, shape: &PcmShape, sample: f32) {
 /// encoding (bit depth / float / endian) conversion.
 pub fn convert_pcm(src: &[u8], src_shape: &PcmShape, dst_shape: &PcmShape) -> Vec<u8> {
     let src_bytes_per_frame = src_shape.bytes_per_frame as usize;
-    let src_frames = if src_bytes_per_frame > 0 {
-        src.len() / src_bytes_per_frame
-    } else {
+    let Some(src_frames) = src.len().checked_div(src_bytes_per_frame) else {
         return Vec::new();
     };
 
