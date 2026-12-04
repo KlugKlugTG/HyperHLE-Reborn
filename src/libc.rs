@@ -164,6 +164,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         sys::socket::FUNCTIONS,
         sys::utsname::FUNCTIONS,
         sys::wait::FUNCTIONS,
+        sys::xattr::FUNCTIONS,
         sysctl::FUNCTIONS,
         time::FUNCTIONS,
         tlv::FUNCTIONS,
@@ -189,6 +190,8 @@ pub struct State {
     pub semaphore: semaphore::State,
     pub socket: sys::socket::State,
     resource: sys::resource::State,
+    /// Extended attributes the guest has set (see [sys::xattr]).
+    pub xattr: sys::xattr::State,
     stdlib: stdlib::State,
     string: string::State,
     signal: signal::State,

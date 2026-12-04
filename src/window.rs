@@ -84,20 +84,43 @@ mod swap_interval_tests {
     }
 }
 
+/// Whether a `GL_VERSION / GL_VENDOR / GL_RENDERER` description belongs to
+/// an Imagination Technologies PowerVR GPU.
+///
+/// PowerVR is excluded from ANGLE outright, for every model: ANGLE's Vulkan
+/// backend has taken the whole process down while its context was being
+/// created (seen on the BXM-8-256), so ANGLE is never loaded on a PowerVR
+/// device. Both the renderer name ("PowerVR BXM-8-256", "PowerVR Rogue
+/// GE8320", "PowerVR SGX 544MP", …) and the vendor name ("Imagination
+/// Technologies") are matched, because not every driver spells the renderer
+/// the same way.
+fn is_power_vr_gpu(description: &str) -> bool {
+    let description = description.to_ascii_lowercase();
+    description.contains("powervr")
+        || description.contains("power vr")
+        || description.contains("imagination")
+}
+
 /// Why ANGLE must not be used on this host, or `None` if it may be used.
 /// The decision is based on the `GL_VERSION / GL_VENDOR / GL_RENDERER`
 /// string captured at context creation; callers treat `Some(_)` exactly like
 /// a failed ANGLE startup and fall back to the native OpenGL ES driver.
+///
+/// This is the safety net for the case where the GPU could not be identified
+/// before ANGLE was loaded (see [probe_native_gles_driver]): PowerVR never
+/// gets to keep an ANGLE context.
 #[cfg(any(target_os = "android", test))]
 fn angle_backend_unsafe(description: &str) -> Option<&'static str> {
     let description = description.to_ascii_lowercase();
     if !description.contains("angle") {
         return None;
     }
-    if description.contains("vulkan") && description.contains("bxm-8-256") {
-        // Startup crash on this part, observed with ANGLE's Vulkan backend.
+    // No PowerVR GPU gets ANGLE, whichever backend ANGLE picked (e.g.
+    // "OpenGL ES 3.2 (ANGLE) / Google Inc. (Imagination Technologies) /
+    // ANGLE (Vulkan 1.1 (PowerVR Rogue GE8320))").
+    if is_power_vr_gpu(&description) {
         return Some(
-            "ANGLE's Vulkan backend is disabled for PowerVR BXM-8-256 after its startup crash",
+            "ANGLE is never used on PowerVR GPUs; the native OpenGL ES driver is preferred",
         );
     }
     // Adreno 610 (e.g. "OpenGL ES 1.1 (ANGLE 2.1.1 git hash: 4a5ccd7b61e6) /
@@ -115,7 +138,7 @@ fn angle_backend_unsafe(description: &str) -> Option<&'static str> {
 
 #[cfg(test)]
 mod android_angle_fallback_tests {
-    use super::angle_backend_unsafe;
+    use super::{angle_backend_unsafe, is_power_vr_gpu};
 
     #[test]
     fn rejects_power_vr_bxm_8_256_vulkan_angle() {
@@ -124,6 +147,26 @@ mod android_angle_fallback_tests {
             "ANGLE (Vulkan 1.1.170 (PowerVR BXM-8-256 (0x35010101)))",
         );
         assert!(angle_backend_unsafe(renderer).is_some());
+    }
+
+    #[test]
+    fn rejects_every_other_power_vr_angle_backend_too() {
+        // PowerVR is not narrowed down to the one model that crashed: no
+        // PowerVR part gets an ANGLE context at all.
+        assert!(angle_backend_unsafe(
+            "OpenGL ES 3.2 (ANGLE) / Google Inc. (Imagination Technologies) / ANGLE (Vulkan 1.1 (PowerVR Rogue GE8320))"
+        )
+        .is_some());
+        assert!(angle_backend_unsafe(
+            "OpenGL ES 2.0 (ANGLE) / Google Inc. (Imagination Technologies) / ANGLE (PowerVR SGX 544MP)"
+        )
+        .is_some());
+        // The vendor string alone is enough, even if the renderer string
+        // doesn't spell "PowerVR".
+        assert!(angle_backend_unsafe(
+            "OpenGL ES 3.2 (ANGLE) / Imagination Technologies / ANGLE (Vulkan 1.1 (Rogue GE8320))"
+        )
+        .is_some());
     }
 
     #[test]
@@ -171,19 +214,36 @@ mod android_angle_fallback_tests {
     }
 
     #[test]
-    fn accepts_other_power_vr_vulkan_renderers() {
+    fn accepts_native_power_vr_renderer_for_the_angle_check() {
+        // A native (non-ANGLE) PowerVR context is exactly what we want, so
+        // the post-creation ANGLE check must not reject it.
         assert!(angle_backend_unsafe(
-            "OpenGL ES 3.2 (ANGLE) / Google Inc. (Imagination Technologies) / ANGLE (Vulkan 1.1 (PowerVR Rogue GE8320))"
+            "OpenGL ES 3.2 / Imagination Technologies / PowerVR BXM-8-256"
         )
         .is_none());
     }
 
     #[test]
-    fn accepts_native_power_vr_bxm_8_256_renderer() {
-        assert!(angle_backend_unsafe(
+    fn recognizes_power_vr_from_renderer_or_vendor() {
+        assert!(is_power_vr_gpu(
             "OpenGL ES 3.2 / Imagination Technologies / PowerVR BXM-8-256"
-        )
-        .is_none());
+        ));
+        assert!(is_power_vr_gpu(
+            "OpenGL ES 3.2 / Imagination Technologies / PowerVR Rogue GE8320"
+        ));
+        assert!(is_power_vr_gpu("OpenGL ES 2.0 / Power VR SGX 544MP"));
+        // Case doesn't matter.
+        assert!(is_power_vr_gpu("powervr bxm-8-256"));
+        // Other vendors are not PowerVR.
+        assert!(!is_power_vr_gpu(
+            "OpenGL ES 3.2 / Qualcomm / Adreno (TM) 610"
+        ));
+        assert!(!is_power_vr_gpu(
+            "OpenGL ES 3.2 / ARM / Mali-G610 MC4"
+        ));
+        assert!(!is_power_vr_gpu(
+            "OpenGL ES 3.2 (ANGLE) / Google Inc. (Qualcomm) / ANGLE (Vulkan 1.3 (Adreno (TM) 740))"
+        ));
     }
 }
 
@@ -1003,6 +1063,270 @@ fn configure_android_angle_driver(use_angle: bool) -> bool {
     false
 }
 
+/// `dlsym` as a typed function pointer. `T` must be the C signature of the
+/// symbol named `name`.
+#[cfg(target_os = "android")]
+unsafe fn dlsym_as<T: Copy>(
+    handle: *mut std::ffi::c_void,
+    name: &std::ffi::CStr,
+) -> Option<T> {
+    let symbol = unsafe { libc::dlsym(handle, name.as_ptr()) };
+    if symbol.is_null() {
+        None
+    } else {
+        // SAFETY: `T` is a function pointer type chosen by the caller to match
+        // the symbol's C signature, and both are pointer-sized.
+        Some(unsafe { std::mem::transmute_copy::<*mut std::ffi::c_void, T>(&symbol) })
+    }
+}
+
+/// Ask the vendor's *native* OpenGL ES driver which GPU this is, before any
+/// bundled ANGLE library is loaded, and return its `GL_VENDOR / GL_RENDERER`
+/// description.
+///
+/// PowerVR GPUs are excluded from ANGLE outright, and ANGLE's Vulkan backend
+/// has crashed the whole process while its context was being created, so the
+/// GPU has to be identified *before* SDL is told to use ANGLE. The probe goes
+/// through the system `libEGL.so` (the same library SDL itself uses on the
+/// native path), creating and destroying a throwaway 1×1 pbuffer context.
+///
+/// Returns [None] when the probe could not run; the caller then falls back to
+/// the post-creation check in [angle_backend_unsafe]. The probe runs at most
+/// once per process.
+#[cfg(target_os = "android")]
+fn probe_native_gles_driver() -> Option<String> {
+    use std::sync::OnceLock;
+
+    static PROBED: OnceLock<Option<String>> = OnceLock::new();
+    PROBED
+        .get_or_init(probe_native_gles_driver_uncached)
+        .clone()
+}
+
+#[cfg(target_os = "android")]
+fn probe_native_gles_driver_uncached() -> Option<String> {
+    use std::ffi::{c_char, c_int, c_uint, c_void, CStr};
+    use std::ptr;
+
+    type EglDisplay = *mut c_void;
+    type EglConfig = *mut c_void;
+    type EglContext = *mut c_void;
+    type EglSurface = *mut c_void;
+    type EglBoolean = c_uint;
+    type EglEnum = c_uint;
+    type EglInt = c_int;
+
+    // Signatures from EGL/egl.h.
+    type GetDisplay = unsafe extern "C" fn(EglDisplay) -> EglDisplay;
+    type Initialize = unsafe extern "C" fn(EglDisplay, *mut EglInt, *mut EglInt) -> EglBoolean;
+    type BindApi = unsafe extern "C" fn(EglEnum) -> EglBoolean;
+    type ChooseConfig = unsafe extern "C" fn(
+        EglDisplay,
+        *const EglInt,
+        *mut EglConfig,
+        EglInt,
+        *mut EglInt,
+    ) -> EglBoolean;
+    type CreatePbufferSurface =
+        unsafe extern "C" fn(EglDisplay, EglConfig, *const EglInt) -> EglSurface;
+    type CreateContext =
+        unsafe extern "C" fn(EglDisplay, EglConfig, EglContext, *const EglInt) -> EglContext;
+    type MakeCurrent =
+        unsafe extern "C" fn(EglDisplay, EglSurface, EglSurface, EglContext) -> EglBoolean;
+    type DestroyContext = unsafe extern "C" fn(EglDisplay, EglContext) -> EglBoolean;
+    type DestroySurface = unsafe extern "C" fn(EglDisplay, EglSurface) -> EglBoolean;
+    type GetProcAddress = unsafe extern "C" fn(*const c_char) -> *mut c_void;
+    // Signature from GLES2/gl2.h.
+    type GetString = unsafe extern "C" fn(c_uint) -> *const u8;
+
+    // Constants from EGL/egl.h and GLES2/gl2.h.
+    const EGL_DEFAULT_DISPLAY: EglDisplay = ptr::null_mut();
+    const EGL_NO_CONTEXT: EglContext = ptr::null_mut();
+    const EGL_NO_SURFACE: EglSurface = ptr::null_mut();
+    const EGL_NONE: EglInt = 0x3038;
+    const EGL_ALPHA_SIZE: EglInt = 0x3021;
+    const EGL_BLUE_SIZE: EglInt = 0x3022;
+    const EGL_GREEN_SIZE: EglInt = 0x3023;
+    const EGL_RED_SIZE: EglInt = 0x3024;
+    const EGL_SURFACE_TYPE: EglInt = 0x3033;
+    const EGL_RENDERABLE_TYPE: EglInt = 0x3040;
+    const EGL_HEIGHT: EglInt = 0x3056;
+    const EGL_WIDTH: EglInt = 0x3057;
+    const EGL_CONTEXT_CLIENT_VERSION: EglInt = 0x3098;
+    const EGL_OPENGL_ES_API: EglEnum = 0x30A0;
+    const EGL_PBUFFER_BIT: EglInt = 0x0001;
+    const EGL_OPENGL_ES2_BIT: EglInt = 0x0004;
+    const GL_VENDOR: c_uint = 0x1F00;
+    const GL_RENDERER: c_uint = 0x1F01;
+    const RTLD_NOW: c_int = 2;
+
+    // SAFETY: every function pointer below is resolved from the system
+    // libEGL.so with the signature EGL/egl.h gives it; the surface and context
+    // are only ever used with the display they were created on, and both are
+    // destroyed before returning.
+    unsafe {
+        // The system EGL loader, i.e. the vendor's native driver. ANGLE's
+        // libEGL_angle.so is a different library and is never opened here.
+        let egl = libc::dlopen(c"libEGL.so".as_ptr(), RTLD_NOW);
+        if egl.is_null() {
+            return None;
+        }
+
+        let get_display = dlsym_as::<GetDisplay>(egl, c"eglGetDisplay")?;
+        let initialize = dlsym_as::<Initialize>(egl, c"eglInitialize")?;
+        let bind_api = dlsym_as::<BindApi>(egl, c"eglBindAPI")?;
+        let choose_config = dlsym_as::<ChooseConfig>(egl, c"eglChooseConfig")?;
+        let create_pbuffer_surface =
+            dlsym_as::<CreatePbufferSurface>(egl, c"eglCreatePbufferSurface")?;
+        let create_context = dlsym_as::<CreateContext>(egl, c"eglCreateContext")?;
+        let make_current = dlsym_as::<MakeCurrent>(egl, c"eglMakeCurrent")?;
+        let destroy_context = dlsym_as::<DestroyContext>(egl, c"eglDestroyContext")?;
+        let destroy_surface = dlsym_as::<DestroySurface>(egl, c"eglDestroySurface")?;
+        let get_proc_address = dlsym_as::<GetProcAddress>(egl, c"eglGetProcAddress")?;
+
+        let display = get_display(EGL_DEFAULT_DISPLAY);
+        if display.is_null() {
+            return None;
+        }
+        let (mut major, mut minor): (EglInt, EglInt) = (0, 0);
+        if initialize(display, &mut major, &mut minor) == 0 {
+            return None;
+        }
+        // The display is deliberately left initialized: SDL calls
+        // eglInitialize on it again, which is just a reference-count bump.
+        // Terminating it here would make the vendor driver tear its blobs
+        // down and load them again for no reason.
+        if bind_api(EGL_OPENGL_ES_API) == 0 {
+            return None;
+        }
+
+        let config_attribs: [EglInt; 13] = [
+            EGL_SURFACE_TYPE,
+            EGL_PBUFFER_BIT,
+            EGL_RENDERABLE_TYPE,
+            EGL_OPENGL_ES2_BIT,
+            EGL_RED_SIZE,
+            8,
+            EGL_GREEN_SIZE,
+            8,
+            EGL_BLUE_SIZE,
+            8,
+            EGL_ALPHA_SIZE,
+            8,
+            EGL_NONE,
+        ];
+        let mut config: EglConfig = ptr::null_mut();
+        let mut config_count: EglInt = 0;
+        if choose_config(
+            display,
+            config_attribs.as_ptr(),
+            &mut config,
+            1,
+            &mut config_count,
+        ) == 0
+            || config_count < 1
+            || config.is_null()
+        {
+            return None;
+        }
+
+        let surface_attribs: [EglInt; 5] = [EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE];
+        let surface = create_pbuffer_surface(display, config, surface_attribs.as_ptr());
+        let context_attribs: [EglInt; 3] = [EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE];
+        let context = create_context(display, config, EGL_NO_CONTEXT, context_attribs.as_ptr());
+        if context.is_null() {
+            if !surface.is_null() {
+                destroy_surface(display, surface);
+            }
+            return None;
+        }
+
+        // A pbuffer isn't guaranteed to be available, but a surfaceless
+        // context is enough to read the driver strings.
+        let (draw, read) = if surface.is_null() {
+            (EGL_NO_SURFACE, EGL_NO_SURFACE)
+        } else {
+            (surface, surface)
+        };
+        let mut vendor = None;
+        let mut renderer = None;
+        if make_current(display, draw, read, context) != 0 {
+            let get_string: Option<GetString> = {
+                let via_egl = get_proc_address(c"glGetString".as_ptr());
+                if !via_egl.is_null() {
+                    Some(std::mem::transmute::<*mut c_void, GetString>(via_egl))
+                } else {
+                    // Drivers that don't route core entry points through
+                    // eglGetProcAddress: take glGetString from the system
+                    // libGLESv2.so instead.
+                    let gles = libc::dlopen(c"libGLESv2.so".as_ptr(), RTLD_NOW);
+                    if gles.is_null() {
+                        None
+                    } else {
+                        dlsym_as::<GetString>(gles, c"glGetString")
+                    }
+                }
+            };
+            let read_gl_string = |name: c_uint| -> Option<String> {
+                let raw = get_string?(name);
+                if raw.is_null() {
+                    None
+                } else {
+                    Some(CStr::from_ptr(raw as *const c_char).to_string_lossy().into_owned())
+                }
+            };
+            vendor = read_gl_string(GL_VENDOR);
+            renderer = read_gl_string(GL_RENDERER);
+        }
+
+        make_current(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        destroy_context(display, context);
+        if !surface.is_null() {
+            destroy_surface(display, surface);
+        }
+        // Neither library is closed: SDL opens the same system libEGL.so
+        // itself, and keeping it loaded avoids an unload/reload cycle.
+
+        match (vendor, renderer) {
+            (None, None) => None,
+            (vendor, renderer) => Some(format!(
+                "{} / {}",
+                vendor.unwrap_or_default(),
+                renderer.unwrap_or_default()
+            )),
+        }
+    }
+}
+
+/// Whether the vendor's native OpenGL ES driver reports a PowerVR GPU.
+/// ANGLE must not even be loaded on such a device.
+#[cfg(target_os = "android")]
+fn native_gpu_is_power_vr() -> bool {
+    match probe_native_gles_driver() {
+        Some(description) => {
+            log!(
+                "Probed the native OpenGL ES driver before loading ANGLE: {}",
+                description
+            );
+            if is_power_vr_gpu(&description) {
+                log!(
+                    "PowerVR GPU detected: ANGLE is never loaded on PowerVR, \
+                     using the Android native OpenGL ES driver."
+                );
+                return true;
+            }
+            false
+        }
+        None => {
+            log!(
+                "Could not probe the native OpenGL ES driver before loading ANGLE; \
+                 any ANGLE context will be checked after creation."
+            );
+            false
+        }
+    }
+}
+
 pub struct Window {
     _sdl_ctx: sdl2::Sdl,
     video_ctx: sdl2::VideoSubsystem,
@@ -1141,6 +1465,18 @@ impl Window {
         crate::gles::perf_overlay::configure_from_options(options, is_app_picker);
         #[cfg(target_os = "android")]
         {
+            // PowerVR GPUs are excluded from ANGLE outright. ANGLE's Vulkan
+            // backend has crashed the whole process while its context was
+            // being created, so the GPU is identified through the vendor's
+            // native driver *before* any ANGLE library is loaded: on PowerVR,
+            // ANGLE never starts and the window is created on native GLES.
+            if !options.gles_native
+                && !ANDROID_ANGLE_UNAVAILABLE.load(Ordering::Relaxed)
+                && native_gpu_is_power_vr()
+            {
+                ANDROID_ANGLE_UNAVAILABLE.store(true, Ordering::Relaxed);
+            }
+
             let angle_unavailable = ANDROID_ANGLE_UNAVAILABLE.load(Ordering::Relaxed);
             if should_attempt_android_angle(options.gles_native, angle_unavailable) {
                 if configure_android_angle_driver(true) {
@@ -1628,6 +1964,13 @@ impl Window {
         d.contains("Adreno") || d.contains("Qualcomm")
     }
 
+    /// Whether the host GPU is an Imagination Technologies PowerVR part.
+    /// ANGLE is never loaded on these GPUs: they always run on the native
+    /// OpenGL ES driver.
+    pub fn is_power_vr_gpu(&self) -> bool {
+        is_power_vr_gpu(&self.gl_driver_description)
+    }
+
     /// The cached `GL_VERSION / GL_VENDOR / GL_RENDERER` string for the internal
     /// OpenGL ES context.
     #[allow(dead_code)]
@@ -1639,6 +1982,12 @@ impl Window {
     /// hardware, whether ANGLE is active. This makes the "black screen on
     /// Adreno" situation diagnosable straight from the log the user shares.
     fn log_gpu_backend_hints(&self) {
+        if self.is_power_vr_gpu() {
+            log!(
+                "GPU backend: Imagination PowerVR native OpenGL ES driver. \
+                 ANGLE is never loaded on PowerVR GPUs."
+            );
+        }
         if self.is_adreno_gpu() {
             if self.is_angle_backend() {
                 log!(

@@ -479,7 +479,9 @@ pub struct Options {
     /// to real iPhone-era hardware (lenient GLSL ES linking etc.) and avoids
     /// ANGLE's stricter validation, which breaks some apps' shaders (e.g.
     /// Gangstar's fragment-only varyings). Only meaningful on Android;
-    /// ignored elsewhere.
+    /// ignored elsewhere. It is also ignored on PowerVR GPUs (every model)
+    /// and on Adreno 610, where ANGLE is never loaded and the native driver
+    /// is always used.
     pub gles_native: bool,
     /// After a `glTexImage2D(level=0, …)` upload, if the bound texture's
     /// `GL_TEXTURE_MIN_FILTER` is still the ES 1.1 default

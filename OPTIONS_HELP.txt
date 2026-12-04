@@ -712,11 +712,13 @@ Other options:
         ANGLE's stricter shader validation, which breaks some apps (e.g.
         Gangstar), but it differs a lot between devices, so it is opt-in.
 
-        ANGLE is never used on some known-bad configurations regardless of
-        this option: PowerVR BXM-8-256 (ANGLE startup crash) and Qualcomm
-        Adreno 610 (e.g. the Snapdragon 665-class parts). On those devices
-        the native OpenGL ES driver is used instead, and the "GLES Native"
-        switch is disabled in the picker.
+        ANGLE is never used on some configurations regardless of this option:
+        any Imagination PowerVR GPU (ANGLE's Vulkan backend has crashed the
+        whole process at startup on some PowerVR parts, so the GPU is
+        identified through the vendor's native driver before ANGLE is loaded,
+        and ANGLE never starts) and Qualcomm Adreno 610 (e.g. the Snapdragon
+        665-class parts). On those devices the native OpenGL ES driver is
+        used instead, and the "GLES Native" switch is disabled in the picker.
 
     --fix-texture-min-filter
         Workaround for apps that rely on the default ES 1.1
