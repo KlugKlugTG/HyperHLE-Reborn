@@ -168,7 +168,7 @@ pub const ENABLED_MODULES: &[&str] = &["touchHLE::frameworks::media_player::movi
 pub const ENABLED_MODULES: &[&str] = &[];
 
 /// Returns true when `log_dbg!` output is active for `module`, either via
-/// [ENABLED_MODULES] or via `TOUCHHLE_TRACE_AUDIO=1` for audio subsystems.
+/// `ENABLED_MODULES` or via `TOUCHHLE_TRACE_AUDIO=1` for audio subsystems.
 #[doc(hidden)]
 #[inline]
 pub fn is_module_enabled(module: &str) -> bool {

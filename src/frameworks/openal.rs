@@ -643,8 +643,14 @@ fn alIsSource(env: &mut Environment, source: ALuint) -> ALboolean {
 fn alIsExtensionPresent(env: &mut Environment, ext_name: ConstPtr<u8>) -> ALboolean {
     try_get_context!(env, context, 0);
     let s = env.mem.cstr_at_utf8(ext_name).unwrap();
-    let ss = CString::new(s).unwrap();
-    let res = unsafe { context.IsExtensionPresent(ss.as_ptr()) };
+    // Match `alGetString(AL_EXTENSIONS)`, which advertises Apple's
+    // `AL_EXT_STATIC_BUFFER` extension (`alBufferDataStatic`).
+    let res = if s.eq_ignore_ascii_case("AL_EXT_STATIC_BUFFER") {
+        al::AL_TRUE
+    } else {
+        let ss = CString::new(s).unwrap();
+        unsafe { context.IsExtensionPresent(ss.as_ptr()) }
+    };
     log_dbg!("alIsExtensionPresent({:?}) => {}", s, res);
     res
 }

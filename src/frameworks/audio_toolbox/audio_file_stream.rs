@@ -10,22 +10,28 @@
 //! games whose sound banks are unpacked at runtime) call
 //! `AudioFileStreamOpen`, hand every chunk to `AudioFileStreamParseBytes`, and
 //! learn about the format through the property listener, and about the audio
-//! data through the packets callback. Nothing is decoded here: the packets go
-//! straight to an `AudioQueue` or `AudioConverter`, exactly as on iOS.
+//! data through the packets callback. Compressed streams (MP3, AAC) are
+//! delivered as compressed packets for an `AudioQueue` or `AudioConverter`,
+//! while linear PCM / container-decoded streams (WAV, CAF, AIFF/AIFC, AU) are
+//! delivered as PCM frames with `inPacketDescriptions == NULL`, matching iOS.
 //!
 //! Apple's header documents the contract we follow: the property listener is
-//! called as soon as a property's value means something, `kAudioFileStream
-//! Property_ReadyToProducePackets` is reported before the first packet
-//! callback, and packet descriptions carry the byte offset of each packet in
-//! the buffer handed to the callback.
+//! called as soon as a property's value means something,
+//! `kAudioFileStreamProperty_ReadyToProducePackets` is reported before the
+//! first packet callback, and packet descriptions carry the byte offset of
+//! each packet in the buffer handed to the callback (or `NULL` for LPCM/CBR).
 //! <https://developer.apple.com/documentation/audiotoolbox/audio_file_stream_services>
 
 use super::audio_converter::AudioStreamPacketDescription;
 use crate::abi::{CallFromHost, GuestFunction};
-use crate::audio::{AudioFile, AudioFormat};
+use crate::audio::{AudioDescription, AudioFile, AudioFormat};
 use crate::environment::Environment;
-use crate::frameworks::carbon_core::{eofErr, paramErr, OSStatus};
-use crate::frameworks::core_audio_types::{debug_fourcc, fourcc, AudioStreamBasicDescription};
+use crate::frameworks::carbon_core::OSStatus;
+use crate::frameworks::core_audio_types::{
+    debug_fourcc, fourcc, kAudioFormatFlagIsBigEndian, kAudioFormatFlagIsFloat,
+    kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger, kAudioFormatLinearPCM,
+    kAudioFormatMPEG4AAC, kAudioFormatMPEGLayer3, AudioStreamBasicDescription,
+};
 use crate::mem::{guest_size_of, ConstVoidPtr, MutPtr, MutVoidPtr, SafeRead};
 use std::collections::HashMap;
 
@@ -34,10 +40,10 @@ type AudioFileTypeID = u32;
 
 /// kAudioFileStreamError_UnsupportedFileType
 const kAudioFileStreamError_UnsupportedFileType: OSStatus = fourcc(b"typ?") as i32;
-/// kAudioFileStreamError_UnsupportedDataFormat
-const kAudioFileStreamError_UnsupportedDataFormat: OSStatus = fourcc(b"fmt?") as i32;
 /// kAudioFileStreamError_PropertyNotSupported
 const kAudioFileStreamError_PropertyNotSupported: OSStatus = fourcc(b"prp?") as i32;
+/// kAudioFileStreamError_ValueUnknown
+const kAudioFileStreamError_ValueUnknown: OSStatus = fourcc(b"unk?") as i32;
 
 pub type AudioFileStreamPropertyID = u32;
 const kAudioFileStreamProperty_ReadyToProducePackets: AudioFileStreamPropertyID = fourcc(b"redy");
@@ -48,11 +54,13 @@ const kAudioFileStreamProperty_AudioDataByteCount: AudioFileStreamPropertyID = f
 const kAudioFileStreamProperty_AudioDataPacketCount: AudioFileStreamPropertyID = fourcc(b"pcnt");
 const kAudioFileStreamProperty_MaximumPacketSize: AudioFileStreamPropertyID = fourcc(b"psze");
 const kAudioFileStreamProperty_PacketSizeUpperBound: AudioFileStreamPropertyID = fourcc(b"pksz");
+const kAudioFileStreamProperty_DataOffset: AudioFileStreamPropertyID = fourcc(b"doff");
 const kAudioFileStreamProperty_MagicCookieData: AudioFileStreamPropertyID = fourcc(b"mgc ");
 const kAudioFileStreamProperty_BitRate: AudioFileStreamPropertyID = fourcc(b"brat");
 
 /// Apple `AudioFileStreamPropertyFlags`.
 const kAudioFileStreamPropertyFlag_PropertyIsCached: u32 = 1;
+#[allow(dead_code)]
 const kAudioFileStreamPropertyFlag_CacheProperty: u32 = 2;
 
 type AudioFileStreamPropertyListenerProc = GuestFunction;
@@ -64,14 +72,75 @@ pub struct OpaqueAudioFileStreamID {
 }
 unsafe impl SafeRead for OpaqueAudioFileStreamID {}
 
+/// Audio payload parsed so far.
+#[derive(Clone)]
+enum StreamPayload {
+    /// Compressed packets (AAC, MP3) with per-packet offsets and optional
+    /// codec magic cookie.
+    Compressed(crate::audio::CompressedPackets),
+    /// Uncompressed or container-decoded linear PCM frames. Every packet is a
+    /// single frame of `bytes_per_packet` bytes, and iOS passes `NULL` for
+    /// `inPacketDescriptions` in `AudioFileStreamPacketsProc`.
+    LinearPcm {
+        /// PCM bytes available so far, always a whole number of frames.
+        pcm_bytes: Vec<u8>,
+        /// Total audio data byte count declared by the container header.
+        total_byte_count: u64,
+        bytes_per_packet: u32,
+    },
+}
+
+impl StreamPayload {
+    fn byte_count(&self) -> u64 {
+        match self {
+            StreamPayload::Compressed(packets) => packets.byte_count(),
+            StreamPayload::LinearPcm {
+                total_byte_count, ..
+            } => *total_byte_count,
+        }
+    }
+
+    fn packet_count(&self) -> u64 {
+        match self {
+            StreamPayload::Compressed(packets) => packets.packet_count(),
+            StreamPayload::LinearPcm {
+                total_byte_count,
+                bytes_per_packet,
+                ..
+            } => {
+                if *bytes_per_packet > 0 {
+                    total_byte_count / u64::from(*bytes_per_packet)
+                } else {
+                    0
+                }
+            }
+        }
+    }
+
+    fn packet_size_upper_bound(&self) -> u32 {
+        match self {
+            StreamPayload::Compressed(packets) => packets.packet_size_upper_bound(),
+            StreamPayload::LinearPcm {
+                bytes_per_packet, ..
+            } => *bytes_per_packet,
+        }
+    }
+
+    fn magic_cookie(&self) -> &[u8] {
+        match self {
+            StreamPayload::Compressed(packets) => &packets.magic_cookie,
+            StreamPayload::LinearPcm { .. } => &[],
+        }
+    }
+}
+
 /// What `AudioFileStreamParseBytes` learns from the bytes seen so far.
 #[derive(Clone)]
 struct ParsedStream {
-    /// The packets found so far. Re-parsed as more data arrives, because a
-    /// later chunk can complete a packet that was cut in half.
-    packets: crate::audio::CompressedPackets,
+    payload: StreamPayload,
     description: AudioStreamBasicDescription,
     file_type: AudioFileTypeID,
+    data_offset: i64,
     /// Set once the property listener has been told about it, so each
     /// property is reported exactly once.
     reported: ReportedProperties,
@@ -81,6 +150,9 @@ struct ParsedStream {
 struct ReportedProperties {
     data_format: bool,
     file_format: bool,
+    data_offset: bool,
+    audio_data_byte_count: bool,
+    audio_data_packet_count: bool,
     magic_cookie: bool,
     bit_rate: bool,
     ready_to_produce_packets: bool,
@@ -136,12 +208,19 @@ fn notify_property(
     let (Some(proc), user_data) = (host_object.property_listener, host_object.client_data) else {
         return;
     };
-    let flags = kAudioFileStreamPropertyFlag_PropertyIsCached;
-    <GuestFunction as CallFromHost<(), (MutVoidPtr, AudioFileStreamID, u32, u32)>>::call_from_host(
+    // Apple's `AudioFileStream_PropertyListenerProc` receives `UInt32 *ioFlags`
+    // (a pointer in guest memory, NOT a by-value integer!), so allocate a
+    // guest `u32` initialized to `PropertyIsCached` for the duration of the
+    // callback.
+    let flags_ptr: MutPtr<u32> = env
+        .mem
+        .alloc_and_write(kAudioFileStreamPropertyFlag_PropertyIsCached);
+    <GuestFunction as CallFromHost<(), (MutVoidPtr, AudioFileStreamID, u32, MutPtr<u32>)>>::call_from_host(
         &proc,
         env,
-        (user_data, stream, property_id, flags),
+        (user_data, stream, property_id, flags_ptr),
     );
+    env.mem.free(flags_ptr.cast());
 }
 
 fn take_magic_cookie(host_object: &AudioFileStreamHostObject) -> Option<Vec<u8>> {
@@ -149,10 +228,11 @@ fn take_magic_cookie(host_object: &AudioFileStreamHostObject) -> Option<Vec<u8>>
         return Some(cookie.clone());
     }
     let parsed = host_object.parsed.as_ref()?;
-    if parsed.packets.magic_cookie.is_empty() {
+    let cookie = parsed.payload.magic_cookie();
+    if cookie.is_empty() {
         None
     } else {
-        Some(parsed.packets.magic_cookie.clone())
+        Some(cookie.to_vec())
     }
 }
 
@@ -223,20 +303,36 @@ pub fn AudioFileStreamClose(
 /// Builds the ASBD the stream is described with. Mirrors what
 /// `AudioFileGetProperty(kAudioFilePropertyDataFormat)` reports for the same
 /// file (see `audio_file.rs`), so an app that switches from one API to the
-/// other sees the same format.
-fn describe_format(description: &crate::audio::AudioDescription) -> AudioStreamBasicDescription {
+/// other sees the same format and endianness/signedness flags.
+fn describe_format(description: &AudioDescription) -> AudioStreamBasicDescription {
     // `CoreAudioTypes.h`: for linear PCM a packet is one frame, so the frame
     // and packet byte sizes are the same and neither may be zero. Compressed
     // formats keep a zero frame size because frames are not byte-aligned.
-    let is_linear_pcm = matches!(description.format, AudioFormat::LinearPcm { .. });
+    let (is_linear_pcm, format_flags) = match description.format {
+        AudioFormat::LinearPcm {
+            is_float,
+            is_little_endian,
+        } => {
+            let is_packed = description.bits_per_channel > 0
+                && (description.bits_per_channel * description.channels_per_frame)
+                    == (description.bytes_per_packet * 8);
+            let flags = (u32::from(is_float) * kAudioFormatFlagIsFloat)
+                | (u32::from(!is_float && matches!(description.bits_per_channel, 16 | 24 | 32))
+                    * kAudioFormatFlagIsSignedInteger)
+                | (u32::from(is_packed) * kAudioFormatFlagIsPacked)
+                | (u32::from(!is_little_endian) * kAudioFormatFlagIsBigEndian);
+            (true, flags)
+        }
+        AudioFormat::Mpeg4Aac | AudioFormat::MpegLayer3 => (false, 0),
+    };
     AudioStreamBasicDescription {
         sample_rate: description.sample_rate,
         format_id: match description.format {
-            AudioFormat::Mpeg4Aac => fourcc(b"aac "),
-            AudioFormat::MpegLayer3 => fourcc(b".mp3"),
-            AudioFormat::LinearPcm { .. } => fourcc(b"lpcm"),
+            AudioFormat::Mpeg4Aac => kAudioFormatMPEG4AAC,
+            AudioFormat::MpegLayer3 => kAudioFormatMPEGLayer3,
+            AudioFormat::LinearPcm { .. } => kAudioFormatLinearPCM,
         },
-        format_flags: 0,
+        format_flags,
         bytes_per_packet: description.bytes_per_packet,
         frames_per_packet: if is_linear_pcm {
             1
@@ -252,6 +348,203 @@ fn describe_format(description: &crate::audio::AudioDescription) -> AudioStreamB
         bits_per_channel: description.bits_per_channel,
         _reserved: 0,
     }
+}
+
+/// Detects the CoreAudio container `AudioFileTypeID` from leading magic bytes.
+fn detect_container_file_type(buffer: &[u8], hint: AudioFileTypeID) -> AudioFileTypeID {
+    if buffer.len() >= 12 && &buffer[0..4] == b"RIFF" && &buffer[8..12] == b"WAVE" {
+        fourcc(b"WAVE")
+    } else if buffer.starts_with(b"caff") {
+        fourcc(b"caff")
+    } else if buffer.len() >= 12 && &buffer[0..4] == b"FORM" && &buffer[8..12] == b"AIFC" {
+        fourcc(b"AIFC")
+    } else if buffer.len() >= 12 && &buffer[0..4] == b"FORM" && &buffer[8..12] == b"AIFF" {
+        fourcc(b"AIFF")
+    } else if buffer.starts_with(b".snd") {
+        fourcc(b"snd ")
+    } else if hint != 0 {
+        hint
+    } else {
+        fourcc(b"WAVE")
+    }
+}
+
+/// Incremental parser for uncompressed RIFF WAVE streams (8/16/24/32-bit PCM
+/// and 32-bit IEEE float). Returns:
+/// - `Some(Ok(...))` once the `fmt ` chunk and `data` chunk header are present
+///   (even when only a prefix of the sample payload has arrived so far),
+/// - `Some(Err(()))` when the buffer looks like a RIFF WAVE header that is
+///   still arriving across chunks,
+/// - `None` when the buffer is not an uncompressed RIFF WAVE stream so the
+///   caller can fall back to MP3/AAC/Symphonia container decoders.
+fn try_parse_riff_wave_lpcm(
+    buffer: &[u8],
+) -> Option<Result<(AudioDescription, StreamPayload, AudioFileTypeID, i64), ()>> {
+    if buffer.is_empty() {
+        return Some(Err(()));
+    }
+    if buffer.len() < 12 {
+        if b"RIFF".starts_with(buffer) || buffer.starts_with(b"RIFF") {
+            return Some(Err(()));
+        }
+        return None;
+    }
+    if &buffer[0..4] != b"RIFF" || &buffer[8..12] != b"WAVE" {
+        return None;
+    }
+
+    let mut offset = 12usize;
+    // (eff_tag, channels, sample_rate, block_align, bits_per_sample)
+    let mut fmt_info: Option<(u16, u16, u32, u16, u16)> = None;
+
+    while offset + 8 <= buffer.len() {
+        let chunk_id = &buffer[offset..offset + 4];
+        let chunk_size =
+            u32::from_le_bytes(buffer[offset + 4..offset + 8].try_into().unwrap()) as usize;
+        let payload_start = offset + 8;
+
+        if chunk_id == b"fmt " {
+            if payload_start.saturating_add(chunk_size) > buffer.len() {
+                return Some(Err(()));
+            }
+            if chunk_size < 16 {
+                return None;
+            }
+            let fmt = &buffer[payload_start..payload_start + chunk_size];
+            let raw_tag = u16::from_le_bytes([fmt[0], fmt[1]]);
+            let channels = u16::from_le_bytes([fmt[2], fmt[3]]);
+            let sample_rate = u32::from_le_bytes([fmt[4], fmt[5], fmt[6], fmt[7]]);
+            let block_align = u16::from_le_bytes([fmt[12], fmt[13]]);
+            let bits_per_sample = u16::from_le_bytes([fmt[14], fmt[15]]);
+
+            // Support WAVE_FORMAT_EXTENSIBLE (0xFFFE) for PCM/IEEE-float.
+            let eff_tag = if raw_tag == 0xFFFE && chunk_size >= 40 {
+                const KSDATAFORMAT_TAIL: [u8; 14] = [
+                    0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B,
+                    0x71,
+                ];
+                if fmt[26..40] == KSDATAFORMAT_TAIL {
+                    u16::from_le_bytes([fmt[24], fmt[25]])
+                } else {
+                    raw_tag
+                }
+            } else {
+                raw_tag
+            };
+
+            let is_valid_pcm = (eff_tag == 0x0001 && matches!(bits_per_sample, 8 | 16 | 24 | 32))
+                || (eff_tag == 0x0003 && bits_per_sample == 32);
+            if !is_valid_pcm || channels == 0 || sample_rate == 0 {
+                // Compressed WAVE (e.g. ADPCM 0x0011, mu-law 0x0007): hand off
+                // to AudioFile::read_from_vec.
+                return None;
+            }
+            let expected_bpf = u32::from(channels) * u32::from(bits_per_sample) / 8;
+            if expected_bpf == 0 || u32::from(block_align) != expected_bpf {
+                return None;
+            }
+            fmt_info = Some((eff_tag, channels, sample_rate, block_align, bits_per_sample));
+        } else if chunk_id == b"data" {
+            let Some((eff_tag, channels, sample_rate, block_align, bits_per_sample)) = fmt_info
+            else {
+                return None;
+            };
+            let bpf = u32::from(block_align);
+            let bpf_usize = bpf as usize;
+            let avail = buffer.len().saturating_sub(payload_start).min(chunk_size);
+            let complete_avail = (avail / bpf_usize) * bpf_usize;
+            let total_byte_count = ((chunk_size / bpf_usize) * bpf_usize) as u64;
+            let pcm_bytes = buffer[payload_start..payload_start + complete_avail].to_vec();
+
+            let description = AudioDescription {
+                sample_rate: f64::from(sample_rate),
+                format: AudioFormat::LinearPcm {
+                    is_float: eff_tag == 0x0003,
+                    is_little_endian: true,
+                },
+                bytes_per_packet: bpf,
+                frames_per_packet: 1,
+                channels_per_frame: u32::from(channels),
+                bits_per_channel: u32::from(bits_per_sample),
+            };
+            let payload = StreamPayload::LinearPcm {
+                pcm_bytes,
+                total_byte_count,
+                bytes_per_packet: bpf,
+            };
+            return Some(Ok((
+                description,
+                payload,
+                fourcc(b"WAVE"),
+                payload_start as i64,
+            )));
+        }
+
+        let padded = chunk_size.saturating_add(chunk_size & 1);
+        offset = match payload_start.checked_add(padded) {
+            Some(next) => next,
+            None => return None,
+        };
+    }
+
+    // Still waiting for the remaining header chunks (`fmt ` or `data`).
+    Some(Err(()))
+}
+
+fn parse_stream_buffer(
+    buffer: &[u8],
+    file_type_hint: AudioFileTypeID,
+) -> Option<(AudioDescription, StreamPayload, AudioFileTypeID, i64)> {
+    match try_parse_riff_wave_lpcm(buffer) {
+        Some(Ok(parsed)) => return Some(parsed),
+        Some(Err(())) => return None,
+        None => {}
+    }
+
+    if let Some(mp3_file) = AudioFile::read_mp3_packets_from_vec(buffer.to_vec()) {
+        let description = mp3_file.audio_description();
+        let packets = mp3_file.compressed_packets()?.clone();
+        return Some((
+            description,
+            StreamPayload::Compressed(packets),
+            fourcc(b"MPG3"),
+            0,
+        ));
+    }
+
+    let mut file = AudioFile::read_from_vec(buffer.to_vec()).ok()?;
+    let description = file.audio_description();
+    if let Some(packets) = file.compressed_packets().cloned() {
+        let file_type = if buffer.starts_with(b"caff") {
+            fourcc(b"caff")
+        } else if matches!(description.format, AudioFormat::Mpeg4Aac) {
+            fourcc(b"adts")
+        } else {
+            fourcc(b"MPG3")
+        };
+        return Some((description, StreamPayload::Compressed(packets), file_type, 0));
+    }
+
+    // Container-decoded linear PCM (CAF LPCM/IMA4, AIFF/AIFC, compressed WAV,
+    // NeXT/Sun .au, etc.).
+    let bpf = description.bytes_per_packet.max(1);
+    let bpf_usize = bpf as usize;
+    let total_bytes = (file.byte_count() / u64::from(bpf)) * u64::from(bpf);
+    let mut pcm_bytes = vec![0u8; total_bytes as usize];
+    let actual = file.read_bytes(0, &mut pcm_bytes).unwrap_or(0);
+    let actual = (actual / bpf_usize) * bpf_usize;
+    pcm_bytes.truncate(actual);
+    let file_type = detect_container_file_type(buffer, file_type_hint);
+    Some((
+        description,
+        StreamPayload::LinearPcm {
+            pcm_bytes,
+            total_byte_count: actual as u64,
+            bytes_per_packet: bpf,
+        },
+        file_type,
+        0,
+    ))
 }
 
 /// Delivers every packet completed since the last call to `ParseBytes`.
@@ -279,80 +572,137 @@ fn deliver_packets_inner(env: &mut Environment, host_object: &mut AudioFileStrea
         return;
     };
     let client_data = host_object.client_data;
-    let total_packets = parsed.packets.packet_count();
-    let mut index = host_object.next_packet;
-    while index < total_packets {
-        // One callback per run of packets that are contiguous in the buffer,
-        // which is how iOS batches them too.
-        let Some((start, _)) = parsed.packets.packet_info(index) else {
-            break;
-        };
-        let mut run_end = index;
-        let mut run_bytes = 0u32;
-        let mut descriptions = Vec::new();
-        while run_end < total_packets {
-            let Some((offset, size)) = parsed.packets.packet_info(run_end) else {
-                break;
-            };
-            descriptions.push(AudioStreamPacketDescription {
-                mStartOffset: (offset - start) as i64,
-                mVariableFramesInPacket: 0,
-                mDataByteSize: size,
-            });
-            run_bytes += size;
-            run_end += 1;
-        }
-        if descriptions.is_empty() {
-            break;
-        }
-        let packet_count = descriptions.len() as u32;
-        let data = parsed
-            .packets
-            .packet_bytes
-            .get(start as usize..(start + u64::from(run_bytes)) as usize)
-            .unwrap_or_default();
-        // The data must live in guest memory: the callback receives a plain
-        // pointer, and iOS only guarantees it for the duration of the call.
-        let guest_data: MutPtr<u8> = env.mem.alloc(data.len() as u32).cast();
-        env.mem
-            .bytes_at_mut(guest_data, data.len() as u32)
-            .copy_from_slice(data);
-        let guest_descriptions = if desc_is_uniform(&descriptions) {
-            // iOS passes NULL when every packet has the same size, and the
-            // size is then `number_bytes / number_packets`.
-            ConstVoidPtr::null()
-        } else {
-            let notes: MutPtr<AudioStreamPacketDescription> = env
-                .mem
-                .alloc(descriptions.len() as u32 * guest_size_of::<AudioStreamPacketDescription>())
-                .cast();
-            for (index, description) in descriptions.iter().enumerate() {
-                env.mem.write(notes + index as u32, *description);
-            }
-            notes.cast_const().cast()
-        };
 
-        <GuestFunction as CallFromHost<
-            (),
-            (MutVoidPtr, u32, u32, ConstVoidPtr, ConstVoidPtr),
-        >>::call_from_host(
-            &proc,
-            env,
-            (
-                client_data,
+    match parsed.payload {
+        StreamPayload::LinearPcm {
+            ref pcm_bytes,
+            bytes_per_packet,
+            ..
+        } => {
+            if bytes_per_packet == 0 {
+                return;
+            }
+            let bpp = u64::from(bytes_per_packet);
+            let available_packets = (pcm_bytes.len() as u64) / bpp;
+            if host_object.next_packet >= available_packets {
+                return;
+            }
+            let start_byte = (host_object.next_packet * bpp) as usize;
+            let packet_count = (available_packets - host_object.next_packet) as u32;
+            let run_bytes = packet_count * bytes_per_packet;
+            let data = &pcm_bytes[start_byte..start_byte + run_bytes as usize];
+
+            let guest_data: MutPtr<u8> = env.mem.alloc(run_bytes).cast();
+            env.mem
+                .bytes_at_mut(guest_data, run_bytes)
+                .copy_from_slice(data);
+
+            log_dbg!(
+                "AudioFileStreamPacketsProc(LPCM: bytes={}, packets={}, sr={}, bpc={})",
                 run_bytes,
                 packet_count,
-                guest_data.cast_const().cast(),
-                guest_descriptions,
-            ),
-        );
+                { parsed.description.sample_rate },
+                { parsed.description.bits_per_channel }
+            );
 
-        env.mem.free(guest_data.cast());
-        if !guest_descriptions.is_null() {
-            env.mem.free(guest_descriptions.cast().cast_mut());
+            <GuestFunction as CallFromHost<
+                (),
+                (MutVoidPtr, u32, u32, ConstVoidPtr, ConstVoidPtr),
+            >>::call_from_host(
+                &proc,
+                env,
+                (
+                    client_data,
+                    run_bytes,
+                    packet_count,
+                    guest_data.cast_const().cast(),
+                    ConstVoidPtr::null(),
+                ),
+            );
+
+            env.mem.free(guest_data.cast());
+            host_object.next_packet = available_packets;
         }
-        host_object.next_packet = run_end;
-        index = run_end;
+        StreamPayload::Compressed(ref packets) => {
+            let total_packets = packets.packet_count();
+            let mut index = host_object.next_packet;
+            while index < total_packets {
+                // One callback per run of packets that are contiguous in the
+                // buffer, which is how iOS batches them too.
+                let Some((start, _)) = packets.packet_info(index) else {
+                    break;
+                };
+                let mut run_end = index;
+                let mut run_bytes = 0u32;
+                let mut descriptions = Vec::new();
+                while run_end < total_packets {
+                    let Some((offset, size)) = packets.packet_info(run_end) else {
+                        break;
+                    };
+                    descriptions.push(AudioStreamPacketDescription {
+                        mStartOffset: (offset - start) as i64,
+                        mVariableFramesInPacket: 0,
+                        mDataByteSize: size,
+                    });
+                    run_bytes += size;
+                    run_end += 1;
+                }
+                if descriptions.is_empty() {
+                    break;
+                }
+                let packet_count = descriptions.len() as u32;
+                let data = packets
+                    .packet_bytes
+                    .get(start as usize..(start + u64::from(run_bytes)) as usize)
+                    .unwrap_or_default();
+                // The data must live in guest memory: the callback receives a
+                // plain pointer, and iOS only guarantees it for the duration
+                // of the call.
+                let guest_data: MutPtr<u8> = env.mem.alloc(data.len() as u32).cast();
+                env.mem
+                    .bytes_at_mut(guest_data, data.len() as u32)
+                    .copy_from_slice(data);
+                let guest_descriptions = if desc_is_uniform(&descriptions) {
+                    // iOS passes NULL when every packet has the same size, and
+                    // the size is then `number_bytes / number_packets`.
+                    ConstVoidPtr::null()
+                } else {
+                    let notes: MutPtr<AudioStreamPacketDescription> = env
+                        .mem
+                        .alloc(
+                            descriptions.len() as u32
+                                * guest_size_of::<AudioStreamPacketDescription>(),
+                        )
+                        .cast();
+                    for (idx, description) in descriptions.iter().enumerate() {
+                        env.mem.write(notes + idx as u32, *description);
+                    }
+                    notes.cast_const().cast()
+                };
+
+                <GuestFunction as CallFromHost<
+                    (),
+                    (MutVoidPtr, u32, u32, ConstVoidPtr, ConstVoidPtr),
+                >>::call_from_host(
+                    &proc,
+                    env,
+                    (
+                        client_data,
+                        run_bytes,
+                        packet_count,
+                        guest_data.cast_const().cast(),
+                        guest_descriptions,
+                    ),
+                );
+
+                env.mem.free(guest_data.cast());
+                if !guest_descriptions.is_null() {
+                    env.mem.free(guest_descriptions.cast().cast_mut());
+                }
+                host_object.next_packet = run_end;
+                index = run_end;
+            }
+        }
     }
 }
 
@@ -371,61 +721,66 @@ pub fn AudioFileStreamParseBytes(
     in_data: ConstVoidPtr,
     _in_discontinuity: u32,
 ) -> OSStatus {
-    let data = env.mem.bytes_at(in_data.cast(), in_data_byte_size).to_vec();
+    if in_data_byte_size > 0 && in_data.is_null() {
+        return kAudioFileStreamError_UnsupportedFileType;
+    }
+    let data = if in_data_byte_size == 0 {
+        Vec::new()
+    } else {
+        env.mem.bytes_at(in_data.cast(), in_data_byte_size).to_vec()
+    };
 
     let Some(host_object) = registration(env, in_audio_file_stream) else {
         return kAudioFileStreamError_UnsupportedFileType;
     };
     host_object.buffer.extend_from_slice(&data);
-
-    // Re-parse the whole buffer: an incomplete packet at the end of the last
-    // chunk is completed by the next one, so the parse has to start over.
+    let hint = host_object.file_type_hint;
     let buffer = host_object.buffer.clone();
-    let Ok(file) = AudioFile::read_from_vec(buffer) else {
-        // The header may simply not have arrived yet; nothing to report.
+
+    // Re-parse the buffer: an incomplete header or packet at the end of the
+    // previous chunk may now be complete.
+    let Some((description, payload, file_type, data_offset)) = parse_stream_buffer(&buffer, hint)
+    else {
         return 0;
-    };
-    let Some(packets) = file.compressed_packets().cloned() else {
-        log!(
-            "AudioFileStreamParseBytes: audiostream data is {} and is decoded up \
-             front, not packetised; cannot report packets",
-            debug_fourcc(describe_format(&file.audio_description()).format_id)
-        );
-        return kAudioFileStreamError_UnsupportedDataFormat;
-    };
-    let description = file.audio_description();
-    let file_type = match description.format {
-        AudioFormat::Mpeg4Aac => fourcc(b"aac "),
-        AudioFormat::MpegLayer3 => fourcc(b".mp3"),
-        AudioFormat::LinearPcm { .. } => fourcc(b"lpcm"),
     };
 
     let host_object = registration(env, in_audio_file_stream).unwrap();
-    let first_parse = host_object.parsed.is_none();
+    let prev_reported = host_object
+        .parsed
+        .as_ref()
+        .map(|parsed| parsed.reported.clone())
+        .unwrap_or_default();
+    let asbd = describe_format(&description);
+    log_dbg!(
+        "AudioFileStreamParseBytes({:?}, +{} bytes, total={}) -> file={} fmt={} sr={} ch={} bpc={} bytes={}",
+        in_audio_file_stream,
+        in_data_byte_size,
+        buffer.len(),
+        debug_fourcc(file_type),
+        debug_fourcc(asbd.format_id),
+        { asbd.sample_rate },
+        { asbd.channels_per_frame },
+        { asbd.bits_per_channel },
+        payload.byte_count()
+    );
     host_object.parsed = Some(ParsedStream {
-        packets,
-        description: describe_format(&description),
+        payload,
+        description: asbd,
         file_type,
-        reported: if first_parse {
-            Default::default()
-        } else {
-            host_object
-                .parsed
-                .as_ref()
-                .map(|parsed| ReportedProperties {
-                    data_format: parsed.reported.data_format,
-                    file_format: parsed.reported.file_format,
-                    magic_cookie: parsed.reported.magic_cookie,
-                    bit_rate: parsed.reported.bit_rate,
-                    ready_to_produce_packets: parsed.reported.ready_to_produce_packets,
-                })
-                .unwrap_or_default()
-        },
+        data_offset,
+        reported: prev_reported,
     });
 
-    // Report the properties in the order iOS does: format first, because the
-    // app sizes its buffers from the ASBD, then the cookie (needed by the
-    // decoder), then the bit rate, and ReadyToProducePackets last.
+    // Report properties in the order iOS does: format and byte/packet counts
+    // first so the app can allocate buffers in its property listener, then the
+    // cookie and bit rate, and `ReadyToProducePackets` last before delivering
+    // packet callbacks.
+    report_once(
+        env,
+        in_audio_file_stream,
+        |reported| &mut reported.file_format,
+        kAudioFileStreamProperty_FileFormat,
+    );
     report_once(
         env,
         in_audio_file_stream,
@@ -435,8 +790,20 @@ pub fn AudioFileStreamParseBytes(
     report_once(
         env,
         in_audio_file_stream,
-        |reported| &mut reported.file_format,
-        kAudioFileStreamProperty_FileFormat,
+        |reported| &mut reported.data_offset,
+        kAudioFileStreamProperty_DataOffset,
+    );
+    report_once(
+        env,
+        in_audio_file_stream,
+        |reported| &mut reported.audio_data_byte_count,
+        kAudioFileStreamProperty_AudioDataByteCount,
+    );
+    report_once(
+        env,
+        in_audio_file_stream,
+        |reported| &mut reported.audio_data_packet_count,
+        kAudioFileStreamProperty_AudioDataPacketCount,
     );
     if take_magic_cookie(registration(env, in_audio_file_stream).unwrap()).is_some() {
         report_once(
@@ -463,6 +830,47 @@ pub fn AudioFileStreamParseBytes(
     0
 }
 
+pub fn AudioFileStreamSeek(
+    env: &mut Environment,
+    in_audio_file_stream: AudioFileStreamID,
+    in_packet_offset: i64,
+    out_data_byte_offset: MutPtr<i64>,
+    io_flags: MutPtr<u32>,
+) -> OSStatus {
+    if in_packet_offset < 0 {
+        return kAudioFileStreamError_ValueUnknown;
+    }
+    let pkt = in_packet_offset as u64;
+    let byte_offset = {
+        let Some(host_object) = registration(env, in_audio_file_stream) else {
+            return kAudioFileStreamError_UnsupportedFileType;
+        };
+        let Some(ref parsed) = host_object.parsed else {
+            return kAudioFileStreamError_ValueUnknown;
+        };
+        let rel = match parsed.payload {
+            StreamPayload::LinearPcm {
+                bytes_per_packet, ..
+            } => pkt.saturating_mul(u64::from(bytes_per_packet)) as i64,
+            StreamPayload::Compressed(ref packets) => {
+                let Some((off, _)) = packets.packet_info(pkt) else {
+                    return kAudioFileStreamError_ValueUnknown;
+                };
+                off as i64
+            }
+        };
+        host_object.next_packet = pkt;
+        rel
+    };
+    if !out_data_byte_offset.is_null() {
+        env.mem.write(out_data_byte_offset, byte_offset);
+    }
+    if !io_flags.is_null() {
+        env.mem.write(io_flags, 0);
+    }
+    0
+}
+
 fn report_once(
     env: &mut Environment,
     stream: AudioFileStreamID,
@@ -485,13 +893,13 @@ fn report_once(
 
 fn bit_rate(parsed: &ParsedStream) -> u32 {
     let seconds = if parsed.description.sample_rate > 0.0 {
-        parsed.packets.packet_count() as f64 * parsed.description.frames_per_packet as f64
+        parsed.payload.packet_count() as f64 * parsed.description.frames_per_packet as f64
             / parsed.description.sample_rate
     } else {
         0.0
     };
     if seconds > 0.0 {
-        (parsed.packets.byte_count() as f64 * 8.0 / seconds) as u32
+        (parsed.payload.byte_count() as f64 * 8.0 / seconds) as u32
     } else {
         0
     }
@@ -509,7 +917,8 @@ fn property_size(
         | kAudioFileStreamProperty_MaximumPacketSize
         | kAudioFileStreamProperty_ReadyToProducePackets => 4,
         kAudioFileStreamProperty_AudioDataByteCount
-        | kAudioFileStreamProperty_AudioDataPacketCount => 8,
+        | kAudioFileStreamProperty_AudioDataPacketCount
+        | kAudioFileStreamProperty_DataOffset => 8,
         kAudioFileStreamProperty_DataFormat => {
             std::mem::size_of::<AudioStreamBasicDescription>() as u32
         }
@@ -549,7 +958,9 @@ pub fn AudioFileStreamGetPropertyInfo(
     let Some(size) = property_size(host_object, in_property_id) else {
         return kAudioFileStreamError_PropertyNotSupported;
     };
-    env.mem.write(out_property_data_size, size);
+    if !out_property_data_size.is_null() {
+        env.mem.write(out_property_data_size, size);
+    }
     if !out_writable.is_null() {
         env.mem
             .write(out_writable, u8::from(is_writable_property(in_property_id)));
@@ -568,6 +979,7 @@ fn property_is_known(property_id: AudioFileStreamPropertyID) -> bool {
             | kAudioFileStreamProperty_FormatList
             | kAudioFileStreamProperty_AudioDataByteCount
             | kAudioFileStreamProperty_AudioDataPacketCount
+            | kAudioFileStreamProperty_DataOffset
             | kAudioFileStreamProperty_MaximumPacketSize
             | kAudioFileStreamProperty_PacketSizeUpperBound
             | kAudioFileStreamProperty_MagicCookieData
@@ -602,35 +1014,36 @@ fn read_property(
             let mut data = asbd_bytes(&parsed.description).to_vec();
             // kAudioChannelLayoutTag_UseChannelDescriptions is zero, and a
             // layout tag of zero means "use the ASBD": what iOS reports for a
-            // plain AAC/MP3 stream.
+            // plain stereo/mono stream.
             data.extend_from_slice(&0u32.to_le_bytes());
             Some(data)
         }
         kAudioFileStreamProperty_AudioDataByteCount => Some(
             parsed
-                .map_or(0u64, |p| p.packets.byte_count())
+                .map_or(0u64, |p| p.payload.byte_count())
                 .to_le_bytes()
                 .to_vec(),
         ),
         kAudioFileStreamProperty_AudioDataPacketCount => Some(
             parsed
-                .map_or(0u64, |p| p.packets.packet_count())
+                .map_or(0u64, |p| p.payload.packet_count())
+                .to_le_bytes()
+                .to_vec(),
+        ),
+        kAudioFileStreamProperty_DataOffset => Some(
+            parsed
+                .map_or(0i64, |p| p.data_offset)
                 .to_le_bytes()
                 .to_vec(),
         ),
         kAudioFileStreamProperty_PacketSizeUpperBound
         | kAudioFileStreamProperty_MaximumPacketSize => Some(
             parsed
-                .map_or(0u32, |p| p.packets.packet_size_upper_bound())
+                .map_or(0u32, |p| p.payload.packet_size_upper_bound())
                 .to_le_bytes()
                 .to_vec(),
         ),
-        kAudioFileStreamProperty_MagicCookieData => {
-            let cookie = parsed
-                .map(|p| p.packets.magic_cookie.clone())
-                .or_else(|| host_object.client_magic_cookie.clone())?;
-            Some(cookie)
-        }
+        kAudioFileStreamProperty_MagicCookieData => take_magic_cookie(host_object),
         kAudioFileStreamProperty_BitRate => {
             Some(parsed.map_or(0u32, bit_rate).to_le_bytes().to_vec())
         }
@@ -663,23 +1076,29 @@ pub fn AudioFileStreamGetProperty(
 
     let size = env.mem.read(io_property_data_size) as usize;
     let n = size.min(reply.len());
-    env.mem
-        .bytes_at_mut(out_property_data.cast(), n as u32)
-        .copy_from_slice(&reply[..n]);
+    if !out_property_data.is_null() && n > 0 {
+        env.mem
+            .bytes_at_mut(out_property_data.cast(), n as u32)
+            .copy_from_slice(&reply[..n]);
+    }
     env.mem.write(io_property_data_size, n as u32);
     0
 }
 
 fn asbd_bytes(description: &AudioStreamBasicDescription) -> [u8; 40] {
+    // `AudioStreamBasicDescription` is 40 bytes on 32-bit ARM iOS:
+    // `mSampleRate` is an 8-byte `Float64`, followed by eight 4-byte `UInt32`
+    // fields.
     let mut bytes = [0u8; 40];
-    bytes[0..4].copy_from_slice(&description.sample_rate.to_le_bytes());
-    bytes[4..8].copy_from_slice(&description.format_id.to_le_bytes());
-    bytes[8..12].copy_from_slice(&description.format_flags.to_le_bytes());
-    bytes[12..16].copy_from_slice(&description.bytes_per_packet.to_le_bytes());
-    bytes[16..20].copy_from_slice(&description.frames_per_packet.to_le_bytes());
-    bytes[20..24].copy_from_slice(&description.bytes_per_frame.to_le_bytes());
-    bytes[24..28].copy_from_slice(&description.channels_per_frame.to_le_bytes());
-    bytes[28..32].copy_from_slice(&description.bits_per_channel.to_le_bytes());
+    bytes[0..8].copy_from_slice(&description.sample_rate.to_le_bytes());
+    bytes[8..12].copy_from_slice(&description.format_id.to_le_bytes());
+    bytes[12..16].copy_from_slice(&description.format_flags.to_le_bytes());
+    bytes[16..20].copy_from_slice(&description.bytes_per_packet.to_le_bytes());
+    bytes[20..24].copy_from_slice(&description.frames_per_packet.to_le_bytes());
+    bytes[24..28].copy_from_slice(&description.bytes_per_frame.to_le_bytes());
+    bytes[28..32].copy_from_slice(&description.channels_per_frame.to_le_bytes());
+    bytes[32..36].copy_from_slice(&description.bits_per_channel.to_le_bytes());
+    bytes[36..40].copy_from_slice(&description._reserved.to_le_bytes());
     bytes
 }
 
@@ -720,6 +1139,7 @@ pub const FUNCTIONS: crate::dyld::FunctionExports = &[
     crate::dyld::export_c_func!(AudioFileStreamOpen(_, _, _, _, _)),
     crate::dyld::export_c_func!(AudioFileStreamClose(_)),
     crate::dyld::export_c_func!(AudioFileStreamParseBytes(_, _, _, _)),
+    crate::dyld::export_c_func!(AudioFileStreamSeek(_, _, _, _)),
     crate::dyld::export_c_func!(AudioFileStreamGetPropertyInfo(_, _, _, _)),
     crate::dyld::export_c_func!(AudioFileStreamGetProperty(_, _, _, _)),
     crate::dyld::export_c_func!(AudioFileStreamSetProperty(_, _, _, _)),
@@ -729,7 +1149,6 @@ pub const FUNCTIONS: crate::dyld::FunctionExports = &[
 mod stream_format_tests {
     use super::*;
     use crate::audio::{AudioDescription, AudioFormat, CompressedPackets};
-    use crate::frameworks::core_audio_types::kAudioFormatLinearPCM;
 
     fn description(format: AudioFormat) -> AudioDescription {
         AudioDescription {
@@ -742,8 +1161,26 @@ mod stream_format_tests {
         }
     }
 
-    fn fourcc(value: &[u8; 4]) -> u32 {
-        crate::frameworks::core_audio_types::fourcc(value)
+    fn make_wav(bits_per_sample: u16, channels: u16, sample_rate: u32, payload: &[u8]) -> Vec<u8> {
+        let block_align = channels * (bits_per_sample / 8);
+        let byte_rate = sample_rate * u32::from(block_align);
+        let data_len = payload.len() as u32;
+        let riff_len = 36 + data_len;
+        let mut wav = Vec::with_capacity(44 + payload.len());
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&riff_len.to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        wav.extend_from_slice(&channels.to_le_bytes());
+        wav.extend_from_slice(&sample_rate.to_le_bytes());
+        wav.extend_from_slice(&byte_rate.to_le_bytes());
+        wav.extend_from_slice(&block_align.to_le_bytes());
+        wav.extend_from_slice(&bits_per_sample.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&data_len.to_le_bytes());
+        wav.extend_from_slice(payload);
+        wav
     }
 
     #[test]
@@ -783,6 +1220,113 @@ mod stream_format_tests {
     }
 
     #[test]
+    fn sets_linear_pcm_flags_for_8bit_and_16bit_wav() {
+        let pcm16 = describe_format(&AudioDescription {
+            sample_rate: 22050.0,
+            format: AudioFormat::LinearPcm {
+                is_float: false,
+                is_little_endian: true,
+            },
+            bytes_per_packet: 2,
+            frames_per_packet: 1,
+            channels_per_frame: 1,
+            bits_per_channel: 16,
+        });
+        let flags16 = pcm16.format_flags;
+        assert_eq!(flags16, kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked);
+        assert_eq!(flags16 & kAudioFormatFlagIsBigEndian, 0);
+
+        // 8-bit WAV PCM is unsigned on iOS/CoreAudio (`Packed`, not `Signed`).
+        let pcm8 = describe_format(&AudioDescription {
+            sample_rate: 22050.0,
+            format: AudioFormat::LinearPcm {
+                is_float: false,
+                is_little_endian: true,
+            },
+            bytes_per_packet: 1,
+            frames_per_packet: 1,
+            channels_per_frame: 1,
+            bits_per_channel: 8,
+        });
+        let flags8 = pcm8.format_flags;
+        assert_eq!(flags8, kAudioFormatFlagIsPacked);
+    }
+
+    #[test]
+    fn serializes_40_byte_asbd_with_f64_sample_rate() {
+        let desc = AudioStreamBasicDescription {
+            sample_rate: 22050.0,
+            format_id: kAudioFormatLinearPCM,
+            format_flags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+            bytes_per_packet: 2,
+            frames_per_packet: 1,
+            bytes_per_frame: 2,
+            channels_per_frame: 1,
+            bits_per_channel: 16,
+            _reserved: 0,
+        };
+        let bytes = asbd_bytes(&desc);
+        assert_eq!(f64::from_le_bytes(bytes[0..8].try_into().unwrap()), 22050.0);
+        assert_eq!(
+            u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
+            kAudioFormatLinearPCM
+        );
+        assert_eq!(
+            u32::from_le_bytes(bytes[12..16].try_into().unwrap()),
+            kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked
+        );
+        assert_eq!(u32::from_le_bytes(bytes[16..20].try_into().unwrap()), 2);
+        assert_eq!(u32::from_le_bytes(bytes[20..24].try_into().unwrap()), 1);
+        assert_eq!(u32::from_le_bytes(bytes[24..28].try_into().unwrap()), 2);
+        assert_eq!(u32::from_le_bytes(bytes[28..32].try_into().unwrap()), 1);
+        assert_eq!(u32::from_le_bytes(bytes[32..36].try_into().unwrap()), 16);
+        assert_eq!(u32::from_le_bytes(bytes[36..40].try_into().unwrap()), 0);
+    }
+
+    #[test]
+    fn parses_riff_wave_lpcm_incrementally_and_in_one_shot() {
+        let samples: [u8; 8] = [0x10, 0x01, 0x20, 0x02, 0x30, 0x03, 0x40, 0x04];
+        let wav = make_wav(16, 1, 22050, &samples);
+
+        // Incomplete header (< 44 bytes) yields None rather than an error.
+        assert!(parse_stream_buffer(&wav[..20], 0).is_none());
+
+        // Header + 5 payload bytes (2 complete 16-bit frames + 1 half-sample).
+        let (desc, payload, ftype, data_off) = parse_stream_buffer(&wav[..49], 0).unwrap();
+        assert_eq!(ftype, fourcc(b"WAVE"));
+        assert_eq!(data_off, 44);
+        assert_eq!(desc.sample_rate, 22050.0);
+        assert_eq!(desc.bits_per_channel, 16);
+        assert_eq!(payload.byte_count(), 8);
+        assert_eq!(payload.packet_count(), 4);
+        match payload {
+            StreamPayload::LinearPcm { pcm_bytes, .. } => {
+                assert_eq!(pcm_bytes, &samples[..4]);
+            }
+            StreamPayload::Compressed(_) => panic!("expected LinearPcm"),
+        }
+
+        // Full buffer delivers all 8 bytes (4 frames).
+        let (_, full_payload, _, _) = parse_stream_buffer(&wav, 0).unwrap();
+        match full_payload {
+            StreamPayload::LinearPcm { pcm_bytes, .. } => {
+                assert_eq!(pcm_bytes, &samples[..]);
+            }
+            StreamPayload::Compressed(_) => panic!("expected LinearPcm"),
+        }
+    }
+
+    #[test]
+    fn parses_mp3_stream_as_compressed_packets() {
+        let mp3_bytes = include_bytes!("../../../../tests/fixtures/sine-440hz-mono.mp3");
+        let (desc, payload, ftype, _) = parse_stream_buffer(mp3_bytes, 0).unwrap();
+        assert_eq!(ftype, fourcc(b"MPG3"));
+        assert!(matches!(desc.format, AudioFormat::MpegLayer3));
+        assert!(matches!(payload, StreamPayload::Compressed(_)));
+        assert!(payload.packet_count() > 0);
+    }
+
+    #[test]
     fn reports_a_bit_rate_from_the_packet_count_and_frame_size() {
         // 40 one-byte packets of 1152 frames at 44.1 kHz last
         // 40 * 1152 / 44100 = 1.0449 s, so 320 payload bits are 306 bits/s.
@@ -796,9 +1340,10 @@ mod stream_format_tests {
         };
         let parsed = ParsedStream {
             description: describe_format(&description(AudioFormat::MpegLayer3)),
-            file_type: fourcc(b".mp3"),
+            file_type: fourcc(b"MPG3"),
+            data_offset: 0,
             reported: ReportedProperties::default(),
-            packets,
+            payload: StreamPayload::Compressed(packets),
         };
         assert_eq!(bit_rate(&parsed), 306);
     }

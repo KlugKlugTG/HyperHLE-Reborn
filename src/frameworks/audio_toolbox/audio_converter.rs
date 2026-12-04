@@ -682,12 +682,20 @@ fn AudioConverterFillComplexBuffer(
 
     if callback_status == 0 {
         packets = env.mem.read(packets_ptr);
+        let cb_abl: AudioBufferList = env.mem.read(staging_abl_ptr);
+        let cb_data = cb_abl.mBuffers[0].mData;
+        let cb_byte_size = cb_abl.mBuffers[0].mDataByteSize as usize;
         let src_frames = (packets as usize).min(src_frames_max);
-        let src_bytes = src_frames * src_shape.bytes_per_frame as usize;
-        let src = env
-            .mem
-            .bytes_at(staging_data.cast(), src_bytes as u32)
-            .to_vec();
+        let src_bytes = if cb_data == staging_data {
+            src_frames * src_shape.bytes_per_frame as usize
+        } else {
+            (src_frames * src_shape.bytes_per_frame as usize).min(cb_byte_size)
+        };
+        let src = if cb_data.is_null() || src_bytes == 0 {
+            Vec::new()
+        } else {
+            env.mem.bytes_at(cb_data.cast(), src_bytes as u32).to_vec()
+        };
         let converted = convert_pcm(&src, &src_shape, &dst_shape);
         let out_bytes = converted.len().min(out_capacity);
         let out_slice = env

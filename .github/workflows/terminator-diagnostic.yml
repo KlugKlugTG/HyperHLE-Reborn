@@ -183,9 +183,9 @@ jobs:
                       # Also scan non-executable data/pack files > 1KB for embedded RIFF/caff/FORM/OggS
                       elif sz > 1024 and not head[:4] in (b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe"):
                           with open(full, "rb") as bf:
-                              blob = bf.read(min(sz, 8 * 1024 * 1024))
+                              blob = bf.read(min(sz, 60 * 1024 * 1024))
                           hits = []
-                          for sig in (b"RIFF", b"caff", b"OggS", b"WAVEfmt "):
+                          for sig in (b"RIFF", b"caff", b"OggS", b"WAVEfmt ", b"ID3"):
                               idx = blob.find(sig)
                               if idx != -1:
                                   cnt = blob.count(sig)
@@ -195,20 +195,29 @@ jobs:
                               for sig, cnt, idx, snip in hits:
                                   aout.write(f"  sig={sig!r} count={cnt} first_off={idx} snip={snip.hex()}\n")
                               if b"WAVEfmt " in [h[0] for h in hits]:
+                                  import collections
+                                  fmt_counts = collections.Counter()
                                   off = 0
                                   shown = 0
-                                  while shown < 15:
+                                  while True:
                                       idx = blob.find(b"WAVEfmt ", off)
                                       if idx == -1 or idx + 28 > len(blob):
                                           break
                                       csz = struct.unpack_from("<I", blob, idx + 8)[0]
                                       ftag, ch, sr, br, ba, bps = struct.unpack_from("<HHIIHH", blob, idx + 12)
-                                      aout.write(
-                                          f"    embedded WAVE@{idx-4}: fmt_sz={csz} tag=0x{ftag:04x} "
-                                          f"ch={ch} sr={sr} byteRate={br} blockAlign={ba} bps={bps}\n"
-                                      )
+                                      fmt_counts[(ftag, ch, sr, ba, bps)] += 1
+                                      if shown < 15:
+                                          aout.write(
+                                              f"    embedded WAVE@{idx-4}: fmt_sz={csz} tag=0x{ftag:04x} "
+                                              f"ch={ch} sr={sr} byteRate={br} blockAlign={ba} bps={bps}\n"
+                                          )
+                                          shown += 1
                                       off = idx + 16
-                                      shown += 1
+                                  for k, v in sorted(fmt_counts.items()):
+                                      aout.write(
+                                          f"    SUMMARY: tag=0x{k[0]:04x} ch={k[1]} sr={k[2]} "
+                                          f"blockAlign={k[3]} bps={k[4]} -> count={v}\n"
+                                      )
           PY
 
           exe="$app/$(python3 -c "import plistlib,sys; print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
