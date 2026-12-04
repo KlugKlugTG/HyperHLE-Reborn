@@ -675,34 +675,34 @@ mod tests {
         // wrong by answering -1/ENOSYS.
         assert_eq!(listxattr(&mut env, path, MutPtr::null(), 0, 0), 0);
         assert_eq!(listxattr(&mut env, path, buf, 64, 0), 0);
-        assert_eq!(get_errno(&env), 0);
+        assert_eq!(get_errno(&mut env), 0);
 
         // Path resolution errors.
         assert_eq!(listxattr(&mut env, missing, buf, 64, 0), -1);
-        assert_eq!(get_errno(&env), ENOENT);
+        assert_eq!(get_errno(&mut env), ENOENT);
         assert_eq!(listxattr(&mut env, under_file, buf, 64, 0), -1);
-        assert_eq!(get_errno(&env), ENOTDIR);
+        assert_eq!(get_errno(&mut env), ENOTDIR);
         assert_eq!(listxattr(&mut env, ConstPtr::null(), buf, 64, 0), -1);
-        assert_eq!(get_errno(&env), EFAULT);
+        assert_eq!(get_errno(&mut env), EFAULT);
         assert_eq!(listxattr(&mut env, path, buf, 64, XATTR_CREATE), -1);
-        assert_eq!(get_errno(&env), EINVAL);
+        assert_eq!(get_errno(&mut env), EINVAL);
 
         // Descriptor variants: a character device has no attributes, and a
         // descriptor that was never opened is EBADF.
         assert_eq!(flistxattr(&mut env, STDOUT_FILENO, buf, 64, 0), -1);
-        assert_eq!(get_errno(&env), ENOTSUP);
+        assert_eq!(get_errno(&mut env), ENOTSUP);
         assert_eq!(flistxattr(&mut env, 42, buf, 64, 0), -1);
-        assert_eq!(get_errno(&env), EBADF);
+        assert_eq!(get_errno(&mut env), EBADF);
 
         // Nothing can be attached to a read-only part of the file system.
         assert_eq!(setxattr(&mut env, dev, name, value.cast_const(), 4, 0, 0), -1);
-        assert_eq!(get_errno(&env), EACCES);
+        assert_eq!(get_errno(&mut env), EACCES);
 
         // Attach one attribute and read it back every documented way.
         assert_eq!(setxattr(&mut env, path, name, value.cast_const(), 4, 0, 0), 0);
         assert_eq!(listxattr(&mut env, path, MutPtr::null(), 0, 0), 21);
         assert_eq!(listxattr(&mut env, path, buf, 20, 0), -1);
-        assert_eq!(get_errno(&env), ERANGE);
+        assert_eq!(get_errno(&mut env), ERANGE);
         assert_eq!(listxattr(&mut env, path, buf, 21, 0), 21);
         assert_eq!(
             env.mem.bytes_at(buf, 21),
@@ -713,23 +713,23 @@ mod tests {
             4
         );
         assert_eq!(getxattr(&mut env, path, name, value, 3, 0, 0), -1);
-        assert_eq!(get_errno(&env), ERANGE);
+        assert_eq!(get_errno(&mut env), ERANGE);
         assert_eq!(getxattr(&mut env, path, name, value, 4, 0, 0), 4);
         assert_eq!(env.mem.bytes_at(value.cast(), 4), [1, 2, 3, 4].as_slice());
         assert_eq!(getxattr(&mut env, path, other, value, 4, 0, 0), -1);
-        assert_eq!(get_errno(&env), ENOATTR);
+        assert_eq!(get_errno(&mut env), ENOATTR);
 
         // XATTR_CREATE and XATTR_REPLACE constrain what setxattr() may do.
         assert_eq!(
             setxattr(&mut env, path, name, value.cast_const(), 4, 0, XATTR_CREATE),
             -1
         );
-        assert_eq!(get_errno(&env), EEXIST);
+        assert_eq!(get_errno(&mut env), EEXIST);
         assert_eq!(
             setxattr(&mut env, path, other, value.cast_const(), 4, 0, XATTR_REPLACE),
             -1
         );
-        assert_eq!(get_errno(&env), ENOATTR);
+        assert_eq!(get_errno(&mut env), ENOATTR);
         assert_eq!(
             setxattr(&mut env, path, other, value.cast_const(), 2, 0, XATTR_CREATE),
             0
@@ -744,7 +744,7 @@ mod tests {
         // it twice is ENOATTR.
         assert_eq!(removexattr(&mut env, path, name, 0), 0);
         assert_eq!(removexattr(&mut env, path, name, 0), -1);
-        assert_eq!(get_errno(&env), ENOATTR);
+        assert_eq!(get_errno(&mut env), ENOATTR);
         assert_eq!(listxattr(&mut env, path, buf, 64, 0), 8);
         assert_eq!(removexattr(&mut env, path, other, 0), 0);
         assert_eq!(listxattr(&mut env, path, buf, 64, 0), 0);

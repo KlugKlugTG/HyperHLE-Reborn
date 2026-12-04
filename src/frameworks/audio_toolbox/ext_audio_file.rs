@@ -15,7 +15,7 @@ use crate::frameworks::audio_toolbox::audio_file::{
     create_output_path, persist_writable_audio_file, AudioFileHostObject, AudioFileID,
     State as AudioFileState,
 };
-use crate::frameworks::carbon_core::{eofErr, OSStatus};
+use crate::frameworks::carbon_core::OSStatus;
 use crate::frameworks::core_audio_types::{
     debug_fourcc, fourcc, kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger,
     kAudioFormatLinearPCM, AudioStreamBasicDescription,
@@ -612,9 +612,9 @@ pub fn ExtAudioFileRead(
         abl.first_buffer.data_byte_size = (produced_client_frames * client_bpf) as u32;
         env.mem.write(io_data, abl);
 
-        if native_frames_read < native_frames_needed as u64 {
-            return eofErr;
-        }
+        // Per ExtendedAudioFile.h, ExtAudioFileRead signals EOF by returning
+        // noErr (0) with *ioNumberFrames == 0 (or fewer frames than requested
+        // on the final read), never eofErr (-39).
         return 0;
     }
 
@@ -669,11 +669,9 @@ pub fn ExtAudioFileRead(
     abl.first_buffer.data_byte_size = bytes_read as u32;
     env.mem.write(io_data, abl);
 
-    if bytes_read < bytes_to_read as usize {
-        eofErr
-    } else {
-        0
-    }
+    // Per ExtendedAudioFile.h, EOF is reported via *ioNumberFrames == 0 with
+    // return status noErr (0).
+    0
 }
 
 pub fn ExtAudioFileSeek(
