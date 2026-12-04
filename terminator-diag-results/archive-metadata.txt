@@ -1,0 +1,12 @@
+Archive identifier: Terminator_1.0.4_ios_2.2.1
+  file: 'Terminator_1.0.4_ios_2.2.1.ipa' size=129259880 format='iOS App Store Package'
+  file: 'Terminator_1.0.4_ios_2.2.1_archive.torrent' size=7232 format='Archive BitTorrent'
+  file: 'Terminator_1.0.4_ios_2.2.1_files.xml' size=None format='Metadata'
+  file: 'Terminator_1.0.4_ios_2.2.1_meta.sqlite' size=20480 format='Metadata'
+  file: 'Terminator_1.0.4_ios_2.2.1_meta.xml' size=774 format='Metadata'
+  file: '__ia_thumb.jpg' size=19718 format='Item Tile'
+  file: 'iTunesArtwork.png' size=135270 format='PNG'
+  file: 'iTunesArtwork_thumb.jpg' size=12443 format='JPEG Thumb'
+Downloading: https://archive.org/download/Terminator_1.0.4_ios_2.2.1/Terminator_1.0.4_ios_2.2.1.ipa
+Saved to: /home/runner/work/_temp/terminator/game.ipa bytes: 129259880
+2b5f77c3e413dea89b0ac0bb3326fca5f0ef0820  /home/runner/work/_temp/terminator/game.ipa

@@ -1,0 +1,16 @@
+/home/runner/work/_temp/terminator/extracted/Payload/Terminator.app/Terminator: Mach-O armv6 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|WEAK_DEFINES|BINDS_TO_WEAK>
+Mach-O magic=0xfeedface cputype=12 cpusub=6
+  dylib: /System/Library/Frameworks/Foundation.framework/Foundation
+  dylib: /System/Library/Frameworks/UIKit.framework/UIKit
+  dylib: /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+  dylib: /System/Library/Frameworks/OpenGLES.framework/OpenGLES
+  dylib: /System/Library/Frameworks/QuartzCore.framework/QuartzCore
+  dylib: /System/Library/Frameworks/OpenAL.framework/OpenAL
+  dylib: /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+  dylib: /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+  dylib: /System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration
+  dylib: /usr/lib/libstdc++.6.dylib
+  dylib: /usr/lib/libgcc_s.1.dylib
+  dylib: /usr/lib/libSystem.B.dylib
+  dylib: /usr/lib/libobjc.A.dylib
+  dylib: /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
