@@ -493,8 +493,43 @@ jobs:
       - name: Install common-3.0 SDK
         run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
 
-      - name: Full test suite including TestApp
+      - name: Format, lint, docs, unit tests, and TestApp
         run: |
+          if ! rustfmt --edition 2021 --check \
+            src/audio/symphonia_formats.rs \
+            src/frameworks/audio_toolbox/audio_file_stream.rs \
+            src/log.rs > fmt.log 2>&1; then
+            echo "::error title=rustfmt::$(head -n 20 fmt.log | tr '\n' ' ')"
+            cat fmt.log
+            exit 1
+          fi
+          set +e
+          cargo clippy -p touchHLE > clippy.log 2>&1
+          rc=$?
+          set -e
+          if [[ $rc -ne 0 ]]; then
+            echo "::error title=clippy::$(tail -n 15 clippy.log | tr '\n' ' ')"
+            tail -n 80 clippy.log
+            exit $rc
+          fi
+          if grep -E "warning:.*src/(audio(\.rs|/symphonia_formats\.rs)|frameworks/(audio_toolbox|core_audio_types|openal)|libc/sys/xattr|log\.rs)" clippy.log; then
+            echo "::error title=clippy-warn::$(grep -E "warning:.*src/(audio|frameworks/(audio_toolbox|core_audio_types|openal)|libc/sys/xattr|log\.rs)" clippy.log | head -n 5 | tr '\n' ' ')"
+            exit 1
+          fi
+          set +e
+          RUSTDOCFLAGS="--document-private-items" cargo doc --no-deps -p touchHLE > doc.log 2>&1
+          rc=$?
+          set -e
+          if [[ $rc -ne 0 ]]; then
+            echo "::error title=rustdoc::$(tail -n 15 doc.log | tr '\n' ' ')"
+            tail -n 80 doc.log
+            exit $rc
+          fi
+          if grep -E "warning:.*src/(audio(\.rs|/symphonia_formats\.rs)|frameworks/(audio_toolbox|core_audio_types|openal)|libc/sys/xattr|log\.rs)" doc.log; then
+            echo "::error title=rustdoc-warn::$(grep -E "warning:.*src/(audio|frameworks/(audio_toolbox|core_audio_types|openal)|libc/sys/xattr|log\.rs)" doc.log | head -n 5 | tr '\n' ' ')"
+            exit 1
+          fi
+          rm -rf target/doc
           set +e
           cargo test -p touchHLE > test-app-output.log 2>&1
           rc=$?
