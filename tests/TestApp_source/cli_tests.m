@@ -8620,7 +8620,19 @@ extern int32_t AudioFileStreamGetProperty(TestAudioFileStreamID inStream,
                                           void *outPropertyData);
 extern int32_t AudioFileStreamClose(TestAudioFileStreamID inStream);
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
+typedef void (*TestALBufferDataStaticProc)(int32_t bid, int32_t format,
+                                           const void *data, int32_t size,
+                                           int32_t freq);
 extern signed char alIsExtensionPresent(const char *extname);
+extern void *alcOpenDevice(const char *devicename);
+extern signed char alcCloseDevice(void *device);
+extern void *alcCreateContext(void *device, const int32_t *attrlist);
+extern signed char alcMakeContextCurrent(void *context);
+extern void alcDestroyContext(void *context);
+extern void *alcGetProcAddress(void *device, const char *funcname);
+extern void alGenBuffers(int32_t n, uint32_t *buffers);
+extern void alDeleteBuffers(int32_t n, const uint32_t *buffers);
+extern void alGetBufferi(uint32_t bid, int32_t param, int32_t *value);
 #endif
 
 struct TestAudioStreamBasicDescription {
@@ -8799,6 +8811,32 @@ int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void) {
     return -17;
   if (alIsExtensionPresent("AL_EXT_DOES_NOT_EXIST") != 0)
     return -18;
+  TestALBufferDataStaticProc bufDataStatic =
+      (TestALBufferDataStaticProc)alcGetProcAddress(NULL, "alBufferDataStatic");
+  if (bufDataStatic == NULL)
+    return -19;
+  void *alDev = alcOpenDevice(NULL);
+  if (alDev != NULL) {
+    void *alCtx = alcCreateContext(alDev, NULL);
+    if (alCtx == NULL || alcMakeContextCurrent(alCtx) == 0)
+      return -20;
+    if (alIsExtensionPresent("AL_EXT_STATIC_BUFFER") != 1)
+      return -21;
+    uint32_t alBuf = 0;
+    alGenBuffers(1, &alBuf);
+    // AL_FORMAT_MONO16 = 0x1101, AL_FREQUENCY = 0x2001, AL_SIZE = 0x2004
+    bufDataStatic((int32_t)alBuf, 0x1101, pcm16, sizeof(pcm16), 22050);
+    int32_t bufSize = 0;
+    int32_t bufFreq = 0;
+    alGetBufferi(alBuf, 0x2004, &bufSize);
+    alGetBufferi(alBuf, 0x2001, &bufFreq);
+    alDeleteBuffers(1, &alBuf);
+    alcMakeContextCurrent(NULL);
+    alcDestroyContext(alCtx);
+    alcCloseDevice(alDev);
+    if (bufSize != (int32_t)sizeof(pcm16) || bufFreq != 22050)
+      return -22;
+  }
 #endif
 
   return 0;

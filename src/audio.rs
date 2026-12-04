@@ -584,6 +584,27 @@ const ADTS_SAMPLE_RATES: [u32; 13] = [
 ];
 
 /// Builds the 7-byte ADTS header (protection absent) for an AAC-LC packet of
+/// `payload_len` bytes, or [None] when the sample rate / channel count /
+/// frame length cannot be represented in ADTS.
+pub(crate) fn adts_header_for_stream(
+    sample_rate: u32,
+    channels_per_frame: u32,
+    payload_len: usize,
+) -> Option<[u8; 7]> {
+    if !(1..=7).contains(&channels_per_frame) || payload_len + 7 > 0x1FFF {
+        return None;
+    }
+    let sample_rate_index = ADTS_SAMPLE_RATES
+        .iter()
+        .position(|&rate| rate == sample_rate)? as u8;
+    Some(adts_header(
+        sample_rate_index,
+        channels_per_frame as u8,
+        payload_len,
+    ))
+}
+
+/// Builds the 7-byte ADTS header (protection absent) for an AAC-LC packet of
 /// `payload_len` bytes.
 fn adts_header(sample_rate_index: u8, channel_config: u8, payload_len: usize) -> [u8; 7] {
     let frame_len = payload_len + 7;
@@ -965,9 +986,14 @@ fn parse_mp3_packets(bytes: &[u8]) -> Option<CompressedPackets> {
         let frame = &bytes[pos..][..header.frame_len];
         if first.is_none() {
             // A false sync is likely in junk before the first frame, so make
-            // sure another frame follows it (unless it's the only one).
+            // sure another frame (or an ID3v1/APE tag trailer, or a partial
+            // trailing header at the end of a streaming chunk) follows it.
             let next = &bytes[pos + header.frame_len..];
-            if !next.is_empty() && parse_mp3_frame_header(next).is_none() {
+            if next.len() >= 4
+                && !next.starts_with(b"TAG")
+                && !next.starts_with(b"APETAGEX")
+                && parse_mp3_frame_header(next).is_none()
+            {
                 if pos >= search_limit {
                     return None;
                 }

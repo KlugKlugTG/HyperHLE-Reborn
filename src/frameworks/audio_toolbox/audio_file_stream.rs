@@ -508,10 +508,32 @@ fn try_parse_riff_wave_lpcm(
     Some(Err(()))
 }
 
+/// Returns true when `buffer` (or `file_type_hint`) identifies a raw MP3 or
+/// ADTS AAC bitstream rather than a PCM/ADPCM container. Falling back to
+/// Symphonia's up-front PCM decode on an incomplete MP3/ADTS prefix would
+/// misreport `kAudioFormatLinearPCM` instead of waiting for compressed frames.
+fn is_raw_mpeg_or_adts_stream(buffer: &[u8], file_type_hint: AudioFileTypeID) -> bool {
+    if file_type_hint == fourcc(b"MPG3")
+        || file_type_hint == fourcc(b".mp3")
+        || file_type_hint == fourcc(b"adts")
+        || file_type_hint == fourcc(b"aac ")
+    {
+        return true;
+    }
+    if b"ID3".starts_with(buffer) || buffer.starts_with(b"ID3") {
+        return true;
+    }
+    buffer.len() >= 2 && buffer[0] == 0xFF && (buffer[1] & 0xE0) == 0xE0
+}
+
 fn parse_stream_buffer(
     buffer: &[u8],
     file_type_hint: AudioFileTypeID,
 ) -> Option<(AudioDescription, StreamPayload, AudioFileTypeID, i64)> {
+    if buffer.is_empty() {
+        return None;
+    }
+
     match try_parse_riff_wave_lpcm(buffer) {
         Some(Ok(parsed)) => return Some(parsed),
         Some(Err(())) => return None,
@@ -529,6 +551,27 @@ fn parse_stream_buffer(
         ));
     }
 
+    // ISO-MP4 / M4A (`ftyp`): demux compressed AAC-LC / MP3 packets via
+    // Symphonia without decoding them to PCM up front.
+    if let Some((format, packets)) =
+        crate::audio::symphonia_formats::demux_isomp4_to_packets(buffer)
+    {
+        let description = AudioDescription {
+            sample_rate: packets.sample_rate,
+            format,
+            bytes_per_packet: 0,
+            frames_per_packet: packets.frames_per_packet,
+            channels_per_frame: packets.channels_per_frame,
+            bits_per_channel: 0,
+        };
+        return Some((
+            description,
+            StreamPayload::Compressed(packets),
+            fourcc(b"m4af"),
+            0,
+        ));
+    }
+
     let mut file = AudioFile::read_from_vec(buffer.to_vec()).ok()?;
     let description = file.audio_description();
     if let Some(packets) = file.compressed_packets().cloned() {
@@ -540,6 +583,10 @@ fn parse_stream_buffer(
             fourcc(b"MPG3")
         };
         return Some((description, StreamPayload::Compressed(packets), file_type, 0));
+    }
+
+    if is_raw_mpeg_or_adts_stream(buffer, file_type_hint) {
+        return None;
     }
 
     // Container-decoded linear PCM (CAF LPCM/IMA4, AIFF/AIFC, compressed WAV,
@@ -1541,5 +1588,23 @@ mod stream_format_tests {
         }
         host.client_magic_cookie = None;
         assert_eq!(property_size(&host, fourcc(b"mgic")), None);
+    }
+
+    #[test]
+    fn mp3_stream_arriving_in_small_chunks_never_falls_back_to_lpcm() {
+        let mp3_bytes = include_bytes!("../../../tests/fixtures/sine-440hz-mono.mp3");
+        // Partial ID3v2 header must wait (`None`), not decode as PCM.
+        assert!(parse_stream_buffer(&mp3_bytes[..16], 0).is_none());
+
+        // Find the end of the first audio frame + 2 trailing bytes of the next
+        // header (the exact boundary that used to fail `parse_mp3_packets` and
+        // fall through to Symphonia PCM decode).
+        for split in (64..mp3_bytes.len().min(1200)).step_by(17) {
+            if let Some((desc, payload, ftype, _)) = parse_stream_buffer(&mp3_bytes[..split], 0) {
+                assert_eq!(ftype, fourcc(b"MPG3"));
+                assert!(matches!(desc.format, AudioFormat::MpegLayer3));
+                assert!(matches!(payload, StreamPayload::Compressed(_)));
+            }
+        }
     }
 }

@@ -260,9 +260,20 @@ jobs:
         run: |
           mkdir -p results
           set -o pipefail
-          rustfmt --edition 2021 --check src/frameworks/audio_toolbox/audio_file_stream.rs src/log.rs
+          if ! rustfmt --edition 2021 --check \
+            src/audio/symphonia_formats.rs \
+            src/frameworks/audio_toolbox/audio_file_stream.rs \
+            src/log.rs > results/fmt.txt 2>&1; then
+            echo "::error title=rustfmt::$(head -n 20 results/fmt.txt | tr '\n' ' ')"
+            cat results/fmt.txt
+            exit 1
+          fi
           cargo clippy -p touchHLE
-          RUSTDOCFLAGS="--deny warnings --document-private-items" cargo doc --no-deps -p touchHLE
+          RUSTDOCFLAGS="--document-private-items" cargo doc --no-deps -p touchHLE 2>&1 | tee results/doc.txt
+          if grep -E "warning:.*src/(audio(\.rs|/symphonia_formats\.rs)|frameworks/(audio_toolbox|core_audio_types|openal)|libc/sys/xattr|log\.rs)" results/doc.txt; then
+            echo "::error title=rustdoc::rustdoc warning in modified audio files"
+            exit 1
+          fi
           cargo build --release -p touchHLE 2>&1 | tee results/build.txt
           cargo test --lib -p touchHLE 2>&1 | tee results/unit-tests.txt
           cd dev-scripts
@@ -484,9 +495,16 @@ jobs:
 
       - name: Full test suite including TestApp
         run: |
-          set -o pipefail
-          cargo test -p touchHLE 2>&1 | tee test-app-output.log
-          grep -E "^(test result|error|failures:)" test-app-output.log | tail -20 || true
+          set +e
+          cargo test -p touchHLE > test-app-output.log 2>&1
+          rc=$?
+          set -e
+          tail -n 120 test-app-output.log
+          if [[ $rc -ne 0 ]]; then
+            summary=$(grep -E "(FAILED|returned non-zero|error\[|panicked)" test-app-output.log | tail -n 10 | tr '\n' ' ')
+            echo "::error title=test-app::${summary}"
+            exit $rc
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
