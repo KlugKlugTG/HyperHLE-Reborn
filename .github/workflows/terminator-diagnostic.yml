@@ -9,16 +9,9 @@ on:
         description: How long to let the game run
         default: "25"
         type: string
-      commit_results:
-        description: Commit trimmed diagnostic results back to the branch
-        default: "true"
-        type: string
 
-# TEMPORARY contents:write for pushing trimmed diagnostic summaries back to the
-# working branch while diagnosing from a network-restricted sandbox. Revert to
-# contents:read and remove the push-back step before opening the PR.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: terminator-diagnostic-${{ github.ref }}
@@ -261,12 +254,15 @@ jobs:
           strings -a "$exe" | grep -iE "audio|sound|sfx|music|openal|alBuffer|alSource|caf|wav|mp3|ima4|adpcm|pcm|error|fail" \
             | head -n 500 > results/audio-strings.txt || true
 
-      - name: Build release emulator and run unit tests
+      - name: Build release emulator, lint, and run unit tests
         env:
           ALSOFT_DRIVERS: "null"
         run: |
           mkdir -p results
           set -o pipefail
+          rustfmt --edition 2021 --check src/frameworks/audio_toolbox/audio_file_stream.rs src/log.rs
+          cargo clippy -p touchHLE
+          RUSTDOCFLAGS="--deny warnings --document-private-items" cargo doc --no-deps -p touchHLE
           cargo build --release -p touchHLE 2>&1 | tee results/build.txt
           cargo test --lib -p touchHLE 2>&1 | tee results/unit-tests.txt
           cd dev-scripts
@@ -281,7 +277,7 @@ jobs:
           pactl set-default-sink ci_sink
           pactl info | tee results/pulse-info.txt
 
-      - name: Smoke-test headless mode (default vs --zero-memory-on-alloc)
+      - name: Smoke-test headless mode
         run: |
           rm -rf run-headless && cp -r emulator run-headless
           cd run-headless
@@ -290,24 +286,8 @@ jobs:
             timeout 15s ./touchHLE "$RUNNER_TEMP/terminator/game.ipa" --headless --no-error-popup \
             > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
           echo "headless exit status: $?" >> "$GITHUB_WORKSPACE/results/headless-stdout.txt"
-          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
-
-          rm -rf "$GITHUB_WORKSPACE/run-headless-zmoa" && cp -r "$GITHUB_WORKSPACE/emulator" "$GITHUB_WORKSPACE/run-headless-zmoa"
-          cd "$GITHUB_WORKSPACE/run-headless-zmoa"
-          ALSOFT_DRIVERS=null TOUCHHLE_TRACE_AUDIO=1 \
-            timeout 15s ./touchHLE "$RUNNER_TEMP/terminator/game.ipa" --headless --no-error-popup --zero-memory-on-alloc \
-            > "$GITHUB_WORKSPACE/results/headless-zmoa-stdout.txt" 2>&1
-          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-zmoa-log.txt" 2>/dev/null || true
           set -e
-
-          cd "$GITHUB_WORKSPACE"
-          {
-            echo "=== DEFAULT HEADLESS (first 40 audio stream / buffer lines) ==="
-            grep -aE "AudioFileStream|alBufferData" results/headless-log.txt | head -n 40 || true
-            echo ""
-            echo "=== --zero-memory-on-alloc HEADLESS (first 40 audio stream / buffer lines) ==="
-            grep -aE "AudioFileStream|alBufferData" results/headless-zmoa-log.txt | head -n 40 || true
-          } > results/headless-buf-compare.txt
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
 
       - name: Run with Xvfb, PulseAudio WAV capture, and UI/gameplay taps
         run: |
@@ -337,8 +317,8 @@ jobs:
             --step "5:0.165,0.88" \
             --step "5:0.67,0.33" \
             --step "6:0.67,0.50" \
-            --step "8:0.88,0.12" \
-            --step "8:0.85,0.80*4" \
+            --step "10:0.49,0.90" \
+            --step "8:0.88,0.78*5" \
             --final-wait 4 \
             -- --no-error-popup --overlay=off \
             > results/tap-stdout.txt 2>&1
@@ -408,45 +388,44 @@ jobs:
                       out.write(l + "\n")
           PY
 
+      - name: Verify audio and gameplay assertions
+        run: |
+          python3 - results <<'PY'
+          import os, re, struct, sys, wave
+
+          res_dir = sys.argv[1]
+          with open(os.path.join(res_dir, "tap-stdout.txt")) as f:
+              tap_out = f.read()
+          assert "PASS" in tap_out, f"ai-tap-sequence did not PASS:\n{tap_out}"
+
+          with open(os.path.join(res_dir, "x11-log.txt"), "r", errors="replace") as f:
+              log = f.read()
+
+          sfx_bufs = re.findall(r"alBufferData\(buffer=(\d+),.*?nonzero=(\d+)\)", log)
+          sfx_1_63 = [(int(b), int(nz)) for b, nz in sfx_bufs if 1 <= int(b) <= 63]
+          assert len(sfx_1_63) >= 60, f"Expected >=60 SFX buffers, got {len(sfx_1_63)}"
+          zero_sfx = [b for b, nz in sfx_1_63 if nz == 0]
+          assert not zero_sfx, f"SFX buffers with zero audio payload: {zero_sfx}"
+
+          plays = re.findall(r"alSourcePlay\(source=(\d+)\) -> state=0x1012,.*?buffer=(\d+)", log)
+          sfx_plays = [(int(s), int(b)) for s, b in plays if int(b) > 0]
+          assert len(sfx_plays) >= 2, f"Expected SFX sources to reach AL_PLAYING, got {plays}"
+
+          wav_path = os.path.join(res_dir, "mixed-output.wav")
+          with wave.open(wav_path, "rb") as wf:
+              raw = wf.readframes(wf.getnframes())
+          samples = struct.unpack(f"<{len(raw)//2}h", raw[:(len(raw)//2)*2])
+          peak = max(abs(s) for s in samples)
+          nonzero = sum(1 for s in samples if s != 0)
+          assert peak > 1000 and nonzero > 100000, f"WAV silent: peak={peak}, nonzero={nonzero}"
+          print(f"Verified {len(sfx_1_63)} non-zero SFX buffers, {len(sfx_plays)} SFX AL_PLAYING events, WAV peak={peak} nonzero={nonzero}")
+          PY
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: terminator-diagnostic
           path: results/
-
-      # TEMPORARY step: commit compact diagnostic summaries + small screenshots
-      # back to the branch so the network-restricted sandbox can inspect them.
-      - name: Commit trimmed diagnostic results back to branch
-        if: ${{ always() && github.event.inputs.commit_results != 'false' }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          out="terminator-diag-results"
-          rm -rf "$out" && mkdir -p "$out/shots-small"
-          for f in build.txt unit-tests.txt archive-metadata.txt info-plist.txt \
-                   bundle-files.txt audio-assets.txt \
-                   exe-info.txt undefined-symbols.txt audio-symbols.txt audio-strings.txt \
-                   pulse-info.txt pulse-sink-inputs.txt audio-analysis.txt audio-log-filtered.txt \
-                   tap-stdout.txt; do
-            if [[ -f "results/$f" ]]; then
-              tail -c 250000 "results/$f" > "$out/$f"
-            fi
-          done
-          if [[ -f "results/headless-log.txt" ]]; then
-            tail -n 250 "results/headless-log.txt" > "$out/headless-log-tail.txt"
-          fi
-          if [[ -f "results/x11-log.txt" ]]; then
-            head -n 300 "results/x11-log.txt" > "$out/x11-log-head.txt"
-            tail -n 300 "results/x11-log.txt" > "$out/x11-log-tail.txt"
-          fi
-          cp results/shots-small/*.png "$out/shots-small/" 2>/dev/null || true
-          cp results/shots/metrics.json "$out/metrics.json" 2>/dev/null || true
-          git add -f "$out"
-          git commit -m "ci: Terminator diagnostic results [skip ci]" || echo "nothing to commit"
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
-            sleep 5
-          done
 
   test-app:
     runs-on: ubuntu-24.04

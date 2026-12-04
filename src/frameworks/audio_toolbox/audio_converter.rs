@@ -582,13 +582,13 @@ fn AudioConverterFillComplexBuffer(
     log_dbg!(
         "AudioConverterFillComplexBuffer({} sr={} ch={} bpc={} -> {} sr={} ch={} bpc={}, req_pkts={})",
         debug_fourcc(converter.source_format.format_id),
-         { converter.source_format.sample_rate },
-         { converter.source_format.channels_per_frame },
-         { converter.source_format.bits_per_channel },
+        { converter.source_format.sample_rate },
+        { converter.source_format.channels_per_frame },
+        { converter.source_format.bits_per_channel },
         debug_fourcc(converter.dest_format.format_id),
-         { converter.dest_format.sample_rate },
-         { converter.dest_format.channels_per_frame },
-         { converter.dest_format.bits_per_channel },
+        { converter.dest_format.sample_rate },
+        { converter.dest_format.channels_per_frame },
+        { converter.dest_format.bits_per_channel },
         if io_output_data_packet_size.is_null() {
             0
         } else {

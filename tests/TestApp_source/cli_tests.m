@@ -7531,6 +7531,7 @@ int test_pthread_static_tls(void);
 int test_pthread_dynamic_tls(void);
 int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
+int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 // clang-format on
 
 int test_munmap_partial_mapping(void) {
@@ -7938,6 +7939,7 @@ struct {
     FUNC_DEF(test_libxml_xpath_document_and_namespace_nodes),
     FUNC_DEF(test_UIView_animation_default_delegate_selectors),
     FUNC_DEF(test_UIApplication_headless_orientation_and_idle_timer),
+    FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
 };
 
 // The dispatch tests that used to live here are gone with the revert of
@@ -8589,6 +8591,216 @@ int test_UIApplication_headless_orientation_and_idle_timer(void) {
     [application release];
   }
   [pool drain];
+  return 0;
+}
+
+typedef void *TestAudioFileStreamID;
+typedef void (*TestAFSPropertyListenerProc)(void *inClientData,
+                                            TestAudioFileStreamID inStream,
+                                            uint32_t inPropertyID,
+                                            uint32_t *ioFlags);
+typedef void (*TestAFSPacketsProc)(void *inClientData,
+                                   uint32_t inNumberBytes,
+                                   uint32_t inNumberPackets,
+                                   const void *inInputData,
+                                   void *inPacketDescriptions);
+
+extern int32_t AudioFileStreamOpen(void *inClientData,
+                                   TestAFSPropertyListenerProc inPropProc,
+                                   TestAFSPacketsProc inPacketsProc,
+                                   uint32_t inFileTypeHint,
+                                   TestAudioFileStreamID *outStream);
+extern int32_t AudioFileStreamParseBytes(TestAudioFileStreamID inStream,
+                                         uint32_t inDataByteSize,
+                                         const void *inData,
+                                         uint32_t inFlags);
+extern int32_t AudioFileStreamGetProperty(TestAudioFileStreamID inStream,
+                                          uint32_t inPropertyID,
+                                          uint32_t *ioPropertyDataSize,
+                                          void *outPropertyData);
+extern int32_t AudioFileStreamClose(TestAudioFileStreamID inStream);
+#ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
+extern signed char alIsExtensionPresent(const char *extname);
+#endif
+
+struct TestAudioStreamBasicDescription {
+  double mSampleRate;
+  uint32_t mFormatID;
+  uint32_t mFormatFlags;
+  uint32_t mBytesPerPacket;
+  uint32_t mFramesPerPacket;
+  uint32_t mBytesPerFrame;
+  uint32_t mChannelsPerFrame;
+  uint32_t mBitsPerChannel;
+  uint32_t mReserved;
+};
+
+struct TestAFSProbe {
+  struct TestAudioStreamBasicDescription format;
+  uint32_t byteCount32;
+  uint32_t ready;
+  int propCalls;
+  int nullFlagsSeen;
+  const uint8_t *lastInputPtr;
+  uint32_t totalBytes;
+  uint32_t totalPackets;
+  int nonNullDescsSeen;
+  uint8_t copied[32];
+};
+
+static void test_afs_prop_listener(void *inClientData,
+                                   TestAudioFileStreamID inStream,
+                                   uint32_t inPropertyID,
+                                   uint32_t *ioFlags) {
+  struct TestAFSProbe *p = (struct TestAFSProbe *)inClientData;
+  p->propCalls++;
+  if (ioFlags == NULL) {
+    p->nullFlagsSeen = 1;
+    return;
+  }
+  // Dereference ioFlags to ensure host passes a valid guest pointer.
+  volatile uint32_t flagsVal = *ioFlags;
+  (void)flagsVal;
+
+  uint32_t sz = 0;
+  if (inPropertyID == 0x64666d74u) { // 'dfmt'
+    sz = sizeof(p->format);
+    AudioFileStreamGetProperty(inStream, inPropertyID, &sz, &p->format);
+  } else if (inPropertyID == 0x62636e74u) { // 'bcnt' into 4-byte UInt32
+    sz = sizeof(p->byteCount32);
+    AudioFileStreamGetProperty(inStream, inPropertyID, &sz, &p->byteCount32);
+  } else if (inPropertyID == 0x72656479u) { // 'redy'
+    sz = sizeof(p->ready);
+    AudioFileStreamGetProperty(inStream, inPropertyID, &sz, &p->ready);
+  }
+}
+
+static void test_afs_packets_listener(void *inClientData,
+                                      uint32_t inNumberBytes,
+                                      uint32_t inNumberPackets,
+                                      const void *inInputData,
+                                      void *inPacketDescriptions) {
+  struct TestAFSProbe *p = (struct TestAFSProbe *)inClientData;
+  p->lastInputPtr = (const uint8_t *)inInputData;
+  if (inPacketDescriptions != NULL) {
+    p->nonNullDescsSeen = 1;
+  }
+  if (p->totalBytes + inNumberBytes <= sizeof(p->copied)) {
+    memcpy(p->copied + p->totalBytes, inInputData, inNumberBytes);
+  }
+  p->totalBytes += inNumberBytes;
+  p->totalPackets += inNumberPackets;
+}
+
+static void build_test_wav(uint8_t *out, uint16_t bitsPerSample,
+                           uint32_t sampleRate, const uint8_t *pcm,
+                           uint32_t pcmLen) {
+  uint16_t channels = 1;
+  uint16_t blockAlign = (uint16_t)(channels * (bitsPerSample / 8));
+  uint32_t byteRate = sampleRate * blockAlign;
+  uint32_t riffLen = 36 + pcmLen;
+  uint32_t fmtLen = 16;
+  uint16_t pcmTag = 1;
+  memcpy(out + 0, "RIFF", 4);
+  memcpy(out + 4, &riffLen, 4);
+  memcpy(out + 8, "WAVEfmt ", 8);
+  memcpy(out + 16, &fmtLen, 4);
+  memcpy(out + 20, &pcmTag, 2);
+  memcpy(out + 22, &channels, 2);
+  memcpy(out + 24, &sampleRate, 4);
+  memcpy(out + 28, &byteRate, 4);
+  memcpy(out + 32, &blockAlign, 2);
+  memcpy(out + 34, &bitsPerSample, 2);
+  memcpy(out + 36, "data", 4);
+  memcpy(out + 40, &pcmLen, 4);
+  memcpy(out + 44, pcm, pcmLen);
+}
+
+// Exercises AudioFileStream RIFF WAVE LPCM parsing (one-shot zero-copy and
+// multi-chunk streaming), 40-byte Float64 ASBD layout, ioFlags pointer ABI,
+// and OpenAL's AL_EXT_STATIC_BUFFER extension query.
+// https://developer.apple.com/documentation/audiotoolbox/audio_file_stream_services
+int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void) {
+  if (sizeof(struct TestAudioStreamBasicDescription) != 40)
+    return -1;
+
+  // 1. One-shot 16-bit 22050 Hz mono WAVE (Gameloft SoundDataParser pattern).
+  const uint8_t pcm16[8] = {0xa8, 0xfe, 0x1b, 0xf2, 0xf6, 0xf5, 0x29, 0xfd};
+  uint8_t wav16[44 + 8];
+  build_test_wav(wav16, 16, 22050, pcm16, sizeof(pcm16));
+
+  struct TestAFSProbe probe1;
+  memset(&probe1, 0, sizeof(probe1));
+  TestAudioFileStreamID stream1 = NULL;
+  if (AudioFileStreamOpen(&probe1, test_afs_prop_listener,
+                          test_afs_packets_listener, 0, &stream1) != 0 ||
+      stream1 == NULL)
+    return -2;
+  if (AudioFileStreamParseBytes(stream1, sizeof(wav16), wav16, 0) != 0)
+    return -3;
+  if (probe1.nullFlagsSeen || probe1.nonNullDescsSeen || probe1.ready != 1)
+    return -4;
+  // kAudioFormatLinearPCM = 'lpcm' (0x6c70636d), SignedInteger|Packed = 0xc.
+  if (probe1.format.mSampleRate != 22050.0 ||
+      probe1.format.mFormatID != 0x6c70636du ||
+      probe1.format.mFormatFlags != 0x0cu ||
+      probe1.format.mBytesPerPacket != 2 ||
+      probe1.format.mFramesPerPacket != 1 ||
+      probe1.format.mBytesPerFrame != 2 ||
+      probe1.format.mChannelsPerFrame != 1 ||
+      probe1.format.mBitsPerChannel != 16)
+    return -5;
+  if (probe1.byteCount32 != 8 || probe1.totalBytes != 8 ||
+      probe1.totalPackets != 4 || memcmp(probe1.copied, pcm16, 8) != 0)
+    return -6;
+  // Zero-copy contract: inInputData remains valid even after Close because it
+  // points into the caller's wav16 buffer (or survives until Close).
+  if (probe1.lastInputPtr == NULL ||
+      memcmp(probe1.lastInputPtr, pcm16, 8) != 0)
+    return -7;
+  AudioFileStreamClose(stream1);
+  if (probe1.lastInputPtr == wav16 + 44 &&
+      memcmp(probe1.lastInputPtr, pcm16, 8) != 0)
+    return -8;
+
+  // 2. Multi-chunk 8-bit 16000 Hz mono WAVE (unsigned Packed = 0x8).
+  const uint8_t pcm8[6] = {0x90, 0x70, 0xa0, 0x60, 0xb0, 0x50};
+  uint8_t wav8[44 + 6];
+  build_test_wav(wav8, 8, 16000, pcm8, sizeof(pcm8));
+
+  struct TestAFSProbe probe2;
+  memset(&probe2, 0, sizeof(probe2));
+  TestAudioFileStreamID stream2 = NULL;
+  if (AudioFileStreamOpen(&probe2, test_afs_prop_listener,
+                          test_afs_packets_listener, 0, &stream2) != 0)
+    return -9;
+  if (AudioFileStreamParseBytes(stream2, 20, wav8, 0) != 0)
+    return -10;
+  if (probe2.totalBytes != 0)
+    return -11;
+  if (AudioFileStreamParseBytes(stream2, 27, wav8 + 20, 0) != 0)
+    return -12;
+  if (probe2.format.mSampleRate != 16000.0 ||
+      probe2.format.mFormatFlags != 0x08u || probe2.totalBytes != 3)
+    return -13;
+  // Chunked guest buffer must remain valid and non-zero until Close.
+  if (probe2.lastInputPtr == NULL ||
+      memcmp(probe2.lastInputPtr, pcm8, 3) != 0)
+    return -14;
+  if (AudioFileStreamParseBytes(stream2, 3, wav8 + 47, 0) != 0)
+    return -15;
+  if (probe2.totalBytes != 6 || probe2.totalPackets != 6 ||
+      memcmp(probe2.copied, pcm8, 6) != 0)
+    return -16;
+  AudioFileStreamClose(stream2);
+
+#ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
+  if (alIsExtensionPresent("AL_EXT_STATIC_BUFFER") != 1)
+    return -17;
+  if (alIsExtensionPresent("AL_EXT_DOES_NOT_EXIST") != 0)
+    return -18;
+#endif
+
   return 0;
 }
 // clang-format on

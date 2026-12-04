@@ -606,7 +606,9 @@ fn alGetError(env: &mut Environment) -> i32 {
     // это.
     try_get_context!(env, context, al::AL_NO_ERROR);
     let res = unsafe { context.GetError() };
-    log_dbg!("alGetError() => {:#x}", res);
+    if res != al::AL_NO_ERROR {
+        log_dbg!("alGetError() => {:#x}", res);
+    }
     res
 }
 

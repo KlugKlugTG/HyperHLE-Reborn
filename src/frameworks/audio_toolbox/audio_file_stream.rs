@@ -226,11 +226,10 @@ fn notify_property(
     let flags_ptr: MutPtr<u32> = env
         .mem
         .alloc_and_write(kAudioFileStreamPropertyFlag_PropertyIsCached);
-    <GuestFunction as CallFromHost<(), (MutVoidPtr, AudioFileStreamID, u32, MutPtr<u32>)>>::call_from_host(
-        &proc,
-        env,
-        (user_data, stream, property_id, flags_ptr),
-    );
+    <GuestFunction as CallFromHost<
+        (),
+        (MutVoidPtr, AudioFileStreamID, u32, MutPtr<u32>),
+    >>::call_from_host(&proc, env, (user_data, stream, property_id, flags_ptr));
     env.mem.free(flags_ptr.cast());
 }
 
@@ -1458,5 +1457,89 @@ mod stream_format_tests {
         descriptions[1].mDataByteSize = 418;
         assert!(!desc_is_uniform(&descriptions));
         assert!(desc_is_uniform(&[]));
+    }
+
+    #[test]
+    fn skips_odd_sized_riff_chunks_and_preserves_raw_in_buffer_offset() {
+        let samples: [u8; 6] = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66];
+        // Build a RIFF WAVE with a 3-byte odd-sized JUNK chunk (+ 1 pad byte)
+        // between `fmt ` and `data`, verifying RIFF even-byte chunk alignment
+        // and exact `data_offset` tracking for zero-copy `inData` delivery.
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        let riff_len: u32 = 4 + (8 + 16) + (8 + 4) + (8 + samples.len() as u32);
+        wav.extend_from_slice(&riff_len.to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        wav.extend_from_slice(&1u16.to_le_bytes()); // mono
+        wav.extend_from_slice(&16000u32.to_le_bytes());
+        wav.extend_from_slice(&32000u32.to_le_bytes());
+        wav.extend_from_slice(&2u16.to_le_bytes());
+        wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"JUNK");
+        wav.extend_from_slice(&3u32.to_le_bytes());
+        wav.extend_from_slice(&[0xAA, 0xBB, 0xCC, 0x00]); // 3 bytes + 1 pad
+        let expected_data_off = wav.len() + 8;
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&(samples.len() as u32).to_le_bytes());
+        wav.extend_from_slice(&samples);
+
+        let (desc, payload, ftype, data_off) = parse_stream_buffer(&wav, 0).unwrap();
+        assert_eq!(ftype, fourcc(b"WAVE"));
+        assert_eq!(data_off, expected_data_off as i64);
+        assert_eq!(desc.sample_rate, 16000.0);
+        match payload {
+            StreamPayload::LinearPcm {
+                pcm_bytes,
+                total_byte_count,
+                bytes_per_packet,
+                raw_in_buffer,
+            } => {
+                assert!(raw_in_buffer);
+                assert_eq!(total_byte_count, 6);
+                assert_eq!(bytes_per_packet, 2);
+                assert_eq!(pcm_bytes, &samples[..]);
+            }
+            StreamPayload::Compressed(_) => panic!("expected LinearPcm"),
+        }
+    }
+
+    #[test]
+    fn supports_canonical_and_alias_property_fourccs() {
+        let samples: [u8; 4] = [0x01, 0x02, 0x03, 0x04];
+        let wav = make_wav(16, 1, 22050, &samples);
+        let (desc, payload, file_type, data_offset) = parse_stream_buffer(&wav, 0).unwrap();
+        let mut host = AudioFileStreamHostObject {
+            client_data: MutVoidPtr::null(),
+            property_listener: None,
+            packets_proc: None,
+            file_type_hint: 0,
+            buffer: wav,
+            parsed: Some(ParsedStream {
+                payload,
+                description: describe_format(&desc),
+                file_type,
+                data_offset,
+                reported: ReportedProperties::default(),
+            }),
+            next_packet: 0,
+            client_magic_cookie: Some(vec![0xDE, 0xAD]),
+            allocated_buffers: Vec::new(),
+        };
+
+        for id in [fourcc(b"pkub"), fourcc(b"pksz")] {
+            assert!(property_is_known(id));
+            assert_eq!(property_size(&host, id), Some(4));
+            assert_eq!(read_property(&host, id).unwrap(), 2u32.to_le_bytes());
+        }
+        for id in [fourcc(b"mgic"), fourcc(b"mgc ")] {
+            assert!(property_is_known(id));
+            assert!(is_writable_property(id));
+            assert_eq!(property_size(&host, id), Some(2));
+            assert_eq!(read_property(&host, id).unwrap(), vec![0xDE, 0xAD]);
+        }
+        host.client_magic_cookie = None;
+        assert_eq!(property_size(&host, fourcc(b"mgic")), None);
     }
 }
