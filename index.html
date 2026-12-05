@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HyperHLE-Reborn — run early iPhone OS apps in your browser</title>
+<meta name="description" content="A real HyperHLE-Reborn / touchHLE emulator compiled to WebAssembly. Drop in your own decrypted .ipa and run early iPhone OS apps right in the browser — no install, nothing uploaded.">
+<meta property="og:title" content="HyperHLE-Reborn — the emulator, in your browser">
+<meta property="og:description" content="Drop your own .ipa into the page and run early iPhone OS apps on a real emulator, compiled to WebAssembly. Nothing is uploaded.">
+<meta property="og:image" content="https://klugklugtg.github.io/HyperHLE-Reborn/img/logo.png">
+<meta property="og:url" content="https://klugklugtg.github.io/HyperHLE-Reborn/">
+<link rel="icon" type="image/png" href="img/logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#top">
+      <img src="img/logo.png" alt="" width="30" height="30">
+      <span>HyperHLE<b>-Reborn</b></span>
+    </a>
+    <nav class="nav">
+      <a href="#demo">Demo</a>
+      <a href="#how">How it works</a>
+      <a href="#limits">Notes</a>
+      <a href="https://github.com/KlugKlugTG/HyperHLE-Reborn" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero-tight">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>The emulator, right in&nbsp;your&nbsp;browser</h1>
+        <p class="hero-sub">A real high-level iPhone OS emulator compiled to WebAssembly.
+        Drop in your own decrypted <span class="mono">.ipa</span> and run it — nothing is uploaded anywhere.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#demo">Open the demo ↓</a>
+          <a class="btn btn-ghost" href="https://github.com/KlugKlugTG/HyperHLE-Reborn" target="_blank" rel="noopener">View source</a>
+        </div>
+        <p class="hero-meta">WebAssembly build · MPL-2.0 · works offline after first load</p>
+      </div>
+      <div class="hero-earth" aria-hidden="true"><img src="img/earth.jpg" alt=""></div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="demo">
+    <div class="wrap">
+      <p class="overline">Live demo</p>
+      <h2>Drop an .ipa, press Run</h2>
+      <p class="section-sub">Use a decrypted iPhone OS app you legally own. The file never leaves
+      your browser — it is kept in this page's storage and run locally by the emulator.</p>
+
+      <div class="demo-grid">
+        <div class="apps-card" id="appsCard">
+          <div class="apps-head">
+            <h3>Your apps</h3>
+            <button class="btn btn-small btn-ghost" id="addBtn" type="button">+ Add .ipa</button>
+            <input id="fileInput" type="file" accept=".ipa" multiple hidden>
+          </div>
+          <div class="dropzone" id="dropzone">
+            <div class="dz-icon" aria-hidden="true">⬇</div>
+            <p><b>Drag &amp; drop .ipa files here</b><br>or click to choose files</p>
+            <p class="fineprint">Files stay in this browser (IndexedDB) — you only add them once.</p>
+          </div>
+          <ul class="app-list" id="appList" hidden></ul>
+          <div class="apps-foot" id="appsFoot" hidden>
+            <button class="linklike" id="forgetAll" type="button">Remove all apps</button>
+            <span class="fineprint">Saves are kept per-app in IndexedDB.</span>
+          </div>
+        </div>
+
+        <div class="stage-col">
+          <div class="stage" id="stage">
+            <div class="stage-idle" id="stageIdle">
+              <img src="img/logo.png" alt="" width="72" height="70">
+              <p>Pick an app on the left, then press <b>Run</b>.</p>
+            </div>
+            <canvas id="canvas" class="hidden" oncontextmenu="event.preventDefault()"></canvas>
+            <div class="stage-status" id="stageStatus">Loading engine…</div>
+            <div class="stage-corner">
+              <button class="sbtn" id="restartBtn" type="button" hidden>Restart</button>
+              <button class="sbtn" id="fullscreenBtn" type="button" hidden>Fullscreen</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <p class="overline">How it works</p>
+      <h2>Three things happen when you press Run</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-n">1</div>
+          <h3>Your .ipa is read locally</h3>
+          <p>The archive is stored in your browser's IndexedDB. Nothing is uploaded — the
+          demo has no server that could see your files.</p>
+        </div>
+        <div class="step">
+          <div class="step-n">2</div>
+          <h3>The emulator takes the place of iPhone&nbsp;OS</h3>
+          <p>High-level emulation: the app's own ARM code runs on a portable interpreter compiled
+          to WebAssembly, while UIKit, OpenGL&nbsp;ES&nbsp;1.1 (on WebGL&nbsp;2) and audio are
+          reimplemented by the emulator itself.</p>
+        </div>
+        <div class="step">
+          <div class="step-n">3</div>
+          <h3>Saves stay between sessions</h3>
+          <p>The app's sandbox is mounted on IndexedDB, so progress survives page reloads.
+          To wipe everything, clear this page's site data in your browser settings.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="limits">
+    <div class="wrap">
+      <p class="overline">Good to know</p>
+      <h2>Notes &amp; limits</h2>
+      <div class="notes-grid">
+        <div class="note">
+          <h3>What runs well</h3>
+          <p>Games and apps from the iPhone OS 2–4 era. Check the
+          <a href="https://appdb.touchhle.org/" target="_blank" rel="noopener">compatibility database</a>
+          before trying something specific.</p>
+        </div>
+        <div class="note">
+          <h3>Decrypted apps only</h3>
+          <p>The binary inside the .ipa must be decrypted — App-Store-encrypted binaries
+          can't be emulated. Same rule as the native emulator.</p>
+        </div>
+        <div class="note">
+          <h3>No networking in the demo</h3>
+          <p>Apps that talk to dead online services can't reach them from the browser demo.
+          Offline play works fine.</p>
+        </div>
+        <div class="note">
+          <h3>Performance</h3>
+          <p>Expect roughly console-generation-era speeds: a modern desktop browser is the
+          smoothest experience. Complex 3D titles may run below full speed.</p>
+        </div>
+        <div class="note">
+          <h3>Movies may be skipped</h3>
+          <p>Some apps play old MPEG-4 Part&nbsp;2 videos that browsers can't decode; the
+          emulator skips them after a moment.</p>
+        </div>
+        <div class="note">
+          <h3>Legal</h3>
+          <p>This page ships no Apple firmware and no app content. Only run software you are
+          legally permitted to. Not affiliated with or endorsed by Apple&nbsp;Inc.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section dark" id="credits">
+    <div class="wrap">
+      <p class="overline overline-dark">Credits</p>
+      <h2>Standing on real shoulders</h2>
+      <p>The browser engine is <a href="https://touchhle.org/" target="_blank" rel="noopener">touchHLE</a>
+      (the ancestor of the HyperHLE-Reborn codebase) compiled to WebAssembly, using the
+      approach proven by the <a href="https://github.com/vyonizr/8-bit-rebellion-web" target="_blank" rel="noopener">8-Bit Rebellion web port</a>:
+      a portable ARM interpreter, OpenGL&nbsp;ES&nbsp;1.1 over WebGL&nbsp;2 and Asyncify coroutines.</p>
+      <p>The bundled demo app, <a href="https://touchhle.org/app-archive/" target="_blank" rel="noopener">Touch &amp; Go</a>
+      (2009), is distributed with the kind permission of TheGameCreators — grab it there
+      and drop it straight into this page.</p>
+      <p class="fineprint">HyperHLE-Reborn is MPL-2.0 open source. iPhone, iPod touch and iPad are
+      trademarks of Apple Inc. This project is not affiliated with or endorsed by Apple.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <p>HyperHLE-Reborn — a community continuation of touchHLE · <a href="https://github.com/KlugKlugTG/HyperHLE-Reborn" target="_blank" rel="noopener">GitHub</a></p>
+    <p class="fineprint">Emulation ≠ piracy: only use apps you legally own.</p>
+  </div>
+</footer>
+
+<script src="dist/touchHLE.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
