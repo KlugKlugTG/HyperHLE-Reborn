@@ -1,0 +1,906 @@
+### results/x11-log.txt (5295 lines) - first 120 lines
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (50f110b)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47555282363.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Guitar Hero
+- Version: 1.0
+- Identifier: com.activision.guitarhero
+- Internal name (canonical): guitarhero.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Default.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "GHAspen"
+HyperHLE::mach_o: Warning: Unexpected segment name: __UNIXSTACK
+HyperHLE::mach_o: Warning: unexpected initial thread state in "GHAspen": Arm { __r: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], __sp: 788529152, __lr: 0, __pc: 719088, __cpsr: 0 }; falling back to extracted PC if present.
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSObject initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static allocWithZone:]
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/GHAspen"]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor initWithRed:green:blue:alpha:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool init]
+HyperHLE::objc::messages: MSGTRACE t0 [GameThread init:argv:]
+HyperHLE::objc::messages: MSGTRACE t0 [GameThread initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [GameThread alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [GameThread allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [GameThread init]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView open]
+HyperHLE::objc::messages: MSGTRACE t0 [UIResponder initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen mainScreen]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView class]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer class]
+HyperHLE::objc::messages: MSGTRACE t0 [CALayer initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer layer]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer init]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer class]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView frame]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer frame]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView transform]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer affineTransform]
+HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [EAGLView 0x2f01cf10 setFrame: (before)] bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 }
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setPosition:]
+HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setBounds:]
+HyperHLE::objc::messages: MSGTRACE t0 [EAGLView autoresizesSubviews]
+HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [EAGLView 0x2f01cf10 setFrame: (after)] bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 }
+HyperHLE::objc::messages: MSGTRACE t0 [NSThread alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSThread initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [NSThread allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSThread initWithTarget:selector:object:]
+HyperHLE::objc::messages: MSGTRACE t0 [GameThread retain]
+HyperHLE::objc::messages: MSGTRACE t0 [NSThread setStackSize:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool release]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool new]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication new]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSBundle mainBundle]
+HyperHLE::objc::messages: MSGTRACE t0 [NSBundle initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static pathForResource:ofType:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static pathForResource:ofType:inDirectory:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static resourcePath]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static bundlePath]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByAppendingPathComponent:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+
+### interesting lines
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+28:HyperHLE::mach_o: Warning: Unexpected segment name: __UNIXSTACK
+29:HyperHLE::mach_o: Warning: unexpected initial thread state in "GHAspen": Arm { __r: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], __sp: 788529152, __lr: 0, __pc: 719088, __cpsr: 0 }; falling back to extracted PC if present.
+729:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection alloc]
+731:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection initialize]
+732:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection initWithCoder:]
+735:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection retain]
+738:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection connect]
+763:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection release]
+764:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection release]
+959:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection dealloc]
+1101:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x6e756f62; returning "<unknown>".
+1163:HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
+1189:HyperHLE: Core Animation compositor FPS: 29.77
+1235:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=290 self_ms=0.074
+1267:HyperHLE: Core Animation compositor FPS: 52.01
+1277:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+1329:HyperHLE: Core Animation compositor FPS: 29.12
+1334:HyperHLE::frameworks::opengles::gles_guest: Shader 12 compile failed: 0:61(27): error: no function with name 'texture2DLod'
+1345:HyperHLE::frameworks::opengles::gles_guest: Shader 23 compile failed: 0:61(27): error: no function with name 'texture2DLod'
+1349:HyperHLE::frameworks::opengles::gles_guest: Shader 26 compile failed: 0:61(27): error: no function with name 'texture2DLod'
+1350:0:88(17): warning: `shadedPixel' used uninitialized
+1355:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
+1356:0:88(17): warning: `shadedPixel' used uninitialized
+1358:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
+1359:0:88(17): warning: `shadedPixel' used uninitialized
+1361:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
+1362:0:88(17): warning: `shadedPixel' used uninitialized
+1364:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
+1365:0:88(17): warning: `shadedPixel' used uninitialized
+1367:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
+1368:0:88(17): warning: `shadedPixel' used uninitialized
+1404:HyperHLE::frameworks::audio_toolbox::audio_session: TODO: AudioSessionGetProperty UNIMPLEMENTED write for 'colt'
+1494:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=28 self_ms=0.010
+1495:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=26 self_ms=0.010
+1558:HyperHLE: Core Animation compositor FPS: 55.28
+1597:HyperHLE::objc::messages: MSGTRACE t0 [NSPersistentStoreCoordinator addPersistentStoreWithType:configuration:URL:options:error:]
+1623:HyperHLE::objc::messages: MSGTRACE t0 [NSManagedObjectContext executeFetchRequest:error:]
+1624:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1627:HyperHLE::objc::messages: MSGTRACE t0 [SaveDataManager printError:]
+1670:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1673:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1732:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1953:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1955:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1965:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1979:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2114:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2468:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2471:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2515:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2517:HyperHLE: Core Animation compositor FPS: 56.94
+2520:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2523:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2525:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2526:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2594:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=56 self_ms=0.016
+2602:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=35 self_ms=0.010
+2662:HyperHLE: Core Animation compositor FPS: 19.44
+2667:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
+2670:HyperHLE: EAGLContext 0x2f02be30 FPS: 4.02
+2672:HyperHLE: Core Animation compositor FPS: 1.77
+2673:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+3678:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+3680:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+
+### touch trace
+
+### message trace
+37:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
+38:HyperHLE::objc::messages: MSGTRACE t0 [NSObject initialize]
+39:HyperHLE::objc::messages: MSGTRACE t0 [NSString initialize]
+40:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initialize]
+41:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static initialize]
+42:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static allocWithZone:]
+45:HyperHLE::objc::messages: MSGTRACE t0 [UIColor alloc]
+46:HyperHLE::objc::messages: MSGTRACE t0 [UIColor initialize]
+47:HyperHLE::objc::messages: MSGTRACE t0 [UIColor allocWithZone:]
+48:HyperHLE::objc::messages: MSGTRACE t0 [UIColor initWithRed:green:blue:alpha:]
+49:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool alloc]
+50:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool initialize]
+51:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool allocWithZone:]
+52:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool init]
+53:HyperHLE::objc::messages: MSGTRACE t0 [GameThread init:argv:]
+54:HyperHLE::objc::messages: MSGTRACE t0 [GameThread initialize]
+55:HyperHLE::objc::messages: MSGTRACE t0 [GameThread alloc]
+56:HyperHLE::objc::messages: MSGTRACE t0 [GameThread allocWithZone:]
+57:HyperHLE::objc::messages: MSGTRACE t0 [GameThread init]
+58:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView open]
+59:HyperHLE::objc::messages: MSGTRACE t0 [UIResponder initialize]
+60:HyperHLE::objc::messages: MSGTRACE t0 [UIView initialize]
+61:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView initialize]
+62:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView alloc]
+63:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView allocWithZone:]
+64:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen mainScreen]
+65:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen initialize]
+66:HyperHLE::objc::messages: MSGTRACE t0 [UIScreen bounds]
+67:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView initWithFrame:]
+68:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView class]
+69:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView layerClass]
+70:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer class]
+71:HyperHLE::objc::messages: MSGTRACE t0 [CALayer initialize]
+72:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer initialize]
+73:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer layer]
+74:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer alloc]
+75:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer init]
+76:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setOpaque:]
+77:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setDelegate:]
+78:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView setFrame:]
+79:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer class]
+80:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView bounds]
+81:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer bounds]
+82:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView frame]
+83:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer frame]
+84:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView transform]
+85:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer affineTransform]
+87:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setFrame:]
+88:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setPosition:]
+89:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setBounds:]
+90:HyperHLE::objc::messages: MSGTRACE t0 [EAGLView autoresizesSubviews]
+92:HyperHLE::objc::messages: MSGTRACE t0 [NSThread alloc]
+93:HyperHLE::objc::messages: MSGTRACE t0 [NSThread initialize]
+94:HyperHLE::objc::messages: MSGTRACE t0 [NSThread allocWithZone:]
+95:HyperHLE::objc::messages: MSGTRACE t0 [NSThread initWithTarget:selector:object:]
+96:HyperHLE::objc::messages: MSGTRACE t0 [GameThread retain]
+97:HyperHLE::objc::messages: MSGTRACE t0 [NSThread setStackSize:]
+98:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool release]
+99:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool dealloc]
+100:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool new]
+101:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication new]
+102:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication initialize]
+103:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication alloc]
+104:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication allocWithZone:]
+105:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication init]
+106:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString alloc]
+107:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString allocWithZone:]
+108:HyperHLE::objc::messages: MSGTRACE t0 [NSBundle mainBundle]
+109:HyperHLE::objc::messages: MSGTRACE t0 [NSBundle initialize]
+110:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static alloc]
+111:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static initialize]
+112:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static allocWithZone:]
+113:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static pathForResource:ofType:]
+114:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static pathForResource:ofType:inDirectory:]
+115:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static resourcePath]
+116:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static bundlePath]
+117:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByAppendingPathComponent:]
+118:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString autorelease]
+119:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+120:HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
+121:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByAppendingPathExtension:]
+122:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString release]
+123:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString dealloc]
+124:HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager defaultManager]
+125:HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager initialize]
+126:HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager new]
+127:HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager alloc]
+128:HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager allocWithZone:]
+129:HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager init]
+130:HyperHLE::objc::messages: MSGTRACE t0 [NSFileManager fileExistsAtPath:]
+131:HyperHLE::objc::messages: MSGTRACE t0 [UINib nibWithNibName:bundle:]
+132:HyperHLE::objc::messages: MSGTRACE t0 [UINib initialize]
+133:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString retain]
+134:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static retain]
+135:HyperHLE::objc::messages: MSGTRACE t0 [UINib autorelease]
+136:HyperHLE::objc::messages: MSGTRACE t0 [UINib instantiateWithOwner:options:]
+137:HyperHLE::objc::messages: MSGTRACE t0 [NSData dataWithContentsOfFile:]
+138:HyperHLE::objc::messages: MSGTRACE t0 [NSData initialize]
+139:HyperHLE::objc::messages: MSGTRACE t0 [NSData alloc]
+140:HyperHLE::objc::messages: MSGTRACE t0 [NSData allocWithZone:]
+141:HyperHLE::objc::messages: MSGTRACE t0 [NSData initWithContentsOfFile:]
+142:HyperHLE::objc::messages: MSGTRACE t0 [NSData autorelease]
+143:HyperHLE::objc::messages: MSGTRACE t0 [NSData length]
+144:HyperHLE::objc::messages: MSGTRACE t0 [NSData bytes]
+145:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver alloc]
+146:HyperHLE::objc::messages: MSGTRACE t0 [NSCoder initialize]
+147:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver initialize]
+148:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver allocWithZone:]
+149:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver initForReadingWithData:]
+150:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver setDelegate:]
+151:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeObjectForKey:]
+152:HyperHLE::objc::messages: MSGTRACE t0 [NSArray alloc]
+153:HyperHLE::objc::messages: MSGTRACE t0 [NSArray initialize]
+154:HyperHLE::objc::messages: MSGTRACE t0 [NSArray allocWithZone:]
+155:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray allocWithZone:]
+156:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray initialize]
+157:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray initWithCoder:]
+158:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver class]
+159:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver class]
+160:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NIBArchiveDecoder class]
+161:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NIBArchiveDecoder initialize]
+162:HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject alloc]
+163:HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject initialize]
+164:HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject allocWithZone:]
+165:HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject initWithCoder:]
+166:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver delegate]
+167:HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject release]
+168:HyperHLE::objc::messages: MSGTRACE t0 [UIProxyObject dealloc]
+169:HyperHLE::objc::messages: MSGTRACE t0 [UIApplication retain]
+170:HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper alloc]
+171:HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper initialize]
+172:HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper allocWithZone:]
+173:HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper initWithCoder:]
+175:HyperHLE::objc::messages: MSGTRACE t0 [GHAspenAppDelegate alloc]
+176:HyperHLE::objc::messages: MSGTRACE t0 [GHAspenAppDelegate initialize]
+177:HyperHLE::objc::messages: MSGTRACE t0 [GHAspenAppDelegate allocWithZone:]
+178:HyperHLE::objc::messages: MSGTRACE t0 [GHAspenAppDelegate init]
+179:HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper release]
+180:HyperHLE::objc::messages: MSGTRACE t0 [UIClassSwapper dealloc]
+181:HyperHLE::objc::messages: MSGTRACE t0 [GHAspenAppDelegate retain]
+182:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow alloc]
+183:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initialize]
+184:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow allocWithZone:]
+185:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initWithCoder:]
+186:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow class]
+187:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow layerClass]
+188:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver containsValueForKey:]
+189:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeCGRectForKey:]
+190:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeCGPointForKey:]
+191:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeBoolForKey:]
+192:HyperHLE::objc::messages: MSGTRACE t0 [UIColor initWithCoder:]
+193:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeFloatForKey:]
+194:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeIntegerForKey:]
+195:HyperHLE::objc::messages: MSGTRACE t0 [UIColor retain]
+196:HyperHLE::objc::messages: MSGTRACE t0 [UIColor autorelease]
+197:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableArray alloc]
+198:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableArray initialize]
+199:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableArray allocWithZone:]
+200:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray allocWithZone:]
+201:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray initialize]
+202:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray initWithCoder:]
+203:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton alloc]
+204:HyperHLE::objc::messages: MSGTRACE t0 [UIControl initialize]
+205:HyperHLE::objc::messages: MSGTRACE t0 [UIButton initialize]
+206:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton initialize]
+207:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton allocWithZone:]
+208:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton initWithCoder:]
+209:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton class]
+210:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton layerClass]
+211:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setBounds:]
+212:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton bounds]
+213:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton frame]
+214:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton transform]
+216:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton autoresizesSubviews]
+218:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton layoutSubviews]
+219:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton contentRectForBounds:]
+220:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton titleRectForContentRect:]
+221:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton imageRectForContentRect:]
+222:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton currentImage]
+223:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton state]
+224:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton imageForState:]
+225:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton backgroundRectForBounds:]
+226:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setCenter:]
+227:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setHidden:]
+228:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setHidden:]
+229:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setOpaque:]
+230:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setAlpha:]
+231:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setOpacity:]
+232:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setClipsToBounds:]
+233:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setTag:]
+234:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setContentMode:]
+235:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setContentsGravity:]
+236:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setAutoresizingMask:]
+237:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setAutoresizesSubviews:]
+238:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setMultipleTouchEnabled:]
+239:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton isUserInteractionEnabled]
+240:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton isHidden]
+241:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer isHidden]
+243:HyperHLE::objc::messages: MSGTRACE t0 [UIColor clearColor]
+244:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static alloc]
+245:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static initialize]
+246:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static allocWithZone:]
+247:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static initWithRed:green:blue:alpha:]
+248:HyperHLE::objc::messages: MSGTRACE t0 [UILabel new]
+249:HyperHLE::objc::messages: MSGTRACE t0 [UILabel initialize]
+250:HyperHLE::objc::messages: MSGTRACE t0 [UILabel alloc]
+251:HyperHLE::objc::messages: MSGTRACE t0 [UILabel allocWithZone:]
+252:HyperHLE::objc::messages: MSGTRACE t0 [UILabel init]
+253:HyperHLE::objc::messages: MSGTRACE t0 [UILabel initWithFrame:]
+254:HyperHLE::objc::messages: MSGTRACE t0 [UILabel class]
+255:HyperHLE::objc::messages: MSGTRACE t0 [UILabel layerClass]
+256:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setFrame:]
+257:HyperHLE::objc::messages: MSGTRACE t0 [UILabel bounds]
+258:HyperHLE::objc::messages: MSGTRACE t0 [UILabel frame]
+259:HyperHLE::objc::messages: MSGTRACE t0 [UILabel transform]
+261:HyperHLE::objc::messages: MSGTRACE t0 [UILabel autoresizesSubviews]
+263:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setFont:]
+264:HyperHLE::objc::messages: MSGTRACE t0 [UIFont systemFontOfSize:]
+265:HyperHLE::objc::messages: MSGTRACE t0 [UIFont initialize]
+266:HyperHLE::objc::messages: MSGTRACE t0 [UIFont autorelease]
+267:HyperHLE::objc::messages: MSGTRACE t0 [UIFont retain]
+268:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setNeedsDisplay]
+269:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setNeedsDisplay]
+270:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setTextColor:]
+271:HyperHLE::objc::messages: MSGTRACE t0 [UIColor blackColor]
+272:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static retain]
+273:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setBackgroundColor:]
+274:HyperHLE::objc::messages: MSGTRACE t0 [UIColor whiteColor]
+275:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static CGColor]
+276:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setBackgroundColor:]
+277:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer backgroundColor]
+278:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setOpaque:]
+279:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setUserInteractionEnabled:]
+280:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGColor autorelease]
+281:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGColor initialize]
+282:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setTextAlignment:]
+283:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView new]
+284:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView initialize]
+285:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView alloc]
+286:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView allocWithZone:]
+287:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView init]
+288:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView initWithFrame:]
+289:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView class]
+290:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView layerClass]
+291:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setFrame:]
+292:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView bounds]
+293:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView frame]
+294:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView transform]
+296:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView autoresizesSubviews]
+298:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setOpaque:]
+299:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setUserInteractionEnabled:]
+302:HyperHLE::objc::messages: VIEWOP UIRoundedRectButton 0x2f01dae0 addSubview: arg=0x2f01dc10(UIImageView) r3=0x0 lr=0x1b1500
+303:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton addSubview:]
+304:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView retain]
+305:HyperHLE::objc::messages: VIEWOP UIImageView 0x2f01dc10 removeFromSuperview arg=0x2f01dc10(UIImageView) r3=0x0 lr=0x1b1500
+306:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView removeFromSuperview]
+307:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer addSublayer:]
+308:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer retain]
+309:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer removeFromSuperlayer]
+310:HyperHLE::objc::messages: VIEWOP UIRoundedRectButton 0x2f01dae0 addSubview: arg=0x2f01dbf0(UIImageView) r3=0x0 lr=0x1b1500
+311:HyperHLE::objc::messages: VIEWOP UIImageView 0x2f01dbf0 removeFromSuperview arg=0x2f01dbf0(UIImageView) r3=0x0 lr=0x1b1500
+312:HyperHLE::objc::messages: VIEWOP UIRoundedRectButton 0x2f01dae0 addSubview: arg=0x2f01db70(UILabel) r3=0x0 lr=0x1b1500
+313:HyperHLE::objc::messages: MSGTRACE t0 [UILabel retain]
+314:HyperHLE::objc::messages: VIEWOP UILabel 0x2f01db70 removeFromSuperview arg=0x2f01db70(UILabel) r3=0x0 lr=0x1b1500
+315:HyperHLE::objc::messages: MSGTRACE t0 [UILabel removeFromSuperview]
+316:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton titleLabel]
+317:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton currentTitle]
+318:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton titleForState:]
+319:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setText:]
+320:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton currentTitleColor]
+321:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton titleColorForState:]
+322:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static release]
+323:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton imageView]
+324:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setImage:]
+325:HyperHLE::objc::messages: MSGTRACE t0 [UIImageView layer]
+326:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setContents:]
+327:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton backgroundImageView]
+328:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton currentBackgroundImage]
+329:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton backgroundImageForState:]
+330:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setHidden:]
+337:HyperHLE::objc::messages: MSGTRACE t0 [NSKeyedUnarchiver decodeIntForKey:]
+338:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setBackgroundColor:]
+339:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setTitleColor:forState:]
+346:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton layer]
+347:HyperHLE::objc::messages: MSGTRACE t0 [CAEAGLLayer setCornerRadius:]
+348:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableDictionary alloc]
+349:HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary initialize]
+350:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableDictionary initialize]
+351:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableDictionary allocWithZone:]
+352:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary allocWithZone:]
+353:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary initialize]
+354:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary initWithCoder:]
+355:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber alloc]
+356:HyperHLE::objc::messages: MSGTRACE t0 [NSValue initialize]
+357:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber initialize]
+358:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber allocWithZone:]
+359:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber initWithLongLong:]
+360:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent alloc]
+361:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent initialize]
+362:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent initWithCoder:]
+363:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary release]
+364:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary dealloc]
+365:HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary alloc]
+366:HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary allocWithZone:]
+367:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary allocWithZone:]
+368:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary initialize]
+369:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber copy]
+370:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber copyWithZone:]
+371:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber retain]
+372:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber hash]
+373:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent retain]
+374:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary mutableCopy]
+375:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary mutableCopyWithZone:]
+376:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary setObject:forKey:]
+377:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary release]
+378:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary dealloc]
+379:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber release]
+380:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent release]
+381:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary retain]
+382:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary autorelease]
+383:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary allKeys]
+384:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray autorelease]
+385:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray count]
+386:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray objectAtIndex:]
+387:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber longLongValue]
+388:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary objectForKey:]
+389:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent title]
+390:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setTitle:forState:]
+391:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copy]
+392:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copyWithZone:]
+399:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent titleColor]
+406:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent image]
+407:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent backgroundImage]
+408:HyperHLE::objc::messages: MSGTRACE t0 [UIColor release]
+427:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton retain]
+437:HyperHLE::objc::messages: VIEWOP UIRoundedRectButton 0x2f01ddf0 addSubview: arg=0x2f01de90(UIImageView) r3=0x0 lr=0x1b1500
+438:HyperHLE::objc::messages: VIEWOP UIImageView 0x2f01de90 removeFromSuperview arg=0x2f01de90(UIImageView) r3=0x0 lr=0x1b1500
+439:HyperHLE::objc::messages: VIEWOP UIRoundedRectButton 0x2f01ddf0 addSubview: arg=0x2f01de70(UIImageView) r3=0x0 lr=0x1b1500
+440:HyperHLE::objc::messages: VIEWOP UIImageView 0x2f01de70 removeFromSuperview arg=0x2f01de70(UIImageView) r3=0x0 lr=0x1b1500
+441:HyperHLE::objc::messages: VIEWOP UIRoundedRectButton 0x2f01ddf0 addSubview: arg=0x2f01de30(UILabel) r3=0x0 lr=0x1b1500
+442:HyperHLE::objc::messages: VIEWOP UILabel 0x2f01de30 removeFromSuperview arg=0x2f01de30(UILabel) r3=0x0 lr=0x1b1500
+485:HyperHLE::objc::messages: MSGTRACE t0 [UILabel initWithCoder:]
+486:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setBounds:]
+489:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setCenter:]
+490:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setAlpha:]
+491:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setClipsToBounds:]
+492:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setTag:]
+493:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setContentMode:]
+494:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setAutoresizingMask:]
+495:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setAutoresizesSubviews:]
+496:HyperHLE::objc::messages: MSGTRACE t0 [UILabel setMultipleTouchEnabled:]
+497:HyperHLE::objc::messages: MSGTRACE t0 [UILabel isUserInteractionEnabled]
+498:HyperHLE::objc::messages: MSGTRACE t0 [UILabel isHidden]
+500:HyperHLE::objc::messages: MSGTRACE t0 [UIFont alloc]
+501:HyperHLE::objc::messages: MSGTRACE t0 [UIFont allocWithZone:]
+502:HyperHLE::objc::messages: MSGTRACE t0 [UIFont initWithCoder:]
+503:HyperHLE::objc::messages: MSGTRACE t0 [UIView alloc]
+504:HyperHLE::objc::messages: MSGTRACE t0 [UIView allocWithZone:]
+505:HyperHLE::objc::messages: MSGTRACE t0 [UIView initWithCoder:]
+506:HyperHLE::objc::messages: MSGTRACE t0 [UIView class]
+507:HyperHLE::objc::messages: MSGTRACE t0 [UIView layerClass]
+508:HyperHLE::objc::messages: MSGTRACE t0 [UIView setBounds:]
+509:HyperHLE::objc::messages: MSGTRACE t0 [UIView bounds]
+510:HyperHLE::objc::messages: MSGTRACE t0 [UIView frame]
+511:HyperHLE::objc::messages: MSGTRACE t0 [UIView transform]
+513:HyperHLE::objc::messages: MSGTRACE t0 [UIView autoresizesSubviews]
+515:HyperHLE::objc::messages: MSGTRACE t0 [UIView setCenter:]
+516:HyperHLE::objc::messages: MSGTRACE t0 [UIView setHidden:]
+517:HyperHLE::objc::messages: MSGTRACE t0 [UIView setOpaque:]
+518:HyperHLE::objc::messages: MSGTRACE t0 [UIView setBackgroundColor:]
+519:HyperHLE::objc::messages: MSGTRACE t0 [UIColor CGColor]
+520:HyperHLE::objc::messages: MSGTRACE t0 [UIView setAlpha:]
+521:HyperHLE::objc::messages: MSGTRACE t0 [UIView setClipsToBounds:]
+522:HyperHLE::objc::messages: MSGTRACE t0 [UIView setTag:]
+523:HyperHLE::objc::messages: MSGTRACE t0 [UIView setContentMode:]
+524:HyperHLE::objc::messages: MSGTRACE t0 [UIView setAutoresizingMask:]
+525:HyperHLE::objc::messages: MSGTRACE t0 [UIView setAutoresizesSubviews:]
+526:HyperHLE::objc::messages: MSGTRACE t0 [UIView setMultipleTouchEnabled:]
+527:HyperHLE::objc::messages: MSGTRACE t0 [UIView isUserInteractionEnabled]
+528:HyperHLE::objc::messages: MSGTRACE t0 [UIView isHidden]
+530:HyperHLE::objc::messages: MSGTRACE t0 [UIView retain]
+531:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray retain]
+532:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray autorelease]
+533:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray count]
+534:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setBounds:]
+535:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow bounds]
+536:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow frame]
+537:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow transform]
+539:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow autoresizesSubviews]
+541:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setCenter:]
+542:HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setHidden:]
+543:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter defaultCenter]
+544:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter initialize]
+545:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter new]
+546:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
+547:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter allocWithZone:]
+548:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter init]
+549:HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter postNotificationName:object:userInfo:]
+550:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification alloc]
+551:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification initialize]
+
+### most frequent message shapes
+   1269 HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_N.png" not found in bundle
+    851 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
+    206 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=C
+    206 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
+    110 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
+    110 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
+     56 HyperHLE::frameworks::opengles::gles_guest: SHADER-DIAG attach program=N shader=N
+     36 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N.png" exists=false
+     31 HyperHLE::objc::messages: VIEWOP UIImageView NxADDR removeFromSuperview arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+     25 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/MainMenu_Store_Btn_N.png" exists=true
+     24 HyperHLE::frameworks::uikit::ui_image: [RESOURCE-TRACE] UIImage path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/MainMenu_Store_Btn_N.png" bytes=Ok(N)
+     24 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N@Nx~iphone.png" exists=false
+     24 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N@Nx.png" exists=false
+     20 HyperHLE::objc::messages: VIEWOP UILabel NxADDR removeFromSuperview arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
+     18 HyperHLE::objc::messages: VIEWOP UIButton NxADDR addSubview: arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+     16 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N~iphone.png" exists=false
+     15 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+     15 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription entityForName: stubbed -> nil
+     12 HyperHLE::objc::messages: BTN NxADDR setTitle:forState: arg=NxADDR lr=NxADDR
+     12 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/en.lproj/MainMenu_Store_Btn_N.png" exists=false
+     12 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/English.lproj/MainMenu_Store_Btn_N.png" exists=false
+     12 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N~ipad.png" exists=false
+     12 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N@Nx~ipad.png" exists=false
+     12 HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer NxADDR rejected: not opaque
+     11 HyperHLE::objc::messages: BTN NxADDR setBackgroundImage:forState: arg=NxADDR lr=NxADDR
+     11 
+      9 HyperHLE::objc::messages: VIEWOP UIView NxADDR addSubview: arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+      9 HyperHLE::objc::messages: VIEWOP UIButton NxADDR removeFromSuperview arg=NxADDR(UIButton) rN=NxADDR lr=NxADDR
+      9 HyperHLE::objc::messages: VIEWOP UIButton NxADDR addSubview: arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
+      9 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR layoutSubviews] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffineTr
+      9 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setBounds: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=
+      9 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setBounds: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: -N.N, y: -N.N }, size: CGSize { width: N.N, height: N.N } } transform
+      8 HyperHLE::objc::messages: BTN NxADDR setHidden: arg=NxADDR lr=NxADDR
+      8 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIButton NxADDR setBounds: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGA
+      8 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIButton NxADDR setBounds: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: -N.N, y: -N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
+      8 HyperHLE::frameworks::opengles::gles_guest: Shader N compile failed: N:N(N): error: no function with name 'textureNDLod'
+      8 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/en.lproj/MainMenu_Store_Btn_N@Nx~iphone.png" exists=false
+      8 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/en.lproj/MainMenu_Store_Btn_N@Nx.png" exists=false
+      8 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/English.lproj/MainMenu_Store_Btn_N@Nx~iphone.png" exists=false
+      8 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/English.lproj/MainMenu_Store_Btn_N@Nx.png" exists=false
+      7 HyperHLE::objc::messages: VIEWOP UIView NxADDR addSubview: arg=NxADDR(UIButton) rN=NxADDR lr=NxADDR
+      7 HyperHLE::objc::messages: VIEWOP UINavigationBar NxADDR addSubview: arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
+      7 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR layoutSubviews] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
+      7 HyperHLE: Core Animation compositor FPS: N.N
+      6 N:N(N): warning: `shadedPixel' used uninitialized
+      6 HyperHLE::objc::messages: BTN NxADDR setImage:forState: arg=NxADDR lr=NxADDR
+      6 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
+      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffin
+      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setBounds: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
+      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setBounds: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: -N.N, y: -N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAf
+      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UINavigationBar NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transfor
+      6 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/en.lproj/MainMenu_Store_Btn_N~iphone.png" exists=false
+      6 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/MainMenu_Store_Btn_N.png" exists=false
+      6 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/English.lproj/MainMenu_Store_Btn_N~iphone.png" exists=false
+      6 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Base.lproj/MainMenu_Store_Btn_N.png" exists=false
+      5 HyperHLE::objc::messages: VIEWOP UIView NxADDR removeFromSuperview arg=NxADDR(UIView) rN=NxADDR lr=NxADDR
+      5 HyperHLE::objc::messages: VIEWOP UILabel NxADDR removeFromSuperview arg=NxADDR(CAEAGLLayer) rN=NxADDR lr=NxADDR
+      5 HyperHLE::objc::messages: VIEWOP TouchHLENavigationControllerView NxADDR bringSubviewToFront: arg=NxADDR(UINavigationBar) rN=NxADDR lr=NxADDR
+      5 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+
+### last 250 lines
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1043.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1044.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1045.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1046.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1047.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1048.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1049.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1050.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1051.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1052.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1053.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1054.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1055.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1056.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1057.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1058.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1059.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1060.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1061.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1062.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1063.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1064.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1065.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1066.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1067.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1068.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1069.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1070.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1071.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1072.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1073.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1074.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1075.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1076.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1077.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1078.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1079.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1080.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1081.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1082.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1083.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1084.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1085.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1086.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1087.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1088.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1089.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1090.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1091.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1092.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1093.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1094.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1095.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1096.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1097.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1098.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1099.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1100.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1101.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1102.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1103.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1104.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1105.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1106.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1107.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1108.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1109.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1110.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1111.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1112.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1113.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1114.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1115.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1116.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1117.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1118.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1119.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1120.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1121.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1122.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1123.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1124.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1125.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1126.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1127.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1128.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1129.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1130.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1131.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1132.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1133.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1134.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1135.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1136.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1137.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1138.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1139.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1140.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1141.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1142.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1143.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1144.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1145.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1146.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1147.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1148.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1149.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1150.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1151.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1152.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1153.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1154.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1155.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1156.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1157.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1158.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1159.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1160.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1161.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1162.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1163.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1164.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1165.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1166.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1167.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1168.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1169.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1170.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1171.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1172.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1173.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1174.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1175.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1176.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1177.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1178.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1179.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1180.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1181.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1182.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1183.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1184.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1185.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1186.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1187.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1188.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1189.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1190.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1191.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1192.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1193.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1194.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1195.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1196.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1197.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1198.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1199.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1200.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1201.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1202.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1203.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1204.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1205.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1206.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1207.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1208.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1209.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1210.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1211.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1212.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1213.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1214.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1215.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1216.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1217.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1218.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1219.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1220.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1221.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1222.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1223.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1224.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1225.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1226.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1227.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1228.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1229.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1230.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1231.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1232.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1233.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1234.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1235.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1236.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1237.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1238.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1239.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1240.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1241.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1242.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1243.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1244.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1245.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1246.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1247.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1248.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1249.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1250.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1251.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1252.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1253.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1254.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1255.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1256.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1257.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1258.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1259.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1260.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1261.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1262.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1263.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1264.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1265.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1266.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1267.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1268.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1269.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1270.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1271.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1272.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1273.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1274.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1275.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1276.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1277.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1278.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1279.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1280.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1281.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1282.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1283.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1284.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1285.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1286.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1287.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1288.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1289.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1290.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1291.png" not found in bundle
+HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1292.png" not found in bundle
