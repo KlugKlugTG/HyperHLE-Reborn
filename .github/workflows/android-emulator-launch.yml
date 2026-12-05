@@ -1,0 +1,272 @@
+name: Android emulator launch
+
+# Runs the Android build of HyperHLE in a real Android emulator and starts a
+# game inside it, so "does it launch on Android?" is answered by CI rather than
+# by a human with a phone.
+#
+# The emulator needs an x86_64 APK (an arm64 APK cannot execute there), which is
+# why the Gradle build takes HYPERHLE_ANDROID_ABIS and dynarmic picks its CMake
+# ABI from the Rust target. The APK built here is a real build of the same code
+# the release APK contains, not a separate port.
+#
+# Results are committed to the branch: the driving sandbox cannot download
+# Actions artifacts or logs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_url:
+        description: IPA to install and launch
+        default: "https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa"
+        type: string
+      run_seconds:
+        description: How long the game may run before the run is stopped
+        default: "120"
+        type: string
+      api_level:
+        description: Emulator API level (must have an x86_64 system image)
+        default: "30"
+        type: string
+      commit_results:
+        description: Commit the captured log and screenshots back to the branch
+        type: boolean
+        default: true
+  push:
+    branches: ["arena/feab9f7b-hyperhle-reborn"]
+    paths:
+      - ".github/workflows/android-emulator-launch.yml"
+      - "android/**"
+      - "src/environment/app_picker.rs"
+      - "src/cpu/dynarmic_wrapper/build.rs"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: android-emulator-launch-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CFLAGS: -std=gnu17
+  RESULT_DIR: android-emulator-results
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Enable the KVM device
+        run: |
+          set -euo pipefail
+          # GitHub's Linux runners expose /dev/kvm to non-root users via this
+          # udev rule; without it the emulator falls back to ARM-on-x86
+          # translation (unusably slow) or refuses to start at all.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            android-tools-adb imagemagick unzip
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Install the x86_64 Android Rust target
+        run: |
+          rustup target add x86_64-linux-android
+          cargo install cargo-ndk@3.5.4 --locked
+
+      - name: Find the Android NDK
+        run: |
+          set -euo pipefail
+          ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -n1)
+          if [ -z "$ndk" ]; then
+            echo "No NDK installed; fetching r25c"
+            curl -fsSL -o /tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+            unzip -q /tmp/ndk.zip -d /tmp/ndk
+            ndk=/tmp/ndk/android-ndk-r25c
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$ndk" >> "$GITHUB_ENV"
+
+      - name: Install Gradle
+        run: |
+          curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+          unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
+          echo "GRADLE=$RUNNER_TEMP/gradle-8.11.1/bin/gradle" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Regenerate the legacy SDL Gradle wrapper
+        run: |
+          set -euo pipefail
+          wrapper_project=$(mktemp -d)
+          touch "$wrapper_project/settings.gradle"
+          "$GRADLE" -p "$wrapper_project" wrapper --gradle-version 7.3 \
+            --distribution-type bin --no-daemon
+          cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" \
+             vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
+
+      - name: Build the x86_64 APK
+        run: |
+          set -euo pipefail
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          cd android
+          HYPERHLE_ANDROID_ABIS=arm64-v8a,x86_64 "$GRADLE" assembleDebug --no-daemon \
+            2>&1 | tee ../gradle-build.log
+          apk=$(find app/build/outputs/apk -name '*.apk' | head -n1)
+          cp "$apk" ../HyperHLE-emulator.apk
+          ls -la ../HyperHLE-emulator.apk
+          unzip -l ../HyperHLE-emulator.apk | grep -E 'lib/(x86_64|arm64-v8a)/' | head -20
+
+      - name: Download the game
+        run: |
+          set -euo pipefail
+          mkdir -p game
+          curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
+            "${{ inputs.game_url || 'https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa' }}" \
+            -o game/game.ipa
+          ls -la game/game.ipa
+
+      - name: Boot the emulator and launch the game
+        run: |
+          set -euo pipefail
+          mkdir -p "$RESULT_DIR"
+          if [ -f "$ANDROID_HOME/emulator/emulator" ]; then
+            emulator="$ANDROID_HOME/emulator/emulator"
+          elif [ -f "$ANDROID_SDK_ROOT/emulator/emulator" ]; then
+            emulator="$ANDROID_SDK_ROOT/emulator/emulator"
+          else
+            echo "No emulator binary in the SDK; installing it"
+            yes | sdkmanager --install "emulator" "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" >/dev/null
+            emulator="$ANDROID_SDK_ROOT/emulator/emulator"
+          fi
+          yes | sdkmanager --install "platform-tools" \
+            "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" >/dev/null || true
+          echo "no" | avdmanager create avd -n hyperhle \
+            -k "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" \
+            --device pixel_2 --force || true
+          "$emulator" -avd hyperhle -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
+            -accel on -no-snapshot -port 5554 > "$RESULT_DIR/emulator.log" 2>&1 &
+          adb wait-for-device
+          for _ in $(seq 1 120); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+            sleep 5
+          done
+          adb shell getprop sys.boot_completed > "$RESULT_DIR/boot.txt" 2>&1 || true
+          adb shell wm size >> "$RESULT_DIR/boot.txt" 2>&1 || true
+
+          adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
+          package=org.touchhle.android
+
+          # Install the game where the emulator's library looks for it. This is
+          # getExternalFilesDir(null)/HyperHLE_apps, i.e. outside the APK.
+          apps_dir=$(adb shell run-as "$package" sh -c 'pwd' 2>/dev/null | tr -d '\r' || true)
+          adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
+          adb push game/game.ipa /sdcard/Android/data/"$package"/files/HyperHLE_apps/game.ipa
+
+          adb shell am start -n "$package/.MainActivity" | tee "$RESULT_DIR/start.log"
+          sleep 25
+          adb logcat -c || true
+          # Ask the emulator process to pick up the auto-launch request, then
+          # restart so the picker reads it on the way up.
+          adb shell am force-stop "$package" || true
+          echo "game.ipa" > "$RESULT_DIR/auto-launch.txt"
+          adb push "$RESULT_DIR/auto-launch.txt" \
+            /sdcard/Android/data/"$package"/files/HyperHLE_auto_launch.txt
+          adb shell am start -n "$package/.MainActivity" >> "$RESULT_DIR/start.log"
+          sleep 20
+          adb exec-out screencap -p > "$RESULT_DIR/screenshot-launch.png" || true
+
+          # Let it run, then stop the app cleanly so buffered logging is flushed.
+          sleep "${{ inputs.run_seconds || '120' }}"
+          adb exec-out screencap -p > "$RESULT_DIR/screenshot-running.png" || true
+          adb logcat -d > "$RESULT_DIR/logcat.txt" || true
+          adb shell am force-stop "$package" || true
+          adb emu kill || true
+
+      - name: Summarise the Android run
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$RESULT_DIR"
+          mkdir -p "$out"
+          {
+            echo "### emulator"
+            head -40 "$out/emulator.log" 2>/dev/null | cut -c 1-400 || true
+            echo
+            echo "### boot"
+            cat "$out/boot.txt" 2>/dev/null || true
+            echo
+            echo "### install"
+            cat "$out/install.log" 2>/dev/null || true
+            echo
+            echo "### start"
+            cat "$out/start.log" 2>/dev/null || true
+            echo
+            echo "### HyperHLE log lines"
+            grep -aE 'HyperHLE|touchHLE|Auto-launch|Picked:|SDL' "$out/logcat.txt" 2>/dev/null \
+              | head -400 | cut -c 1-500 || true
+            echo
+            echo "### native crashes and fatal signals"
+            grep -aE 'FATAL|SIGSEGV|SIGABRT|tombstone|DEBUG   :|backtrace' "$out/logcat.txt" 2>/dev/null \
+              | head -120 | cut -c 1-500 || true
+            echo
+            echo "### log size"
+            wc -l "$out/logcat.txt" 2>/dev/null || true
+          } > "$out/summary.txt"
+          head -100 "$out/summary.txt"
+
+      - name: Commit results
+        if: always() && (inputs.commit_results == true || github.event_name == 'push')
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          rm -f "$RESULT_DIR/logcat.txt" "$RESULT_DIR/emulator.log"
+          git add "$RESULT_DIR" 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "ci: Android emulator launch results [skip ci]"
+          git push
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-emulator-launch
+          path: ${{ env.RESULT_DIR }}
+          if-no-files-found: warn

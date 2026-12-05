@@ -141,8 +141,17 @@ fn last_app_record_path() -> PathBuf {
 /// "the only app there is". Only apps the picker itself would list are
 /// accepted, so this can't be used to run something outside the apps folder.
 fn auto_launch_app(apps_dir: &Path) -> Option<PathBuf> {
-    let request = std::env::var("HYPERHLE_AUTO_LAUNCH").ok()?;
-    let request = request.trim();
+    // Android cannot set environment variables on the app process, so the same
+    // request can also be written to a file in the user data directory.
+    let request = match std::env::var("HYPERHLE_AUTO_LAUNCH") {
+        Ok(value) => value,
+        Err(_) => std::fs::read_to_string(
+            paths::user_data_base_path().join(paths::AUTO_LAUNCH_FILE),
+        )
+        .ok()?,
+    };
+    let request = request.trim().to_string();
+    let request = request.as_str();
     if request.is_empty() || request == "0" {
         return None;
     }

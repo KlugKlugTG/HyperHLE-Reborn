@@ -118,6 +118,10 @@ pub const LOG_FILE: &str = "HyperHLE_log.txt";
 /// Persistent preferences for the graphical app picker.
 pub const PICKER_SETTINGS_FILE: &str = "HyperHLE_picker_settings.txt";
 
+/// Optional request to start a game without going through the app picker. See
+/// `auto_launch_app` in `environment::app_picker`.
+pub const AUTO_LAUNCH_FILE: &str = "HyperHLE_auto_launch.txt";
+
 /// Name of the file recording the most recently launched app.
 pub const LAST_APP_FILE: &str = "HyperHLE_last_app.txt";
 
