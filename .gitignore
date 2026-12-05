@@ -42,6 +42,8 @@ HyperHLE_apps/
 target/
 *.ipa
 touchHLE_pvrtc_cache/
+/HyperHLE_windows_bundle
+/HyperHLE_linux_bundle
 
 # iOS build (platform/ios)
 /dist

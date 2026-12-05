@@ -75,7 +75,7 @@ jobs:
           test -s private-inputs/backstab.ipa
       - name: Start the native graphics runtime
         run: |
-          chmod +x native-emulator/touchHLE
+          chmod +x native-emulator/HyperHLE
           echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/native-angle" >> "$GITHUB_ENV"
           echo "SDL_VIDEO_EGL_DRIVER=$GITHUB_WORKSPACE/native-angle/libEGL.so" >> "$GITHUB_ENV"
           echo "SDL_VIDEO_GL_DRIVER=$GITHUB_WORKSPACE/native-angle/libGLESv1_CM.so" >> "$GITHUB_ENV"
@@ -90,7 +90,7 @@ jobs:
           tap_args=()
           for tap in "${taps[@]}"; do tap_args+=(--step "$tap"); done
           mkdir -p backstab-results
-          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/backstab.ipa" --exe "$GITHUB_WORKSPACE/native-emulator/touchHLE" --cwd "$GITHUB_WORKSPACE/native-emulator" --out backstab-results "${tap_args[@]}" --final-wait 15 --require-nonblack-frame --require-frame-change --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-3gs --overlay=off --fix-texture-min-filter --trace-gl-errors &
+          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/backstab.ipa" --exe "$GITHUB_WORKSPACE/native-emulator/HyperHLE" --cwd "$GITHUB_WORKSPACE/native-emulator" --out backstab-results "${tap_args[@]}" --final-wait 15 --require-nonblack-frame --require-frame-change --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-3gs --overlay=off --fix-texture-min-filter --trace-gl-errors &
           sequence_pid=$!
           (
             movie_window=""

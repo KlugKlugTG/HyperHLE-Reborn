@@ -47,7 +47,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
 
     steps:  
-      - name: Checkout touchHLE
+      - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
           submodules: recursive
@@ -83,7 +83,7 @@ jobs:
         run: rustup target add ${{ matrix.target }}
 
       # TestApp is built with LLVM 12 against the common-3.0 SDK, as in
-      # touchHLE's CI. These steps were removed in 49d9d48e.
+      # HyperHLE's CI. These steps were removed in 49d9d48e.
       - name: Try to get cached copy of LLVM
         if: ${{ matrix.target == 'x86_64-apple-darwin' }}
         id: cache-llvm
@@ -112,14 +112,14 @@ jobs:
         run: cargo build --target ${{ matrix.target }} --release
 
       - name: Verify macOS executable architecture
-        run: lipo target/${{ matrix.target }}/release/touchHLE -verify_arch ${{ matrix.arch }}
+        run: lipo target/${{ matrix.target }}/release/HyperHLE -verify_arch ${{ matrix.arch }}
 
       - name: Create .app bundle and DMG
         # `hdiutil create` periodically fails on the `macos-15-arm64` GitHub
         # Actions runners with `hdiutil: create failed - Resource busy` when
-        # Spotlight (`mds`/`mds_stores`) decides to index `touchHLE-dmg-src`
+        # Spotlight (`mds`/`mds_stores`) decides to index `HyperHLE-dmg-src`
         # at the same moment hdiutil tries to snapshot it, or when a stale
-        # `/Volumes/touchHLE` from a previous run hasn't fully detached.
+        # `/Volumes/HyperHLE` from a previous run hasn't fully detached.
         # Mirror the workaround Apple documents in TN2065 / `hdiutil(1)` —
         # detach any stray attachment, pass `-ov` so an existing image is
         # overwritten cleanly, and retry a few times. See
@@ -128,41 +128,41 @@ jobs:
           set -eu
           cd dev-scripts
           ./make-macos-bundle.sh \
-            ../target/${{ matrix.target }}/release/touchHLE \
+            ../target/${{ matrix.target }}/release/HyperHLE \
             "`cargo run --package touchHLE_version`" \
             "`cargo run --package touchHLE_version -- --branding`"
-          mkdir touchHLE-dmg-src
-          mv *.app touchHLE-dmg-src/
+          mkdir HyperHLE-dmg-src
+          mv *.app HyperHLE-dmg-src/
           # Forbid Spotlight from indexing the staging folder so it can't
           # race with hdiutil for an exclusive handle.
-          touch touchHLE-dmg-src/.metadata_never_index || true
+          touch HyperHLE-dmg-src/.metadata_never_index || true
           # Tear down any stale mount left over from a previous run.
-          if [ -d "/Volumes/touchHLE" ]; then
-            hdiutil detach -force "/Volumes/touchHLE" || true
+          if [ -d "/Volumes/HyperHLE" ]; then
+            hdiutil detach -force "/Volumes/HyperHLE" || true
           fi
           # Retry hdiutil up to 5 times with growing back-off.
           attempt=1
           max_attempts=5
-          until hdiutil create -ov -volname touchHLE \
-              -srcfolder touchHLE-dmg-src touchHLE.dmg; do
+          until hdiutil create -ov -volname HyperHLE \
+              -srcfolder HyperHLE-dmg-src HyperHLE.dmg; do
             if [ "$attempt" -ge "$max_attempts" ]; then
               echo "hdiutil create still failed after $max_attempts attempts" >&2
               exit 1
             fi
             sleep_secs=$((attempt * 5))
             echo "hdiutil create failed (attempt $attempt); retrying in ${sleep_secs}s" >&2
-            if [ -d "/Volumes/touchHLE" ]; then
-              hdiutil detach -force "/Volumes/touchHLE" || true
+            if [ -d "/Volumes/HyperHLE" ]; then
+              hdiutil detach -force "/Volumes/HyperHLE" || true
             fi
             sleep "$sleep_secs"
             attempt=$((attempt + 1))
           done
-          mv touchHLE.dmg ../touchHLE_${{ matrix.target }}.dmg
+          mv HyperHLE.dmg ../HyperHLE_${{ matrix.target }}.dmg
           
       - uses: actions/upload-artifact@main
         with:
           name: ${{ matrix.artifact }}
-          path: touchHLE_${{ matrix.target }}.dmg
+          path: HyperHLE_${{ matrix.target }}.dmg
 
   build-linux:
     runs-on: ubuntu-latest
@@ -172,7 +172,7 @@ jobs:
       CFLAGS: -std=gnu17
 
     steps:
-      - name: Checkout touchHLE
+      - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
           submodules: recursive
@@ -233,12 +233,12 @@ jobs:
         run: cargo build --release
 
       - name: Create bundle
-        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ..
+        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
 
       - uses: actions/upload-artifact@main
         with:
           name: HyperHLE_Linux_x86_64
-          path: touchHLE_linux_bundle/
+          path: HyperHLE_linux_bundle/
 
       - name: Capture the SDL picker
         if: inputs.capture_interface
@@ -259,7 +259,7 @@ jobs:
       contents: write
 
     steps:  
-    - name: Checkout touchHLE
+    - name: Checkout HyperHLE
       uses: actions/checkout@main
       with:
         submodules: recursive
@@ -461,7 +461,7 @@ jobs:
       HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
 
     steps:
-      - name: Checkout touchHLE
+      - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
           submodules: recursive
@@ -625,7 +625,7 @@ jobs:
       HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
 
     steps:
-    - name: Checkout touchHLE
+    - name: Checkout HyperHLE
       uses: actions/checkout@main
       with:
         submodules: recursive
@@ -658,12 +658,12 @@ jobs:
 
     - name: Create bundle  
       shell: bash  
-      run: cd dev-scripts && ./make-windows-bundle.sh ../target/release/touchHLE.exe && mv touchHLE_windows_bundle/ ..  
+      run: cd dev-scripts && ./make-windows-bundle.sh ../target/release/HyperHLE.exe && mv HyperHLE_windows_bundle/ ..  
       
     - uses: actions/upload-artifact@main
       with:
         name: HyperHLE_Windows_x86_64
-        path: touchHLE_windows_bundle/
+        path: HyperHLE_windows_bundle/
 
     - name: Build installer
       # Inno Setup 6 ships with the windows-2022 runner image; install it only
@@ -688,7 +688,7 @@ jobs:
         }
         $numeric = $Matches[0]
         & $iscc "/DAppVersion=$version" "/DAppNumericVersion=$numeric" `
-          "/DBundleDir=..\touchHLE_windows_bundle" "/DOutputDir=.." `
+          "/DBundleDir=..\HyperHLE_windows_bundle" "/DOutputDir=.." `
           dev-scripts\hyperhle-installer.iss
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -709,7 +709,7 @@ jobs:
       changelog_from: ${{ steps.check.outputs.changelog_from }}
       changelog_limit: ${{ steps.check.outputs.changelog_limit }}
     steps:
-      - name: Checkout touchHLE
+      - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
           fetch-depth: 0
@@ -734,7 +734,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout touchHLE
+      - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
           submodules: recursive

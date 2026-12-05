@@ -3,18 +3,18 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! Paths for host files used by touchHLE: settings, fonts, etc.
+//! Paths for host files used by HyperHLE: settings, fonts, etc.
 //!
 //! There are three categories of files:
 //!
-//! * Resources bundled with touchHLE that neither touchHLE nor the user should
+//! * Resources bundled with HyperHLE that neither HyperHLE nor the user should
 //!   modify: [DYLIBS_DIR], [FONTS_DIR], [DEFAULT_OPTIONS_FILE]. Depending on
 //!   the platform these may or may not be ordinary files, and must be accessed
 //!   through [ResourceFile].
-//! * Files the user is expected to modify, but not touchHLE: [APPS_DIR],
+//! * Files the user is expected to modify, but not HyperHLE: [APPS_DIR],
 //!   [USER_OPTIONS_FILE], [WALLPAPER_FILES]. These are ordinary files and are
 //!   found in [user_data_base_path].
-//! * Files that touchHLE will create and modify, and the user may modify if
+//! * Files that HyperHLE will create and modify, and the user may modify if
 //!   they want to: [SANDBOX_DIR], [PHOTO_ALBUM_DIR].
 //!   These are ordinary files and are found in [user_data_base_path].
 //!
@@ -26,14 +26,23 @@ use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
 
 /// Name of the directory containing ARMv6 dynamic libraries bundled with
-/// touchHLE.
-pub const DYLIBS_DIR: &str = "touchHLE_dylibs";
+/// HyperHLE.
+pub const DYLIBS_DIR: &str = "HyperHLE_dylibs";
 
-/// Name of the directory containing fonts bundled with touchHLE.
-pub const FONTS_DIR: &str = "touchHLE_fonts";
+/// Name of the directory containing fonts bundled with HyperHLE.
+pub const FONTS_DIR: &str = "HyperHLE_fonts";
 
-/// Name of the file containing touchHLE's default options for various apps.
-pub const DEFAULT_OPTIONS_FILE: &str = "touchHLE_default_options.txt";
+/// Name of the file containing HyperHLE's default options for various apps.
+pub const DEFAULT_OPTIONS_FILE: &str = "HyperHLE_default_options.txt";
+
+/// Legacy names for the bundled resources above, kept so that an install that
+/// still has the old `touchHLE_` files (e.g. a user who only replaced the
+/// executable, or extracted a new ZIP over an old install) keeps working.
+/// [ResourceFile::open] falls back to these when the renamed name is missing.
+const LEGACY_DYLIBS_DIR: &str = "touchHLE_dylibs";
+const LEGACY_FONTS_DIR: &str = "touchHLE_fonts";
+const LEGACY_DEFAULT_OPTIONS_FILE: &str = "touchHLE_default_options.txt";
+const LEGACY_BUNDLED_WALLPAPER_FILE: &str = "touchHLE_wallpaper.png";
 
 /// The default options file to actually read.
 ///
@@ -48,8 +57,8 @@ pub fn default_options_file() -> String {
         .unwrap_or_else(|| DEFAULT_OPTIONS_FILE.to_string())
 }
 
-/// On Apple hosts, if touchHLE is located in an app bundle, return its resource
-/// path. If touchHLE is not located in an app bundle, return
+/// On Apple hosts, if HyperHLE is located in an app bundle, return its resource
+/// path. If HyperHLE is not located in an app bundle, return
 /// [None].
 #[allow(dead_code)]
 fn get_bundled_resources_path() -> Option<PathBuf> {
@@ -64,8 +73,25 @@ fn get_bundled_resources_path() -> Option<PathBuf> {
     }
 }
 
+/// Map a renamed bundled-resource path to its legacy `touchHLE_` equivalent,
+/// or `None` if the path has no legacy equivalent. Used as a fallback so old
+/// installs keep working after the rename.
+fn legacy_resource_path(path: &str) -> Option<String> {
+    if let Some(rest) = path.strip_prefix(&format!("{DYLIBS_DIR}/")) {
+        Some(format!("{LEGACY_DYLIBS_DIR}/{rest}"))
+    } else if let Some(rest) = path.strip_prefix(&format!("{FONTS_DIR}/")) {
+        Some(format!("{LEGACY_FONTS_DIR}/{rest}"))
+    } else if path == DEFAULT_OPTIONS_FILE {
+        Some(LEGACY_DEFAULT_OPTIONS_FILE.to_string())
+    } else if path == BUNDLED_WALLPAPER_FILE {
+        Some(LEGACY_BUNDLED_WALLPAPER_FILE.to_string())
+    } else {
+        None
+    }
+}
+
 /// Abstraction over a platform-specific type for accessing a resource bundled
-/// with touchHLE.
+/// with HyperHLE.
 pub struct ResourceFile {
     #[cfg(target_os = "android")]
     file: sdl2::rwops::RWops<'static>,
@@ -74,6 +100,22 @@ pub struct ResourceFile {
 }
 impl ResourceFile {
     pub fn open(path: &str) -> Result<Self, String> {
+        match Self::open_inner(path) {
+            Ok(file) => Ok(file),
+            Err(err) => {
+                // Fall back to the legacy `touchHLE_` name so installs that
+                // still carry the old bundled files keep working.
+                if let Some(legacy) = legacy_resource_path(path) {
+                    if let Ok(file) = Self::open_inner(&legacy) {
+                        return Ok(file);
+                    }
+                }
+                Err(err)
+            }
+        }
+    }
+
+    fn open_inner(path: &str) -> Result<Self, String> {
         Ok(Self {
             // On Android, these resources are included as "assets" within the
             // APK. We access them via SDL2's wrapper of Android's assets API.
@@ -101,7 +143,7 @@ impl std::fmt::Debug for ResourceFile {
 }
 
 /// Whether various resources are in user-accessible files. If they aren't,
-/// touchHLE has to be able to display their license terms.
+/// HyperHLE has to be able to display their license terms.
 pub const RESOURCES_ARE_EXTERNAL_FILES: bool =
     cfg!(not(any(target_os = "android", target_os = "ios")));
 
@@ -135,21 +177,22 @@ pub const WALLPAPER_FILES: &[&str] = &[
 
 /// Name of the bundled default wallpaper resource, copied into the user
 /// directory on first run. This is the file baked into the app bundle; it is
-/// intentionally not the same as [WALLPAPER_FILES].
-pub const BUNDLED_WALLPAPER_FILE: &str = "touchHLE_wallpaper.png";
+/// intentionally not the same as [WALLPAPER_FILES], so that extracting a new
+/// ZIP over an existing install does not overwrite the user's wallpaper.
+pub const BUNDLED_WALLPAPER_FILE: &str = "HyperHLE_default_wallpaper.png";
 
-/// Name of the directory where touchHLE will store sandboxed app data, e.g.
+/// Name of the directory where HyperHLE will store sandboxed app data, e.g.
 /// the `Documents` directory.
 pub const SANDBOX_DIR: &str = "HyperHLE_sandbox";
 
 /// Name of the directory where redirected/exported SQLite databases live.
 pub const SQLITE_DIR: &str = "HyperHLE_sqlite";
 
-/// Name of the directory where touchHLE will store IMG_####.PNG files saved to
+/// Name of the directory where HyperHLE will store IMG_####.PNG files saved to
 /// the Photo Album.
 pub const PHOTO_ALBUM_DIR: &str = "DCIM/100APPLE";
 
-/// Get a platform-specific base path needed for accessing touchHLE's
+/// Get a platform-specific base path needed for accessing HyperHLE's
 /// user-modifiable files. This is empty on platforms other than Android.
 pub fn user_data_base_path() -> Cow<'static, Path> {
     #[cfg(target_os = "android")]
@@ -180,7 +223,7 @@ pub fn user_data_base_path() -> Cow<'static, Path> {
             return Cow::from(PathBuf::from(home).join("Documents"));
         }
 
-        // When touchHLE is run from a .app bundle on macOS, the user might not
+        // When HyperHLE is run from a .app bundle on macOS, the user might not
         // be able to control the current directory, so user data needs to go in
         // a standard location.
         if get_bundled_resources_path().is_some() {
@@ -397,17 +440,57 @@ pub fn remove_legacy_pvrtc_disk_cache() {
     }
 }
 
-/// Only meaningful on certain OSes: create the user data directory if it
-/// doesn't exist, and populate it with templates or README files. (On other
-/// platforms these are simply bundled with touchHLE in a ZIP file.)
+/// Remove the legacy `touchHLE` executable sitting next to the current
+/// `HyperHLE` one, if any. When a user extracts a new ZIP over an old install,
+/// both executables end up in the same folder; without this cleanup the old
+/// `touchHLE.exe` (or `touchHLE`) would linger and a shortcut or a stray
+/// double-click could keep launching the outdated build, so the emulator
+/// would appear to "not update". Best-effort: any failure is ignored, and the
+/// legacy bundled resources (`touchHLE_dylibs`, …) are left in place because
+/// [ResourceFile::open] falls back to them.
+pub fn remove_legacy_executable() {
+    let Ok(current_exe) = std::env::current_exe() else {
+        return;
+    };
+    let Some(exe_dir) = current_exe.parent() else {
+        return;
+    };
+    let legacy_name = if std::env::consts::OS == "windows" {
+        "touchHLE.exe"
+    } else {
+        "touchHLE"
+    };
+    let legacy_path = exe_dir.join(legacy_name);
+    if !legacy_path.exists() {
+        return;
+    }
+    match std::fs::remove_file(&legacy_path) {
+        Ok(()) => log!(
+            "Removed legacy executable {} (superseded by HyperHLE)",
+            legacy_path.display()
+        ),
+        Err(e) => log!(
+            "Warning: couldn't remove legacy executable {}: {}; it can be deleted by hand",
+            legacy_path.display(),
+            e
+        ),
+    }
+}
+
+/// Create the user data directory if it doesn't exist, and populate it with
+/// templates or README files. Runs on every platform: on desktop the ZIP no
+/// longer ships the user-editable files (`HyperHLE_options.txt`, the user
+/// wallpaper), so they are created here on first launch instead of being
+/// overwritten by every ZIP extraction. Everything is only created when
+/// missing, so existing user files are never touched.
 pub fn prepopulate_user_data_dir() {
-    if !matches!(std::env::consts::OS, "android" | "ios" | "macos") {
-        return;
-    }
+    // The base path is "." on desktop (the install directory, which always
+    // exists) and the platform's user-data directory on Android/iOS/macOS; the
+    // missing-file checks below handle both. The bundled resources live next
+    // to the app on desktop, but the wallpaper copy below writes to
+    // WALLPAPER_FILES[0], a different name than BUNDLED_WALLPAPER_FILE, so it
+    // can never overwrite the bundled default.
     let base_path = user_data_base_path();
-    if base_path == Path::new(".") {
-        return;
-    }
 
     let has_user_wallpaper = WALLPAPER_FILES
         .iter()
