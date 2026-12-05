@@ -388,13 +388,23 @@
 3098-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 3099-
 --
-4895:HyperHLE::audio::symphonia_formats: Symphonia probe failed: IoError(Kind(UnexpectedEof))
-4896:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4897:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4898:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4899:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4900:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4901:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4862:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (16367) panicked at src/environment.rs:4952:17:
+4863-intentional guest coroutine failure
+4864-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+4865-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
+4866-test environment::undecodable::tests::arm_state_is_left_alone ... ok
+4867-test environment::undecodable::tests::data_blob_inside_text_is_not_code ... ok
+4868-test environment::undecodable::tests::first_halfword_mask_covers_all_three_32bit_spaces ... ok
+4869-test environment::undecodable::tests::run_counts_both_directions ... ok
+4870-test environment::undecodable::tests::run_of_four_32bit_encodings_is_data ... ok
+4871-test environment::undecodable::tests::run_of_three_32bit_encodings_is_still_code ... ok
+4872-test environment::undecodable::tests::second_data_blob_from_the_same_log_is_not_code ... ok
+4873-test environment::undecodable::tests::two_byte_fault_is_left_alone ... ok
+4874-test environment::undecodable::tests::unimplemented_instruction_in_real_code_is_code ... ok
+4875-test environment::undecodable::tests::unmapped_memory_ends_the_run ... ok
+4876-test font::arabic::tests::combining_mark_stays_with_its_base ... ok
+--
+4901:HyperHLE::audio::symphonia_formats: Symphonia probe failed: IoError(Kind(UnexpectedEof))
 4902:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4903:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4904:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
@@ -402,61 +412,51 @@
 4906:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4907:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4908:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4909-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4910-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4911-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4912-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4913-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4914-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4909:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4910:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4911:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4912:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4913:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4914:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4915-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4916-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4917-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4918-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4919-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4920-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4921-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::mp3_stream_arriving_in_small_chunks_never_falls_back_to_lpcm ... ok
-4922-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::parses_mp3_stream_as_compressed_packets ... ok
+4921-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4922-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4923-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4924-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4925-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4926-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4927-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::mp3_stream_arriving_in_small_chunks_never_falls_back_to_lpcm ... ok
+4928-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::parses_mp3_stream_as_compressed_packets ... ok
 --
-4932:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (16396) panicked at src/environment.rs:4952:17:
-4933-intentional guest coroutine failure
-4934-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-4935-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
-4936-test frameworks::audio_toolbox::audio_queue::offline_render_tests::remixes_channels ... ok
-4937-test frameworks::audio_toolbox::audio_queue::offline_render_tests::writes_requested_sample_formats ... ok
-4938-HyperHLE::frameworks::audio_toolbox::audio_queue: Warning: decode_buffer: format is not supported by our HLE: AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 }; returning empty buffer.
-4939-test frameworks::audio_toolbox::audio_queue::offline_render_tests::zero_bytes_per_frame_packed_lpcm_does_not_panic ... ok
-4940-test frameworks::audio_toolbox::audio_queue::tests::adts_frames_are_split_into_raw_access_units ... ok
-4941-HyperHLE::dyld: Guest C++ SjLj runtime available: false
-4942-test frameworks::audio_toolbox::audio_queue::tests::conform_pcm_matches_the_queued_format ... ok
-4943-test frameworks::audio_toolbox::audio_queue::tests::downmix_averages_each_interleaved_frame ... ok
-4944-test frameworks::audio_toolbox::audio_queue::tests::downmix_drops_incomplete_frames ... ok
-4945-test frameworks::audio_toolbox::audio_queue::tests::input_capacity_counts_whole_packets_only ... ok
-4946-test frameworks::audio_toolbox::audio_queue::tests::input_format_support_matches_ios_recording_formats ... ok
---
-4954:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4955-test frameworks::avfoundation::av_player::tests::probes_wav_audio_duration ... ok
-4956-test frameworks::common_crypto::des_tests::fips_46_3_known_answer ... ok
-4957-HyperHLE::mem: Dynarmic Fastmem enabled (no reserved null segment).
-4958-test frameworks::audio_toolbox::audio_queue::offline_render_tests::decodes_mp3_a_frame_at_a_time ... ok
-4959-test frameworks::common_crypto::pbkdf2_tests::rfc7914_sha256 ... ok
-4960-test frameworks::core_animation::animation::tests::finished_animation_stays_on_its_end_value ... ok
-4961-test frameworks::core_animation::animation::tests::running_animation_reports_fractional_cycle_position ... ok
-4962-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::accepts_identity_and_landscape_quarter_turns ... ok
-4963-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::autorotated_child_eagl_layer_covers_a_portrait_uikit_screen ... ok
-4964-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::portrait_only_accepts_identity ... ok
-4965-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_frames_that_do_not_cover_the_screen ... ok
-4966-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_transforms_that_change_fullscreen_coverage ... ok
-4967-test frameworks::core_animation::ca_eagl_layer::layer_rotation_tests::snaps_quarter_turn_float_noise ... ok
-4968-test frameworks::core_animation::ca_eagl_layer::layer_visibility_tests::treats_zero_sized_and_invisible_layers_as_non_occluding ... ok
+4957:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4958-test frameworks::avfoundation::av_audio_player::meter_tests::meter_normalizes_peak_and_rms_to_dbfs ... ok
+4959-test frameworks::avfoundation::av_player::tests::probes_wav_audio_duration ... ok
+4960-test frameworks::common_crypto::des_tests::fips_46_3_known_answer ... ok
+4961-test frameworks::common_crypto::pbkdf2_tests::rfc7914_sha256 ... ok
+4962-test frameworks::core_animation::animation::tests::finished_animation_stays_on_its_end_value ... ok
+4963-test frameworks::core_animation::animation::tests::running_animation_reports_fractional_cycle_position ... ok
+4964-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::accepts_identity_and_landscape_quarter_turns ... ok
+4965-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::autorotated_child_eagl_layer_covers_a_portrait_uikit_screen ... ok
+4966-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::portrait_only_accepts_identity ... ok
+4967-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_frames_that_do_not_cover_the_screen ... ok
+4968-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_transforms_that_change_fullscreen_coverage ... ok
+4969-test frameworks::core_animation::ca_eagl_layer::layer_rotation_tests::snaps_quarter_turn_float_noise ... ok
+4970-test frameworks::core_animation::ca_eagl_layer::layer_visibility_tests::treats_zero_sized_and_invisible_layers_as_non_occluding ... ok
+4971-test frameworks::core_animation::ca_layer::tests::contents_gravity_positions_contents ... ok
 --
 5091:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
 5092-test frameworks::opengles::eagl::presentation_buffer_tests::colour_readback_keeps_guest_depth_binding_and_framebuffer ... ok
 5093-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
-5094-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
+5094-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
 5095-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
 5096-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-5097-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
-5098-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
+5097-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
+5098-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
 5099-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
 5100-HyperHLE::frameworks::opengles::gles_guest: Skipping draw with an enabled NULL vertex array and no VBO [this log will only be shown once]
 5101-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
@@ -465,7 +465,7 @@
 5104-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
 5105-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
 --
-5746:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+5746:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
 5747-
 5748-     Running unittests src/bin.rs (target/debug/build/touchHLE/d4cbc66ab6d5736a/out/touchHLE-d4cbc66ab6d5736a)
 5749-
@@ -521,8 +521,8 @@ clang
 Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/BundledDylib.app/BundledDylib for iPhone OS 3...
 Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn
 Built successfully.
-HyperHLE UNOFFICIAL v0.2.3 (6e9336b)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47579433952.
+HyperHLE UNOFFICIAL v0.2.3 (9c948f6)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47582173977.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -563,7 +563,7 @@ Finished running BundledDylib.
 
 test test_app ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.38s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.72s
 
      Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/5d24663fd6c874df/out/trainer_atlas_test-5d24663fd6c874df)
 
