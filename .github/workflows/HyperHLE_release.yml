@@ -80,7 +80,9 @@ jobs:
           cmakeVersion: "4.5.1"
 
       - name: Install Rust target
-        run: rustup target add ${{ matrix.target }}
+        run: |
+          rustc --version
+          rustup target add ${{ matrix.target }}
 
       # TestApp is built with LLVM 12 against the common-3.0 SDK, as in
       # touchHLE's CI. These steps were removed in 49d9d48e.
@@ -347,10 +349,12 @@ jobs:
 
     - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
       name: Extract Cmake
-      run: tar xzvf "cmake-4.5.1-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-4.5.1-linux-x86_64 vendor/cmake
+      run: tar xzf "cmake-4.5.1-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-4.5.1-linux-x86_64 vendor/cmake
 
     - name: Install AArch64 Android Rust toolchain
-      run: rustup target add aarch64-linux-android
+      run: |
+        rustc --version
+        rustup target add aarch64-linux-android
 
     - name: Install cargo-ndk
       run: cargo install --locked cargo-ndk@4.1.2
@@ -418,7 +422,7 @@ jobs:
         cache-read-only: false
 
     - name: Build for Android
-      run: cd android && ../gradle/gradle-9.9.3/bin/gradle assembleRelease && mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk
+      run: cd android && ../gradle/gradle-9.9.3/bin/gradle --warning-mode all assembleRelease && mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk
       env:
         HYPERHLE_KEYSTORE_B64: ${{ secrets.HYPERHLE_KEYSTORE_B64 }}
         HYPERHLE_KEYSTORE_PASSWORD: ${{ secrets.HYPERHLE_KEYSTORE_PASSWORD }}
@@ -536,6 +540,7 @@ jobs:
 
       - name: Install the iOS Rust target
         run: |
+          rustc --version
           if [[ "${{ matrix.sdk }}" == iphoneos ]]; then
             rustup target add aarch64-apple-ios
           elif [[ $(uname -m) == x86_64 ]]; then
