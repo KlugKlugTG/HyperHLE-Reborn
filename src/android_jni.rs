@@ -127,16 +127,23 @@ where
     // Transmute lifetime of `F` across the synchronous channel round-trip:
     // we block on `done_rx.recv()` right below before returning, so borrowed
     // stack data captured by `f` stays alive for the entire execution of `job`.
-    let (done_tx, done_rx) = mpsc::sync_channel::<R>(1);
+    // Catch any panic in `f()` on the worker thread and resume it here so the
+    // persistent `HyperHLE-JNI` worker thread never dies on a panicked closure.
+    let (done_tx, done_rx) = mpsc::sync_channel::<std::thread::Result<R>>(1);
     let boxed: Box<dyn FnOnce() + Send + '_> = Box::new(move || {
-        let _ = done_tx.send(f());
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+        let _ = done_tx.send(res);
     });
     let static_job: Job = unsafe { std::mem::transmute(boxed) };
     tx.send(static_job)
         .expect("HyperHLE-JNI worker thread terminated unexpectedly");
-    done_rx
+    match done_rx
         .recv()
         .expect("HyperHLE-JNI worker failed to return result")
+    {
+        Ok(val) => val,
+        Err(payload) => std::panic::resume_unwind(payload),
+    }
 }
 
 #[cfg(test)]

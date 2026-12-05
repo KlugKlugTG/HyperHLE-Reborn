@@ -244,11 +244,15 @@ pub extern "C" fn SDL_main(
         }
     }));
 
-    // Prime SDL's one-time Android JNI caches (manifest environment variables
-    // and external storage path) here on the real SDLThread pthread stack
-    // before any corosensei coroutine stack is entered.
+    // Prime SDL's one-time Android JNI caches (manifest environment variables,
+    // internal storage path, and external storage path) here on the real
+    // SDLThread pthread stack before any corosensei coroutine stack is entered.
+    extern "C" {
+        fn SDL_AndroidGetInternalStoragePath() -> *const std::ffi::c_char;
+    }
     unsafe {
         let _ = sdl2_sys::SDL_getenv(b"SDL_LOGGING\0".as_ptr() as *const std::ffi::c_char);
+        let _ = SDL_AndroidGetInternalStoragePath();
     }
     let _ = paths::user_data_base_path();
 

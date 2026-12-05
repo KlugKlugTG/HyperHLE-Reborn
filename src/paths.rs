@@ -77,8 +77,26 @@ impl ResourceFile {
         Ok(Self {
             // On Android, these resources are included as "assets" within the
             // APK. We access them via SDL2's wrapper of Android's assets API.
+            //
+            // `SDL_RWFromFile` calls `SDL_AndroidGetInternalStoragePath()` and
+            // `Internal_Android_Create_AssetManager()`, both of which enter
+            // JNI on Android (`Internal_Android_Create_AssetManager` is also
+            // re-run after `SDL_GetPreferredLocales` destroys `asset_manager`).
+            // Route `RWops::from_file` through the native `HyperHLE-JNI`
+            // worker pthread so opening fonts or bundled dylibs from a
+            // `corosensei` coroutine stack can never hit ART's stack check.
+            // Once opened, `AAsset_read`/`AAsset_seek64`/`AAsset_close` are
+            // pure NDK C calls and do not touch JNI.
             #[cfg(target_os = "android")]
-            file: sdl2::rwops::RWops::from_file(path, "r")?,
+            file: {
+                let raw_addr = crate::android_jni::run_on_jni_stack(|| {
+                    sdl2::rwops::RWops::from_file(path, "r").map(|rw| {
+                        let rw = std::mem::ManuallyDrop::new(rw);
+                        (unsafe { rw.raw() }) as usize
+                    })
+                })?;
+                unsafe { sdl2::rwops::RWops::from_ll(raw_addr as *mut sdl2_sys::SDL_RWops) }
+            },
 
             // On other OSes, resources are accessed as ordinary files.
             #[cfg(not(target_os = "android"))]
