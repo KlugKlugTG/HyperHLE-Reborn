@@ -274,7 +274,7 @@ jobs:
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
           read -r -a extra <<< "${{ inputs.extra_args || '' }}"
-          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_OPEN_FAILED=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_DUMP_SHADER_SOURCE=1' }}
+          export ${{ inputs.trace_env || 'TOUCHHLE_STALL_DIAG=1 TOUCHHLE_PROFILE_RUNTIME=1 TOUCHHLE_TRACE_OPEN_FAILED=1 TOUCHHLE_TRACE_TABLE=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_DUMP_SHADER_SOURCE=1' }}
           set +e
           timeout 420s xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py "$GAME_DIR/game.ipa" \
@@ -352,6 +352,9 @@ jobs:
               echo
               echo "### file opens (data files)"
               grep -nE 'OPEN-DIAG' "$log" | sed -E 's#/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/##' | grep -Ei 'pak|mom|igz|igx|iga|track|plist' | head -100 | cut -c 1-400 || true
+              echo
+              echo "### table diagnostics"
+              grep -nE 'TABLE-DIAG' "$log" | tail -60 | cut -c 1-400 || true
               echo
               echo "### touch trace"
               grep -nE 'TOUCH' "$log" | head -150 | cut -c 1-400 || true

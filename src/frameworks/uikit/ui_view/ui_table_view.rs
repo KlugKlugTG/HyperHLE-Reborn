@@ -714,6 +714,37 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let content_size = CGSize { width, height: y };
     () = msg![env; this setContentSize:content_size];
+
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_TABLE") {
+        // A table that reports rows but draws nothing is usually a cell with a
+        // zero frame or a nil background, so report what the rows actually
+        // got instead of only how many there were.
+        log!(
+            "TABLE-DIAG reloadData bounds={:?} sections={} rows={} content_height={:.1}",
+            bounds,
+            num_sections,
+            new_cells.len(),
+            y
+        );
+        for (index, &cell) in new_cells.iter().enumerate() {
+            let frame: CGRect = msg![env; cell frame];
+            let hidden: bool = msg![env; cell isHidden];
+            let alpha: f32 = msg![env; cell alpha];
+            let bg: id = msg![env; cell backgroundColor];
+            let subviews: id = msg![env; cell subviews];
+            let subview_count: NSUInteger = msg![env; subviews count];
+            log!(
+                "TABLE-DIAG   row {} cell {:?} frame={:?} hidden={} alpha={} bg={:?} subviews={}",
+                index,
+                cell,
+                frame,
+                hidden,
+                alpha,
+                bg,
+                subview_count
+            );
+        }
+    }
 }
 
 - (())reloadSections:(id)_sections withRowAnimation:(i32)_animation {
