@@ -406,14 +406,14 @@ fn compute_layout(ui: &TrainerUi, viewport: (u32, u32, u32, u32)) -> Layout {
     let s = (vh / 545.0).min(vw / if ui.watch_open && ui.open { 600.0 } else { 320.0 }).clamp(0.1, 4.0);
     let btn = 30.0 * s;
     let button = Rect {
-        x: vx + vw - btn - 6.0 * s,
-        y: vy + 6.0 * s,
+        x: vw - btn - 6.0 * s,
+        y: 6.0 * s,
         w: btn,
         h: btn,
     };
     let panel: Option<PanelLayout> = if ui.open {
         let pw = (vw - 12.0 * s).min(300.0 * s);
-        let px = vx + vw - pw - 6.0 * s;
+        let px = vw - pw - 6.0 * s;
         // Leave room for the button row above the panel.
         let py = button.y + button.h + 3.0 * s;
         let row_h = 22.0 * s;

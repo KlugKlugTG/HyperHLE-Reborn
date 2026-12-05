@@ -345,22 +345,15 @@ impl MdnsSocket {
                     std::net::IpAddr::V6(_) => None,
                 })
         });
-        // Without an explicit multicast interface, sends to the group follow
-        // the default route (cellular on dual-network phones) and LAN peers
-        // never see our announcements and queries.
+        // On Unix, set the multicast interface explicitly so mDNS follows
+        // the LAN route on hosts that also have a cellular connection.
+        #[cfg(not(windows))]
         if let Some(ip) = local_addr {
-            // Without an explicit multicast interface, sends to the group
-            // follow the default route (cellular on dual-network phones) and
-            // LAN peers never see our announcements and queries.
-            // The std helper `set_multicast_if_v4` is unstable, so every
-            // Unix-family target gets IP_MULTICAST_IF through raw setsockopt
-            // instead (BSD accepts a plain `struct in_addr` there).
-            #[cfg(not(windows))]
+            use std::os::fd::AsRawFd;
+            let arg = libc::in_addr {
+                s_addr: u32::from(ip).to_be(),
+            };
             unsafe {
-                use std::os::fd::AsRawFd;
-                let arg = libc::in_addr {
-                    s_addr: u32::from(ip).to_be(),
-                };
                 let _ = libc::setsockopt(
                     socket.as_raw_fd(),
                     libc::IPPROTO_IP,
