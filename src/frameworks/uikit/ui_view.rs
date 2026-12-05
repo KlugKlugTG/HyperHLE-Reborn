@@ -410,12 +410,12 @@ fn touchhle_cocos_landscape_rect(env: &Environment) -> CGRect {
             .or_else(|_| std::env::var("TOUCHHLE_ENGINE_LANDSCAPE_SIZE"))
             .ok()
             .and_then(|v| {
-                let mut parts = v.split(|c| c == 'x' || c == 'X' || c == ',');
+                let mut parts = v.split(['x', 'X', ',']);
                 let w = parts.next()?.trim().parse::<f32>().ok()?;
                 let h = parts.next()?.trim().parse::<f32>().ok()?;
                 Some((w, h))
             })
-            .unwrap_or_else(|| {
+            .unwrap_or({
                 match bundle_id {
                     // Existing known iPad-ish Cocos clones keep using their old safe size.
                     "com.apprisetec9.minionjump" | "com.risinghighapps.kingdomprincepro" => {

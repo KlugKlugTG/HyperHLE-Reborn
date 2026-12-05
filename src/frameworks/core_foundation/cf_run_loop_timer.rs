@@ -44,7 +44,7 @@ unsafe impl SafeRead for CFRunLoopTimerContext {}
 /// with `(timer, context->info)` when it fires. It first fires at `fireDate`
 /// and then every `interval` seconds, or only once if `interval` is 0. As a
 /// Create function it returns a +1 reference. See CFRunLoop.h and
-/// https://developer.apple.com/documentation/corefoundation/1542501-cfrunlooptimercreate
+/// <https://developer.apple.com/documentation/corefoundation/1542501-cfrunlooptimercreate>
 fn CFRunLoopTimerCreate(
     env: &mut Environment,
     allocator: CFAllocatorRef,

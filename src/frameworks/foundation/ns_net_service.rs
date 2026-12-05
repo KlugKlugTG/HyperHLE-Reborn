@@ -413,12 +413,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     let type_str = if type_ == nil {
         String::new()
     } else {
-        parse_service_type(&to_rust_string(env, type_).into_owned())
+        parse_service_type(&to_rust_string(env, type_))
     };
     let domain_str = if domain == nil {
         "local".to_string()
     } else {
-        parse_domain(&to_rust_string(env, domain).into_owned())
+        parse_domain(&to_rust_string(env, domain))
     };
     let delegate = env.objc.borrow::<NSNetServiceBrowserHostObject>(this).delegate;
     if delegate != nil {

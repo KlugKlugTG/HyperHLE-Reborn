@@ -6,8 +6,8 @@
 //! `UIAlertController` and `UIAlertAction`.
 //!
 //! Apple documentation:
-//! * https://developer.apple.com/documentation/uikit/uialertcontroller
-//! * https://developer.apple.com/documentation/uikit/uialertaction
+//! * <https://developer.apple.com/documentation/uikit/uialertcontroller>
+//! * <https://developer.apple.com/documentation/uikit/uialertaction>
 
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::{ns_string, NSInteger, NSUInteger};

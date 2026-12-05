@@ -504,7 +504,7 @@ fn arc4random(env: &mut Environment) -> u32 {
 }
 
 /// Fill all requested bytes from the host's cryptographic random source.
-/// https://github.com/apple-oss-distributions/Libc/blob/main/gen/FreeBSD/arc4random.c
+/// <https://github.com/apple-oss-distributions/Libc/blob/main/gen/FreeBSD/arc4random.c>
 fn arc4random_buf(env: &mut Environment, buffer: MutVoidPtr, size: GuestUSize) {
     if size == 0 {
         return;

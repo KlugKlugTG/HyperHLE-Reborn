@@ -450,7 +450,7 @@ fn CTFontDescriptorCreateWithNameAndSize(
 
 /// Registered fonts participate in descriptor matching alongside system
 /// fonts. Mandatory keys must match exactly; optional keys choose the face.
-/// https://developer.apple.com/documentation/coretext/ctfontdescriptorcreatematchingfontdescriptors(_:_:)
+/// <https://developer.apple.com/documentation/coretext/ctfontdescriptorcreatematchingfontdescriptors(_:_:)>
 fn CTFontDescriptorCreateMatchingFontDescriptors(
     env: &mut Environment,
     descriptor: CTFontDescriptorRef,
@@ -815,7 +815,7 @@ fn CTFontCopyPostScriptName(env: &mut Environment, font: CTFontRef) -> id {
 }
 
 /// Font-name accessors are Copy operations and return owned strings.
-/// https://developer.apple.com/documentation/coretext/ctfontcopyfamilyname(_:)
+/// <https://developer.apple.com/documentation/coretext/ctfontcopyfamilyname(_:)>
 fn CTFontCopyFamilyName(env: &mut Environment, font: CTFontRef) -> id {
     let font = ui_font_for_ct_font(env, font);
     if font == nil {
@@ -874,7 +874,7 @@ fn matrix_from_attributes(env: &mut Environment, attrs: id) -> Option<CGAffineTr
         return None;
     }
     let values: Vec<f32> = bytes[..24]
-        .chunks_exact(4)
+        .as_chunks::<4>().0.iter()
         .map(|b| f32::from_ne_bytes(b.try_into().unwrap()))
         .collect();
     Some(CGAffineTransform {
@@ -907,7 +907,7 @@ fn set_font_matrix(env: &mut Environment, font: id, matrix: ConstVoidPtr, attrs:
 
 /// The normalized descriptor keeps the face, name, size, and matrix needed
 /// to recreate a font. Copying/augmenting it must not substitute a system face.
-/// https://developer.apple.com/documentation/coretext/ctfontcopyfontdescriptor(_:)
+/// <https://developer.apple.com/documentation/coretext/ctfontcopyfontdescriptor(_:)>
 fn CTFontCopyFontDescriptor(env: &mut Environment, font: CTFontRef) -> CTFontDescriptorRef {
     let ui = ui_font_for_ct_font(env, font);
     if ui == nil {
@@ -970,7 +970,7 @@ fn CTFontCopyFontDescriptor(env: &mut Environment, font: CTFontRef) -> CTFontDes
     descriptor
 }
 
-/// https://developer.apple.com/documentation/coretext/ctfontdescriptorcreatecopywithattributes(_:_:)
+/// <https://developer.apple.com/documentation/coretext/ctfontdescriptorcreatecopywithattributes(_:_:)>
 fn CTFontDescriptorCreateCopyWithAttributes(
     env: &mut Environment,
     original: CTFontDescriptorRef,
@@ -1049,7 +1049,7 @@ fn CTFontDescriptorCreateCopyWithAttributes(
 
 /// Draw the supplied glyph IDs at user-space positions using their actual
 /// font. As documented by Apple, the font/size/matrix updates are not restored.
-/// https://developer.apple.com/documentation/coretext/ctfontdrawglyphs(_:_:_:_:_:)
+/// <https://developer.apple.com/documentation/coretext/ctfontdrawglyphs(_:_:_:_:_:)>
 fn CTFontDrawGlyphs(
     env: &mut Environment,
     font: CTFontRef,
@@ -1315,7 +1315,7 @@ fn suggest_break(
     )
 }
 
-/// https://developer.apple.com/documentation/coretext/cttypesettersuggestlinebreak(_:_:_:)
+/// <https://developer.apple.com/documentation/coretext/cttypesettersuggestlinebreak(_:_:_:)>
 fn CTTypesetterSuggestLineBreak(
     env: &mut Environment,
     typesetter: CTTypesetterRef,
@@ -2053,12 +2053,12 @@ fn CTFontCopyGraphicsFont(
     } else {
         nil
     };
-    let cg_font = if name != nil {
+
+    if name != nil {
         CGFontCreateWithFontName(env, name)
     } else {
         Ptr::null()
-    };
-    cg_font
+    }
 }
 
 /// `CTFramesetterRef CTFramesetterCreateWithAttributedString(CFAttributedStringRef string)`
@@ -2562,7 +2562,7 @@ fn CTLineGetPenOffsetForFlush(
         MutPtr::null(),
         MutPtr::null(),
         MutPtr::null(),
-    ) as f64;
+    );
     (flush_width - width) * flush_factor as f64
 }
 

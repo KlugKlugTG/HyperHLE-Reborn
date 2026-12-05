@@ -16,7 +16,7 @@
 //! concurrent readers, provided every reader/writer is serialised through a
 //! single critical section (POSIX.1‑2008 §4.12). touchHLE uses that
 //! conservative model: each rwlock is backed by a normal mutex from the
-//! shared [`crate::environment::mutex::MutexState`], so every
+//! shared `crate::environment::mutex::MutexState`, so every
 //! `pthread_rwlock_rdlock` / `pthread_rwlock_wrlock` acquires the mutex and
 //! `pthread_rwlock_unlock` releases it. This loses reader-parallelism but
 //! preserves correctness — and it integrates with the existing thread

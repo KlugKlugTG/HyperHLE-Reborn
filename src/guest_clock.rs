@@ -81,14 +81,14 @@ impl GuestClock {
         self.wall_anchor + self.elapsed_at(Instant::now())
     }
 
-    /// Same as [now], against a host timestamp the caller already took.
+    /// Same as [`Self::now`], against a host timestamp the caller already took.
     /// Lets scheduler passes that need one timestamp per thread reuse it
     /// instead of making one VDSO `clock_gettime` call per sleeping thread.
     pub(crate) fn now_at(&self, host: Instant) -> Instant {
         self.guest_anchor + self.elapsed_at(host)
     }
 
-    /// Same as [system_time], against a host timestamp the caller already took.
+    /// Same as [`Self::system_time`], against a host timestamp the caller already took.
     pub(crate) fn system_time_at(&self, host: Instant) -> SystemTime {
         self.wall_anchor + self.elapsed_at(host)
     }

@@ -8,7 +8,7 @@
 /// Windows kernel I/O cannot invoke the user-mode fault handler that commits
 /// guest pages. Touch each page before passing a buffer to ReadFile/Winsock.
 /// Reading preserves its contents and is cheap for already committed pages.
-/// https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-readfile
+/// <https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-readfile>
 pub(super) fn prepare_for_host_io(bytes: &[u8]) {
     #[cfg(windows)]
     if !bytes.is_empty() {
@@ -45,7 +45,7 @@ pub(super) unsafe fn protect_guest_null_segment(
         return Err(std::io::Error::last_os_error());
     }
     let host_page_size = host_page_size as usize;
-    if address as usize % host_page_size != 0 || size == 0 || size % host_page_size != 0 {
+    if !(address as usize).is_multiple_of(host_page_size) || size == 0 || !size.is_multiple_of(host_page_size) {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
             format!("null segment must be aligned to the {host_page_size}-byte host page size"),

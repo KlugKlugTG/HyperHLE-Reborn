@@ -329,19 +329,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host_obj = env.objc.borrow::<NSNumberFormatterHostObject>(this);
     let style = host_obj.number_style;
 
-    let rust_string: String;
+
 
     // 0 = NoStyle, 1 = DecimalStyle, 2 = CurrencyStyle, 3 = PercentStyle, 4 =
     // ScientificStyle
-    if style == 2 {
-        rust_string = format!("${:.2}", val);
+    let rust_string: String = if style == 2 {
+        format!("${:.2}", val)
     } else if style == 3 {
-        rust_string = format!("{}%", val * 100.0);
+        format!("{}%", val * 100.0)
     } else if style == 4 {
-        rust_string = format!("{:e}", val);
+        format!("{:e}", val)
     } else {
-        rust_string = format!("{}", val);
-    }
+        format!("{}", val)
+    };
 
     from_rust_string(env, rust_string)
 }

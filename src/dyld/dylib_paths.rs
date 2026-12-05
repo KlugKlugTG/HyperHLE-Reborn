@@ -5,7 +5,7 @@
  */
 //! Resolve Mach-O install names using each loading image's run-path chain.
 //!
-//! https://developer.apple.com/library/archive/documentation/DeveloperTools/Conceptual/DynamicLibraries/100-Articles/RunpathDependentLibraries.html
+//! <https://developer.apple.com/library/archive/documentation/DeveloperTools/Conceptual/DynamicLibraries/100-Articles/RunpathDependentLibraries.html>
 
 use crate::fs::{resolve_path, GuestPath, GuestPathBuf};
 

@@ -346,7 +346,7 @@ fn extract_name_from_name_table(data: &[u8], name_id: u16) -> Option<String> {
         // Platform 3 (Windows) encoding 1 (Unicode BMP) — UTF-16BE
         if platform_id == 3 && encoding_id == 1 {
             let chars: Vec<u16> = raw
-                .chunks_exact(2)
+                .as_chunks::<2>().0.iter()
                 .map(|c| u16::from_be_bytes([c[0], c[1]]))
                 .collect();
             return String::from_utf16(&chars).ok();
@@ -358,7 +358,7 @@ fn extract_name_from_name_table(data: &[u8], name_id: u16) -> Option<String> {
         // Platform 0 (Unicode) — UTF-16BE
         if platform_id == 0 {
             let chars: Vec<u16> = raw
-                .chunks_exact(2)
+                .as_chunks::<2>().0.iter()
                 .map(|c| u16::from_be_bytes([c[0], c[1]]))
                 .collect();
             return String::from_utf16(&chars).ok();

@@ -1198,14 +1198,14 @@ fn decode_au_to_pcm(bytes: &[u8]) -> Result<symphonia_formats::SymphoniaDecodedT
         }
         // 3: 16-bit signed linear PCM, big-endian
         3 => {
-            for frame in raw.chunks_exact(2) {
+            for frame in raw.as_chunks::<2>().0 {
                 let s16 = i16::from_be_bytes([frame[0], frame[1]]);
                 out_pcm.extend_from_slice(&s16.to_le_bytes());
             }
         }
         // 6: 32-bit IEEE floating point, big-endian
         6 => {
-            for frame in raw.chunks_exact(4) {
+            for frame in raw.as_chunks::<4>().0 {
                 let f = f32::from_be_bytes([frame[0], frame[1], frame[2], frame[3]]);
                 let s16 = (f.clamp(-1.0, 1.0) * i16::MAX as f32) as i16;
                 out_pcm.extend_from_slice(&s16.to_le_bytes());

@@ -5,7 +5,7 @@
  */
 //! Objective-C exceptions use the guest C++ SjLj runtime, including its
 //! landing pads, cleanup handlers and thread-local exception chain.
-//! https://github.com/apple-oss-distributions/objc4/blob/main/runtime/objc-exception.mm
+//! <https://github.com/apple-oss-distributions/objc4/blob/main/runtime/objc-exception.mm>
 
 use super::{id, nil, release, retain, Class, ObjC};
 use crate::abi::{CallFromHost, GuestFunction};

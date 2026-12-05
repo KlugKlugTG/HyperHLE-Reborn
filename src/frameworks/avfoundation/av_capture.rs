@@ -9,7 +9,7 @@
 //! `AVCaptureVideoDataOutput`, `AVCaptureMetadataOutput`, and
 //! `AVCaptureVideoPreviewLayer`. The implementation is **not** a real camera
 //! pipeline yet; it is the high-level Objective-C surface plus a pluggable
-//! backend (see [crate::camera]). When no backend is available, a synthetic
+//! backend (see `crate::camera`). When no backend is available, a synthetic
 //! frame source is used so that apps relying on the camera API to even reach
 //! their main UI can boot.
 //!
@@ -19,7 +19,7 @@
 //! preview layer is missing — they appear as a black screen even though
 //! their render loop is alive.
 //!
-//! See [crate::camera] for the actual frame source.
+//! See `crate::camera` for the actual frame source.
 
 use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::core_graphics::CGRect;

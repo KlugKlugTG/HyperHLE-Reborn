@@ -3292,9 +3292,9 @@ impl GLES for GLES1OnGLES2<'_> {
         };
         gl::UseProgram(program);
         let mvp = self.state.mvp();
-        let mvp_loc = gl::GetUniformLocation(program, b"u_mvp\0".as_ptr() as *const _);
+        let mvp_loc = gl::GetUniformLocation(program, c"u_mvp".as_ptr());
         gl::UniformMatrix4fv(mvp_loc, 1, gl::FALSE, mvp.as_ptr());
-        let modelview_loc = gl::GetUniformLocation(program, b"u_modelview\0".as_ptr() as *const _);
+        let modelview_loc = gl::GetUniformLocation(program, c"u_modelview".as_ptr());
         gl::UniformMatrix4fv(
             modelview_loc,
             1,
@@ -3302,7 +3302,7 @@ impl GLES for GLES1OnGLES2<'_> {
             self.state.modelview.current.as_ptr(),
         );
         let projection_loc =
-            gl::GetUniformLocation(program, b"u_projection\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_projection".as_ptr());
         gl::UniformMatrix4fv(
             projection_loc,
             1,
@@ -3310,7 +3310,7 @@ impl GLES for GLES1OnGLES2<'_> {
             self.state.projection.current.as_ptr(),
         );
         let texture_matrix_loc =
-            gl::GetUniformLocation(program, b"u_texture_matrix0\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_texture_matrix0".as_ptr());
         gl::UniformMatrix4fv(
             texture_matrix_loc,
             1,
@@ -3326,7 +3326,7 @@ impl GLES for GLES1OnGLES2<'_> {
                 self.state.texture[unit].current.as_ptr(),
             );
         }
-        let color_loc = gl::GetUniformLocation(program, b"u_color\0".as_ptr() as *const _);
+        let color_loc = gl::GetUniformLocation(program, c"u_color".as_ptr());
         let color_uniform = if self.state.arrays[1].enabled {
             [1.0; 4]
         } else {
@@ -3334,7 +3334,7 @@ impl GLES for GLES1OnGLES2<'_> {
         };
         gl::Uniform4fv(color_loc, 1, color_uniform.as_ptr());
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_lighting_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_lighting_enabled".as_ptr()),
             self.state.lighting_enabled as GLint,
         );
         let mut light_enabled = [0; 8];
@@ -3363,49 +3363,49 @@ impl GLES for GLES1OnGLES2<'_> {
             light_quadratic_attenuation[index] = light.quadratic_attenuation;
         }
         gl::Uniform1iv(
-            gl::GetUniformLocation(program, b"u_light_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_enabled".as_ptr()),
             8,
             light_enabled.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_ambient\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_ambient".as_ptr()),
             8,
             light_ambient.as_ptr().cast(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_diffuse\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_diffuse".as_ptr()),
             8,
             light_diffuse.as_ptr().cast(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_specular\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_specular".as_ptr()),
             8,
             light_specular.as_ptr().cast(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_position\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_position".as_ptr()),
             8,
             light_position.as_ptr().cast(),
         );
         gl::Uniform3fv(
-            gl::GetUniformLocation(program, b"u_light_spot_direction\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_spot_direction".as_ptr()),
             8,
             light_spot_direction.as_ptr().cast(),
         );
         gl::Uniform1fv(
-            gl::GetUniformLocation(program, b"u_light_spot_cutoff\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_spot_cutoff".as_ptr()),
             8,
             light_spot_cutoff.as_ptr(),
         );
         gl::Uniform1fv(
-            gl::GetUniformLocation(program, b"u_light_spot_exponent\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_spot_exponent".as_ptr()),
             8,
             light_spot_exponent.as_ptr(),
         );
         gl::Uniform1fv(
             gl::GetUniformLocation(
                 program,
-                b"u_light_constant_attenuation\0".as_ptr() as *const _,
+                c"u_light_constant_attenuation".as_ptr(),
             ),
             8,
             light_constant_attenuation.as_ptr(),
@@ -3413,7 +3413,7 @@ impl GLES for GLES1OnGLES2<'_> {
         gl::Uniform1fv(
             gl::GetUniformLocation(
                 program,
-                b"u_light_linear_attenuation\0".as_ptr() as *const _,
+                c"u_light_linear_attenuation".as_ptr(),
             ),
             8,
             light_linear_attenuation.as_ptr(),
@@ -3421,79 +3421,79 @@ impl GLES for GLES1OnGLES2<'_> {
         gl::Uniform1fv(
             gl::GetUniformLocation(
                 program,
-                b"u_light_quadratic_attenuation\0".as_ptr() as *const _,
+                c"u_light_quadratic_attenuation".as_ptr(),
             ),
             8,
             light_quadratic_attenuation.as_ptr(),
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_color_material_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_color_material_enabled".as_ptr()),
             self.state.color_material_enabled as GLint,
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_normalize_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_normalize_enabled".as_ptr()),
             self.state.normalize_enabled as GLint,
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_ambient\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_ambient".as_ptr()),
             1,
             self.state.material_ambient.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_diffuse\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_diffuse".as_ptr()),
             1,
             self.state.material_diffuse.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_specular\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_specular".as_ptr()),
             1,
             self.state.material_specular.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_emission\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_emission".as_ptr()),
             1,
             self.state.material_emission.as_ptr(),
         );
         gl::Uniform1i(
             gl::GetUniformLocation(
                 program,
-                b"u_light_model_local_viewer\0".as_ptr() as *const _,
+                c"u_light_model_local_viewer".as_ptr(),
             ),
             self.state.light_model_local_viewer as GLint,
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_light_model_two_side\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_model_two_side".as_ptr()),
             self.state.light_model_two_side as GLint,
         );
         gl::Uniform1f(
-            gl::GetUniformLocation(program, b"u_material_shininess\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_shininess".as_ptr()),
             self.state.material_shininess,
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_model_ambient\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_model_ambient".as_ptr()),
             1,
             self.state.model_ambient.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_clip_planes\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_clip_planes".as_ptr()),
             6,
             self.state.clip_planes.as_ptr().cast(),
         );
         gl::Uniform1iv(
-            gl::GetUniformLocation(program, b"u_clip_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_clip_enabled".as_ptr()),
             6,
             self.state.clip_plane_enabled.map(GLint::from).as_ptr(),
         );
         gl::Uniform3fv(
             gl::GetUniformLocation(
                 program,
-                b"u_point_distance_attenuation\0".as_ptr() as *const _,
+                c"u_point_distance_attenuation".as_ptr(),
             ),
             1,
             self.state.point_distance_attenuation.as_ptr(),
         );
         gl::Uniform1f(
-            gl::GetUniformLocation(program, b"u_point_fade_threshold\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_point_fade_threshold".as_ptr()),
             self.state.point_fade_threshold,
         );
         let alpha_test_loc =
@@ -3522,7 +3522,7 @@ impl GLES for GLES1OnGLES2<'_> {
         let fog_mode_loc = gl::GetUniformLocation(program, c"u_fog_mode".as_ptr());
         gl::Uniform1i(fog_mode_loc, self.state.fog_mode as GLint);
         let point_size_loc =
-            gl::GetUniformLocation(program, b"u_point_size\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_point_size".as_ptr());
         gl::Uniform1f(point_size_loc, self.state.point_size);
         gl::Uniform1i(
             gl::GetUniformLocation(
@@ -3674,9 +3674,9 @@ impl GLES for GLES1OnGLES2<'_> {
         };
         gl::UseProgram(program);
         let mvp = self.state.mvp();
-        let mvp_loc = gl::GetUniformLocation(program, b"u_mvp\0".as_ptr() as *const _);
+        let mvp_loc = gl::GetUniformLocation(program, c"u_mvp".as_ptr());
         gl::UniformMatrix4fv(mvp_loc, 1, gl::FALSE, mvp.as_ptr());
-        let modelview_loc = gl::GetUniformLocation(program, b"u_modelview\0".as_ptr() as *const _);
+        let modelview_loc = gl::GetUniformLocation(program, c"u_modelview".as_ptr());
         gl::UniformMatrix4fv(
             modelview_loc,
             1,
@@ -3684,7 +3684,7 @@ impl GLES for GLES1OnGLES2<'_> {
             self.state.modelview.current.as_ptr(),
         );
         let projection_loc =
-            gl::GetUniformLocation(program, b"u_projection\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_projection".as_ptr());
         gl::UniformMatrix4fv(
             projection_loc,
             1,
@@ -3692,7 +3692,7 @@ impl GLES for GLES1OnGLES2<'_> {
             self.state.projection.current.as_ptr(),
         );
         let texture_matrix_loc =
-            gl::GetUniformLocation(program, b"u_texture_matrix0\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_texture_matrix0".as_ptr());
         gl::UniformMatrix4fv(
             texture_matrix_loc,
             1,
@@ -3708,7 +3708,7 @@ impl GLES for GLES1OnGLES2<'_> {
                 self.state.texture[unit].current.as_ptr(),
             );
         }
-        let color_loc = gl::GetUniformLocation(program, b"u_color\0".as_ptr() as *const _);
+        let color_loc = gl::GetUniformLocation(program, c"u_color".as_ptr());
         let color_uniform = if self.state.arrays[1].enabled {
             [1.0; 4]
         } else {
@@ -3716,7 +3716,7 @@ impl GLES for GLES1OnGLES2<'_> {
         };
         gl::Uniform4fv(color_loc, 1, color_uniform.as_ptr());
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_lighting_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_lighting_enabled".as_ptr()),
             self.state.lighting_enabled as GLint,
         );
         let mut light_enabled = [0; 8];
@@ -3745,49 +3745,49 @@ impl GLES for GLES1OnGLES2<'_> {
             light_quadratic_attenuation[index] = light.quadratic_attenuation;
         }
         gl::Uniform1iv(
-            gl::GetUniformLocation(program, b"u_light_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_enabled".as_ptr()),
             8,
             light_enabled.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_ambient\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_ambient".as_ptr()),
             8,
             light_ambient.as_ptr().cast(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_diffuse\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_diffuse".as_ptr()),
             8,
             light_diffuse.as_ptr().cast(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_specular\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_specular".as_ptr()),
             8,
             light_specular.as_ptr().cast(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_position\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_position".as_ptr()),
             8,
             light_position.as_ptr().cast(),
         );
         gl::Uniform3fv(
-            gl::GetUniformLocation(program, b"u_light_spot_direction\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_spot_direction".as_ptr()),
             8,
             light_spot_direction.as_ptr().cast(),
         );
         gl::Uniform1fv(
-            gl::GetUniformLocation(program, b"u_light_spot_cutoff\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_spot_cutoff".as_ptr()),
             8,
             light_spot_cutoff.as_ptr(),
         );
         gl::Uniform1fv(
-            gl::GetUniformLocation(program, b"u_light_spot_exponent\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_spot_exponent".as_ptr()),
             8,
             light_spot_exponent.as_ptr(),
         );
         gl::Uniform1fv(
             gl::GetUniformLocation(
                 program,
-                b"u_light_constant_attenuation\0".as_ptr() as *const _,
+                c"u_light_constant_attenuation".as_ptr(),
             ),
             8,
             light_constant_attenuation.as_ptr(),
@@ -3795,7 +3795,7 @@ impl GLES for GLES1OnGLES2<'_> {
         gl::Uniform1fv(
             gl::GetUniformLocation(
                 program,
-                b"u_light_linear_attenuation\0".as_ptr() as *const _,
+                c"u_light_linear_attenuation".as_ptr(),
             ),
             8,
             light_linear_attenuation.as_ptr(),
@@ -3803,83 +3803,83 @@ impl GLES for GLES1OnGLES2<'_> {
         gl::Uniform1fv(
             gl::GetUniformLocation(
                 program,
-                b"u_light_quadratic_attenuation\0".as_ptr() as *const _,
+                c"u_light_quadratic_attenuation".as_ptr(),
             ),
             8,
             light_quadratic_attenuation.as_ptr(),
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_color_material_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_color_material_enabled".as_ptr()),
             self.state.color_material_enabled as GLint,
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_normalize_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_normalize_enabled".as_ptr()),
             self.state.normalize_enabled as GLint,
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_ambient\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_ambient".as_ptr()),
             1,
             self.state.material_ambient.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_diffuse\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_diffuse".as_ptr()),
             1,
             self.state.material_diffuse.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_specular\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_specular".as_ptr()),
             1,
             self.state.material_specular.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_emission\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_emission".as_ptr()),
             1,
             self.state.material_emission.as_ptr(),
         );
         gl::Uniform1i(
             gl::GetUniformLocation(
                 program,
-                b"u_light_model_local_viewer\0".as_ptr() as *const _,
+                c"u_light_model_local_viewer".as_ptr(),
             ),
             self.state.light_model_local_viewer as GLint,
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_light_model_two_side\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_light_model_two_side".as_ptr()),
             self.state.light_model_two_side as GLint,
         );
         gl::Uniform1f(
-            gl::GetUniformLocation(program, b"u_material_shininess\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_material_shininess".as_ptr()),
             self.state.material_shininess,
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_model_ambient\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_model_ambient".as_ptr()),
             1,
             self.state.model_ambient.as_ptr(),
         );
         gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_clip_planes\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_clip_planes".as_ptr()),
             6,
             self.state.clip_planes.as_ptr().cast(),
         );
         gl::Uniform1iv(
-            gl::GetUniformLocation(program, b"u_clip_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_clip_enabled".as_ptr()),
             6,
             self.state.clip_plane_enabled.map(GLint::from).as_ptr(),
         );
         gl::Uniform3fv(
             gl::GetUniformLocation(
                 program,
-                b"u_point_distance_attenuation\0".as_ptr() as *const _,
+                c"u_point_distance_attenuation".as_ptr(),
             ),
             1,
             self.state.point_distance_attenuation.as_ptr(),
         );
         gl::Uniform1f(
-            gl::GetUniformLocation(program, b"u_point_fade_threshold\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_point_fade_threshold".as_ptr()),
             self.state.point_fade_threshold,
         );
         let point_size_loc =
-            gl::GetUniformLocation(program, b"u_point_size\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_point_size".as_ptr());
         gl::Uniform1f(point_size_loc, self.state.point_size);
         for unit in 0..MAX_TEXTURE_UNITS {
             let enabled_name = format!("u_tex_enabled{}\0", unit);

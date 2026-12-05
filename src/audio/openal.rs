@@ -113,12 +113,7 @@ fn host_audio_backend_available() -> bool {
     }
 
     // Out-of-band PulseAudio configuration.
-    if std::env::var_os("PULSE_SERVER").is_some()
-        || std::env::var_os("PULSE_RUNTIME_PATH").is_some()
-    {
-        return true;
-    }
-    false
+    std::env::var_os("PULSE_SERVER").is_some() || std::env::var_os("PULSE_RUNTIME_PATH").is_some()
 }
 
 #[cfg(not(target_os = "linux"))]

@@ -248,7 +248,7 @@ fn word_mask(bytes: &[u8]) -> u8 {
     for offset in 0..2.min(bytes.len()) {
         let mut decoded = [0u8; 64];
         let mut len = 0;
-        for pair in bytes[offset..].chunks_exact(2).take(decoded.len()) {
+        for pair in bytes[offset..].as_chunks::<2>().0.iter().take(decoded.len()) {
             decoded[len] = if pair[1] == 0 && pair[0].is_ascii() { pair[0] } else { 0 };
             len += 1;
         }

@@ -1256,7 +1256,7 @@ fn create_file_property(env: &mut Environment, path: &GuestPath, property: &str)
 /// Legacy CFURLAccess API that returns one property of the resource at `url`,
 /// or NULL on failure. See CFURLAccess.h in the iOS SDK and Apple's
 /// documentation:
-/// https://developer.apple.com/documentation/corefoundation/1543376-cfurlcreatepropertyfromresource
+/// <https://developer.apple.com/documentation/corefoundation/1543376-cfurlcreatepropertyfromresource>
 ///
 /// Gamevil's MC_knl runtime (Illusia) sizes every resource it loads with
 /// `kCFURLFileLength`.

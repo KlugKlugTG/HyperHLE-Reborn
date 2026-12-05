@@ -296,7 +296,7 @@ fn get_storage(env: &mut Environment, tap: MTAudioProcessingTapRef) -> MutVoidPt
         .taps
         .get(&tap_id(tap))
         .map(|t| t.storage)
-        .unwrap_or(MutVoidPtr::null())
+        .unwrap_or_default()
 }
 
 fn prepare_tap(

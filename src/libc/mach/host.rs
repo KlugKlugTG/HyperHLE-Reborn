@@ -75,7 +75,7 @@ fn host_statistics_sched_info(
     host_info_out_count: MutPtr<mach_msg_type_number_t>,
 ) -> kern_return_t {
     let out_size_available = env.mem.read(host_info_out_count);
-    if (out_size_available as u32) < 2 {
+    if out_size_available < 2 {
         log!(
             "host_statistics: caller buffer too small for HOST_SCHED_INFO: \
              available={}",
@@ -164,7 +164,7 @@ fn host_statistics(
         // Real iOS returns the scheduler's initial quantum (in ms) for both
         // fields; report a sane 2 ms rather than failing the call.
         let available = env.mem.read(host_info_out_count);
-        if (available as u32) < 2 {
+        if available < 2 {
             log!(
                 "host_statistics: caller buffer too small for sched info: \
                  available={}",
@@ -189,7 +189,7 @@ fn host_statistics(
     }
     let out_size_available = env.mem.read(host_info_out_count);
     let out_size_expected = guest_size_of::<vm_statistics>() / guest_size_of::<natural_t>();
-    if (out_size_available as u32) < (out_size_expected as u32) {
+    if out_size_available < (out_size_expected as u32) {
         log!(
             "host_statistics: caller buffer too small: available={}, expected={}; \
              returning KERN_INVALID_ARGUMENT",

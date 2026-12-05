@@ -76,7 +76,7 @@ fn app_scan_cache_path() -> PathBuf {
 
 /// Reads the app scan cache from disk. Returns an empty map on any error.
 fn read_app_scan_cache() -> HashMap<String, CachedApp> {
-    let Ok(text) = std::fs::read_to_string(&app_scan_cache_path()) else {
+    let Ok(text) = std::fs::read_to_string(app_scan_cache_path()) else {
         return HashMap::new();
     };
     let Ok(list) = serde_json::from_str::<Vec<CachedApp>>(&text) else {
@@ -89,7 +89,7 @@ fn read_app_scan_cache() -> HashMap<String, CachedApp> {
 /// means re-scanning next time.
 fn write_app_scan_cache(apps: &[CachedApp]) {
     let Ok(json) = serde_json::to_string(apps) else { return };
-    if let Err(error) = std::fs::write(&app_scan_cache_path(), json) {
+    if let Err(error) = std::fs::write(app_scan_cache_path(), json) {
         log!("Warning: couldn't write app scan cache: {error}");
     }
 }
@@ -395,10 +395,7 @@ fn delete_app(app: &AppInfo, all_apps: &[AppInfo]) -> Result<(), String> {
 /// The name that libsqlite3.rs uses for an app's databases.
 fn sqlite_namespace(bundle_id: &str) -> String {
     bundle_id
-        .replace('/', "_")
-        .replace('\\', "_")
-        .replace(':', "_")
-        .replace(' ', "_")
+        .replace(['/', '\\', ':', ' '], "_")
 }
 
 /// Whether `name` is one ordinary path component, so that joining it onto a
@@ -1808,8 +1805,8 @@ fn app_picker_inner(
                 } else {
                     current_page.saturating_sub(1)
                 };
-                if !settings_open && pending_delete.is_none() && new_page < grid.pages.len() {
-                    if new_page != current_page {
+                if !settings_open && pending_delete.is_none() && new_page < grid.pages.len()
+                    && new_page != current_page {
                         slide_to_page(
                             env,
                             main_run_loop,
@@ -1822,7 +1819,6 @@ fn app_picker_inner(
                         current_page = new_page;
                         update_page_dots(env, &page_dots, current_page);
                     }
-                }
             }
             continue;
         }
@@ -3432,7 +3428,7 @@ fn run_lock_screen(
     let slider_parts: id = msg![env; slider subviews];
     let slider_part_count: usize = msg![env; slider_parts count];
     for index in 0..slider_part_count {
-        let part: id = msg![env; slider_parts objectAtIndex:(index as usize)];
+        let part: id = msg![env; slider_parts objectAtIndex:(index)];
         () = msg![env; part setAlpha:(0.0 as CGFloat)];
     }
     let slider_selector = env.objc.lookup_selector_or_register("lockSliderChanged:", &mut env.mem);
@@ -3572,8 +3568,8 @@ fn make_lock_track_image(
     corner: f32,
 ) -> id {
     let ui_scale = env.options.ui_scale.get().max(1) as f32;
-    let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
-    let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
+    let pixel_width = ((width * ui_scale).round() as u32).max(1);
+    let pixel_height = ((height * ui_scale).round() as u32).max(1);
     let radius = corner * ui_scale;
     let rim = (1.2 * ui_scale).max(1.0);
     let mut pixels = vec![0u8; (pixel_width * pixel_height * 4) as usize];
@@ -4144,8 +4140,8 @@ fn make_vertical_gradient_image(
         return nil;
     }
     let ui_scale = env.options.ui_scale.get().max(1) as f32;
-    let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
-    let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
+    let pixel_width = ((width * ui_scale).round() as u32).max(1);
+    let pixel_height = ((height * ui_scale).round() as u32).max(1);
     let last_stop = stops.len() - 1;
 
     let mut pixels = vec![0u8; (pixel_width * pixel_height * 4) as usize];
@@ -4204,8 +4200,8 @@ fn make_vertical_gradient_image(
 /// All colours are premultiplied, matching the compositor's blending.
 fn make_dock_glass_image(env: &mut Environment, width: CGFloat, height: CGFloat) -> id {
     let ui_scale = env.options.ui_scale.get().max(1) as f32;
-    let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
-    let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
+    let pixel_width = ((width * ui_scale).round() as u32).max(1);
+    let pixel_height = ((height * ui_scale).round() as u32).max(1);
     let width_points = width.max(1.0);
     let height_points = height.max(1.0);
     let bevel_top = (height_points - DOCK_SHELF_BEVEL_HEIGHT).max(1.0);

@@ -129,17 +129,11 @@ impl Default for SamplerDescriptorSettings {
     }
 }
 
+#[derive(Default)]
 struct SamplerDescriptorHostObject {
     settings: SamplerDescriptorSettings,
 }
 
-impl Default for SamplerDescriptorHostObject {
-    fn default() -> Self {
-        Self {
-            settings: SamplerDescriptorSettings::default(),
-        }
-    }
-}
 
 impl HostObject for SamplerDescriptorHostObject {}
 

@@ -44,7 +44,7 @@ pub fn patch_shadow_samplers_extension(
             if !keyword_boundary {
                 return None;
             }
-            let mut parts = rest.trim_start().split_whitespace();
+            let mut parts = rest.split_whitespace();
             if parts.next()? != "GL_EXT_shadow_samplers" {
                 return None;
             }

@@ -387,7 +387,7 @@ pub fn pthread_create_suspended_np(
 /// was unimplemented, so the guest stayed on the generic "unimplemented
 /// function" return-0 stub and every thread looked like a worker thread;
 /// RetroArch's iOS build checks it while setting up its main-thread job queue.
-/// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/pthread_main_np.3.html
+/// <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/pthread_main_np.3.html>
 fn pthread_main_np(env: &mut Environment) -> i32 {
     (env.current_thread == 0) as i32
 }
@@ -863,7 +863,7 @@ fn pthread_attr_setscope(_env: &mut Environment, attr: MutVoidPtr, scope: i32) -
 /// Gets the name of the specified thread. On Darwin, thread names are limited
 /// to 63 characters + NUL. If no name has been set, the buffer is filled with
 /// an empty string.
-/// See: https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/pthread_getname_np.3.html
+/// See: <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/pthread_getname_np.3.html>
 fn pthread_getname_np(
     env: &mut Environment,
     thread: pthread_t,
@@ -893,7 +893,7 @@ fn pthread_getname_np(
 /// `int pthread_setname_np(const char *name)`
 /// Sets the name of the calling thread. On Darwin this only applies to the
 /// current thread (unlike Linux where you pass a pthread_t).
-/// See: https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/pthread_setname_np.3.html
+/// See: <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/pthread_setname_np.3.html>
 fn pthread_setname_np(env: &mut Environment, name: ConstPtr<u8>) -> i32 {
     let name_str = if name.is_null() {
         String::new()

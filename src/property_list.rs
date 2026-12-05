@@ -20,7 +20,7 @@ pub(crate) fn read_xml(data: &[u8]) -> Result<Value, Error> {
 /// Some bundles contain extra text after that element. On failure, retry the
 /// complete element with the same plist decoder, so invalid contents inside
 /// the element still fail. Match XML tokens to handle comments and nesting.
-/// https://github.com/apple-oss-distributions/CF/blob/main/CFPropertyList.c#L2194-L2225
+/// <https://github.com/apple-oss-distributions/CF/blob/main/CFPropertyList.c#L2194-L2225>
 fn read_xml_prefix(data: &[u8]) -> Option<Value> {
     let mut reader = Reader::from_reader(data);
     loop {

@@ -321,7 +321,7 @@ impl PadKind {
     }
 }
 
-/// Up, down, left, right: the order of [Pad::dir], [Pad::down] and
+/// Up, down, left, right: the order of `Pad::dir`, `Pad::down` and
 /// [Pad::point], and of the button each direction maps to.
 const PAD_DIRECTIONS: [(f32, f32); 4] = [(0.0, -1.0), (0.0, 1.0), (-1.0, 0.0), (1.0, 0.0)];
 /// The circle's own direction buttons, in the order of [PAD_DIRECTIONS]. A
@@ -1946,7 +1946,7 @@ unsafe fn draw_pad(
 /// How strongly to draw the pad at `index`, or `None` when it is switched off.
 ///
 /// A pad stays visible and grabbable whenever it is enabled. When its stick has
-/// been taken -- by a marker, or by camera mode -- it fades to [TAKEN_ALPHA]
+/// been taken -- by a marker, or by camera mode -- it fades to `TAKEN_ALPHA`
 /// instead of disappearing: a pad the menu says is ON must be on screen, and a
 /// vanished pad is indistinguishable from a broken one.
 fn pad_alpha(ui: &Ui, index: usize) -> Option<f32> {
@@ -2353,11 +2353,10 @@ fn touch_up_inner_abs(ui: &mut Ui, abs: (f32, f32), viewport: (u32, u32, u32, u3
                 save(ui);
             }
         }
-        W_CLOSE => {
-            if hit {
+        W_CLOSE
+            if hit => {
                 ui.menu_open = false;
             }
-        }
         _ => {}
     }
     true

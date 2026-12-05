@@ -40,7 +40,7 @@ struct NSConditionLockHostObject {
     condition: NSInteger,
     /// Whether the lock is currently held.
     locked: bool,
-    /// Потоки, ожидающие захвата. Option<NSInteger> указывает, ждет ли поток
+    /// Потоки, ожидающие захвата. `Option<NSInteger>` указывает, ждет ли поток
     /// конкретного состояния (Some) или просто освобождения блокировки (None).
     waiting_threads: VecDeque<(crate::environment::ThreadId, Option<NSInteger>)>,
 }

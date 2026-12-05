@@ -616,7 +616,7 @@ pub(super) fn download_key(identifier: &str, file_name: &str) -> String {
 }
 
 pub(super) fn display_file_name(name: &str) -> &str {
-    name.rsplit(|character| character == '/' || character == '\\')
+    name.rsplit(['/', '\\'])
         .next()
         .unwrap_or(name)
 }

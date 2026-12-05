@@ -493,7 +493,7 @@ fn read_cached_image(key: u64) -> Option<Image> {
 /// Write a decoded image to the disk cache. Errors are ignored: the cache is
 /// purely an optimization, and a failed write just means decoding next time.
 fn write_cached_image(key: u64, image: &Image) {
-    let _ = std::fs::create_dir_all(&image_cache_dir());
+    let _ = std::fs::create_dir_all(image_cache_dir());
     let path = image_cache_dir().join(format!("{key}.rgba"));
     let Ok(mut file) = std::fs::File::create(&path) else { return };
     let (width, height) = image.dimensions();

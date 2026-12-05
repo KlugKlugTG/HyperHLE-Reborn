@@ -23,7 +23,7 @@ use crate::objc::id;
 /// running. Apps use this to decide whether to speak menu items (RetroArch
 /// asks for it while building its menu); the unimplemented function was a
 /// return-0 stub, which is the same answer but without the warning.
-/// https://developer.apple.com/documentation/uikit/1615157-uiaccessibilityisvoiceoverru
+/// <https://developer.apple.com/documentation/uikit/1615157-uiaccessibilityisvoiceoverru>
 fn UIAccessibilityIsVoiceOverRunning(_env: &mut Environment) -> bool {
     false
 }
@@ -40,7 +40,7 @@ fn UIAccessibilityIsGuidedAccessEnabled(_env: &mut Environment) -> bool {
 /// no-op (instead of the generic return-0 stub) silences the "call to
 /// unimplemented function _UIAccessibilityPostNotification" warning; as the
 /// real function returns `void`, there is no value to fake either.
-/// https://developer.apple.com/documentation/uikit/1615130-uiaccessibilitypostnotification
+/// <https://developer.apple.com/documentation/uikit/1615130-uiaccessibilitypostnotification>
 fn UIAccessibilityPostNotification(
     _env: &mut Environment,
     _notification: id,
@@ -130,7 +130,7 @@ fn ui_window_level_alert(env: &mut Environment) -> ConstVoidPtr {
 }
 
 /// UIScrollViewDecelerationRateNormal = 0.998 (CGFloat)
-/// https://developer.apple.com/documentation/uikit/uiscrollview/1619438-decelerationratenormal
+/// <https://developer.apple.com/documentation/uikit/uiscrollview/1619438-decelerationratenormal>
 fn ui_scroll_view_deceleration_rate_normal(env: &mut Environment) -> ConstVoidPtr {
     let ptr: MutPtr<u32> = env.mem.alloc(4).cast();
     env.mem.write(ptr, 0.998f32.to_bits());
@@ -138,7 +138,7 @@ fn ui_scroll_view_deceleration_rate_normal(env: &mut Environment) -> ConstVoidPt
 }
 
 /// UIScrollViewDecelerationRateFast = 0.99 (CGFloat)
-/// https://developer.apple.com/documentation/uikit/uiscrollview/1619438-decelerationratefast
+/// <https://developer.apple.com/documentation/uikit/uiscrollview/1619438-decelerationratefast>
 fn ui_scroll_view_deceleration_rate_fast(env: &mut Environment) -> ConstVoidPtr {
     let ptr: MutPtr<u32> = env.mem.alloc(4).cast();
     env.mem.write(ptr, 0.99f32.to_bits());
@@ -1067,9 +1067,7 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
     // assumed unreachable without a window, but an app that fully finishes
     // launching enters the main run loop, which calls this unconditionally —
     // so guard explicitly instead of unwrapping the absent window and panicking.
-    if env.window.is_none() {
-        return None;
-    }
+    env.window.as_ref()?;
 
     loop {
         let Some(event) = env.window_mut().pop_event() else {

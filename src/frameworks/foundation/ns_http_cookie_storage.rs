@@ -7,7 +7,7 @@
 //! `NSHTTPCookieStorage`.
 //!
 //! Per Apple's documentation:
-//! https://developer.apple.com/documentation/foundation/nshttpcookiestorage
+//! <https://developer.apple.com/documentation/foundation/nshttpcookiestorage>
 //!
 //! In touchHLE we don't actually do any networking. Games that touch the
 //! shared cookie storage during boot (for example, to opportunistically clear

@@ -43,7 +43,7 @@ impl UIBezierPathHostObject {
     fn from_oval_in_rect(rect: CGRect) -> Self {
         // Approximate an ellipse with four cubic Bézier segments (the
         // standard kappa-based circle approximation).
-        const KAPPA: f32 = 0.5522847498;
+        const KAPPA: f32 = 0.552_284_8;
         let CGRect { origin, size } = rect;
         let w = size.width;
         let h = size.height;
@@ -93,7 +93,7 @@ impl UIBezierPathHostObject {
         if radius <= 0.0 {
             return Self::from_rect(rect);
         }
-        const KAPPA: f32 = 0.5522847498;
+        const KAPPA: f32 = 0.552_284_8;
         let k = radius * KAPPA;
         let x0 = rect.origin.x;
         let y0 = rect.origin.y;

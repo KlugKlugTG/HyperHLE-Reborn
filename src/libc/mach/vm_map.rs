@@ -401,8 +401,8 @@ fn vm_read_overwrite(
 /// inside an allocation. Mono places a template code page immediately after
 /// its data page and uses PC-relative loads to access that data.
 /// Page contents are copied; writes shared between mappings remain unsupported.
-/// https://github.com/apple-oss-distributions/xnu/blob/xnu-2050.18.24/osfmk/vm/vm_user.c
-/// https://github.com/mono/mono/blob/mono-3.4.0/mono/mini/aot-runtime.c
+/// <https://github.com/apple-oss-distributions/xnu/blob/xnu-2050.18.24/osfmk/vm/vm_user.c>
+/// <https://github.com/mono/mono/blob/mono-3.4.0/mono/mini/aot-runtime.c>
 #[allow(clippy::too_many_arguments)]
 fn vm_remap(
     env: &mut Environment,

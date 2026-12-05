@@ -541,12 +541,11 @@ pub fn touch_up(abs: (f32, f32), viewport: (u32, u32, u32, u32)) -> bool {
                 queue_applied(ui.applied());
             }
         }
-        W_EXIT => {
-            if hit(W_EXIT) {
+        W_EXIT
+            if hit(W_EXIT) => {
                 ui.open = false;
                 EXIT_REQUESTED.store(true, Ordering::Relaxed);
             }
-        }
         _ => {}
     }
     true

@@ -1341,9 +1341,7 @@ unsafe fn build_scene(
     if !ui_state.enabled || ui_state.app_id.is_none() {
         return None;
     }
-    if ensure_atlas(gles).is_none() {
-        return None;
-    }
+    ensure_atlas(gles)?;
     let atlas_guard = ATLAS.get().unwrap().lock().unwrap();
     let Some(atlas) = atlas_guard.as_ref() else { return None; };
 
@@ -2016,7 +2014,7 @@ unsafe fn render_es2(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), quads:
         gles2::FLOAT,
         gles2::FALSE,
         stride,
-        0usize as *const _,
+        std::ptr::null(),
     );
     gles.VertexAttribPointer(
         program.a_uv as _,

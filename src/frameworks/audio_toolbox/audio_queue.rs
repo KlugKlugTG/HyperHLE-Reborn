@@ -1248,7 +1248,7 @@ fn AudioQueueOfflineRender(
             host_object.offline_pcm_channels = decoded_channels;
         }
         let samples = pcm
-            .chunks_exact(2)
+            .as_chunks::<2>().0.iter()
             .map(|b| i16::from_le_bytes([b[0], b[1]]));
         if decoded_channels == host_object.offline_pcm_channels {
             host_object.offline_pcm.extend(samples);
@@ -1303,7 +1303,7 @@ fn remix_i16(samples: &[i16], from: u32, to: u32, out: &mut Vec<i16>) {
         if from == 2 && to == 1 {
             out.push(((frame[0] as i32 + frame[1] as i32) / 2) as i16);
         } else if from == 1 {
-            out.extend(std::iter::repeat(frame[0]).take(to));
+            out.extend(std::iter::repeat_n(frame[0], to));
         } else {
             out.extend((0..to).map(|c| frame.get(c).copied().unwrap_or(0)));
         }
@@ -1430,7 +1430,7 @@ fn downmix_i16_to_mono(pcm: &[u8], channels: u32) -> Vec<u8> {
     let mut mono = Vec::with_capacity(pcm.len() / channels);
     for frame in pcm.chunks_exact(frame_size) {
         let sum: i64 = frame
-            .chunks_exact(2)
+            .as_chunks::<2>().0.iter()
             .map(|sample| i16::from_le_bytes([sample[0], sample[1]]) as i64)
             .sum();
         let sample = (sum / channels as i64).clamp(i16::MIN as i64, i16::MAX as i64) as i16;
@@ -2222,7 +2222,7 @@ fn pcm_to_i16(format: ALenum, data: &[u8]) -> (Vec<i16>, usize) {
             if format == al::AL_FORMAT_STEREO8 { 2 } else { 1 },
         ),
         _ => (
-            data.chunks_exact(2)
+            data.as_chunks::<2>().0.iter()
                 .map(|b| i16::from_le_bytes([b[0], b[1]]))
                 .collect(),
             if format == al::AL_FORMAT_STEREO16 { 2 } else { 1 },

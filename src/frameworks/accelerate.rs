@@ -250,7 +250,7 @@ fn vDSP_fft_zop(
 }
 
 /// `vDSP_vsmul` — vector scalar multiply (single-precision).
-/// C[i] = A[i*stride_a] * B, for i in 0..n
+/// `C[i]` = `A[i*stride_a]` * B, for i in 0..n
 fn vDSP_vsmul(
     env: &mut Environment,
     input: ConstPtr<f32>,
@@ -270,7 +270,7 @@ fn vDSP_vsmul(
 }
 
 /// `vDSP_zvmags` — squared magnitudes of complex vector.
-/// C[i] = A.realp[i*stride]^2 + A.imagp[i*stride]^2
+/// `C[i]` = A.`realp[i*stride]`^2 + A.`imagp[i*stride]`^2
 fn vDSP_zvmags(
     env: &mut Environment,
     input: ConstPtr<GuestDSPSplitComplex>,
@@ -417,7 +417,7 @@ fn vDSP_ztoc(
     }
 }
 
-/// `vDSP_vadd` — vector add (single-precision). C[i] = A[i] + B[i]
+/// `vDSP_vadd` — vector add (single-precision). `C[i]` = `A[i]` + `B[i]`
 fn vDSP_vadd(
     env: &mut Environment,
     input_a: ConstPtr<f32>,
@@ -438,7 +438,7 @@ fn vDSP_vadd(
     }
 }
 
-/// `vDSP_vmul` — vector multiply (single-precision). C[i] = A[i] * B[i]
+/// `vDSP_vmul` — vector multiply (single-precision). `C[i]` = `A[i]` * `B[i]`
 fn vDSP_vmul(
     env: &mut Environment,
     input_a: ConstPtr<f32>,
@@ -589,8 +589,8 @@ fn vImageCopyBuffer(
 
 /// `vDSP_dotpr` — dot product of two vectors (single-precision).
 /// Apple docs: Calculates the dot product of vectors A and B.
-/// C = sum(A[i*strideA] * B[i*strideB]) for i in 0..n
-/// Reference: https://developer.apple.com/documentation/accelerate/1450392-vdsp_dotpr
+/// C = sum(`A[i*strideA]` * `B[i*strideB]`) for i in 0..n
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450392-vdsp_dotpr>
 fn vDSP_dotpr(
     env: &mut Environment,
     input_a: ConstPtr<f32>,
@@ -612,8 +612,8 @@ fn vDSP_dotpr(
 }
 
 /// `vDSP_vsdiv` — vector scalar divide (single-precision).
-/// C[i] = A[i*strideA] / B, for i in 0..n
-/// Reference: https://developer.apple.com/documentation/accelerate/1450156-vdsp_vsdiv
+/// `C[i]` = `A[i*strideA]` / B, for i in 0..n
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450156-vdsp_vsdiv>
 fn vDSP_vsdiv(
     env: &mut Environment,
     input: ConstPtr<f32>,
@@ -641,8 +641,8 @@ fn vDSP_vsdiv(
 }
 
 /// `vDSP_vsub` — vector subtract (single-precision).
-/// **Important**: Apple's vDSP_vsub is C[i] = B[i] - A[i] (NOT A-B!)
-/// Reference: https://developer.apple.com/documentation/accelerate/1450250-vdsp_vsub
+/// **Important**: Apple's vDSP_vsub is `C[i]` = `B[i]` - `A[i]` (NOT A-B!)
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450250-vdsp_vsub>
 fn vDSP_vsub(
     env: &mut Environment,
     input_a: ConstPtr<f32>,
@@ -664,9 +664,9 @@ fn vDSP_vsub(
 }
 
 /// `vDSP_vdiv` — vector divide (single-precision).
-/// **Important**: the divisor comes first: C[i] = A[i] / B[i], where B is the
+/// **Important**: the divisor comes first: `C[i]` = `A[i]` / `B[i]`, where B is the
 /// first argument and A the second.
-/// Reference: https://developer.apple.com/documentation/accelerate/1450752-vdsp_vdiv
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450752-vdsp_vdiv>
 fn vDSP_vdiv(
     env: &mut Environment,
     input_b: ConstPtr<f32>,
@@ -688,8 +688,8 @@ fn vDSP_vdiv(
 }
 
 /// `vDSP_vdist` — element-wise distance (single-precision).
-/// C[i] = sqrt(A[i]^2 + B[i]^2)
-/// Reference: https://developer.apple.com/documentation/accelerate/1450283-vdsp_vdist
+/// `C[i]` = sqrt(`A[i]`^2 + `B[i]`^2)
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450283-vdsp_vdist>
 fn vDSP_vdist(
     env: &mut Environment,
     input_a: ConstPtr<f32>,
@@ -712,8 +712,8 @@ fn vDSP_vdist(
 }
 
 /// `vDSP_vmax` — element-wise maximum of two vectors (single-precision).
-/// C[i] = max(A[i], B[i])
-/// Reference: https://developer.apple.com/documentation/accelerate/1450032-vdsp_vmax
+/// `C[i]` = max(`A[i]`, `B[i]`)
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450032-vdsp_vmax>
 #[allow(non_snake_case)]
 fn vDSP_vmax(
     env: &mut Environment,
@@ -736,8 +736,8 @@ fn vDSP_vmax(
 }
 
 /// `vDSP_vmin` — element-wise minimum of two vectors (single-precision).
-/// C[i] = min(A[i], B[i])
-/// Reference: https://developer.apple.com/documentation/accelerate/1449984-vdsp_vmin
+/// `C[i]` = min(`A[i]`, `B[i]`)
+/// Reference: <https://developer.apple.com/documentation/accelerate/1449984-vdsp_vmin>
 #[allow(non_snake_case)]
 fn vDSP_vmin(
     env: &mut Environment,
@@ -760,7 +760,7 @@ fn vDSP_vmin(
 }
 
 /// `vDSP_sve` — sum of vector elements (single-precision).
-/// Reference: https://developer.apple.com/documentation/accelerate/1450236-vdsp_sve
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450236-vdsp_sve>
 fn vDSP_sve(
     env: &mut Environment,
     input: ConstPtr<f32>,
@@ -778,7 +778,7 @@ fn vDSP_sve(
 }
 
 /// `vDSP_svesq` — sum of squares of vector elements (single-precision).
-/// Reference: https://developer.apple.com/documentation/accelerate/1450462-vdsp_svesq
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450462-vdsp_svesq>
 fn vDSP_svesq(
     env: &mut Environment,
     input: ConstPtr<f32>,
@@ -796,7 +796,7 @@ fn vDSP_svesq(
 }
 
 /// `vDSP_normalize` — normalize a vector (subtract mean, divide by std dev).
-/// Reference: https://developer.apple.com/documentation/accelerate/1450668-vdsp_normalize
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450668-vdsp_normalize>
 fn vDSP_normalize(
     env: &mut Environment,
     input: ConstPtr<f32>,
@@ -848,7 +848,7 @@ fn vDSP_normalize(
 }
 
 /// `vDSP_vabs` — absolute value of vector elements (single-precision).
-/// Reference: https://developer.apple.com/documentation/accelerate/1450407-vdsp_vabs
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450407-vdsp_vabs>
 fn vDSP_vabs(
     env: &mut Environment,
     input: ConstPtr<f32>,
@@ -866,7 +866,7 @@ fn vDSP_vabs(
 }
 
 /// `vDSP_vneg` — negate vector elements (single-precision).
-/// Reference: https://developer.apple.com/documentation/accelerate/1450042-vdsp_vneg
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450042-vdsp_vneg>
 fn vDSP_vneg(
     env: &mut Environment,
     input: ConstPtr<f32>,
@@ -884,8 +884,8 @@ fn vDSP_vneg(
 }
 
 /// `vDSP_vsadd` — vector scalar add (single-precision).
-/// C[i] = A[i] + B
-/// Reference: https://developer.apple.com/documentation/accelerate/1450060-vdsp_vsadd
+/// `C[i]` = `A[i]` + B
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450060-vdsp_vsadd>
 fn vDSP_vsadd(
     env: &mut Environment,
     input: ConstPtr<f32>,
@@ -904,8 +904,8 @@ fn vDSP_vsadd(
     }
 }
 
-/// `vDSP_vma` — vector multiply-add. D[i] = A[i]*B[i] + C[i]
-/// Reference: https://developer.apple.com/documentation/accelerate/1450096-vdsp_vma
+/// `vDSP_vma` — vector multiply-add. `D[i]` = `A[i]`*`B[i]` + `C[i]`
+/// Reference: <https://developer.apple.com/documentation/accelerate/1450096-vdsp_vma>
 fn vDSP_vma(
     env: &mut Environment,
     input_a: ConstPtr<f32>,
@@ -931,7 +931,7 @@ fn vDSP_vma(
 }
 
 /// `vDSP_vintb` — interpolate between vectors using a scalar factor.
-/// D[n] = A[n] + C[0] * (B[n] - A[n]).
+/// `D[n]` = `A[n]` + `C[0]` * (`B[n]` - `A[n]`).
 fn vDSP_vintb(
     env: &mut Environment,
     input_a: ConstPtr<f32>,
@@ -959,7 +959,7 @@ fn vDSP_vintb(
 // ===========================================================================
 
 /// `cblas_saxpy` — Y = alpha*X + Y (single-precision).
-/// Reference: https://developer.apple.com/documentation/accelerate/1513065-cblas_saxpy
+/// Reference: <https://developer.apple.com/documentation/accelerate/1513065-cblas_saxpy>
 fn cblas_saxpy(
     env: &mut Environment,
     n: i32,
@@ -982,8 +982,8 @@ fn cblas_saxpy(
 }
 
 /// `cblas_snrm2` — Euclidean norm of vector X (single-precision).
-/// Returns sqrt(sum(X[i]^2))
-/// Reference: https://developer.apple.com/documentation/accelerate/1513280-cblas_snrm2
+/// Returns sqrt(sum(`X[i]`^2))
+/// Reference: <https://developer.apple.com/documentation/accelerate/1513280-cblas_snrm2>
 fn cblas_snrm2(env: &mut Environment, n: i32, x: ConstPtr<f32>, inc_x: i32) -> f32 {
     if n <= 0 {
         return 0.0;
@@ -998,7 +998,7 @@ fn cblas_snrm2(env: &mut Environment, n: i32, x: ConstPtr<f32>, inc_x: i32) -> f
 }
 
 /// `cblas_sscal` — X = alpha*X (single-precision).
-/// Reference: https://developer.apple.com/documentation/accelerate/1513178-cblas_sscal
+/// Reference: <https://developer.apple.com/documentation/accelerate/1513178-cblas_sscal>
 fn cblas_sscal(env: &mut Environment, n: i32, alpha: f32, x: MutPtr<f32>, inc_x: i32) {
     if n <= 0 {
         return;
@@ -1011,8 +1011,8 @@ fn cblas_sscal(env: &mut Environment, n: i32, alpha: f32, x: MutPtr<f32>, inc_x:
 }
 
 /// `cblas_sdot` — dot product of X and Y (single-precision).
-/// Returns sum(X[i] * Y[i])
-/// Reference: https://developer.apple.com/documentation/accelerate/1513264-cblas_sdot
+/// Returns sum(`X[i]` * `Y[i]`)
+/// Reference: <https://developer.apple.com/documentation/accelerate/1513264-cblas_sdot>
 fn cblas_sdot(
     env: &mut Environment,
     n: i32,
@@ -1036,7 +1036,7 @@ fn cblas_sdot(
 }
 
 /// `cblas_scopy` — copy vector X to vector Y (single-precision).
-/// Reference: https://developer.apple.com/documentation/accelerate/1513235-cblas_scopy
+/// Reference: <https://developer.apple.com/documentation/accelerate/1513235-cblas_scopy>
 fn cblas_scopy(
     env: &mut Environment,
     n: i32,
@@ -1058,7 +1058,7 @@ fn cblas_scopy(
 
 /// `cblas_sgemv` — matrix-vector multiply (single-precision).
 /// y = alpha * op(A) * x + beta * y
-/// Reference: https://developer.apple.com/documentation/accelerate/1513338-cblas_sgemv
+/// Reference: <https://developer.apple.com/documentation/accelerate/1513338-cblas_sgemv>
 fn cblas_sgemv(
     env: &mut Environment,
     _order: i32, // CblasRowMajor=101 or CblasColMajor=102

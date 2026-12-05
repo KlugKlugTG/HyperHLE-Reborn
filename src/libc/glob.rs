@@ -137,7 +137,7 @@ fn glob(
         // included in the pattern, which we don't support — leading dots also
         // require GLOB_PERIOD, which is not honored here).
         {
-            let name: &[u8] = &env.mem.cstr_at(name_c_str);
+            let name: &[u8] = env.mem.cstr_at(name_c_str);
             if name == b"." || name == b".." {
                 next_dir_entry = readdir(env, dirp);
                 continue;

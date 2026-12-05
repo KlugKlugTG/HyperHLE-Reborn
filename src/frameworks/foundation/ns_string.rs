@@ -366,7 +366,7 @@ impl StringHostObject {
                 // A trailing odd byte cannot form a code unit; ignore it
                 // rather than panicking (Apple tolerates truncated input).
                 let units: Utf16String = payload
-                    .chunks_exact(2)
+                    .as_chunks::<2>().0.iter()
                     .map(|chunk| {
                         let pair = [chunk[0], chunk[1]];
                         if is_big_endian {
@@ -396,7 +396,7 @@ impl StringHostObject {
                     _ => &bytes,
                 };
                 let string: String = payload
-                    .chunks_exact(4)
+                    .as_chunks::<4>().0.iter()
                     .map(|chunk| {
                         let quad = [chunk[0], chunk[1], chunk[2], chunk[3]];
                         let scalar = if is_big_endian {
@@ -1807,7 +1807,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     }
 
-    let new_path_str = standardize_path(&path_algorithms::trim_trailing_slashes(&path));
+    let new_path_str = standardize_path(path_algorithms::trim_trailing_slashes(&path));
     let new_string = from_rust_string(env, new_path_str);
     autorelease(env, new_string)
 }
@@ -2399,7 +2399,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         env.mem
             .bytes_at(characters.cast(), len * 2)
-            .chunks_exact(2)
+            .as_chunks::<2>().0.iter()
             .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
             .collect()
     };

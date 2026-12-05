@@ -124,11 +124,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     let accepts_text = is_text_input_responder(env, this);
     let already_first_responder = env.framework_state.uikit.ui_responder.first_responder == this;
     let previous_responder = env.framework_state.uikit.ui_responder.first_responder;
-    if !already_first_responder && previous_responder != nil {
-        if !msg![env; previous_responder resignFirstResponder] {
+    if !already_first_responder && previous_responder != nil
+        && !msg![env; previous_responder resignFirstResponder] {
             return false;
         }
-    }
 
     env.framework_state.uikit.ui_responder.first_responder = this;
     if accepts_text {

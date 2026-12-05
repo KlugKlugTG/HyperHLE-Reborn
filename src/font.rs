@@ -23,6 +23,7 @@ mod arabic;
 
 /// Cloning is cheap: the parsed font and its file data are shared.
 #[derive(Clone)]
+#[derive(Default)]
 pub struct Font {
     /// `None` only for the phantom-default `Font` returned via
     /// [`Default`] when the objc runtime needs a placeholder for a
@@ -34,14 +35,6 @@ pub struct Font {
     raw_data: Option<std::sync::Arc<Vec<u8>>>,
 }
 
-impl Default for Font {
-    fn default() -> Self {
-        Font {
-            font: None,
-            raw_data: None,
-        }
-    }
-}
 
 impl Font {
     /// Panic with a clear message if someone tries to use a phantom/default
@@ -708,7 +701,7 @@ impl Font {
     /// its nominal size.
     ///
     /// Small text drawn into a context that is scaled up (touchHLE renders
-    /// every layer at [crate::Options::ui_scale] times the point size) would
+    /// every layer at `crate::Options::ui_scale` times the point size) would
     /// otherwise be rasterised at one glyph pixel per point and then blown up,
     /// which looks blocky. Rasterising at the target resolution and reporting
     /// the glyph in user-space units keeps the text sharp.
@@ -1571,7 +1564,7 @@ fn name_from_table(data: &[u8], name_id: u16) -> Option<String> {
                     continue;
                 }
                 let chars: Vec<u16> = raw
-                    .chunks_exact(2)
+                    .as_chunks::<2>().0.iter()
                     .map(|c| u16::from_be_bytes([c[0], c[1]]))
                     .collect();
                 (String::from_utf16(&chars).ok(), true)

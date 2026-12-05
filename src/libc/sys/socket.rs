@@ -2232,7 +2232,7 @@ pub(crate) fn socket_poll_events(
 /// replaced. `fdsetsize` is `sizeof(fd_set)`; a descriptor outside that range
 /// is reported as not set, which is what Darwin does instead of reading past
 /// the caller's buffer.
-/// https://opensource.apple.com/source/Libc/Libc-1158.1.2/include/sys/_types/_fd_def.h.auto.html
+/// <https://opensource.apple.com/source/Libc/Libc-1158.1.2/include/sys/_types/_fd_def.h.auto.html>
 fn __darwin_check_fd_set_overflow(
     env: &mut Environment,
     fd: i32,
@@ -2335,23 +2335,19 @@ pub fn duplicate_socket(env: &mut Environment, old_fd: i32, new_fd: i32) -> bool
         tcp_listener: socket
             .tcp_listener
             .as_ref()
-            .map(|listener| try_clone_host_socket("tcp_listener", listener.try_clone()))
-            .flatten(),
+            .and_then(|listener| try_clone_host_socket("tcp_listener", listener.try_clone())),
         pending_tcp_stream: socket
             .pending_tcp_stream
             .as_ref()
-            .map(|stream| try_clone_host_socket("pending_tcp_stream", stream.try_clone()))
-            .flatten(),
+            .and_then(|stream| try_clone_host_socket("pending_tcp_stream", stream.try_clone())),
         tcp_stream: socket
             .tcp_stream
             .as_ref()
-            .map(|stream| try_clone_host_socket("tcp_stream", stream.try_clone()))
-            .flatten(),
+            .and_then(|stream| try_clone_host_socket("tcp_stream", stream.try_clone())),
         udp_socket: socket
             .udp_socket
             .as_ref()
-            .map(|udp| try_clone_host_socket("udp_socket", udp.try_clone()))
-            .flatten(),
+            .and_then(|udp| try_clone_host_socket("udp_socket", udp.try_clone())),
         domain: socket.domain,
         offline_address: socket.offline_address,
     };

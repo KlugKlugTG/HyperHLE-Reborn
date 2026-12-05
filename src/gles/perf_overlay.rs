@@ -1134,7 +1134,7 @@ fn fill_pixels(
     mode: PerformanceOverlayMode,
     display_width: usize,
 ) {
-    for pixel in buffer.chunks_exact_mut(4) {
+    for pixel in buffer.as_chunks_mut::<4>().0 {
         pixel.copy_from_slice(&[0x14, 0x18, 0x20, 0xFF]);
     }
     if mode == PerformanceOverlayMode::Full {

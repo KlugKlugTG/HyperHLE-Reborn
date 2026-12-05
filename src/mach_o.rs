@@ -54,7 +54,7 @@ pub struct MachO {
     pub exported_symbols: HashMap<String, u32>,
     /// Raw nlist addresses for dladdr comparisons. Only function pointers with
     /// N_ARM_THUMB_DEF acquire a Thumb bit; odd-address data must stay odd.
-    /// https://github.com/apple-oss-distributions/dyld/blob/dyld-210.2.3/src/ImageLoaderMachOClassic.cpp
+    /// <https://github.com/apple-oss-distributions/dyld/blob/dyld-210.2.3/src/ImageLoaderMachOClassic.cpp>
     pub symbol_locations: HashMap<String, u32>,
     /// Defined symbols marked external in the Mach-O symbol table, used for
     /// dependent-dylib resolution.
@@ -410,7 +410,7 @@ fn validate_segment_ranges(commands: &[MachCommand], file_len: usize) -> Result<
 
 /// iOS 4 introduced Retina-aware UIKit layout. Older linkers omitted the SDK
 /// command. Apple's dyld dates those binaries by the linked Foundation version.
-/// https://github.com/apple-oss-distributions/dyld/blob/dyld-360.22/src/dyldAPIsInLibSystem.cpp
+/// <https://github.com/apple-oss-distributions/dyld/blob/dyld-360.22/src/dyldAPIsInLibSystem.cpp>
 fn linked_before_ios_4(commands: &[MachCommand]) -> bool {
     let mut foundation_version = None;
     for command in commands {
@@ -862,7 +862,7 @@ impl MachO {
                             first_segment_base
                         }
                         .ok_or("Local relocations have no segment base")?;
-                        for entry in local_relocations.chunks_exact(8) {
+                        for entry in local_relocations.as_chunks::<8>().0 {
                             let relocation = Reloc::parse(is_bigend, entry.try_into().unwrap());
                             let offset = match relocation {
                                 Reloc::Local { section_idx: 0, .. } => continue,
@@ -1435,7 +1435,7 @@ impl MachO {
 /// Bind compressed lazy pointers at load time, including pointers whose
 /// indirect-symbol entries are LOCAL/ABS. DONE ends one record, not the table.
 /// The initial pointer targets a stub helper; it is not a relocation addend.
-/// https://github.com/apple-oss-distributions/dyld/blob/dyld-360.22/src/ImageLoaderMachOCompressed.cpp
+/// <https://github.com/apple-oss-distributions/dyld/blob/dyld-360.22/src/ImageLoaderMachOCompressed.cpp>
 fn record_lazy_bindings(
     payload: &[u8],
     segment_offsets: &[u32],

@@ -1828,7 +1828,7 @@ pub fn create_gles2_ctx(env: &mut Environment) -> Box<dyn GLESContext> {
 
 /// Try to create an OpenGL ES 3.0 context, panicking on failure.
 ///
-/// This is the entry point used by [crate::frameworks::opengles::eagl] when
+/// This is the entry point used by `crate::frameworks::opengles::eagl` when
 /// `EAGLContext initWithAPI:` is called with `kEAGLRenderingAPIOpenGLES3` (=
 /// 3). It tries the native ES 3.0 backend first — the only thing that works
 /// on Android and on desktop drivers configured for an ES context — and

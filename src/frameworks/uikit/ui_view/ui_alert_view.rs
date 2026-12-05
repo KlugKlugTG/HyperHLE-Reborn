@@ -599,11 +599,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     // text field inside a native message box. Host the app's own text field in
     // a small panel of real views instead, so the host keyboard opens, the
     // text is delivered to the guest as usual, and the return key confirms.
-    if env.objc.borrow::<UIAlertViewHostObject>(this).text_field != nil {
-        if show_text_alert(env, this) {
+    if env.objc.borrow::<UIAlertViewHostObject>(this).text_field != nil
+        && show_text_alert(env, this) {
             return;
         }
-    }
 
     let (title, message, buttons, cancel_index) = {
         let h = env.objc.borrow::<UIAlertViewHostObject>(this);

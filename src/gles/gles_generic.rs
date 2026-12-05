@@ -36,7 +36,7 @@ macro_rules! gles_unimplemented {
 }
 
 std::thread_local! {
-    static GUEST_GLES_CALL_DEPTH: std::cell::Cell<usize> = std::cell::Cell::new(0);
+    static GUEST_GLES_CALL_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 pub(crate) struct GuestGlesCallGuard {

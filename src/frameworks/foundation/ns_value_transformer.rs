@@ -6,7 +6,7 @@
 //! Foundation value transformers, including the shared registry. Guest
 //! subclasses and categories supply their transformations through ordinary
 //! Objective-C dispatch.
-//! https://developer.apple.com/documentation/foundation/valuetransformer
+//! <https://developer.apple.com/documentation/foundation/valuetransformer>
 
 use super::ns_string::{get_static_str, to_rust_string};
 use crate::objc::{

@@ -229,7 +229,7 @@ pub fn from_rgb555_image(env: &mut Environment, image: Image) -> CGImageRef {
     cg_image
 }
 
-fn image_mask<'a>(objc: &'a ObjC, image: CGImageRef) -> Option<&'a ImageMask> {
+fn image_mask(objc: &ObjC, image: CGImageRef) -> Option<&ImageMask> {
     objc.borrow::<CGImageHostObject>(image).mask.as_ref()
 }
 
@@ -238,7 +238,7 @@ fn is_mask(env: &Environment, image: CGImageRef) -> bool {
 }
 
 /// The packed samples of an image mask, for `CGDataProvider`'s benefit.
-pub fn borrow_mask_samples<'a>(objc: &'a ObjC, image: CGImageRef) -> Option<&'a [u8]> {
+pub fn borrow_mask_samples(objc: &ObjC, image: CGImageRef) -> Option<&[u8]> {
     image_mask(objc, image).map(|mask| mask.samples.as_slice())
 }
 
@@ -588,10 +588,7 @@ fn CGImageGetDecode(_env: &mut Environment, _image: CGImageRef) -> ConstPtr<CGFl
 }
 
 fn CGImageGetShouldInterpolate(_env: &mut Environment, image: CGImageRef) -> bool {
-    if image.is_null() {
-        return false;
-    }
-    true
+    !image.is_null()
 }
 
 /// CGColorRenderingIntent — 0 = kCGRenderingIntentDefault.
@@ -779,7 +776,7 @@ fn CGImageMaskCreate(
         (min, max)
     };
 
-    let max_sample = ((1u32 << bpc) - 1) as u32;
+    let max_sample = ((1u32 << bpc) - 1);
     let mut pixels = vec![0u8; (width * height * 4) as usize];
     for y in 0..height as usize {
         for x in 0..width as usize {
@@ -991,7 +988,7 @@ fn CGImageCreatePremultiplied(env: &mut Environment, image: CGImageRef) -> CGIma
         .image
         .pixels()
         .to_vec();
-    for px in pixels.chunks_exact_mut(4) {
+    for px in pixels.as_chunks_mut::<4>().0 {
         let a = px[3] as u32;
         px[0] = ((px[0] as u32 * a + 127) / 255) as u8;
         px[1] = ((px[1] as u32 * a + 127) / 255) as u8;
@@ -1016,7 +1013,7 @@ fn CGImageCreateUnpremultiplied(env: &mut Environment, image: CGImageRef) -> CGI
         .image
         .pixels()
         .to_vec();
-    for px in pixels.chunks_exact_mut(4) {
+    for px in pixels.as_chunks_mut::<4>().0 {
         let a = px[3] as u32;
         if a > 0 {
             px[0] = ((px[0] as u32 * 255 + a / 2) / a).min(255) as u8;

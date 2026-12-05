@@ -495,7 +495,7 @@ impl Allocator {
         size.get()
     }
 
-    /// Silent variant of [`find_allocated_size`] for callers such as
+    /// Silent variant of [`Self::find_allocated_size`] for callers such as
     /// `malloc_size(3)` where Apple's documented contract is to *quietly*
     /// return 0 for any pointer that isn't the base of a malloc-managed
     /// allocation (see
@@ -538,9 +538,7 @@ impl Allocator {
         let extra = new_size - old_size;
 
         // Only live allocations can be grown.
-        if self.used_chunks.get_size_with_base(base).is_none() {
-            return None;
-        }
+        self.used_chunks.get_size_with_base(base)?;
 
         let adjacent_base = base + old_size;
         let adjacent = self.unused_chunks.remove_with_base(adjacent_base)?;

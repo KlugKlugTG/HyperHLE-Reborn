@@ -895,7 +895,7 @@ fn CFNetServiceCreate(
 /// LAN netplay advertisement) calls it while duplicating a registration
 /// request; without it the symbol stayed an unimplemented return-0 stub and the
 /// copy was nil, which the caller then dereferenced.
-/// https://developer.apple.com/documentation/corefoundation/1543223-cfnetservicecreatecopy
+/// <https://developer.apple.com/documentation/corefoundation/1543223-cfnetservicecreatecopy>
 fn CFNetServiceCreateCopy(
     env: &mut Environment,
     _alloc: ConstPtr<crate::frameworks::core_foundation::cf_allocator::CFAllocatorHostObject>,
@@ -1623,13 +1623,12 @@ pub fn browse_services(
                         TYPE_TXT => {
                             svc.txt = Some(rec.rdata.to_vec());
                         }
-                        TYPE_A => {
-                            if rec.rdata.len() == 4 {
+                        TYPE_A
+                            if rec.rdata.len() == 4 => {
                                 svc.addr = Some(Ipv4Addr::new(
                                     rec.rdata[0], rec.rdata[1], rec.rdata[2], rec.rdata[3],
                                 ));
                             }
-                        }
                         _ => {}
                     }
                 }
@@ -1721,13 +1720,12 @@ pub fn resolve_service(full_name: &str, window: Duration) -> Option<DiscoveredSe
                     }
                 }
                 TYPE_TXT => out.txt = Some(rec.rdata.to_vec()),
-                TYPE_A => {
-                    if rec.rdata.len() == 4 {
+                TYPE_A
+                    if rec.rdata.len() == 4 => {
                         out.addr = Some(Ipv4Addr::new(
                             rec.rdata[0], rec.rdata[1], rec.rdata[2], rec.rdata[3],
                         ));
                     }
-                }
                 _ => {}
             }
         }

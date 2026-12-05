@@ -50,7 +50,7 @@ pub fn encode_ima4(in_samples: &[i16; 64]) -> [u8; 34] {
     let header = ((predicted_sample as u16) & 0xff80) | (index as u16 & 0x7f);
     out_packet[0..2].copy_from_slice(&header.to_be_bytes());
 
-    for (byte_idx, pair) in in_samples.chunks_exact(2).enumerate() {
+    for (byte_idx, pair) in in_samples.as_chunks::<2>().0.iter().enumerate() {
         let mut byte = 0u8;
         for (nibble_idx, &sample) in pair.iter().enumerate() {
             let nibble = ima4_encode_sample(sample, &mut predicted_sample, &mut index);

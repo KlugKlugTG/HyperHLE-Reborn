@@ -48,7 +48,7 @@ const NSDataBase64EncodingEndLineWithLineFeed: NSUInteger = 1 << 5;
 /// `-base64EncodedStringWithOptions:`. With a line length option the output
 /// is split into lines joined by the requested line ending (CR LF if none is
 /// given), with no ending after the last line.
-/// https://developer.apple.com/documentation/foundation/nsdatabase64encodingoptions
+/// <https://developer.apple.com/documentation/foundation/nsdatabase64encodingoptions>
 fn base64_encode_with_options(input: &[u8], options: NSUInteger) -> Vec<u8> {
     let encoded = base64_encode(input);
     let line_length = if options & NSDataBase64Encoding64CharacterLineLength != 0 {

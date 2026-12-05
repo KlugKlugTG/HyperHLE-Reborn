@@ -385,20 +385,20 @@ fn CMAudioFormatDescriptionCreate(
     }
     let handle: MutPtr<u8> = env.mem.alloc(FORMAT_DESC_BLOCK_SIZE).cast();
     env.mem.write(
-        handle.cast::<u32>() + (FORMAT_DESC_MEDIA_TYPE_OFF / 4) as u32,
+        handle.cast::<u32>() + (FORMAT_DESC_MEDIA_TYPE_OFF / 4),
         kCMMediaType_Audio,
     );
     env.mem.write(
-        handle.cast::<u32>() + (FORMAT_DESC_ASBD_OFF_FIELD / 4) as u32,
+        handle.cast::<u32>() + (FORMAT_DESC_ASBD_OFF_FIELD / 4),
         FORMAT_DESC_ASBD_OFF,
     );
     let layout_bytes = if layout.is_null() { 0 } else { layout_size.min(LAYOUT_MAX) };
     env.mem.write(
-        handle.cast::<u32>() + (FORMAT_DESC_LAYOUT_SIZE_FIELD / 4) as u32,
+        handle.cast::<u32>() + (FORMAT_DESC_LAYOUT_SIZE_FIELD / 4),
         layout_bytes,
     );
     env.mem.write(
-        handle.cast::<u32>() + (FORMAT_DESC_LAYOUT_OFF_FIELD / 4) as u32,
+        handle.cast::<u32>() + (FORMAT_DESC_LAYOUT_OFF_FIELD / 4),
         FORMAT_DESC_ASBD_OFF + ASBD_SIZE,
     );
     if !asbd.is_null() {
@@ -479,7 +479,7 @@ impl crate::abi::GuestRet for CMVideoDimensions {}
 const kCMMediaType_Audio: u32 = 0x736F_756E; // 'soun'
 
 fn read_u32_field(env: &Environment, desc: MutPtr<u8>, offset: u32) -> u32 {
-    env.mem.read(desc.cast::<u32>() + (offset / 4) as u32)
+    env.mem.read(desc.cast::<u32>() + (offset / 4))
 }
 
 fn CMVideoFormatDescriptionGetDimensions(

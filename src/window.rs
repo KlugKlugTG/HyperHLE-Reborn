@@ -3693,28 +3693,28 @@ impl Window {
         // viewport pixels (mirrors the composition rotation).
         let (x, y, w, h) = match self.device_orientation {
             crate::window::DeviceOrientation::Portrait => (
-                frame.origin.x as f32,
-                frame.origin.y as f32,
-                frame.size.width as f32,
-                frame.size.height as f32,
+                frame.origin.x,
+                frame.origin.y,
+                frame.size.width,
+                frame.size.height,
             ),
             crate::window::DeviceOrientation::PortraitUpsideDown => (
-                app_w - frame.origin.x as f32 - frame.size.width as f32,
-                app_h - frame.origin.y as f32 - frame.size.height as f32,
-                frame.size.width as f32,
-                frame.size.height as f32,
+                app_w - frame.origin.x - frame.size.width,
+                app_h - frame.origin.y - frame.size.height,
+                frame.size.width,
+                frame.size.height,
             ),
             crate::window::DeviceOrientation::LandscapeLeft => (
-                frame.origin.y as f32,
-                app_w - frame.origin.x as f32 - frame.size.width as f32,
-                frame.size.height as f32,
-                frame.size.width as f32,
+                frame.origin.y,
+                app_w - frame.origin.x - frame.size.width,
+                frame.size.height,
+                frame.size.width,
             ),
             crate::window::DeviceOrientation::LandscapeRight => (
-                app_h - frame.origin.y as f32 - frame.size.height as f32,
-                frame.origin.x as f32,
-                frame.size.height as f32,
-                frame.size.width as f32,
+                app_h - frame.origin.y - frame.size.height,
+                frame.origin.x,
+                frame.size.height,
+                frame.size.width,
             ),
         };
         let px = (vp_x as f32 + x * sx).round() as i32;

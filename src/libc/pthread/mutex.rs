@@ -212,7 +212,7 @@ pub fn pthread_mutex_init(
 
 /// Darwin recognizes static mutex initializers on first use. Zero-filled or
 /// clobbered storage has an invalid signature and must be left untouched.
-/// https://github.com/apple-oss-distributions/Libc/blob/Libc-594.1.4/pthreads/pthread_mutex.c
+/// <https://github.com/apple-oss-distributions/Libc/blob/Libc-594.1.4/pthreads/pthread_mutex.c>
 fn mutex_id(env: &mut Environment, mutex: MutPtr<pthread_mutex_t>) -> Option<MutexId> {
     if mutex.is_null() {
         return None;

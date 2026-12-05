@@ -1510,7 +1510,7 @@ fn CGContextSetAllowsFontSubpixelPositioning(
 /// boundaries.  No-op for the same reasons as
 /// `CGContextSetAllowsFontSubpixelPositioning`.
 ///
-/// Reference: <https://developer.apple.com/documentation/coregraphics/1455671-cgcontextsetshouldsub pixelquanti>
+/// Reference: <<https://developer.apple.com/documentation/coregraphics/1455671-cgcontextsetshouldsub> pixelquanti>
 fn CGContextSetShouldSubpixelQuantizeFonts(
     _env: &mut Environment,
     _context: CGContextRef,

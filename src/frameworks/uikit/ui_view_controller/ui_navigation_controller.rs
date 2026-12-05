@@ -41,7 +41,7 @@ struct UINavigationControllerHostObject {
 impl_HostObject_with_superclass!(UINavigationControllerHostObject);
 
 /// Legacy UIKit owns the bar and fits the top controller below opaque bars.
-/// https://developer.apple.com/library/archive/documentation/WindowsViews/Conceptual/ViewControllerPGforiOSLegacy/NavigationControllers/NavigationControllers.html
+/// <https://developer.apple.com/library/archive/documentation/WindowsViews/Conceptual/ViewControllerPGforiOSLegacy/NavigationControllers/NavigationControllers.html>
 fn layout_navigation_controller(env: &mut Environment, this: id) {
     let host = env.objc.borrow::<UINavigationControllerHostObject>(this);
     let view = host.superclass.view;

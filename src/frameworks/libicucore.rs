@@ -379,7 +379,7 @@ pub fn uregex_appendTail(
     };
     // Keep one slot for the NUL terminator when the caller's buffer is too
     // small.
-    let writable = if buffer_capacity >= required + 1 {
+    let writable = if buffer_capacity > required {
         required
     } else {
         (buffer_capacity - 1).max(0)

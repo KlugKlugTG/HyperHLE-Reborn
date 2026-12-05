@@ -75,7 +75,7 @@ fn validated_slot(array: MutPtr<MutVoidPtr>, key: pthread_key_t) -> MutPtr<u8> {
 /// slots. The setter must validate even NULL values on the first set, which
 /// can establish a static key's destructor. Deletion clears its flag on all
 /// threads before the key can be reused.
-/// https://github.com/apple-oss-distributions/libpthread/blob/libpthread-137.1.1/src/pthread_tsd.c
+/// <https://github.com/apple-oss-distributions/libpthread/blob/libpthread-137.1.1/src/pthread_tsd.c>
 pub(crate) fn guest_function_prefix(symbol: &str) -> &'static [u32] {
     const _: () = assert!(TSD_SLOTS == 512);
     match symbol {
@@ -127,7 +127,7 @@ fn pthread_key_create(
 }
 
 /// Initialize a framework's fixed key, preserving its existing destructor.
-/// https://github.com/apple-oss-distributions/libpthread/blob/libpthread-137.1.1/src/pthread_tsd.c
+/// <https://github.com/apple-oss-distributions/libpthread/blob/libpthread-137.1.1/src/pthread_tsd.c>
 fn pthread_key_init_np(env: &mut Environment, key: i32, destructor: GuestFunction) -> i32 {
     if !(STATIC_KEY_START as i32..DYNAMIC_KEY_START as i32).contains(&key) {
         return EINVAL;
@@ -192,7 +192,7 @@ fn pthread_key_delete(env: &mut Environment, key: pthread_key_t) -> i32 {
 /// Run thread-exit destructors while the guest stack and TSD remain available.
 /// iOS clears the slot before calling its destructor, makes four passes over
 /// dynamic then static keys, and destroys the Objective-C GC keys last.
-/// https://github.com/apple-oss-distributions/libpthread/blob/libpthread-137.1.1/src/pthread_tsd.c
+/// <https://github.com/apple-oss-distributions/libpthread/blob/libpthread-137.1.1/src/pthread_tsd.c>
 pub(crate) fn cleanup_thread_tsd(env: &mut Environment) {
     let current_thread = env.current_thread;
     let Some(&array) = get_state(env)

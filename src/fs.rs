@@ -352,7 +352,7 @@ impl std::borrow::Borrow<GuestPath> for GuestPathBuf {
 /// HFSX catalog entries use binary UTF-16 name order on case-sensitive
 /// volumes. Preserve that order instead of leaking HashMap's random order to
 /// readdir, NSDirectoryEnumerator and NSBundle resource arrays.
-/// https://developer.apple.com/library/archive/technotes/tn/tn1150.html#CatalogFile
+/// <https://developer.apple.com/library/archive/technotes/tn/tn1150.html#CatalogFile>
 fn ordered_directory_entries(children: &HashMap<String, FsNode>) -> Vec<(&str, &FsNode)> {
     let mut entries: Vec<_> = children
         .iter()
@@ -1350,7 +1350,7 @@ impl Fs {
         Some(GuestPathBuf::from(resolved_path))
     }
 
-    /// Lenient fallback for [resolve_case_insensitive_path]: search for the
+    /// Lenient fallback for [`Self::resolve_case_insensitive_path`]: search for the
     /// requested basename anywhere under the deepest existing ancestor
     /// directory of `path` (bounded scan).
     ///

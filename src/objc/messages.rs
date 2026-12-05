@@ -892,7 +892,7 @@ Type mismatch when sending message {} to {:?}!
                             let class_name = env.objc.get_class_name(class).to_owned();
                             if class_name.starts_with("CC")
                                 && matches!(
-                                    selector_name.as_ref(),
+                                    selector_name,
                                     "setScale:"
                                         | "setScaleX:"
                                         | "setScaleY:"
@@ -2599,7 +2599,7 @@ pub(super) fn objc_msgSendSuper2(
 #[allow(non_snake_case)]
 /// Struct-return super dispatch preserves the destination in r0 and
 /// replaces the objc_super argument in r1 with its receiver.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/Messengers.subproj/objc-msg-arm.s
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/Messengers.subproj/objc-msg-arm.s>
 pub(super) fn objc_msgSendSuper2_stret(
     env: &mut Environment,
     _stret: MutVoidPtr,
@@ -2621,7 +2621,7 @@ pub(super) fn objc_msgSendSuper2_stret(
 
 /// Unlike Super2, start the lookup at objc_super.class itself.
 /// Preserve all other argument registers and stack arguments for the IMP.
-/// https://developer.apple.com/documentation/objectivec/objc_msgsendsuper
+/// <https://developer.apple.com/documentation/objectivec/objc_msgsendsuper>
 #[allow(non_snake_case)]
 pub(super) fn objc_msgSendSuper(
     env: &mut Environment,
@@ -2641,7 +2641,7 @@ pub(super) fn objc_msgSendSuper(
 }
 
 /// ARM struct-return dispatch keeps the result pointer in r0 and replaces r1.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/Messengers.subproj/objc-msg-arm.s
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/Messengers.subproj/objc-msg-arm.s>
 #[allow(non_snake_case)]
 pub(super) fn objc_msgSendSuper_stret(
     env: &mut Environment,

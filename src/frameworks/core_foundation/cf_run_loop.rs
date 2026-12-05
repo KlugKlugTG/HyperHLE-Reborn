@@ -121,10 +121,7 @@ fn is_known_mode(_env: &mut Environment, mode: CFRunLoopMode) -> bool {
     // default mode — but rejecting unknown modes caused Astro Shark and other
     // Unity-based games to spin-loop with "unknown mode, skipping" flooding
     // the log.
-    if mode.is_null() {
-        return false;
-    }
-    true
+    !mode.is_null()
 }
 
 // MARK: - Retain / Release
@@ -803,7 +800,7 @@ fn CFRunLoopTimerGetNextFireDate(
 ///
 /// Equivalent to `-[NSTimer setFireDate:]` for a date given as seconds since
 /// the reference date (1 January 2001). See CFRunLoop.h and
-/// https://developer.apple.com/documentation/corefoundation/1543570-cfrunlooptimersetnextfiredate
+/// <https://developer.apple.com/documentation/corefoundation/1543570-cfrunlooptimersetnextfiredate>
 /// PAC-MAN Remix schedules every frame this way on an NSTimer whose interval
 /// is effectively infinite.
 fn CFRunLoopTimerSetNextFireDate(

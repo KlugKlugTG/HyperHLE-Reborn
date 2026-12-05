@@ -58,7 +58,7 @@ pub(super) struct ivar_t {
 unsafe impl SafeRead for ivar_t {}
 
 /// Return the byte offset recorded in an ivar's runtime metadata.
-/// https://developer.apple.com/documentation/objectivec/ivar_getoffset(_:)
+/// <https://developer.apple.com/documentation/objectivec/ivar_getoffset(_:)>
 pub fn ivar_getOffset(env: &mut Environment, ivar: MutVoidPtr) -> GuestISize {
     if ivar.is_null() {
         return 0;
@@ -638,7 +638,7 @@ pub fn object_getInstanceVariable(
 }
 
 /// The named form of object_setIvar, also used for MonoTouch's peer handle.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/objc-class.mm
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/objc-class.mm>
 pub fn object_setInstanceVariable(
     env: &mut Environment,
     object: id,

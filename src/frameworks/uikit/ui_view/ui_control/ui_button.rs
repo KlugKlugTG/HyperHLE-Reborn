@@ -459,7 +459,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         CGSize { width: 0.0, height: 0.0 }
     };
-    let title_size: CGSize = if title != nil && to_rust_string(env, title).len() > 0 {
+    let title_size: CGSize = if title != nil && !to_rust_string(env, title).is_empty() {
         let label = env.objc.borrow::<UIButtonHostObject>(this).title_label;
         let unbounded = CGSize { width: CGFloat::MAX, height: CGFloat::MAX };
         msg![env; label sizeThatFits:unbounded]

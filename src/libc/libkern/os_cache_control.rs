@@ -11,7 +11,7 @@ use crate::Environment;
 
 /// Prepare instructions written to guest memory for execution. Host memory is
 /// coherent, but translated blocks and their links must be invalidated too.
-/// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/sys_icache_invalidate.3.html
+/// <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/sys_icache_invalidate.3.html>
 fn sys_icache_invalidate(env: &mut Environment, start: MutVoidPtr, len: GuestUSize) {
     log_dbg!("sys_icache_invalidate({start:?}, {len:#x})");
     if len != 0 {

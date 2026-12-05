@@ -301,7 +301,7 @@ fn touchhle_cocos_target_size() -> (f32, f32) {
             .or_else(|_| std::env::var("TOUCHHLE_ENGINE_TOUCH_SIZE"))
             .ok()
             .and_then(|v| {
-                let mut parts = v.split(|c| c == 'x' || c == 'X' || c == ',');
+                let mut parts = v.split(['x', 'X', ',']);
                 let w = parts.next()?.trim().parse::<f32>().ok()?;
                 let h = parts.next()?.trim().parse::<f32>().ok()?;
                 Some((w, h))
@@ -615,7 +615,7 @@ pub fn handle_event(env: &mut Environment, event: Event) {
 
 /// UIApplication and UIWindow subclasses must see events before view delivery.
 /// Marmalade, for example, processes input in its window's sendEvent: override.
-/// https://developer.apple.com/documentation/uikit/uiapplication/sendevent(_:)
+/// <https://developer.apple.com/documentation/uikit/uiapplication/sendevent(_:)>
 fn dispatch_event(env: &mut Environment, event: id) {
     let application: id = msg_class![env; UIApplication sharedApplication];
     () = msg![env; application sendEvent:event];
@@ -624,7 +624,7 @@ fn dispatch_event(env: &mut Environment, event: id) {
 /// The default UIWindow implementation dispatches each changed touch to its
 /// original view. Stationary touches remain in UIEvent.allTouches but must not
 /// produce another began/moved/ended callback.
-/// https://developer.apple.com/documentation/uikit/uiwindow/sendevent(_:)
+/// <https://developer.apple.com/documentation/uikit/uiwindow/sendevent(_:)>
 pub(super) fn send_event_to_views(env: &mut Environment, window: id, event: id) {
     let touches: id = msg![env; event allTouches];
     let array: id = msg![env; touches allObjects];

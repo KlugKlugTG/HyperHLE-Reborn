@@ -1336,7 +1336,7 @@ fn glBufferData(
             if bn < 10 {
                 let bytes = mem.bytes_at(data.cast::<u8>(), size as GuestUSize);
                 let floats: Vec<f32> = bytes
-                    .chunks_exact(4)
+                    .as_chunks::<4>().0.iter()
                     .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                     .collect();
                 log!(
@@ -1780,7 +1780,7 @@ fn glCompressedTexSubImage2D(
                         let h = height as usize;
                         let mut ppm = format!("P6\n{} {}\n255\n", w, h).into_bytes();
                         for &px in pixels.iter() {
-                            let b = (px as u32).to_le_bytes();
+                            let b = px.to_le_bytes();
                             ppm.extend_from_slice(&[b[0], b[1], b[2]]);
                         }
                         let _ = std::fs::write(
@@ -2056,7 +2056,7 @@ fn framebuffer_hint(
         };
         let enums = || {
             bytes
-                .chunks_exact(4)
+                .as_chunks::<4>().0.iter()
                 .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
         };
         if ext && !enums().all(extension_attachment) {
@@ -2195,7 +2195,7 @@ fn glDeleteVertexArraysOES(env: &mut Environment, n: GLsizei, arrays: ConstPtr<G
         if gles.supports_vao_oes() {
             let slice = mem.bytes_at(arrays.cast(), count * 4);
             for array in slice
-                .chunks_exact(4)
+                .as_chunks::<4>().0.iter()
                 .map(|bytes| u32::from_ne_bytes(bytes.try_into().unwrap()))
             {
                 if array == shadow.current_vertex_array {
@@ -2399,7 +2399,7 @@ unsafe fn guard_client_vertex_arrays(
 /// Pointer setters specify storage; they must not change client-array enable
 /// bits. Guard undefined NULL client reads only for the duration of a draw,
 /// using the tracked state instead of querying the mobile driver per array.
-/// https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glVertexPointer.xml
+/// <https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glVertexPointer.xml>
 #[derive(Default)]
 struct NativeClientArraysGuard {
     fixed: u8,
@@ -4676,12 +4676,12 @@ pub fn dump_rgb_ppm(pix: &[u8], width: u32, height: u32, format: u32, type_: u32
     let mut rgb = Vec::with_capacity((width * height * 3) as usize);
     match (format, type_) {
         (0x1908, 0x1401) => {
-            for px in pix.chunks_exact(4) {
+            for px in pix.as_chunks::<4>().0 {
                 rgb.extend_from_slice(&[px[0], px[1], px[2]]);
             }
         }
         (0x1908, 0x8033) => {
-            for px in pix.chunks_exact(2) {
+            for px in pix.as_chunks::<2>().0 {
                 let v = u16::from_be_bytes([px[0], px[1]]);
                 let r = (((v >> 12) & 0xF) * 17) as u8;
                 let g = (((v >> 8) & 0xF) * 17) as u8;
@@ -4690,7 +4690,7 @@ pub fn dump_rgb_ppm(pix: &[u8], width: u32, height: u32, format: u32, type_: u32
             }
         }
         (0x1907, 0x8363) => {
-            for px in pix.chunks_exact(2) {
+            for px in pix.as_chunks::<2>().0 {
                 let v = u16::from_le_bytes([px[0], px[1]]);
                 let r = (((v >> 11) & 0x1F) * 255 / 31) as u8;
                 let g = (((v >> 5) & 0x3F) * 255 / 63) as u8;
@@ -5639,8 +5639,7 @@ fn hoist_shader_extension_directives(source: &str) -> String {
         // Recognize `#extension` even with whitespace after `#`.
         let normalized: Option<String> = trimmed.strip_prefix('#').and_then(|after_hash| {
             let dir = after_hash.trim_start();
-            if dir.starts_with("extension") {
-                let after_kw = &dir["extension".len()..];
+            if let Some(after_kw) = dir.strip_prefix("extension") {
                 if after_kw.is_empty()
                     || !after_kw
                         .chars()
@@ -5761,7 +5760,7 @@ fn is_glsl_ident_byte(b: u8) -> bool {
 
 /// Split `text` on `sep`, ignoring separators nested inside parentheses or
 /// square brackets.
-fn split_top_level<'a>(text: &'a str, sep: char) -> Vec<&'a str> {
+fn split_top_level(text: &str, sep: char) -> Vec<&str> {
     let bytes = text.as_bytes();
     let mut parts = Vec::new();
     let mut start = 0usize;
@@ -6942,11 +6941,9 @@ unsafe fn reconcile_uniform_struct_definitions(gles: &mut dyn GLES, program: GLu
         if uniforms_f
             .iter()
             .any(|df| df.name == dv.name && df.ty == dv.ty)
-        {
-            if !shared_types.contains(&dv.ty) {
+            && !shared_types.contains(&dv.ty) {
                 shared_types.push(dv.ty.clone());
             }
-        }
     }
     let mut patched_vertex = vertex_source.clone();
     let mut patched_fragment = fragment_source.clone();
@@ -7087,7 +7084,7 @@ fn parse_driver_reported_varying_names(info_log: &str) -> Vec<String> {
             continue;
         };
         let rest = line[index + marker.len()..].trim_start();
-        let rest = rest.trim_start_matches(|c| matches!(c, '\'' | '"' | '`'));
+        let rest = rest.trim_start_matches(['\'', '"', '`']);
         let name: String = rest
             .chars()
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')

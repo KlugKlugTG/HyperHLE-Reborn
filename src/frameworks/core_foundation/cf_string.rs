@@ -1680,7 +1680,7 @@ fn CFStringGetTypeID(_env: &mut Environment) -> u32 {
 /// them in a C-string buffer in a form suitable for use with POSIX file
 /// system calls. Returns true if the operation was successful."
 /// The file system representation on iOS is UTF-8.
-/// Reference: https://developer.apple.com/documentation/corefoundation/1542721-cfstringgetfilesystemrepresentat
+/// Reference: <https://developer.apple.com/documentation/corefoundation/1542721-cfstringgetfilesystemrepresentat>
 fn CFStringGetFileSystemRepresentation(
     env: &mut Environment,
     the_string: CFStringRef,

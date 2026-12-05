@@ -75,7 +75,7 @@ pub(super) const DISPATCH_TIME_FOREVER: u64 = u64::MAX;
 
 /// Dispatch objects are Objective-C objects on iOS 6 and later. C and
 /// Objective-C retention must share the same lifetime.
-/// https://github.com/apple-oss-distributions/libdispatch/blob/main/os/object.h
+/// <https://github.com/apple-oss-distributions/libdispatch/blob/main/os/object.h>
 pub(super) fn alloc_dispatch_object(env: &mut Environment, name: &str) -> MutVoidPtr {
     let class = env.objc.get_known_class(name, &mut env.mem);
     env.objc

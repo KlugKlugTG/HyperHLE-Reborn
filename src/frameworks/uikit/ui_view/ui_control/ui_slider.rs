@@ -7,7 +7,7 @@
 //!
 //! Useful resources:
 //! - Apple's UISlider documentation:
-//!   https://developer.apple.com/documentation/uikit/uislider
+//!   <https://developer.apple.com/documentation/uikit/uislider>
 
 use crate::environment::Environment;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};

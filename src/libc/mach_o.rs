@@ -107,7 +107,7 @@ fn get_etext(env: &mut Environment) -> u32 {
 
 /// Returns the named section's contents at its loaded address. Apple's
 /// implementation leaves `size` untouched when the section is absent.
-/// https://github.com/apple-oss-distributions/cctools/blob/cctools-973.0.1/libmacho/getsecbyname.c
+/// <https://github.com/apple-oss-distributions/cctools/blob/cctools-973.0.1/libmacho/getsecbyname.c>
 fn getsectiondata(
     env: &mut Environment,
     header: ConstVoidPtr,
@@ -141,14 +141,14 @@ fn getsectiondata(
 // --- dyld API functions ---
 
 /// The main executable's Mach-O header, also exposed by crt_externs.h.
-/// https://github.com/apple-oss-distributions/Libc/blob/Libc-997.90.3/sys/crt_externs.c
+/// <https://github.com/apple-oss-distributions/Libc/blob/Libc-997.90.3/sys/crt_externs.c>
 fn _NSGetMachExecuteHeader(env: &mut Environment) -> ConstVoidPtr {
     Ptr::from_bits(_dyld_get_image_header(env, 0))
 }
 
 /// `uint32_t _dyld_image_count(void)` — returns the number of images
 /// (Mach-O binaries) currently loaded in the process address space.
-/// See: https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dyld.3.html
+/// See: <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dyld.3.html>
 fn _dyld_image_count(env: &mut Environment) -> u32 {
     env.bins.len() as u32
 }
@@ -192,7 +192,7 @@ fn _dyld_get_image_name(env: &mut Environment, image_index: u32) -> ConstPtr<u8>
 
 /// `intptr_t _dyld_get_image_vmaddr_slide(uint32_t image_index)`
 /// Returns the offset added to this image's preferred virtual addresses.
-/// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dyld.3.html
+/// <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dyld.3.html>
 fn _dyld_get_image_vmaddr_slide(env: &mut Environment, image_index: u32) -> u32 {
     let idx = image_index as usize;
     if idx >= env.bins.len() {

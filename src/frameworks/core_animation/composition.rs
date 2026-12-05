@@ -213,7 +213,7 @@ fn rgba_stats(pixels: &[u8]) -> RgbaStats {
         non_transparent: 0,
         max: 0,
     };
-    for pixel in pixels.chunks_exact(4) {
+    for pixel in pixels.as_chunks::<4>().0 {
         stats.max = stats.max.max(pixel.iter().copied().max().unwrap_or(0));
         if pixel[..3].iter().any(|&channel| channel != 0) {
             stats.non_black += 1;
@@ -370,9 +370,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     // Compositing requires a window/render target. In headless mode there is
     // none, so there is nothing to composite; skip rather than touching the
     // absent window further down.
-    if env.window.is_none() {
-        return None;
-    }
+    env.window.as_ref()?;
 
     // Run loops may poll much faster than the display refresh rate. Avoid
     // guest isHidden messages, image animation updates and a layer-tree
@@ -1044,7 +1042,7 @@ unsafe fn composite_layer_recursive(
     {
         use std::sync::atomic::{AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);
-        if N.fetch_add(1, Ordering::Relaxed) % 120 == 0 {
+        if N.fetch_add(1, Ordering::Relaxed).is_multiple_of(120) {
             log!(
                 "PRESENTATION layer={:?} opacity={} hidden={} bounds={:?} pos={:?} animations={}",
                 layer,
@@ -1066,7 +1064,7 @@ unsafe fn composite_layer_recursive(
     {
         use std::sync::atomic::{AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);
-        if N.fetch_add(1, Ordering::Relaxed) % 120 == 0 {
+        if N.fetch_add(1, Ordering::Relaxed).is_multiple_of(120) {
             log!(
                 "PRESENT-GEOM layer={:?} bounds={:?} pos={:?} anchor={:?} transform={:?} cumulative={:?} pixels={:?}",
                 layer,
@@ -1486,13 +1484,13 @@ const INDICES_PER_9PATCH: usize = SQUARE_INDICES.len() * 3 * 3;
 fn make_9patch_coords(x_edges: [f32; 4], y_edges: [f32; 4]) -> [f32; FLOATS_PER_9PATCH] {
     let mut out_points = [0.0; FLOATS_PER_9PATCH];
     for (i, out_points_chunk) in out_points
-        .chunks_exact_mut(BASIC_SQUARE_POINTS.len())
+        .as_chunks_mut::<{ BASIC_SQUARE_POINTS.len() }>().0.iter_mut()
         .enumerate()
     {
         let (x, y) = (i % 3, i / 3);
 
         for (dst_xy, src_xy) in out_points_chunk
-            .chunks_exact_mut(2)
+            .as_chunks_mut::<2>().0.iter_mut()
             .zip(BASIC_SQUARE_POINTS.chunks_exact(2))
         {
             let (x1, x2) = (x_edges[x], x_edges[x + 1]);
@@ -1507,7 +1505,7 @@ fn make_9patch_coords(x_edges: [f32; 4], y_edges: [f32; 4]) -> [f32; FLOATS_PER_
 fn make_9patch_indices() -> [u8; INDICES_PER_9PATCH] {
     let mut out_indices = [0; SQUARE_INDICES.len() * 3 * 3];
     for (i, out_indices_chunk) in out_indices
-        .chunks_exact_mut(SQUARE_INDICES.len())
+        .as_chunks_mut::<{ SQUARE_INDICES.len() }>().0.iter_mut()
         .enumerate()
     {
         for (out_index, in_index) in out_indices_chunk

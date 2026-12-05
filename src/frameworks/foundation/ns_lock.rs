@@ -46,7 +46,7 @@ impl HostObject for NSConditionLockHostObject {}
 
 /// Try first, including for an expired deadline, as Foundation does.
 /// Waiters use the guest scheduler so the owning thread can release the lock.
-/// https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/Foundation/NSLock.swift
+/// <https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/Foundation/NSLock.swift>
 fn lock_before_date(env: &mut Environment, lock: id, date: id) -> bool {
     let mutex_id = env.objc.borrow::<NSLockHostObject>(lock).mutex_id;
     if env

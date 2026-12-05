@@ -110,7 +110,7 @@ static BACKEND: Mutex<Backend> = Mutex::new(Backend::None);
 ///
 /// On Android this asks the Java side (which also knows whether the
 /// RECORD_AUDIO permission was granted). On iOS it asks AVAudioSession, see
-/// [ios_input_available]. macOS reads Core Audio device properties without
+/// `ios_input_available`. macOS reads Core Audio device properties without
 /// opening capture or checking recording permission. Other hosts probe
 /// OpenAL capture once and cache the answer.
 pub fn has_microphone() -> bool {
@@ -373,7 +373,7 @@ fn append_silence_tick() {
         return;
     }
     ring.silence_frac -= whole as f64;
-    ring.data.extend(std::iter::repeat(0i16).take(whole as usize));
+    ring.data.extend(std::iter::repeat_n(0i16, whole as usize));
     ring.total += whole;
     trim_ring(&mut ring);
 }

@@ -133,7 +133,7 @@ const DEFAULT_LIMITS: [rlimit; RLIMIT_COUNT] = {
 /// `int getrlimit(int which, struct rlimit *rlp)`
 fn getrlimit(env: &mut Environment, which: i32, rlp: MutPtr<rlimit>) -> i32 {
     log_dbg!("getrlimit({}, {:?})", which, rlp);
-    if which < 0 || which >= RLIM_NLIMITS {
+    if !(0..RLIM_NLIMITS).contains(&which) {
         set_errno(env, EINVAL);
         return -1;
     }
@@ -153,7 +153,7 @@ fn getrlimit(env: &mut Environment, which: i32, rlp: MutPtr<rlimit>) -> i32 {
 /// `EINVAL`.
 fn setrlimit(env: &mut Environment, which: i32, rlp: MutPtr<rlimit>) -> i32 {
     log_dbg!("setrlimit({}, {:?})", which, rlp);
-    if which < 0 || which >= RLIM_NLIMITS {
+    if !(0..RLIM_NLIMITS).contains(&which) {
         set_errno(env, EINVAL);
         return -1;
     }

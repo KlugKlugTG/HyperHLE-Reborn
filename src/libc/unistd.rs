@@ -137,7 +137,7 @@ fn isatty(env: &mut Environment, fd: FileDescriptor) -> i32 {
 
 /// Whether `mode` is a valid `access()` mode: `F_OK`, or any combination of
 /// `R_OK`, `W_OK` and `X_OK`. Anything else fails with `EINVAL`.
-/// https://pubs.opengroup.org/onlinepubs/9699919799/functions/access.html
+/// <https://pubs.opengroup.org/onlinepubs/9699919799/functions/access.html>
 fn access_mode_is_valid(mode: i32) -> bool {
     mode & !(R_OK | W_OK | X_OK) == 0
 }

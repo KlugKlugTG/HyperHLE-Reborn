@@ -23,7 +23,7 @@ const NS_NOT_FOUND: i32 = 0x7fffffff;
 #[derive(Default)]
 pub(super) struct NSTextCheckingResultHostObject {
     /// The overall match range (index 0) plus any capture group ranges.
-    /// ranges[0] is the full match, ranges[1..] are capture groups.
+    /// `ranges[0]` is the full match, `ranges[1..]` are capture groups.
     pub ranges: Vec<NSRange>,
 }
 impl HostObject for NSTextCheckingResultHostObject {}

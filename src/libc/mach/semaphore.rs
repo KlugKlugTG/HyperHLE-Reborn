@@ -137,7 +137,7 @@ fn semaphore_signal_all(env: &mut Environment, semaphore: semaphore_t) -> kern_r
 }
 
 /// A null thread port selects any waiter. A targeted signal never preposts.
-/// https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/sync_sema.c
+/// <https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/sync_sema.c>
 fn semaphore_signal_thread(
     env: &mut Environment,
     semaphore: semaphore_t,

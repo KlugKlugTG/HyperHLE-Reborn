@@ -116,7 +116,7 @@ unsafe impl SafeRead for class_t {}
 impl class_t {
     /// The low two bits describe Swift ABI variants on 32-bit iOS.
     /// Apple's class_data_bits_t::data() masks them with FAST_DATA_MASK.
-    /// https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime-new.h
+    /// <https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime-new.h>
     fn data(&self) -> ConstPtr<class_rw_t> {
         Ptr::from_bits(self.data_bits & 0xffff_fffc)
     }
@@ -1441,7 +1441,7 @@ pub fn object_getClassName(env: &mut crate::Environment, obj: id) -> Class {
     objc_obj.isa
 }
 
-/// https://developer.apple.com/documentation/objectivec/object_setclass(_:_:)
+/// <https://developer.apple.com/documentation/objectivec/object_setclass(_:_:)>
 pub fn object_setClass(env: &mut crate::Environment, object: id, class: Class) -> Class {
     if object == nil {
         return nil;
@@ -1497,7 +1497,7 @@ pub fn class_getSuperclass(env: &mut crate::Environment, cls: Class) -> Class {
 }
 
 /// The instance's ivar storage rounded to a guest pointer boundary.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-class.mm
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-class.mm>
 pub fn class_getInstanceSize(env: &mut crate::Environment, cls: Class) -> GuestUSize {
     if cls.is_null() {
         return 0;
@@ -1508,7 +1508,7 @@ pub fn class_getInstanceSize(env: &mut crate::Environment, cls: Class) -> GuestU
 
 /// Allocate zeroed instance storage without sending +alloc or -init.
 /// Apple's runtime reserves at least 16 bytes and runs C++ constructors.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime-new.mm
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime-new.mm>
 pub fn class_createInstance(
     env: &mut crate::Environment,
     cls: Class,
@@ -2015,7 +2015,7 @@ pub fn class_isMetaClass(env: &mut crate::Environment, cls: Class) -> bool {
 }
 
 /// Look up the metaclass by the class's name.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime.mm
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime.mm>
 pub fn objc_getMetaClass(env: &mut crate::Environment, name: ConstPtr<u8>) -> Class {
     let class = objc_getClass(env, name);
     ObjC::read_isa(class, &env.mem)
@@ -2378,7 +2378,7 @@ pub fn class_getMethodImplementation(
 /// as above, using struct-return forwarding if the method is missing.
 /// For an implemented method, both variants return its actual IMP, whose
 /// calling convention already includes any hidden result pointer.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-class.mm
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-class.mm>
 pub fn class_getMethodImplementation_stret(
     env: &mut crate::Environment,
     cls: Class,
@@ -2487,7 +2487,7 @@ pub fn imp_implementationWithBlock(
 }
 
 /// Return the block owned by an IMP, or nil for a non-block IMP.
-/// https://developer.apple.com/documentation/objectivec/imp_getblock(_:)
+/// <https://developer.apple.com/documentation/objectivec/imp_getblock(_:)>
 pub fn imp_getBlock(env: &mut crate::Environment, implementation: crate::mem::ConstVoidPtr) -> id {
     env.objc
         .block_imps
@@ -2499,7 +2499,7 @@ pub fn imp_getBlock(env: &mut crate::Environment, implementation: crate::mem::Co
 }
 
 /// Removing a block IMP releases the runtime's copy and its executable thunk.
-/// https://developer.apple.com/documentation/objectivec/imp_removeblock(_:)
+/// <https://developer.apple.com/documentation/objectivec/imp_removeblock(_:)>
 pub fn imp_removeBlock(
     env: &mut crate::Environment,
     implementation: crate::mem::ConstVoidPtr,
@@ -2592,7 +2592,7 @@ pub fn objc_getRequiredClass(env: &mut crate::Environment, name: ConstPtr<u8>) -
 
 /// Create an unpublished class/metaclass pair with the given superclass.
 /// Apple's objc4-532.2 creates real pairs before registering their names.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/objc-runtime-new.mm
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/objc-runtime-new.mm>
 pub fn objc_allocateClassPair(
     env: &mut crate::Environment,
     superclass: Class,
@@ -2710,8 +2710,8 @@ pub fn objc_allocateClassPair(
 
 /// Add an ivar only while a non-metaclass is under construction.
 /// Alignment is log2(bytes); offsets follow the superclass's unaligned size.
-/// https://developer.apple.com/documentation/objectivec/class_addivar(_:_:_:_:_:)
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/objc-runtime-new.mm
+/// <https://developer.apple.com/documentation/objectivec/class_addivar(_:_:_:_:_:)>
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/objc-runtime-new.mm>
 pub fn class_addIvar(
     env: &mut crate::Environment,
     class: Class,
@@ -2823,7 +2823,7 @@ pub fn objc_allocWithZone(
 }
 
 /// Publish a dynamically allocated class after its methods and ivars are set.
-/// https://developer.apple.com/documentation/objectivec/objc_registerclasspair(_:)
+/// <https://developer.apple.com/documentation/objectivec/objc_registerclasspair(_:)>
 pub fn objc_registerClassPair(env: &mut crate::Environment, class: Class) {
     let Some(host) = env
         .objc
@@ -2847,7 +2847,7 @@ pub fn objc_registerClassPair(env: &mut crate::Environment, class: Class) {
 }
 
 /// Dispose a dynamic class after all its instances and subclasses are gone.
-/// https://developer.apple.com/documentation/objectivec/objc_disposeclasspair(_:)
+/// <https://developer.apple.com/documentation/objectivec/objc_disposeclasspair(_:)>
 pub fn objc_disposeClassPair(env: &mut crate::Environment, class: Class) {
     let Some(host) = env
         .objc
@@ -3216,7 +3216,7 @@ pub fn objc_copyImageNames(
 
 /// Return the extra storage following the object's ordinary instance bytes.
 /// For dynamic class objects this follows the class header, preserving isa.
-/// https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/objc-runtime-new.mm
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-532.2/runtime/objc-runtime-new.mm>
 pub fn object_getIndexedIvars(env: &mut crate::Environment, object: id) -> ConstVoidPtr {
     if object == nil {
         return Ptr::null();
@@ -3496,7 +3496,7 @@ pub fn class_copyProtocolList(
 /// no such property is declared.
 ///
 /// Per Apple's Objective-C Runtime Reference:
-/// https://developer.apple.com/documentation/objectivec/1418553-class_getproperty
+/// <https://developer.apple.com/documentation/objectivec/1418553-class_getproperty>
 pub fn class_getProperty(
     env: &mut crate::Environment,
     cls: Class,
@@ -3681,7 +3681,7 @@ pub fn objc_initializeClassPair(
 }
 
 /// Termination must use the guest C++ handler and must never return normally.
-/// https://github.com/apple-oss-distributions/objc4/blob/main/runtime/objc-exception.mm
+/// <https://github.com/apple-oss-distributions/objc4/blob/main/runtime/objc-exception.mm>
 pub fn objc_terminate(env: &mut crate::Environment) {
     let address = env
         .dyld

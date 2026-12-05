@@ -86,7 +86,7 @@ fn tinted_template_image(env: &mut Environment, image: id, rgb: (f32, f32, f32))
     let source = cg_image::borrow_image(&env.objc, cg);
     let (width, height) = source.dimensions();
     let mut pixels = source.pixels().to_vec();
-    for px in pixels.chunks_exact_mut(4) {
+    for px in pixels.as_chunks_mut::<4>().0 {
         // Pixels are premultiplied.
         let a = px[3] as f32;
         px[0] = (rgb.0 * a).round() as u8;

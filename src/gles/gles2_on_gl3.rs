@@ -14,7 +14,7 @@
 //! [`crate::gles::gles3_on_gl3::GLES3OnGL3`] implementation — which exposes
 //! every ES 2.0 entry point as a real call into desktop GL 3.3 Core — and
 //! flips a single flag so the backend reports itself as ES 2.0 (i.e.
-//! [`GLES::is_es3`] returns `false`) for guest apps that ask EAGL for
+//! `GLES::is_es3` returns `false`) for guest apps that ask EAGL for
 //! `kEAGLRenderingAPIOpenGLES2`.
 //!
 //! Why GL 3.3 Core (and not e.g. GL 2.1 compat) for an ES 2.0 host?

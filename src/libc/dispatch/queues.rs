@@ -5,8 +5,8 @@
  */
 //! Guest workers for dispatch queues. Never run asynchronous guest work on
 //! the submitting thread: a worker may block or enter its own NSRunLoop.
-//! https://developer.apple.com/documentation/dispatch/1453057-dispatch_async
-//! https://github.com/apple-oss-distributions/libdispatch/blob/main/man/dispatch_async.3
+//! <https://developer.apple.com/documentation/dispatch/1453057-dispatch_async>
+//! <https://github.com/apple-oss-distributions/libdispatch/blob/main/man/dispatch_async.3>
 
 use super::*;
 use crate::environment::ThreadBlock;

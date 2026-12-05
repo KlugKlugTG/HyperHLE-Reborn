@@ -61,7 +61,7 @@ unsafe fn host_interfaces() -> Option<Vec<(String, Option<u32>, Option<u32>, Opt
                 };
                 out.push((ios_name, addr, netmask, broadcast, flags));
             }
-            cursor = (*ia).ifa_next;
+            cursor = ia.ifa_next;
         }
         ::libc::freeifaddrs(ifap_host);
         Some(out)
@@ -210,7 +210,7 @@ pub fn real_ipv4_interfaces() -> Vec<HostInterface> {
                     broadcast,
                 });
             }
-            cursor = (*ia).ifa_next;
+            cursor = ia.ifa_next;
         }
         unsafe { ::libc::freeifaddrs(ifap_host) };
         out
@@ -662,7 +662,7 @@ fn if_nameindex(env: &mut Environment) -> MutPtr<if_nameindex> {
 /// `void if_freenameindex(struct if_nameindex *ptr)`
 ///
 /// Frees the single guest allocation backing the array returned by
-/// [if_nameindex].
+/// [`if_nameindex()`].
 fn if_freenameindex(env: &mut Environment, ptr: MutPtr<if_nameindex>) {
     if !ptr.is_null() {
         let base: MutVoidPtr = ptr.cast();

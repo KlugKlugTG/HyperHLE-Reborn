@@ -487,23 +487,23 @@ mod tests {
         // The writer sets the UTF-8 flag (bit 11) for these names; clear it in
         // every local file header and central directory header.
         let mut bytes = std::fs::read(&ipa_path).unwrap();
+        let mut patched_headers = Vec::new();
         for i in 0..bytes.len().saturating_sub(10) {
             let flags_offset = match &bytes[i..i + 4] {
                 b"PK\x03\x04" => 6,
                 b"PK\x01\x02" => 8,
                 _ => continue,
             };
-            bytes[i + flags_offset + 1] &= !0x08;
+            let flags = i + flags_offset + 1;
+            assert_ne!(bytes[flags] & 0x08, 0, "writer must set the UTF-8 flag");
+            bytes[flags] &= !0x08;
+            patched_headers.push(flags);
         }
+        assert_eq!(patched_headers.len(), 4);
+        assert!(patched_headers.iter().all(|&flags| bytes[flags] & 0x08 == 0));
+        // zip now recognizes these names even without the UTF-8 flag.
+        // The assertions below still verify HyperHLE's IPA loading path.
         std::fs::write(&ipa_path, bytes).unwrap();
-        {
-            let mut zip = ZipArchive::new(std::fs::File::open(&ipa_path).unwrap()).unwrap();
-            // Sanity check: the zip crate itself now sees CP437 mojibake.
-            assert_ne!(
-                zip.by_index(0).unwrap().name().unwrap(),
-                format!("Payload/{app}.app/Info.plist")
-            );
-        }
 
         let mut bundle = BundleData::open_any(&ipa_path).unwrap();
         assert_eq!(bundle.bundle_name(), app);

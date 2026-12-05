@@ -93,18 +93,13 @@ pub fn sqlite3_open(env: &mut Environment, filename_ptr: u32, pp_db: u32) -> u32
         ":memory:".to_string()
     } else {
         let safe_name = filename
-            .replace('/', "_")
-            .replace('\\', "_")
-            .replace(':', "_");
+            .replace(['/', '\\', ':'], "_");
 
         let app_ns = std::env::var("TOUCHHLE_SQLITE_NAMESPACE")
             .ok()
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| env.bundle.bundle_identifier().to_string())
-            .replace('/', "_")
-            .replace('\\', "_")
-            .replace(':', "_")
-            .replace(' ', "_");
+            .replace(['/', '\\', ':', ' '], "_");
 
         let dir = crate::paths::user_data_base_path().join(crate::paths::SQLITE_DIR);
         if let Err(e) = std::fs::create_dir_all(&dir) {

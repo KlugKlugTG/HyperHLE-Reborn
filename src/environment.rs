@@ -42,7 +42,7 @@ pub type HostContext = Coroutine<Environment, Environment, Environment>;
 /// Keep panic ownership on a Rust ABI frame. With Windows release LTO,
 /// inlining this cleanup into corosensei's SysV entry breaks forced unwinding.
 /// A separate frame also preserves propagation of ordinary guest failures.
-/// https://docs.rs/corosensei/0.3.3/corosensei/struct.Coroutine.html#method.force_unwind
+/// <https://docs.rs/corosensei/0.3.3/corosensei/struct.Coroutine.html#method.force_unwind>
 #[inline(never)]
 fn run_guest_coroutine<F>(
     yielder: &Yielder<Environment, Environment>,
@@ -429,7 +429,7 @@ fn generate_binary_load_order(graph: &[BinaryDependencyNode]) -> Result<Vec<usiz
     for node in graph {
         let &bin_index = node_to_index
             .get(&canonicalize_dylib_path(&node.name))
-            .ok_or_else(|| format!("Failed to find {:?} name mapping", &node.name))?;
+            .ok_or_else(|| format!("Failed to find {:?} name mapping", node.name))?;
 
         for dependency in &node.dependencies {
             let dependency = canonicalize_dylib_path(dependency);
@@ -2232,12 +2232,11 @@ impl Environment {
             if let Some(applied) = crate::quick_menu::take_applied() {
                 self.apply_quick_menu(&applied);
             }
-            if crate::quick_menu::take_exit_request() {
-                if !self.begin_return_to_picker(&mut curr_host_context) {
+            if crate::quick_menu::take_exit_request()
+                && !self.begin_return_to_picker(&mut curr_host_context) {
                     self.threads[self.current_thread].host_context = Some(curr_host_context);
                     return Some(GuestTermination::ReturnToPicker);
                 }
-            }
             if let Some(speed) = crate::trainer_ui::take_speed_request() {
                 self.guest_clock.set_speed(speed);
                 crate::trainer_ui::publish_status(format!("GAME SPEED {}", speed.label()));

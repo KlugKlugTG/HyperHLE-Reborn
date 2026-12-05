@@ -134,7 +134,7 @@ fn getpwuid_r(
         // keep next string 4-byte aligned
         let rem = cursor.to_bits() % 4;
         if rem != 0 {
-            cursor = cursor + (4 - rem);
+            cursor += (4 - rem);
         }
         ptr
     };

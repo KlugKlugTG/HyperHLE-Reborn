@@ -30,7 +30,7 @@ pub struct State {
     pub tzname_std_ptr: Option<MutPtr<u8>>,
     /// Guest pointer to pre-allocated 32-byte buffer for DST TZ name.
     pub tzname_dst_ptr: Option<MutPtr<u8>>,
-    /// Guest pointer to tzname[2] array.
+    /// Guest pointer to `tzname[2]` array.
     pub tzname_array_ptr: Option<MutPtr<ConstPtr<u8>>>,
     /// Guest pointer to _timezone global.
     pub timezone_global_ptr: Option<MutPtr<i32>>,

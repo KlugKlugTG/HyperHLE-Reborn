@@ -279,7 +279,7 @@ pub(super) fn make_switch(
         let label = new_label(env, rect(0.0, y, TRAVEL, SWITCH_HEIGHT), text, 16.0, true, color);
         () = msg![env; label setTextAlignment:UITextAlignmentCenter];
         etch(env, label, tag == 4);
-        () = msg![env; label setTag:(tag as i32)];
+        () = msg![env; label setTag:(tag)];
         () = msg![env; control addSubview:label];
     }
     let knob = picture(env, control, circle, images.knob);

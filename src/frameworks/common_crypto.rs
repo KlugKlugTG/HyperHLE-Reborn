@@ -1158,7 +1158,7 @@ fn md5_hash(data: &[u8]) -> [u8; 16] {
     }
     last.extend_from_slice(&bit_len.to_le_bytes());
 
-    for chunk in last.chunks_exact(64) {
+    for chunk in last.as_chunks::<64>().0 {
         let mut block = [0u8; 64];
         block.copy_from_slice(chunk);
         md5_step(&mut state, &block);
@@ -1235,7 +1235,7 @@ fn sha1_hash(data: &[u8]) -> [u8; 20] {
     }
     last.extend_from_slice(&bit_len.to_be_bytes());
 
-    for chunk in last.chunks_exact(64) {
+    for chunk in last.as_chunks::<64>().0 {
         let mut block = [0u8; 64];
         block.copy_from_slice(chunk);
         sha1_step(&mut state, &block);
@@ -1336,7 +1336,7 @@ fn sha256_hash(data: &[u8]) -> [u8; 32] {
     }
     last.extend_from_slice(&bit_len.to_be_bytes());
 
-    for chunk in last.chunks_exact(64) {
+    for chunk in last.as_chunks::<64>().0 {
         let mut block = [0u8; 64];
         block.copy_from_slice(chunk);
         sha256_step(&mut state, &block);

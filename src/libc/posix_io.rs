@@ -1252,8 +1252,8 @@ fn chdir(env: &mut Environment, path_ptr: ConstPtr<u8>) -> i32 {
         log!("Warning: chdir(\"\") rejected, returning -1 (ENOENT)");
         return -1;
     }
-    let resolved_path = resolve_existing_guest_path(env, &path_str);
-    let path = GuestPath::new(resolved_path.as_deref().unwrap_or(&path_str));
+    let resolved_path = resolve_existing_guest_path(env, path_str);
+    let path = GuestPath::new(resolved_path.as_deref().unwrap_or(path_str));
     match env.fs.change_working_directory(path) {
         Ok(new) => {
             log_dbg!(

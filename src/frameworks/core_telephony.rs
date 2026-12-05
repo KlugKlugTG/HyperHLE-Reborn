@@ -9,7 +9,7 @@
 //! against CoreTelephony to read the carrier name, observe radio-access-
 //! technology changes, or check the country code. touchHLE has no real
 //! cellular support, so we expose a deterministic "no SIM" environment via
-//! [`CTTelephonyNetworkInfo`] / [`CTCarrier`] — both are real Objective-C
+//! `CTTelephonyNetworkInfo` / `CTCarrier` — both are real Objective-C
 //! classes that return stable values, never `nil` for the info object, and
 //! never crash when KVO'd. This matches what `iPod touch` and the simulator
 //! actually do on real hardware.

@@ -1115,7 +1115,7 @@ fn scan_bits(mem: &Mem, vtype: VType, want_bits: u64) -> Vec<SearchResult> {
             Some(bytes) => bytes,
             None => continue,
         };
-        let base = addr as u32;
+        let base = addr;
         let last = bytes.len() - size;
         let mut offset = 0usize;
         while offset <= last {

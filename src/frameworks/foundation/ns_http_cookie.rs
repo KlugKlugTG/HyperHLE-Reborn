@@ -34,7 +34,7 @@ impl HostObject for NSHTTPCookieHostObject {}
 
 /// The four keys Apple requires before a property dictionary counts as a
 /// cookie (`NSHTTPCookieName` and friends, whose literal values follow).
-const REQUIRED_KEYS: [&'static str; 4] = ["Name", "Value", "Domain", "Path"];
+const REQUIRED_KEYS: [&str; 4] = ["Name", "Value", "Domain", "Path"];
 
 /// Look up `key` in a cookie property dictionary.
 fn property(env: &mut Environment, properties: id, key: &'static str) -> id {

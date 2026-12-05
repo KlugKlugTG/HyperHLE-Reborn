@@ -400,7 +400,7 @@ pub(super) fn sel_getUid(env: &mut Environment, name: ConstPtr<u8>) -> SEL {
 /// `const char *sel_getName(SEL sel)` — returns the C string name of a
 /// selector. In our runtime a [SEL] already wraps a pointer to its
 /// null-terminated name string, so we simply return that pointer.
-/// A null selector maps to the C string "<null selector>" in Apple's
+/// A null selector maps to the C string `"<null selector>"` in Apple's
 /// implementation; we return a null pointer, which callers treat as an
 /// empty/absent name.
 /// Reference: <https://developer.apple.com/documentation/objectivec/sel_getname(_:)>

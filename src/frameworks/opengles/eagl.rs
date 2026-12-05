@@ -363,7 +363,7 @@ impl GLShadowState {
         if self.element_array_buffer == Some(deleted) {
             self.element_array_buffer = Some(0);
         }
-        for (_, buffer) in self.software_vao_element_array_buffers.iter_mut() {
+        for buffer in self.software_vao_element_array_buffers.values_mut() {
             if *buffer == deleted {
                 *buffer = 0;
             }
@@ -572,7 +572,7 @@ impl HostObject for EAGLSharegroupHostObject {}
 
 /// EAGLContext.sharegroup returns an EAGLSharegroup with stable identity.
 /// The context owns it; contexts initialized with that group share resources.
-/// https://developer.apple.com/documentation/opengles/eaglcontext/sharegroup
+/// <https://developer.apple.com/documentation/opengles/eaglcontext/sharegroup>
 fn attach_sharegroup(objc: &mut ObjC, mem: &mut crate::mem::Mem, context: id, group: id) -> id {
     let group = if group == nil {
         let host = objc.borrow::<EAGLContextHostObject>(context);
@@ -1867,7 +1867,7 @@ fn dump_readback_ppm(pixels: &[u8], width: u32, height: u32) {
     let header = format!("P6\n{} {}\n255\n", width, height);
     let mut out = header.into_bytes();
     let mut rgb = Vec::with_capacity((width * height * 3) as usize);
-    for px in pixels.chunks_exact(4) {
+    for px in pixels.as_chunks::<4>().0 {
         // read_renderbuffer gives RGBA8; PPM wants RGB.
         rgb.extend_from_slice(&[px[0], px[1], px[2]]);
     }
@@ -1896,10 +1896,7 @@ unsafe fn present_renderbuffer_readback(env: &mut Environment, renderbuffer: GLu
             env.window.as_mut().unwrap(),
             env.current_thread,
         );
-        match maybe_gles {
-            Some(mut gles) => Some(read_renderbuffer(gles.as_mut(), renderbuffer, pixels_vec)),
-            None => None,
-        }
+        maybe_gles.map(|mut gles| read_renderbuffer(gles.as_mut(), renderbuffer, pixels_vec))
     };
     let Some((pixels, width, height)) = read_result else {
         log!("Native ES1 readback skipped because the GL context disappeared.");
@@ -1936,11 +1933,10 @@ unsafe fn present_renderbuffer_readback(env: &mut Environment, renderbuffer: GLu
 /// is needed), so the caller can pace the *next* guest work precisely with
 /// [pace_frame].
 fn limit_framerate(next_frame_due: &mut Option<Instant>, options: &Options, speed: f64) -> Option<Instant> {
-    let interval = if let Some(fps) = options.fps_limit {
+    let interval = {
+        let fps = options.fps_limit?;
         // Host frame spacing follows speed; the FPS counter itself stays real.
         1.0 / (fps * speed)
-    } else {
-        return None;
     };
     let interval_rust = Duration::from_secs_f64(interval);
 
@@ -2509,7 +2505,7 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
         let frame = READBACK_FRAMES.fetch_add(1, Ordering::Relaxed);
         if matches!(frame, 0 | 60 | 300 | 600 | 1800 | 3600) {
             let step = (pixel_buffer.len() / 4 / 256).max(1);
-            let colour_samples = pixel_buffer.chunks_exact(4).step_by(step)
+            let colour_samples = pixel_buffer.as_chunks::<4>().0.iter().step_by(step)
                 .filter(|pixel| pixel[0] != 0 || pixel[1] != 0 || pixel[2] != 0).count();
             log!(
                 "Native ES1 readback #{}: rb={:#x} {}x{}, guest_fbo={:#x}, \
@@ -3397,7 +3393,7 @@ unsafe fn ensure_present_objects(gles: &mut dyn GLES) -> PresentObjects {
 /// A presentation quad uses server and client texture unit zero. Both
 /// selectors are independent, and every enabled server unit participates
 /// in fixed-function drawing, even when no coordinate array is enabled.
-/// https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glActiveTexture.xml
+/// <https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glActiveTexture.xml>
 struct PresentTextureUnits {
     server: GLenum,
     client: GLenum,
@@ -3591,7 +3587,7 @@ unsafe fn present_renderbuffer(
         if matches!(n, 600 | 1200 | 1700) {
             let (px, w, h) = read_renderbuffer(gles, renderbuffer, Vec::new());
             let mut out = format!("P6\n{} {}\n255\n", w, h).into_bytes();
-            for c in px.chunks_exact(4) {
+            for c in px.as_chunks::<4>().0 {
                 out.extend_from_slice(&[c[0], c[1], c[2]]);
             }
             match std::fs::write(format!("rb_dump_{}.ppm", n), &out) {
@@ -4370,7 +4366,7 @@ unsafe fn present_renderbuffer(
         if matches!(n, 600 | 1200 | 1700) {
             let (px, w, h) = read_renderbuffer(gles, renderbuffer, Vec::new());
             let mut out = format!("P6\n{} {}\n255\n", w, h).into_bytes();
-            for c in px.chunks_exact(4) {
+            for c in px.as_chunks::<4>().0 {
                 out.extend_from_slice(&[c[0], c[1], c[2]]);
             }
             let path = format!("rb_dump_{}.ppm", n);
