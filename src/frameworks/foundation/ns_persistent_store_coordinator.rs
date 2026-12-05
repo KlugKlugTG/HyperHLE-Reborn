@@ -879,7 +879,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if let Some((key, value)) = request_predicate_key_value(env, request) {
         // Walk backwards so removing an object cannot shift the ones still to
         // be examined (the count is re-read every iteration).
-        let mut i = msg![env; results count];
+        let mut i: NSUInteger = msg![env; results count];
         while i > 0 {
             i -= 1;
             let object: id = msg![env; results objectAtIndex:i];
