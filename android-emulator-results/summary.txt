@@ -1,0 +1,13 @@
+### emulator
+
+### boot
+
+### install
+
+### start
+
+### HyperHLE log lines
+
+### native crashes and fatal signals
+
+### log size
