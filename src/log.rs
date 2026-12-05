@@ -8,6 +8,31 @@
 use std::fs::File;
 use std::sync::{LazyLock, Mutex};
 
+/// Writes one line to logcat, using the same `SDL/APP` tag as before.
+///
+/// This deliberately does not go through `SDL_Log`: SDL's first log call
+/// looks up manifest environment variables over JNI, and log calls can come
+/// from the app picker's coroutine stack, where ART reports a bogus
+/// `StackOverflowError` for that JNI call. `__android_log_write` is a plain
+/// native call into liblog and never touches JNI.
+#[cfg(target_os = "android")]
+pub fn android_logcat_line(line: &str) {
+    use std::ffi::{c_char, c_int, CString};
+
+    #[link(name = "log")]
+    extern "C" {
+        fn __android_log_write(prio: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+    }
+    // ANDROID_LOG_INFO, the priority SDL_Log uses for application messages.
+    const ANDROID_LOG_INFO: c_int = 4;
+
+    // Interior NUL bytes would truncate the C string, so escape them.
+    let text = CString::new(line.replace('\0', "\\0")).unwrap_or_default();
+    unsafe {
+        __android_log_write(ANDROID_LOG_INFO, c"SDL/APP".as_ptr(), text.as_ptr());
+    }
+}
+
 /// Get a handle to the log file. This is only for use by logging macros!
 ///
 /// All the logging macros print to stderr or (on Android) logcat, but this
@@ -87,7 +112,7 @@ macro_rules! echo {
 
             #[cfg(target_os = "android")]
             {
-                sdl2::log::log(&formatted_str);
+                $crate::log::android_logcat_line(&formatted_str);
             }
             #[cfg(not(target_os = "android"))]
             eprintln!("{}", formatted_str);
@@ -105,7 +130,7 @@ macro_rules! echo {
         {
             #[cfg(target_os = "android")]
             {
-                sdl2::log::log("");
+                $crate::log::android_logcat_line("");
             }
             #[cfg(not(target_os = "android"))]
             eprintln!("");
