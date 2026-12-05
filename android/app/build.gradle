@@ -58,7 +58,11 @@ def hyperHLEHasReleaseKey = hyperHLEUsesExternalKey || hyperHLECommittedKeystore
 
 android {
     ndkVersion = "30.0.16248370"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildFeatures {
         buildConfig = true
         resValues = true

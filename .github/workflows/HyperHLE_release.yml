@@ -391,7 +391,7 @@ jobs:
         if [ ! -d "$ANDROID_SDK_ROOT/ndk/30.0.16248370" ]; then
           ln -s "$PWD/android-ndk/android-ndk-r30" "$ANDROID_SDK_ROOT/ndk/30.0.16248370"
         fi
-        "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+        "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"
 
     - name: Generate local.properties file
       run: echo 'sdk.dir='$ANDROID_SDK_ROOT > android/local.properties
