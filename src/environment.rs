@@ -4587,25 +4587,42 @@ impl Environment {
         // the coroutine boundary so it's ok.
         unsafe impl Send for WindowWrapper<'_> {}
 
-        const NO_WINDOW_MSG: &str =
-            "on_parent_stack_in_coroutine() was called while touchHLE is running in \
-             headless mode (no window). This function is only for code paths that \
-             need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe \
-             callers must check env.window.is_none() first and skip the window-only \
-             work instead of routing through here.";
+        // A headless call here is a bug in a caller, so say which one: without
+        // this the panic names only this function and every caller is a
+        // suspect. `TOUCHHLE_TRACE_HEADLESS_CALLERS=1` adds a host backtrace.
+        fn no_window_msg() -> String {
+            let mut msg = String::from(
+                "on_parent_stack_in_coroutine() was called while touchHLE is running in \
+                 headless mode (no window). This function is only for code paths that \
+                 need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe \
+                 callers must check env.window.is_none() first and skip the window-only \
+                 work instead of routing through here.",
+            );
+            if crate::env_flag_cached!("TOUCHHLE_TRACE_HEADLESS_CALLERS") {
+                msg.push_str("\nCall stack:\n");
+                msg.push_str(&std::backtrace::Backtrace::force_capture().to_string());
+            }
+            msg
+        }
 
         if !self.yielder.is_null() {
             unsafe {
                 let yielder = self.yielder.as_ref().unwrap();
                 let wrapped = WindowWrapper {
-                    window: self.window.as_mut().expect(NO_WINDOW_MSG),
+                    window: self
+                        .window
+                        .as_mut()
+                        .unwrap_or_else(|| panic!("{}", no_window_msg())),
                 };
                 let res = yielder.on_parent_stack(|| {
                     let wrapped = wrapped;
                     wrapped.window.on_main_stack = true;
                     f(wrapped.window, self.options.as_mut())
                 });
-                self.window.as_mut().expect(NO_WINDOW_MSG).on_main_stack = false;
+                self.window
+                    .as_mut()
+                    .unwrap_or_else(|| panic!("{}", no_window_msg()))
+                    .on_main_stack = false;
                 res
             }
         } else {
@@ -4613,7 +4630,7 @@ impl Environment {
                 w.on_main_stack = true;
             }
             f(
-                self.window.as_mut().expect(NO_WINDOW_MSG),
+                self.window.as_mut().unwrap_or_else(|| panic!("{}", no_window_msg())),
                 self.options.as_mut(),
             )
         }

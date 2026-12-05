@@ -676,6 +676,15 @@ pub fn open_direct(env: &mut Environment, path: ConstPtr<u8>, flags: i32) -> Fil
             flags,
             res
         );
+    } else if crate::env_flag_cached!("TOUCHHLE_TRACE_OPEN_FAILED") && res == -1 {
+        log!(
+            "OPEN-FAIL-DIAG t={} req={:?} resolved={:?} flags={:#x} errno={}",
+            env.current_thread,
+            path_string,
+            actual_path_string,
+            flags,
+            crate::libc::errno::get_errno(env)
+        );
     }
     if res != -1 && (flags & O_SHLOCK) != 0 {
         flock(env, res, LOCK_SH);
