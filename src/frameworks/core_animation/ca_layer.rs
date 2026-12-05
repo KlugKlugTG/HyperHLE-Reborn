@@ -153,15 +153,6 @@ impl CALayerHostObject {
     // CAMetalLayer helpers: metal.rs lives in a sibling module tree, so it
     // cannot reach the pub(super) fields directly. Route frame/bounds access
     // through these methods.
-    pub(crate) fn get_bounds_frame(&self) -> CGRect {
-        self.bounds
-    }
-    pub(crate) fn set_bounds_metal(&mut self, bounds: CGRect) {
-        self.bounds = bounds;
-    }
-    pub(crate) fn set_frame_metal(&mut self, frame: CGRect) {
-        self.bounds = frame;
-    }
     pub(super) fn superlayer_to_layer_transform(&self) -> CGAffineTransform {
         CGAffineTransform::make_translation(-self.bounds.origin.x, -self.bounds.origin.y)
             .concat(CGAffineTransform::make_translation(
@@ -289,14 +280,6 @@ pub const kCAFillRuleEvenOdd: &str = "even-odd";
 
 // CATransition types / subtypes. From `CATransition.h`. Used by
 // `setType:` / `setSubtype:` on CATransition.
-pub const kCATransitionFade: &str = "fade";
-pub const kCATransitionMoveIn: &str = "moveIn";
-pub const kCATransitionPush: &str = "push";
-pub const kCATransitionReveal: &str = "reveal";
-pub const kCATransitionFromRight: &str = "fromRight";
-pub const kCATransitionFromLeft: &str = "fromLeft";
-pub const kCATransitionFromTop: &str = "fromTop";
-pub const kCATransitionFromBottom: &str = "fromBottom";
 
 // CAValueFunction names. From `CAValueFunction.h`. These identify
 // channel-component functions used when binding scalar animations to

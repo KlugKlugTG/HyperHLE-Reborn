@@ -225,25 +225,6 @@ pub(super) fn deserialize_plist_from_file(
     deserialize_plist(env, &root, NSPropertyListImmutable)
 }
 
-/// CF-level entry point for `CFPropertyListCreateFromXMLData`.
-///
-/// Parses XML plist `data` and returns the deserialized object, or `nil` on
-/// failure. Used by Chrome's CFURLAccess glue.
-pub(crate) fn deserialize_plist_from_xml_data(
-    env: &mut Environment,
-    data: id,
-    options: NSPropertyListMutabilityOptions,
-) -> id {
-    let slice = ns_data::to_rust_slice(env, data);
-    let Ok(root) = property_list::read_xml(slice) else {
-        return nil;
-    };
-    if root.as_array().is_none() && root.as_dictionary().is_none() {
-        return nil;
-    }
-    deserialize_plist(env, &root, options)
-}
-
 fn deserialize_plist(
     env: &mut Environment,
     value: &Value,

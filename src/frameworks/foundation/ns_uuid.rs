@@ -309,16 +309,3 @@ pub const CLASSES: ClassExports = objc_classes! {
 // =========================================================================
 // MARK: - Public Rust helper
 // =========================================================================
-
-/// Create a new autoreleased `NSUUID*` with a random UUID.
-pub fn new_uuid(env: &mut crate::Environment) -> id {
-    msg_class![env; NSUUID UUID]
-}
-
-/// Create an `NSUUID*` from a Rust string, returning nil on parse failure.
-pub fn uuid_from_string(env: &mut crate::Environment, s: &str) -> id {
-    let ns = ns_string::from_rust_string(env, s.to_string());
-    let ns = crate::objc::autorelease(env, ns);
-    let alloc: id = msg_class![env; NSUUID alloc];
-    msg![env; alloc initWithUUIDString:ns]
-}

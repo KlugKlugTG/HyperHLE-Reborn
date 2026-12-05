@@ -56,15 +56,6 @@ fn screen_scale(env: &crate::Environment) -> CGFloat {
     }
 }
 
-/// Return the main screen's physical pixel size for the current orientation.
-/// UIKit `bounds` is expressed in logical points; `nativeBounds` and
-/// `UIScreenMode.size` are expressed in pixels.
-fn screen_pixel_size_for_current_orientation(env: &mut crate::Environment) -> (CGFloat, CGFloat) {
-    let (width, height) = screen_size_for_current_orientation(env);
-    let scale = screen_scale(env);
-    (width as CGFloat * scale, height as CGFloat * scale)
-}
-
 fn screen_size_for_current_orientation(env: &mut crate::Environment) -> (u32, u32) {
     // Use the window's effective screen size, which honours a custom resolution
     // set via `--screen-size=WxH` or `--device-family=auto` (`host_screen_size`)
@@ -113,13 +104,7 @@ fn screen_size_for_orientation(
 /// Per Apple documentation for `-setBrightness:`, values are clamped to the
 /// documented 0.0-1.0 range by the setter below.
 fn clamp_brightness(value: CGFloat) -> CGFloat {
-    if value < 0.0 {
-        0.0
-    } else if value > 1.0 {
-        1.0
-    } else {
-        value
-    }
+    value.clamp(0.0, 1.0)
 }
 
 const UI_USER_INTERFACE_IDIOM_PHONE: NSInteger = 0;

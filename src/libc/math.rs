@@ -1524,12 +1524,10 @@ fn __isinfd(_env: &mut Environment, arg: f64) -> i32 {
 
 // __udivdi3: unsigned long long / unsigned long long
 fn __udivdi3(_env: &mut Environment, a: u64, b: u64) -> u64 {
-    if b == 0 {
+    a.checked_div(b).unwrap_or_else(|| {
         log!("Warning: __udivdi3 division by zero!");
         0
-    } else {
-        a / b
-    }
+    })
 }
 
 // __umoddi3: unsigned long long % unsigned long long
@@ -1564,12 +1562,10 @@ fn __moddi3(_env: &mut Environment, a: i64, b: i64) -> i64 {
 
 // __udivsi3: unsigned int / unsigned int
 fn __udivsi3(_env: &mut Environment, a: u32, b: u32) -> u32 {
-    if b == 0 {
+    a.checked_div(b).unwrap_or_else(|| {
         log!("Warning: __udivsi3 division by zero!");
         0
-    } else {
-        a / b
-    }
+    })
 }
 
 // __umodsi3: unsigned int % unsigned int

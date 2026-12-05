@@ -51,10 +51,6 @@ pub type dispatch_semaphore_t = MutVoidPtr;
 #[allow(non_camel_case_types)]
 pub type dispatch_source_t = MutVoidPtr;
 
-/// Opaque data handle.
-#[allow(non_camel_case_types)]
-pub type dispatch_data_t = MutVoidPtr;
-
 /// Block context passed to dispatch functions: `void (^block)(void)`.
 #[allow(non_camel_case_types)]
 pub type dispatch_block_t = MutVoidPtr;

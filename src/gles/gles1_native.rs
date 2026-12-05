@@ -953,7 +953,6 @@ impl GLES for GLES1Native<'_> {
     /// texture to its base filtering mode, preserving the guest's
     /// nearest/linear intent. See `TexImage2D` for why.
 
-
     unsafe fn TexSubImage2D(
         &mut self,
         target: GLenum,

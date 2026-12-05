@@ -581,11 +581,8 @@ pub fn sqlite3_clear_bindings(_env: &mut Environment, stmt_handle: u32) -> u32 {
 // ---------- sqlite3_finalize ----------
 pub fn sqlite3_finalize(_env: &mut Environment, stmt_handle: u32) -> u32 {
     let mut stmts = SQLITE_STATEMENTS.lock().unwrap();
-    if stmts.remove(&stmt_handle).is_some() {
-        SQLITE_OK
-    } else {
-        SQLITE_OK // finalize on NULL stmt is a no-op per spec
-    }
+    stmts.remove(&stmt_handle);
+    SQLITE_OK
 }
 
 // ---------- sqlite3_column_count ----------

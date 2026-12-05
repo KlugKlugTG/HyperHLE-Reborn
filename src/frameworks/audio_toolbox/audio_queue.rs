@@ -2624,8 +2624,7 @@ fn handle_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
     // been flushed. (The callback may have disposed the queue already.)
     let queue_exists = State::get(&mut env.framework_state)
         .audio_queues
-        .get(&in_aq)
-        .is_some();
+        .contains_key(&in_aq);
     if queue_exists {
         let state = State::get(&mut env.framework_state);
         if let Some(host_object) = state.audio_queues.get_mut(&in_aq) {
@@ -2719,10 +2718,8 @@ pub fn handle_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
     // The guest callback we just invoked above is allowed to call
     // AudioQueueDispose on `in_aq`. If it did, the queue is gone and there
     // is nothing left to do here.
-    if State::get(&mut env.framework_state)
-        .audio_queues
-        .get(&in_aq)
-        .is_none()
+    if !State::get(&mut env.framework_state)
+        .audio_queues.contains_key(&in_aq)
     {
         return;
     }
@@ -2811,8 +2808,8 @@ fn AudioQueuePrime(
 
             if format.bytes_per_packet > 0 && format.frames_per_packet > 0 {
                 prepared_frames += (size / format.bytes_per_packet) * format.frames_per_packet;
-            } else if format.bytes_per_frame > 0 {
-                prepared_frames += size / format.bytes_per_frame;
+            } else {
+                prepared_frames += size.checked_div(format.bytes_per_frame).unwrap_or(0);
             }
         }
 

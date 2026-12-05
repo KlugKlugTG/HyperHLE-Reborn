@@ -1875,33 +1875,29 @@ fn app_picker_inner(
                 || icon_grid_stuff.as_ref().is_some_and(|grid| grid.editing_since.is_some()) {
                 continue;
             }
-            match icon_grid_stuff
+            if let Some(app_idx) = icon_grid_stuff
                 .as_ref()
                 .unwrap()
                 .icon_map
                 .get(&icon_tapped)
-                .copied()
-            {
-                Some(app_idx) => {
-                    let app_path = apps.as_ref().unwrap()[app_idx].path.clone();
-                    remember_last_app_path(&app_path);
-                    echo!("Picked: {}", app_path.display());
-                    // iOS-style launch: the icon travels to the middle of the
-                    // screen while the screen fades to black.
-                    let icon_image: id = msg![env; icon_tapped currentImage];
-                    let icon_frame: CGRect = msg![env; icon_tapped frame];
-                    play_app_launch_animation(
-                        env,
-                        main_run_loop,
-                        delegate,
-                        main_view,
-                        app_frame.size,
-                        icon_frame,
-                        icon_image,
-                    );
-                    break app_path;
-                }
-                None => (), // Tapped on a black space
+                .copied() {
+                let app_path = apps.as_ref().unwrap()[app_idx].path.clone();
+                remember_last_app_path(&app_path);
+                echo!("Picked: {}", app_path.display());
+                // iOS-style launch: the icon travels to the middle of the
+                // screen while the screen fades to black.
+                let icon_image: id = msg![env; icon_tapped currentImage];
+                let icon_frame: CGRect = msg![env; icon_tapped frame];
+                play_app_launch_animation(
+                    env,
+                    main_run_loop,
+                    delegate,
+                    main_view,
+                    app_frame.size,
+                    icon_frame,
+                    icon_image,
+                );
+                break app_path;
             }
             continue;
         }
@@ -4007,7 +4003,6 @@ fn make_dock(
         true,
     );
     let (recent_label, recent_image) = recent_app
-        .map(|(name, image)| (name, image))
         .unwrap_or(("Recent app", recent_placeholder));
     // The recent-app shortcut is not a dock app of its own: on iOS 6 a
     // dock icon's reflection is the springboard's mirror of a system

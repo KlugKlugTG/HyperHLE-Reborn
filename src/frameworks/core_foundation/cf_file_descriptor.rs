@@ -195,7 +195,7 @@ fn CFFileDescriptorCreateRunLoopSource(
     env.objc.alloc_object(
         class,
         Box::new(CFRunLoopSourceHostObject {
-            order: order,
+            order,
             valid: true,
             ..Default::default()
         }),

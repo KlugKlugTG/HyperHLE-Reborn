@@ -108,11 +108,7 @@ impl AudioStreamBasicDescription {
                     format_flags,
                     bytes_per_packet,
                     frames_per_packet,
-                    bytes_per_frame: if frames_per_packet > 0 {
-                        bytes_per_packet / frames_per_packet
-                    } else {
-                        bytes_per_packet
-                    },
+                    bytes_per_frame: bytes_per_packet.checked_div(frames_per_packet).unwrap_or(bytes_per_packet),
                     channels_per_frame,
                     bits_per_channel,
                     _reserved: 0,

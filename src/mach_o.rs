@@ -720,9 +720,6 @@ impl MachO {
                         // the memory is already zeroed!
                         if filesize > 0 {
                             assert!(filesize <= vmsize);
-                            let fileoff: usize = fileoff
-                                .try_into()
-                                .map_err(|_| "Segment file offset does not fit host usize")?;
                             let filesize_usize = filesize as usize;
                             let file_end = fileoff
                                 .checked_add(filesize_usize)

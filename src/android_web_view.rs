@@ -746,9 +746,6 @@ mod imp {
     pub fn open_url_external(_url: &str) -> bool {
         false
     }
-    pub fn open_content_uri(_uri: &str) -> bool {
-        false
-    }
     pub fn install_apk(_path: &str) -> bool {
         false
     }

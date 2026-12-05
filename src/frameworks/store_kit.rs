@@ -21,8 +21,6 @@ static IAP_EMULATION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicB
 
 /// `SKPaymentTransactionStatePurchased` — the transaction succeeded.
 pub const SK_PAYMENT_TRANSACTION_STATE_PURCHASED: crate::frameworks::foundation::NSInteger = 1;
-/// `SKPaymentTransactionStateFailed` — the transaction did not go through.
-pub const SK_PAYMENT_TRANSACTION_STATE_FAILED: crate::frameworks::foundation::NSInteger = 2;
 /// `SKPaymentTransactionStateRestored` — a previously purchased product was
 /// restored.
 pub const SK_PAYMENT_TRANSACTION_STATE_RESTORED: crate::frameworks::foundation::NSInteger = 3;

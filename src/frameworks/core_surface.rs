@@ -73,12 +73,12 @@ pub(crate) fn surface(objc: &ObjC, object: id) -> Option<&Surface> {
 /// upload by a frame.
 fn fingerprint_bytes(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut chunks = bytes.chunks_exact(8);
-    for chunk in &mut chunks {
-        let word = u64::from_le_bytes(chunk.try_into().unwrap());
+    let (chunks, remainder) = bytes.as_chunks::<8>();
+    for &chunk in chunks {
+        let word = u64::from_le_bytes(chunk);
         hash = (hash ^ word).wrapping_mul(0x0000_0100_0000_01b3);
     }
-    for &byte in chunks.remainder() {
+    for &byte in remainder {
         hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
     }
     hash
@@ -148,7 +148,7 @@ impl Surface {
         let mut pixels = vec![0u8; width.checked_mul(self.height as usize)?.checked_mul(4)?];
         for (y, row) in rows.chunks_exact(self.pitch as usize).enumerate() {
             let out = &mut pixels[y * width * 4..][..width * 4];
-            for (p, o) in row[..width * bpp].chunks_exact(bpp).zip(out.chunks_exact_mut(4)) {
+            for (p, o) in row[..width * bpp].chunks_exact(bpp).zip(out.as_chunks_mut::<4>().0) {
                 let [r, g, b, a] = match self.format {
                     BGRA => [p[2], p[1], p[0], p[3]],
                     RGBA => [p[0], p[1], p[2], p[3]],

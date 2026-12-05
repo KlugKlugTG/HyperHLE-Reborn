@@ -764,13 +764,6 @@ pub fn present_pixels(env: &mut Environment, layer: id, pixels: Vec<u8>, width: 
     host_obj.gles_texture_is_up_to_date = false;
 }
 
-/// Returns whether the layer's backing store should be retained after
-/// presentation (i.e. `kEAGLDrawablePropertyRetainedBacking` is YES).
-/// Convenience wrapper for use by `EAGLContext`.
-pub fn is_retained_backing(env: &mut Environment, layer: id) -> bool {
-    msg![env; layer _touchHLE_retainedBacking]
-}
-
 /// Returns the drawable's pixel width (from the presented pixel buffer if
 /// available, otherwise from the layer's bounds).
 pub fn drawable_width(env: &mut Environment, layer: id) -> u32 {

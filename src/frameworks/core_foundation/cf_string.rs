@@ -909,7 +909,7 @@ fn CFStringGetBytes(
     if buffer.is_null() {
         if !used_buf_len.is_null() {
             env.mem
-                .write(used_buf_len, total_bytes.try_into().unwrap_or(0));
+                .write(used_buf_len, total_bytes);
         }
         return range.length;
     }
@@ -918,11 +918,11 @@ fn CFStringGetBytes(
     if total_bytes <= max_len_u {
         let dest = env
             .mem
-            .bytes_at_mut(buffer, total_bytes.try_into().unwrap_or(0));
+            .bytes_at_mut(buffer, total_bytes);
         dest.copy_from_slice(&bytes);
         if !used_buf_len.is_null() {
             env.mem
-                .write(used_buf_len, total_bytes.try_into().unwrap_or(0));
+                .write(used_buf_len, total_bytes);
         }
         return range.length;
     }
@@ -963,12 +963,12 @@ fn CFStringGetBytes(
     };
     let dest = env
         .mem
-        .bytes_at_mut(buffer, converted_bytes.try_into().unwrap_or(0));
+        .bytes_at_mut(buffer, converted_bytes);
     dest.copy_from_slice(&prefix_bytes);
 
     if !used_buf_len.is_null() {
         env.mem
-            .write(used_buf_len, converted_bytes.try_into().unwrap_or(0));
+            .write(used_buf_len, converted_bytes);
     }
     converted_chars.try_into().unwrap_or(0)
 }
@@ -1663,13 +1663,6 @@ fn CFStringTransform(
     }
 }
 
-// MARK: - Type info
-
-fn CFStringGetTypeID(_env: &mut Environment) -> u32 {
-    // Return a fake CFTypeID for CFString
-    0x43465374 // 'CFSt' in hex
-}
-
 // MARK: - Exports
 
 /// `Boolean CFStringGetFileSystemRepresentation(CFStringRef string,
@@ -1824,7 +1817,7 @@ fn canonical_combining_class(ch: char) -> u8 {
 }
 
 /// Sort combining mark sequence by canonical combining class (stable sort).
-fn canonical_sort(buffer: &mut Vec<char>) {
+fn canonical_sort(buffer: &mut [char]) {
     // Find runs of non-starters and sort them by ccc.
     let len = buffer.len();
     let mut i = 0;

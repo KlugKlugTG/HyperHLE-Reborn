@@ -219,11 +219,6 @@ impl Bundle {
                 format!("{}@2x.png", base_name),      // iPhone Retina
                 format!("{}.png", base_name),         // iPhone non-Retina
             ]
-        } else if device_family.is_retina() {
-            vec![
-                format!("{}@2x.png", base_name), // iPhone Retina
-                format!("{}.png", base_name),    // iPhone non-Retina
-            ]
         } else {
             vec![
                 format!("{}@2x.png", base_name), // iPhone Retina (fallback)
@@ -382,16 +377,6 @@ impl Bundle {
             .into_iter()
             .map(|name| self.path.join(name))
             .collect()
-    }
-
-    fn icon_path(&self) -> GuestPathBuf {
-        // Backwards-compatible single-path accessor: return the first
-        // candidate produced by the full lookup. The new `load_icon`
-        // path tries all of them in order before giving up.
-        self.icon_path_candidates()
-            .into_iter()
-            .next()
-            .unwrap_or_else(|| self.path.join("Icon.png"))
     }
 
     /// Pick the highest-resolution icon file in the bundle.

@@ -9,13 +9,10 @@
 //! paths created here are usable by Core Graphics callers (CGPathApply,
 //! clipping, fills) rather than being inert stubs.
 
-use crate::frameworks::core_graphics::cg_path::{
-    CGPathHostObject, CGPathRef, PathElement,
-};
+use crate::frameworks::core_graphics::cg_path::{CGPathHostObject, PathElement};
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::mem::{ConstVoidPtr, MutVoidPtr};
 use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, NSZonePtr};
-use crate::Environment;
 
 #[derive(Default)]
 struct UIBezierPathHostObject {
@@ -129,18 +126,6 @@ impl UIBezierPathHostObject {
                 PathElement::Close,
             ],
         }
-    }
-
-    fn to_cg_path(&self, env: &mut Environment, mutable: bool) -> CGPathRef {
-        let class = env.objc.get_known_class("_touchHLE_CGPath", &mut env.mem);
-        env.objc.alloc_object(
-            class,
-            Box::new(CGPathHostObject {
-                elements: self.elements.clone(),
-                mutable,
-            }),
-            &mut env.mem,
-        )
     }
 
     fn bounds(&self) -> CGRect {

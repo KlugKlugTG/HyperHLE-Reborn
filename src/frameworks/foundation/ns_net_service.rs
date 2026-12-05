@@ -80,9 +80,7 @@ fn make_net_error(env: &mut Environment, code: i32, desc: &str) -> id {
 fn parse_service_type(raw: &str) -> String {
     // NSNetService accepts "_type._tcp" (no domain) or "_type._tcp.local.".
     let t = raw.trim().trim_end_matches('.').to_string();
-    if t.is_empty() {
-        t
-    } else if t.contains('.') {
+    if t.is_empty() || t.contains('.') {
         t
     } else {
         format!("{}._tcp", t)

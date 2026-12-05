@@ -100,11 +100,6 @@ impl std::fmt::Debug for ResourceFile {
     }
 }
 
-/// Whether various resources are in user-accessible files. If they aren't,
-/// touchHLE has to be able to display their license terms.
-pub const RESOURCES_ARE_EXTERNAL_FILES: bool =
-    cfg!(not(any(target_os = "android", target_os = "ios")));
-
 /// Name of the directory where the user can put apps if they want them to
 /// appear in the app picker.
 pub const APPS_DIR: &str = "HyperHLE_apps";

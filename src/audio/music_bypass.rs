@@ -161,9 +161,7 @@ pub fn on_music_file_open(env: &mut Environment, filename: &GuestPath) -> Option
     let (pcm, sample_rate, channels) = match cached {
         Some(data) => data,
         None => {
-            let Some((pcm, sample_rate, channels)) = decode_track(env, filename, &name) else {
-                return None;
-            };
+            let (pcm, sample_rate, channels) = decode_track(env, filename, &name)?;
             let pcm = std::sync::Arc::new(pcm);
             *PCM_CACHE.lock().unwrap() =
                 Some((name.clone(), std::sync::Arc::clone(&pcm), sample_rate, channels));

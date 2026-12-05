@@ -370,21 +370,6 @@ const PAD_DIRECTIONS_8: [(f32, f32); 8] = [
     (-std::f32::consts::FRAC_1_SQRT_2, -std::f32::consts::FRAC_1_SQRT_2),
 ];
 
-/// Picks the nearest of the eight directions for a stick vector, or `None` when
-/// the stick is inside [PAD_ACTIVATION].
-fn dir8(x: f32, y: f32) -> Option<usize> {
-    if x.hypot(y) <= PAD_ACTIVATION {
-        return None;
-    }
-    let angle = y.atan2(x);
-    // Each sector is 45 degrees wide, centred on a direction. The directions
-    // start at up (-90 degrees) and go clockwise, matching screen coordinates
-    // where positive Y is down.
-    let sector = (angle + std::f32::consts::FRAC_PI_2 + std::f32::consts::FRAC_PI_8)
-        .rem_euclid(std::f32::consts::TAU);
-    Some(((sector / std::f32::consts::FRAC_PI_4).floor() as usize).min(7))
-}
-
 /// The direction a D-pad bitmask means, as a [PAD_DIRECTIONS_8] index.
 ///
 /// Two buttons at once is a diagonal, which is what a weapon wheel wants when
@@ -996,10 +981,6 @@ fn pad_release(pad: &mut Pad) -> MarkerTouch {
     pad.push = 0.0;
     pad.swipe_elapsed = 0.0;
     touch
-}
-
-fn lerp2(from: (f32, f32), to: (f32, f32), t: f32) -> (f32, f32) {
-    (from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t)
 }
 
 /// What a pad is doing to one of its four touches.

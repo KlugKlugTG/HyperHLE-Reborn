@@ -487,16 +487,6 @@ fn ultrahle_minionjump_force_landscape_ccglview(env: &mut Environment, this: id)
     touchhle_cocos_should_force_landscape_view(env, this)
 }
 
-fn ultrahle_minionjump_landscape_rect() -> CGRect {
-    CGRect {
-        origin: CGPoint { x: 0.0, y: 0.0 },
-        size: CGSize {
-            width: 1024.0,
-            height: 768.0,
-        },
-    }
-}
-
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);

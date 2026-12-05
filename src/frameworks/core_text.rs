@@ -1391,7 +1391,7 @@ fn CTLineCreateTruncatedLine(
     truncation_type: CTLineTruncationType,
     truncation_token: CTLineRef,
 ) -> CTLineRef {
-    if line.is_null() || !(width > 0.0) {
+    if line.is_null() || width.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
         return nil;
     }
     let text = line_text(env, line);
@@ -1567,7 +1567,6 @@ fn CTLineDraw(env: &mut Environment, line: CTLineRef, context: id) {
         TextAlignment::Left,
         |glyph| draw_font_glyph(&mut drawer, glyph, fill_color, None, None),
     );
-    drop(drawer);
     if needs_y_flip {
         CGContextRestoreGState(env, context);
     }

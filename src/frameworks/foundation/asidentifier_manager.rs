@@ -35,8 +35,6 @@ impl HostObject for ATTrackingManagerHostObject {}
 // ATTrackingManager authorization status values
 // (ATTrackingManagerAuthorizationStatus)
 pub type ATTrackingManagerAuthorizationStatus = u32;
-pub const ATTrackingManagerAuthorizationStatusNotDetermined: ATTrackingManagerAuthorizationStatus =
-    0;
 pub const ATTrackingManagerAuthorizationStatusDenied: ATTrackingManagerAuthorizationStatus = 2;
 
 pub const CLASSES: ClassExports = objc_classes! {

@@ -1491,7 +1491,7 @@ fn make_9patch_coords(x_edges: [f32; 4], y_edges: [f32; 4]) -> [f32; FLOATS_PER_
 
         for (dst_xy, src_xy) in out_points_chunk
             .as_chunks_mut::<2>().0.iter_mut()
-            .zip(BASIC_SQUARE_POINTS.chunks_exact(2))
+            .zip(BASIC_SQUARE_POINTS.as_chunks::<2>().0)
         {
             let (x1, x2) = (x_edges[x], x_edges[x + 1]);
             let (y1, y2) = (y_edges[y], y_edges[y + 1]);

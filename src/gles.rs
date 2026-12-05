@@ -1594,8 +1594,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 static TRANSLATOR_TRACE_EVENTS: AtomicU32 = AtomicU32::new(0);
 
-pub(crate) fn configure_translator_tracing(_enabled: bool) {}
-
 pub(crate) fn translator_tracing_enabled() -> bool {
     // PERF: cached read-once flag; called from hot GL-translation paths.
     crate::env_flag_cached!("TOUCHHLE_TRACE_TRANSLATOR")
@@ -1610,48 +1608,6 @@ pub(crate) fn trace_translator_event(event: String) {
         log!("[translator] #{:03} {}", number + 1, event);
     } else if number == 512 {
         log!("[translator] further events suppressed after 512 entries");
-    }
-}
-
-pub fn configure_angle_driver(enabled: bool) {
-    if !enabled {
-        return;
-    }
-
-    let default_egl = if cfg!(target_os = "windows") {
-        "libEGL.dll"
-    } else if cfg!(target_os = "macos") {
-        "libEGL.dylib"
-    } else {
-        "libEGL.so"
-    };
-    let default_gles = if cfg!(target_os = "windows") {
-        "libGLESv2.dll"
-    } else if cfg!(target_os = "macos") {
-        "libGLESv2.dylib"
-    } else {
-        "libGLESv2.so"
-    };
-    let egl_path = std::env::var("TOUCHHLE_ANGLE_EGL").unwrap_or_else(|_| default_egl.to_owned());
-    let gles_path =
-        std::env::var("TOUCHHLE_ANGLE_GLES").unwrap_or_else(|_| default_gles.to_owned());
-    let egl_exists = std::path::Path::new(&egl_path).exists();
-    let gles_exists = std::path::Path::new(&gles_path).exists();
-
-    unsafe {
-        std::env::set_var("SDL_VIDEO_EGL_DRIVER", &egl_path);
-        std::env::set_var("SDL_VIDEO_GL_DRIVER", &gles_path);
-    }
-    sdl2::hint::set("SDL_OPENGL_ES_DRIVER", "1");
-    log!(
-        "ANGLE override requested: EGL={} (exists={}), GLES={} (exists={}); SDL will try these before the first window",
-        egl_path,
-        egl_exists,
-        gles_path,
-        gles_exists
-    );
-    if !egl_exists || !gles_exists {
-        log!("ANGLE libraries are not present at the configured paths; SDL may fall back or context creation may fail");
     }
 }
 
@@ -1721,18 +1677,6 @@ pub fn create_gles1_gles3_translator_ctx_no_parent_stack(
         GLES1OnGLES2Context::new_with_gl_version(window, GLVersion::GLES30)
             .expect("Couldn't create OpenGL ES 1.1-on-GLES3 translator context!"),
     )
-}
-
-pub fn create_gles1_gles3_translator_ctx(env: &mut Environment) -> Box<dyn GLESContext> {
-    env.on_parent_stack_in_coroutine(|window, _options| {
-        create_gles1_gles3_translator_ctx_no_parent_stack(window)
-    })
-}
-
-pub fn create_gles1_translator_ctx(env: &mut Environment) -> Box<dyn GLESContext> {
-    env.on_parent_stack_in_coroutine(|window, _options| {
-        create_gles1_translator_ctx_no_parent_stack(window)
-    })
 }
 
 /// Try to create an OpenGL ES 1.1 context using the configured strategies,

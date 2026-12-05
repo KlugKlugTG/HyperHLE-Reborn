@@ -1015,10 +1015,10 @@ fn CGImageCreateUnpremultiplied(env: &mut Environment, image: CGImageRef) -> CGI
         .to_vec();
     for px in pixels.as_chunks_mut::<4>().0 {
         let a = px[3] as u32;
-        if a > 0 {
-            px[0] = ((px[0] as u32 * 255 + a / 2) / a).min(255) as u8;
-            px[1] = ((px[1] as u32 * 255 + a / 2) / a).min(255) as u8;
-            px[2] = ((px[2] as u32 * 255 + a / 2) / a).min(255) as u8;
+        if let Some(alpha) = std::num::NonZeroU32::new(a) {
+            for component in &mut px[..3] {
+                *component = ((u32::from(*component) * 255 + a / 2) / alpha).min(255) as u8;
+            }
         }
     }
     from_image(env, Image::from_pixels(w, h, pixels))

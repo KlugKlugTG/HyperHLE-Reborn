@@ -45,11 +45,10 @@ impl Hasher for FxHasher {
     }
     #[inline]
     fn write(&mut self, bytes: &[u8]) {
-        let mut chunks = bytes.chunks_exact(8);
-        for chunk in &mut chunks {
-            self.add_to_hash(u64::from_le_bytes(chunk.try_into().unwrap()));
+        let (chunks, remainder) = bytes.as_chunks::<8>();
+        for &chunk in chunks {
+            self.add_to_hash(u64::from_le_bytes(chunk));
         }
-        let remainder = chunks.remainder();
         if !remainder.is_empty() {
             let mut tail: u64 = 0;
             for (i, &b) in remainder.iter().enumerate() {

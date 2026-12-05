@@ -730,8 +730,8 @@ fn set_sdl2_orientation(orientation: DeviceOrientation) {
 /// - "swap": transpose x and y (sideways behaviour on some devices)
 /// - "flipx": negate x (left/right inversion)
 /// - "flipy": negate y (forward/backward inversion)
-/// Both flips together make a 180-degree fix; all three together swap and
-/// flip. Example: TOUCHHLE_ACCELEROMETER_AXES=swap,flipy
+///   Both flips together make a 180-degree fix; all three together swap and
+///   flip. Example: TOUCHHLE_ACCELEROMETER_AXES=swap,flipy
 ///
 /// The knob is read once and cached. Gyroscope readings are NOT remapped.
 fn accelerometer_compat_remap(x: f32, y: f32, z: f32) -> (f32, f32, f32) {
@@ -3865,21 +3865,6 @@ pub fn open_url(env: &mut Environment, url: &str) -> Result<(), String> {
         }
     }
     env.on_parent_stack_in_coroutine(|_, _| sdl2::url::open_url(url).map_err(|e| e.to_string()))
-}
-
-/// Open a content:// or file:// URI in the system file manager / browser.
-/// On Android this ensures URI permissions are granted for DocumentsProvider
-/// URIs. On other platforms it is identical to `open_url`.
-pub fn open_file_manager_url(env: &mut Environment, url: &str) -> Result<(), String> {
-    #[cfg(target_os = "android")]
-    {
-        if url.starts_with("content://") {
-            if crate::android_web_view::open_content_uri(url) {
-                return Ok(());
-            }
-        }
-    }
-    open_url(env, url)
 }
 
 /// SDL COMMAND_USER value used to ask MainActivity to open the system file

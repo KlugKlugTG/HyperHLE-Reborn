@@ -40,7 +40,6 @@ const UIKeyboardTypeDefault: UIKeyboardType = 0;
 
 type UIKeyboardAppearance = NSInteger;
 const UIKeyboardAppearanceDefault: UIKeyboardAppearance = 0;
-const UIKeyboardAppearanceDark: UIKeyboardAppearance = 1;
 
 type UIReturnKeyType = NSInteger;
 const UIReturnKeyDefault: UIReturnKeyType = 0;

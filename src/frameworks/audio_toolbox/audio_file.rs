@@ -2059,10 +2059,8 @@ pub fn AudioFileOptimize(env: &mut Environment, in_audio_file: AudioFileID) -> O
     // kAudioFileNotOpenError, matching AudioFileGetProperty's behavior.
     return_if_null!(in_audio_file);
 
-    if State::get(&mut env.framework_state)
-        .audio_files
-        .get(&in_audio_file)
-        .is_none()
+    if !State::get(&mut env.framework_state)
+        .audio_files.contains_key(&in_audio_file)
     {
         log!(
             "Warning: AudioFileOptimize for {:?} (not open), returning kAudioFileNotOpenError.",

@@ -392,9 +392,7 @@ impl MdnsSocket {
 }
 
 pub fn service_full_name(name: &str, service_type: &str, domain: &str) -> String {
-    let type_and_domain = if domain.is_empty() {
-        service_type.to_string()
-    } else if service_type.ends_with(&format!(".{}", domain)) {
+    let type_and_domain = if domain.is_empty() || service_type.ends_with(&format!(".{}", domain)) {
         service_type.to_string()
     } else {
         format!("{}.{}", service_type, domain)
@@ -1675,9 +1673,7 @@ pub fn resolve_service(full_name: &str, window: Duration) -> Option<DiscoveredSe
         }
     }
 
-    let Some(socket) = MdnsSocket::new() else {
-        return None;
-    };
+    let socket = MdnsSocket::new()?;
     let mut out = DiscoveredService {
         full_name: full_name.to_string(),
         service_type: String::new(),
@@ -1836,7 +1832,7 @@ fn CFNetServiceBrowserSearchForServices(
 fn CFNetServiceBrowserSearchForDomains(
     env: &mut Environment,
     browser: CFNetServiceBrowserRef,
-    registration_domains: bool,
+    _registration_domains: bool,
 ) -> bool {
     if browser == nil {
         return false;
@@ -1848,11 +1844,7 @@ fn CFNetServiceBrowserSearchForDomains(
     if cb.to_ptr().is_null() {
         return false;
     }
-    let domain = if registration_domains {
-        "local."
-    } else {
-        "local."
-    };
+    let domain = "local.";
     let cf_domain = ns_string::from_rust_string(env, domain.to_string());
     let err_ptr: MutPtr<CFStreamError> = env
         .mem

@@ -600,11 +600,7 @@ pub fn ExtAudioFileRead(
             let out_slice = env.mem.bytes_at_mut(out_buffer.cast(), out_bytes as u32);
             out_slice.copy_from_slice(&converted[..out_bytes]);
         }
-        let produced_client_frames = if client_bpf > 0 {
-            out_bytes as u64 / client_bpf
-        } else {
-            0
-        };
+        let produced_client_frames = (out_bytes as u64).checked_div(client_bpf).unwrap_or(0);
 
         env.mem.write(io_num_frames, produced_client_frames as u32);
         abl.first_buffer.data_byte_size = (produced_client_frames * client_bpf) as u32;

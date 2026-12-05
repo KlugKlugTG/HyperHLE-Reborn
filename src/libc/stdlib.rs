@@ -1089,7 +1089,7 @@ pub fn strtoul(
         |_, _, _| (),
         str.cast_mut(),
         0, // starting offset
-        base.try_into().unwrap(),
+        base,
         u32::MAX, // max_length
         |s, base| u32::from_str_radix(s, base).unwrap_or(u32::MAX),
         |num| num.wrapping_neg(),
@@ -1177,7 +1177,7 @@ fn strtoll(env: &mut Environment, str: ConstPtr<u8>, endptr: MutPtr<MutPtr<u8>>,
         |_, _, _| (),
         str.cast_mut(),
         0, // starting offset
-        base.try_into().unwrap(),
+        base,
         u32::MAX, // max_length
         |s, base| i128::from_str_radix(s, base).unwrap_or(i128::MAX),
         |num| -num,

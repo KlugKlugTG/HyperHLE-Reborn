@@ -672,9 +672,9 @@ impl Environment {
 
         let device_family = if let Some(dfo) = device_family_override {
             let override_is_ipad = dfo.is_ipad();
-            if override_is_ipad && bundle_supports_ipad {
-                dfo
-            } else if !override_is_ipad && bundle_supports_phone {
+            if (override_is_ipad && bundle_supports_ipad)
+                || (!override_is_ipad && bundle_supports_phone)
+            {
                 dfo
             } else {
                 log!(

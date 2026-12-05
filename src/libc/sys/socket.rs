@@ -2205,12 +2205,11 @@ pub(crate) fn socket_poll_events(
     }
 
     // Фаза 3: запись (по флагам, без заимствований).
-    if want_write {
-        if type_ == SOCK_STREAM && (has_stream || has_listener) {
-            ready |= POLLOUT | POLLWRNORM;
-        } else if type_ == SOCK_DGRAM && has_udp {
-            ready |= POLLOUT | POLLWRNORM;
-        }
+    if want_write
+        && ((type_ == SOCK_STREAM && (has_stream || has_listener))
+            || (type_ == SOCK_DGRAM && has_udp))
+    {
+        ready |= POLLOUT | POLLWRNORM;
     }
 
     if hangup {

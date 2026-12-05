@@ -69,8 +69,6 @@ pub const AVAudioSessionSilenceSecondaryAudioHintTypeKey: &str =
 // MARK: - Category option flags
 
 type AVAudioSessionCategoryOptions = NSUInteger;
-const AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers:
-    AVAudioSessionCategoryOptions = 0x11;
 
 // MARK: - Port override
 
@@ -82,13 +80,9 @@ const AVAudioSessionPortOverrideSpeaker: AVAudioSessionPortOverride = 0x7370_6b7
 
 // MARK: - Interruption type
 
-type AVAudioSessionInterruptionType = NSUInteger;
-
 // MARK: - Route change reason
 
 type AVAudioSessionRouteChangeReason = NSUInteger;
-const AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory: AVAudioSessionRouteChangeReason =
-    7;
 
 // MARK: - Port types
 

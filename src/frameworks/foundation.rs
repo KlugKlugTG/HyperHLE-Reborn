@@ -414,29 +414,6 @@ fn mk_map_rect_null(env: &mut Environment) -> ConstVoidPtr {
     base.cast().cast_const()
 }
 
-/// `UILayoutFittingCompressedSize` — `CGSize{0,0}` (8 bytes of zero) per
-/// Apple's `<UIKit/UIGeometry.h>`. This is the value AutoLayout uses
-/// when asking a view for its minimum size.
-fn ui_layout_fitting_compressed_size(env: &mut Environment) -> ConstVoidPtr {
-    let ptr: MutPtr<u8> = env.mem.alloc(8).cast();
-    env.mem.bytes_at_mut(ptr, 8).fill(0);
-    ptr.cast().cast_const()
-}
-
-/// `UILayoutFittingExpandedSize` — CGSize with two `CGFLOAT_MAX` values.
-///
-/// From `<UIKit/UIGeometry.h>`: `UILayoutFittingExpandedSize` uses
-/// `CGFLOAT_MAX` (i.e. `f32::MAX`) for both width and height.
-fn ui_layout_fitting_expanded_size(env: &mut Environment) -> ConstVoidPtr {
-    let base: MutPtr<u8> = env.mem.alloc(8).cast();
-    env.mem.bytes_at_mut(base, 8).fill(0);
-    for &offset in &[0u32, 4] {
-        let p: MutPtr<f32> = MutPtr::from_bits(base.to_bits() + offset);
-        env.mem.write(p, f32::MAX);
-    }
-    base.cast().cast_const()
-}
-
 /// `__NSArray0__` — the Apple Objective-C runtime's shared immutable empty
 /// `NSArray` singleton. Clang emits a reference to this symbol for an empty
 /// array literal `@[]`. We back it with a real, retained empty NSArray so

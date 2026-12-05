@@ -31,7 +31,6 @@ use crate::abi::GuestFunction;
 use crate::dyld::HostFunction;
 use crate::environment::Environment;
 use crate::mem::{ConstVoidPtr, Mem, MutPtr, MutVoidPtr};
-use std::collections::HashMap;
 
 /// Classification of a Swift-runtime symbol for the linker.
 pub enum SwiftLink {
@@ -43,10 +42,6 @@ pub enum SwiftLink {
     Data(ConstVoidPtr),
 }
 
-/// Cache of Swift-runtime function trampolines, keyed by symbol name.
-pub type SwiftFnCache = HashMap<String, GuestFunction>;
-/// Stable per-symbol data-slot addresses for Swift metadata symbols.
-pub type SwiftDataSlots = HashMap<String, u32>;
 
 /// True if `name` looks like a Swift mangling (`__T0…` / `_$s…`).
 fn is_swift_mangled(name: &str) -> bool {
@@ -217,11 +212,6 @@ fn swift_get_initialized_objc_class(_env: &mut Environment, class: ConstVoidPtr)
 /// path if it dispatches through a stale witness table, which we've stubbed
 /// as zeroed — so make it a benign "return 0" instead of killing the app.
 fn swift_deleted_method_error(_env: &mut Environment, _type: ConstVoidPtr) -> u32 {
-    0
-}
-
-/// `__swift_FORCE_LOAD_$_<module>` autolink shims — no-op returning 0.
-fn swift_force_load(_env: &mut Environment) -> u32 {
     0
 }
 

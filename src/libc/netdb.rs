@@ -36,7 +36,6 @@ const EAI_PROTOCOL: i32 = 13;
 const EAI_MEMORY: i32 = 6;
 const EAI_OVERFLOW: i32 = 14;
 const HOST_NOT_FOUND: i32 = 1;
-const TRY_AGAIN: i32 = 2;
 const NO_RECOVERY: i32 = 3;
 const NO_DATA: i32 = 4;
 

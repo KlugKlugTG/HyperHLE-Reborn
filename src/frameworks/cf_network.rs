@@ -9,7 +9,6 @@
 //! - satisfy symbol lookup so apps that depend on CFNetwork don't crash
 //! - avoid crashes on simple create/open checks
 //! - behave safely when the game polls streams or hosts
-
 //!
 //! Note: CFHost* functions are implemented in
 //! [crate::frameworks::core_foundation::cf_host] and are registered with
@@ -25,7 +24,6 @@ use crate::frameworks::core_foundation::CFTypeRef;
 use crate::frameworks::foundation::ns_array;
 use crate::frameworks::foundation::ns_dictionary::dict_from_keys_and_objects;
 use crate::frameworks::foundation::ns_string::get_static_str;
-use crate::mem::MutPtr;
 use crate::objc::{id, msg_class};
 use crate::Environment;
 
@@ -51,73 +49,6 @@ fn CFReadStreamCreateForStreamedHTTPRequest(
     _body: u32,
 ) -> u32 {
     crate::frameworks::core_foundation::cf_stream::alloc_read_stream_for_cf_network(env)
-}
-
-fn CFReadStreamOpen(env: &mut Environment, stream: u32) -> bool {
-    crate::frameworks::core_foundation::cf_stream::cf_network_read_stream_open(env, stream)
-}
-
-fn CFReadStreamHasBytesAvailable(env: &mut Environment, stream: u32) -> bool {
-    crate::frameworks::core_foundation::cf_stream::cf_network_read_stream_has_bytes_available(env, stream)
-}
-
-fn CFReadStreamRead(
-    env: &mut Environment,
-    stream: u32,
-    buffer: MutPtr<u8>,
-    buffer_length: i32,
-) -> i32 {
-    use crate::frameworks::core_foundation::cf_stream;
-    cf_stream::cf_network_read_stream_read(env, stream, buffer, buffer_length)
-}
-
-fn CFReadStreamClose(env: &mut Environment, stream: u32) {
-    use crate::frameworks::core_foundation::cf_stream;
-    cf_stream::cf_network_read_stream_close(env, stream)
-}
-
-fn CFReadStreamSetProperty(
-    _env: &mut Environment,
-    _stream: u32,
-    _property: u32,
-    _value: u32,
-) -> bool {
-    true
-}
-
-fn CFReadStreamCopyProperty(_env: &mut Environment, _stream: u32, _property: u32) -> u32 {
-    0
-}
-
-fn CFReadStreamScheduleWithRunLoop(
-    _env: &mut Environment,
-    _stream: u32,
-    _run_loop: u32,
-    _run_loop_mode: u32,
-) {
-}
-
-fn CFReadStreamUnscheduleFromRunLoop(
-    _env: &mut Environment,
-    _stream: u32,
-    _run_loop: u32,
-    _run_loop_mode: u32,
-) {
-}
-
-fn CFReadStreamSetClient(
-    _env: &mut Environment,
-    _stream: u32,
-    _callback_types: u32,
-    _client_cb: u32,
-    _client_context: u32,
-) -> bool {
-    true
-}
-
-fn CFReadStreamGetStatus(_env: &mut Environment, _stream: u32) -> u32 {
-    // kCFStreamStatusOpen
-    2
 }
 
 fn CFReadStreamCopyError(_env: &mut Environment, _stream: u32) -> u32 {

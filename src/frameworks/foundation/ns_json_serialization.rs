@@ -494,11 +494,7 @@ impl<'a> JsonParser<'a> {
     ) -> Result<id, String> {
         self.bump(); // '{'
         let mutable = (opt & NSJSONReadingMutableContainers) != 0;
-        let dict: id = if mutable {
-            msg_class![env; NSMutableDictionary dictionary]
-        } else {
-            msg_class![env; NSMutableDictionary dictionary]
-        };
+        let dict: id = msg_class![env; NSMutableDictionary dictionary];
         self.skip_ws();
         if self.peek() == Some(b'}') {
             self.bump();

@@ -406,7 +406,6 @@ pub fn tick_system_sound_completions(env: &mut Environment) {
             finished.push(sound_id);
         }
     }
-    drop(context);
 
     for sound_id in finished {
         let SoundCompletion {

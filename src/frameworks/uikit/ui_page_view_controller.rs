@@ -25,12 +25,8 @@ pub const UI_PAGE_VIEW_CONTROLLER_TRANSITION_STYLE_PAGE_CURL: UIPageViewControll
     0;
 pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_ORIENTATION_HORIZONTAL:
     UIPageViewControllerNavigationOrientation = 0;
-pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_ORIENTATION_VERTICAL:
-    UIPageViewControllerNavigationOrientation = 1;
 pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_DIRECTION_FORWARD:
     UIPageViewControllerNavigationDirection = 0;
-pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_DIRECTION_REVERSE:
-    UIPageViewControllerNavigationDirection = 1;
 pub const UI_PAGE_VIEW_CONTROLLER_SPINE_LOCATION_MIN: UIPageViewControllerSpineLocation = 1;
 
 #[derive(Default)]

@@ -381,8 +381,8 @@ fn patch_shader_for_native_es2(
             body_lines.push(line.to_string());
         }
 
-        if trimmed.starts_with("precision") {
-            let rest = trimmed["precision".len()..].trim_start();
+        if let Some(rest) = trimmed.strip_prefix("precision") {
+            let rest = rest.trim_start();
             let mut parts = rest.split_whitespace();
             let qualifier = parts.next();
             let ty = parts.next();

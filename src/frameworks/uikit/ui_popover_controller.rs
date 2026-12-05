@@ -17,10 +17,6 @@ pub const UIPopoverArrowDirectionUp: UIPopoverArrowDirection = 1 << 0;
 pub const UIPopoverArrowDirectionDown: UIPopoverArrowDirection = 1 << 1;
 pub const UIPopoverArrowDirectionLeft: UIPopoverArrowDirection = 1 << 2;
 pub const UIPopoverArrowDirectionRight: UIPopoverArrowDirection = 1 << 3;
-pub const UIPopoverArrowDirectionAny: UIPopoverArrowDirection = UIPopoverArrowDirectionUp
-    | UIPopoverArrowDirectionDown
-    | UIPopoverArrowDirectionLeft
-    | UIPopoverArrowDirectionRight;
 pub const UIPopoverArrowDirectionUnknown: UIPopoverArrowDirection = NSUInteger::MAX;
 
 #[derive(Default)]

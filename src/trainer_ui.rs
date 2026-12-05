@@ -1343,7 +1343,7 @@ unsafe fn build_scene(
     }
     ensure_atlas(gles)?;
     let atlas_guard = ATLAS.get().unwrap().lock().unwrap();
-    let Some(atlas) = atlas_guard.as_ref() else { return None; };
+    let atlas = atlas_guard.as_ref()?;
 
     let mut quads: Vec<Quad> = Vec::new();
 

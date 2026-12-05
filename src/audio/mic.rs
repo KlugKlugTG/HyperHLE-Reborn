@@ -425,12 +425,6 @@ pub fn total_samples() -> u64 {
     lock(&RING).total
 }
 
-/// RMS level of the most recent ~150 ms of the stream, in dBFS
-/// (-160.0 ..= 0.0). Mirrors `AudioQueueLevelMeterState.mAveragePower`.
-pub fn average_power_db() -> f32 {
-    levels_db().0
-}
-
 /// `(average, peak)` levels of the most recent ~150 ms, in dBFS, mirroring
 /// `AudioQueueLevelMeterState`.
 pub fn levels_db() -> (f32, f32) {

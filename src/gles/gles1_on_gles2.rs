@@ -4170,10 +4170,6 @@ impl GLES1OnGLES2<'_> {
         (std::ptr::null(), true)
     }
 
-    unsafe fn bind_array(&mut self, index: GLuint, array: &ArrayState) {
-        self.bind_array_range(index, array, 0, 0);
-    }
-
     unsafe fn bind_array_range(
         &mut self,
         index: GLuint,

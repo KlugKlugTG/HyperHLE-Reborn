@@ -1339,7 +1339,6 @@ pub fn setup_audio_unit_for_render(env: &mut Environment, ci: AudioUnit) {
         }
         bus_sources.push((*bus_id, s));
     }
-    drop(context);
 
     let now = Instant::now();
     {

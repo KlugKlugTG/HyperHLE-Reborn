@@ -21,14 +21,9 @@ const NSStreamStatusAtEnd: NSStreamStatus = 5;
 const NSStreamStatusClosed: NSStreamStatus = 6;
 const NSStreamStatusError: NSStreamStatus = 7;
 
-type NSStreamEvent = NSUInteger;
-
 // MARK: - Property key constants (as &str for get_static_str)
 pub const NSStreamDataWrittenToMemoryStreamKey: &str = "NSStreamDataWrittenToMemoryStreamKey";
 pub const NSStreamFileCurrentOffsetKey: &str = "NSStreamFileCurrentOffsetKey";
-pub const NSStreamNetworkServiceType: &str = "NSStreamNetworkServiceType";
-pub const NSStreamSOCKSProxyConfigurationKey: &str = "NSStreamSOCKSProxyConfigurationKey";
-pub const NSStreamSSLSettings: &str = "NSStreamSSLSettings";
 
 // MARK: - Host objects
 

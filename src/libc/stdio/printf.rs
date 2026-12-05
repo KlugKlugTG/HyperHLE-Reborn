@@ -9,7 +9,7 @@
 
 use crate::abi::{DotDotDot, VaList};
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::frameworks::foundation::{ns_string, unichar};
+use crate::frameworks::foundation::unichar;
 use crate::libc::clocale::{setlocale, LC_CTYPE};
 use crate::libc::errno::{set_errno, EOVERFLOW};
 use crate::libc::posix_io::{STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
@@ -45,8 +45,6 @@ const ALL_SPECIFIERS: [u8; 26] = [
     b'D', b'U', b'O', // Bracket set specifier for sscanf
     b'[',
 ];
-const INTEGER_SPECIFIERS: [u8; 9] = *b"diouxXDUO";
-const FLOAT_SPECIFIERS: [u8; 8] = *b"fFeEgGaA";
 /// String formatting implementation for `printf` and `NSLog` function families.
 ///
 /// `NS_LOG` is [true] for the `NSLog` format string type, or [false] for the
@@ -2419,36 +2417,6 @@ fn vwprintf(env: &mut Environment, format: ConstPtr<wchar_t>, arg: VaList) -> i3
 }
 
 // Added NSLog/NSLogv per your documentation and requests
-fn NSLog(env: &mut Environment, format: id, args: DotDotDot) -> i32 {
-    NSLogv(env, format, args.start())
-}
-
-fn NSLogv(env: &mut Environment, format: id, arg: VaList) -> i32 {
-    if format != nil {
-        let rust_str = ns_string::to_rust_string(env, format);
-        let bytes = rust_str.as_bytes();
-        let len = bytes.len() as GuestUSize;
-        let res = printf_inner::<true, _>(
-            env,
-            |_mem, idx| {
-                if idx < len {
-                    bytes[idx as usize]
-                } else {
-                    b'\0'
-                }
-            },
-            arg,
-        );
-
-        let msg_str = String::from_utf8_lossy(&res);
-        log!("NSLog: {}", msg_str);
-        let _ = std::io::stderr().write_all(format!("NSLog: {}\n", msg_str).as_bytes());
-    } else {
-        log!("NSLog: (null format)");
-        let _ = std::io::stderr().write_all(b"NSLog: (null format)\n");
-    }
-    0
-}
 
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(sscanf(_, _, _)),

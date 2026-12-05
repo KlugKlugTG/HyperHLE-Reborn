@@ -21,7 +21,7 @@
 //! - Apple, *Apple Core Audio Format Specification 1.0*, "The Audio Data Chunk"
 //!   <https://developer.apple.com/library/archive/documentation/MusicAudio/Reference/CAFSpec/CAF_chunks/CAF_chunks.html>
 //! - Apple, *Apple Core Audio Format Specification 1.0*, "The Audio Description
-//! Chunk"
+//!   Chunk"
 //!   <https://developer.apple.com/library/archive/documentation/MusicAudio/Reference/CAFSpec/CAF_chunks/CAF_chunks.html#//apple_ref/doc/uid/TP40001862-CH210-SW2>
 //! - Apple, *AudioServicesCreateSystemSoundID*
 //!   <https://developer.apple.com/documentation/audiotoolbox/audioservicescreatesystemsoundid(_:_:)>

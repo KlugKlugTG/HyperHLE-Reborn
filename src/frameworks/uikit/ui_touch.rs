@@ -23,11 +23,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// Number of touch-down diagnostics to print at `log!` level (always visible)
 /// before going quiet. Helps diagnose "game ignores taps" reports without
 /// requiring the user to enable debug logging.
-
+///
 /// Number of touch-end summaries to print at `log!` level. Shows how many
 /// Moved events reached the view and the total displacement, which
 /// distinguishes "host lost the moves" from "game ignored a complete gesture".
-
 /// Number of warnings for Move/Up events naming an untracked finger (its Down
 /// never arrived). Proof of lost Downs in "swipes randomly dead" reports.
 static UNTRACKED_TOUCH_WARNS: AtomicUsize = AtomicUsize::new(8);
@@ -378,7 +377,7 @@ fn touchhle_cocos_remap_point(env: &mut Environment, view: id, point: CGPoint) -
             target_h - old_y * (target_h / source_h),
         ),
         "scale-1024x768" => (old_x * (1024.0 / source_w), old_y * (768.0 / source_h)),
-        "scale-480x320" | "scale" | _ => {
+        _ => {
             (old_x * (target_w / source_w), old_y * (target_h / source_h))
         }
     };

@@ -47,18 +47,14 @@ pub const NSFileCreationDate: &str = "NSFileCreationDate";
 pub const NSFileSize: &str = "NSFileSize";
 const NSFileSystemFreeSize: &str = "NSFileSystemFreeSize";
 const NSFileSystemSize: &str = "NSFileSystemSize";
-const NSFileSystemNodes: &str = "NSFileSystemNodes";
-const NSFileSystemFreeNodes: &str = "NSFileSystemFreeNodes";
 pub const NSFileType: &str = "NSFileType";
 pub const NSFileOwnerAccountName: &str = "NSFileOwnerAccountName";
 pub const NSFileGroupOwnerAccountName: &str = "NSFileGroupOwnerAccountName";
 pub const NSFilePosixPermissions: &str = "NSFilePosixPermissions";
 pub const NSFileReferenceCount: &str = "NSFileReferenceCount";
 pub const NSFileDeviceIdentifier: &str = "NSFileDeviceIdentifier";
-pub const NSFileSystemNumber: &str = "NSFileSystemNumber";
 pub const NSFileExtensionHidden: &str = "NSFileExtensionHidden";
 pub const NSFileHFSCreatorCode: &str = "NSFileHFSCreatorCode";
-pub const NSFileHFSTypeCode: &str = "NSFileHFSTypeCode";
 pub const NSFileImmutable: &str = "NSFileImmutable";
 pub const NSFileAppendOnly: &str = "NSFileAppendOnly";
 pub const NSFileBusy: &str = "NSFileBusy";
@@ -81,17 +77,6 @@ pub const NSFileTypeSocket: &str = "NSFileTypeSocket";
 pub const NSFileTypeCharacterSpecial: &str = "NSFileTypeCharacterSpecial";
 pub const NSFileTypeBlockSpecial: &str = "NSFileTypeBlockSpecial";
 pub const NSFileTypeUnknown: &str = "NSFileTypeUnknown";
-
-// Volume attribute keys
-pub const NSURLVolumeNameKey: &str = "NSURLVolumeNameKey";
-pub const NSURLVolumeLocalizedNameKey: &str = "NSURLVolumeLocalizedNameKey";
-pub const NSURLVolumeTotalCapacityKey: &str = "NSURLVolumeTotalCapacityKey";
-pub const NSURLVolumeAvailableCapacityKey: &str = "NSURLVolumeAvailableCapacityKey";
-
-// Item replacement options
-type NSFileManagerItemReplacementOptions = NSUInteger;
-const NSFileManagerItemReplacementWithoutDeletingBackupItem: NSFileManagerItemReplacementOptions =
-    2;
 
 // Directory enumeration options
 type NSDirectoryEnumerationOptions = NSUInteger;
@@ -1290,8 +1275,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         // По документации Apple, NSDirectoryEnumerator возвращает пути
         // относительно базовой директории.
         // Поэтому мы честно отрезаем base_path от начала строки.
-        let rel_path = if path_str.starts_with(base_str) {
-            let mut stripped = &path_str[base_str.len()..];
+        let rel_path = if let Some(relative) = path_str.strip_prefix(base_str) {
+            let mut stripped = relative;
             if stripped.starts_with('/') {
                 stripped = &stripped[1..];
             }
@@ -1343,13 +1328,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 };
 
 // Helper functions for path manipulation
-pub fn path_exists(env: &mut Environment, path: id) -> bool {
-    if path.is_null() {
-        return false;
-    }
-    let manager: id = msg_class![env; NSFileManager defaultManager];
-    msg![env; manager fileExistsAtPath:path]
-}
 
 pub fn is_directory(env: &mut Environment, path: id) -> bool {
     if path.is_null() {
@@ -1367,53 +1345,4 @@ pub fn is_directory(env: &mut Environment, path: id) -> bool {
     env.mem.free(is_dir_ptr.cast());
 
     exists && is_dir
-}
-
-pub fn create_directory_if_needed(env: &mut Environment, path: id) -> bool {
-    if path.is_null() {
-        return false;
-    }
-
-    if is_directory(env, path) {
-        return true; // Already exists
-    }
-
-    let manager: id = msg_class![env; NSFileManager defaultManager];
-    let attributes: id = nil;
-    let error: MutPtr<id> = Ptr::null();
-
-    msg![env; manager createDirectoryAtPath:path withIntermediateDirectories:true attributes:attributes error:error]
-}
-
-pub fn remove_item(env: &mut Environment, path: id) -> bool {
-    if path.is_null() {
-        return false;
-    }
-
-    let manager: id = msg_class![env; NSFileManager defaultManager];
-    let error: MutPtr<id> = Ptr::null();
-
-    msg![env; manager removeItemAtPath:path error:error]
-}
-
-pub fn copy_item(env: &mut Environment, src: id, dst: id) -> bool {
-    if src.is_null() || dst.is_null() {
-        return false;
-    }
-
-    let manager: id = msg_class![env; NSFileManager defaultManager];
-    let error: MutPtr<id> = Ptr::null();
-
-    msg![env; manager copyItemAtPath:src toPath:dst error:error]
-}
-
-pub fn move_item(env: &mut Environment, src: id, dst: id) -> bool {
-    if src.is_null() || dst.is_null() {
-        return false;
-    }
-
-    let manager: id = msg_class![env; NSFileManager defaultManager];
-    let error: MutPtr<id> = Ptr::null();
-
-    msg![env; manager moveItemAtPath:src toPath:dst error:error]
 }

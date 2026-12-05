@@ -1434,44 +1434,6 @@ fn CCHmac(
 // for license checks or settings will gracefully handle errSecItemNotFound.
 
 // OSStatus error codes
-const errSecSuccess: i32 = 0;
-const errSecItemNotFound: i32 = -25300;
-
-#[allow(non_snake_case)]
-fn SecItemCopyMatching(
-    _env: &mut Environment,
-    _query: crate::mem::ConstVoidPtr,
-    _result: crate::mem::MutVoidPtr,
-) -> i32 {
-    log_dbg!("SecItemCopyMatching -> errSecItemNotFound (stubbed)");
-    errSecItemNotFound
-}
-
-#[allow(non_snake_case)]
-fn SecItemAdd(
-    _env: &mut Environment,
-    _attributes: crate::mem::ConstVoidPtr,
-    _result: crate::mem::MutVoidPtr,
-) -> i32 {
-    log_dbg!("SecItemAdd -> errSecSuccess (stubbed)");
-    errSecSuccess
-}
-
-#[allow(non_snake_case)]
-fn SecItemUpdate(
-    _env: &mut Environment,
-    _query: crate::mem::ConstVoidPtr,
-    _attributes_to_update: crate::mem::ConstVoidPtr,
-) -> i32 {
-    log_dbg!("SecItemUpdate -> errSecItemNotFound (stubbed)");
-    errSecItemNotFound
-}
-
-#[allow(non_snake_case)]
-fn SecItemDelete(_env: &mut Environment, _query: crate::mem::ConstVoidPtr) -> i32 {
-    log_dbg!("SecItemDelete -> errSecItemNotFound (stubbed)");
-    errSecItemNotFound
-}
 
 // === One-shot SHA helpers ====================================================
 //

@@ -949,7 +949,9 @@ pub fn CGContextDrawTiledImage(
 
     let tile_w = rect.size.width;
     let tile_h = rect.size.height;
-    if !(tile_w > 0.0) || !(tile_h > 0.0) {
+    if tile_w.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater)
+        || tile_h.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater)
+     {
         // A degenerate tile size would tile forever; nothing to draw.
         return;
     }

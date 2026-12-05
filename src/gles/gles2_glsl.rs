@@ -297,8 +297,8 @@ pub fn translate_glsl_es_to_120(source: &str) -> String {
         }
 
         // Drop standalone "precision <qual> <type>;" lines.
-        if trimmed.starts_with("precision") {
-            let rest = trimmed["precision".len()..].trim_start();
+        if let Some(rest) = trimmed.strip_prefix("precision") {
+            let rest = rest.trim_start();
             if rest.starts_with("lowp") || rest.starts_with("mediump") || rest.starts_with("highp")
             {
                 continue;
