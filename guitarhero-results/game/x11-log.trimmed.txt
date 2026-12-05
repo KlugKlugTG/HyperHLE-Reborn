@@ -1,7 +1,7 @@
-### results/x11-log.txt (10118 lines) - first 120 lines
+### results/x11-log.txt (10092 lines) - first 120 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (5676695)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47565899811.
+HyperHLE UNOFFICIAL v0.2.3 (69af5cd)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47567741475.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -134,205 +134,180 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 959:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection dealloc]
 1101:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x6e756f62; returning "<unknown>".
 1163:HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
-1189:HyperHLE: Core Animation compositor FPS: 26.03
-1235:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=294 self_ms=0.076
-1267:HyperHLE: Core Animation compositor FPS: 52.00
-1277:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1329:HyperHLE: Core Animation compositor FPS: 29.60
-1382:HyperHLE::frameworks::audio_toolbox::audio_session: TODO: AudioSessionGetProperty UNIMPLEMENTED write for 'colt'
-1470:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=28 self_ms=0.009
-1471:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=22 self_ms=0.009
-1534:HyperHLE: Core Animation compositor FPS: 52.77
-1573:HyperHLE::objc::messages: MSGTRACE t0 [NSPersistentStoreCoordinator addPersistentStoreWithType:configuration:URL:options:error:]
-1599:HyperHLE::objc::messages: MSGTRACE t0 [NSManagedObjectContext executeFetchRequest:error:]
-1603:HyperHLE::objc::messages: MSGTRACE t0 [SaveDataManager printError:]
-1879:HyperHLE: Core Animation compositor FPS: 53.08
-1884:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1886:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1887:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1977:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=56 self_ms=0.018
-1995:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=35 self_ms=0.011
-2029:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
-2032:HyperHLE: Core Animation compositor FPS: 9.70
-2033:HyperHLE: EAGLContext 0x2f02be30 FPS: 3.96
-2035:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-3576:HyperHLE: Core Animation compositor FPS: 2.52
-3669:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=110 self_ms=0.024
-3702:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=2 self_ms=0.001
-3717:HyperHLE: EAGLContext 0x2f02be30 FPS: 21.85
-3725:HyperHLE: Core Animation compositor FPS: 28.76
-3727:HyperHLE: EAGLContext 0x2f02be30 FPS: 40.02
-3731:HyperHLE: Core Animation compositor FPS: 37.97
-3810:HyperHLE: EAGLContext 0x2f02be30 FPS: 38.01
-3811:HyperHLE: Core Animation compositor FPS: 39.34
-3814:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.83
-3816:HyperHLE: Core Animation compositor FPS: 39.84
-3874:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
-3876:HyperHLE: Core Animation compositor FPS: 39.89
-3877:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.84
-3878:HyperHLE: Core Animation compositor FPS: 39.84
-3937:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.84
-3938:HyperHLE: Core Animation compositor FPS: 39.85
-3940:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
-3942:HyperHLE: Core Animation compositor FPS: 39.57
-3998:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.57
-3999:HyperHLE: Core Animation compositor FPS: 39.86
-4002:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.84
-4091:HyperHLE: Core Animation compositor FPS: 39.76
-4149:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.75
-4151:HyperHLE: Core Animation compositor FPS: 39.85
-4152:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
-4153:HyperHLE: Core Animation compositor FPS: 39.75
-4211:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.75
-4212:HyperHLE: Core Animation compositor FPS: 39.85
-4213:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
-4215:HyperHLE: Core Animation compositor FPS: 39.83
-4271:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
-4272:HyperHLE: Core Animation compositor FPS: 39.81
-4275:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.83
-4277:HyperHLE: Core Animation compositor FPS: 39.87
-4333:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.81
-4337:HyperHLE: Core Animation compositor FPS: 39.07
-4338:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.04
-4339:HyperHLE: Core Animation compositor FPS: 39.82
-4399:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
-4400:HyperHLE: Core Animation compositor FPS: 39.86
-4401:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
-4403:HyperHLE: Core Animation compositor FPS: 39.80
-4460:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
-4461:HyperHLE: Core Animation compositor FPS: 39.84
-4563:HyperHLE: EAGLContext 0x2f02be30 FPS: 38.82
-4565:HyperHLE: Core Animation compositor FPS: 39.88
-4623:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
-4625:HyperHLE: Core Animation compositor FPS: 39.81
-4626:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.83
-4627:HyperHLE: Core Animation compositor FPS: 39.89
-4685:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
-4762:HyperHLE: Core Animation compositor FPS: 39.86
-4763:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
-4846:HyperHLE: Core Animation compositor FPS: 35.55
-4847:HyperHLE: EAGLContext 0x2f02be30 FPS: 35.67
-4848:HyperHLE: Core Animation compositor FPS: 40.34
-4852:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
-4911:HyperHLE: Core Animation compositor FPS: 39.86
-4912:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
-4914:HyperHLE: Core Animation compositor FPS: 39.86
-4915:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
-4974:HyperHLE: Core Animation compositor FPS: 39.84
-4977:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
-4978:HyperHLE: Core Animation compositor FPS: 39.87
-4979:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.84
-5038:HyperHLE: Core Animation compositor FPS: 39.86
-5039:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.88
-5041:HyperHLE: Core Animation compositor FPS: 39.84
-5044:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
-5045:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
-5103:HyperHLE: Core Animation compositor FPS: 39.87
-5104:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.82
-5106:HyperHLE: Core Animation compositor FPS: 39.84
-5107:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
-5163:HyperHLE: Core Animation compositor FPS: 39.85
-5166:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.82
-5167:HyperHLE: Core Animation compositor FPS: 39.85
-5168:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.88
-5227:HyperHLE: Core Animation compositor FPS: 39.86
-5229:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
-5230:HyperHLE: Core Animation compositor FPS: 39.87
-5233:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
-5366:HyperHLE: Core Animation compositor FPS: 39.84
-5367:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.83
-5369:HyperHLE: Core Animation compositor FPS: 39.83
-5370:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.65
-6277:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x69666661; returning "<unknown>".
-6707: 3. [host function]
-6720: 5. [host function]
-6727: 4. [host function]
-6734: 4. [host function]
-6740: 3. [host function]
-6746: 3. [host function]
-6813: 5. [host function]
-6820: 4. [host function]
-6827: 4. [host function]
-6833: 3. [host function]
-6839: 3. [host function]
-6845: 3. [host function]
-6910: 5. [host function]
-6917: 4. [host function]
-6924: 4. [host function]
-6930: 3. [host function]
-6936: 3. [host function]
-6942: 3. [host function]
-7007: 5. [host function]
-7014: 4. [host function]
-7021: 4. [host function]
-7027: 3. [host function]
-7033: 3. [host function]
-7039: 3. [host function]
-7104: 5. [host function]
-7111: 4. [host function]
-7118: 4. [host function]
-7124: 3. [host function]
-7130: 3. [host function]
-7136: 3. [host function]
-7201: 5. [host function]
-7208: 4. [host function]
-7215: 4. [host function]
-7221: 3. [host function]
-7227: 3. [host function]
-7233: 3. [host function]
-7299: 5. [host function]
-7306: 4. [host function]
-7313: 4. [host function]
-7319: 3. [host function]
-7325: 3. [host function]
-7331: 3. [host function]
-7396: 5. [host function]
-7403: 4. [host function]
-7410: 4. [host function]
-7416: 3. [host function]
-7422: 3. [host function]
-7428: 3. [host function]
-7493: 5. [host function]
-7500: 4. [host function]
-7507: 4. [host function]
-7513: 3. [host function]
-7519: 3. [host function]
-7525: 3. [host function]
-7624:HyperHLE: Core Animation compositor FPS: 1.30
+1269:HyperHLE: Core Animation compositor FPS: 37.81
+1551:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=316 self_ms=0.078
+1587:HyperHLE: Core Animation compositor FPS: 46.97
+1598:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+1709:HyperHLE::frameworks::audio_toolbox::audio_session: TODO: AudioSessionGetProperty UNIMPLEMENTED write for 'colt'
+1725:HyperHLE: Core Animation compositor FPS: 39.96
+1787:HyperHLE::objc::messages: MSGTRACE t0 [NSPersistentStoreCoordinator addPersistentStoreWithType:configuration:URL:options:error:]
+1813:HyperHLE::objc::messages: MSGTRACE t0 [NSManagedObjectContext executeFetchRequest:error:]
+1817:HyperHLE::objc::messages: MSGTRACE t0 [SaveDataManager printError:]
+2185:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=48 self_ms=0.014
+2205:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=7 self_ms=0.003
+2253:HyperHLE: Core Animation compositor FPS: 57.15
+2264:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2266:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2267:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2338:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
+2347:HyperHLE: Core Animation compositor FPS: 15.22
+2455:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
+2457:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2466:HyperHLE: EAGLContext 0x2f02be50 FPS: 8.93
+2553:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=146 self_ms=0.025
+2571:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=30 self_ms=0.010
+4116:HyperHLE: Core Animation compositor FPS: 2.94
+4144:HyperHLE: EAGLContext 0x2f02be50 FPS: 27.88
+4148:HyperHLE: Core Animation compositor FPS: 31.96
+4150:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.77
+4244:HyperHLE: Core Animation compositor FPS: 39.80
+4245:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
+4248:HyperHLE: Core Animation compositor FPS: 39.81
+4251:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+4308:HyperHLE: Core Animation compositor FPS: 39.82
+4309:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4311:HyperHLE: Core Animation compositor FPS: 39.80
+4312:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+4368:HyperHLE: Core Animation compositor FPS: 39.81
+4371:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4372:HyperHLE: Core Animation compositor FPS: 39.81
+4374:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
+4433:HyperHLE: Core Animation compositor FPS: 39.80
+4434:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4435:HyperHLE: Core Animation compositor FPS: 39.83
+4439:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
+4495:HyperHLE: Core Animation compositor FPS: 39.83
+4583:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
+4585:HyperHLE: Core Animation compositor FPS: 39.81
+4586:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+4643:HyperHLE: Core Animation compositor FPS: 39.78
+4646:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+4647:HyperHLE: Core Animation compositor FPS: 39.84
+4648:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
+4707:HyperHLE: Core Animation compositor FPS: 39.81
+4708:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+4710:HyperHLE: Core Animation compositor FPS: 39.79
+4713:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+4771:HyperHLE: Core Animation compositor FPS: 39.86
+4772:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+4774:HyperHLE: Core Animation compositor FPS: 39.78
+4775:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+4833:HyperHLE: Core Animation compositor FPS: 39.85
+4836:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
+4837:HyperHLE: Core Animation compositor FPS: 39.84
+4838:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+4895:HyperHLE: Core Animation compositor FPS: 39.82
+4897:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4898:HyperHLE: Core Animation compositor FPS: 39.80
+4901:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+4958:HyperHLE: Core Animation compositor FPS: 39.81
+4959:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+5060:HyperHLE: Core Animation compositor FPS: 41.57
+5061:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.57
+5117:HyperHLE: Core Animation compositor FPS: 39.85
+5120:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.86
+5121:HyperHLE: Core Animation compositor FPS: 39.87
+5199:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.88
+5262:HyperHLE: Core Animation compositor FPS: 36.89
+5263:HyperHLE: EAGLContext 0x2f02be50 FPS: 37.39
+5264:HyperHLE: Core Animation compositor FPS: 40.35
+5267:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.87
+5346:HyperHLE: Core Animation compositor FPS: 39.85
+5347:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.90
+5349:HyperHLE: Core Animation compositor FPS: 39.87
+5350:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
+5406:HyperHLE: Core Animation compositor FPS: 39.86
+5410:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.87
+5411:HyperHLE: Core Animation compositor FPS: 39.87
+5412:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.88
+5471:HyperHLE: Core Animation compositor FPS: 39.86
+5472:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
+5475:HyperHLE: Core Animation compositor FPS: 39.87
+5478:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.88
+5534:HyperHLE: Core Animation compositor FPS: 39.86
+5535:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
+5537:HyperHLE: Core Animation compositor FPS: 39.87
+5538:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.87
+5598:HyperHLE: Core Animation compositor FPS: 39.86
+5601:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
+5602:HyperHLE: Core Animation compositor FPS: 39.85
+5603:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.90
+5660:HyperHLE: Core Animation compositor FPS: 39.91
+5661:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
+5662:HyperHLE: Core Animation compositor FPS: 39.84
+5665:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.87
+5723:HyperHLE: Core Animation compositor FPS: 39.88
+5800:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.88
+5803:HyperHLE: Core Animation compositor FPS: 39.86
+5804:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
+5861:HyperHLE: Core Animation compositor FPS: 39.87
+5864:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.88
+5865:HyperHLE: Core Animation compositor FPS: 39.79
+6772:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x69666661; returning "<unknown>".
+7204: 5. [host function]
+7216: 4. [host function]
+7223: 4. [host function]
+7229: 3. [host function]
+7235: 3. [host function]
+7241: 3. [host function]
+7300: 3. [host function]
+7313: 5. [host function]
+7320: 4. [host function]
+7327: 4. [host function]
+7333: 3. [host function]
+7339: 3. [host function]
+7397: 3. [host function]
+7410: 5. [host function]
+7417: 4. [host function]
+7424: 4. [host function]
+7430: 3. [host function]
+7436: 3. [host function]
+7497: 5. [host function]
+7509: 4. [host function]
+7516: 4. [host function]
+7522: 3. [host function]
+7528: 3. [host function]
+7534: 3. [host function]
+7592: 3. [host function]
+7605: 5. [host function]
+7612: 4. [host function]
+7619: 4. [host function]
+7625: 3. [host function]
+7631: 3. [host function]
 7689: 3. [host function]
 7702: 5. [host function]
 7709: 4. [host function]
 7716: 4. [host function]
 7722: 3. [host function]
 7728: 3. [host function]
-7794: 5. [host function]
+7789: 5. [host function]
 7801: 4. [host function]
 7808: 4. [host function]
 7814: 3. [host function]
 7820: 3. [host function]
 7826: 3. [host function]
-7891: 5. [host function]
-7898: 4. [host function]
-7905: 4. [host function]
-7911: 3. [host function]
+7884: 3. [host function]
+7897: 5. [host function]
+7904: 4. [host function]
+7911: 4. [host function]
 7917: 3. [host function]
 7923: 3. [host function]
-7983: 5. [host function]
-7995: 4. [host function]
-8002: 4. [host function]
-8008: 3. [host function]
+7981: 3. [host function]
+7994: 5. [host function]
+8001: 4. [host function]
+8008: 4. [host function]
 8014: 3. [host function]
 8020: 3. [host function]
-8085: 5. [host function]
+8080: 5. [host function]
 8092: 4. [host function]
 8099: 4. [host function]
 8105: 3. [host function]
 8111: 3. [host function]
 8117: 3. [host function]
-8182: 5. [host function]
-8189: 4. [host function]
-8196: 4. [host function]
-8202: 3. [host function]
+8175: 3. [host function]
+8188: 5. [host function]
+8195: 4. [host function]
+8202: 4. [host function]
 8208: 3. [host function]
 8214: 3. [host function]
 8280: 5. [host function]
@@ -341,153 +316,292 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 8300: 3. [host function]
 8306: 3. [host function]
 8312: 3. [host function]
-8358:HyperHLE: Core Animation compositor FPS: 0.12
-8404: 3. [host function]
-8417: 5. [host function]
-8424: 4. [host function]
-8431: 4. [host function]
-8437: 3. [host function]
-8443: 3. [host function]
-8508: 5. [host function]
-8515: 4. [host function]
-8522: 4. [host function]
-8528: 3. [host function]
-8534: 3. [host function]
-8540: 3. [host function]
-8605: 5. [host function]
-8612: 4. [host function]
-8619: 4. [host function]
-8625: 3. [host function]
-8631: 3. [host function]
-8637: 3. [host function]
-8703: 5. [host function]
-8710: 4. [host function]
-8717: 4. [host function]
-8723: 3. [host function]
-8729: 3. [host function]
-8735: 3. [host function]
-8800: 5. [host function]
-8807: 4. [host function]
-8814: 4. [host function]
-8820: 3. [host function]
-8826: 3. [host function]
-8832: 3. [host function]
-8897: 5. [host function]
-8904: 4. [host function]
-8911: 4. [host function]
-8917: 3. [host function]
-8923: 3. [host function]
-8929: 3. [host function]
-8987: 3. [host function]
-9000: 5. [host function]
-9007: 4. [host function]
-9014: 4. [host function]
-9020: 3. [host function]
-9026: 3. [host function]
-9091: 5. [host function]
-9098: 4. [host function]
-9105: 4. [host function]
-9111: 3. [host function]
-9117: 3. [host function]
-9123: 3. [host function]
-9189: 5. [host function]
-9196: 4. [host function]
-9203: 4. [host function]
-9209: 3. [host function]
-9215: 3. [host function]
-9221: 3. [host function]
-9286: 5. [host function]
-9293: 4. [host function]
-9300: 4. [host function]
-9306: 3. [host function]
-9312: 3. [host function]
-9318: 3. [host function]
-9383: 5. [host function]
-9390: 4. [host function]
-9397: 4. [host function]
-9403: 3. [host function]
-9409: 3. [host function]
-9415: 3. [host function]
-9480: 5. [host function]
-9487: 4. [host function]
-9494: 4. [host function]
-9500: 3. [host function]
-9506: 3. [host function]
-9512: 3. [host function]
-9577: 5. [host function]
-9584: 4. [host function]
-9591: 4. [host function]
-9597: 3. [host function]
-9603: 3. [host function]
-9609: 3. [host function]
-9675: 5. [host function]
-9682: 4. [host function]
-9689: 4. [host function]
-9695: 3. [host function]
-9701: 3. [host function]
-9707: 3. [host function]
-9772: 5. [host function]
-9779: 4. [host function]
-9786: 4. [host function]
-9792: 3. [host function]
-9798: 3. [host function]
-9804: 3. [host function]
-9869: 5. [host function]
-9876: 4. [host function]
-9883: 4. [host function]
-9889: 3. [host function]
-9895: 3. [host function]
-9901: 3. [host function]
-9966: 5. [host function]
-9973: 4. [host function]
-9980: 4. [host function]
-9986: 3. [host function]
-9992: 3. [host function]
-9998: 3. [host function]
-10063: 5. [host function]
-10070: 4. [host function]
-10077: 4. [host function]
-10083: 3. [host function]
-10089: 3. [host function]
-10095: 3. [host function]
+8377: 5. [host function]
+8384: 4. [host function]
+8391: 4. [host function]
+8397: 3. [host function]
+8403: 3. [host function]
+8409: 3. [host function]
+8474: 5. [host function]
+8481: 4. [host function]
+8488: 4. [host function]
+8494: 3. [host function]
+8500: 3. [host function]
+8506: 3. [host function]
+8571: 5. [host function]
+8578: 4. [host function]
+8585: 4. [host function]
+8591: 3. [host function]
+8597: 3. [host function]
+8603: 3. [host function]
+8668: 5. [host function]
+8675: 4. [host function]
+8682: 4. [host function]
+8688: 3. [host function]
+8694: 3. [host function]
+8700: 3. [host function]
+8766: 5. [host function]
+8773: 4. [host function]
+8780: 4. [host function]
+8786: 3. [host function]
+8792: 3. [host function]
+8798: 3. [host function]
+8863: 5. [host function]
+8870: 4. [host function]
+8877: 4. [host function]
+8883: 3. [host function]
+8889: 3. [host function]
+8895: 3. [host function]
+8960: 5. [host function]
+8967: 4. [host function]
+8974: 4. [host function]
+8980: 3. [host function]
+8986: 3. [host function]
+8992: 3. [host function]
+9057: 5. [host function]
+9064: 4. [host function]
+9071: 4. [host function]
+9077: 3. [host function]
+9083: 3. [host function]
+9089: 3. [host function]
+9154: 5. [host function]
+9161: 4. [host function]
+9168: 4. [host function]
+9174: 3. [host function]
+9180: 3. [host function]
+9186: 3. [host function]
+9252: 5. [host function]
+9259: 4. [host function]
+9266: 4. [host function]
+9272: 3. [host function]
+9278: 3. [host function]
+9284: 3. [host function]
+9383:HyperHLE: Core Animation compositor FPS: 0.37
+9448: 3. [host function]
+9461: 5. [host function]
+9468: 4. [host function]
+9475: 4. [host function]
+9481: 3. [host function]
+9487: 3. [host function]
+9545: 3. [host function]
+9558: 5. [host function]
+9565: 4. [host function]
+9572: 4. [host function]
+9578: 3. [host function]
+9584: 3. [host function]
+9642: 3. [host function]
+9655: 5. [host function]
+9662: 4. [host function]
+9669: 4. [host function]
+9675: 3. [host function]
+9681: 3. [host function]
+9740: 3. [host function]
+9753: 5. [host function]
+9760: 4. [host function]
+9767: 4. [host function]
+9773: 3. [host function]
+9779: 3. [host function]
+9844: 5. [host function]
+9851: 4. [host function]
+9858: 4. [host function]
+9864: 3. [host function]
+9870: 3. [host function]
+9876: 3. [host function]
+9941: 5. [host function]
+9948: 4. [host function]
+9955: 4. [host function]
+9961: 3. [host function]
+9967: 3. [host function]
+9973: 3. [host function]
+10038: 5. [host function]
+10045: 4. [host function]
+10052: 4. [host function]
+10058: 3. [host function]
+10064: 3. [host function]
+10070: 3. [host function]
+
+### file opens that failed
+
+### file opens (data files)
+1175:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_anims_3GS_guitar.igz" flags=0x0 => fd=3
+1176:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_anims_3GS_guitar.igz" flags=0x601 => fd=4
+1177:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_anims_guitar.igz" flags=0x0 => fd=3
+1178:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_anims_guitar.igz" flags=0x601 => fd=4
+1179:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_camera.igz" flags=0x0 => fd=3
+1180:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_camera.igz" flags=0x601 => fd=4
+1181:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_camera_3GS.igz" flags=0x0 => fd=3
+1182:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_camera_3GS.igz" flags=0x601 => fd=4
+1183:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_frets.igz" flags=0x0 => fd=3
+1184:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_frets.igz" flags=0x601 => fd=4
+1185:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_bass_easy.igz" flags=0x0 => fd=3
+1186:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_bass_easy.igz" flags=0x601 => fd=4
+1187:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_bass_expert.igz" flags=0x0 => fd=3
+1188:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_bass_expert.igz" flags=0x601 => fd=4
+1189:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_bass_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_bass_hard.igz" flags=0x0 => fd=3
+1190:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_bass_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_bass_hard.igz" flags=0x601 => fd=4
+1191:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_bass_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_bass_med.igz" flags=0x0 => fd=3
+1192:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_bass_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_bass_med.igz" flags=0x601 => fd=4
+1193:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_easy.igz" flags=0x0 => fd=3
+1194:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_easy.igz" flags=0x601 => fd=4
+1195:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_expert.igz" flags=0x0 => fd=3
+1196:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_expert.igz" flags=0x601 => fd=4
+1197:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_hard.igz" flags=0x0 => fd=3
+1198:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_hard.igz" flags=0x601 => fd=4
+1199:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_gems_med.igz" flags=0x0 => fd=3
+1200:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_gems_med.igz" flags=0x601 => fd=4
+1201:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_lightshow.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_lightshow.igz" flags=0x0 => fd=3
+1202:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_lightshow.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_lightshow.igz" flags=0x601 => fd=4
+1203:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_lightshow_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_lightshow_3GS.igz" flags=0x0 => fd=3
+1204:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_lightshow_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_lightshow_3GS.igz" flags=0x601 => fd=4
+1205:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_sections.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_sections.igz" flags=0x0 => fd=3
+1206:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_sections.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_sections.igz" flags=0x601 => fd=4
+1207:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_timesig.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Cousins_timesig.igz" flags=0x0 => fd=3
+1208:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_timesig.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Cousins_timesig.igz" flags=0x601 => fd=4
+1209:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_anims_3GS_guitar.igz" flags=0x0 => fd=3
+1210:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_anims_3GS_guitar.igz" flag
+1211:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_anims_guitar.igz" flags=0x0 => fd=3
+1212:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_anims_guitar.igz" flags=0x601 
+1213:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_camera.igz" flags=0x0 => fd=3
+1214:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_camera.igz" flags=0x601 => fd=4
+1215:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_camera_3GS.igz" flags=0x0 => fd=3
+1216:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_camera_3GS.igz" flags=0x601 => f
+1217:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_frets.igz" flags=0x0 => fd=3
+1218:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_frets.igz" flags=0x601 => fd=4
+1219:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_easy.igz" flags=0x0 => fd=3
+1220:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_easy.igz" flags=0x
+1221:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_expert.igz" flags=0x0 => fd=3
+1222:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_expert.igz" flag
+1223:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_hard.igz" flags=0x0 => fd=3
+1224:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_hard.igz" flags=0x
+1225:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_med.igz" flags=0x0 => fd=3
+1226:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_bass_med.igz" flags=0x60
+1227:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_easy.igz" flags=0x0 => fd=3
+1228:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_easy.igz" flags=0x601 => fd=
+1229:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_expert.igz" flags=0x0 => fd=3
+1230:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_expert.igz" flags=0x601 =>
+1231:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_hard.igz" flags=0x0 => fd=3
+1232:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_hard.igz" flags=0x601 => fd=
+1233:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_med.igz" flags=0x0 => fd=3
+1234:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_gems_med.igz" flags=0x601 => fd=4
+1235:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_lightshow.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_lightshow.igz" flags=0x0 => fd=3
+1236:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_lightshow.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_lightshow.igz" flags=0x601 => fd=
+1237:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_lightshow_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_lightshow_3GS.igz" flags=0x0 => fd=3
+1238:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_lightshow_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_lightshow_3GS.igz" flags=0x60
+1239:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_sections.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_sections.igz" flags=0x0 => fd=3
+1240:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_sections.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_sections.igz" flags=0x601 => fd=4
+1241:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_timesig.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/DeathByDiamondsAndPearlsDemo_timesig.igz" flags=0x0 => fd=3
+1242:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_timesig.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/DeathByDiamondsAndPearlsDemo_timesig.igz" flags=0x601 => fd=4
+1243:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_anims_3GS_guitar.igz" flags=0x0 => fd=3
+1244:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_anims_3GS_guitar.igz" flags=0x601 => fd=4
+1245:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_anims_guitar.igz" flags=0x0 => fd=3
+1246:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_anims_guitar.igz" flags=0x601 => fd=4
+1261:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_camera.igz" flags=0x0 => fd=3
+1262:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_camera.igz" flags=0x601 => fd=4
+1263:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_camera_3GS.igz" flags=0x0 => fd=3
+1264:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_camera_3GS.igz" flags=0x601 => fd=4
+1265:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_frets.igz" flags=0x0 => fd=3
+1266:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_frets.igz" flags=0x601 => fd=4
+1267:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_bass_easy.igz" flags=0x0 => fd=3
+1268:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_bass_easy.igz" flags=0x601 => fd=4
+1270:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_bass_expert.igz" flags=0x0 => fd=3
+1271:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_bass_expert.igz" flags=0x601 => fd=4
+1272:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_bass_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_bass_hard.igz" flags=0x0 => fd=3
+1273:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_bass_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_bass_hard.igz" flags=0x601 => fd=4
+1274:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_bass_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_bass_med.igz" flags=0x0 => fd=3
+1275:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_bass_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_bass_med.igz" flags=0x601 => fd=4
+1276:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_easy.igz" flags=0x0 => fd=3
+1277:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_easy.igz" flags=0x601 => fd=4
+1278:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_expert.igz" flags=0x0 => fd=3
+1279:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_expert.igz" flags=0x601 => fd=4
+1280:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_hard.igz" flags=0x0 => fd=3
+1281:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_hard.igz" flags=0x601 => fd=4
+1282:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_gems_med.igz" flags=0x0 => fd=3
+1283:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_gems_med.igz" flags=0x601 => fd=4
+1284:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_lightshow.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_lightshow.igz" flags=0x0 => fd=3
+1285:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_lightshow.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_lightshow.igz" flags=0x601 => fd=4
+1286:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_lightshow_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_lightshow_3GS.igz" flags=0x0 => fd=3
+1287:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_lightshow_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_lightshow_3GS.igz" flags=0x601 => fd=4
+1288:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_sections.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_sections.igz" flags=0x0 => fd=3
+1289:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_sections.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_sections.igz" flags=0x601 => fd=4
+1290:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_timesig.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/PaintItBlack_timesig.igz" flags=0x0 => fd=3
+1291:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_timesig.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/PaintItBlack_timesig.igz" flags=0x601 => fd=4
+1292:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_anims_3GS_guitar.igz" flags=0x0 => fd=3
+1293:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_anims_3GS_guitar.igz" flags=0x601 => fd=4
+1294:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_anims_guitar.igz" flags=0x0 => fd=3
+1295:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_anims_guitar.igz" flags=0x601 => fd=4
+1296:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_camera.igz" flags=0x0 => fd=3
+1297:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_camera.igz" flags=0x601 => fd=4
+1298:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_camera_3GS.igz" flags=0x0 => fd=3
+1299:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_camera_3GS.igz" flags=0x601 => fd=4
+1300:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_frets.igz" flags=0x0 => fd=3
+1301:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_frets.igz" flags=0x601 => fd=4
+1302:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_bass_easy.igz" flags=0x0 => fd=3
+1303:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_bass_easy.igz" flags=0x601 => fd=4
+1304:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_bass_expert.igz" flags=0x0 => fd=3
+1305:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_bass_expert.igz" flags=0x601 => fd=4
+1306:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_bass_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_bass_hard.igz" flags=0x0 => fd=3
+1307:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_bass_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_bass_hard.igz" flags=0x601 => fd=4
+1308:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_bass_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_bass_med.igz" flags=0x0 => fd=3
+1309:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_bass_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_bass_med.igz" flags=0x601 => fd=4
+1310:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_easy.igz" flags=0x0 => fd=3
+1311:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_easy.igz" flags=0x601 => fd=4
+1312:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_expert.igz" flags=0x0 => fd=3
+1313:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_expert.igz" flags=0x601 => fd=4
+1314:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_hard.igz" flags=0x0 => fd=3
+1315:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_hard.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_hard.igz" flags=0x601 => fd=4
+1316:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_gems_med.igz" flags=0x0 => fd=3
+1317:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_med.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_gems_med.igz" flags=0x601 => fd=4
+1318:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_lightshow.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_lightshow.igz" flags=0x0 => fd=3
+1319:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_lightshow.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_lightshow.igz" flags=0x601 => fd=4
+1320:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_lightshow_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_lightshow_3GS.igz" flags=0x0 => fd=3
+1321:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_lightshow_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_lightshow_3GS.igz" flags=0x601 => fd=4
+1322:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_sections.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_sections.igz" flags=0x0 => fd=3
+1323:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_sections.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_sections.igz" flags=0x601 => fd=4
+1324:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_timesig.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/Savior_timesig.igz" flags=0x0 => fd=3
+1325:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_timesig.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/Savior_timesig.igz" flags=0x601 => fd=4
+1326:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_anims_3GS_guitar.igz" flags=0x0 => fd=3
+1327:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_anims_3GS_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_anims_3GS_guitar.igz" flags=0x601 => fd=4
+1328:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_anims_guitar.igz" flags=0x0 => fd=3
+1329:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_anims_guitar.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_anims_guitar.igz" flags=0x601 => fd=4
+1330:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_camera.igz" flags=0x0 => fd=3
+1331:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_camera.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_camera.igz" flags=0x601 => fd=4
+1332:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_camera_3GS.igz" flags=0x0 => fd=3
+1333:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_camera_3GS.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_camera_3GS.igz" flags=0x601 => fd=4
+1334:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_frets.igz" flags=0x0 => fd=3
+1335:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_frets.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_frets.igz" flags=0x601 => fd=4
+1336:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_gems_bass_easy.igz" flags=0x0 => fd=3
+1337:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_gems_bass_easy.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_gems_bass_easy.igz" flags=0x601 => fd=4
+1338:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/Data/Audio/IGZ/SayItAintSo_gems_bass_expert.igz" flags=0x0 => fd=3
+1339:HyperHLE::libc::posix_io: OPEN-DIAG t=1 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_gems_bass_expert.igz" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/../tmp/../Documents/CorePacks/Audio/IGZ/SayItAintSo_gems_bass_expert.igz" flags=0x601 => fd=4
 
 ### touch trace
-4499:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4bc360 class=UIButton point=CGPoint { x: 93.0, y: 265.0 }
-4502:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-4505:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-4507:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-4508:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-4509:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
-4510:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-4538:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
-4561:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
-5382:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f0281c0 class=UIButton point=CGPoint { x: 271.0, y: 357.0 }
-5383:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-5384:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-5385:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-5386:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-5387:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
-5388:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-5396:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
-5421:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
-7590:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f027aa0 class=HyperTableViewCellView point=CGPoint { x: 160.0, y: 240.0 }
-7591:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-7592:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-7593:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-7594:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-7595:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
-7596:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-7622:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #3 delivered to UIKit (1 touch(es))
-7630:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #3 delivered to UIKit (1 touch(es))
-8360:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f027aa0 class=HyperTableViewCellView point=CGPoint { x: 80.0, y: 216.0 }
-8361:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-8362:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-8363:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-8364:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-8365:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
-8366:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-8367:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #4 delivered to UIKit (1 touch(es))
-8368:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #4 delivered to UIKit (1 touch(es))
+4998:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4cec10 class=UIButton point=CGPoint { x: 93.0, y: 265.0 }
+5001:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5004:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5006:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+5007:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+5008:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
+5009:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5037:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+5058:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+5877:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f0281c0 class=UIButton point=CGPoint { x: 271.0, y: 357.0 }
+5878:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5879:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5880:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+5881:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+5882:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
+5883:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5891:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
+5916:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
+9349:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4bb750 class=HyperTableViewCellView point=CGPoint { x: 160.0, y: 240.0 }
+9350:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+9351:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+9352:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+9353:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+9354:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
+9355:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+9381:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #3 delivered to UIKit (1 touch(es))
+9389:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #3 delivered to UIKit (1 touch(es))
 
 ### message trace
 37:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
@@ -817,13 +931,13 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 387:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber longLongValue]
 388:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary objectForKey:]
 389:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent title]
-390:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent titleColor]
-397:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent image]
-398:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent backgroundImage]
-399:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setTitle:forState:]
-400:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copy]
-401:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copyWithZone:]
-420:HyperHLE::objc::messages: MSGTRACE t0 [UIColor release]
+390:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setTitle:forState:]
+391:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copy]
+392:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copyWithZone:]
+399:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent titleColor]
+406:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent image]
+407:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent backgroundImage]
+408:HyperHLE::objc::messages: MSGTRACE t0 [UIColor release]
 427:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton retain]
 437:HyperHLE::objc::messages: VIEWOP UIRoundedRectButton 0x2f01ddf0 addSubview: arg=0x2f01de90(UIImageView) r3=0x0 lr=0x1b1500
 438:HyperHLE::objc::messages: VIEWOP UIImageView 0x2f01de90 removeFromSuperview arg=0x2f01de90(UIImageView) r3=0x0 lr=0x1b1500
@@ -894,66 +1008,67 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 ### most frequent message shapes
     448 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=C
     448 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
-    374  N. NxADDR
-    238  N. NxADDR (PC)
-    238  N. NxADDR (LR)
+    319  N. NxADDR
     237 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
     237 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
-    204 Attempting to produce stack trace for thread #N:
-    204  N. [thread exit]
-    204  N. [host function]
-    119 STALL-DIAG thread #N blocked_by=Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } })
-     70 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrixNfv calls=N self_ms=N.N
-     68 STALL-DIAG thread #N blocked_by=GuestSleeping(Instant { tv_sec: N, tv_nsec: N })
-     68 STALL-DIAG   Nx [CAEAGLLayer class]
-     64 STALL-DIAG   last: [CAEAGLLayer class] receiver=NxADDR lr=NxADDR tN
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=N self_ms=N.N
-     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=N self_ms=N.N
-     60 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=N self_ms=N.N
-     60 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=N self_ms=N.N
-     60 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=N self_ms=N.N
-     60 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=N self_ms=N.N
-     58 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=N self_ms=N.N
-     58 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=N self_ms=N.N
+    203  N. NxADDR (PC)
+    203  N. NxADDR (LR)
+    174 Attempting to produce stack trace for thread #N:
+    174  N. [thread exit]
+    174  N. [host function]
+    104 STALL-DIAG thread #N blocked_by=Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } })
+     72 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrixNfv calls=N self_ms=N.N
+     68 STALL-DIAG   last: [CAEAGLLayer class] receiver=NxADDR lr=NxADDR tN
+     58 STALL-DIAG thread #N blocked_by=GuestSleeping(Instant { tv_sec: N, tv_nsec: N })
+     58 STALL-DIAG   Nx [CAEAGLLayer class]
      58 HyperHLE::frameworks::opengles::gles_guest: SHADER-DIAG attach program=N shader=N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=N self_ms=N.N
+     55 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=N self_ms=N.N
      55 HyperHLE::objc::messages: VIEWOP UIImageView NxADDR removeFromSuperview arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+     54 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=N self_ms=N.N
+     54 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=N self_ms=N.N
+     54 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=N self_ms=N.N
+     54 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=N self_ms=N.N
+     53 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=N self_ms=N.N
+     53 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=N self_ms=N.N
      50 HyperHLE: Core Animation compositor FPS: N.N
      47 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformNfv calls=N self_ms=N.N
-     44 STALL-DIAG   last: [UIWindow layer] receiver=NxADDR lr=NxADDR tN
-     43 HyperHLE: EAGLContext NxADDR FPS: N.N
+     44 HyperHLE: EAGLContext NxADDR FPS: N.N
+     42 STALL-DIAG   last: [UIWindow layer] receiver=NxADDR lr=NxADDR tN
      41 HyperHLE::objc::messages: VIEWOP UILabel NxADDR removeFromSuperview arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
-     35 HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #N NxADDR max_channel=N nonzero_bytes=N/N
-     34 STALL-DIAG thread #N blocked_by=Sleeping(Instant { tv_sec: N, tv_nsec: N })
-     34 STALL-DIAG recent objc_msgSend: N recorded, N distinct
-     34 STALL-DIAG no frame presented for N ms; current thread #N PC=NxADDR LR=NxADDR FP=NxADDR SP=NxADDR
-     34 STALL-DIAG   Nx [UIWindow layer]
-     34 STALL-DIAG   Nx [UIWindow isHidden]
-     34 STALL-DIAG   Nx [UIScreen mainScreen]
-     34 STALL-DIAG   Nx [UIScreen bounds]
-     34 STALL-DIAG   Nx [CAEAGLLayer isKindOfClass:]
-     34 STALL-DIAG   Nx [CAEAGLLayer isHidden]
-     34 Next FP is null.
-     34 Attempting to produce stack trace for current thread (#N):
-     29 STALL-DIAG   Nx [NSAutoreleasePool allocWithZone:]
-     27 STALL-DIAG   Nx [NSAutoreleasePool dealloc]
+     36 HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #N NxADDR max_channel=N nonzero_bytes=N/N
+     29 STALL-DIAG thread #N blocked_by=Sleeping(Instant { tv_sec: N, tv_nsec: N })
+     29 STALL-DIAG recent objc_msgSend: N recorded, N distinct
+     29 STALL-DIAG no frame presented for N ms; current thread #N PC=NxADDR LR=NxADDR FP=NxADDR SP=NxADDR
+     29 STALL-DIAG   Nx [UIWindow layer]
+     29 STALL-DIAG   Nx [UIWindow isHidden]
+     29 STALL-DIAG   Nx [UIScreen mainScreen]
+     29 STALL-DIAG   Nx [UIScreen bounds]
+     29 STALL-DIAG   Nx [CAEAGLLayer isKindOfClass:]
+     29 STALL-DIAG   Nx [CAEAGLLayer isHidden]
+     29 Next FP is null.
+     29 Attempting to produce stack trace for current thread (#N):
+     26 STALL-DIAG   last: [CAEAGLLayer isKindOfClass:] receiver=NxADDR lr=NxADDR tN
      26 HyperHLE::objc::messages: VIEWOP UIButton NxADDR addSubview: arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+     26 HyperHLE::libc::posix_io: OPEN-DIAG t=N req="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/Animations/Female_Avatar_Pose_N.igz" resolved="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/Animations/Female_Avatar_Pose_N.igz" flags=NxADDR => fd=N
 
 ### last 250 lines
+ 4. 0x21d7a0
  5. [host function]
  6. [thread exit]
 Attempting to produce stack trace for thread #2:
@@ -990,17 +1105,17 @@ Attempting to produce stack trace for thread #6:
  4. [thread exit]
 STALL-DIAG recent objc_msgSend: 512 recorded, 14 distinct
 STALL-DIAG   81x [UIWindow layer]
-STALL-DIAG   54x [CAEAGLLayer isHidden]
 STALL-DIAG   54x [CAEAGLLayer class]
 STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
 STALL-DIAG   54x [CAEAGLLayer class]
+STALL-DIAG   54x [CAEAGLLayer isHidden]
 STALL-DIAG   53x [UIWindow isHidden]
 STALL-DIAG   27x [UIScreen bounds]
 STALL-DIAG   27x [UIScreen mainScreen]
-STALL-DIAG   18x [NSAutoreleasePool alloc]
-STALL-DIAG   18x [NSAutoreleasePool allocWithZone:]
 STALL-DIAG   18x [NSAutoreleasePool init]
 STALL-DIAG   18x [GameThread updateGameMode]
+STALL-DIAG   18x [NSAutoreleasePool release]
+STALL-DIAG   18x [NSAutoreleasePool alloc]
 STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
 STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f01a550 lr=0x1b1500 t0
 STALL-DIAG   last: [CAEAGLLayer isKindOfClass:] receiver=0x2f021260 lr=0x1b1500 t0
@@ -1009,133 +1124,36 @@ STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f01a550 lr=0x1b1500 t0
 STALL-DIAG   last: [CAEAGLLayer isKindOfClass:] receiver=0x2f021140 lr=0x1b1500 t0
 STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f021140 lr=0x1b1500 t0
 STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
-HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.003
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=278 self_ms=1393.767
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=240 self_ms=544.337
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=86 self_ms=42.330
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=6729 self_ms=7.572
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=7.005
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=0.998
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.828
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=320 self_ms=0.732
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=372 self_ms=0.688
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1621 self_ms=0.453
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=915 self_ms=0.288
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=981 self_ms=0.278
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=915 self_ms=0.228
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.098
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=109 self_ms=0.075
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=86 self_ms=0.066
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=80 self_ms=0.058
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.054
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=80 self_ms=0.053
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=160 self_ms=0.038
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=160 self_ms=0.031
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.009
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=278 self_ms=1388.655
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=240 self_ms=532.907
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=86 self_ms=58.911
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=6742 self_ms=8.705
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=6.544
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=320 self_ms=0.813
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=0.781
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.642
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1622 self_ms=0.383
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=982 self_ms=0.350
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=376 self_ms=0.326
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=918 self_ms=0.298
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=918 self_ms=0.180
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=110 self_ms=0.089
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=86 self_ms=0.082
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.073
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=80 self_ms=0.070
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=80 self_ms=0.060
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.056
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=160 self_ms=0.036
 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=80 self_ms=0.026
-STALL-DIAG no frame presented for 35009 ms; current thread #0 PC=0x2f01b504 LR=0x1b1500 FP=0xffeffe90 SP=0xffeffe84
-STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 672, tv_nsec: 766527943 })
-STALL-DIAG thread #1 blocked_by=GuestSleeping(Instant { tv_sec: 672, tv_nsec: 777323137 })
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=160 self_ms=0.024
+STALL-DIAG no frame presented for 13010 ms; current thread #0 PC=0x2f01b504 LR=0x1b1500 FP=0xffeffe90 SP=0xffeffe84
+STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 594, tv_nsec: 207761316 })
+STALL-DIAG thread #1 blocked_by=GuestSleeping(Instant { tv_sec: 594, tv_nsec: 222638165 })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: Some(Acquired) } })
-STALL-DIAG thread #5 blocked_by=GuestSleeping(Instant { tv_sec: 672, tv_nsec: 772947552 })
-STALL-DIAG thread #6 blocked_by=Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2f01b504 (PC)
- 1. 0x1b1500 (LR)
- 2. 0xaf924
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x2f01c684 (PC)
- 1. 0x2a3550 (LR)
- 2. 0x29cd50
- 3. 0x5eec4
- 4. 0x21d7a0
- 5. [host function]
- 6. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x2f01c474 (PC)
- 1. 0x350ec (LR)
- 2. 0x86170
- 3. 0x86240
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #3:
- 0. 0x2f01c474 (PC)
- 1. 0x350ec (LR)
- 2. 0x56534
- 3. 0x2a3468
- 4. [host function]
- 5. [thread exit]
-Attempting to produce stack trace for thread #4:
- 0. 0x2f01c424 (PC)
- 1. 0x698c (LR)
- 2. 0x32fa38
- 3. [host function]
- 4. [thread exit]
-Attempting to produce stack trace for thread #5:
- 0. 0x2f01c684 (PC)
- 1. 0xaf7ec (LR)
- 2. 0x32fb00
- 3. [host function]
- 4. [thread exit]
-Attempting to produce stack trace for thread #6:
- 0. 0x2f01c424 (PC)
- 1. 0x698c (LR)
- 2. 0x32fa38
- 3. [host function]
- 4. [thread exit]
-STALL-DIAG recent objc_msgSend: 512 recorded, 14 distinct
-STALL-DIAG   81x [UIWindow layer]
-STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
-STALL-DIAG   54x [CAEAGLLayer class]
-STALL-DIAG   54x [CAEAGLLayer class]
-STALL-DIAG   54x [CAEAGLLayer isHidden]
-STALL-DIAG   53x [UIWindow isHidden]
-STALL-DIAG   27x [UIScreen mainScreen]
-STALL-DIAG   27x [UIScreen bounds]
-STALL-DIAG   18x [NSAutoreleasePool allocWithZone:]
-STALL-DIAG   18x [NSAutoreleasePool dealloc]
-STALL-DIAG   18x [NSAutoreleasePool alloc]
-STALL-DIAG   18x [NSAutoreleasePool release]
-STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f021140 lr=0x1b1500 t0
-STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
-STALL-DIAG   last: [NSAutoreleasePool release] receiver=0x2f4cca00 lr=0x21d7ac t1
-STALL-DIAG   last: [NSAutoreleasePool dealloc] receiver=0x2f4cca00 lr=0x21d7ac t1
-STALL-DIAG   last: [NSAutoreleasePool alloc] receiver=0x2f01a670 lr=0x21d754 t1
-STALL-DIAG   last: [NSAutoreleasePool allocWithZone:] receiver=0x2f01a670 lr=0x21d754 t1
-STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x2f4cca00 lr=0x21d75c t1
-STALL-DIAG   last: [GameThread updateGameMode] receiver=0x2f01cf00 lr=0x21d76c t1
-HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.547
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=277 self_ms=1427.084
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=241 self_ms=502.059
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=87 self_ms=51.563
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=6723 self_ms=7.656
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=7.241
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=0.955
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.872
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=316 self_ms=0.703
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=380 self_ms=0.683
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1613 self_ms=0.444
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=981 self_ms=0.281
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=918 self_ms=0.275
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=918 self_ms=0.220
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=111 self_ms=0.091
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=237 self_ms=0.084
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=87 self_ms=0.073
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=79 self_ms=0.057
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=158 self_ms=0.055
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=79 self_ms=0.053
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=158 self_ms=0.039
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=158 self_ms=0.032
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=79 self_ms=0.027
-STALL-DIAG no frame presented for 37009 ms; current thread #0 PC=0x2f01b504 LR=0x1b1500 FP=0xffeffe90 SP=0xffeffe84
-STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 674, tv_nsec: 766527802 })
-STALL-DIAG thread #1 blocked_by=GuestSleeping(Instant { tv_sec: 674, tv_nsec: 783902193 })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: Some(Acquired) } })
-STALL-DIAG thread #5 blocked_by=GuestSleeping(Instant { tv_sec: 674, tv_nsec: 768309630 })
+STALL-DIAG thread #5 blocked_by=GuestSleeping(Instant { tv_sec: 594, tv_nsec: 212451395 })
 STALL-DIAG thread #6 blocked_by=Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2f01b504 (PC)
@@ -1185,22 +1203,118 @@ Attempting to produce stack trace for thread #6:
 STALL-DIAG recent objc_msgSend: 512 recorded, 14 distinct
 STALL-DIAG   81x [UIWindow layer]
 STALL-DIAG   54x [CAEAGLLayer class]
-STALL-DIAG   54x [CAEAGLLayer class]
-STALL-DIAG   54x [CAEAGLLayer isHidden]
 STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
+STALL-DIAG   54x [CAEAGLLayer isHidden]
+STALL-DIAG   54x [CAEAGLLayer class]
+STALL-DIAG   53x [UIWindow isHidden]
+STALL-DIAG   27x [UIScreen mainScreen]
+STALL-DIAG   27x [UIScreen bounds]
+STALL-DIAG   18x [NSAutoreleasePool alloc]
+STALL-DIAG   18x [NSAutoreleasePool release]
+STALL-DIAG   18x [NSAutoreleasePool dealloc]
+STALL-DIAG   18x [NSAutoreleasePool init]
+STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f021140 lr=0x1b1500 t0
+STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
+STALL-DIAG   last: [NSAutoreleasePool release] receiver=0x2f4b7040 lr=0x21d7ac t1
+STALL-DIAG   last: [NSAutoreleasePool dealloc] receiver=0x2f4b7040 lr=0x21d7ac t1
+STALL-DIAG   last: [NSAutoreleasePool alloc] receiver=0x2f01a670 lr=0x21d754 t1
+STALL-DIAG   last: [NSAutoreleasePool allocWithZone:] receiver=0x2f01a670 lr=0x21d754 t1
+STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x2f4b7040 lr=0x21d75c t1
+STALL-DIAG   last: [GameThread updateGameMode] receiver=0x2f01cf00 lr=0x21d76c t1
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2016.188
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=280 self_ms=1435.254
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=241 self_ms=510.950
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=87 self_ms=50.372
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=6780 self_ms=8.712
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=6.646
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=320 self_ms=0.815
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=0.809
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.631
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1629 self_ms=0.367
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=989 self_ms=0.341
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=380 self_ms=0.299
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=925 self_ms=0.295
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=925 self_ms=0.181
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=111 self_ms=0.092
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=87 self_ms=0.081
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.073
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=80 self_ms=0.070
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=80 self_ms=0.059
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.056
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=160 self_ms=0.037
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=80 self_ms=0.026
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=160 self_ms=0.024
+STALL-DIAG no frame presented for 15010 ms; current thread #0 PC=0x2f01b504 LR=0x1b1500 FP=0xffeffe90 SP=0xffeffe84
+STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 596, tv_nsec: 207761220 })
+STALL-DIAG thread #1 blocked_by=GuestSleeping(Instant { tv_sec: 596, tv_nsec: 231042226 })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: Some(Acquired) } })
+STALL-DIAG thread #5 blocked_by=GuestSleeping(Instant { tv_sec: 596, tv_nsec: 211465705 })
+STALL-DIAG thread #6 blocked_by=Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2f01b504 (PC)
+ 1. 0x1b1500 (LR)
+ 2. 0xaf924
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x2f01c684 (PC)
+ 1. 0x2a3550 (LR)
+ 2. 0x29cd50
+ 3. 0x5eec4
+ 4. 0x21d7a0
+ 5. [host function]
+ 6. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x86170
+ 3. 0x86240
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x56534
+ 3. 0x2a3468
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x2f01c424 (PC)
+ 1. 0x698c (LR)
+ 2. 0x32fa38
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #5:
+ 0. 0x2f01c684 (PC)
+ 1. 0xaf7ec (LR)
+ 2. 0x32fb00
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #6:
+ 0. 0x2f01c424 (PC)
+ 1. 0x698c (LR)
+ 2. 0x32fa38
+ 3. [host function]
+ 4. [thread exit]
+STALL-DIAG recent objc_msgSend: 512 recorded, 14 distinct
+STALL-DIAG   81x [UIWindow layer]
+STALL-DIAG   54x [CAEAGLLayer class]
+STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
+STALL-DIAG   54x [CAEAGLLayer isHidden]
+STALL-DIAG   54x [CAEAGLLayer class]
 STALL-DIAG   53x [UIWindow isHidden]
 STALL-DIAG   27x [UIScreen bounds]
 STALL-DIAG   27x [UIScreen mainScreen]
+STALL-DIAG   18x [NSAutoreleasePool dealloc]
 STALL-DIAG   18x [NSAutoreleasePool release]
 STALL-DIAG   18x [NSAutoreleasePool alloc]
 STALL-DIAG   18x [NSAutoreleasePool allocWithZone:]
-STALL-DIAG   18x [NSAutoreleasePool dealloc]
 STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f021140 lr=0x1b1500 t0
 STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
-STALL-DIAG   last: [NSAutoreleasePool release] receiver=0x2f4cca00 lr=0x21d7ac t1
-STALL-DIAG   last: [NSAutoreleasePool dealloc] receiver=0x2f4cca00 lr=0x21d7ac t1
+STALL-DIAG   last: [NSAutoreleasePool release] receiver=0x2f4b7040 lr=0x21d7ac t1
+STALL-DIAG   last: [NSAutoreleasePool dealloc] receiver=0x2f4b7040 lr=0x21d7ac t1
 STALL-DIAG   last: [NSAutoreleasePool alloc] receiver=0x2f01a670 lr=0x21d754 t1
 STALL-DIAG   last: [NSAutoreleasePool allocWithZone:] receiver=0x2f01a670 lr=0x21d754 t1
-STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x2f4cca00 lr=0x21d75c t1
+STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x2f4b7040 lr=0x21d75c t1
 STALL-DIAG   last: [GameThread updateGameMode] receiver=0x2f01cf00 lr=0x21d76c t1
-HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x2f021140 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 44.0 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 44.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opac
