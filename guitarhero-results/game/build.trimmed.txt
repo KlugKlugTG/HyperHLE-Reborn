@@ -86,210 +86,118 @@
 774:warning: value assigned to `text_vmaddr` is never read
 782:warning: unreachable pattern
 790:warning: unused variable: `EAFNOSUPPORT`
-805:warning: value assigned to `count` is never read
-814:warning: unused variable: `env`
-820:warning: unused variable: `env`
-826:warning: unused variable: `env`
-832:warning: unreachable pattern
-841:warning: unreachable pattern
-850:warning: variable does not need to be mutable
-858:warning: unused variable: `enabled`
-864:warning: unused variable: `mem`
-870:warning: variable does not need to be mutable
-878:warning: unused variable: `abs`
+805:error[E0502]: cannot borrow `*env` as mutable because it is also borrowed as immutable
+819:warning: value assigned to `count` is never read
+828:warning: unused variable: `env`
+834:warning: unused variable: `env`
+840:warning: unused variable: `env`
+846:warning: unreachable pattern
+855:warning: unreachable pattern
+864:warning: variable does not need to be mutable
+872:warning: unused variable: `enabled`
+878:warning: unused variable: `mem`
 884:warning: variable does not need to be mutable
-892:warning: unused variable: `vx`
-898:warning: unused variable: `vy`
-904:warning: type `GLKMatrix4` is more private than the item `GLKMatrix4Invert`
-921:warning: function `open_content_uri` is never used
-929:warning: method `magic_cookie` is never used
-938:warning: function `average_power_db` is never used
-944:warning: method `icon_path` is never used
-953:warning: type alias `SwiftFnCache` is never used
-959:warning: type alias `SwiftDataSlots` is never used
-965:warning: function `swift_force_load` is never used
-971:warning: variant `Destructive` is never constructed
-979:warning: field `core_foundation` is never read
-988:warning: constant `kFFTRadix2` is never used
-994:warning: constant `kAudioFileNotOptimizedError` is never used
-1000:warning: constant `kAudioFileInvalidChunkError` is never used
-1006:warning: constant `kAudioFileInvalidFileError` is never used
-1012:warning: constant `kAudioFileEndOfFileError` is never used
-1018:warning: constant `kAudioFileWritePermission` is never used
-1024:warning: constant `kAudioFileReadWritePermission` is never used
-1030:warning: constant `kAudioServicesBadSystemSoundIDError` is never used
-1036:warning: constant `kAudioSessionCategory_AmbientSound` is never used
-1042:warning: constant `kAudioUnitScope_Group` is never used
-1048:warning: constant `kAudioUnitScope_Part` is never used
-1054:warning: constant `kAudioUnitScope_Note` is never used
-1060:warning: constant `kAudioUnitProperty_ParameterList` is never used
-1066:warning: constant `kAudioUnitProperty_ParameterInfo` is never used
-1072:warning: constant `kAudioUnitProperty_CPULoad` is never used
-1078:warning: constant `kAudioUnitProperty_SupportedNumChannels` is never used
-1084:warning: constant `kAudioUnitProperty_ParameterValueStrings` is never used
-1090:warning: constant `kAudioUnitProperty_TailTime` is never used
-1096:warning: constant `kAudioUnitProperty_FactoryPresets` is never used
-1102:warning: constant `kAudioUnitProperty_RenderQuality` is never used
-1108:warning: constant `kAudioUnitProperty_HostCallbacks` is never used
-1114:warning: constant `kAudioUnitProperty_ElementName` is never used
-1120:warning: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
-1126:warning: constant `kAudioUnitProperty_PresentPreset` is never used
-1132:warning: constant `kAudioUnitProperty_DependentParameters` is never used
-1138:warning: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
-1144:warning: constant `kAudioUnitProperty_FrequencyResponse` is never used
-1150:warning: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
-1156:warning: constant `kAudioUnitProperty_NickName` is never used
-1162:warning: constant `kAudioUnitProperty_OfflineRender` is never used
-1168:warning: constant `kAudioUnitProperty_ParameterIDName` is never used
-1174:warning: constant `kAudioOutputUnitProperty_StartTime` is never used
-1180:warning: constant `kAudioMixerProperty_Volume` is never used
-1186:warning: constant `kAudioMixerProperty_Metering` is never used
-1192:warning: constant `kAudioUnitProperty_MeteringMode` is never used
-1198:warning: function `AudioUnitComplexRender` is never used
-1204:warning: constant `kExtAudioFileError_NonPCMClientFormat` is never used
-1210:warning: constant `kExtAudioFileError_InvalidDataFormat` is never used
-1216:warning: constant `AVAudioSessionRecordPermissionUndetermined` is never used
-1222:warning: constant `AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers` is never used
-1228:warning: constant `AVAudioSessionCategoryOptionAllowBluetoothA2DP` is never used
-1234:warning: constant `AVAudioSessionCategoryOptionAllowAirPlay` is never used
-1240:warning: type alias `AVAudioSessionInterruptionType` is never used
-1246:warning: constant `AVAudioSessionInterruptionTypeBegan` is never used
-1252:warning: constant `AVAudioSessionInterruptionTypeEnded` is never used
-1258:warning: type alias `AVAudioSessionRouteChangeReason` is never used
-1264:warning: constant `AVAudioSessionRouteChangeReasonUnknown` is never used
-1270:warning: constant `AVAudioSessionRouteChangeReasonNewDeviceAvailable` is never used
-1276:warning: constant `AVAudioSessionRouteChangeReasonOldDeviceUnavailable` is never used
-1282:warning: constant `AVAudioSessionRouteChangeReasonCategoryChange` is never used
-1288:warning: constant `AVAudioSessionRouteChangeReasonOverride` is never used
-1294:warning: constant `AVAudioSessionRouteChangeReasonWakeFromSleep` is never used
-1300:warning: constant `AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory` is never used
-1306:warning: constant `AVAudioSessionRouteChangeReasonRouteConfigurationChange` is never used
-1312:warning: function `CFReadStreamOpen` is never used
-1318:warning: function `CFReadStreamHasBytesAvailable` is never used
-1324:warning: function `CFReadStreamRead` is never used
-1330:warning: function `CFReadStreamClose` is never used
-1336:warning: function `CFReadStreamSetProperty` is never used
-1342:warning: function `CFReadStreamCopyProperty` is never used
-1348:warning: function `CFReadStreamScheduleWithRunLoop` is never used
-1354:warning: function `CFReadStreamUnscheduleFromRunLoop` is never used
-1360:warning: function `CFReadStreamSetClient` is never used
-1366:warning: function `CFReadStreamGetStatus` is never used
-1372:warning: constant `errSecSuccess` is never used
-1378:warning: constant `errSecItemNotFound` is never used
-1384:warning: constant `errSecParam` is never used
-1390:warning: function `SecItemCopyMatching` is never used
-1396:warning: function `SecItemAdd` is never used
-1402:warning: function `SecItemUpdate` is never used
-1408:warning: function `SecItemDelete` is never used
-1414:warning: struct `CATransform3D` is never constructed
-1420:warning: constant `kEAGLColorFormatRGB565` is never used
-1426:warning: constant `kEAGLColorFormatSRGBA8` is never used
-1432:warning: function `is_retained_backing` is never used
-1438:warning: function `drawable_width` is never used
-1444:warning: function `drawable_height` is never used
-1450:warning: methods `get_bounds_frame`, `set_bounds_metal`, and `set_frame_metal` are never used
-1465:warning: constant `kCATransitionFade` is never used
-1471:warning: constant `kCATransitionMoveIn` is never used
-1477:warning: constant `kCATransitionPush` is never used
-1483:warning: constant `kCATransitionReveal` is never used
-1489:warning: constant `kCATransitionFromRight` is never used
-1495:warning: constant `kCATransitionFromLeft` is never used
-1501:warning: constant `kCATransitionFromTop` is never used
-1507:warning: constant `kCATransitionFromBottom` is never used
-1513:warning: field `cf_binary_heap` is never read
-1521:warning: struct `CFRange` is never constructed
-1527:warning: function `safe_index` is never used
+892:warning: unused variable: `abs`
+898:warning: variable does not need to be mutable
+906:warning: unused variable: `vx`
+912:warning: unused variable: `vy`
+919:warning: `touchHLE` (lib) generated 101 warnings
+920:error: could not compile `touchHLE` (lib) due to 1 previous error; 101 warnings emitted
+921:warning: unused dependency `cmake`
+929:warning: unused dependency `gl_generator`
+936:warning: `touchHLE` (manifest) generated 2 warnings
 ### build.log (last 100 lines)
-   --> src/frameworks/foundation/ns_net_service.rs:232:9
-    |
-232 |         drop(host);
-    |         ^^^^^----^
-    |              |
-    |              argument has type `&mut NSNetServiceHostObject`
-    |
-help: use `let _ = ...` to ignore the expression or result
-    |
-232 -         drop(host);
-232 +         let _ = host;
-    |
+24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
 
-warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
-   --> src/frameworks/foundation/ns_net_service.rs:260:13
-    |
-260 |             drop(host2);
-    |             ^^^^^-----^
-    |                  |
-    |                  argument has type `&mut NSNetServiceHostObject`
-    |
-help: use `let _ = ...` to ignore the expression or result
-    |
-260 -             drop(host2);
-260 +             let _ = host2;
-    |
-
-warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
-   --> src/frameworks/foundation/ns_net_service.rs:290:5
-    |
-290 |     drop(host);
-    |     ^^^^^----^
-    |          |
-    |          argument has type `&mut NSNetServiceHostObject`
-    |
-help: use `let _ = ...` to ignore the expression or result
-    |
-290 -     drop(host);
-290 +     let _ = host;
-    |
-
-warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
-   --> src/frameworks/foundation/ns_net_service.rs:498:5
-    |
-498 |     drop(host);
-    |     ^^^^^----^
-    |          |
-    |          argument has type `&mut NSNetServiceBrowserHostObject`
-    |
-help: use `let _ = ...` to ignore the expression or result
-    |
-498 -     drop(host);
-498 +     let _ = host;
-    |
-
-warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
-  --> src/frameworks/foundation/url_protocol.rs:87:9
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:29:17
    |
-87 |         drop(state);
-   |         ^^^^^-----^
-   |              |
-   |              argument has type `&mut url_protocol::State`
-   |
-help: use `let _ = ...` to ignore the expression or result
-   |
-87 -         drop(state);
-87 +         let _ = state;
-   |
+29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
 
-warning: `touchHLE` (lib) generated 638 warnings (run `cargo fix --lib -p touchHLE` to apply 76 suggestions)
-warning: unused dependency `windows-sys`
-   --> Cargo.toml:122:1
+warning: unreachable pattern
+   --> src/libc/time.rs:916:13
     |
-122 | / windows-sys = { version = "0.61.0", features = [
-123 | |     "Win32_Foundation",
-124 | |     "Win32_System_Memory",
-125 | |     "Win32_System_Diagnostics_Debug",
-...   |
-131 | |     "Win32_UI_WindowsAndMessaging",
-132 | | ] }
-    | |___^
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+916 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/libc/time.rs:947:13
     |
-    = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `windows-sys`
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+947 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+    --> src/libc/time.rs:1129:9
+     |
+1129 |     let mut usage = rusage {
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `enabled`
+   --> src/trainer.rs:323:17
+    |
+323 |             let enabled = self.enabled;
+    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
+
+warning: unused variable: `mem`
+   --> src/trainer.rs:656:9
+    |
+656 |         mem: &Mem,
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
+
+warning: variable does not need to be mutable
+   --> src/trainer_ui.rs:424:13
+    |
+424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `abs`
+   --> src/trainer_ui.rs:601:21
+    |
+601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+warning: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+For more information about this error, try `rustc --explain E0502`.
+warning: `touchHLE` (lib) generated 101 warnings
+error: could not compile `touchHLE` (lib) due to 1 previous error; 101 warnings emitted
 warning: unused dependency `cmake`
    --> Cargo.toml:152:1
     |
 152 | cmake = { workspace = true }
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `cmake`
 warning: unused dependency `gl_generator`
    --> Cargo.toml:153:1
@@ -298,5 +206,4 @@ warning: unused dependency `gl_generator`
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     |
 help: consider removing the dependency on `gl_generator`
-warning: `touchHLE` (manifest) generated 3 warnings
-    Finished `release` profile [optimized] target(s) in 5m 48s
+warning: `touchHLE` (manifest) generated 2 warnings
