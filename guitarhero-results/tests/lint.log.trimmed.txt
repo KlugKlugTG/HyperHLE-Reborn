@@ -185,5 +185,5 @@ src/gdb.rs:268:                        // (we can't actually set them without dy
 tests/integration.rs:358:            // Stubs are only built for /System/Library/Frameworks/Foo.framework/Foo
 tests/TestApp_source/cli_tests.m:511:// Exercise data-symbol indirection, guest writes and the lifetime of global IDs.
 clippy exit status: 101
-clippy warnings: 1074
+clippy warnings: 109
 doc exit status: 101
