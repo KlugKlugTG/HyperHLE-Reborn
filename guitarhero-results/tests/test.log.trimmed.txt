@@ -1,4 +1,4 @@
-### test.log (5768 lines) - errors and warnings
+### test.log (7529 lines) - errors and warnings
 2:warning: unused import: `DeviceOrientation`
 10:warning: unused import: `native_backtrace_lines`
 16:warning: unused import: `SystemTime`
@@ -388,20 +388,11 @@
 3098-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 3099-
 --
-4886:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (16466) panicked at src/environment.rs:4952:17:
-4887-intentional guest coroutine failure
-4888-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-4889-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
-4890-test frameworks::audio_toolbox::audio_file::format_list_tests::channel_layout_tags ... ok
-4891-test frameworks::audio_toolbox::audio_file::format_list_tests::fill_format_info_populates_ima4_and_lpcm_fields ... ok
-4892-test frameworks::audio_toolbox::audio_file::format_list_tests::format_list_item_matches_the_ios_layout ... ok
-4893-HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=44100, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0xe
-4894-HyperHLE::audio::caf_decoder: caf_decoder: produced 10 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
-4895-test frameworks::audio_toolbox::audio_file::output_file_tests::caf_output_roundtrips_pcm ... ok
-4896-test frameworks::audio_toolbox::audio_file::output_file_tests::wave_output_roundtrips_pcm ... ok
-4897-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::describes_compressed_formats_with_their_core_audio_format_ids ... ok
-4898-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::describes_linear_pcm_with_a_real_bytes_per_frame ... ok
-4899:HyperHLE::audio::symphonia_formats: Symphonia probe failed: IoError(Kind(UnexpectedEof))
+4895:HyperHLE::audio::symphonia_formats: Symphonia probe failed: IoError(Kind(UnexpectedEof))
+4896:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4897:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4898:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4899:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4900:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4901:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4902:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
@@ -411,10 +402,10 @@
 4906:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4907:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4908:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4909:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4910:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4911:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4912:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4909-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4910-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4911-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
+4912-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4913-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4914-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4915-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
@@ -423,30 +414,43 @@
 4918-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4919-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
 4920-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4921-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4922-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4923-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4924-HyperHLE::audio::symphonia_formats: Symphonia: file yielded no valid audio data
-4925-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::mp3_stream_arriving_in_small_chunks_never_falls_back_to_lpcm ... ok
-4926-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::parses_mp3_stream_as_compressed_packets ... ok
+4921-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::mp3_stream_arriving_in_small_chunks_never_falls_back_to_lpcm ... ok
+4922-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::parses_mp3_stream_as_compressed_packets ... ok
 --
-4953:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
-4954-test frameworks::avfoundation::av_player::tests::probes_wav_audio_duration ... ok
-4955-test frameworks::common_crypto::des_tests::fips_46_3_known_answer ... ok
-4956-HyperHLE::mem: Dynarmic Fastmem enabled (no reserved null segment).
-4957-HyperHLE::dyld: Guest C++ SjLj runtime available: false
-4958-HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-4959-Guest session ended through the controlled return-to-host path.
-4960-test environment::shutdown_tests::return_to_picker_delivers_main_thread_lifecycle_and_waits_for_save_worker ... ok
-4961-test frameworks::common_crypto::pbkdf2_tests::rfc7914_sha256 ... ok
-4962-test frameworks::core_animation::animation::tests::finished_animation_stays_on_its_end_value ... ok
-4963-test frameworks::audio_toolbox::audio_queue::offline_render_tests::decodes_mp3_a_frame_at_a_time ... ok
-4964-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::accepts_identity_and_landscape_quarter_turns ... ok
-4965-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::autorotated_child_eagl_layer_covers_a_portrait_uikit_screen ... ok
-4966-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::portrait_only_accepts_identity ... ok
-4967-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_frames_that_do_not_cover_the_screen ... ok
+4932:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (16396) panicked at src/environment.rs:4952:17:
+4933-intentional guest coroutine failure
+4934-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+4935-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
+4936-test frameworks::audio_toolbox::audio_queue::offline_render_tests::remixes_channels ... ok
+4937-test frameworks::audio_toolbox::audio_queue::offline_render_tests::writes_requested_sample_formats ... ok
+4938-HyperHLE::frameworks::audio_toolbox::audio_queue: Warning: decode_buffer: format is not supported by our HLE: AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 }; returning empty buffer.
+4939-test frameworks::audio_toolbox::audio_queue::offline_render_tests::zero_bytes_per_frame_packed_lpcm_does_not_panic ... ok
+4940-test frameworks::audio_toolbox::audio_queue::tests::adts_frames_are_split_into_raw_access_units ... ok
+4941-HyperHLE::dyld: Guest C++ SjLj runtime available: false
+4942-test frameworks::audio_toolbox::audio_queue::tests::conform_pcm_matches_the_queued_format ... ok
+4943-test frameworks::audio_toolbox::audio_queue::tests::downmix_averages_each_interleaved_frame ... ok
+4944-test frameworks::audio_toolbox::audio_queue::tests::downmix_drops_incomplete_frames ... ok
+4945-test frameworks::audio_toolbox::audio_queue::tests::input_capacity_counts_whole_packets_only ... ok
+4946-test frameworks::audio_toolbox::audio_queue::tests::input_format_support_matches_ios_recording_formats ... ok
 --
-5092:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
+4954:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
+4955-test frameworks::avfoundation::av_player::tests::probes_wav_audio_duration ... ok
+4956-test frameworks::common_crypto::des_tests::fips_46_3_known_answer ... ok
+4957-HyperHLE::mem: Dynarmic Fastmem enabled (no reserved null segment).
+4958-test frameworks::audio_toolbox::audio_queue::offline_render_tests::decodes_mp3_a_frame_at_a_time ... ok
+4959-test frameworks::common_crypto::pbkdf2_tests::rfc7914_sha256 ... ok
+4960-test frameworks::core_animation::animation::tests::finished_animation_stays_on_its_end_value ... ok
+4961-test frameworks::core_animation::animation::tests::running_animation_reports_fractional_cycle_position ... ok
+4962-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::accepts_identity_and_landscape_quarter_turns ... ok
+4963-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::autorotated_child_eagl_layer_covers_a_portrait_uikit_screen ... ok
+4964-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::portrait_only_accepts_identity ... ok
+4965-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_frames_that_do_not_cover_the_screen ... ok
+4966-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_transforms_that_change_fullscreen_coverage ... ok
+4967-test frameworks::core_animation::ca_eagl_layer::layer_rotation_tests::snaps_quarter_turn_float_noise ... ok
+4968-test frameworks::core_animation::ca_eagl_layer::layer_visibility_tests::treats_zero_sized_and_invisible_layers_as_non_occluding ... ok
+--
+5091:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
+5092-test frameworks::opengles::eagl::presentation_buffer_tests::colour_readback_keeps_guest_depth_binding_and_framebuffer ... ok
 5093-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
 5094-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
 5095-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
@@ -455,14 +459,13 @@
 5098-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
 5099-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
 5100-HyperHLE::frameworks::opengles::gles_guest: Skipping draw with an enabled NULL vertex array and no VBO [this log will only be shown once]
-5101-test frameworks::media_player::movie_video::tests::bundled_h264_decoder_handles_b_frames_without_black_video ... ok
-5102-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
-5103-test frameworks::opengles::gles_guest::native_client_array_tests::null_array_guard_restores_enables_and_client_texture_unit ... ok
-5104-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
-5105-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
-5106-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::does_not_misfire_on_extension_identifiers ... ok
+5101-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
+5102-test frameworks::opengles::gles_guest::native_client_array_tests::null_array_guard_restores_enables_and_client_texture_unit ... ok
+5103-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
+5104-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
+5105-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
 --
-5746:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
+5746:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
 5747-
 5748-     Running unittests src/bin.rs (target/debug/build/touchHLE/d4cbc66ab6d5736a/out/touchHLE-d4cbc66ab6d5736a)
 5749-
@@ -485,153 +488,153 @@
 5766-Built successfully.
 
 ### test.log (last 150 lines)
-test objc::type_encoding::tests::counts_arguments ... ok
-test objc::type_encoding::tests::extracts_types ... ok
-test options::option_parsing_tests::bind_buttons_is_opt_in_and_can_be_disabled ... ok
-test options::option_parsing_tests::button_names_round_trip_and_feed_marker_labels ... ok
-test options::option_parsing_tests::button_to_touch_accepts_every_documented_button_name ... ok
-test options::option_parsing_tests::fix_movie_player_is_opt_in_and_can_be_disabled ... ok
-test options::option_parsing_tests::fix_text_is_opt_in_and_can_be_disabled ... ok
-HyperHLE::objc::selectors: Warning: host code referenced the unregistered selector "fargoalNeverReferencedSelector:", which no class implements and the app binary never references. Registering it on demand; sends of it warn and return 0 unless some class implements it.
-test options::option_parsing_tests::force_composition_can_be_enabled_and_disabled ... ok
-test objc::selectors::selector_lookup_tests::lookup_or_register_registers_unknown_selector_on_demand ... ok
-test options::option_parsing_tests::local_game_center_sign_in_is_opt_in_and_can_be_disabled ... ok
-test options::option_parsing_tests::memory_limit_parses_mib_and_off ... ok
-test options::option_parsing_tests::no_gles3_is_opt_in_and_can_be_disabled ... ok
-test options::option_parsing_tests::performance_overlay_options_parse_and_validate ... ok
-test options::option_parsing_tests::preserving_freed_memory_is_opt_in_and_can_be_disabled ... ok
-test options::option_parsing_tests::quick_menu_is_opt_in_and_can_be_disabled ... ok
-test options::option_parsing_tests::reverse_attrib_locations_is_opt_in_and_can_be_disabled ... ok
-test options::option_parsing_tests::rotation_fix_is_opt_in_and_can_be_disabled ... ok
-test options::option_parsing_tests::title_bar_mode_falls_back_when_unavailable ... ok
-test options::option_parsing_tests::xml_dom_mirror_is_not_a_user_option ... ok
-test perf_hints::tests::does_not_guess_for_homogeneous_unknown_or_incomplete_cpuinfo ... ok
-test perf_hints::tests::includes_cores_within_ten_percent_of_maximum ... ok
-test perf_hints::tests::leaves_homogeneous_or_unknown_topology_unpinned ... ok
-test perf_hints::tests::selects_cortex_a75_cores_when_frequency_limits_are_identical ... ok
-test perf_hints::tests::selects_high_capacity_cluster ... ok
-test property_list::tests::accepts_trailing_data_after_complete_xml_root ... ok
-test property_list::tests::rejects_invalid_contents_before_end_of_xml_root ... ok
-test quick_menu::tests::edits_are_only_reported_when_the_panel_closes ... ok
-test quick_menu::tests::fps_choices_map_to_limits_and_cycle ... ok
-test quick_menu::tests::ram_choices_cycle_through_every_preset ... ok
-test quick_menu::tests::the_button_sits_in_the_top_left_corner ... ok
-test quick_menu::tests::the_open_panel_fits_inside_the_viewport ... ok
-test objc::selectors::selector_lookup_tests::lookup_or_register_leaves_registered_selector_untouched ... ok
-test runtime_profile::tests::suspended_coroutine_does_not_own_other_threads_work ... ok
-test trainer::classify::tests::arbitrary_addresses_and_initial_values_remain_unknown ... ok
-test trainer::classify::tests::field_names_are_stronger_than_unrelated_neighbouring_words ... ok
-test trainer::classify::tests::filter_cycle_reaches_each_category_then_all ... ok
-test quick_menu::tests::unchanged_custom_fps_limit_is_not_replaced_by_a_preset ... ok
-test trainer::classify::tests::irregular_float_changes_do_not_look_like_a_steady_timer ... ok
-test trainer::classify::tests::keywords_are_complete_case_insensitive_and_can_conflict ... ok
-test trainer::classify::tests::memory_inspection_is_bounded_read_only_and_does_not_cross_allocations ... ok
-test trainer::classify::tests::timer_guess_needs_repeated_fractional_float_decreases ... ok
-test trainer::classify::tests::unit_decrements_alone_are_ambiguous_but_reload_cycles_add_evidence ... ok
-HyperHLE::trainer: trainer: hack I32 0x1000=28 -> true
-test trainer::tests::activity_reports_before_after_but_not_trainer_writes_or_frozen_aliases ... ok
-test stack::tests::startup_vectors_have_separate_terminators ... ok
-test trainer::tests::cancelled_or_expired_confirmation_cannot_write ... ok
-test trainer::tests::category_bulk_only_targets_matches_in_the_selected_group ... ok
-test trainer::tests::changed_category_rejects_an_entire_pending_batch ... ok
-test trainer::tests::changed_or_freed_memory_after_preview_prevents_every_write ... ok
-test trainer::classify::tests::large_searches_are_inspected_incrementally ... ok
-HyperHLE::objc::selectors: Warning: host code referenced the unregistered selector "fargoalNeverReferencedSelector", which no class implements and the app binary never references. Registering it on demand; sends of it warn and return 0 unless some class implements it.
-HyperHLE::objc::messages: Warning: Object 0x1d7c0 (class "NSObject", 0x1d7b0) does not respond to selector "fargoalNeverReferencedSelector"! Returning 0.
-test trainer::tests::changing_ui_type_cannot_widen_a_bulk_write ... ok
-HyperHLE::trainer: trainer: bulk wrote 1, skipped 1, safe mode true
-test trainer::tests::changed_values_or_input_require_a_new_confirmation ... ok
-test objc::messages::unregistered_selector_tests::msg_send_with_unregistered_selector_returns_nil ... ok
-test trainer::tests::frozen_aliases_do_not_teach_ammo_patterns ... ok
-test trainer::tests::ineligible_hits_are_filtered_and_counted ... ok
-test trainer::tests::float_input_is_numeric_not_an_integer_bit_pattern ... ok
-test trainer::tests::invalid_memory_accesses_fail_without_a_panic_or_sink_write ... ok
-HyperHLE::trainer: trainer: bulk wrote 1, skipped 0, safe mode falsetest trainer::tests::mark_comparison_is_read_only_and_rebases_after_filtering ... ok
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/AudioUnitThread.app/AudioUnitThread"]
+HyperHLE::frameworks::audio_toolbox::audio_unit: AudioOutputUnitStart(0x36482cc0) callback_or_buses=true, render_thread=true [this log will only be shown once]
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: Audio Unit 0x36482cc0 rendering on guest thread 1
+HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit_buses: rendering bus callback(s) on first iteration [this log will only be shown once]
+HyperHLE::libc::pthread::thread: Warning: pthread_self: thread 1 had no registered pthread object; created synthetic object 0x36482ea0 instead of panicking
+App called exit(0); ending the guest session through the return-to-host path.
+Guest requested controlled termination; returning to the host.
+Guest session ended through the controlled return-to-host path.
+Finished running AudioUnitThread.
 
-test trainer::tests::mode_change_cannot_confirm_another_modes_preview ... ok
-test trainer::tests::normal_mode_reports_actual_contents_after_overlapping_writes ... ok
-test trainer::tests::normal_mode_still_rejects_invalid_types_and_expired_addresses ... ok
-test trainer::tests::overlapping_results_are_all_skipped_not_arbitrarily_selected ... ok
-test trainer::tests::preview_skips_overflow_without_writing_anything ... ok
-test trainer::tests::more_than_32_matches_are_previewed_and_written_without_truncation ... ok
-test trainer::tests::safe_mode_filters_unaligned_hits_while_normal_mode_includes_them ... ok
-HyperHLE::trainer: trainer: bulk wrote 1, skipped 0, safe mode true
-test trainer::tests::set_all_requires_an_explicit_confirmation_of_the_preview ... ok
-test trainer::tests::sixty_four_bit_values_can_be_written_and_frozen ... ok
-HyperHLE::trainer: trainer: bulk wrote 1, skipped 0, safe mode true
-test trainer::tests::switching_group_cannot_confirm_another_groups_preview ... ok
-test trainer::tests::trainer_writes_reset_observations_for_overlapping_aliases ... ok
-test trainer::tests::valid_batch_preserves_types_neighbours_and_displayed_values ... ok
-test trainer::tests::values_must_fit_their_integer_type ... ok
-test trainer::tests::watch_write_rejects_overflow_type_changes_frozen_aliases_and_expiry ... ok
-test trainer::tests::watch_write_uses_explicit_concrete_target_even_after_value_changes ... ok
-test trainer::watch::tests::comparisons_use_signed_and_float_values_not_unsigned_bits ... ok
-test trainer::watch::tests::explicit_snapshot_survives_live_value_refreshes ... ok
-test trainer::watch::tests::feed_is_bounded_coalesced_and_keeps_latest_transition ... ok
-test trainer::watch::tests::freed_results_do_not_survive_a_snapshot_comparison ... ok
-test trainer_ui::tests::categories_and_paging_use_all_hits_not_just_the_first_two_hundred ... ok
-test trainer_ui::tests::category_selection_cancels_preview_and_scopes_bulk_command ... ok
-test trainer_ui::tests::desktop_pointer_tap_opens_trainer_button_and_preserves_game_touches ... ok
-test trainer_ui::tests::dump_and_set_all_dispatch_distinct_commands ... ok
-test trainer_ui::tests::gles1_overlay_does_not_sample_the_presented_game_frame ... ok
-test trainer_ui::tests::panel_has_unique_actions_and_results_header_below_keypad ... ok
-test trainer_ui::tests::safe_mode_latches_and_is_sent_with_bulk_commands ... ok
-test trainer_ui::tests::selected_result_keeps_concrete_type_and_shows_reason ... ok
-test trainer_ui::tests::speed_controls_latch_clamp_and_reset_without_memory_commands ... ok
-test trainer_ui::tests::watch_controls_pause_browse_and_select_without_writing ... ok
-test trainer_ui::tests::watch_edit_is_pinned_and_independent_of_main_selection_and_live_feed ... ok
-test trainer_ui::tests::watch_inline_editor_fits_and_both_windows_have_distinct_hit_targets ... ok
-test trainer_ui::tests::watch_window_is_independent_and_fits_portrait_and_landscape ... ok
-test window::android_angle_fallback_tests::accepts_angle_on_other_adreno ... ok
-test window::android_angle_fallback_tests::accepts_mali_g610_angle ... ok
-test window::android_angle_fallback_tests::accepts_native_adreno_610_renderer ... ok
-test window::android_angle_fallback_tests::accepts_native_power_vr_renderer_for_the_angle_check ... ok
-test window::android_angle_fallback_tests::accepts_other_angle_renderers ... ok
-test window::android_angle_fallback_tests::recognizes_power_vr_from_renderer_or_vendor ... ok
-test window::android_angle_fallback_tests::rejects_adreno_610_angle ... ok
-test window::android_angle_fallback_tests::rejects_every_other_power_vr_angle_backend_too ... ok
-test window::android_angle_fallback_tests::rejects_power_vr_bxm_8_256_vulkan_angle ... ok
-test window::device_family_tests::every_model_reports_the_ram_it_shipped_with ... ok
-test window::device_family_tests::every_selectable_model_round_trips_through_its_option_name ... ok
-test window::device_family_tests::iphone_6_is_listed_right_after_iphone_5c ... ok
-test window::device_family_tests::iphone_6_reports_iphone_6_specs ... ok
-test window::device_family_tests::selectable_tags_stay_stable ... ok
-test window::geometry::tests::empty_dimensions_produce_finite_coordinates ... ok
-test window::geometry::tests::fractional_scale_uses_current_window_dimensions ... ok
-test window::geometry::tests::iphone_3gs_fills_ultrawide_screen_height_and_centers_touches ... ok
-test window::geometry::tests::landscape_in_portrait_window_is_centered ... ok
-test window::geometry::tests::matching_sizes_preserve_coordinates ... ok
-test window::geometry::tests::mouse_accelerometer_center_is_neutral_after_letterboxing ... ok
-test window::geometry::tests::mouse_and_finger_agree_on_hidpi_viewport ... ok
-test window::geometry::tests::pillarbox_center_edges_and_bars ... ok
-test window::geometry::tests::tablet_framebuffer_keeps_its_own_aspect_ratio_and_touch_center ... ok
-test window::swap_interval_tests::auto_keeps_driver_default_on_desktop ... ok
-test window::swap_interval_tests::auto_uses_display_sync_on_android ... ok
-test window::swap_interval_tests::explicit_off_remains_available_on_android ... ok
-test trainer::tests::auto_search_does_not_find_truncated_values ... ok
-test trainer::tests::empty_refine_never_restarts_a_search ... ok
-test trainer::tests::sixty_four_bit_types_parse_format_and_scan ... ok
 
-test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
-
-     Running unittests src/bin.rs (target/debug/build/touchHLE/d4cbc66ab6d5736a/out/touchHLE-d4cbc66ab6d5736a)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-     Running tests/integration.rs (target/debug/build/touchHLE/23c875e1a18ca0c4/out/integration-23c875e1a18ca0c4)
-
-running 2 tests
-test test_split_symbol_dump ... ok
 clang
-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib/libobjc.A.dylib for iPhone OS 3...
-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-fno-builtin" "-nostdlib" "-Wl,-install_name,/usr/lib/libobjc.A.dylib" "-Wno-objc-ro
-Built successfully.
-Not building a stub for @rpath/MoPubSDKFramework.framework/MoPubSDKFramework
-clang
-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib/libSystem.B.dylib for iPhone OS 3...
-Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-fno-builtin" "-nostdlib" "-Wl,-install_name,/usr/lib/libSystem.B.dylib" "-Wno-objc-
+Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/BundledDylib.app/Frameworks/BundledLibrary.framework/BundledLibrary for iPhone OS 3...
+Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn
+clang-12: warning: include path for libstdc++ headers not found; pass '-stdlib=libc++' on the command line to use the libc++ standard library instead [-Wstdlibcxx-not-found]
+clang-12: warning: include path for libstdc++ headers not found; pass '-stdlib=libc++' on the command line to use the libc++ standard library instead [-Wstdlibcxx-not-found]
+ld: warning: embedded dylibs/frameworks only run on iOS 8 or later
+ld: warning: embedded dylibs/frameworks only run on iOS 8 or later
 Built successfully.
 clang
-Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/stubs/lib/libicucore.A.dylib for iPhone OS 3...
+Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/BundledDylib.app/BundledDylib for iPhone OS 3...
+Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn
+Built successfully.
+HyperHLE UNOFFICIAL v0.2.3 (6e9336b)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47579433952.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: 
+- Version: 1.0
+- Identifier: org.touchhle.BundledDylib
+- Internal name (canonical): BundledDylib.app
+- Minimum OS version: (not specified)
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+No options found for this app in ./HyperHLE_options.txt
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "BundledDylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "BundledLibrary"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/usr/lib/libsqlite3.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/BundledDylib.app/Frameworks/BundledLibrary.framework/BundledLibrary", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/BundledDylib.app/BundledDylib"]
+Bundled dylib test: PASS (0)
+App called exit(0); ending the guest session through the return-to-host path.
+Guest requested controlled termination; returning to the host.
+Guest session ended through the controlled return-to-host path.
+Finished running BundledDylib.
+
+
+test test_app ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.38s
+
+     Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/5d24663fd6c874df/out/trainer_atlas_test-5d24663fd6c874df)
+
+running 1 test
+=== ATLAS BITMAP (58x10) ===
+....###....######.......#......####........###....#....#..
+..##..##...##..........##......##..##.....##.##...#....#..
+..#....#...#...........#.#.....#....##...##...#...#....#..
+..##.......#..........#..#.....#....##...#........#....#..
+...###.....######.....#..#.....##..##....#........######..
+......##...##.........#...#....#####.....#........##...#..
+.......##..#.........######....#...#.....#........#....#..
+..#....##..#.........#....##...#...##....##...##..#....#..
+..##..##...##.......##.....#...#....#.....##.##...#....#..
+....###....######...#......#...#...........##.....#....#..
+=== RENDERED "SEARCH" (ES2 math, 2x scale) ===
+  ......######....  ############..  ##............##..  ##............  ......####......  ###.......##..                                                                                                                    
+  ......######....  ############..  ##............##..  ##............  ......####......  ###.......##..                                                                                                                    
+  ..####....####..  ####..........  ####..........##..  ##........##..  ....####..####..  ###.......##..                                                                                                                    
+  ..####....####..  ####..........  ####..........##..  ##........##..  ....####..####..  ###.......##..                                                                                                                    
+  ..##........####  ##............  ..##........####..  ##......####..  ..####......####  ###.......##..                                                                                                                    
+  ..##........####  ##............  ..##........####..  ##......####..  ..####......####  ###.......##..                                                                                                                    
+  ............####  ##............  ..############....  ##......##....  ..##............  ###.......##..                                                                                                                    
+  ............####  ##............  ..############....  ##......##....  ..##............  ###.......##..                                                                                                                    
+  ..........####..  ####..........  ....##......##....  ##########....  ..##............  ####......##..                                                                                                                    
+  ..........####..  ####..........  ....##......##....  ##########....  ..##............  ####......##..                                                                                                                    
+  ....######......  ############..  ....##....##......  ####....####..  ..##............  ############..                                                                                                                    
+  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
+  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
+  ..####..........  ##............  ....##....##......  ##........####  ..##............  ###.......##..                                                                                                                    
+  ..##........##..  ##............  ......##..##......  ##........####  ..####......##..  ###.......##..                                                                                                                    
+  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
+  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
+  ..####....####..  ####..........  ......####........  ####....####..  ....####..####..  ###.......##..                                                                                                                    
+  ......######....  ############..  ........##........  ########......  ......######....  ###.......##..                                                                                                                    
+orientation checks passed
+test atlas_orientation_ascii_art ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests touchHLE
+warning: type `vDSP_Length` should have an upper camel case name
+  --> src/frameworks/accelerate.rs:28:6
+   |
+28 | type vDSP_Length = u32;
+   |      ^^^^^^^^^^^ help: convert the identifier to upper camel case: `VDspLength`
+   |
+   = note: `#[warn(non_camel_case_types)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: type `locale_t` should have an upper camel case name
+  --> src/libc/clocale.rs:25:10
+   |
+25 | pub type locale_t = MutVoidPtr;
+   |          ^^^^^^^^ help: convert the identifier to upper camel case: `LocaleT`
+
+warning: 2 warnings emitted
+
+
+running 12 tests
+test src/dyld.rs - dyld::ConstantExports (line 161) ... ignored
+test src/dyld.rs - dyld::FunctionExports (line 80) ... ignored
+test src/dyld.rs - dyld::FunctionExports (line 95) ... ignored
+test src/dyld.rs - dyld::HostDylib (line 46) ... ignored
+test src/dyld.rs - dyld::export_c_func (line 108) ... ignored
+test src/dyld.rs - dyld::export_c_func (line 114) ... ignored
+test src/objc/messages.rs - objc::messages::msg (line 2932) ... ignored
+test src/objc/messages.rs - objc::messages::msg (line 2938) ... ignored
+test src/objc/messages.rs - objc::messages::msg_class (line 3034) ... ignored
+test src/objc/messages.rs - objc::messages::msg_class (line 3040) ... ignored
+test src/objc/messages.rs - objc::messages::msg_super (line 2978) ... ignored
+test src/objc/messages.rs - objc::messages::msg_super (line 2984) ... ignored
+
+test result: ok. 0 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
