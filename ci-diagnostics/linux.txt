@@ -1,0 +1,84 @@
+===== build =====
+build_rc=0
+----- tail -----
+   --> src/trainer_ui.rs:192:8
+    |
+192 | pub fn set_hardware_enabled(enabled: bool) {
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `point` is never used
+   --> src/button_bind.rs:254:8
+    |
+226 | impl Pad {
+    | -------- method in this implementation
+...
+254 |     fn point(self, direction: usize) -> (f32, f32) {
+    |        ^^^^^
+
+warning: method `label` is never used
+   --> src/button_bind.rs:316:8
+    |
+308 | impl PadKind {
+    | ------------ method in this implementation
+...
+316 |     fn label(self) -> &'static str {
+    |        ^^^^^
+
+warning: `touchHLE` (lib) generated 125 warnings
+    Finished `release` profile [optimized] target(s) in 8m 10s
+===== clippy =====
+clippy_rc=101
+----- tail -----
+    |
+568 |                     get_normal_hints: unsafe { std::mem::transmute(get) },
+    |                                                          ^^^^^^^^^ help: consider adding missing annotations: `transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut libc::c_void, u64, *mut window::native_aspect_ratio::platform::SizeHints, *mut i64) -> i32>`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#missing_transmute_annotations
+    = note: `-D clippy::missing-transmute-annotations` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::missing_transmute_annotations)]`
+
+error: transmute used without annotations
+   --> src/window/native_aspect_ratio.rs:569:58
+    |
+569 |                     set_normal_hints: unsafe { std::mem::transmute(set) },
+    |                                                          ^^^^^^^^^ help: consider adding missing annotations: `transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut libc::c_void, u64, *mut window::native_aspect_ratio::platform::SizeHints) -> i32>`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#missing_transmute_annotations
+
+error: transmute used without annotations
+   --> src/window/native_aspect_ratio.rs:570:47
+    |
+570 |                     flush: unsafe { std::mem::transmute(flush) },
+    |                                               ^^^^^^^^^ help: consider adding missing annotations: `transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut libc::c_void) -> i32>`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#missing_transmute_annotations
+
+error: could not compile `touchHLE` (lib) due to 200 previous errors
+===== doc =====
+doc_rc=0
+----- tail -----
+ Documenting sha2 v0.11.3
+ Documenting caf v0.1.0
+ Documenting corosensei v0.3.4
+    Checking touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+ Documenting touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+ Documenting touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+    Checking touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+    Checking touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
+ Documenting touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
+ Documenting touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+    Checking touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+    Checking touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+ Documenting touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+    Checking touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+ Documenting touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+    Checking touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+ Documenting touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+ Documenting md-5 v0.11.0
+ Documenting unicode-segmentation v1.13.3
+ Documenting nibarchive v0.1.0
+ Documenting unicode-linebreak v0.1.5
+ Documenting hound v3.5.1
+ Documenting touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
+    Finished `release` profile [optimized] target(s) in 3m 26s
+   Generated /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/doc/touchHLE/index.html
