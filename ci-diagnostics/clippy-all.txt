@@ -1,0 +1,200 @@
+src/audio.rs:516	error	dead_code	method `magic_cookie` is never used
+src/audio/music_bypass.rs:128	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/button_bind.rs:1271	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/button_bind.rs:2104	error	clippy::needless_range_loop	the loop variable `index` is only used to index `ui.pads`
+src/button_bind.rs:254	error	dead_code	method `point` is never used
+src/button_bind.rs:316	error	dead_code	method `label` is never used
+src/crash_handler.rs:232	error	clippy::needless_range_loop	the loop variable `i` is used to index `addrs`
+src/environment.rs:1747	error	clippy::explicit_counter_loop	the variable `i` is used as a loop counter
+src/environment/app_picker.rs:3182	error	clippy::too_many_arguments	this function has too many arguments (10/7)
+src/environment/app_picker.rs:4038	error	clippy::too_many_arguments	this function has too many arguments (8/7)
+src/environment/app_picker.rs:4132	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/environment/app_picker.rs:5227	error	clippy::too_many_arguments	this function has too many arguments (8/7)
+src/environment/app_picker.rs:6409	error	clippy::manual_clamp	clamp-like pattern without using clamp function
+src/environment/app_picker.rs:6412	error	clippy::manual_clamp	clamp-like pattern without using clamp function
+src/environment/app_picker/archive_store.rs:2342	error	clippy::too_many_arguments	this function has too many arguments (8/7)
+src/environment/app_picker/classic.rs:22	error	dead_code	variant `Destructive` is never constructed
+src/environment/app_picker/classic.rs:258	error	clippy::too_many_arguments	this function has too many arguments (8/7)
+src/font.rs:567	error	clippy::while_let_loop	this loop could be written as a `while let` loop
+src/font.rs:712	error	clippy::too_many_arguments	this function has too many arguments (8/7)
+src/frameworks.rs:95	error	dead_code	field `core_foundation` is never read
+src/frameworks/accelerate.rs:39	error	dead_code	constant `kFFTRadix2` is never used
+src/frameworks/audio_toolbox/audio_components.rs:406	error	clippy::field_reassign_with_default	field assignment outside of initializer for an instance created with Default::default()
+src/frameworks/audio_toolbox/audio_components.rs:439	error	clippy::field_reassign_with_default	field assignment outside of initializer for an instance created with Default::default()
+src/frameworks/audio_toolbox/audio_unit.rs:1408	error	clippy::while_let_loop	this loop could be written as a `while let` loop
+src/frameworks/audio_toolbox/audio_unit.rs:1723	error	dead_code	function `AudioUnitComplexRender` is never used
+src/frameworks/avfoundation/av_audio_session.rs:43	error	dead_code	constant `AVAudioSessionRecordPermissionUndetermined` is never used
+src/frameworks/avfoundation/av_audio_session.rs:85	error	dead_code	type alias `AVAudioSessionRouteChangeReason` is never used
+src/frameworks/common_crypto.rs:1190	error	clippy::needless_range_loop	the loop variable `i` is used to index `w`
+src/frameworks/common_crypto.rs:589	error	clippy::needless_range_loop	the loop variable `i` is used to index `DES_SBOX`
+src/frameworks/common_crypto.rs:603	error	clippy::needless_range_loop	the loop variable `round` is only used to index `subkeys`
+src/frameworks/core_animation.rs:83	error	dead_code	struct `CATransform3D` is never constructed
+src/frameworks/core_animation/ca_display_link.rs:67	error	clippy::field_reassign_with_default	field assignment outside of initializer for an instance created with Default::default()
+src/frameworks/core_animation/ca_eagl_layer.rs:26	error	dead_code	constant `kEAGLColorFormatRGB565` is never used
+src/frameworks/core_animation/ca_eagl_layer.rs:27	error	dead_code	constant `kEAGLColorFormatSRGBA8` is never used
+src/frameworks/core_animation/ca_eagl_layer.rs:769	error	dead_code	function `drawable_width` is never used
+src/frameworks/core_animation/ca_eagl_layer.rs:778	error	dead_code	function `drawable_height` is never used
+src/frameworks/core_foundation.rs:122	error	dead_code	field `cf_binary_heap` is never read
+src/frameworks/core_foundation/cf_file_descriptor.rs:51	error	dead_code	field `callout` is never read
+src/frameworks/core_foundation/cf_net_service.rs:1498	error	dead_code	field `service_type` is never read
+src/frameworks/core_foundation/cf_stream.rs:38	error	dead_code	constant `kCFStreamErrorDomainPOSIX` is never used
+src/frameworks/core_foundation/cf_stream.rs:39	error	dead_code	constant `kCFStreamErrorDomainMacOSStatus` is never used
+src/frameworks/core_foundation/cf_string.rs:2169	error	clippy::needless_range_loop	the loop variable `i` is only used to index `chars`
+src/frameworks/core_foundation/cf_string.rs:2196	error	clippy::needless_range_loop	the loop variable `j` is only used to index `result`
+src/frameworks/core_graphics.rs:68	error	dead_code	struct `State` is never constructed
+src/frameworks/core_graphics/cg_context.rs:96	error	dead_code	fields `offset_x`, `offset_y`, `blur`, and `color` are never read
+src/frameworks/core_graphics/cg_function.rs:129	error	dead_code	function `evaluate` is never used
+src/frameworks/core_graphics/cg_function.rs:32	error	dead_code	fields `domain_dimension`, `range_dimension`, `domain`, `range`, and `evaluate` are never read
+src/frameworks/core_graphics/cg_image.rs:110	error	clippy::wrong_self_convention	methods called `from_*` usually take no `self`
+src/frameworks/core_graphics/cg_pattern.rs:65	error	dead_code	fields `bounds`, `matrix`, `x_step`, `y_step`, `tiling`, and `is_colored` are never read
+src/frameworks/core_location.rs:105	error	dead_code	constant `CL_AUTHORIZATION_STATUS_AUTHORIZED` is never used
+src/frameworks/core_video.rs:422	error	dead_code	function `CVPixelBufferGetExtendedPixels` is never used
+src/frameworks/foundation/ab_people_picker_navigation_controller.rs:15	error	dead_code	type alias `ABPersonSortOrdering` is never used
+src/frameworks/foundation/ab_people_picker_navigation_controller.rs:17	error	dead_code	type alias `ABPersonCompositeNameFormat` is never used
+src/frameworks/foundation/chipmunk_space.rs:19	error	dead_code	struct `ChipmunkSpaceHostObject` is never constructed
+src/frameworks/foundation/chipmunk_space.rs:57	error	dead_code	struct `ChipmunkHastySpaceHostObject` is never constructed
+src/frameworks/foundation/chipmunk_space.rs:73	error	dead_code	constant `CLASSES` is never used
+src/frameworks/foundation/ns_calendar.rs:23	error	dead_code	constant `NSEraCalendarUnit` is never used
+src/frameworks/foundation/ns_calendar.rs:30	error	dead_code	constant `NSWeekCalendarUnit` is never used
+src/frameworks/foundation/ns_decimal_number.rs:20	error	dead_code	constant `NSRoundBankers` is never used
+src/frameworks/foundation/ns_decimal_number.rs:42	error	dead_code	fields `raise_on_exactness`, `raise_on_overflow`, `raise_on_underflow`, and `raise_on_divide_by_zero` are never read
+src/frameworks/foundation/ns_error.rs:25	error	dead_code	constant `NSFileReadUnknownError` is never used
+src/frameworks/foundation/ns_error.rs:29	error	dead_code	constant `NSURLErrorTimedOut` is never used
+src/frameworks/foundation/ns_file_manager.rs:1332	error	dead_code	function `is_directory` is never used
+src/frameworks/foundation/ns_file_manager.rs:57	error	dead_code	constant `NSFileHFSCreatorCode` is never used
+src/frameworks/foundation/ns_index_path.rs:121	error	clippy::needless_range_loop	the loop variable `i` is used to index `host.indexes`
+src/frameworks/foundation/ns_invocation.rs:417	error	clippy::needless_range_loop	the loop variable `ri` is used to index `host.retained_objects`
+src/frameworks/foundation/ns_invocation.rs:434	error	clippy::needless_range_loop	the loop variable `si` is used to index `host.copied_strings`
+src/frameworks/foundation/ns_invocation.rs:564	error	clippy::needless_range_loop	the loop variable `i` is used to index `argument_types`
+src/frameworks/foundation/ns_lock.rs:20	error	dead_code	type alias `NSInteger` is never used
+src/frameworks/foundation/ns_lock.rs:33	error	dead_code	struct `NSConditionLockState` is never constructed
+src/frameworks/foundation/ns_lock.rs:38	error	dead_code	struct `NSConditionLockHostObject` is never constructed
+src/frameworks/foundation/ns_object.rs:58	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/frameworks/foundation/ns_object_kvc.rs:16	error	dead_code	function `objc_argument_type` is never used
+src/frameworks/foundation/ns_undo_manager.rs:6	error	dead_code	fields `target`, `selector`, and `object` are never read
+src/frameworks/foundation/ns_url_request.rs:41	error	dead_code	field `handles_cookies` is never read
+src/frameworks/foundation/ns_uuid.rs:70	error	clippy::inherent_to_string	implementation of inherent method `to_string(&self) -> String` for type `frameworks::foundation::ns_uuid::UuidBytes`
+src/frameworks/foundation/ns_uuid.rs:70	error	clippy::wrong_self_convention	methods with the following characteristics: (`to_*` and `self` type is `Copy`) usually take `self` by value
+src/frameworks/foundation/ns_uuid.rs:83	error	clippy::wrong_self_convention	methods with the following characteristics: (`to_*` and `self` type is `Copy`) usually take `self` by value
+src/frameworks/game_kit/ad_banner_view.rs:49	error	dead_code	type alias `ADBannerContentSizeIdentifier` is never used
+src/frameworks/game_kit/ad_banner_view.rs:57	error	dead_code	fields `banner_loaded` and `action_in_progress` are never read
+src/frameworks/game_kit/ad_banner_view.rs:67	error	dead_code	field `loaded` is never read
+src/frameworks/game_kit/gk_matchmaker.rs:75	error	dead_code	struct `GKMatchmakerHostObject` is never constructed
+src/frameworks/libicucore.rs:11	error	dead_code	field `pattern_str` is never read
+src/frameworks/libxml2.rs:1047	error	clippy::unnecessary_cast	casting raw pointers to the same type and constness is unnecessary (`*const u8` -> `*const u8`)
+src/frameworks/media_player/movie_player.rs:738	error	clippy::manual_clamp	clamp-like pattern without using clamp function
+src/frameworks/media_toolbox.rs:236	error	dead_code	field `prepared` is never read
+src/frameworks/media_toolbox.rs:302	error	dead_code	function `prepare_tap` is never used
+src/frameworks/media_toolbox.rs:326	error	dead_code	function `unprepare_tap` is never used
+src/frameworks/media_toolbox.rs:347	error	dead_code	function `destroy_tap` is never used
+src/frameworks/metal.rs:526	error	clippy::needless_range_loop	the loop variable `component` is used to index `host.clear_color`
+src/frameworks/metal.rs:58	error	dead_code	fields `attributes`, `stride`, `step_function`, `step_rate`, `frame`, and `bounds` are never read
+src/frameworks/opengles/eagl.rs:3248	error	clippy::unnecessary_cast	casting raw pointers to the same type and constness is unnecessary (`*const u8` -> `*const u8`)
+src/frameworks/opengles/eagl.rs:3268	error	clippy::unnecessary_cast	casting raw pointers to the same type and constness is unnecessary (`*const u8` -> `*const u8`)
+src/frameworks/opengles/eagl.rs:3292	error	clippy::unnecessary_cast	casting raw pointers to the same type and constness is unnecessary (`*const u8` -> `*const u8`)
+src/frameworks/opengles/gles_guest.rs:4984	error	clippy::unnecessary_cast	casting raw pointers to the same type and constness is unnecessary (`*const u8` -> `*const u8`)
+src/frameworks/opengles/gles_guest.rs:5228	error	clippy::unnecessary_cast	casting raw pointers to the same type and constness is unnecessary (`*const u8` -> `*const u8`)
+src/frameworks/pass_kit.rs:24	error	dead_code	field `method_type` is never read
+src/frameworks/uikit.rs:1072	error	clippy::while_let_loop	this loop could be written as a `while let` loop
+src/frameworks/uikit/ui_font.rs:26	error	dead_code	fields `sans_regular_ja` and `sans_bold_ja` are never read
+src/frameworks/uikit/ui_navigation_bar.rs:20	error	dead_code	constant `UIBarStyleBlack` is never used
+src/frameworks/uikit/ui_pasteboard.rs:36	error	dead_code	struct `UILocalNotificationHostObject` is never constructed
+src/frameworks/uikit/ui_popover_controller.rs:16	error	dead_code	constant `UIPopoverArrowDirectionUp` is never used
+src/frameworks/uikit/ui_popover_controller.rs:17	error	dead_code	constant `UIPopoverArrowDirectionDown` is never used
+src/frameworks/uikit/ui_popover_controller.rs:18	error	dead_code	constant `UIPopoverArrowDirectionLeft` is never used
+src/frameworks/uikit/ui_popover_controller.rs:19	error	dead_code	constant `UIPopoverArrowDirectionRight` is never used
+src/frameworks/uikit/ui_screen.rs:31	error	dead_code	field `current_mode` is never read
+src/frameworks/uikit/ui_storyboard.rs:39	error	dead_code	constant `UIStoryboardSegueDestinationKey` is never used
+src/frameworks/uikit/ui_storyboard.rs:40	error	dead_code	constant `UIStoryboardSegueSourceKey` is never used
+src/frameworks/uikit/ui_storyboard.rs:42	error	dead_code	constant `CONSTANTS` is never used
+src/frameworks/uikit/ui_view.rs:145	error	dead_code	field `root_view_controller` is never read
+src/frameworks/uikit/ui_view/ui_collection_view.rs:52	error	dead_code	field `reuse_identifier` is never read
+src/frameworks/uikit/ui_view/ui_control/ui_slider.rs:206	error	clippy::manual_clamp	clamp-like pattern without using clamp function
+src/frameworks/uikit/ui_view/ui_control/ui_slider.rs:60	error	clippy::manual_clamp	clamp-like pattern without using clamp function
+src/frameworks/uikit/ui_view/ui_web_view.rs:25	error	dead_code	type alias `UIWebViewNavigationType` is never used
+src/frameworks/uikit/ui_view/ui_web_view.rs:876	error	dead_code	function `webview_did_remove_from_superview` is never used
+src/frameworks/uikit/ui_view/ui_window.rs:710	error	dead_code	constant `UIKeyboardBoundsUserInfoKey` is never used
+src/frameworks/uikit/ui_view_controller/ui_navigation_controller.rs:32	error	dead_code	field `interactve_pop_gesture_enabled` is never read
+src/fs.rs:1934	error	clippy::collapsible_match	this `if let` can be collapsed into the outer `if let`
+src/gles.rs:1661	error	dead_code	function `create_gles1_translator_ctx_no_parent_stack` is never used
+src/gles.rs:1671	error	dead_code	function `create_gles1_gles3_translator_ctx_no_parent_stack` is never used
+src/gles/gles1_native.rs:1750	error	clippy::too_many_arguments	this function has too many arguments (10/7)
+src/gles/gles1_native.rs:1809	error	clippy::too_many_arguments	this function has too many arguments (9/7)
+src/gles/gles1_native.rs:324	error	dead_code	field `discard_ext` is never read
+src/gles/gles1_native.rs:954	error	clippy::empty_line_after_doc_comments	empty line after doc comment
+src/gles/gles1_on_gl2.rs:910	error	clippy::needless_range_loop	the loop variable `c` is used to index `out`
+src/gles/gles1_on_gl2.rs:915	error	clippy::unnecessary_cast	casting raw pointers to the same type and constness is unnecessary (`*const u8` -> `*const u8`)
+src/gles/gles1_on_gles2.rs:142	error	dead_code	fields `fixed_buffers` and `mapped_buffer` are never read
+src/gles/gles1_on_gles2.rs:1497	error	clippy::needless_range_loop	the loop variable `index` is used to index `values`
+src/gles/gles1_on_gles2.rs:1520	error	clippy::needless_range_loop	the loop variable `i` is used to index `values`
+src/gles/gles1_on_gles2.rs:1731	error	clippy::needless_range_loop	the loop variable `i` is used to index `values`
+src/gles/gles1_on_gles2.rs:300	error	dead_code	field `gles3` is never read
+src/gles/gles1_on_gles2.rs:3320	error	clippy::needless_range_loop	the loop variable `unit` is used to index `self.state.texture`
+src/gles/gles1_on_gles2.rs:3702	error	clippy::needless_range_loop	the loop variable `unit` is used to index `self.state.texture`
+src/gles/gles2_native.rs:476	error	clippy::needless_range_loop	the loop variable `i` is used to index `bytes`
+src/gles/gles2_native.rs:629	error	dead_code	fields `discard_ext` and `map_buffer_stagings` are never read
+src/gles/gles3_native.rs:37	error	dead_code	enum `FallbackMapKind` is never used
+src/gles/gles3_native.rs:44	error	dead_code	struct `FallbackMapping` is never constructed
+src/gles/gles3_native.rs:55	error	dead_code	static `FALLBACK_MAPPINGS` is never used
+src/gles/gles3_native.rs:57	error	dead_code	function `fallback_mappings` is never used
+src/gles/gles3_native.rs:62	error	dead_code	function `query_buffer_size_native` is never used
+src/gles/gles3_native.rs:68	error	dead_code	function `register_fallback_mapping` is never used
+src/gles/gles3_native.rs:90	error	dead_code	function `take_fallback_mapping` is never used
+src/gles/gles3_native.rs:94	error	dead_code	function `alloc_mirror` is never used
+src/gles/gles3_native.rs:98	error	dead_code	function `free_mirror` is never used
+src/gles/gles_generic.rs:520	error	dead_code	multiple methods are never used
+src/gles/util.rs:210	error	dead_code	variant `FloatSpecial` is never constructed
+src/libc/codesign.rs:45	error	dead_code	function `write_bytes` is never used
+src/libc/dispatch.rs:66	error	dead_code	constant `DISPATCH_QUEUE_CONCURRENT` is never used
+src/libc/ifaddrs.rs:14	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/libc/ifaddrs.rs:146	error	dead_code	fields `netmask` and `broadcast` are never read
+src/libc/mach/arm/task.rs:128	error	clippy::too_many_arguments	this function has too many arguments (8/7)
+src/libc/mach/arm/task.rs:60	error	dead_code	type alias `MachExceptionType` is never used
+src/libc/mach/arm/task.rs:61	error	dead_code	constant `EXC_BAD_ACCESS` is never used
+src/libc/mach/arm/task.rs:64	error	dead_code	type alias `MachExceptionMaskType` is never used
+src/libc/mach/arm/task.rs:65	error	dead_code	constant `EXC_MASK_BAD_ACCESS` is never used
+src/libc/mach/arm/thread_act.rs:20	error	dead_code	type alias `task_t` is never used
+src/libc/mach/arm/thread_act.rs:23	error	dead_code	type alias `thread_act_array_t` is never used
+src/libc/mach/arm/thread_act.rs:27	error	dead_code	type alias `exception_mask_t` is never used
+src/libc/mach/arm/thread_act.rs:28	error	dead_code	type alias `exception_behavior_t` is never used
+src/libc/mach/arm/thread_act.rs:43	error	dead_code	function `task_threads` is never used
+src/libc/mach/arm/thread_act.rs:74	error	dead_code	type alias `MachExceptionType` is never used
+src/libc/mach/arm/thread_act.rs:75	error	dead_code	constant `EXC_BAD_ACCESS` is never used
+src/libc/mach/arm/thread_act.rs:78	error	dead_code	type alias `MachExceptionMaskType` is never used
+src/libc/mach/arm/thread_act.rs:79	error	dead_code	constant `EXC_MASK_BAD_ACCESS` is never used
+src/libc/mach/arm/thread_act.rs:82	error	dead_code	type alias `MachExceptionBehaviourType` is never used
+src/libc/mach/arm/thread_act.rs:83	error	dead_code	constant `EXCEPTION_DEFAULT` is never used
+src/libc/mach/arm/thread_act.rs:85	error	dead_code	function `task_set_exception_ports` is never used
+src/libc/mach/exception.rs:45	error	clippy::too_many_arguments	this function has too many arguments (9/7)
+src/libc/mach/mach_port.rs:171	error	clippy::too_many_arguments	this function has too many arguments (8/7)
+src/libc/mach/thread_info.rs:475	error	clippy::too_many_arguments	this function has too many arguments (11/7)
+src/libc/mach/vm_map.rs:176	error	clippy::too_many_arguments	this function has too many arguments (12/7)
+src/libc/mach_o.rs:47	error	clippy::field_reassign_with_default	field assignment outside of initializer for an instance created with Default::default()
+src/libc/net/if_.rs:14	error	dead_code	struct `if_nameindex` is never constructed
+src/libc/net/if_.rs:16	error	dead_code	function `if_nameindex` is never used
+src/libc/netdb.rs:783	error	clippy::too_many_arguments	this function has too many arguments (8/7)
+src/libc/posix_io/stat.rs:205	error	clippy::field_reassign_with_default	field assignment outside of initializer for an instance created with Default::default()
+src/libc/pthread/cond.rs:127	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/libc/sched.rs:27	error	dead_code	constant `SCHED_OTHER` is never used
+src/libc/stdio.rs:48	error	dead_code	field `next_temporary_file_id` is never read
+src/libc/stdlib.rs:1303	error	dead_code	function `mbstowcs` is never used
+src/libc/stdlib.rs:1324	error	dead_code	function `wcstombs` is never used
+src/libc/string.rs:638	error	dead_code	function `strerror` is never used
+src/libc/unistd.rs:779	error	dead_code	constant `IOPOL_IMPORTANT` is never used
+src/libc/uuid.rs:132	error	clippy::needless_range_loop	the loop variable `i` is used to index `bytes`
+src/mem.rs:113	error	dead_code	method `non_null` is never used
+src/objc.rs:262	error	dead_code	constant `OBJC_ASSOCIATION_ASSIGN` is never used
+src/objc/classes.rs:3123	error	clippy::explicit_counter_loop	the variable `offset` is used as a loop counter
+src/objc/messages.rs:1856	error	dead_code	field `parent` is never read
+src/objc/messages.rs:575	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/paths.rs:145	error	dead_code	constant `PHOTO_ALBUM_DIR` is never used
+src/trainer.rs:231	error	dead_code	field `freeze` is never read
+src/trainer/classify.rs:127	error	dead_code	method `observe` is never used
+src/trainer_ui.rs:1186	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/trainer_ui.rs:192	error	dead_code	function `set_hardware_enabled` is never used
+src/trainer_ui.rs:51	error	dead_code	variant `ApplyHack` is never constructed
+src/trainer_ui.rs:895	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/trainer_ui.rs:901	error	clippy::type_complexity	very complex type used. Consider factoring parts into `type` definitions
+src/window/native_aspect_ratio.rs:568	error	clippy::missing_transmute_annotations	transmute used without annotations
+src/window/native_aspect_ratio.rs:569	error	clippy::missing_transmute_annotations	transmute used without annotations
+src/window/native_aspect_ratio.rs:570	error	clippy::missing_transmute_annotations	transmute used without annotations

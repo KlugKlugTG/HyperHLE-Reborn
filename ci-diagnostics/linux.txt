@@ -25,10 +25,611 @@ warning: method `label` is never used
     |        ^^^^^
 
 warning: `touchHLE` (lib) generated 125 warnings
-    Finished `release` profile [optimized] target(s) in 5m 59s
+    Finished `release` profile [optimized] target(s) in 6m 20s
 ===== clippy =====
 clippy_rc=101
+1:error: empty line after doc comment
+2-   --> src/gles/gles1_native.rs:954:5
+3-    |
+4-954 | /     /// nearest/linear intent. See `TexImage2D` for why.
+5-955 | |
+6-    | |_^
+7-956 |       unsafe fn TexSubImage2D(
+8-    |       ----------------------- the comment documents this function
+9-    |
+10-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#empty_line_after_doc_comments
+11-    = note: `-D clippy::empty-line-after-doc-comments` implied by `-D warnings`
+12-    = help: to override `-D warnings` add `#[allow(clippy::empty_line_after_doc_comments)]`
+13-    = help: if the empty line is unintentional, remove it
+14-
+15:error: method `magic_cookie` is never used
+16-   --> src/audio.rs:516:12
+17-    |
+18-168 | impl AudioFile {
+19-    | -------------- method in this implementation
+20-...
+21-516 |     pub fn magic_cookie(&self) -> &[u8] {
+22-    |            ^^^^^^^^^^^^
+23-    |
+24-    = note: `-D dead-code` implied by `-D warnings`
+25-    = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+26-
+27:error: variant `Destructive` is never constructed
+28-  --> src/environment/app_picker/classic.rs:22:67
+29-   |
+30-22 | pub(super) enum Finish { Navigation, BarButton, Silver, Selected, Destructive, Track, BlueTrack, Knob, TabBar, Alert }
+31-   |                 ------ variant in this enum                       ^^^^^^^^^^^
+32-   |
+33-   = note: `Finish` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+34-
+35:error: field `core_foundation` is never read
+36-  --> src/frameworks.rs:95:5
+37-   |
+38-91 | pub struct State {
+39-   |            ----- field in this struct
+40-...
+41-95 |     core_foundation: core_foundation::State,
+42-   |     ^^^^^^^^^^^^^^^
+43-
+44:error: constant `kFFTRadix2` is never used
+45-  --> src/frameworks/accelerate.rs:39:7
+46-   |
+47-39 | const kFFTRadix2: i32 = 0;
+48-   |       ^^^^^^^^^^
+49-
+50:error: function `AudioUnitComplexRender` is never used
+51-    --> src/frameworks/audio_toolbox/audio_unit.rs:1723:4
+52-     |
+53-1723 | fn AudioUnitComplexRender(
+54-     |    ^^^^^^^^^^^^^^^^^^^^^^
+55-
+56:error: constant `AVAudioSessionRecordPermissionUndetermined` is never used
+57-  --> src/frameworks/avfoundation/av_audio_session.rs:43:11
+58-   |
+59-43 | pub const AVAudioSessionRecordPermissionUndetermined: u32 = u32::from_be_bytes(*b"undt");
+60-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+61-
+62:error: type alias `AVAudioSessionRouteChangeReason` is never used
+63-  --> src/frameworks/avfoundation/av_audio_session.rs:85:6
+64-   |
+65-85 | type AVAudioSessionRouteChangeReason = NSUInteger;
+66-   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+67-
+68:error: struct `CATransform3D` is never constructed
+69-  --> src/frameworks/core_animation.rs:83:12
+70-   |
+71-83 | pub struct CATransform3D {
+72-   |            ^^^^^^^^^^^^^
+73-
+74:error: constant `kEAGLColorFormatRGB565` is never used
+75-  --> src/frameworks/core_animation/ca_eagl_layer.rs:26:11
+76-   |
+77-26 | pub const kEAGLColorFormatRGB565: &str = "RGB565";
+78-   |           ^^^^^^^^^^^^^^^^^^^^^^
+79-
+80:error: constant `kEAGLColorFormatSRGBA8` is never used
+81-  --> src/frameworks/core_animation/ca_eagl_layer.rs:27:11
+82-   |
+83-27 | pub const kEAGLColorFormatSRGBA8: &str = "SRGBA8";
+84-   |           ^^^^^^^^^^^^^^^^^^^^^^
+85-
+86:error: function `drawable_width` is never used
+87-   --> src/frameworks/core_animation/ca_eagl_layer.rs:769:8
+88-    |
+89-769 | pub fn drawable_width(env: &mut Environment, layer: id) -> u32 {
+90-    |        ^^^^^^^^^^^^^^
+91-
+92:error: function `drawable_height` is never used
+93-   --> src/frameworks/core_animation/ca_eagl_layer.rs:778:8
+94-    |
+95-778 | pub fn drawable_height(env: &mut Environment, layer: id) -> u32 {
+96-    |        ^^^^^^^^^^^^^^^
+97-
+98:error: field `cf_binary_heap` is never read
+99-   --> src/frameworks/core_foundation.rs:122:9
+100-    |
+101-121 | pub struct State {
+102-    |            ----- field in this struct
+103-122 |     pub cf_binary_heap: cf_binary_heap::CFBinaryHeapState,
+104-    |         ^^^^^^^^^^^^^^
+105-
+106:error: field `callout` is never read
+107-  --> src/frameworks/core_foundation/cf_file_descriptor.rs:51:5
+108-   |
+109-48 | struct CFFileDescriptorHostObject {
+110-   |        -------------------------- field in this struct
+111-...
+112-51 |     callout: GuestFunction,
+113-   |     ^^^^^^^
+114-
+115:error: field `service_type` is never read
+116-    --> src/frameworks/core_foundation/cf_net_service.rs:1498:9
+117-     |
+118-1495 | pub struct DiscoveredService {
+119-     |            ----------------- field in this struct
+120-...
+121-1498 |     pub service_type: String,
+122-     |         ^^^^^^^^^^^^
+123-
+124:error: constant `kCFStreamErrorDomainPOSIX` is never used
+125-  --> src/frameworks/core_foundation/cf_stream.rs:38:7
+126-   |
+127-38 | const kCFStreamErrorDomainPOSIX: CFStreamErrorDomain = 1;
+128-   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+129-
+130:error: constant `kCFStreamErrorDomainMacOSStatus` is never used
+131-  --> src/frameworks/core_foundation/cf_stream.rs:39:7
+132-   |
+133-39 | const kCFStreamErrorDomainMacOSStatus: CFStreamErrorDomain = 2;
+134-   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+135-
+136:error: struct `State` is never constructed
+137-  --> src/frameworks/core_graphics.rs:68:12
+138-   |
+139-68 | pub struct State {
+140-   |            ^^^^^
+141-
+142:error: fields `offset_x`, `offset_y`, `blur`, and `color` are never read
+143-  --> src/frameworks/core_graphics/cg_context.rs:96:9
+144-   |
+145-94 | pub struct CGShadowState {
+146-   |            ------------- fields in this struct
+147-95 |     pub enabled: bool,
+148-96 |     pub offset_x: CGFloat,
+149-   |         ^^^^^^^^
+150-97 |     pub offset_y: CGFloat,
+151-   |         ^^^^^^^^
+152-98 |     pub blur: CGFloat,
+153-   |         ^^^^
+154-99 |     pub color: (CGFloat, CGFloat, CGFloat, CGFloat),
+155-   |         ^^^^^
+156-   |
+157-   = note: `CGShadowState` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+158-
+159:error: fields `domain_dimension`, `range_dimension`, `domain`, `range`, and `evaluate` are never read
+160-  --> src/frameworks/core_graphics/cg_function.rs:32:5
+161-   |
+162-30 | pub struct CGFunctionHostObject {
+163-   |            -------------------- fields in this struct
+164-31 |     info: MutVoidPtr,
+165-32 |     domain_dimension: GuestUSize,
+166-   |     ^^^^^^^^^^^^^^^^
+167-33 |     range_dimension: GuestUSize,
+168-   |     ^^^^^^^^^^^^^^^
+169-34 |     /// 2 floats per input dimension (min, max); empty if no domain given.
+170-35 |     domain: Vec<CGFloat>,
+171-   |     ^^^^^^
+172-36 |     /// 2 floats per output dimension; empty if no range given.
+173-37 |     range: Vec<CGFloat>,
+174-   |     ^^^^^
+175-38 |     evaluate: u32,
+176-   |     ^^^^^^^^
+177-
+178:error: function `evaluate` is never used
+179-   --> src/frameworks/core_graphics/cg_function.rs:129:8
+180-    |
+181-129 | pub fn evaluate(env: &mut Environment, f: CGFunctionRef, input: &[CGFloat]) -> Vec<CGFloat> {
+182-    |        ^^^^^^^^
+183-
+184:error: fields `bounds`, `matrix`, `x_step`, `y_step`, `tiling`, and `is_colored` are never read
+185-  --> src/frameworks/core_graphics/cg_pattern.rs:65:5
+186-   |
+187-61 | struct CGPatternHostObject {
+188-   |        ------------------- fields in this struct
+189-...
+190-65 |     bounds: CGRect,
+191-   |     ^^^^^^
+192-66 |     /// Pattern → user space transform.
+193-67 |     matrix: CGAffineTransform,
+194-   |     ^^^^^^
+195-68 |     /// Horizontal/vertical pattern repetition step (in pattern space).
+196-69 |     x_step: CGFloat,
+197-   |     ^^^^^^
+198-70 |     y_step: CGFloat,
+199-   |     ^^^^^^
+200-71 |     /// Tile anti-aliasing strategy.
+201-72 |     tiling: CGPatternTiling,
+202-   |     ^^^^^^
+203-...
+204-75 |     is_colored: bool,
+205-   |     ^^^^^^^^^^
+206-
+207:error: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED` is never used
+208-   --> src/frameworks/core_location.rs:105:7
+209-    |
+210-105 | const CL_AUTHORIZATION_STATUS_AUTHORIZED: CLAuthorizationStatus = 3; // iOS <8 name
+211-    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+212-
+213:error: function `CVPixelBufferGetExtendedPixels` is never used
+214-   --> src/frameworks/core_video.rs:422:8
+215-    |
+216-422 | pub fn CVPixelBufferGetExtendedPixels(
+217-    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+218-
+219:error: type alias `ABPersonSortOrdering` is never used
+220-  --> src/frameworks/foundation/ab_people_picker_navigation_controller.rs:15:10
+221-   |
+222-15 | pub type ABPersonSortOrdering = u32;
+223-   |          ^^^^^^^^^^^^^^^^^^^^
+224-
+225:error: type alias `ABPersonCompositeNameFormat` is never used
+226-  --> src/frameworks/foundation/ab_people_picker_navigation_controller.rs:17:10
+227-   |
+228-17 | pub type ABPersonCompositeNameFormat = u32;
+229-   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+230-
+231:error: struct `ChipmunkSpaceHostObject` is never constructed
+232-  --> src/frameworks/foundation/chipmunk_space.rs:19:12
+233-   |
+234-19 | pub struct ChipmunkSpaceHostObject {
+235-   |            ^^^^^^^^^^^^^^^^^^^^^^^
+236-
+237:error: struct `ChipmunkHastySpaceHostObject` is never constructed
+238-  --> src/frameworks/foundation/chipmunk_space.rs:57:12
+239-   |
+240-57 | pub struct ChipmunkHastySpaceHostObject {
+241-   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+242-
+243:error: constant `CLASSES` is never used
+244-  --> src/frameworks/foundation/chipmunk_space.rs:73:11
+245-   |
+246-73 | pub const CLASSES: ClassExports = objc_classes! {
+247-   |           ^^^^^^^
+248-
+249:error: constant `NSEraCalendarUnit` is never used
+250-  --> src/frameworks/foundation/ns_calendar.rs:23:11
+251-   |
+252-23 | pub const NSEraCalendarUnit: NSUInteger = 1 << 1; // kCFCalendarUnitEra
+253-   |           ^^^^^^^^^^^^^^^^^
+254-
+255:error: constant `NSWeekCalendarUnit` is never used
+256-  --> src/frameworks/foundation/ns_calendar.rs:30:11
+257-   |
+258-30 | pub const NSWeekCalendarUnit: NSUInteger = 1 << 8; // kCFCalendarUnitWeek
+259-   |           ^^^^^^^^^^^^^^^^^^
+260-
+261:error: constant `NSRoundBankers` is never used
+262-  --> src/frameworks/foundation/ns_decimal_number.rs:20:7
+263-   |
+264-20 | const NSRoundBankers: NSRoundingMode = 3; // round half to even
+265-   |       ^^^^^^^^^^^^^^
+266-
+267:error: fields `raise_on_exactness`, `raise_on_overflow`, `raise_on_underflow`, and `raise_on_divide_by_zero` are never read
+268-  --> src/frameworks/foundation/ns_decimal_number.rs:42:5
+269-   |
+270-39 | struct NSDecimalNumberHandlerHostObject {
+271-   |        -------------------------------- fields in this struct
+272-...
+273-42 |     raise_on_exactness: bool,
+274-   |     ^^^^^^^^^^^^^^^^^^
+275-43 |     raise_on_overflow: bool,
+276-   |     ^^^^^^^^^^^^^^^^^
+277-44 |     raise_on_underflow: bool,
+278-   |     ^^^^^^^^^^^^^^^^^^
+279-45 |     raise_on_divide_by_zero: bool,
+280-   |     ^^^^^^^^^^^^^^^^^^^^^^^
+281-
+282:error: constant `NSFileReadUnknownError` is never used
+283-  --> src/frameworks/foundation/ns_error.rs:25:11
+284-   |
+285-25 | pub const NSFileReadUnknownError: NSInteger = 256;
+286-   |           ^^^^^^^^^^^^^^^^^^^^^^
+287-
+288:error: constant `NSURLErrorTimedOut` is never used
+289-  --> src/frameworks/foundation/ns_error.rs:29:11
+290-   |
+291-29 | pub const NSURLErrorTimedOut: NSInteger = -1001;
+292-   |           ^^^^^^^^^^^^^^^^^^
+293-
+294:error: constant `NSFileHFSCreatorCode` is never used
+295-  --> src/frameworks/foundation/ns_file_manager.rs:57:11
+296-   |
+297-57 | pub const NSFileHFSCreatorCode: &str = "NSFileHFSCreatorCode";
+298-   |           ^^^^^^^^^^^^^^^^^^^^
+299-
+300:error: function `is_directory` is never used
+301-    --> src/frameworks/foundation/ns_file_manager.rs:1332:8
+302-     |
+303-1332 | pub fn is_directory(env: &mut Environment, path: id) -> bool {
+304-     |        ^^^^^^^^^^^^
+305-
+306:error: type alias `NSInteger` is never used
+307-  --> src/frameworks/foundation/ns_lock.rs:20:6
+308-   |
+309-20 | type NSInteger = i32;
+310-   |      ^^^^^^^^^
+311-
+312:error: struct `NSConditionLockState` is never constructed
+313-  --> src/frameworks/foundation/ns_lock.rs:33:8
+314-   |
+315-33 | struct NSConditionLockState {
+316-   |        ^^^^^^^^^^^^^^^^^^^^
+317-
+318:error: struct `NSConditionLockHostObject` is never constructed
+319-  --> src/frameworks/foundation/ns_lock.rs:38:8
+320-   |
+321-38 | struct NSConditionLockHostObject {
+322-   |        ^^^^^^^^^^^^^^^^^^^^^^^^^
+323-
+324:error: function `objc_argument_type` is never used
+325-  --> src/frameworks/foundation/ns_object_kvc.rs:16:15
+326-   |
+327-16 | pub(super) fn objc_argument_type(encoding: &[u8], argument_index: usize) -> Option<u8> {
+328-   |               ^^^^^^^^^^^^^^^^^^
+329-
+330:error: fields `target`, `selector`, and `object` are never read
+331- --> src/frameworks/foundation/ns_undo_manager.rs:6:9
+332-  |
+333-5 | pub struct UndoAction {
+334-  |            ---------- fields in this struct
+335-6 |     pub target: id,
+336-  |         ^^^^^^
+337-7 |     pub selector: SEL,
+338-  |         ^^^^^^^^
+339-8 |     pub object: id,
+340-  |         ^^^^^^
+341-
+342:error: field `handles_cookies` is never read
+343-  --> src/frameworks/foundation/ns_url_request.rs:41:5
+344-   |
+345-32 | struct NSURLRequestHostObject {
+346-   |        ---------------------- field in this struct
+347-...
+348-41 |     handles_cookies: bool,
+349-   |     ^^^^^^^^^^^^^^^
+350-
+351:error: type alias `ADBannerContentSizeIdentifier` is never used
+352-  --> src/frameworks/game_kit/ad_banner_view.rs:49:6
+353-   |
+354-49 | type ADBannerContentSizeIdentifier = id; // NSString*
+355-   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+356-
+357:error: fields `banner_loaded` and `action_in_progress` are never read
+358-  --> src/frameworks/game_kit/ad_banner_view.rs:57:5
+359-   |
+360-54 | struct ADBannerViewHostObject {
+361-   |        ---------------------- fields in this struct
+362-...
+363-57 |     banner_loaded: bool,
+364-   |     ^^^^^^^^^^^^^
+365-58 |     action_in_progress: bool,
+366-   |     ^^^^^^^^^^^^^^^^^^
+367-
+368:error: field `loaded` is never read
+369-  --> src/frameworks/game_kit/ad_banner_view.rs:67:5
+370-   |
+371-65 | struct ADInterstitialAdHostObject {
+372-   |        -------------------------- field in this struct
+373-66 |     delegate: id,
+374-67 |     loaded: bool,
+375-   |     ^^^^^^
+376-
+377:error: struct `GKMatchmakerHostObject` is never constructed
+378-  --> src/frameworks/game_kit/gk_matchmaker.rs:75:8
+379-   |
+380-75 | struct GKMatchmakerHostObject;
+381-   |        ^^^^^^^^^^^^^^^^^^^^^^
+382-
+383:error: field `pattern_str` is never read
+384-  --> src/frameworks/libicucore.rs:11:5
+385-   |
+386- 9 | struct RegexState {
+387-   |        ---------- field in this struct
+388-10 |     re: Regex,
+389-11 |     pattern_str: String,
+390-   |     ^^^^^^^^^^^
+391-
+392:error: field `prepared` is never read
+393-   --> src/frameworks/media_toolbox.rs:236:5
+394-    |
+395-233 | struct TapState {
+396-    |        -------- field in this struct
+397-...
+398-236 |     prepared: bool,
+399-    |     ^^^^^^^^
+400-
+401:error: function `prepare_tap` is never used
+402-   --> src/frameworks/media_toolbox.rs:302:4
+403-    |
+404-302 | fn prepare_tap(
+405-    |    ^^^^^^^^^^^
+406-
+407:error: function `unprepare_tap` is never used
+408-   --> src/frameworks/media_toolbox.rs:326:4
+409-    |
+410-326 | fn unprepare_tap(env: &mut Environment, tap: MTAudioProcessingTapRef) {
+411-    |    ^^^^^^^^^^^^^
+412-
+413:error: function `destroy_tap` is never used
+414-   --> src/frameworks/media_toolbox.rs:347:4
+415-    |
+416-347 | fn destroy_tap(env: &mut Environment, tap: MTAudioProcessingTapRef) {
+417-    |    ^^^^^^^^^^^
+418-
+419:error: fields `attributes`, `stride`, `step_function`, `step_rate`, `frame`, and `bounds` are never read
+420-  --> src/frameworks/metal.rs:58:5
+421-   |
+422-40 | struct MetalObjectHostObject {
+423-   |        --------------------- fields in this struct
+424-...
+425-58 |     attributes: id,
+426-   |     ^^^^^^^^^^
+427-59 |     stride: NSUInteger,
+428-   |     ^^^^^^
+429-...
+430-62 |     step_function: NSUInteger,
+431-   |     ^^^^^^^^^^^^^
+432-63 |     step_rate: NSUInteger,
+433-   |     ^^^^^^^^^
+434-...
+435-70 |     frame: CGRect,
+436-   |     ^^^^^
+437-71 |     bounds: CGRect,
+438-   |     ^^^^^^
+439-
+440:error: field `method_type` is never read
+441-  --> src/frameworks/pass_kit.rs:24:16
+442-   |
+443-21 | pub(crate) struct PKPaymentHostObject {
+444-   |                   ------------------- field in this struct
+445-...
+446-24 |     pub(crate) method_type: u32,
+447-   |                ^^^^^^^^^^^
+448-
+449:error: fields `sans_regular_ja` and `sans_bold_ja` are never read
+450-  --> src/frameworks/uikit/ui_font.rs:26:5
+451-   |
+452-23 | pub(super) struct State {
+453-   |                   ----- fields in this struct
+454-...
+455-26 |     sans_regular_ja: Option<Font>,
+456-   |     ^^^^^^^^^^^^^^^
+457-27 |     sans_bold_ja: Option<Font>,
+458-   |     ^^^^^^^^^^^^
+459-
+460:error: constant `UIBarStyleBlack` is never used
+461-  --> src/frameworks/uikit/ui_navigation_bar.rs:20:7
+462-   |
+463-20 | const UIBarStyleBlack: UIBarStyle = 1;
+464-   |       ^^^^^^^^^^^^^^^
+465-
+466:error: struct `UILocalNotificationHostObject` is never constructed
+467-  --> src/frameworks/uikit/ui_pasteboard.rs:36:8
+468-   |
+469-36 | struct UILocalNotificationHostObject {
+470-   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+471-
+472:error: constant `UIPopoverArrowDirectionUp` is never used
+473-  --> src/frameworks/uikit/ui_popover_controller.rs:16:11
+474-   |
+475-16 | pub const UIPopoverArrowDirectionUp: UIPopoverArrowDirection = 1 << 0;
+476-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+477-
+478:error: constant `UIPopoverArrowDirectionDown` is never used
+479-  --> src/frameworks/uikit/ui_popover_controller.rs:17:11
+480-   |
+481-17 | pub const UIPopoverArrowDirectionDown: UIPopoverArrowDirection = 1 << 1;
+482-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+483-
+484:error: constant `UIPopoverArrowDirectionLeft` is never used
+485-  --> src/frameworks/uikit/ui_popover_controller.rs:18:11
+486-   |
+487-18 | pub const UIPopoverArrowDirectionLeft: UIPopoverArrowDirection = 1 << 2;
+488-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+489-
+490:error: constant `UIPopoverArrowDirectionRight` is never used
+491-  --> src/frameworks/uikit/ui_popover_controller.rs:19:11
+492-   |
+493-19 | pub const UIPopoverArrowDirectionRight: UIPopoverArrowDirection = 1 << 3;
+494-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+495-
+496:error: field `current_mode` is never read
+497-  --> src/frameworks/uikit/ui_screen.rs:31:5
+498-   |
+499-29 | pub struct State {
+500-   |            ----- field in this struct
+501-30 |     main_screen: Option<id>,
+502-31 |     current_mode: Option<id>,
+503-   |     ^^^^^^^^^^^^
+504-
+505:error: constant `UIStoryboardSegueDestinationKey` is never used
+506-  --> src/frameworks/uikit/ui_storyboard.rs:39:11
+507-   |
+508-39 | pub const UIStoryboardSegueDestinationKey: &str = "destination";
+509-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+510-
+511:error: constant `UIStoryboardSegueSourceKey` is never used
+512-  --> src/frameworks/uikit/ui_storyboard.rs:40:11
+513-   |
+514-40 | pub const UIStoryboardSegueSourceKey: &str = "source";
+515-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+516-
+517:error: constant `CONSTANTS` is never used
+518-  --> src/frameworks/uikit/ui_storyboard.rs:42:11
+519-   |
+520-42 | pub const CONSTANTS: ConstantExports = &[
+521-   |           ^^^^^^^^^
+522-
+523:error: field `root_view_controller` is never read
+524-   --> src/frameworks/uikit/ui_view.rs:145:5
+525-    |
+526-138 | pub(crate) struct UIViewHostObject {
+527-    |                   ---------------- field in this struct
+528-...
+529-145 |     root_view_controller: id,
+530-    |     ^^^^^^^^^^^^^^^^^^^^
+531-
+532:error: field `reuse_identifier` is never read
+533-  --> src/frameworks/uikit/ui_view/ui_collection_view.rs:52:5
+534-   |
+535-45 | struct UICollectionViewCellHostObject {
+536-   |        ------------------------------ field in this struct
+537-...
+538-52 |     reuse_identifier: id,
+539-   |     ^^^^^^^^^^^^^^^^
+540-
+541:error: type alias `UIWebViewNavigationType` is never used
+542-  --> src/frameworks/uikit/ui_view/ui_web_view.rs:25:10
+543-   |
+544-25 | pub type UIWebViewNavigationType = i32;
+545-   |          ^^^^^^^^^^^^^^^^^^^^^^^
+546-
+547:error: function `webview_did_remove_from_superview` is never used
+548-   --> src/frameworks/uikit/ui_view/ui_web_view.rs:876:15
+549-    |
+550-876 | pub(crate) fn webview_did_remove_from_superview(env: &mut Environment, this: id) {
+551-    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+552-
+553:error: constant `UIKeyboardBoundsUserInfoKey` is never used
+554-   --> src/frameworks/uikit/ui_view/ui_window.rs:710:11
+555-    |
+556-710 | pub const UIKeyboardBoundsUserInfoKey: &str = "UIKeyboardBoundsUserInfoKey";
+557-    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+558-
+559:error: field `interactve_pop_gesture_enabled` is never read
+560-  --> src/frameworks/uikit/ui_view_controller/ui_navigation_controller.rs:32:5
+561-   |
+562-20 | struct UINavigationControllerHostObject {
+563-   |        -------------------------------- field in this struct
+564-...
+565-32 |     interactve_pop_gesture_enabled: bool,
+566-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+567-
+568:error: function `create_gles1_translator_ctx_no_parent_stack` is never used
+569-    --> src/gles.rs:1661:8
+570-     |
+571-1661 | pub fn create_gles1_translator_ctx_no_parent_stack(
+572-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+573-
+574:error: function `create_gles1_gles3_translator_ctx_no_parent_stack` is never used
+575-    --> src/gles.rs:1671:8
+576-     |
+577-1671 | pub fn create_gles1_gles3_translator_ctx_no_parent_stack(
+578-     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+579-
+580:error: field `discard_ext` is never read
+581-   --> src/gles/gles1_native.rs:324:5
+582-    |
+583-304 | pub struct GLES1Native<'gl_ctx> {
+584-    |            ----------- field in this struct
+585-...
+586-324 |     discard_ext: bool,
+587-    |     ^^^^^^^^^^^
+588-
+589:error: fields `fixed_buffers` and `mapped_buffer` are never read
+590-   --> src/gles/gles1_on_gles2.rs:142:5
+591-    |
+592-112 | struct TranslatorState {
+593-    |        --------------- fields in this struct
+594-...
+595-142 |     fixed_buffers: [Vec<GLfloat>; 3],
+596-    |     ^^^^^^^^^^^^^
+597-...
+598-149 |     mapped_buffer: Option<(GLenum, GLuint)>,
+599-    |     ^^^^^^^^^^^^^
+600-
 ----- tail -----
+   --> src/window/native_aspect_ratio.rs:568:58
     |
 568 |                     get_normal_hints: unsafe { std::mem::transmute(get) },
     |                                                          ^^^^^^^^^ help: consider adding missing annotations: `transmute::<*mut libc::c_void, unsafe extern "C" fn(*mut libc::c_void, u64, *mut window::native_aspect_ratio::platform::SizeHints, *mut i64) -> i32>`
@@ -53,32 +654,31 @@ error: transmute used without annotations
     |
     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#missing_transmute_annotations
 
-error: could not compile `touchHLE` (lib) due to 200 previous errors
 ===== doc =====
 doc_rc=0
 ----- tail -----
  Documenting sha1 v0.11.0
  Documenting sha2 v0.11.3
- Documenting corosensei v0.3.4
-    Checking touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+ Documenting caf v0.1.0
  Documenting touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
-    Checking touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
- Documenting touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
-    Checking touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
- Documenting touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
- Documenting touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+    Checking touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
     Checking touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+ Documenting touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+ Documenting touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
+    Checking touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
+ Documenting touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+    Checking touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
     Checking touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
  Documenting touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
     Checking touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
  Documenting touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
-    Checking touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
  Documenting touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+    Checking touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
  Documenting md-5 v0.11.0
- Documenting unicode-linebreak v0.1.5
  Documenting nibarchive v0.1.0
- Documenting unicode-segmentation v1.13.3
  Documenting hound v3.5.1
+ Documenting unicode-linebreak v0.1.5
+ Documenting unicode-segmentation v1.13.3
  Documenting touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
-    Finished `release` profile [optimized] target(s) in 2m 57s
+    Finished `release` profile [optimized] target(s) in 3m 18s
    Generated /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/doc/touchHLE/index.html

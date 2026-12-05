@@ -1,0 +1,17 @@
+Clippy diagnostics by lint (level, code, count):
+  125  error    dead_code
+   20  error    clippy::needless_range_loop
+   14  error    clippy::too_many_arguments
+   10  error    clippy::type_complexity
+    7  error    clippy::unnecessary_cast
+    5  error    clippy::manual_clamp
+    5  error    clippy::field_reassign_with_default
+    3  error    clippy::while_let_loop
+    3  error    clippy::wrong_self_convention
+    3  error    clippy::missing_transmute_annotations
+    2  error    clippy::explicit_counter_loop
+    1  error    clippy::empty_line_after_doc_comments
+    1  error    clippy::inherent_to_string
+    1  error    clippy::collapsible_match
+
+Total unique diagnostics: 200
