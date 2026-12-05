@@ -23,6 +23,10 @@ on:
         description: How long the game may run before the run is stopped
         default: "120"
         type: string
+      android_abis:
+        description: ABIs to build; the emulator needs x86_64
+        default: "x86_64"
+        type: string
       api_level:
         description: Emulator API level (must have an x86_64 system image)
         default: "30"
@@ -104,18 +108,37 @@ jobs:
           rustup target add x86_64-linux-android
           cargo install cargo-ndk@3.5.4 --locked
 
-      - name: Find the Android NDK
+      - name: Put the SDK command-line tools on PATH
         run: |
           set -euo pipefail
-          ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -n1)
-          if [ -z "$ndk" ]; then
-            echo "No NDK installed; fetching r25c"
-            curl -fsSL -o /tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
-            unzip -q /tmp/ndk.zip -d /tmp/ndk
-            ndk=/tmp/ndk/android-ndk-r25c
+          sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}
+          test -n "$sdk"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          tools=$(ls -d "$sdk"/cmdline-tools/*/bin 2>/dev/null | head -n1 || true)
+          test -n "$tools"
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Link the Android NDK where Gradle expects it
+        run: |
+          set -euo pipefail
+          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          if [ ! -d "$wanted" ]; then
+            ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -n1 || true)
+            if [ -z "$ndk" ]; then
+              echo "No NDK installed; fetching r25c"
+              curl -fsSL -o /tmp/ndk.zip \
+                "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+              unzip -q /tmp/ndk.zip -d "$RUNNER_TEMP/ndk"
+              ndk="$RUNNER_TEMP/ndk/android-ndk-r25c"
+            fi
+            sudo mkdir -p "$(dirname "$wanted")"
+            sudo ln -sfn "$ndk" "$wanted"
           fi
-          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK=$ndk" >> "$GITHUB_ENV"
+          echo "Using NDK $wanted ($(cat "$wanted/source.properties" | grep Pkg.Revision || true))"
+          echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$wanted" >> "$GITHUB_ENV"
 
       - name: Install Gradle
         run: |
@@ -141,15 +164,33 @@ jobs:
 
       - name: Build the x86_64 APK
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          mkdir -p "$RESULT_DIR"
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
-          cd android
-          HYPERHLE_ANDROID_ABIS=arm64-v8a,x86_64 "$GRADLE" assembleDebug --no-daemon \
-            2>&1 | tee ../gradle-build.log
-          apk=$(find app/build/outputs/apk -name '*.apk' | head -n1)
-          cp "$apk" ../HyperHLE-emulator.apk
-          ls -la ../HyperHLE-emulator.apk
-          unzip -l ../HyperHLE-emulator.apk | grep -E 'lib/(x86_64|arm64-v8a)/' | head -20
+          (
+            cd android
+            HYPERHLE_ANDROID_ABIS="${{ inputs.android_abis || 'x86_64' }}" \
+              "$GRADLE" assembleDebug --no-daemon
+          ) > gradle-build.log 2>&1
+          status=$?
+          # A Gradle failure used to lose its own output: the log stayed on the
+          # runner and only the exit code reached the branch.
+          {
+            echo "### gradle exit status: $status"
+            echo "### errors"
+            grep -nE 'What went wrong|FAILURE|error:|error\[|Caused by|Execution failed' \
+              gradle-build.log | head -60 | cut -c 1-500 || true
+            echo "### tail"
+            tail -80 gradle-build.log | cut -c 1-500 || true
+          } > "$RESULT_DIR/build.txt"
+          cat "$RESULT_DIR/build.txt"
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          apk=$(find android/app/build/outputs/apk -name '*.apk' | head -n1)
+          cp "$apk" HyperHLE-emulator.apk
+          ls -la HyperHLE-emulator.apk
+          unzip -l HyperHLE-emulator.apk | grep -E 'lib/' | head -20 | tee -a "$RESULT_DIR/build.txt"
 
       - name: Download the game
         run: |
@@ -256,6 +297,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           rm -f "$RESULT_DIR/logcat.txt" "$RESULT_DIR/emulator.log"
+          # The commit only carries small text and screenshots.
+          [[ -f "$RESULT_DIR/build.txt" ]] || cp gradle-build.log "$RESULT_DIR/build.txt" 2>/dev/null || true
           git add "$RESULT_DIR" 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No changes to commit"

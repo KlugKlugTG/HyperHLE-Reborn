@@ -139,14 +139,48 @@ jobs:
           printf 'game.ipa' > "$data/Documents/HyperHLE_auto_launch.txt"
 
           xcrun simctl launch "$device" "$APP_ID" > "$RESULT_DIR/launch.txt" 2>&1 || true
-          sleep 30
-          xcrun simctl io "$device" screenshot "$RESULT_DIR/screenshot-launch.png" || true
+
+          # The native host shows its own iOS 3-era lock screen; a game cannot
+          # start behind it, so it has to be dismissed first. simctl has no touch
+          # input, so a Maestro flow does the swipe if Maestro is available; the
+          # screenshots then show whether a game actually started.
+          sleep 6
+          xcrun simctl io "$device" screenshot "$RESULT_DIR/screenshot-locked.png" || true
+          if [ ! -x "$RUNNER_TEMP/maestro/bin/maestro" ]; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+              https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.13.0/maestro.zip
+            unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP" || true
+          fi
+          if [ -x "$RUNNER_TEMP/maestro/bin/maestro" ]; then
+            cat > "$RUNNER_TEMP/launch-flow.yaml" <<EOF
+          appId: $APP_ID
+          ---
+          - swipe:
+              start: 13%, 92%
+              end: 96%, 92%
+              duration: 750
+          - takeScreenshot: $PWD/$RESULT_DIR/screenshot-library
+          - tapOn:
+              point: "50%, 30%"
+          - takeScreenshot: $PWD/$RESULT_DIR/screenshot-game
+          EOF
+            "$RUNNER_TEMP/maestro/bin/maestro" --device "$device" \
+              test "$RUNNER_TEMP/launch-flow.yaml" > "$RESULT_DIR/maestro.txt" 2>&1 || true
+          else
+            echo "Maestro was not available; the app stayed on its lock screen." \
+              > "$RESULT_DIR/maestro.txt"
+          fi
 
           sleep "${{ inputs.run_seconds || '120' }}"
           xcrun simctl io "$device" screenshot "$RESULT_DIR/screenshot-running.png" || true
 
-          # The core writes HyperHLE_log.txt into the app's Documents directory.
-          cp "$data/Documents/HyperHLE_log.txt" "$RESULT_DIR/HyperHLE_log.txt" 2>/dev/null || true
+          # The core's log path depends on the platform: the iOS core reports
+          # HOME/Library/Application Support. Collect whatever exists, and list
+          # the container in the summary so a wrong guess is visible.
+          data=$(xcrun simctl get_app_container "$device" "$APP_ID" data)
+          find "$data" -maxdepth 4 -name '*.txt' -size -8M \
+            -exec cp {} "$RESULT_DIR/" \; 2>/dev/null || true
+          find "$data" -maxdepth 1 -mindepth 1 > "$RESULT_DIR/container.txt" 2>/dev/null || true
           xcrun simctl spawn "$device" log show --last 10m --style compact \
             --predicate "process == \"HyperHLE\"" > "$RESULT_DIR/simulator.log" 2>&1 || true
           xcrun simctl terminate "$device" "$APP_ID" || true
@@ -166,6 +200,12 @@ jobs:
             echo
             echo "### HyperHLE log (first 120 lines)"
             head -120 "$out/HyperHLE_log.txt" 2>/dev/null | cut -c 1-500 || true
+            echo
+            echo "### app container"
+            cat "$out/container.txt" 2>/dev/null || true
+            echo
+            echo "### Maestro"
+            tail -30 "$out/maestro.txt" 2>/dev/null | cut -c 1-300 || true
             echo
             echo "### interesting log lines"
             grep -nEi 'auto-launch|picked:|error|warning|fatal|assert|panic|jit|FPS|unsupported' \
@@ -187,7 +227,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # Keep the committed results small: screenshots plus the trimmed log.
-          rm -f "$RESULT_DIR/simulator.log"
+          rm -f "$RESULT_DIR/simulator.log" "$RESULT_DIR/maestro.txt"
           if [ -f "$RESULT_DIR/HyperHLE_log.txt" ]; then
             head -c 400000 "$RESULT_DIR/HyperHLE_log.txt" > "$RESULT_DIR/HyperHLE_log.trimmed.txt"
             rm -f "$RESULT_DIR/HyperHLE_log.txt"
