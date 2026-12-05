@@ -556,8 +556,7 @@ mod tests {
         // its CRC and reports an error.
         let data_start = {
             let mut zip = ZipArchive::new(std::fs::File::open(&ipa_path).unwrap()).unwrap();
-            let data_start = zip.by_index(1).unwrap().data_start();
-            data_start
+            zip.by_index(1).unwrap().data_start().unwrap()
         };
         let mut bytes = std::fs::read(&ipa_path).unwrap();
         bytes[data_start as usize] ^= 0xff;
