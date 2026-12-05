@@ -75,7 +75,7 @@ impl FsNodeBuilder {
 /// which then no longer matches the `CFBundleExecutable` in the Info.plist and
 /// the executable can't be found. Real CP437 names with non-ASCII characters
 /// are almost never valid UTF-8, so prefer UTF-8 whenever the bytes allow it.
-fn zip_entry_name(file: &zip::read::ZipFile) -> String {
+fn zip_entry_name(file: &zip::read::ZipFile<'_, impl Read>) -> String {
     match std::str::from_utf8(file.name_raw()) {
         Ok(name) => name.to_string(),
         Err(_) => file.name().to_string(),
@@ -280,7 +280,7 @@ impl BundleData {
     }
 }
 
-fn read_ipa_plist(mut file: zip::read::ZipFile<'_>) -> Result<Vec<u8>, String> {
+fn read_ipa_plist(mut file: zip::read::ZipFile<'_, impl Read>) -> Result<Vec<u8>, String> {
     let mut buf = Vec::new();
     file.read_to_end(&mut buf)
         .map_err(|e| format!("Could not read Info.plist from the IPA archive: {e}"))?;
@@ -338,7 +338,7 @@ impl IpaFileRef {
                 return ArchivedFile::default();
             }
             buf.shrink_to_fit();
-            let modified = file.last_modified();
+            let modified = file.last_modified().unwrap_or_default();
             ArchivedFile {
                 contents: DecompressedFile(Rc::new(buf)),
                 last_modified: calendar_date_to_timestamp(tm::from(
@@ -419,7 +419,7 @@ mod tests {
         // Build a minimal IPA.
         let file = std::fs::File::create(&ipa_path).unwrap();
         let mut zip = zip::ZipWriter::new(file);
-        let options = zip::write::FileOptions::default();
+        let options = zip::write::SimpleFileOptions::default();
         zip.start_file("Payload/TestApp.app/Info.plist", options)
             .unwrap();
         zip.write_all(b"plist").unwrap();
@@ -468,7 +468,7 @@ mod tests {
         let file = std::fs::File::create(&ipa_path).unwrap();
         let mut zip = zip::ZipWriter::new(file);
         let options =
-            zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
         zip.start_file(format!("Payload/{app}.app/Info.plist"), options)
             .unwrap();
         zip.write_all(b"plist").unwrap();
@@ -535,7 +535,7 @@ mod tests {
         let file = std::fs::File::create(&ipa_path).unwrap();
         let mut zip = zip::ZipWriter::new(file);
         let options =
-            zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
         zip.start_file("Payload/TestApp.app/Info.plist", options)
             .unwrap();
         zip.write_all(b"plist").unwrap();

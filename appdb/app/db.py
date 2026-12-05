@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import (
@@ -39,6 +39,10 @@ def _database_url() -> str:
     return f"sqlite:///{data_dir / 'appdb.sqlite3'}"
 
 
+def _naive_utc_now() -> datetime:
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
 class Base(DeclarativeBase):
     pass
 
@@ -60,10 +64,10 @@ class User(Base):
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=_naive_utc_now, nullable=False
     )
     last_login_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=_naive_utc_now, nullable=False
     )
 
     reports: Mapped[list[Report]] = relationship(
@@ -83,7 +87,7 @@ class App(Base):
     release_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     developer_publisher: Mapped[str | None] = mapped_column(String(200), nullable=True)
     first_reported_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=_naive_utc_now, nullable=False
     )
     first_reported_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
@@ -126,7 +130,7 @@ class Report(Base):
     screenshot_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     reported_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=_naive_utc_now, nullable=False, index=True
     )
     # Display string (e.g. "@github-login"). Always set; for legacy seed
     # data this is the only thing we have.

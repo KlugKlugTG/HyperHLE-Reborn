@@ -509,7 +509,7 @@ fn arc4random_buf(env: &mut Environment, buffer: MutVoidPtr, size: GuestUSize) {
     if size == 0 {
         return;
     }
-    getrandom::getrandom(env.mem.bytes_at_mut(buffer.cast(), size))
+    getrandom::fill(env.mem.bytes_at_mut(buffer.cast(), size))
         .expect("Could not obtain cryptographic random bytes");
 }
 

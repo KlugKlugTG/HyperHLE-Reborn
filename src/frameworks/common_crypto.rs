@@ -983,10 +983,10 @@ const kCCPRFHmacAlgSHA512: u32 = 5;
 /// HMAC over the whole message, generic over the digest (RFC 2104).
 fn hmac_generic<D>(key: &[u8], message: &[u8]) -> Vec<u8>
 where
-    D: Sha2Digest + digest::core_api::BlockSizeUser,
+    D: Sha2Digest + digest::common::BlockSizeUser,
 {
     use digest::typenum::Unsigned;
-    let block_size = <<D as digest::core_api::BlockSizeUser>::BlockSize as Unsigned>::USIZE;
+    let block_size = <<D as digest::common::BlockSizeUser>::BlockSize as Unsigned>::USIZE;
     let mut key_block = vec![0u8; block_size];
     if key.len() > block_size {
         let hashed = D::digest(key);

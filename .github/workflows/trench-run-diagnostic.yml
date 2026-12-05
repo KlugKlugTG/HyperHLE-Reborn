@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
 
@@ -43,27 +43,27 @@ jobs:
             wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
             xvfb xauth xdotool x11-utils imagemagick
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@v2.9.3
         with:
           cache-on-failure: true
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6.1.0
         id: boost
         with:
           path: vendor/boost
-          key: boost_1_81_0_linux
+          key: boost_1_92_0_linux
 
       - name: Download Boost
         if: steps.boost.outputs.cache-hit != 'true'
         run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
+          curl -fsSL https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_92_0 vendor/boost
 
-      - uses: lukka/get-cmake@latest
+      - uses: lukka/get-cmake@v4.5.1
         with:
-          cmakeVersion: "~3.29.0"
+          cmakeVersion: "4.5.1"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6.1.0
         id: llvm
         with:
           path: tests/llvm
@@ -270,7 +270,7 @@ jobs:
             tail -n 200 results/x11-log.txt >> results/x11-log-summary.txt
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: trench-run-diagnostic-4

@@ -740,37 +740,34 @@ fn spawn_update_download(
 }
 
 fn github_agent() -> ureq::Agent {
-    ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(20))
-        .timeout_read(Duration::from_secs(60))
-        .timeout_write(Duration::from_secs(20))
-        .redirects(10)
+    ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_per_read(Some(Duration::from_secs(60)))
+        .timeout_per_write(Some(Duration::from_secs(20)))
+        .max_redirects(10)
         .build()
+        .into()
 }
 
 fn fetch_github_json(url: &str) -> Result<Value, String> {
     let response = github_agent()
         .get(url)
-        .set("Accept", "application/vnd.github+json")
-        .set(
+        .header("Accept", "application/vnd.github+json")
+        .header(
             "User-Agent",
             concat!("HyperHLE-Reborn/", env!("CARGO_PKG_VERSION")),
         )
         .call();
     let response = match response {
         Ok(res) => res,
-        Err(ureq::Error::Status(code, _)) => {
+        Err(ureq::Error::StatusCode(code)) => {
             return Err(format!("GitHub returned HTTP {code}."));
         }
-        Err(ureq::Error::Transport(err)) => {
-            return Err(format!(
-                "Could not reach GitHub ({})",
-                err.message().unwrap_or("network error")
-            ));
-        }
+        Err(err) => return Err(format!("Could not reach GitHub ({err})")),
     };
     let mut body = Vec::new();
     response
+        .into_body()
         .into_reader()
         .take((MAX_JSON_RESPONSE_SIZE + 1) as u64)
         .read_to_end(&mut body)
@@ -905,7 +902,7 @@ fn download_and_prepare_apk(
         }
         let response = github_agent()
             .get(&info.download_url)
-            .set(
+            .header(
                 "User-Agent",
                 concat!("HyperHLE-Reborn/", env!("CARGO_PKG_VERSION")),
             )
@@ -913,11 +910,13 @@ fn download_and_prepare_apk(
             .map_err(|e| format!("Could not start download: {e}"))?;
 
         let total = response
-            .header("Content-Length")
-            .and_then(|v| v.parse::<u64>().ok())
+            .headers()
+            .get(ureq::http::header::CONTENT_LENGTH)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.parse::<u64>().ok())
             .or(info.size_bytes);
 
-        let mut reader = response.into_reader();
+        let mut reader = response.into_body().into_reader();
         let mut output = std::fs::File::create(&temp_download)
             .map_err(|e| format!("Could not create temporary file: {e}"))?;
 

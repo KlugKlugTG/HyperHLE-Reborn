@@ -257,19 +257,7 @@ fn validate_request(request: &HttpRequest) -> Result<(), HttpError> {
 }
 
 fn transport_error(error: ureq::Error) -> HttpError {
-    let text = match error {
-        ureq::Error::Status(_, response) => {
-            return http_error(
-                -1011,
-                format!(
-                    "The server returned HTTP status {} {}.",
-                    response.status(),
-                    response.status_text()
-                ),
-            );
-        }
-        ureq::Error::Transport(error) => error.to_string(),
-    };
+    let text = error.to_string();
     let lower = text.to_ascii_lowercase();
     let code = if lower.contains("timed out") || lower.contains("timeout") {
         -1001 // NSURLErrorTimedOut
@@ -287,17 +275,22 @@ fn transport_error(error: ureq::Error) -> HttpError {
     http_error(code, format!("The HTTP request failed: {text}"))
 }
 
-fn response_from_ureq(response: ureq::Response) -> HttpResult {
-    let status_code = response.status() as NSInteger;
-    let response_url = response.get_url().to_string();
-    let mut headers = Vec::new();
-    for name in response.headers_names() {
-        if let Some(value) = response.header(&name) {
-            headers.push((canonical_header_name(&name), value.to_string()));
-        }
-    }
+fn response_from_ureq(response: ureq::http::Response<ureq::Body>) -> HttpResult {
+    use ureq::ResponseExt;
+
+    let status_code = response.status().as_u16() as NSInteger;
+    let response_url = response.get_uri().to_string();
+    let headers = response
+        .headers()
+        .keys()
+        .filter_map(|name| {
+            let value = response.headers().get(name)?.to_str().ok()?;
+            Some((canonical_header_name(name.as_str()), value.to_owned()))
+        })
+        .collect();
     let mut body = Vec::new();
     let mut reader = response
+        .into_body()
         .into_reader()
         .take((MAX_RESPONSE_BODY_SIZE + 1) as u64);
     reader.read_to_end(&mut body).map_err(|error| {
@@ -342,29 +335,30 @@ fn perform_http_request(request: HttpRequest) -> HttpResult {
     let timeout = request
         .timeout
         .clamp(Duration::from_millis(100), MAX_TIMEOUT);
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(timeout)
-        .timeout_read(timeout)
-        .timeout_write(timeout)
-        .redirects(10)
-        .build();
-    let mut outgoing = agent.request(&request.method, &request.url);
+    // HTTP error responses still carry a status, headers and body in
+    // Foundation. Only a transport failure becomes an NSError.
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(timeout))
+        .timeout_per_read(Some(timeout))
+        .timeout_per_write(Some(timeout))
+        .max_redirects(10)
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let mut outgoing = ureq::http::Request::builder()
+        .method(request.method.as_str())
+        .uri(request.url.as_str());
     for (name, value) in &request.headers {
-        outgoing = outgoing.set(name, value);
+        outgoing = outgoing.header(name, value);
     }
     let result = if request.body.is_empty() {
-        outgoing.call()
+        outgoing.body(()).map(|req| agent.run(req))
     } else {
-        outgoing.send_bytes(&request.body)
+        outgoing.body(request.body.as_slice()).map(|req| agent.run(req))
     };
-    let response = match result {
-        Ok(response) => response,
-        // ureq treats non-2xx HTTP responses as errors by default. The URL
-        // loading system must still return their body and HTTP response; only
-        // transport failures are NSError failures.
-        Err(ureq::Error::Status(_, response)) => response,
-        Err(error) => return Err(transport_error(error)),
-    };
+    let response = result
+        .map_err(|error| http_error(-1000, format!("Invalid HTTP request: {error}")))?
+        .map_err(transport_error)?;
     response_from_ureq(response)
 }
 

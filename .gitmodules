@@ -1,7 +1,7 @@
 [submodule "stb"]
 	path = vendor/stb
 	url = https://github.com/nothings/stb.git
-	branch = dev
+	branch = master
 [submodule "dynarmic"]
 	path = vendor/dynarmic
 	url = https://github.com/KlugKlugTG/dynarmic.git
@@ -11,7 +11,6 @@
 [submodule "vendor/SDL"]
 	path = vendor/SDL
 	url = https://github.com/libsdl-org/SDL.git
-	branch = 07d0f51fa292895443f563f0cbde4cb3802d87fa
 [submodule "vendor/libxml2"]
 	path = vendor/libxml2
 	url = https://github.com/GNOME/libxml2.git

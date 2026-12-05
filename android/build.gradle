@@ -10,7 +10,7 @@
 
 buildscript {
     ext {
-        kotlin_version = '2.0.21'
+        kotlin_version = '2.5.0'
     }
     repositories {
         google()
@@ -23,8 +23,7 @@ buildscript {
         }
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.10.1'
-        classpath "gradle.plugin.com.github.willir.rust:plugin:0.3.4"
+        classpath 'com.android.tools.build:gradle:9.5.3'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
 
         // NOTE: Do not place your application dependencies here; they belong
@@ -40,6 +39,6 @@ allprojects {
     }
 }
 
-task clean(type: Delete) {
-    delete rootProject.buildDir
+tasks.register("clean", Delete) {
+    delete rootProject.layout.buildDirectory
 }

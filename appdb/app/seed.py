@@ -6,13 +6,13 @@ illustrative — they are not copied verbatim.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from .db import STATUS_APPROVED, App, Report, SessionLocal, init_db
 
 
 def _now_minus(days: int) -> datetime:
-    return datetime.utcnow() - timedelta(days=days)
+    return datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
 
 
 SEED_APPS: list[dict] = [

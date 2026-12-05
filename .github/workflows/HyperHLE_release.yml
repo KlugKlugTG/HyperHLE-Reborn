@@ -13,9 +13,9 @@ on:
         default: false
   push:
     branches: [ "trunk" ]
+    tags: [ "**" ]
   pull_request:
     branches: [ "trunk" ]
-  create: # for tags
 
 env:
   CARGO_TERM_COLOR: always
@@ -46,38 +46,38 @@ jobs:
             artifact: HyperHLE_macOS_AArch64
     runs-on: ${{ matrix.runner }}
 
-    steps:  
+    steps:
       - name: Checkout touchHLE
-        uses: actions/checkout@main
+        uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
-          
+
       - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@master
+        uses: Swatinem/rust-cache@v2.9.3
         with:
           cache-on-failure: true
 
-      - name: Try to get cached copy of Boost  
-        id: cache-boost  
-        uses: actions/cache@main
-        with:  
-          path: vendor/boost  
-          key: boost_1_81_0_macos  
-          
-      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
-        name: Download Boost  
-        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"  
-        
-      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
-        name: Extract Boost  
-        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost  
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@v6.1.0
+        with:
+          path: vendor/boost
+          key: boost_1_92_0_macos
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Download Boost
+        run: curl -L -O "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.gz"
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_92_0.tar.gz -C vendor && mv vendor/boost_1_92_0 vendor/boost
 
       - name: Setup CMake
-        uses: lukka/get-cmake@latest
+        uses: lukka/get-cmake@v4.5.1
         with:
-          cmakeVersion: "~3.29.0"
+          cmakeVersion: "4.5.1"
 
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
@@ -87,7 +87,7 @@ jobs:
       - name: Try to get cached copy of LLVM
         if: ${{ matrix.target == 'x86_64-apple-darwin' }}
         id: cache-llvm
-        uses: actions/cache@main
+        uses: actions/cache@v6.1.0
         with:
           path: tests/llvm
           key: llvm_12_0_0_macOS_x64
@@ -106,10 +106,10 @@ jobs:
 
       - name: Test
         if: ${{ matrix.target == 'x86_64-apple-darwin' }}
-        run: cargo test --target ${{ matrix.target }}
-        
-      - name: Build  
-        run: cargo build --target ${{ matrix.target }} --release
+        run: cargo test --locked --target ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --locked --target ${{ matrix.target }} --release
 
       - name: Verify macOS executable architecture
         run: lipo target/${{ matrix.target }}/release/touchHLE -verify_arch ${{ matrix.arch }}
@@ -158,8 +158,8 @@ jobs:
             attempt=$((attempt + 1))
           done
           mv touchHLE.dmg ../touchHLE_${{ matrix.target }}.dmg
-          
-      - uses: actions/upload-artifact@main
+
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ matrix.artifact }}
           path: touchHLE_${{ matrix.target }}.dmg
@@ -173,7 +173,7 @@ jobs:
 
     steps:
       - name: Checkout touchHLE
-        uses: actions/checkout@main
+        uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
@@ -207,35 +207,43 @@ jobs:
             libegl1-mesa-dev
 
       - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@master
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Try to get cached copy of Boost
         id: cache-boost
-        uses: actions/cache@main
+        uses: actions/cache@v6.1.0
         with:
           path: vendor/boost
-          key: boost_1_81_0_linux
+          key: boost_1_92_0_linux
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Download Boost
-        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+        run: curl -L -O "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.gz"
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Extract Boost
-        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+        run: mkdir -p vendor && tar xzf boost_1_92_0.tar.gz -C vendor && mv vendor/boost_1_92_0 vendor/boost
 
       - name: Setup CMake
-        uses: lukka/get-cmake@latest
+        uses: lukka/get-cmake@v4.5.1
         with:
-          cmakeVersion: "~3.29.0"
+          cmakeVersion: "4.5.1"
 
       - name: Build
-        run: cargo build --release
+        run: cargo build --locked --release
+
+      - name: Clippy
+        run: cargo clippy --locked --release -- --deny warnings
+
+      - name: Rust documentation
+        run: cargo doc --locked --release
+        env:
+          RUSTDOCFLAGS: --deny warnings --document-private-items
 
       - name: Create bundle
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ..
 
-      - uses: actions/upload-artifact@main
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: HyperHLE_Linux_x86_64
           path: touchHLE_linux_bundle/
@@ -246,28 +254,62 @@ jobs:
           sudo apt-get install -y xvfb xauth xdotool imagemagick python3-pil tesseract-ocr
           xvfb-run -a -s "-screen 0 1280x1200x24" /usr/bin/python3 dev-scripts/interface/picker.py ui-capture/picker
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() && inputs.capture_interface }}
         with:
           name: Picker-screenshots
           path: ui-capture/picker
           if-no-files-found: error
 
+  check-auxiliary-projects:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Install AppDB and Telegram bot dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/appdb"
+          "$RUNNER_TEMP/appdb/bin/python" -m pip install ./appdb
+          python -m pip install './telegram_bot[test]'
+      - name: Check AppDB startup and templates
+        working-directory: appdb
+        run: |
+          export DATABASE_URL="sqlite:///$RUNNER_TEMP/appdb.sqlite"
+          "$RUNNER_TEMP/appdb/bin/python" -W error - <<'PYAPP'
+          from fastapi.testclient import TestClient
+          from app.main import app
+
+          with TestClient(app) as client:
+              assert client.get("/healthz").json() == {"status": "ok"}
+              assert client.get("/").status_code == 200
+              assert client.get("/about").status_code == 200
+          PYAPP
+      - name: Test Telegram bot
+        working-directory: telegram_bot
+        run: python -m pytest
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '26.14.0'
+      - name: Test issue completeness check
+        run: node --test .github/scripts/issue-completeness.test.js
+
   build-android:
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
-    steps:  
+    steps:
     - name: Checkout touchHLE
-      uses: actions/checkout@main
+      uses: actions/checkout@v7.0.1
       with:
         submodules: recursive
         fetch-depth: 0
         fetch-tags: true
 
     - name: Cache Rust build artifacts
-      uses: actions/cache@main
+      uses: actions/cache@v6.1.0
       with:
         path: |
           ~/.cargo/registry
@@ -276,109 +318,113 @@ jobs:
         key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
         restore-keys: |
           ${{ runner.os }}-cargo-
-          
-    - name: Try to get cached copy of Boost  
-      id: cache-boost  
-      uses: actions/cache@main
-      with:  
-        path: vendor/boost  
-        key: boost_1_81_0  
 
-    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
-      name: Download Boost  
-      run: curl -L -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"  
+    - name: Try to get cached copy of Boost
+      id: cache-boost
+      uses: actions/cache@v6.1.0
+      with:
+        path: vendor/boost
+        key: boost_1_92_0
 
-    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
-      name: Extract Boost  
-      run: 7z -ovendor x boost_1_81_0.7z && mv vendor/boost_1_81_0 vendor/boost  
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+      name: Download Boost
+      run: curl -L -o boost_1_92_0.7z "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.7z"
 
-    - name: Try to get cached copy of cmake  
-      id: cache-cmake  
-      uses: actions/cache@main
-      with:  
-        path: vendor/cmake  
-        key: cmake_3_31_6_linux  
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+      name: Extract Boost
+      run: 7z -ovendor x boost_1_92_0.7z && mv vendor/boost_1_92_0 vendor/boost
 
-    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}  
-      name: Download Cmake  
-      run: curl -L -O "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz"  
+    - name: Try to get cached copy of cmake
+      id: cache-cmake
+      uses: actions/cache@v6.1.0
+      with:
+        path: vendor/cmake
+        key: cmake_4_5_1_linux
 
-    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}  
-      name: Extract Cmake  
-      run: tar xzvf "cmake-3.31.6-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-3.31.6-linux-x86_64 vendor/cmake  
+    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
+      name: Download Cmake
+      run: curl -L -O "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz"
 
-    - name: Install AArch64 Android Rust toolchain  
-      run: rustup target add aarch64-linux-android  
+    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
+      name: Extract Cmake
+      run: tar xzvf "cmake-4.5.1-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-4.5.1-linux-x86_64 vendor/cmake
 
-    - name: Install cargo-ndk  
-      run: cargo install cargo-ndk@3.5.4  
+    - name: Install AArch64 Android Rust toolchain
+      run: rustup target add aarch64-linux-android
 
-    - name: Try to get a cached copy of Gradle  
-      id: cache-gradle  
-      uses: actions/cache@main
-      with:  
-        path: gradle  
-        key: gradle-8.11.1  
+    - name: Install cargo-ndk
+      run: cargo install --locked cargo-ndk@4.1.2
 
-    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}  
-      name: Download Gradle  
-      run: curl -L -o gradle-8.11.1-bin.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"  
+    - name: Try to get a cached copy of Gradle
+      id: cache-gradle
+      uses: actions/cache@v6.1.0
+      with:
+        path: gradle
+        key: gradle-9.9.3
 
-    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}  
-      name: Extract Gradle  
-      run: 7z -ogradle x gradle-8.11.1-bin.zip  
+    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
+      name: Download Gradle
+      run: curl -L -o gradle-9.9.3-bin.zip "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip"
 
-    - name: Try to get a cached copy of Android NDK  
-      id: cache-android-ndk  
-      uses: actions/cache@main
-      with:  
-        path: android-ndk  
-        key: android-ndk-r25c  
+    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
+      name: Extract Gradle
+      run: 7z -ogradle x gradle-9.9.3-bin.zip
 
-    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}  
-      name: Download Android NDK  
-      run: curl -L -o android-ndk-r25c-linux.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"  
+    - name: Try to get a cached copy of Android NDK
+      id: cache-android-ndk
+      uses: actions/cache@v6.1.0
+      with:
+        path: android-ndk
+        key: android-ndk-r30
 
-    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}  
-      name: Extract Android NDK  
-      run: 7z -oandroid-ndk -snld x android-ndk-r25c-linux.zip  
+    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
+      name: Download Android NDK
+      run: curl -L -o android-ndk-r30-linux.zip "https://dl.google.com/android/repository/android-ndk-r30-linux.zip"
 
-    - name: Link Android NDK  
-      run: ln -s $PWD'/android-ndk/android-ndk-r25c' $ANDROID_SDK_ROOT'/ndk/25.2.9519653'  
+    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
+      name: Extract Android NDK
+      run: 7z -oandroid-ndk -snld x android-ndk-r30-linux.zip
 
-    - name: Generate local.properties file  
-      run: echo 'sdk.dir='$ANDROID_SDK_ROOT > android/local.properties  
+    - name: Link Android NDK
+      run: |
+        mkdir -p "$ANDROID_SDK_ROOT/ndk"
+        if [ ! -d "$ANDROID_SDK_ROOT/ndk/30.0.16248370" ]; then
+          ln -s "$PWD/android-ndk/android-ndk-r30" "$ANDROID_SDK_ROOT/ndk/30.0.16248370"
+        fi
+        sdkmanager "platforms;android-37"
 
-    - name: Set up JDK 17  
-      uses: actions/setup-java@v4
+    - name: Generate local.properties file
+      run: echo 'sdk.dir='$ANDROID_SDK_ROOT > android/local.properties
+
+    - name: Set up JDK 25
+      uses: actions/setup-java@v6.3.0
       with:
         distribution: temurin
-        java-version: '17'
+        java-version: '25'
 
-    # SDL's checked-in wrapper was generated by Gradle 3.4, whose JARs are
-    # non-reproducible. Regenerate it with our installed Gradle before the
+    # Regenerate SDL's inherited wrapper JAR with the installed Gradle before
     # checksum validation, without resolving the Android project's plugins.
     # https://github.com/gradle/actions/blob/v4/docs/wrapper-validation.md#unverifiable-wrapper-jars
     - name: Regenerate the legacy SDL Gradle wrapper
       run: |
         wrapper_project=$(mktemp -d)
         touch "$wrapper_project/settings.gradle"
-        gradle/gradle-8.11.1/bin/gradle -p "$wrapper_project" wrapper --gradle-version 7.3 --distribution-type bin --no-daemon
+        gradle/gradle-9.9.3/bin/gradle -p "$wrapper_project" wrapper --gradle-version 9.9.3 --distribution-type bin --no-daemon
         cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
 
     - name: Cache Android Gradle dependencies
-      uses: gradle/actions/setup-gradle@v4
+      uses: gradle/actions/setup-gradle@v6.4.1
       with:
         cache-read-only: false
 
-    - name: Build for Android  
-      run: cd android && ../gradle/gradle-8.11.1/bin/gradle assembleRelease && mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk  
-      env:  
+    - name: Build for Android
+      run: cd android && ../gradle/gradle-9.9.3/bin/gradle assembleRelease && mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk
+      env:
         HYPERHLE_KEYSTORE_B64: ${{ secrets.HYPERHLE_KEYSTORE_B64 }}
         HYPERHLE_KEYSTORE_PASSWORD: ${{ secrets.HYPERHLE_KEYSTORE_PASSWORD }}
         HYPERHLE_KEY_ALIAS: ${{ secrets.HYPERHLE_KEY_ALIAS }}
-        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'  
-        CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake  
+        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/30.0.16248370'
+        CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake
 
     - name: Apply APK v3 key-rotation lineage (if configured)
       env:
@@ -407,9 +453,9 @@ jobs:
           --lineage "$LIN_TMP" \
           HyperHLE-Reborn.apk
 
-    - uses: actions/upload-artifact@main
-      with:  
-        name: HyperHLE_Android_AArch64  
+    - uses: actions/upload-artifact@v7.0.2
+      with:
+        name: HyperHLE_Android_AArch64
         path: HyperHLE-Reborn.apk
 
     - name: Publish trunk Android APK for in-app Software Update
@@ -462,7 +508,7 @@ jobs:
 
     steps:
       - name: Checkout touchHLE
-        uses: actions/checkout@main
+        uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           # Full history and tags: the app version comes from the latest
@@ -484,7 +530,9 @@ jobs:
           xcodebuild -version
 
       - name: Install build tools
-        run: brew install ninja ldid
+        run: |
+          command -v ninja >/dev/null || brew install ninja
+          command -v ldid >/dev/null || brew install ldid
 
       - name: Install the iOS Rust target
         run: |
@@ -504,30 +552,30 @@ jobs:
             -import-objc-header platform/ios/Sources/TouchHLEHost-Bridging-Header.h platform/ios/Sources/*.swift
 
       - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@master
+        uses: Swatinem/rust-cache@v2.9.3
         with:
           key: ${{ matrix.sdk }}
           workspaces: ". -> build/rust-ios-native"
 
       - name: Try to get cached copy of Boost
         id: cache-boost
-        uses: actions/cache@main
+        uses: actions/cache@v6.1.0
         with:
           path: vendor/boost
-          key: boost_1_81_0_macos
+          key: boost_1_92_0_macos
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Download Boost
-        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+        run: curl -L -O "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.gz"
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Extract Boost
-        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+        run: mkdir -p vendor && tar xzf boost_1_92_0.tar.gz -C vendor && mv vendor/boost_1_92_0 vendor/boost
 
       - name: Setup CMake
-        uses: lukka/get-cmake@latest
+        uses: lukka/get-cmake@v4.5.1
         with:
-          cmakeVersion: "~3.29.0"
+          cmakeVersion: "4.5.1"
 
       - name: Build shared SDL2 for iOS
         run: sh platform/ios/scripts/build-sdl-shared.sh ${{ matrix.sdk }}
@@ -552,19 +600,19 @@ jobs:
           sh platform/ios/scripts/verify-ipa.sh --trollstore-permanent-jit dist/HyperHLE-iOS-trollstore-permanent-jit.ipa
 
       # Each IPA is uploaded as-is rather than wrapped in a zip.
-      - uses: actions/upload-artifact@main
+      - uses: actions/upload-artifact@v7.0.2
         if: matrix.sdk == 'iphoneos'
         with:
           path: dist/HyperHLE-iOS-unsigned.ipa
           archive: false
 
-      - uses: actions/upload-artifact@main
+      - uses: actions/upload-artifact@v7.0.2
         if: matrix.sdk == 'iphoneos'
         with:
           path: dist/HyperHLE-iOS-trollstore.ipa
           archive: false
 
-      - uses: actions/upload-artifact@main
+      - uses: actions/upload-artifact@v7.0.2
         if: matrix.sdk == 'iphoneos'
         with:
           path: dist/HyperHLE-iOS-trollstore-permanent-jit.ipa
@@ -574,7 +622,7 @@ jobs:
         if: matrix.sdk == 'iphonesimulator'
         run: bash dev-scripts/interface/ios.sh ui-capture/ios
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() && matrix.sdk == 'iphonesimulator' }}
         with:
           name: Native-iOS-screenshots
@@ -590,16 +638,16 @@ jobs:
     needs: [build-linux, build-ios, ios6-reference]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: Picker-screenshots
           path: ui-capture/picker
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: Native-iOS-screenshots
           path: ui-capture/ios
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: iOS-6-UIKit-reference
           path: ui-capture/reference
@@ -607,7 +655,7 @@ jobs:
           sudo apt-get install -y python3-pil
           set -o pipefail
           /usr/bin/python3 dev-scripts/interface/compare.py ui-capture | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: iOS6-interface-comparison
@@ -626,41 +674,41 @@ jobs:
 
     steps:
     - name: Checkout touchHLE
-      uses: actions/checkout@main
+      uses: actions/checkout@v7.0.1
       with:
         submodules: recursive
-        
-    - name: Cache Rust build artifacts
-      uses: Swatinem/rust-cache@master
 
-    - name: Try to get cached copy of Boost  
-      id: cache-boost  
-      uses: actions/cache@main
-      with:  
-        path: vendor\boost  
-        key: boost_1_81_0  
-        
-    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
-      name: Download Boost  
-      run: curl -L -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"  
-      
-    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
-      name: Extract Boost  
-      run: 7z -ovendor x boost_1_81_0.7z && ren vendor\boost_1_81_0 boost  
+    - name: Cache Rust build artifacts
+      uses: Swatinem/rust-cache@v2.9.3
+
+    - name: Try to get cached copy of Boost
+      id: cache-boost
+      uses: actions/cache@v6.1.0
+      with:
+        path: vendor\boost
+        key: boost_1_92_0
+
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+      name: Download Boost
+      run: curl -L -o boost_1_92_0.7z "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.7z"
+
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+      name: Extract Boost
+      run: 7z -ovendor x boost_1_92_0.7z && ren vendor\boost_1_92_0 boost
 
     - name: Setup CMake
-      uses: lukka/get-cmake@latest
+      uses: lukka/get-cmake@v4.5.1
       with:
-        cmakeVersion: "~3.29.0"
+        cmakeVersion: "4.5.1"
 
-    - name: Build  
-      run: cargo build --release  
+    - name: Build
+      run: cargo build --locked --release
 
-    - name: Create bundle  
-      shell: bash  
-      run: cd dev-scripts && ./make-windows-bundle.sh ../target/release/touchHLE.exe && mv touchHLE_windows_bundle/ ..  
-      
-    - uses: actions/upload-artifact@main
+    - name: Create bundle
+      shell: bash
+      run: cd dev-scripts && ./make-windows-bundle.sh ../target/release/touchHLE.exe && mv touchHLE_windows_bundle/ ..
+
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: HyperHLE_Windows_x86_64
         path: touchHLE_windows_bundle/
@@ -693,7 +741,7 @@ jobs:
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     # Uploaded as-is rather than wrapped in a zip.
-    - uses: actions/upload-artifact@main
+    - uses: actions/upload-artifact@v7.0.2
       with:
         path: HyperHLE_Windows_x86_64_Setup.exe
         archive: false
@@ -710,7 +758,7 @@ jobs:
       changelog_limit: ${{ steps.check.outputs.changelog_limit }}
     steps:
       - name: Checkout touchHLE
-        uses: actions/checkout@main
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -735,55 +783,55 @@ jobs:
       contents: write
     steps:
       - name: Checkout touchHLE
-        uses: actions/checkout@main
+        uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
       - name: Download macOS Intel artifact
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE_macOS_x86_64
           path: artifacts/macos-x86_64
       - name: Download macOS Apple Silicon artifact
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE_macOS_AArch64
           path: artifacts/macos-aarch64
       - name: Download Android artifact
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE_Android_AArch64
           path: artifacts/android
       - name: Download Windows artifact
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE_Windows_x86_64
           path: artifacts/windows
       - name: Download Windows installer
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE_Windows_x86_64_Setup.exe
           path: artifacts/windows-installer
       - name: Download Linux artifact
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE_Linux_x86_64
           path: artifacts/linux
       # Unzipped artifacts (upload-artifact archive: false) are documented to
       # download by their exact file name, so fetch each IPA by name.
       - name: Download iOS unsigned IPA
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE-iOS-unsigned.ipa
           path: artifacts/ios
       - name: Download iOS TrollStore IPA
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE-iOS-trollstore.ipa
           path: artifacts/ios
       - name: Download iOS TrollStore permanent-JIT IPA
-        uses: actions/download-artifact@main
+        uses: actions/download-artifact@v8.0.2
         with:
           name: HyperHLE-iOS-trollstore-permanent-jit.ipa
           path: artifacts/ios
@@ -800,7 +848,7 @@ jobs:
           CHANGELOG_LIMIT: ${{ needs.check-hyperhle-release.outputs.changelog_limit }}
         run: ./dev-scripts/package-hyperhle-release.sh "$VERSION" "$CHANGELOG_FROM"
       - name: Publish HyperHLE release
-        uses: softprops/action-gh-release@master
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: ${{ needs.check-hyperhle-release.outputs.version }}
           # Tag the commit that was built, not whatever trunk points at by now.

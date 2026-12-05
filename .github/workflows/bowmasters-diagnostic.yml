@@ -33,7 +33,7 @@ jobs:
       BOWMASTERS_BUILD_RUN: ${{ inputs.emulator_run_id }}
       BOWMASTERS_TAPS: ${{ inputs.tap_sequence || '1:- 12:0.5,0.5 10:0.5,0.9 4:0.5,0.87 4:0.5,0.5>0.15,0.75@0.7 15:-' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Install runtime and profiling tools
         run: |
           sudo apt-get update -qq
@@ -52,7 +52,7 @@ jobs:
           test -n "$BOWMASTERS_BUILD_RUN"
           echo "BOWMASTERS_BUILD_RUN=$BOWMASTERS_BUILD_RUN" >> "$GITHUB_ENV"
           gh run watch "$BOWMASTERS_BUILD_RUN" --repo "$GITHUB_REPOSITORY" --exit-status --interval 15
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: ${{ env.BOWMASTERS_BUILD_RUN }}
@@ -120,7 +120,7 @@ jobs:
         run: |
           sudo chown -R "$(id -u):$(id -g)" results
           cp "$BOWMASTERS_CWD/HyperHLE_log.txt" results/detailed.log 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: Bowmasters_startup_diagnostics

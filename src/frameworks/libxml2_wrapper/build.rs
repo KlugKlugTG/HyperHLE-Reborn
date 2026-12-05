@@ -10,7 +10,7 @@
 //! library and instructs Cargo to link it.  All major libxml2 sub-modules are
 //! enabled (parser, tree, xmlreader, xmlwriter, xpath, xpointer, xinclude,
 //! schemas, Relax-NG, schematron, catalog, c14n, html, etc.); only the optional
-//! third-party dependencies (iconv, icu, lzma, zlib, http, ftp, modules, python)
+//! third-party dependencies (iconv, icu, zlib, http, modules, python)
 //! are disabled so the build remains hermetic.
 use std::env;
 use std::path::{Path, PathBuf};
@@ -68,13 +68,11 @@ fn main() {
         build.define("CMAKE_INSTALL_SYSCONFDIR", "/etc");
 
         // Optional third-party dependencies — turn them off so the build is
-        // hermetic and produces no link-time references to iconv/icu/zlib/lzma.
+        // hermetic and produces no link-time references to iconv/icu/zlib.
         build.define("LIBXML2_WITH_ICONV", "OFF");
         build.define("LIBXML2_WITH_ICU", "OFF");
-        build.define("LIBXML2_WITH_LZMA", "OFF");
         build.define("LIBXML2_WITH_ZLIB", "OFF");
         build.define("LIBXML2_WITH_HTTP", "OFF");
-        build.define("LIBXML2_WITH_FTP", "OFF");
 
         // Built-in alternative encodings cover what iPhone OS apps actually
         // need (ASCII/UTF-8/UTF-16/Latin1/ISO-8859-x).
@@ -90,12 +88,12 @@ fn main() {
             "LIBXML2_WITH_PATTERN",
             "LIBXML2_WITH_PUSH",
             "LIBXML2_WITH_READER",
+            "LIBXML2_WITH_RELAXNG",
             "LIBXML2_WITH_REGEXPS",
             "LIBXML2_WITH_SAX1",
             "LIBXML2_WITH_SCHEMAS",
             "LIBXML2_WITH_SCHEMATRON",
             "LIBXML2_WITH_THREADS",
-            "LIBXML2_WITH_TREE",
             "LIBXML2_WITH_VALID",
             "LIBXML2_WITH_WRITER",
             "LIBXML2_WITH_XINCLUDE",
@@ -104,9 +102,6 @@ fn main() {
         ] {
             build.define(*var, "ON");
         }
-
-        // Don't fail builds on harmless warnings in upstream sources.
-        build.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5");
 
         let install_dir = build.build();
 
@@ -164,8 +159,7 @@ fn main() {
         println!("cargo:rustc-link-lib=dylib=m");
     }
     if os.eq_ignore_ascii_case("windows") {
-        // Required by xmlIO on Windows for ws2_32 (socket fallbacks even when
-        // HTTP/FTP are disabled, because of the public xmlNanoHTTP* declarations).
+        // The Windows socket API is used by the libxml2 I/O code.
         println!("cargo:rustc-link-lib=dylib=ws2_32");
     }
 

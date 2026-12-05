@@ -34,7 +34,7 @@ jobs:
       MESA_VK_WSI_DEBUG: sw,noshm
       TOUCHHLE_FRAME_TIMES: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Install runtime tools
         run: |
           sudo apt-get update -qq
@@ -54,13 +54,13 @@ jobs:
           test -n "$EMULATOR_RUN"
           echo "ANGLE_EMULATOR_RUN=$EMULATOR_RUN" >> "$GITHUB_ENV"
           gh run watch "$EMULATOR_RUN" --repo "$GITHUB_REPOSITORY" --exit-status --interval 15
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: ${{ env.ANGLE_EMULATOR_RUN }}
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: 45154298497
@@ -113,7 +113,7 @@ jobs:
           for game in zenonia spiderman bowmasters; do
             cp "$game-runtime/HyperHLE_log.txt" "results/$game-detailed.log" 2>/dev/null || true
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: Android_ANGLE_${{ matrix.present }}

@@ -2,3 +2,7 @@
 # the documentation for the touchHLE crate is intended to include private items
 # alas this isn't scoped to that crate!
 rustdocflags = ["--document-private-items"]
+
+[env]
+# The bundled SDL2 CMake project supports older policies than CMake 4 accepts.
+CMAKE_POLICY_VERSION_MINIMUM = "3.10"

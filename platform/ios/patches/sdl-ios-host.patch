@@ -1,24 +1,8 @@
-From 043ddb7af6555f0765ea30845855fa932ac7ab98 Mon Sep 17 00:00:00 2001
-From: johnny901901901 <58041188+johnny901901901@users.noreply.github.com>
-Date: Sat, 1 Aug 2026 08:40:58 +0100
-Subject: [PATCH] Support touchHLE iOS host scenes
-
----
- CMakeLists.txt                         |   2 +-
- include/SDL_config_iphoneos.h          |   2 +-
- src/misc/ios/SDL_sysurl.m              |   9 +-
- src/video/uikit/SDL_uikitappdelegate.h |   9 ++
- src/video/uikit/SDL_uikitappdelegate.m | 162 ++++++++++++++++++++++++-
- src/video/uikit/SDL_uikitopenglview.m  |   5 +
- src/video/uikit/SDL_uikitvideo.m       |   6 +
- src/video/uikit/SDL_uikitwindow.m      |  60 ++++++++-
- 8 files changed, 246 insertions(+), 9 deletions(-)
-
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index e2eeaed64..d461e0f53 100644
+index e45b53e..cc19823 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -2150,7 +2150,7 @@ elseif(APPLE)
+@@ -2246,7 +2246,7 @@ elseif(APPLE)
        set(SDL_FRAMEWORK_QUARTZCORE 1)
        set(SDL_FRAMEWORK_UIKIT 1)
        set(SDL_IPHONE_KEYBOARD 1)
@@ -28,47 +12,51 @@ index e2eeaed64..d461e0f53 100644
        list(APPEND SOURCE_FILES ${UIKITVIDEO_SOURCES})
        set(HAVE_SDL_VIDEO TRUE)
 diff --git a/include/SDL_config_iphoneos.h b/include/SDL_config_iphoneos.h
-index 02011c4c8..da777097a 100644
+index fed314e..5812f1b 100644
 --- a/include/SDL_config_iphoneos.h
 +++ b/include/SDL_config_iphoneos.h
 @@ -209,7 +209,7 @@
  #define SDL_IPHONE_KEYBOARD 1
- 
+
  /* enable iOS extended launch screen */
 -#define SDL_IPHONE_LAUNCHSCREEN 1
 +#define SDL_IPHONE_LAUNCHSCREEN 0
- 
+
  /* enable filesystem support */
  #define SDL_FILESYSTEM_COCOA   1
 diff --git a/src/misc/ios/SDL_sysurl.m b/src/misc/ios/SDL_sysurl.m
-index 6c5783522..96b078230 100644
+index 08722ba..a65dec0 100644
 --- a/src/misc/ios/SDL_sysurl.m
 +++ b/src/misc/ios/SDL_sysurl.m
-@@ -29,8 +29,15 @@ SDL_SYS_OpenURL(const char *url)
- 
-     NSString *nsstr = [NSString stringWithUTF8String:url];
-     NSURL *nsurl = [NSURL URLWithString:nsstr];
-+    if (!nsurl) {
-+        return -1;
-+    }
-+
-+    if (@available(iOS 10.0, tvOS 10.0, *)) {
-+        [[UIApplication sharedApplication] openURL:nsurl options:@{} completionHandler:nil];
-+        return 0;
-+    }
-     return [[UIApplication sharedApplication] openURL:nsurl] ? 0 : -1;
- }}
- 
- /* vi: set ts=4 sw=4 expandtab: */
+@@ -28,11 +28,11 @@ int SDL_SYS_OpenURL(const char *url)
+     @autoreleasepool {
+         NSString *nsstr = [NSString stringWithUTF8String:url];
+         NSURL *nsurl = [NSURL URLWithString:nsstr];
+-        if (![[UIApplication sharedApplication] canOpenURL:nsurl]) {
+-            return SDL_SetError("No handler registered for this type of URL");
++        if (!nsurl) {
++            return SDL_SetError("Invalid URL");
+         }
+         if (@available(iOS 10.0, tvOS 10.0, *)) {
+-            [[UIApplication sharedApplication] openURL:nsurl options:@{} completionHandler:^(BOOL success) {}];
++            [[UIApplication sharedApplication] openURL:nsurl options:@{} completionHandler:nil];
+         } else {
+             #ifndef SDL_PLATFORM_VISIONOS   /* Fallback is never available in any version of VisionOS (but correct API always is). */
+             [[UIApplication sharedApplication] openURL:nsurl];
+@@ -41,5 +41,3 @@ int SDL_SYS_OpenURL(const char *url)
+         return 0;
+     }
+ }
 -
+-/* vi: set ts=4 sw=4 expandtab: */
 diff --git a/src/video/uikit/SDL_uikitappdelegate.h b/src/video/uikit/SDL_uikitappdelegate.h
-index ac0a88ac9..436fd50c3 100644
+index df3ff0f..bf0c9be 100644
 --- a/src/video/uikit/SDL_uikitappdelegate.h
 +++ b/src/video/uikit/SDL_uikitappdelegate.h
 @@ -29,6 +29,15 @@
- 
+
  @end
- 
+
 +API_AVAILABLE(ios(13.0), tvos(13.0))
 +@interface SDLUIKitSceneDelegate : NSObject<UIApplicationDelegate, UIWindowSceneDelegate>
 +
@@ -79,16 +67,16 @@ index ac0a88ac9..436fd50c3 100644
 +@end
 +
  @interface SDLUIKitDelegate : NSObject<UIApplicationDelegate>
- 
+
  + (id)sharedAppDelegate;
 diff --git a/src/video/uikit/SDL_uikitappdelegate.m b/src/video/uikit/SDL_uikitappdelegate.m
-index fb42d2202..4cae825f5 100644
+index 31b114a..682783e 100644
 --- a/src/video/uikit/SDL_uikitappdelegate.m
 +++ b/src/video/uikit/SDL_uikitappdelegate.m
 @@ -64,9 +64,17 @@ int SDL_UIKitRunApp(int argc, char *argv[], SDL_main_func mainFunction)
      }
      forward_argv[i] = NULL;
- 
+
 -    /* Give over control to run loop, SDLUIKitDelegate will handle most things from here */
 +    /* Give over control to run loop, the UIKit delegate will handle most things from here */
      @autoreleasepool {
@@ -103,12 +91,12 @@ index fb42d2202..4cae825f5 100644
 +        }
 +        UIApplicationMain(argc, argv, nil, delegateClassName);
      }
- 
+
      /* free the memory we used to hold copies of argc and argv */
-@@ -344,6 +352,156 @@ SDL_LoadLaunchImageNamed(NSString *name, int screenh)
- 
+@@ -349,6 +357,156 @@ static UIImage *SDL_LoadLaunchImageNamed(NSString *name, int screenh)
+
  @end
- 
+
 +@implementation SDLUIKitSceneDelegate {
 +    UIWindow *launchWindow;
 +}
@@ -263,11 +251,11 @@ index fb42d2202..4cae825f5 100644
      UIWindow *launchWindow;
  }
 diff --git a/src/video/uikit/SDL_uikitopenglview.m b/src/video/uikit/SDL_uikitopenglview.m
-index 3e59f19bc..284b29179 100644
+index c36f060..3c11508 100644
 --- a/src/video/uikit/SDL_uikitopenglview.m
 +++ b/src/video/uikit/SDL_uikitopenglview.m
-@@ -278,6 +278,10 @@
- 
+@@ -279,6 +279,10 @@
+
  - (void)swapBuffers
  {
 +    if ([EAGLContext currentContext] != context) {
@@ -276,20 +264,20 @@ index 3e59f19bc..284b29179 100644
 +
      if (msaaFramebuffer) {
          const GLenum attachments[] = {GL_COLOR_ATTACHMENT0};
- 
-@@ -310,6 +314,7 @@
+
+@@ -311,6 +315,7 @@
      /* viewRenderbuffer should always be bound here. Code that binds something
       * else is responsible for rebinding viewRenderbuffer, to reduce duplicate
       * state changes. */
 +    glBindRenderbuffer(GL_RENDERBUFFER, viewRenderbuffer);
      [context presentRenderbuffer:GL_RENDERBUFFER];
  }
- 
+
 diff --git a/src/video/uikit/SDL_uikitvideo.m b/src/video/uikit/SDL_uikitvideo.m
-index 64cff193b..d3570a838 100644
+index f7aa3fd..0130bfc 100644
 --- a/src/video/uikit/SDL_uikitvideo.m
 +++ b/src/video/uikit/SDL_uikitvideo.m
-@@ -208,6 +208,12 @@ UIKit_ComputeViewFrame(SDL_Window *window, UIScreen *screen)
+@@ -209,6 +209,12 @@ CGRect UIKit_ComputeViewFrame(SDL_Window *window, UIScreen *screen)
       * is used on an iPad. */
      if (data != nil && data.uiwindow != nil) {
          frame = data.uiwindow.bounds;
@@ -300,26 +288,17 @@ index 64cff193b..d3570a838 100644
 +            }
 +        }
      }
- 
+
  #if !TARGET_OS_TV
 diff --git a/src/video/uikit/SDL_uikitwindow.m b/src/video/uikit/SDL_uikitwindow.m
-index d2a465ba6..1fd09fc5c 100644
+index 0e0ea05..aafd60b 100644
 --- a/src/video/uikit/SDL_uikitwindow.m
 +++ b/src/video/uikit/SDL_uikitwindow.m
-@@ -83,7 +83,6 @@
- 
- @end
- 
--
- static int
- SetupWindowData(_THIS, SDL_Window *window, UIWindow *uiwindow, SDL_bool created)
- {
-@@ -158,6 +157,40 @@ SetupWindowData(_THIS, SDL_Window *window, UIWindow *uiwindow, SDL_bool created)
+@@ -149,6 +149,39 @@ static int SetupWindowData(_THIS, SDL_Window *window, UIWindow *uiwindow, SDL_bo
      return 0;
  }
- 
-+static UIWindowScene *
-+UIKit_GetActiveWindowScene(void)
+
++static UIWindowScene *UIKit_GetActiveWindowScene(void)
 +{
 +    if (@available(iOS 13.0, tvOS 13.0, *)) {
 +        NSSet<UIScene *> *connectedScenes = [UIApplication sharedApplication].connectedScenes;
@@ -352,17 +331,17 @@ index d2a465ba6..1fd09fc5c 100644
 +    return nil;
 +}
 +
- int
- UIKit_CreateWindow(_THIS, SDL_Window *window)
+ int UIKit_CreateWindow(_THIS, SDL_Window *window)
  {
-@@ -212,9 +245,20 @@ UIKit_CreateWindow(_THIS, SDL_Window *window)
+     @autoreleasepool {
+@@ -205,9 +238,20 @@ int UIKit_CreateWindow(_THIS, SDL_Window *window)
          }
  #endif /* !TARGET_OS_TV */
- 
+
 -        /* ignore the size user requested, and make a fullscreen window */
 -        /* !!! FIXME: can we have a smaller view? */
--        UIWindow *uiwindow = [[SDL_uikitwindow alloc] initWithFrame:data.uiscreen.bounds];
-+        UIWindow *uiwindow = nil;
+-        uiwindow = [[SDL_uikitwindow alloc] initWithFrame:data.uiscreen.bounds];
++        uiwindow = nil;
 +        if (data.uiscreen == [UIScreen mainScreen]) {
 +            if (@available(iOS 13.0, tvOS 13.0, *)) {
 +                UIWindowScene *windowScene = UIKit_GetActiveWindowScene();
@@ -376,12 +355,12 @@ index d2a465ba6..1fd09fc5c 100644
 +            /* !!! FIXME: can we have a smaller view? */
 +            uiwindow = [[SDL_uikitwindow alloc] initWithFrame:data.uiscreen.bounds];
 +        }
- 
+
          /* put the window on an external display if appropriate. */
          if (data.uiscreen != [UIScreen mainScreen]) {
-@@ -243,6 +287,14 @@ UIKit_ShowWindow(_THIS, SDL_Window * window)
- {
-     @autoreleasepool {
+@@ -236,6 +280,14 @@ void UIKit_ShowWindow(_THIS, SDL_Window * window)
+         SDL_VideoDisplay *display;
+         SDL_DisplayData *displaydata;
          SDL_WindowData *data = (__bridge SDL_WindowData *) window->driverdata;
 +
 +        if (@available(iOS 13.0, tvOS 13.0, *)) {
@@ -392,8 +371,5 @@ index d2a465ba6..1fd09fc5c 100644
 +        }
 +        data.uiwindow.windowLevel = UIWindowLevelNormal + 2.0;
          [data.uiwindow makeKeyAndVisible];
- 
-         /* Make this window the current mouse focus for touch input */
--- 
-2.43.0
 
+         /* Make this window the current mouse focus for touch input */

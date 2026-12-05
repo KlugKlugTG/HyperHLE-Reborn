@@ -18,7 +18,7 @@ jobs:
     env:
       CFLAGS: -std=gnu17
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
@@ -27,20 +27,20 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/cache@v4
+      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: actions/cache@v6.1.0
         id: boost
         with:
           path: vendor/boost
-          key: boost_1_81_0_linux_arm64
+          key: boost_1_92_0_linux_arm64
       - name: Download Boost
         if: steps.boost.outputs.cache-hit != 'true'
         run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
+          curl -fsSL https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_92_0 vendor/boost
+      - uses: lukka/get-cmake@v4.5.1
         with:
-          cmakeVersion: "~3.29.0"
+          cmakeVersion: "4.5.1"
       - name: Run Rust unit tests
         run: cargo test --lib --locked
       - name: Build emulator
@@ -49,7 +49,7 @@ jobs:
         run: strip --strip-debug target/release/touchHLE
       - name: Bundle emulator
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ..
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: HyperHLE_EpicCitadel_Linux_ARM64
           path: touchHLE_linux_bundle/
@@ -59,7 +59,7 @@ jobs:
     env:
       CFLAGS: -std=gnu17
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
@@ -68,21 +68,21 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/cache@v4
+      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: actions/cache@v6.1.0
         id: boost
         with:
           path: vendor/boost
-          key: boost_1_81_0_linux
+          key: boost_1_92_0_linux
       - name: Download Boost
         if: steps.boost.outputs.cache-hit != 'true'
         run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
+          curl -fsSL https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_92_0 vendor/boost
+      - uses: lukka/get-cmake@v4.5.1
         with:
-          cmakeVersion: "~3.29.0"
-      - uses: actions/cache@v4
+          cmakeVersion: "4.5.1"
+      - uses: actions/cache@v6.1.0
         id: llvm
         with:
           path: tests/llvm
@@ -98,7 +98,7 @@ jobs:
         env:
           ALSOFT_DRIVERS: "null"
         run: cargo test --locked
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: TestApp_diagnostics

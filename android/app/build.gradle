@@ -6,11 +6,11 @@
  * Parts of this file are derived from SDL 2's Android project template, which
  * has a different license. Please see vendor/SDL/LICENSE.txt for details.
  */
-import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
+import org.gradle.process.ExecOperations
+
+import javax.inject.Inject
 
 apply plugin: 'com.android.application'
-apply plugin: "com.github.willir.rust.cargo-ndk-android"
-apply plugin: 'org.jetbrains.kotlin.android'
 
 static def runTouchHLEVersionTool(boolean wantBranding) {
     return ('cargo run --package touchHLE_version' + (wantBranding ? ' -- --branding' : '')).execute().text.trim()
@@ -57,8 +57,12 @@ def hyperHLEHasReleaseKey = hyperHLEUsesExternalKey || hyperHLECommittedKeystore
 
 
 android {
-    ndkVersion "25.2.9519653"
-    compileSdkVersion 35
+    ndkVersion = "30.0.16248370"
+    compileSdk = 37
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+    }
     signingConfigs {
         release {
             if (hyperHLEKeystoreB64 != null && !hyperHLEKeystoreB64.trim().isEmpty()) {
@@ -97,30 +101,17 @@ android {
         versionCode getTouchHLEVersionCode()
         versionName join(getTouchHLEVersionName(), ' ', branding)
 
-        minSdkVersion 21 // first version with AArch64
-        targetSdkVersion 35
-        externalNativeBuild {
-            ndkBuild {
-                arguments "APP_PLATFORM=android-21"
-                // abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
-                // Only 'arm64-v8a' and 'x86_64' are supported by dynarmic
-                // and hence touchHLE. The 'x86_64' build works, but the main
-                // use for that would be the emulator in Android Studio, and
-                // its OpenGL ES implementations don't seem to work properly
-                // with touchHLE, so we disable it to reduce build time and
-                // avoid shipping stuff we haven't meaningfully tested.
-                // Make sure this matches the cargoNdk targets below.
-                abiFilters 'arm64-v8a'
-            }
+        minSdk = 21 // first version with AArch64
+        targetSdk = 35
+        ndk {
+            // Keep this ABI in sync with the cargo-ndk build below.
+            abiFilters.add('arm64-v8a')
         }
     }
     // The target JVM version must be the same for Java and Kotlin.
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
-    }
-    kotlinOptions {
-        jvmTarget = "11"
     }
     buildTypes {
         release {
@@ -134,69 +125,96 @@ android {
         }
         debug {
             minifyEnabled false
-            packagingOptions {
-                doNotStrip '**/*.so'
-            }
+            packaging.jniLibs.keepDebugSymbols.add('**/*.so')
             debuggable true
             jniDebuggable true
         }
     }
-    applicationVariants.all { variant ->
-        tasks["merge${variant.name.capitalize()}Assets"]
-                .dependsOn("externalNativeBuild${variant.name.capitalize()}")
-        variant.outputs.all { output ->
-            outputFileName = "HyperHLE-Reborn-${variant.name}.apk"
-        }
+    if (project.hasProperty('EXCLUDE_NATIVE_LIBS')) {
+        sourceSets.main.jniLibs.setSrcDirs([])
     }
 
-    if (!project.hasProperty('EXCLUDE_NATIVE_LIBS')) {
-        sourceSets.main {
-            jniLibs.srcDir "${projectDir}/jniLibs"
-        }
-        externalNativeBuild {
-            ndkBuild {
-                path 'jni/Android.mk'
-            }
-        }
+    lint {
+        abortOnError = false
     }
-
-    lintOptions {
-        abortOnError false
-    }
-    namespace 'org.touchhle.android'
+    namespace = 'org.touchhle.android'
 }
 
-cargoNdk {
-    // Make sure this matches the android abiFilters above.
-    targets = ["arm64"]
-    module = ".."
-    librariesNames = ["libtouchHLE.so", "libSDL2.so", "libc++_shared.so"]
-    extraCargoEnv = ["ANDROID_NDK": android.ndkDirectory, "ANDROID_NDK_HOME": android.ndkDirectory]
-    if (DefaultNativePlatform.host().operatingSystem.isWindows()) {
-        def binPath = android.ndkDirectory.toPath().resolve("toolchains/llvm/prebuilt/windows-x86_64/bin")
-        def clangPath = binPath.resolve("clang.exe")
-        def clangXXPath = binPath.resolve("clang++.exe")
+abstract class BuildRustJni extends DefaultTask {
+    @Inject
+    abstract ExecOperations getExecOperations()
 
-        if (!clangPath.toFile().exists()) {
-            throw new GradleException("NDK clang compiler not found at expected location: $clangPath")
+    @Input
+    abstract Property<Integer> getMinApi()
+
+    @Input
+    abstract Property<Boolean> getReleaseBuild()
+
+    @Internal
+    abstract DirectoryProperty getNdkDirectory()
+
+    @Internal
+    abstract DirectoryProperty getCargoWorkspace()
+
+    @LocalState
+    abstract DirectoryProperty getCargoTarget()
+
+    @OutputDirectory
+    abstract DirectoryProperty getJniLibraries()
+
+    @TaskAction
+    void build() {
+        def profile = releaseBuild.get() ? 'release' : 'debug'
+        def target = cargoTarget.get().asFile
+        def output = jniLibraries.get().asFile
+        def ndk = ndkDirectory.get().asFile
+        def buildArgs = [
+            'cargo', 'ndk', '-t', 'arm64-v8a', '-p', minApi.get().toString(),
+            '-o', output.absolutePath, '--link-cxx-shared',
+            'build', '--locked', '--lib', '--no-default-features',
+            '--features', 'dynamic-sdl,sdl2/bundled',
+            '--target-dir', target.absolutePath,
+        ]
+        if (releaseBuild.get()) {
+            buildArgs.add('--release')
         }
-        if (!clangXXPath.toFile().exists()) {
-            throw new GradleException("NDK clang++ compiler not found at expected location: $clangXXPath")
+        execOperations.exec {
+            workingDir cargoWorkspace.get().asFile
+            environment 'ANDROID_NDK_HOME', ndk.absolutePath
+            if (System.getProperty('os.name').toLowerCase(Locale.ROOT).startsWith('windows')) {
+                // Visual Studio's CMake generator ignores the NDK compiler.
+                environment 'CMAKE_GENERATOR', 'Ninja'
+            }
+            commandLine buildArgs
         }
 
-        extraCargoEnv.putAll([
-                "CC"             : clangPath.toString(),
-                "CXX"            : clangXXPath.toString(),
-                // The default generator on Windows (Visual Studio) does not respect
-                // the CC and CXX environment variables. Using Ninja ensures that
-                // the specified compilers are used
-                "CMAKE_GENERATOR": "Ninja"
-        ])
+        // cargo-ndk stages Rust artifacts and libc++_shared. SDL2 is built by
+        // sdl2-sys and copied beside the Rust artifact.
+        java.nio.file.Files.copy(
+            new File(target, "aarch64-linux-android/$profile/libSDL2.so").toPath(),
+            new File(output, 'arm64-v8a/libSDL2.so').toPath(),
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING
+        )
     }
-    // The default feature, "static", makes us use static linking for SDL2 and OpenAL Soft.
-    // For Android, we need dynamic linking for SDL2, but static linking for OpenAL Soft.
-    // libxml2 is also statically linked from the vendored source because Android has no system libxml2.
-    extraCargoBuildArguments = ["--lib", "--no-default-features", "--features", "touchHLE_openal_soft_wrapper/static,touchHLE_libxml2_wrapper/static,sdl2/bundled"]
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def rustBuild = tasks.register("buildRust${variant.name.capitalize()}Jni", BuildRustJni) {
+            minApi.set(variant.minSdk.apiLevel)
+            releaseBuild.set(variant.buildType == 'release')
+            ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory)
+            cargoWorkspace.set(rootProject.layout.projectDirectory.dir('..'))
+            cargoTarget.set(rootProject.layout.projectDirectory.dir('../target'))
+            jniLibraries.set(layout.buildDirectory.dir("generated/rustJni/${variant.name}"))
+            // Cargo owns incremental compilation, including files in submodules.
+            outputs.upToDateWhen { false }
+        }
+        variant.sources.jniLibs.addGeneratedSourceDirectory(rustBuild) { it.jniLibraries }
+        variant.outputs.each { output ->
+            output.outputFileName.set("HyperHLE-Reborn-${variant.name}.apk")
+        }
+    }
 }
 
 dependencies {

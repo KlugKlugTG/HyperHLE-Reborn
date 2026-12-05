@@ -14,7 +14,7 @@ case "${1:-}" in
         ;;
     *)
         exec cmake \
-            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.10 \
             "$@"
         ;;
 esac

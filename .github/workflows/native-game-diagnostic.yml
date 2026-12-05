@@ -26,18 +26,18 @@ jobs:
       TOUCHHLE_FIX_TEXTURE_MIN_FILTER: "1"
       TOUCHHLE_TRACE_NATIVE_GL_STATE: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Install prebuilt runtime packages
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ripgrep xvfb xdotool x11-utils imagemagick python3 libsndio-dev libstdc++6 libgl1 libegl1 libgles1 libvulkan1 mesa-vulkan-drivers
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: 45159326291
           name: HyperHLE_Linux_ARM64_diagnostic
           path: native-emulator
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: 45154298497
@@ -87,7 +87,7 @@ jobs:
         run: |
           mkdir -p native-game-results
           cp spiderman-direct-runtime/HyperHLE_log.txt native-game-results/spiderman-direct-detailed.log 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: Native_GLES_game_runtime_results

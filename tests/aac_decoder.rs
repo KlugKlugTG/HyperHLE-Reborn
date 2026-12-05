@@ -1,12 +1,12 @@
-use symphonia_codec_aac::{AacDecoder, AdtsReader};
-use symphonia_core::codecs::audio::{
+use symphonia::default::{codecs::AacDecoder, formats::AdtsReader};
+use symphonia::core::codecs::audio::{
     AudioCodecParameters, AudioDecoder, AudioDecoderOptions, well_known::CODEC_ID_AAC,
 };
-use symphonia_core::errors;
-use symphonia_core::formats::probe::ProbeableFormat;
-use symphonia_core::io::MediaSourceStream;
+use symphonia::core::errors;
+use symphonia::core::formats::probe::ProbeableFormat;
+use symphonia::core::io::MediaSourceStream;
 
-fn test_decode(data: Vec<u8>) -> symphonia_core::errors::Result<()> {
+fn test_decode(data: Vec<u8>) -> symphonia::core::errors::Result<()> {
     let data = std::io::Cursor::new(data);
 
     let mss = MediaSourceStream::new(Box::new(data), Default::default());
@@ -18,13 +18,8 @@ fn test_decode(data: Vec<u8>) -> symphonia_core::errors::Result<()> {
         &AudioDecoderOptions::default(),
     )?;
 
-    loop {
-        match reader.next_packet()? {
-            Some(packet) => {
-                let _ = decoder.decode(&packet);
-            }
-            None => break,
-        };
+    while let Some(packet) = reader.next_packet()? {
+        let _ = decoder.decode(&packet);
     }
 
     Ok(())

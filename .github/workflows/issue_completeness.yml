@@ -19,10 +19,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@main
+      - uses: actions/checkout@v7.0.1
         with:
           sparse-checkout: .github/scripts
-      - uses: actions/github-script@main
+      - uses: actions/github-script@v9.0.0
         with:
           script: |
             const { run } = require('./.github/scripts/issue-completeness.js');

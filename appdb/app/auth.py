@@ -13,7 +13,7 @@ try:
     from . import _runtime_env  # noqa: F401  (side effects only)
 except ImportError:
     pass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 from urllib.parse import urlencode
 
@@ -184,7 +184,7 @@ async def handle_callback(
 
     user = db.query(User).filter(User.github_id == gh_id).first()
     is_admin = _is_admin_login(gh_login)
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     if user is None:
         user = User(
             github_id=gh_id,

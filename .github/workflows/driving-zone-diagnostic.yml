@@ -50,7 +50,7 @@ jobs:
       BUILD_RUN: ${{ inputs.emulator_run_id }}
       TAPS: ${{ inputs.tap_sequence || '1:- 15:0.5,0.2 3:0.89,0.92 3:0.89,0.92 3:0.63,0.56 25:- 10:-' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Install runtime and profiling tools
         run: |
           sudo apt-get update -qq
@@ -72,13 +72,13 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN/jobs" --jq '.jobs[] | select(.name == "linux-arm64") | .conclusion')" = success
           # TestApp's independent result remains visible in the build workflow.
           gh run view "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --json headSha,jobs > build-validation.json
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: ${{ env.BUILD_RUN }}
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         if: matrix.backend == 'angle'
         with:
           github-token: ${{ github.token }}
@@ -179,7 +179,7 @@ jobs:
           for shader in emulator/shader_dump_*.glsl; do
             if [ -f "$shader" ]; then cp "$shader" results/shaders/; fi
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: Driving_Zone_${{ matrix.backend }}_diagnostics

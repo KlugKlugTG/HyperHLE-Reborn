@@ -50,7 +50,7 @@ fn main() {
     build.define("DYNARMIC_WARNINGS_AS_ERRORS", "OFF");
     build.define("DYNARMIC_TESTS", "OFF");
     build.define("DYNARMIC_USE_BUNDLED_EXTERNALS", "ON");
-    build.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5");
+    build.define("CMAKE_POLICY_VERSION_MINIMUM", "3.10");
 
     // The fmt library bundled with dynarmic (v10.1.0) uses a `consteval`
     // constructor for `basic_format_string` to perform compile-time format

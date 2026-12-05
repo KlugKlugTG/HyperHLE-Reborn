@@ -168,7 +168,7 @@ pub(super) fn fetch_artwork(identifier: &str) -> Result<Vec<u8>, String> {
     );
     let response = archive_agent()
         .get(&url)
-        .set(
+        .header(
             "User-Agent",
             concat!("HyperHLE-Reborn/", env!("CARGO_PKG_VERSION")),
         )
@@ -176,6 +176,7 @@ pub(super) fn fetch_artwork(identifier: &str) -> Result<Vec<u8>, String> {
     let response = check_response(response)?;
     let mut body = Vec::new();
     response
+        .into_body()
         .into_reader()
         .take((MAX_ARTWORK_RESPONSE_SIZE + 1) as u64)
         .read_to_end(&mut body)
@@ -315,17 +316,19 @@ pub(super) fn download_ipa(
         let url = download_url(identifier, &file.name);
         let response = archive_agent()
             .get(&url)
-            .set(
+            .header(
                 "User-Agent",
                 concat!("HyperHLE-Reborn/", env!("CARGO_PKG_VERSION")),
             )
             .call();
         let response = check_response(response)?;
         let total = response
-            .header("Content-Length")
-            .and_then(|length| length.parse::<u64>().ok())
+            .headers()
+            .get(ureq::http::header::CONTENT_LENGTH)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.parse::<u64>().ok())
             .or(file.size);
-        let mut reader = response.into_reader();
+        let mut reader = response.into_body().into_reader();
         let mut output = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -505,23 +508,24 @@ fn escape_lucene_term(value: &str) -> String {
 }
 
 fn archive_agent() -> ureq::Agent {
-    ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(20))
-        .timeout_read(Duration::from_secs(60))
-        .timeout_write(Duration::from_secs(60))
-        .redirects(10)
+    ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_per_read(Some(Duration::from_secs(60)))
+        .timeout_per_write(Some(Duration::from_secs(60)))
+        .max_redirects(10)
         .build()
+        .into()
 }
 
-fn check_response(result: Result<ureq::Response, ureq::Error>) -> Result<ureq::Response, String> {
+fn check_response(
+    result: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+) -> Result<ureq::http::Response<ureq::Body>, String> {
     match result {
         Ok(response) => Ok(response),
-        Err(ureq::Error::Status(status, response)) => Err(format!(
-            "Internet Archive returned HTTP {} {}.",
-            status,
-            response.status_text()
-        )),
-        Err(ureq::Error::Transport(error)) => Err(format!(
+        Err(ureq::Error::StatusCode(status)) => {
+            Err(format!("Internet Archive returned HTTP {status}."))
+        }
+        Err(error) => Err(format!(
             "Could not connect to Internet Archive: {error}. Check the network connection and try again."
         )),
     }
@@ -530,8 +534,8 @@ fn check_response(result: Result<ureq::Response, ureq::Error>) -> Result<ureq::R
 fn fetch_json(url: &str) -> Result<Value, String> {
     let response = archive_agent()
         .get(url)
-        .set("Accept", "application/json")
-        .set(
+        .header("Accept", "application/json")
+        .header(
             "User-Agent",
             concat!("HyperHLE-Reborn/", env!("CARGO_PKG_VERSION")),
         )
@@ -539,6 +543,7 @@ fn fetch_json(url: &str) -> Result<Value, String> {
     let response = check_response(response)?;
     let mut body = Vec::new();
     response
+        .into_body()
         .into_reader()
         .take((MAX_JSON_RESPONSE_SIZE + 1) as u64)
         .read_to_end(&mut body)

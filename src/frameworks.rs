@@ -96,6 +96,7 @@ pub struct State {
     core_surface: core_surface::State,
     foundation: foundation::State,
     pub game_kit: game_kit::State,
+    libbz2: libbz2::State,
     pub store_kit: store_kit::State,
     media_player: media_player::State,
     pub media_toolbox: media_toolbox::State,

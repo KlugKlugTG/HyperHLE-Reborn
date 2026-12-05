@@ -47,7 +47,7 @@ jobs:
       DIAGNOSTIC_WAIT: ${{ inputs.final_wait || '15' }}
       DIAGNOSTIC_BACKEND: ${{ inputs.backend || 'angle' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Install graphics runtime and debugger
         run: |
           sudo apt-get update -qq
@@ -56,13 +56,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run watch "$DIAGNOSTIC_BUILD" --repo "$GITHUB_REPOSITORY" --exit-status --interval 15
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: ${{ env.DIAGNOSTIC_BUILD }}
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         if: env.DIAGNOSTIC_BACKEND == 'angle'
         with:
           github-token: ${{ github.token }}
@@ -166,7 +166,7 @@ jobs:
         run: |
           cp emulator/gdb.log results/ 2>/dev/null || true
           cp emulator/HyperHLE_log.txt results/graphics.log 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: Buffer_mapping_graphics_diagnostics

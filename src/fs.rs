@@ -781,7 +781,7 @@ impl Read for GuestFile {
                     return Err(std::io::Error::from_raw_os_error(::libc::EBADF));
                 }
                 // Get all requested bytes from the host OS CSPRNG on every platform.
-                getrandom::getrandom(buf)
+                getrandom::fill(buf)
                     .map_err(|error| std::io::Error::other(error.to_string()))?;
                 Ok(buf.len())
             },

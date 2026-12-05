@@ -5,7 +5,8 @@ import os
 import re
 import secrets as py_secrets
 from collections import defaultdict
-from datetime import datetime
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -97,7 +98,20 @@ templates.env.filters["fmt_dt"] = _format_dt
 templates.env.filters["iso_utc"] = _iso_utc
 
 
-app = FastAPI(title="HyperHLE app compatibility database")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    seed()
+    # Ensure uploads dir exists, then mount it for serving previously-uploaded
+    # screenshots. Mounting happens once on startup.
+    uploads = _uploads_dir()
+    if not any(getattr(r, "path", None) == "/uploads" for r in app.routes):
+        app.mount("/uploads", StaticFiles(directory=str(uploads)), name="uploads")
+
+    yield
+
+
+app = FastAPI(title="HyperHLE app compatibility database", lifespan=lifespan)
 # Trust X-Forwarded-* headers when running behind a TLS-terminating proxy
 # (e.g. Fly). Without this, ``request.url`` reports ``http://`` and any
 # absolute URLs we emit are blocked by browsers as mixed content.
@@ -118,15 +132,6 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 
-@app.on_event("startup")
-def _startup() -> None:
-    init_db()
-    seed()
-    # Ensure uploads dir exists, then mount it for serving previously-uploaded
-    # screenshots. Mounting happens once on startup.
-    uploads = _uploads_dir()
-    if not any(getattr(r, "path", None) == "/uploads" for r in app.routes):
-        app.mount("/uploads", StaticFiles(directory=str(uploads)), name="uploads")
 
 
 # ---------------------------------------------------------------------------
@@ -657,7 +662,7 @@ async def submit_post(
     if user.is_admin:
         report_status = STATUS_APPROVED
         reviewed_by_id = user.id
-        reviewed_at = datetime.utcnow()
+        reviewed_at = datetime.now(UTC).replace(tzinfo=None)
     else:
         report_status = STATUS_PENDING
         reviewed_by_id = None
@@ -747,7 +752,7 @@ def admin_approve(
         raise HTTPException(404, "Report not found")
     r.status = STATUS_APPROVED
     r.reviewed_by_id = admin.id
-    r.reviewed_at = datetime.utcnow()
+    r.reviewed_at = datetime.now(UTC).replace(tzinfo=None)
     r.rejection_reason = None
     db.commit()
     return RedirectResponse(url=request.headers.get("referer") or "/admin", status_code=303)
@@ -766,7 +771,7 @@ def admin_reject(
         raise HTTPException(404, "Report not found")
     r.status = STATUS_REJECTED
     r.reviewed_by_id = admin.id
-    r.reviewed_at = datetime.utcnow()
+    r.reviewed_at = datetime.now(UTC).replace(tzinfo=None)
     r.rejection_reason = _clean(reason)
     db.commit()
     return RedirectResponse(url=request.headers.get("referer") or "/admin", status_code=303)
@@ -876,7 +881,7 @@ def _serialise_report(r: Report, *, full: bool) -> dict:
 def _is_claim_stale(claimed_at: datetime | None) -> bool:
     if claimed_at is None:
         return True
-    age = (datetime.utcnow() - claimed_at).total_seconds()
+    age = (datetime.now(UTC).replace(tzinfo=None) - claimed_at).total_seconds()
     return age > TRIAGE_CLAIM_TTL_SECONDS
 
 
@@ -971,7 +976,7 @@ def api_claim_report(
         )
 
     r.triage_session_id = session_id
-    r.triage_claimed_at = datetime.utcnow()
+    r.triage_claimed_at = datetime.now(UTC).replace(tzinfo=None)
     db.commit()
     return {"ok": True, "report": _serialise_report(r, full=True)}
 
@@ -1009,7 +1014,7 @@ def api_triage_result(
         # Allow updating without an explicit prior claim — record the session
         # as the claimant retroactively.
         r.triage_session_id = session_id
-        r.triage_claimed_at = datetime.utcnow()
+        r.triage_claimed_at = datetime.now(UTC).replace(tzinfo=None)
     if pr_url is not None:
         r.triage_pr_url = pr_url[:500]
     if notes is not None:
