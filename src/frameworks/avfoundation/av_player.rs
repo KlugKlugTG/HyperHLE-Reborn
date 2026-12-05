@@ -195,6 +195,17 @@ fn make_audio_player(env: &mut Environment, bytes: &[u8]) -> id {
     msg![env; audio_player initWithData:data error:(MutPtr::<id>::null())]
 }
 
+fn probe_audio_duration(bytes: &[u8]) -> Option<f64> {
+    let file = crate::audio::AudioFile::read_from_vec(bytes.to_vec()).ok()?;
+    let desc = file.audio_description();
+    if desc.sample_rate <= 0.0 || desc.frames_per_packet == 0 {
+        return None;
+    }
+    let total_frames = file.packet_count() * u64::from(desc.frames_per_packet);
+    let secs = total_frames as f64 / desc.sample_rate;
+    (secs.is_finite() && secs > 0.0).then_some(secs)
+}
+
 fn effective_audio_volume(env: &mut Environment, item: id, volume: f32, muted: bool) -> f32 {
     if muted {
         return 0.0;
@@ -287,26 +298,38 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
         log!("AVPlayer: couldn't read media at {:?}", path.as_str());
         return false;
     };
-    let Some(video) = MovieVideo::start(&bytes, false) else {
-        log!("AVPlayer: media has no supported H.264 video track");
+    let video = MovieVideo::start(&bytes, false);
+    let audio_player = make_audio_player(env, &bytes);
+    if video.is_none() && audio_player == nil {
+        log!(
+            "AVPlayer: media at {:?} has no supported video or audio track",
+            path.as_str()
+        );
         return false;
-    };
-    let duration = crate::frameworks::media_player::mp4_duration(&bytes)
+    }
+    let mut duration = crate::frameworks::media_player::mp4_duration(&bytes)
         .filter(|duration| duration.is_finite() && *duration > 0.0)
+        .or_else(|| probe_audio_duration(&bytes))
         .unwrap_or_else(|| {
             env.objc
                 .borrow::<AVPlayerItemHostObject>(item)
                 .duration
                 .as_seconds()
         });
+    if (!duration.is_finite() || duration <= 0.0) && audio_player != nil {
+        duration = msg![env; audio_player duration];
+    }
     if !duration.is_finite() || duration <= 0.0 {
+        if audio_player != nil {
+            () = msg![env; audio_player stop];
+            release(env, audio_player);
+        }
         return false;
     }
     let (volume, muted) = {
         let host = env.objc.borrow::<AVPlayerHostObject>(player);
         (host.volume, host.muted)
     };
-    let audio_player = make_audio_player(env, &bytes);
     let mut offset = env
         .objc
         .borrow::<AVPlayerItemHostObject>(item)
@@ -320,11 +343,19 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
     env.objc
         .borrow_mut::<AVPlayerItemHostObject>(item)
         .current_time = CMTime::from_seconds_f64(offset);
+    log_once!(
+        "AVPlayer started playback ({})",
+        if video.is_some() {
+            "video+audio"
+        } else {
+            "audio-only"
+        }
+    );
     env.framework_state.avfoundation.av_player_playbacks.insert(
         player,
         Playback {
             item,
-            video: Some(video),
+            video,
             audio_player,
             offset,
             started_at: Some(Instant::now()),
@@ -522,15 +553,20 @@ pub const CLASSES: ClassExports = objc_classes! {
         let path = ns_url::to_rust_path(env, url);
         match env.fs.read(&path) {
             Ok(bytes) => {
+                let audio_secs = probe_audio_duration(&bytes);
                 let duration = crate::frameworks::media_player::mp4_duration(&bytes)
                     .filter(|duration| duration.is_finite() && *duration > 0.0)
+                    .or(audio_secs)
                     .map(CMTime::from_seconds_f64)
                     .unwrap_or_default();
-                (
-                    duration,
-                    MovieVideo::probe(&bytes),
-                    media_tracks(&bytes),
-                )
+                let mut tracks = media_tracks(&bytes);
+                if tracks.is_empty() && audio_secs.is_some() {
+                    tracks.push(MovieMediaTrackInfo {
+                        track_id: 1,
+                        media_type: MovieMediaType::Audio,
+                    });
+                }
+                (duration, MovieVideo::probe(&bytes), tracks)
             }
             Err(_) => (CMTime::default(), None, Vec::new()),
         }
@@ -741,15 +777,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     if asset != nil {
         retain(env, asset);
     }
-    let duration = if asset == nil {
-        CMTime::default()
+    let (duration, playable) = if asset == nil {
+        (CMTime::default(), false)
     } else {
-        env.objc.borrow::<AVAssetHostObject>(asset).duration
+        let asset_host = env.objc.borrow::<AVAssetHostObject>(asset);
+        let playable = !asset_host.tracks.is_empty() || asset_host.duration.as_seconds() > 0.0;
+        (asset_host.duration, playable)
     };
     let host = env.objc.borrow_mut::<AVPlayerItemHostObject>(this);
     host.asset = asset;
     host.duration = duration;
     host.current_time = CMTime::from_seconds_f64(0.0);
+    // AVPlayerItemStatusReadyToPlay = 1, AVPlayerItemStatusFailed = 2.
+    host.status = if playable { 1 } else { 2 };
     this
 }
 
@@ -801,7 +841,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)tracks {
-    msg_class![env; NSArray array]
+    let asset = env.objc.borrow::<AVPlayerItemHostObject>(this).asset;
+    if asset == nil {
+        msg_class![env; NSArray array]
+    } else {
+        asset_tracks(env, asset, None)
+    }
 }
 
 - (id)audioMix {
@@ -1184,3 +1229,32 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+
+#[cfg(test)]
+mod tests {
+    use super::probe_audio_duration;
+
+    #[test]
+    fn probes_wav_audio_duration() {
+        // Minimal 1-second 8kHz mono 16-bit PCM WAV (16000 data bytes).
+        let data_len: u32 = 16000;
+        let mut wav = Vec::with_capacity(44 + data_len as usize);
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&(36 + data_len).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&8000u32.to_le_bytes());
+        wav.extend_from_slice(&16000u32.to_le_bytes());
+        wav.extend_from_slice(&2u16.to_le_bytes());
+        wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&data_len.to_le_bytes());
+        wav.resize(44 + data_len as usize, 0);
+
+        let secs = probe_audio_duration(&wav).unwrap();
+        assert!((secs - 1.0).abs() < 0.01);
+        assert!(probe_audio_duration(b"not audio").is_none());
+    }
+}

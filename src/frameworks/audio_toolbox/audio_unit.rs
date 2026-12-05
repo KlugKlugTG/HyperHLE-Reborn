@@ -440,17 +440,16 @@ fn AudioUnitSetProperty(
                 }
             }
             kAudioUnitProperty_MatrixLevels => {
-                log_dbg!(
-                    "Заглушка для kAudioUnitProperty_MatrixLevels \
-                     на шине {}",
+                log_once!(
+                    "Warning: kAudioUnitProperty_MatrixLevels stubbed on bus {}",
                     in_element
                 );
             }
             kAudioUnitProperty_SpatializationAlgorithm
             | kAudioUnitProperty_3DMixerRenderingFlags => {
-                log_dbg!(
-                    "AudioUnitSetProperty: флаги \
-                     spatialization/rendering проигнорированы"
+                log_once!(
+                    "Warning: AudioUnitSetProperty spatialization/rendering \
+                     flags ignored"
                 );
             }
             kAudioUnitProperty_SetRenderCallback => {
@@ -1105,7 +1104,10 @@ fn AudioUnitGetPropertyInfo(
         kAudioUnitProperty_ClassInfo => (guest_size_of::<MutVoidPtr>(), false),
         kAudioUnitProperty_AudioChannelLayout => (channel_layout_size, true),
         _ => {
-            log_dbg!("AudioUnitGetPropertyInfo: unknown property {}", in_id);
+            log_once!(
+                "Warning: AudioUnitGetPropertyInfo: unknown property {}",
+                in_id
+            );
             return -1;
         }
     };
@@ -1172,9 +1174,9 @@ fn AudioUnitSetParameter(
             }
             k3DMixerParam_Gain | k3DMixerParam_PlaybackRate
                 if in_scope == kAudioUnitScope_Input
-                    && host_object
-                        .component_desc
-                        .is_some_and(|(_, sub_type, _)| sub_type == fourcc(b"3dem")) =>
+                    && host_object.component_desc.is_some_and(|(_, sub_type, _)| {
+                        sub_type == fourcc(b"3dem") || sub_type == fourcc(b"mcmx")
+                    }) =>
             {
                 let bus = host_object.mixer_buses.entry(in_element).or_default();
                 if in_id == k3DMixerParam_Gain {
@@ -1185,7 +1187,15 @@ fn AudioUnitSetParameter(
                 }
                 update_bus_gain_and_rate = true;
             }
-            _ => {}
+            _ => {
+                log_once!(
+                    "Warning: AudioUnitSetParameter unsupported param {} \
+                     (scope={}, element={})",
+                    in_id,
+                    in_scope,
+                    in_element
+                );
+            }
         }
     } // Конец заимствования
 
@@ -1215,15 +1225,44 @@ fn AudioUnitGetParameter(
     in_element: AudioUnitElement,
     out_value: MutPtr<AudioUnitParameterValue>,
 ) -> OSStatus {
-    log_dbg!(
-        "AudioUnitGetParameter(unit={:?}, param={}, scope={}, element={})",
-        in_unit,
-        in_id,
-        in_scope,
-        in_element
-    );
+    let val = {
+        let Some(host_object) = audio_components::State::get(&mut env.framework_state)
+            .audio_component_instances
+            .get(&in_unit)
+        else {
+            return paramErr;
+        };
+        if let Some(bus) = host_object.mixer_buses.get(&in_element) {
+            match in_id {
+                k3DMixerParam_Gain => 20.0 * bus.volume.max(1e-8).log10(),
+                k3DMixerParam_PlaybackRate => bus.playback_rate,
+                k3DMixerParam_Azimuth => bus.position[0].atan2(-bus.position[2]).to_degrees(),
+                k3DMixerParam_Elevation => bus.position[1].clamp(-1.0, 1.0).asin().to_degrees(),
+                k3DMixerParam_Distance => bus.distance_params.reference_distance,
+                _ => {
+                    log_once!(
+                        "Warning: AudioUnitGetParameter unsupported param {} \
+                         (scope={}, element={}); returning 1.0",
+                        in_id,
+                        in_scope,
+                        in_element
+                    );
+                    1.0
+                }
+            }
+        } else {
+            log_once!(
+                "Warning: AudioUnitGetParameter param {} (scope={}, \
+                 element={}) has no bus state; returning 1.0",
+                in_id,
+                in_scope,
+                in_element
+            );
+            1.0
+        }
+    };
     if !out_value.is_null() {
-        env.mem.write(out_value, 1.0);
+        env.mem.write(out_value, val);
     }
     0
 }
@@ -1234,6 +1273,7 @@ fn AudioUnitScheduleParameters(
     _p: ConstVoidPtr,
     _n: u32,
 ) -> OSStatus {
+    log_once!("Warning: AudioUnitScheduleParameters is a no-op stub");
     0
 }
 
@@ -1260,12 +1300,13 @@ fn AudioOutputUnitStart(env: &mut Environment, ci: AudioUnit) -> OSStatus {
     let has_callback = audio_components::State::get(&mut env.framework_state)
         .audio_component_instances
         .get(&ci)
-        .map(|o| o.render_callback.is_some())
+        .map(|o| o.render_callback.is_some() || !o.mixer_buses.is_empty())
         .unwrap_or(false);
-    log_dbg!(
-        "AudioOutputUnitStart({:?}) render_callback_set={}",
+    log_once!(
+        "AudioOutputUnitStart({:?}) callback_or_buses={}, render_thread={}",
         ci,
-        has_callback
+        has_callback,
+        env.options.audio_unit_render_thread
     );
     if !au_graph::start_graph_for_output(env, ci) {
         setup_audio_unit_for_render(env, ci);
@@ -1446,12 +1487,23 @@ fn AudioOutputUnitStop(env: &mut Environment, ci: AudioUnit) -> OSStatus {
             .get_mut(&ci)
         {
             audio_unit_state.started = false;
-            if let Some(al_source) = audio_unit_state.al_source {
+            audio_unit_state.last_render_time = None;
+            if let Some(al_source) = audio_unit_state.al_source.take() {
                 unsafe {
+                    context.SourceStop(al_source);
                     context.DeleteSources(1, &al_source);
                 }
             }
-            audio_unit_state.al_source = None;
+            for bus in audio_unit_state.mixer_buses.values_mut() {
+                bus.last_render_time = None;
+                if let Some(al_source) = bus.al_source.take() {
+                    unsafe {
+                        context.SourceStop(al_source);
+                        context.DeleteSources(1, &al_source);
+                    }
+                }
+            }
+            let _ = unsafe { context.GetError() };
             0
         } else {
             -1
@@ -1468,7 +1520,7 @@ fn AudioOutputUnitStop(env: &mut Environment, ci: AudioUnit) -> OSStatus {
 // MARK: - Рендеринг (Render)
 // =========================================================================
 
-fn AudioUnitAddRenderNotify(
+pub fn AudioUnitAddRenderNotify(
     env: &mut Environment,
     u: AudioUnit,
     p: AURenderCallback,
@@ -1491,7 +1543,7 @@ fn AudioUnitAddRenderNotify(
     }
     0
 }
-fn AudioUnitRemoveRenderNotify(
+pub fn AudioUnitRemoveRenderNotify(
     env: &mut Environment,
     u: AudioUnit,
     p: AURenderCallback,
@@ -1552,17 +1604,75 @@ fn call_render_notifies(
 fn AudioUnitRender(
     env: &mut Environment,
     in_unit: AudioUnit,
-    _f: MutPtr<u32>,
-    _t: ConstVoidPtr,
+    io_action_flags: MutPtr<u32>,
+    in_time_stamp: ConstVoidPtr,
     in_bus_number: u32,
     in_number_frames: u32,
     io_data: MutVoidPtr,
 ) -> OSStatus {
     // RemoteIO input: when the guest enabled the input element (scope=Input,
     // element=1) the io_data AudioBufferList is meant to be filled with fresh
-    // microphone samples. Fill it from the host mic (silence when the host
-    // has none), then fall through to the normal playback render path.
-    fill_mic_input(env, in_unit, in_bus_number, in_number_frames, io_data);
+    // microphone samples.
+    let (mic_enabled, callback) = {
+        let at = &mut env.framework_state.audio_toolbox;
+        match at.audio_components.audio_component_instances.get(&in_unit) {
+            Some(obj) => {
+                let bus_cb = obj
+                    .mixer_buses
+                    .get(&in_bus_number)
+                    .and_then(|b| b.render_callback);
+                (obj.mic_input_enabled, bus_cb.or(obj.render_callback))
+            }
+            None => (false, None),
+        }
+    };
+    if mic_enabled && in_bus_number == 1 {
+        fill_mic_input(env, in_unit, in_bus_number, in_number_frames, io_data);
+        render_audio_unit(env, in_unit);
+        return 0;
+    }
+
+    if !io_data.is_null() && in_number_frames > 0 {
+        if let Some(cb) = callback {
+            let tmp_flags = if io_action_flags.is_null() {
+                Some(env.mem.alloc_and_write(0u32))
+            } else {
+                None
+            };
+            let flags_ptr = tmp_flags.unwrap_or(io_action_flags);
+            let tmp_ts = if in_time_stamp.is_null() {
+                let sample_time = audio_components::State::get(&mut env.framework_state)
+                    .audio_component_instances
+                    .get(&in_unit)
+                    .map(|o| o.sample_time)
+                    .unwrap_or(0.0);
+                Some(alloc_render_timestamp(env, sample_time))
+            } else {
+                None
+            };
+            let ts_ptr = tmp_ts.map(|p| p.cast_const()).unwrap_or(in_time_stamp);
+            let input_proc = cb.input_proc;
+            let input_proc_ref_con = cb.input_proc_ref_con;
+            let status: OSStatus = input_proc.call_from_host(
+                env,
+                (
+                    input_proc_ref_con,
+                    flags_ptr,
+                    ts_ptr,
+                    in_bus_number,
+                    in_number_frames,
+                    io_data,
+                ),
+            );
+            if let Some(p) = tmp_flags {
+                env.mem.free(p.cast_void());
+            }
+            if let Some(p) = tmp_ts {
+                env.mem.free(p);
+            }
+            return status;
+        }
+    }
 
     render_audio_unit(env, in_unit);
     0
@@ -1719,6 +1829,7 @@ fn AudioUnitProcessMultiple(
     _in_bl: ConstVoidPtr,
     _out_bl: MutVoidPtr,
 ) -> OSStatus {
+    log_once!("Warning: AudioUnitProcessMultiple is an unimplemented stub");
     0
 }
 fn AudioUnitComplexRender(
@@ -1732,6 +1843,7 @@ fn AudioUnitComplexRender(
     _pd: MutVoidPtr,
     _d: MutVoidPtr,
 ) -> OSStatus {
+    log_once!("Warning: AudioUnitComplexRender is an unimplemented stub");
     0
 }
 
@@ -1795,18 +1907,20 @@ pub(crate) fn alloc_render_timestamp(env: &mut Environment, sample_time: f64) ->
 /// OpenAL Soft сам микширует все источники вместе.
 fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
     use crate::frameworks::core_audio_types::{
-        kAudioFormatFlagIsNonInterleaved, kAudioFormatFlagIsPacked,
-        kAudioFormatFlagIsSignedInteger, kAudioFormatLinearPCM,
+        kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger, kAudioFormatLinearPCM,
     };
 
     // Готовим план: список
-    // (bus_id, callback, al_source, last_render_time, format).
+    // (bus_id, callback, al_source, last_render_time, fmt, sr, has_in_fmt,
+    //  sample_time).
     let plan: Vec<(
         u32,
         AURenderCallbackStruct,
         ALuint,
         Instant,
         AudioStreamBasicDescription,
+        f64,
+        bool,
         f64,
     )> = {
         let at = &mut env.framework_state.audio_toolbox;
@@ -1821,6 +1935,9 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
         if !obj.started || obj.mixer_buses.is_empty() {
             return;
         }
+        let is_remote_io = obj
+            .component_desc
+            .is_some_and(|(_, sub_type, _)| sub_type == fourcc(b"rioc"));
         // Дефолтный формат шины 3D Mixer, если игра его явно не задавала:
         // 16-bit signed integer LE PCM, моно, текущая частота железа.
         let default_format = AudioStreamBasicDescription {
@@ -1845,8 +1962,20 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
             else {
                 continue;
             };
-            let fmt = bus.stream_format.unwrap_or(default_format);
-            v.push((*bus_id, cb, src, last, fmt, bus.sample_time));
+            let has_in_fmt = bus.stream_format.is_some() || obj.input_stream_format.is_some();
+            let fmt = bus
+                .stream_format
+                .or(obj.input_stream_format)
+                .or(obj.output_stream_format)
+                .unwrap_or_else(|| {
+                    if is_remote_io {
+                        obj.global_stream_format
+                    } else {
+                        default_format
+                    }
+                });
+            let bus_sr = audio_unit_render_sample_rate(&fmt, hardware_sr);
+            v.push((*bus_id, cb, src, last, fmt, bus_sr, has_in_fmt, bus.sample_time));
         }
         v
     };
@@ -1860,7 +1989,17 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
     );
 
     let now = Instant::now();
-    for (bus_id, callback, al_source, last_render_time, fmt, start_sample_time) in plan {
+    for (
+        bus_id,
+        callback,
+        al_source,
+        last_render_time,
+        fmt,
+        bus_sr,
+        has_in_fmt,
+        start_sample_time,
+    ) in plan
+    {
         // Frames rendered for this bus so far; handed to the callback through
         // the `AudioTimeStamp` below and advanced by every render pass.
         let mut sample_time = start_sample_time;
@@ -1916,19 +2055,21 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
         }
 
         let elapsed = now.duration_since(last_render_time);
-        let nominal_frames = ((env.framework_state.audio_toolbox.audio_session
+        let nominal_frames = ((env
+            .framework_state
+            .audio_toolbox
+            .audio_session
             .current_hardware_io_buffer_duration as f64)
-            * fmt.sample_rate) as u32;
-        let mut frames = ((elapsed.as_secs_f64() * fmt.sample_rate) as u32).clamp(64, 4096);
-        let is_planar_stereo = fmt.format_id == kAudioFormatLinearPCM
-            && fmt.channels_per_frame == 2
-            && fmt.format_flags & kAudioFormatFlagIsNonInterleaved != 0
-            && fmt.bytes_per_frame == fmt.bits_per_channel / 8;
-        let mut buffer_size = if is_planar_stereo {
-            frames * fmt.bytes_per_frame
+            * bus_sr) as u32;
+        let mut frames = ((elapsed.as_secs_f64() * bus_sr) as u32).clamp(64, 4096);
+        let is_planar_stereo = uses_planar_stereo_buffers(&fmt, has_in_fmt);
+        let bytes_per_sample = (fmt.bits_per_channel / 8).max(1);
+        let bytes_per_frame = if is_planar_stereo {
+            bytes_per_sample
         } else {
-            frames * fmt.channels_per_frame * (fmt.bits_per_channel / 8)
+            fmt.channels_per_frame.max(1) * bytes_per_sample
         };
+        let mut buffer_size = frames * bytes_per_frame;
         if buffer_size == 0 {
             continue;
         }
@@ -1967,21 +2108,23 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
         for audio_pass in 0..render_passes {
             if audio_pass > 0 {
                 frames = nominal_frames.clamp(64, 4096);
-                buffer_size = if is_planar_stereo {
-                    frames * fmt.bytes_per_frame
-                } else {
-                    frames * fmt.channels_per_frame * (fmt.bits_per_channel / 8)
-                };
+                buffer_size = frames * bytes_per_frame;
                 if buffer_size == 0 {
                     break;
                 }
             }
+            let interleaved_size = frames * fmt.channels_per_frame.max(1) * bytes_per_sample;
+            let plane_alloc_size = buffer_size.max(interleaved_size);
+            const PLANE_SLACK_CANARY: u8 = 0xA5;
 
-            // Prepare one interleaved buffer or two mono planes, depending on the stream format.
+            // Prepare one interleaved buffer or two mono planes, depending on
+            // the stream format (with RE4 slack canary when planar).
             let action_flags = env.mem.alloc_and_write(0u32);
             let (abl, buffer_data, second_buffer_data) = if is_planar_stereo {
-                let left = env.mem.alloc(buffer_size);
-                let right = env.mem.alloc(buffer_size);
+                let left = env.mem.alloc(plane_alloc_size);
+                let right = env.mem.alloc(plane_alloc_size);
+                env.mem.bytes_at_mut(left.cast(), plane_alloc_size)[buffer_size as usize..]
+                    .fill(PLANE_SLACK_CANARY);
                 let abl = env.mem.alloc_and_write(AudioBufferList::<2> {
                     number_buffers: 2,
                     buffers: [
@@ -2046,21 +2189,45 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
             );
             sample_time += frames as f64;
 
-            let (al_fmt, _, processed) = if let Some(right) = second_buffer_data {
+            let wrote_interleaved_frames = is_planar_stereo
+                && env.mem.bytes_at(buffer_data.cast(), plane_alloc_size)[buffer_size as usize..]
+                    .iter()
+                    .any(|&byte| byte != PLANE_SLACK_CANARY);
+            if wrote_interleaved_frames {
+                log_once!(
+                    "AudioUnit: bus render callback wrote interleaved frames \
+                     into a non-interleaved buffer; playing buffer 0"
+                );
+            }
+            let (al_fmt, decoded_sr, processed) = if wrote_interleaved_frames {
+                let interleaved_format = interleaved_format_for_planar_pcm(fmt);
+                decode_buffer(
+                    &env.mem,
+                    &interleaved_format,
+                    buffer_data.cast(),
+                    interleaved_size,
+                    &[],
+                )
+            } else if let Some(right) = second_buffer_data {
                 let planes = [
                     env.mem.bytes_at(buffer_data.cast(), buffer_size),
                     env.mem.bytes_at(right.cast(), buffer_size),
                 ];
                 let interleaved =
-                    interleave_planar_pcm(&planes, (fmt.bits_per_channel / 8) as usize)
-                        .unwrap_or_default();
+                    interleave_planar_pcm(&planes, bytes_per_sample as usize).unwrap_or_default();
                 let interleaved_format = interleaved_format_for_planar_pcm(fmt);
                 decode_buffer_from_bytes(&interleaved_format, &interleaved, &[])
             } else {
                 decode_buffer(&env.mem, &fmt, buffer_data.cast(), buffer_size, &[])
             };
             if processed.is_empty() {
-                // Если callback ничего не записал — прекращаем burst.
+                log_once!(
+                    "Warning: AudioUnit bus {} decoded 0 bytes from {} byte \
+                     buffer (format={:#?}); stopping burst",
+                    bus_id,
+                    buffer_size,
+                    fmt
+                );
                 env.mem.free(action_flags.cast_void());
                 env.mem.free(buffer_data.cast_void());
                 if let Some(right) = second_buffer_data {
@@ -2070,6 +2237,11 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
                 env.mem.free(timestamp);
                 break;
             }
+            let output_sr = if decoded_sr > 0 {
+                decoded_sr
+            } else {
+                bus_sr as ALsizei
+            };
 
             {
                 let context = env
@@ -2078,6 +2250,7 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
                     .al_context
                     .make_al_context_current(&mut env.openal_manager);
                 unsafe {
+                    let _ = context.GetError();
                     let b = free_buffers.pop().unwrap_or_else(|| {
                         let mut x = 0;
                         context.GenBuffers(1, &mut x);
@@ -2088,13 +2261,24 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
                         al_fmt,
                         processed.as_ptr() as *const ALvoid,
                         processed.len() as i32,
-                        fmt.sample_rate as i32,
+                        output_sr,
                     );
                     context.SourceQueueBuffers(al_source, 1, &b);
                     let mut state = 0;
                     context.GetSourcei(al_source, AL_SOURCE_STATE, &mut state);
                     if state != AL_PLAYING {
                         context.SourcePlay(al_source);
+                    }
+                    let err = context.GetError();
+                    if err != 0 {
+                        log_once!(
+                            "Warning: OpenAL error {:#x} queueing/playing bus \
+                             {} buffer (sr={}, bytes={})",
+                            err,
+                            bus_id,
+                            output_sr,
+                            processed.len()
+                        );
                     }
                 }
             }
@@ -2258,10 +2442,6 @@ pub fn render_audio_unit(env: &mut Environment, audio_unit: AudioUnit) {
         return;
     }
 
-    // Прокачиваем все input-шины (3D Mixer / AUGraph): каждой шине свой
-    // OpenAL-источник.
-    render_audio_unit_buses(env, audio_unit);
-
     let (
         sample_rate,
         started,
@@ -2305,6 +2485,11 @@ pub fn render_audio_unit(env: &mut Environment, audio_unit: AudioUnit) {
         log_once!("render_audio_unit: skipped (started=false)");
         return;
     }
+
+    // Прокачиваем все input-шины (3D Mixer / AUGraph / RemoteIO input):
+    // каждой шине свой OpenAL-источник.
+    render_audio_unit_buses(env, audio_unit);
+
     if is_running {
         log_once!("render_audio_unit: skipped (already running handler)");
         return;
@@ -2641,6 +2826,7 @@ pub fn render_audio_unit(env: &mut Environment, audio_unit: AudioUnit) {
                 .al_context
                 .make_al_context_current(&mut env.openal_manager);
             unsafe {
+                let _ = context.GetError();
                 let b = al_buffers.pop().unwrap_or_else(|| {
                     let mut x = 0;
                     context.GenBuffers(1, &mut x);
@@ -2658,6 +2844,16 @@ pub fn render_audio_unit(env: &mut Environment, audio_unit: AudioUnit) {
                 context.GetSourcei(al_source, AL_SOURCE_STATE, &mut state);
                 if state != AL_PLAYING {
                     context.SourcePlay(al_source);
+                }
+                let err = context.GetError();
+                if err != 0 {
+                    log_once!(
+                        "Warning: OpenAL error {:#x} queueing/playing \
+                         AudioUnit buffer (sr={}, bytes={})",
+                        err,
+                        output_sample_rate,
+                        processed.len()
+                    );
                 }
             }
         }

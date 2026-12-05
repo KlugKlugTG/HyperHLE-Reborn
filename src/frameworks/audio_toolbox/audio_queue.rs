@@ -372,7 +372,12 @@ pub fn AudioQueueNewOutput(
     log_if_broken_audio_format(&format);
 
     if !is_supported_audio_format(&format) {
-        log_dbg!("Warning: Audio queue {:?} will be ignored because its format is not yet supported: {:#?}", aq_ref, format);
+        log!(
+            "Warning: AudioQueueNewOutput({:?}): unsupported format {:#?}; \
+             playback will be silent",
+            aq_ref,
+            format
+        );
     }
 
     log_dbg!(
@@ -1008,6 +1013,11 @@ fn AudioQueueSetProperty(
     // semantics we don't model, so refuse them rather than silently
     // succeeding (returning success here previously confused some apps).
     if in_property_id == kAudioQueueProperty_MagicCookie {
+        log_once!(
+            "Warning: AudioQueueSetProperty(kAudioQueueProperty_MagicCookie, \
+             size={}) rejected (unsupported)",
+            in_data_size
+        );
         return kAudioQueueErr_InvalidProperty;
     }
 
@@ -1393,10 +1403,9 @@ pub fn is_supported_audio_format(format: &AudioStreamBasicDescription) -> bool {
         kAudioFormatAppleIMA4 => (channels_per_frame == 1) || (channels_per_frame == 2),
         kAudioFormatLinearPCM => {
             (channels_per_frame == 1 || channels_per_frame == 2)
-                && (bits_per_channel == 8 || bits_per_channel == 16 || bits_per_channel == 32)
+                && matches!(bits_per_channel, 8 | 16 | 24 | 32)
                 && ((format_flags & kAudioFormatFlagIsPacked) != 0
                     || ((bits_per_channel / 8) * channels_per_frame) == bytes_per_frame)
-                && (format_flags & kAudioFormatFlagIsBigEndian) == 0
         }
         // MPEG-1 / MPEG-2 Layer III. Apple's documentation for
         // `kAudioFormatMPEGLayer3` (see
@@ -1630,6 +1639,11 @@ fn decode_queue_buffer(
         };
     }
     let Some(decoder) = frame_decoder else {
+        log_once!(
+            "Warning: AudioQueue frame decoder unavailable (format={}); \
+             falling back to per-buffer decode",
+            debug_fourcc(format.format_id)
+        );
         return decode_buffer(mem, format, audio_data, audio_data_byte_size, packet_descs);
     };
 
@@ -1667,6 +1681,13 @@ fn decode_queue_buffer(
         if *spec.get_or_insert((rate, channels)) == (rate, channels) {
             pcm.extend_from_slice(frame_pcm);
         }
+    }
+    if audio_data_byte_size > 0 && pcm.is_empty() {
+        log_once!(
+            "Warning: AudioQueue decoded 0 PCM bytes from {} byte {} buffer",
+            audio_data_byte_size,
+            debug_fourcc(format.format_id)
+        );
     }
     let (rate, channels) = spec.unwrap_or((
         format.sample_rate as u32,
@@ -1758,29 +1779,104 @@ pub fn decode_buffer_from_bytes(
             }
         }
         kAudioFormatLinearPCM => {
-            let misaligned_by = data_slice.len() % (format.bytes_per_frame as usize);
+            let bytes_per_channel = format.bits_per_channel / 8;
+            let actual_bytes_per_frame = format.channels_per_frame * bytes_per_channel;
+            let effective_bytes_per_frame = if format.bytes_per_frame > 0 {
+                format.bytes_per_frame
+            } else {
+                actual_bytes_per_frame
+            };
+            if bytes_per_channel == 0 || effective_bytes_per_frame == 0 {
+                let bpc = format.bits_per_channel;
+                let bpf = format.bytes_per_frame;
+                log_once!(
+                    "Warning: decode_buffer: zero frame size (bpc={}, bpf={}); \
+                     returning empty mono16 buffer.",
+                    bpc,
+                    bpf
+                );
+                return (
+                    al::AL_FORMAT_MONO16,
+                    format.sample_rate.max(8000.0) as ALsizei,
+                    Vec::new(),
+                );
+            }
+
+            let misaligned_by = data_slice.len() % (effective_bytes_per_frame as usize);
             let data_slice = if misaligned_by != 0 {
                 &data_slice[..data_slice.len() - misaligned_by]
             } else {
                 data_slice
             };
 
-            let bytes_per_channel = format.bits_per_channel / 8;
-            let actual_bytes_per_frame = format.channels_per_frame * bytes_per_channel;
-            let actual_channels_per_frame = format.bytes_per_frame / bytes_per_channel;
+            let is_big_endian = (format.format_flags & kAudioFormatFlagIsBigEndian) != 0;
+            if (is_big_endian && format.bits_per_channel >= 16) || format.bits_per_channel == 24 {
+                let channels = format.channels_per_frame;
+                let al_format = if channels == 2 {
+                    al::AL_FORMAT_STEREO16
+                } else {
+                    al::AL_FORMAT_MONO16
+                };
+                let sample_bytes = bytes_per_channel as usize;
+                let is_float = (format.format_flags & kAudioFormatFlagIsFloat) != 0;
+                let mut out_pcm =
+                    Vec::<u8>::with_capacity((data_slice.len() / sample_bytes) * 2);
+                for sample in data_slice.chunks_exact(sample_bytes) {
+                    let s16: i16 = match (is_float, format.bits_per_channel, is_big_endian) {
+                        (true, 32, false) => {
+                            let f = f32::from_le_bytes(sample.try_into().unwrap());
+                            (f.clamp(-1.0, 1.0) * 32767.0) as i16
+                        }
+                        (true, 32, true) => {
+                            let f = f32::from_be_bytes(sample.try_into().unwrap());
+                            (f.clamp(-1.0, 1.0) * 32767.0) as i16
+                        }
+                        (false, 16, true) => i16::from_be_bytes(sample.try_into().unwrap()),
+                        (false, 24, false) => {
+                            let v = (sample[0] as i32)
+                                | ((sample[1] as i32) << 8)
+                                | (((sample[2] as i8) as i32) << 16);
+                            (v >> 8) as i16
+                        }
+                        (false, 24, true) => {
+                            let v = (sample[2] as i32)
+                                | ((sample[1] as i32) << 8)
+                                | (((sample[0] as i8) as i32) << 16);
+                            (v >> 8) as i16
+                        }
+                        (false, 32, true) => {
+                            let v = i32::from_be_bytes(sample.try_into().unwrap());
+                            (v >> 16) as i16
+                        }
+                        (false, 8, _) => {
+                            // OpenAL MONO8/STEREO8 is unsigned; 8-bit BE/LE is
+                            // handled by the fallback below if reached.
+                            ((sample[0] as i8) as i16) << 8
+                        }
+                        _ => 0,
+                    };
+                    out_pcm.extend_from_slice(&s16.to_le_bytes());
+                }
+                return (al_format, format.sample_rate as ALsizei, out_pcm);
+            }
 
-            let mut processed_data: Vec<u8> = if actual_bytes_per_frame == format.bytes_per_frame {
+            let actual_channels_per_frame = effective_bytes_per_frame / bytes_per_channel;
+
+            let mut processed_data: Vec<u8> = if actual_bytes_per_frame == effective_bytes_per_frame
+            {
                 data_slice.to_owned()
             } else {
                 let actual_frame_count = data_slice.len() / actual_bytes_per_frame as usize;
 
-                let processed_frame_count = format.bytes_per_frame as usize * actual_frame_count;
+                let processed_frame_count =
+                    effective_bytes_per_frame as usize * actual_frame_count;
                 let mut processed_data = Vec::<u8>::with_capacity(processed_frame_count);
 
                 for frame in data_slice.chunks(actual_bytes_per_frame as usize) {
-                    let frame_bytes = &frame[frame.len() - format.bytes_per_frame as usize..];
+                    let frame_bytes =
+                        &frame[frame.len() - effective_bytes_per_frame as usize..];
 
-                    match format.bytes_per_frame {
+                    match effective_bytes_per_frame {
                         1 => processed_data.extend(
                             &u8::from_be_bytes(frame_bytes.try_into().unwrap()).to_le_bytes(),
                         ),
@@ -2739,13 +2835,26 @@ pub fn handle_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
             context.GetSourcei(al_source, al::AL_SOURCE_STATE, &mut al_source_state);
             let err = context.GetError();
             if err != 0 {
-                log_dbg!(
-                    "audio queue source {} is no longer valid ({:#x}); skipping restart",
-                    al_source, err
+                log_once!(
+                    "Warning: AudioQueue {:?} source {} no longer valid ({:#x}); \
+                     skipping restart",
+                    in_aq,
+                    al_source,
+                    err
                 );
             } else if al_source_state == al::AL_STOPPED {
                 context.SourcePlay(al_source);
-                log_dbg!("Restarted OpenAL source for queue {:?}", in_aq);
+                let play_err = context.GetError();
+                if play_err != 0 {
+                    log_once!(
+                        "Warning: AudioQueue {:?} SourcePlay({}) failed ({:#x})",
+                        in_aq,
+                        al_source,
+                        play_err
+                    );
+                } else {
+                    log_dbg!("Restarted OpenAL source for queue {:?}", in_aq);
+                }
             }
         }
     }
@@ -2757,9 +2866,11 @@ pub fn handle_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
             context.GetSourcei(al_source, al::AL_SOURCE_STATE, &mut al_source_state);
             let err = context.GetError();
             if err != 0 {
-                log_dbg!(
-                    "audio queue source {} is no longer valid ({:#x}); completing stop",
-                    al_source, err
+                log_once!(
+                    "Warning: AudioQueue {:?} source {} invalid during stop ({:#x})",
+                    in_aq,
+                    al_source,
+                    err
                 );
                 finish_stopping_audio_queue(env, in_aq);
                 return;
@@ -2918,9 +3029,12 @@ pub fn AudioQueueStart(
         unsafe { context.SourcePlay(al_source) };
         let err = unsafe { context.GetError() };
         if err != 0 {
-            log_dbg!(
-                "AudioQueueStart: SourcePlay({}) failed with AL error {:#x}; audio stays silent",
-                al_source, err
+            log_once!(
+                "Warning: AudioQueueStart({:?}) SourcePlay({}) failed with AL \
+                 error {:#x}; audio stays silent",
+                in_aq,
+                al_source,
+                err
             );
         }
     } else {
@@ -2954,9 +3068,11 @@ pub fn AudioQueuePause(env: &mut Environment, in_aq: AudioQueueRef) -> OSStatus 
         unsafe { context.SourcePause(al_source) };
         let err = unsafe { context.GetError() };
         if err != 0 {
-            log_dbg!(
-                "AudioQueuePause: SourcePause({}) failed with AL error {:#x}",
-                al_source, err
+            log_once!(
+                "Warning: AudioQueuePause({:?}) SourcePause({}) failed ({:#x})",
+                in_aq,
+                al_source,
+                err
             );
         }
     }
@@ -3052,9 +3168,11 @@ pub fn AudioQueueStop(env: &mut Environment, in_aq: AudioQueueRef, in_immediate:
             unsafe { context.SourceStop(al_source) };
             let err = unsafe { context.GetError() };
             if err != 0 {
-                log_dbg!(
-                    "AudioQueueStop: SourceStop({}) failed with AL error {:#x}",
-                    al_source, err
+                log_once!(
+                    "Warning: AudioQueueStop({:?}) SourceStop({}) failed ({:#x})",
+                    in_aq,
+                    al_source,
+                    err
                 );
             }
         };
@@ -3811,5 +3929,34 @@ mod offline_render_tests {
         out.clear();
         write_offline_pcm(&[3], 1, &pcm_format(2, 16, 0), &mut out);
         assert_eq!(out, [3, 0, 3, 0]);
+    }
+
+    #[test]
+    fn zero_bytes_per_frame_packed_lpcm_does_not_panic() {
+        let mut fmt = pcm_format(2, 16, kAudioFormatFlagIsPacked);
+        fmt.bytes_per_frame = 0;
+        let (al_fmt, rate, pcm) = decode_buffer_from_bytes(&fmt, &[1, 0, 2, 0], &[]);
+        assert_eq!(al_fmt, al::AL_FORMAT_STEREO16);
+        assert_eq!(rate, 44100);
+        assert_eq!(pcm, [1, 0, 2, 0]);
+
+        fmt.bits_per_channel = 0;
+        let (_, _, empty) = decode_buffer_from_bytes(&fmt, &[1, 2, 3, 4], &[]);
+        assert!(empty.is_empty());
+    }
+
+    #[test]
+    fn decodes_big_endian_and_24bit_lpcm() {
+        let mut be16 = pcm_format(1, 16, kAudioFormatFlagIsBigEndian);
+        be16.bytes_per_frame = 2;
+        let (al_fmt, _, pcm) = decode_buffer_from_bytes(&be16, &[0x12, 0x34], &[]);
+        assert_eq!(al_fmt, al::AL_FORMAT_MONO16);
+        assert_eq!(pcm, [0x34, 0x12]);
+
+        let mut le24 = pcm_format(1, 24, 0);
+        le24.bytes_per_frame = 3;
+        let (al_fmt24, _, pcm24) = decode_buffer_from_bytes(&le24, &[0x99, 0x34, 0x12], &[]);
+        assert_eq!(al_fmt24, al::AL_FORMAT_MONO16);
+        assert_eq!(pcm24, [0x34, 0x12]);
     }
 }

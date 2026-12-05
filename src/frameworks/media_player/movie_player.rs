@@ -1614,7 +1614,7 @@ fn sync_movie_audio(env: &mut Environment, player: id) {
                 audio_player =
                     msg![env; audio_player initWithData:data error:(MutPtr::<id>::null())];
                 if audio_player == nil {
-                    log_dbg!("MPMoviePlayerController: movie has no decodable audio track");
+                    log_once!("MPMoviePlayerController: movie has no decodable audio track");
                     return;
                 }
                 env.objc
@@ -1629,7 +1629,7 @@ fn sync_movie_audio(env: &mut Environment, player: id) {
                 () = msg![env; audio_player setCurrentTime:playback_time];
                 let started: bool = msg![env; audio_player play];
                 if !started {
-                    log_dbg!("MPMoviePlayerController: embedded audio output could not start");
+                    log!("Warning: MPMoviePlayerController: embedded audio output could not start");
                 }
             }
         }

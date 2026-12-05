@@ -69,6 +69,10 @@ pub const AVAudioSessionSilenceSecondaryAudioHintTypeKey: &str =
 // MARK: - Category option flags
 
 type AVAudioSessionCategoryOptions = NSUInteger;
+const AVAudioSessionCategoryOptionMixWithOthers: AVAudioSessionCategoryOptions = 0x1;
+const AVAudioSessionCategoryOptionDuckOthers: AVAudioSessionCategoryOptions = 0x2;
+const AVAudioSessionCategoryOptionAllowBluetooth: AVAudioSessionCategoryOptions = 0x4;
+const AVAudioSessionCategoryOptionDefaultToSpeaker: AVAudioSessionCategoryOptions = 0x8;
 const AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers:
     AVAudioSessionCategoryOptions = 0x11;
 
@@ -388,6 +392,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     retain(env, category);
     release(env, old);
     env.objc.borrow_mut::<AVAudioSessionHostObject>(this).category = category;
+    sync_c_session_category(env, category, 0);
     true
 }
 
@@ -401,6 +406,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host = env.objc.borrow_mut::<AVAudioSessionHostObject>(this);
     host.category = category;
     host.category_options = options;
+    sync_c_session_category(env, category, options);
     true
 }
 
@@ -418,6 +424,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     host.category = category;
     host.mode = mode;
     host.category_options = options;
+    sync_c_session_category(env, category, options);
 
     release(env, old_category);
     release(env, old_mode);
@@ -466,12 +473,12 @@ pub const CLASSES: ClassExports = objc_classes! {
                           error:(MutPtr<id>)_error {
     match port_override {
         AVAudioSessionPortOverrideNone => {
-            log_dbg!("AVAudioSession overrideOutputAudioPort: default route")
+            log_once!("AVAudioSession overrideOutputAudioPort: default route")
         }
         AVAudioSessionPortOverrideSpeaker => {
-            log_dbg!("AVAudioSession overrideOutputAudioPort: built-in speaker")
+            log_once!("AVAudioSession overrideOutputAudioPort: built-in speaker")
         }
-        other => log_dbg!("AVAudioSession overrideOutputAudioPort:{:?}", other),
+        other => log_once!("AVAudioSession overrideOutputAudioPort:{:?}", other),
     }
     true
 }
@@ -484,6 +491,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)setPreferredSampleRate:(f64)rate error:(MutPtr<id>)_error {
     env.objc.borrow_mut::<AVAudioSessionHostObject>(this).preferred_sample_rate = rate;
+    if rate > 0.0 {
+        let session = &mut env.framework_state.audio_toolbox.audio_session;
+        session.preferred_hardware_sample_rate = rate;
+        session.current_hardware_sample_rate = rate;
+    }
     true
 }
 
@@ -551,6 +563,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)setPreferredIOBufferDuration:(f64)duration error:(MutPtr<id>)_error {
     env.objc.borrow_mut::<AVAudioSessionHostObject>(this).preferred_io_buffer_duration = duration;
+    if duration > 0.0 {
+        let session = &mut env.framework_state.audio_toolbox.audio_session;
+        session.preferred_hardware_io_buffer_duration = duration as f32;
+        session.current_hardware_io_buffer_duration = duration as f32;
+    }
     true
 }
 
@@ -661,7 +678,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     arr
 }
 
-- (bool)setPreferredInput:(id)_input error:(MutPtr<id>)_error {
+- (bool)setPreferredInput:(id)input error:(MutPtr<id>)_error {
+    log_once!(
+        "Warning: AVAudioSession setPreferredInput:{:?} unsupported; returning NO",
+        input
+    );
     false
 }
 
@@ -767,13 +788,48 @@ pub const CLASSES: ClassExports = objc_classes! {
     nil
 }
 
-- (bool)setPreferredDataSource:(id)_source error:(MutPtr<id>)_error {
+- (bool)setPreferredDataSource:(id)source error:(MutPtr<id>)_error {
+    log_once!(
+        "Warning: AVAudioSessionPortDescription setPreferredDataSource:{:?} \
+         unsupported; returning NO",
+        source
+    );
     false
 }
 
 @end
 
 };
+
+fn sync_c_session_category(
+    env: &mut Environment,
+    category: id,
+    options: AVAudioSessionCategoryOptions,
+) {
+    use crate::frameworks::core_audio_types::fourcc;
+    if category != nil {
+        let cat_str = ns_string::to_rust_string(env, category);
+        let mapped = match cat_str.as_ref() {
+            AVAudioSessionCategoryAmbient => Some(fourcc(b"ambi")),
+            AVAudioSessionCategorySoloAmbient => Some(fourcc(b"solo")),
+            AVAudioSessionCategoryPlayback => Some(fourcc(b"medi")),
+            AVAudioSessionCategoryRecord => Some(fourcc(b"rec ")),
+            AVAudioSessionCategoryPlayAndRecord => Some(fourcc(b"play")),
+            AVAudioSessionCategoryAudioProcessing => Some(fourcc(b"proc")),
+            _ => None,
+        };
+        if let Some(code) = mapped {
+            env.framework_state.audio_toolbox.audio_session.category = code;
+        }
+    }
+    let session = &mut env.framework_state.audio_toolbox.audio_session;
+    session.mix_with_others = u32::from((options & AVAudioSessionCategoryOptionMixWithOthers) != 0);
+    session.default_to_speaker =
+        u32::from((options & AVAudioSessionCategoryOptionDefaultToSpeaker) != 0);
+    session.bluetooth_input =
+        u32::from((options & AVAudioSessionCategoryOptionAllowBluetooth) != 0);
+    session.duck_others = u32::from((options & AVAudioSessionCategoryOptionDuckOthers) != 0);
+}
 
 // Create a port description for the host's built-in microphone (used by
 // `-[AVAudioSession availableInputs]`).

@@ -170,7 +170,7 @@ fn alcOpenDevice(env: &mut Environment, devicename: ConstPtr<u8>) -> MutPtr<Gues
 
     let guest_res = env.mem.alloc_and_write(GuestALCdevice { _filler: 0 });
     State::get(env).devices.insert(guest_res, res);
-    log_dbg!("alcOpenDevice(NULL) => {:?} (хост: {:?})", guest_res, res,);
+    log_once!("Guest OpenAL: alcOpenDevice => {:?}", guest_res);
     guest_res
 }
 fn alcCloseDevice(env: &mut Environment, device: MutPtr<GuestALCdevice>) -> bool {
@@ -384,7 +384,11 @@ fn alcCreateContext(
         )
     };
     let Ok(ctx) = res else {
-        log_dbg!("alcCreateContext({:?}, (...)) вернул NULL", device);
+        log!(
+            "Warning: alcCreateContext({:?}, ...) returned NULL (host error: {:#x})",
+            device,
+            unsafe { al::alcGetError(host_device) }
+        );
         return Ptr::null();
     };
 
@@ -978,6 +982,7 @@ fn trace_openal_enabled() -> bool {
 fn alSourcePlay(env: &mut Environment, source: ALuint) {
     try_get_context!(env, context);
     unsafe { context.SourcePlay(source) };
+    log_once!("Guest OpenAL: first alSourcePlay(source={})", source);
     // Streaming sources call SourcePlay every audio buffer refill, so the
     // post-play diagnostic readback is only worth doing (and printing) when
     // debug logging or TOUCHHLE_TRACE_AUDIO is enabled. Avoid calling
@@ -1423,8 +1428,9 @@ fn alSourceAddNotification(
     _proc: MutVoidPtr,
     _user_data: MutVoidPtr,
 ) -> ALenum {
-    log_dbg!(
-        "alSourceAddNotification(sid={}, notificationID={:#x}) — no-op (stock OpenAL Soft)",
+    log_once!(
+        "Warning: alSourceAddNotification(sid={}, notificationID={:#x}) is a \
+         no-op under OpenAL Soft; callback will not fire",
         sid,
         notification_id
     );
@@ -1461,8 +1467,9 @@ fn alcASAGetSource(
     data: MutVoidPtr,
     data_size: MutPtr<ALuint>,
 ) -> ALenum {
-    log_dbg!(
-        "alcASAGetSource(property={:#x}, source={}) — unsupported, zeroing out",
+    log_once!(
+        "Warning: alcASAGetSource(property={:#x}, source={}) unsupported; \
+         zeroing out",
         property,
         source
     );
@@ -1490,8 +1497,8 @@ fn alcASASetSource(
     _data: MutVoidPtr,
     _data_size: ALuint,
 ) -> ALenum {
-    log_dbg!(
-        "alcASASetSource(property={:#x}, source={}) — no-op",
+    log_once!(
+        "Warning: alcASASetSource(property={:#x}, source={}) is a no-op",
         property,
         source
     );
@@ -1506,8 +1513,8 @@ fn alcASAGetListener(
     data: MutVoidPtr,
     data_size: MutPtr<ALuint>,
 ) -> ALenum {
-    log_dbg!(
-        "alcASAGetListener(property={:#x}) — unsupported, zeroing out",
+    log_once!(
+        "Warning: alcASAGetListener(property={:#x}) unsupported; zeroing out",
         property
     );
     if !data_size.is_null() {
@@ -1530,7 +1537,10 @@ fn alcASASetListener(
     _data: MutVoidPtr,
     _data_size: ALuint,
 ) -> ALenum {
-    log_dbg!("alcASASetListener(property={:#x}) — no-op", property);
+    log_once!(
+        "Warning: alcASASetListener(property={:#x}) is a no-op",
+        property
+    );
     al::AL_NO_ERROR
 }
 
