@@ -14,7 +14,7 @@ use crate::frameworks::uikit::ui_view::ui_scroll_view::UIScrollViewHostObject;
 use crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject;
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
-    retain, ClassExports, NSZonePtr,
+    retain, ClassExports, NSZonePtr, Class,
 };
 
 #[derive(Default)]
