@@ -490,6 +490,23 @@ int test_view_backing_layer(void) {
   return 0;
 }
 
+// +[UIImage imageNamed:] answers nil for a name the bundle does not contain.
+// Guests use that nil as a loop terminator when walking numbered animation
+// frames, so returning a placeholder image made them allocate forever.
+// https://developer.apple.com/documentation/uikit/uiimage/imagenamed(_:)
+int test_UIImage_imageNamed_missing_returns_nil(void) {
+  // test_1x1_black_pixel.jpg ships inside TestApp.app itself.
+  UIImage *present = [UIImage imageNamed:@"test_1x1_black_pixel.jpg"];
+  if (present == nil)
+    return -1;
+  if ([UIImage imageNamed:@"HyperHLETestAppDefinitelyMissingAsset.png"] != nil)
+    return -2;
+  // The miss must not be cached as a hit either: a repeated lookup stays nil.
+  if ([UIImage imageNamed:@"HyperHLETestAppDefinitelyMissingAsset.png"] != nil)
+    return -3;
+  return 0;
+}
+
 // Legacy CoreSurface is opened dynamically on devices that provide it.
 // Exercise data-symbol indirection, guest writes and the lifetime of global IDs.
 // https://github.com/rileytestut/SNES4iOS/blob/master/CoreSurface/CoreSurface.h
@@ -7910,6 +7927,7 @@ struct {
     FUNC_DEF(test_dlopen_handle_lifetime_and_constants),
     FUNC_DEF(test_core_surface_buffer),
     FUNC_DEF(test_view_backing_layer),
+    FUNC_DEF(test_UIImage_imageNamed_missing_returns_nil),
     FUNC_DEF(test_objc_dynamic_class_pair),
     FUNC_DEF(test_UIViewController_nib_name_selection),
     FUNC_DEF(test_UINavigationController_modal_layout),

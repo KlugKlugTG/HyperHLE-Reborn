@@ -1562,6 +1562,22 @@ impl Environment {
         )
     }
 
+    /// The emulated device family, also available in headless mode.
+    ///
+    /// Many UIKit/Foundation getters (e.g. `+[UIDevice model]`,
+    /// `+[UIDevice systemVersion]`, `uname()`) only need the device family,
+    /// not the window. They must not go through [Self::window] because that
+    /// panics when there is no window: headless sessions (and TestApp) call
+    /// these APIs all the time, and a host panic kills the guest even though
+    /// the call is perfectly answerable. `--device-family` is resolved into
+    /// `Options::device_family` before the guest starts, so this always has a
+    /// sensible answer.
+    pub fn device_family(&self) -> DeviceFamily {
+        self.options
+            .device_family
+            .unwrap_or(DeviceFamily::iPhone3GS)
+    }
+
     /// Get a mutable reference to the window. Panics if touchHLE is running
     /// in headless mode.
     pub fn window_mut(&mut self) -> &mut window::Window {

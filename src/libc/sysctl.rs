@@ -145,7 +145,7 @@ fn sysctl(
     // hw.machine_arch (HW_MACHINE_ARCH) depends on the emulated device: the
     // ARM1176-based models are armv6, the Cortex-A8+ models are armv7.
     if name0 == 6 && name1 == 12 {
-        let arch: &'static [u8] = match env.window().device_family().machine_name() {
+        let arch: &'static [u8] = match env.device_family().machine_name() {
             "iPhone1,1" | "iPhone1,2" | "iPod1,1" | "iPod2,1" => b"armv6",
             _ => b"armv7",
         };
@@ -162,7 +162,7 @@ fn sysctl(
     // hw.machine depends on the emulated device family
     // В SYSCTL_VALUES hw.machine соответствует ключу (6, 1)
     if name0 == 6 && name1 == 1 {
-        let machine_bytes: &'static [u8] = env.window().device_family().machine_name().as_bytes();
+        let machine_bytes: &'static [u8] = env.device_family().machine_name().as_bytes();
         // write directly: length + null terminator
         let len = machine_bytes.len() as GuestUSize + 1;
         if oldp.is_null() {
@@ -264,11 +264,11 @@ fn sysctlbyname(
             // sysctlbyname (e.g. BioShock's device whitelist) would always
             // see the first-gen iPhone regardless of --device-family.
             if name_str == "hw.machine" {
-                let machine: &'static str = env.window().device_family().machine_name();
+                let machine: &'static str = env.device_family().machine_name();
                 return Some(("hw.machine", String(machine.as_bytes())));
             }
             if name_str == "hw.machine_arch" {
-                let machine: &'static str = env.window().device_family().machine_name();
+                let machine: &'static str = env.device_family().machine_name();
                 let arch: &'static [u8] = match machine {
                     "iPhone1,1" | "iPhone1,2" | "iPod1,1" | "iPod2,1" => b"armv6",
                     _ => b"armv7",

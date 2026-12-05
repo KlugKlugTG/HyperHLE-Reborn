@@ -20,7 +20,7 @@ on:
         type: string
       tap_steps:
         description: Space-separated WAIT:X,Y steps for the tap helper
-        default: "20:- 4:0.55,0.53 6:- 6:- 6:- 4:0.5,0.5 6:- 6:- 6:-"
+        default: "25:- 3:- 3:0.847,0.738 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:-"
         type: string
       extra_args:
         description: Extra emulator arguments for the windowed run
@@ -33,7 +33,7 @@ on:
       skip_tests:
         description: Skip the lint + full test suite job
         type: boolean
-        default: true
+        default: false
       commit_results:
         description: Commit trimmed logs and screenshots back to the branch
         type: boolean
@@ -269,7 +269,7 @@ jobs:
         run: |
           mkdir -p results/shots
           rm -rf run-x11 && cp -r emulator run-x11
-          read -r -a steps <<< "${{ inputs.tap_steps || '20:- 4:0.55,0.53 6:- 6:- 6:- 4:0.5,0.5 6:- 6:- 6:-' }}"
+          read -r -a steps <<< "${{ inputs.tap_steps || '25:- 3:- 3:0.847,0.738 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:-' }}"
           tap_args=()
           for s in "${steps[@]}"; do tap_args+=(--step "$s"); done
           read -r -a extra <<< "${{ inputs.extra_args || '' }}"
@@ -378,3 +378,131 @@ jobs:
             git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
             sleep 5
           done
+
+  tests:
+    if: ${{ github.event.inputs.skip_tests != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      # dev-scripts/lint.sh stops at its first failing part, so each part is
+      # run on its own here. The comment-length and clippy warning lists are
+      # red on trunk before this branch and are reported, not gated. Hard
+      # clippy errors and rustdoc failures do gate this job.
+      - name: Lint
+        run: |
+          set +e
+          (grep -n '^ *\/\/' \
+              -r --include '*.rs' --include '*.cpp' --include '*.hpp' --include '*.c' \
+              --include '*.h' --include '*.m' \
+              build.rs src tests/*.rs tests/TestApp_source \
+              | grep '[^:]\+:[^:]\+:.\{81,\}' \
+              | grep -v 'https:\|http:') > comment-length.log 2>&1
+          echo "long comment lines: $(wc -l < comment-length.log)" | tee -a lint.log
+          cat comment-length.log | tee -a lint.log
+          cargo clippy --locked > clippy.log 2>&1
+          echo "clippy exit status: $?" >> lint.log
+          echo "clippy warnings: $(grep -c '^warning' clippy.log)" >> lint.log
+          RUSTDOCFLAGS="--deny warnings --document-private-items" cargo doc --locked > doc.log 2>&1
+          echo "doc exit status: $?" >> lint.log
+          cat lint.log
+          tail -30 clippy.log
+          set -e
+
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          cargo test --locked --lib 2>&1 | tee unit-test.log
+
+      - name: Full test suite including TestApp
+        run: |
+          set -o pipefail
+          cargo test --locked -- --nocapture 2>&1 | tee test.log
+
+      # Temporary, see the diagnose job. Removed before the PR is merged.
+      - name: Commit trimmed test results back to the branch
+        if: ${{ always() && github.event.inputs.commit_results != 'false' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          out="$RESULT_DIR/tests"
+          rm -rf "$out" && mkdir -p "$out"
+          for log in lint.log comment-length.log clippy.log doc.log unit-test.log test.log; do
+            [[ -s "$log" ]] || continue
+            {
+              echo "### $log ($(wc -l < "$log") lines) - errors and warnings"
+              grep -nEi '^error|error\[|warning:|cannot find|failed|panicked|not found|No such file|test result|FAILED|passed' "$log" \
+                | head -300 | cut -c 1-500 || true
+              echo
+              echo "### $log (error context: 14 lines after each error)"
+              grep -nEi -A 14 '^error|error\[E|panicked|FAILED' "$log" | head -400 | cut -c 1-500 || true
+              echo
+              echo "### $log (last 150 lines)"
+              tail -150 "$log" | cut -c 1-500
+            } > "$out/$log.trimmed.txt"
+          done
+          git add "$RESULT_DIR"
+          git commit -m "ci: Guitar Hero test results [skip ci]" || echo "nothing to commit"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
+            sleep 5
+          done
+
+      - name: Fail the job if clippy or rustdoc failed
+        if: always()
+        run: |
+          if [[ -s lint.log ]] && grep -q '^clippy exit status: 0$' lint.log \
+              && grep -q '^doc exit status: 0$' lint.log; then
+            echo "clippy and rustdoc passed"
+          else
+            echo "clippy or rustdoc failed or did not run"
+            exit 1
+          fi

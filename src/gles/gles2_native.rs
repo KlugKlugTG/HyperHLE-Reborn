@@ -427,6 +427,43 @@ fn patch_shader_for_native_es2(
     out
 }
 
+/// Whether the source uses a texture-LOD or texture-gradient sampling function
+/// under either the EXT spelling or the bare GLSL ES spelling.
+///
+/// GLSL ES 1.00 gates `texture2DLod`/`textureCubeLod` behind
+/// `GL_EXT_shader_texture_lod`, but the PowerVR SGX driver of the iPhone OS 3
+/// era accepted the bare names without any `#extension` line, so old games
+/// (Guitar Hero's material shaders, for instance) call them anyway. Any driver
+/// that does not advertise the extension will fail to compile those shaders.
+fn uses_texture_lod_calls(source: &str) -> bool {
+    const NAMES: &[&str] = &[
+        "texture2DLod",
+        "texture2DProjLod",
+        "textureCubeLod",
+        "texture2DGrad",
+        "textureCubeGrad",
+        "texture2DProjGrad",
+    ];
+    NAMES.iter().any(|name| {
+        let mut from = 0;
+        while let Some(offset) = source[from..].find(name) {
+            let start = from + offset;
+            let end = start + name.len();
+            let before_ok = start == 0
+                || (!source.as_bytes()[start - 1].is_ascii_alphanumeric()
+                    && source.as_bytes()[start - 1] != b'_');
+            let after_ok = end >= source.len()
+                || (!source.as_bytes()[end].is_ascii_alphanumeric()
+                    && source.as_bytes()[end] != b'_');
+            if before_ok && after_ok {
+                return true;
+            }
+            from = end;
+        }
+        false
+    })
+}
+
 /// Replace `texture2DLodEXT(sampler, coord, lod)` with `texture2D(sampler, coord)`,
 /// `texture2DProjLodEXT(sampler, coord, lod)` with `texture2DProj(sampler, coord)`,
 /// and `textureCubeLodEXT(sampler, coord, lod)` with `textureCube(sampler, coord)`.
@@ -434,11 +471,21 @@ fn patch_shader_for_native_es2(
 /// We parse the function call to find the matching parentheses and drop the
 /// last argument (the LOD bias).
 fn replace_texture_lod_ext_calls(source: &str) -> String {
+    // Longest names first, so `texture2DProjLodEXT` is not half-matched as
+    // `texture2DLodEXT`.
     let replacements: &[(&str, &str)] = &[
-        ("texture2DLodEXT", "texture2D"),
         ("texture2DProjLodEXT", "texture2DProj"),
+        ("texture2DProjGradEXT", "texture2DProj"),
+        ("texture2DProjLod", "texture2DProj"),
+        ("texture2DProjGrad", "texture2DProj"),
+        ("texture2DLodEXT", "texture2D"),
         ("textureCubeLodEXT", "textureCube"),
         ("texture2DGradEXT", "texture2D"),
+        ("textureCubeGradEXT", "textureCube"),
+        ("texture2DLod", "texture2D"),
+        ("textureCubeLod", "textureCube"),
+        ("texture2DGrad", "texture2D"),
+        ("textureCubeGrad", "textureCube"),
     ];
 
     let mut result = source.to_string();
@@ -517,7 +564,10 @@ fn replace_texture_lod_ext_calls(source: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{patch_shader_for_native_es2, shader_has_default_float_precision};
+    use super::{
+        patch_shader_for_native_es2, shader_has_default_float_precision,
+        uses_texture_lod_calls,
+    };
 
     #[test]
     fn injects_default_float_precision_when_missing() {
@@ -576,6 +626,42 @@ mod tests {
         let out = patch_shader_for_native_es2(src, true, true, true, true, false);
         assert_eq!(out.matches("GL_OES_texture_3D").count(), 1);
         assert!(out.starts_with("#version 100\n#extension GL_OES_texture_3D : enable\n"));
+    }
+
+    #[test]
+    fn drops_lod_argument_for_bare_es_lod_names() {
+        // Guitar Hero's material shaders call `texture2DLod` with no
+        // `#extension` line, because the PowerVR SGX driver accepted it. A
+        // driver without GL_EXT_shader_texture_lod must not see the call.
+        let src = concat!(
+            "#version 100\nprecision highp float;\nuniform sampler2D t;\n",
+            "varying vec2 uv;\n",
+            "void main() { gl_FragColor = texture2DLod(t, uv, 0.0); }\n",
+        );
+        assert!(uses_texture_lod_calls(src));
+        let out = patch_shader_for_native_es2(src, false, false, false, true, false);
+        assert!(!out.contains("texture2DLod"));
+        assert!(out.contains("texture2D(t, uv)"));
+    }
+
+    #[test]
+    fn keeps_lod_calls_when_the_driver_supports_the_extension() {
+        let src = concat!(
+            "#version 100\nprecision highp float;\nuniform sampler2D t;\n",
+            "varying vec2 uv;\n",
+            "void main() { gl_FragColor = texture2DLod(t, uv, 0.0); }\n",
+        );
+        let out = patch_shader_for_native_es2(src, true, false, false, true, false);
+        assert!(out.contains("texture2DLod(t, uv, 0.0)"));
+    }
+
+    #[test]
+    fn does_not_mistake_other_identifiers_for_lod_calls() {
+        assert!(!uses_texture_lod_calls("uniform float myTexture2DLod;"));
+        assert!(!uses_texture_lod_calls("void main() { texture2D(t, uv); }"));
+        assert!(uses_texture_lod_calls(
+            "void main() { x = textureCubeLod(c, d, 1.0); }"
+        ));
     }
 
     #[test]
@@ -1639,10 +1725,11 @@ impl GLES for GLES2Native<'_> {
         // #extension lines and glued preprocessor tokens, but Adreno/Mali
         // reject them, so we always normalize rather than trying to predict
         // the exact offending arrangement.
-        let needs_lod_patch = !self.texture_lod_ext_supported
-            && (joined.contains("texture2DLodEXT")
-                || joined.contains("texture2DProjLodEXT")
-                || joined.contains("textureCubeLodEXT"));
+        // `uses_texture_lod_calls` covers both the EXT-suffixed names and the
+        // bare GLSL ES spellings that old PowerVR SGX drivers accepted without
+        // an `#extension` line.
+        let needs_lod_patch =
+            !self.texture_lod_ext_supported && uses_texture_lod_calls(&joined);
         let needs_texture_3d_patch = self.texture_3d_ext_supported
             && (joined.contains("sampler3D") || joined.contains("texture3D"));
 

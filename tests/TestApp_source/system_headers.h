@@ -572,6 +572,7 @@ typedef enum {
 @end
 @interface UIImage : NSObject
 + (instancetype)imageWithCGImage:(CGImageRef)cgImage;
++ (instancetype)imageNamed:(NSString *)name;
 @end
 @interface UIImageView : UIView
 - (void)setImage:(UIImage *)image;
