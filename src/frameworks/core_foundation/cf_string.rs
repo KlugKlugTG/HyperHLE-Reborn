@@ -909,7 +909,7 @@ fn CFStringGetBytes(
     if buffer.is_null() {
         if !used_buf_len.is_null() {
             env.mem
-                .write(used_buf_len, total_bytes);
+                .write(used_buf_len, total_bytes.try_into().unwrap_or(0));
         }
         return range.length;
     }
@@ -922,7 +922,7 @@ fn CFStringGetBytes(
         dest.copy_from_slice(&bytes);
         if !used_buf_len.is_null() {
             env.mem
-                .write(used_buf_len, total_bytes);
+                .write(used_buf_len, total_bytes.try_into().unwrap_or(0));
         }
         return range.length;
     }
@@ -968,7 +968,7 @@ fn CFStringGetBytes(
 
     if !used_buf_len.is_null() {
         env.mem
-            .write(used_buf_len, converted_bytes);
+            .write(used_buf_len, converted_bytes.try_into().unwrap_or(0));
     }
     converted_chars.try_into().unwrap_or(0)
 }

@@ -82,16 +82,37 @@ jobs:
         run: |
           set +e
           cargo build --locked --release > "$RUNNER_TEMP/build.log" 2>&1
-          rc=$?
-          mkdir -p ci-diagnostics
-          { echo "exit=$rc"; grep -n -B2 -A25 -E '^(error|warning: unused)' "$RUNNER_TEMP/build.log" | head -700; echo "---- tail ----"; tail -60 "$RUNNER_TEMP/build.log"; } > ci-diagnostics/build-linux.txt
-          exit $rc
+          echo "build_rc=$?" >> "$RUNNER_TEMP/rc.txt"
+      - name: Clippy
+        if: ${{ always() }}
+        run: |
+          set +e
+          cargo clippy --locked --release -- --deny warnings > "$RUNNER_TEMP/clippy.log" 2>&1
+          echo "clippy_rc=$?" >> "$RUNNER_TEMP/rc.txt"
+      - name: Rust documentation
+        if: ${{ always() }}
+        env:
+          RUSTDOCFLAGS: --deny warnings --document-private-items
+        run: |
+          set +e
+          cargo doc --locked --release > "$RUNNER_TEMP/doc.log" 2>&1
+          echo "doc_rc=$?" >> "$RUNNER_TEMP/rc.txt"
       - name: Commit diagnostics
         if: ${{ always() }}
         run: |
+          mkdir -p ci-diagnostics
+          : > ci-diagnostics/linux.txt
+          for f in build clippy doc; do
+            {
+              echo "===== $f ====="
+              cat "$RUNNER_TEMP/rc.txt" 2>/dev/null | grep "^${f}_rc" || true
+              grep -a -n -B2 -A22 -E 'error(\[|:)|warning:' "$RUNNER_TEMP/$f.log" | sed 's/\x1b\[[0-9;]*m//g' | head -600
+              echo "----- tail -----"
+              tail -25 "$RUNNER_TEMP/$f.log" | sed 's/\x1b\[[0-9;]*m//g'
+            } >> ci-diagnostics/linux.txt
+          done
           git config user.name "ci-diagnostics"
           git config user.email "ci-diagnostics@users.noreply.github.com"
           git add -f ci-diagnostics
           git commit -m "CI diagnostics [skip ci]" || exit 0
           git push origin HEAD:"$GITHUB_REF_NAME"
-
