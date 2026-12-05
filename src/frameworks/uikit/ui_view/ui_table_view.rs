@@ -715,7 +715,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     let content_size = CGSize { width, height: y };
     () = msg![env; this setContentSize:content_size];
 
-    if crate::env_flag_cached!("TOUCHHLE_TRACE_TABLE") {
+    let trace_table = crate::env_flag_cached!("TOUCHHLE_TRACE_TABLE");
+    let cells_for_diag: Vec<id> = if trace_table {
+        env.objc.borrow::<UITableViewHostObject>(this).cells.clone()
+    } else {
+        Vec::new()
+    };
+    if trace_table {
         // A table that reports rows but draws nothing is usually a cell with a
         // zero frame or a nil background, so report what the rows actually
         // got instead of only how many there were.
@@ -723,10 +729,10 @@ pub const CLASSES: ClassExports = objc_classes! {
             "TABLE-DIAG reloadData bounds={:?} sections={} rows={} content_height={:.1}",
             bounds,
             num_sections,
-            new_cells.len(),
+            cells_for_diag.len(),
             y
         );
-        for (index, &cell) in new_cells.iter().enumerate() {
+        for (index, &cell) in cells_for_diag.iter().enumerate() {
             let frame: CGRect = msg![env; cell frame];
             let hidden: bool = msg![env; cell isHidden];
             let alpha: f32 = msg![env; cell alpha];
