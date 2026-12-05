@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #import <Foundation/Foundation.h>
+#import <TargetConditionals.h>
 
 // Each emulator core exports this; the host passes in the one belonging to the
 // core it loaded for this game.
@@ -110,7 +111,16 @@ static bool touchhle_has_dynamic_codesigning(void) {
 }
 
 bool touchhle_ios_jit_available(void) {
+#if TARGET_OS_SIMULATOR
+    // The simulator does not enforce the device's code-signing restrictions on
+    // executable memory: every process there can map RWX pages, which is what
+    // dynarmic needs. Neither a debugger nor an entitlement is involved, so the
+    // device checks below would wrongly report "no JIT" and hold the launch
+    // back. This is what lets CI start a game in the simulator at all.
+    return true;
+#else
     return touchhle_ios_jit_is_from_debugger() || touchhle_has_dynamic_codesigning();
+#endif
 }
 
 // Do NOT add an mmap PROT_WRITE | PROT_EXEC probe here. Per mmap(2), iOS

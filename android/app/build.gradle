@@ -33,6 +33,30 @@ static def join(String prefix, String separator, String branding) {
 }
 
 
+// The ABIs to build. Release builds ship arm64 only; when HYPERHLE_ANDROID_ABIS
+// names extra ABIs (CI asks for "arm64-v8a,x86_64" so the APK can run in an
+// emulator) they are added, and the Rust targets for cargo-ndk follow.
+def hyperHLEAbis() {
+    def extra = (System.getenv('HYPERHLE_ANDROID_ABIS') ?: '')
+            .split(',')
+            .collect { it.trim() }
+            .findAll { !it.isEmpty() }
+    def abis = ['arm64-v8a']
+    extra.each { if (!abis.contains(it)) abis.add(it) }
+    return abis
+}
+
+def hyperHLEAbiFilters() {
+    return hyperHLEAbis() as String[]
+}
+
+// cargo-ndk's plugin calls these "targets", the short Rust names.
+def hyperHLECargoNdkTargets() {
+    return hyperHLEAbis().collect { abi ->
+        abi == 'arm64-v8a' ? 'arm64' : abi
+    }
+}
+
 def getTouchHLEVersionCode() {
     def base = getTouchHLEVersionName().trim().replaceFirst('^v', '').split(' ')[0]
     def parts = base.tokenize('.')
@@ -110,7 +134,12 @@ android {
                 // with touchHLE, so we disable it to reduce build time and
                 // avoid shipping stuff we haven't meaningfully tested.
                 // Make sure this matches the cargoNdk targets below.
-                abiFilters 'arm64-v8a'
+                // x86_64 is included because CI runs the APK in an Android
+                // emulator (arm64 APKs cannot run there); dynarmic has an
+                // x86_64 backend, so the emulator build is a real build of
+                // the same code rather than a separate port. Release builds
+                // keep arm64 only, since that is what phones run.
+                abiFilters(*hyperHLEAbiFilters())
             }
         }
     }
@@ -168,7 +197,7 @@ android {
 
 cargoNdk {
     // Make sure this matches the android abiFilters above.
-    targets = ["arm64"]
+    targets = hyperHLECargoNdkTargets()
     module = ".."
     librariesNames = ["libtouchHLE.so", "libSDL2.so", "libc++_shared.so"]
     extraCargoEnv = ["ANDROID_NDK": android.ndkDirectory, "ANDROID_NDK_HOME": android.ndkDirectory]
