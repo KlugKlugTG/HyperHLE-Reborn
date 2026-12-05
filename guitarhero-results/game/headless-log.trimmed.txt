@@ -1,7 +1,7 @@
-### results/headless-log.txt (103 lines) - first 120 lines
+### results/headless-log.txt (101 lines) - first 120 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (f24a2e4)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47562402648.
+HyperHLE UNOFFICIAL v0.2.3 (8d6a4cf)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47564176648.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -53,15 +53,13 @@ GHAspen[1] Secondary Thread Launched
 HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-HyperHLE::frameworks::uikit::ui_activity_indicator_view: UIActivityIndicatorView: started animating [0x2f021b10]
-HyperHLE::frameworks::uikit::ui_activity_indicator_view: UIActivityIndicatorView: started animating [0x2f021b10]
 HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x2f021a90	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
+	 R0: 0x2f02bdb0	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
 	 R4: 0x3042683c	 R5: 0xffeffdd8	 R6: 0x00000000	 R7: 0xffeffdd0
 	 R8: 0x2f01cf50	 R9: 0xffeff528	R10: 0x003e15f0	R11: 0x2f01a770
 	R12: 0x00441de8	 SP: 0xffeffda4	 LR: 0x00165e88	 PC: 0x2f01c0d4
@@ -109,14 +107,14 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
 22:HyperHLE::mach_o: Warning: unexpected initial thread state in "GHAspen": Arm { __r: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], __sp: 788529152, __lr: 0, __pc: 719088, __cpsr: 0 }; falling back to extracted PC if present.
 52:HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
 54:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+55:HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+56:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 57:HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 58:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-59:HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
-60:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-61:Register state immediately after panic:
-83: 5. [host function]
-94: 7. [host function]
-101: 4. [host function]
+59:Register state immediately after panic:
+81: 5. [host function]
+92: 7. [host function]
+99: 4. [host function]
 
 ### touch trace
 
@@ -134,7 +132,6 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
       3 
       2 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIRoundedRectButton NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
       2 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:debugButtonNClicked forControlEvents:NxADDR]
-      2 HyperHLE::frameworks::uikit::ui_activity_indicator_view: UIActivityIndicatorView: started animating [NxADDR]
       2 HyperHLE: PANIC in thread "main" at src/environment.rs:N: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env
       2 Dumping registers for thread #N (blocked by Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } }))
       2 Attempting to produce stack trace for thread #N:
@@ -174,7 +171,7 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
       1 HyperHLE::dyld: Guest C++ SjLj runtime available: true
       1 HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
       1 HyperHLE: Base path for HyperHLE files: .
-      1 HyperHLE UNOFFICIAL vN.N.N (fNaNeN)
+      1 HyperHLE UNOFFICIAL vN.N.N (NdNaNcf)
       1 Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and ski
       1 GHAspen[N] Secondary Thread Launched
       1 Dumping registers for current thread (#N)
@@ -183,11 +180,12 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
       1 Attempting to produce stack trace for current thread (#N):
       1 App bundle info:
       1 - Version: N.N
+      1 - Required device capabilities: (not specified)
 
 ### last 250 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (f24a2e4)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47562402648.
+HyperHLE UNOFFICIAL v0.2.3 (8d6a4cf)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47564176648.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -239,15 +237,13 @@ GHAspen[1] Secondary Thread Launched
 HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-HyperHLE::frameworks::uikit::ui_activity_indicator_view: UIActivityIndicatorView: started animating [0x2f021b10]
-HyperHLE::frameworks::uikit::ui_activity_indicator_view: UIActivityIndicatorView: started animating [0x2f021b10]
 HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x2f021a90	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
+	 R0: 0x2f02bdb0	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
 	 R4: 0x3042683c	 R5: 0xffeffdd8	 R6: 0x00000000	 R7: 0xffeffdd0
 	 R8: 0x2f01cf50	 R9: 0xffeff528	R10: 0x003e15f0	R11: 0x2f01a770
 	R12: 0x00441de8	 SP: 0xffeffda4	 LR: 0x00165e88	 PC: 0x2f01c0d4

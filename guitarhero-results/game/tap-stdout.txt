@@ -11,7 +11,7 @@ step 9: screenshot step09.png
 step 10: screenshot step10.png
 step 11: screenshot step11.png
 step 12: screenshot step12.png
-Render FPS reports: 98, last: [39.86, 39.87, 39.83, 40.53, 0.15]
+Render FPS reports: 101, last: [39.84, 39.85, 39.83, 35.38, 1.01]
 FAIL: frame counter stopped updating before the final check
 FAIL
 tap script exit status: 1
