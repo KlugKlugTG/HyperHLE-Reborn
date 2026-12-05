@@ -63,7 +63,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)initWithTitle:(id)title action:(SEL)action {
     retain(env, title);
     let old = {
-        let mut host = env.objc.borrow_mut::<UIMenuItemHostObject>(this);
+        let host = env.objc.borrow_mut::<UIMenuItemHostObject>(this);
         let old = std::mem::replace(&mut host.title, title);
         host.action = action;
         old

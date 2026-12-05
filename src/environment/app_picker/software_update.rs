@@ -990,7 +990,10 @@ fn extract_apk_from_zip(zip_path: &Path, destination_apk: &Path) -> Result<(), S
     let mut apk_index = None;
     for i in 0..archive.len() {
         if let Ok(entry) = archive.by_index(i) {
-            if entry.name().to_ascii_lowercase().ends_with(".apk") {
+            if entry
+                .name()
+                .is_ok_and(|name| name.to_ascii_lowercase().ends_with(".apk"))
+            {
                 apk_index = Some(i);
                 break;
             }

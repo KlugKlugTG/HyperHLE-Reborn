@@ -240,7 +240,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
         match event {
             Event::Empty(e) => {
-                let name = safe_local_name(e.local_name().as_ref());
+                let name = e.local_name().as_ref().to_owned();
                 let name_id: id = from_rust_string(env, name);
                 let name_id = autorelease(env, name_id);
 
@@ -269,22 +269,21 @@ pub const CLASSES: ClassExports = objc_classes! {
                 }
             }
             Event::Text(e) => {
-                if let Some(text) = safe_decode_text(e) {
-                    if !text.is_empty() && text != "\0" {
-                        let sel_chars: SEL = env.objc.register_host_selector(
-                            "parser:foundCharacters:".to_string(),
-                            &mut env.mem,
-                        );
-                        if delegate != nil && msg![env; delegate respondsToSelector:sel_chars] {
-                            let chars = from_rust_string(env, text);
-                            let chars = autorelease(env, chars);
-                            () = msg![env; delegate parser:this foundCharacters:chars];
-                        }
+                let text = e.as_ref().to_owned();
+                if !text.is_empty() && text != "\0" {
+                    let sel_chars: SEL = env.objc.register_host_selector(
+                        "parser:foundCharacters:".to_string(),
+                        &mut env.mem,
+                    );
+                    if delegate != nil && msg![env; delegate respondsToSelector:sel_chars] {
+                        let chars = from_rust_string(env, text);
+                        let chars = autorelease(env, chars);
+                        () = msg![env; delegate parser:this foundCharacters:chars];
                     }
                 }
             }
             Event::Start(e) => {
-                let name = safe_local_name(e.local_name().as_ref());
+                let name = e.local_name().as_ref().to_owned();
                 let name_id: id = from_rust_string(env, name);
                 let name_id = autorelease(env, name_id);
 
@@ -302,7 +301,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                 }
             }
             Event::End(e) => {
-                let name = safe_local_name(e.local_name().as_ref());
+                let name = e.local_name().as_ref().to_owned();
                 let name_id: id = from_rust_string(env, name);
                 let name_id = autorelease(env, name_id);
 
@@ -318,33 +317,29 @@ pub const CLASSES: ClassExports = objc_classes! {
                 }
             }
             Event::CData(e) => {
-                if let Ok(text) = e.decode() {
-                    let text = text.to_string();
-                    if !text.is_empty() {
-                        let sel_chars: SEL = env.objc.register_host_selector(
-                            "parser:foundCharacters:".to_string(),
-                            &mut env.mem,
-                        );
-                        if delegate != nil && msg![env; delegate respondsToSelector:sel_chars] {
-                            let text_id = from_rust_string(env, text);
-                            let text_id = autorelease(env, text_id);
-                            () = msg![env; delegate parser:this foundCharacters:text_id];
-                        }
+                let text = e.as_ref().to_owned();
+                if !text.is_empty() {
+                    let sel_chars: SEL = env.objc.register_host_selector(
+                        "parser:foundCharacters:".to_string(),
+                        &mut env.mem,
+                    );
+                    if delegate != nil && msg![env; delegate respondsToSelector:sel_chars] {
+                        let text_id = from_rust_string(env, text);
+                        let text_id = autorelease(env, text_id);
+                        () = msg![env; delegate parser:this foundCharacters:text_id];
                     }
                 }
             }
             Event::Comment(e) => {
-                if let Ok(comment) = e.decode() {
-                    let comment = comment.to_string();
-                    let sel_comment: SEL = env.objc.register_host_selector(
-                        "parser:foundComment:".to_string(),
-                        &mut env.mem,
-                    );
-                    if delegate != nil && msg![env; delegate respondsToSelector:sel_comment] {
-                        let comment_id = from_rust_string(env, comment);
-                        let comment_id = autorelease(env, comment_id);
-                        () = msg![env; delegate parser:this foundComment:comment_id];
-                    }
+                let comment = e.as_ref().to_owned();
+                let sel_comment: SEL = env.objc.register_host_selector(
+                    "parser:foundComment:".to_string(),
+                    &mut env.mem,
+                );
+                if delegate != nil && msg![env; delegate respondsToSelector:sel_comment] {
+                    let comment_id = from_rust_string(env, comment);
+                    let comment_id = autorelease(env, comment_id);
+                    () = msg![env; delegate parser:this foundComment:comment_id];
                 }
             }
             _ => {}
@@ -426,17 +421,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Helper functions
 // =========================================================================
 
-/// Safely extract the local name from a BytesStart/BytesEnd event,
-/// using lossy UTF-8 conversion (replaces invalid bytes with '').
-fn safe_local_name(name_bytes: &[u8]) -> String {
-    String::from_utf8_lossy(name_bytes).into_owned()
-}
-
-/// Safely decode text from a Text event, returning None on failure.
-fn safe_decode_text(e: &quick_xml::events::BytesText<'_>) -> Option<String> {
-    e.decode().ok().map(|cow| cow.to_string())
-}
-
 /// Build an NSDictionary from XML element attributes, gracefully skipping
 /// any attributes that fail to parse (bad UTF-8, unescape errors, etc.).
 fn build_attributes_dict(env: &mut Environment, e: &BytesStart) -> id {
@@ -451,12 +435,12 @@ fn build_attributes_dict(env: &mut Environment, e: &BytesStart) -> id {
             }
         };
 
-        let key_str = String::from_utf8_lossy(attr.key.local_name().as_ref()).into_owned();
-        let val_str = match attr.unescape_value() {
-            Ok(v) => v.to_string(),
+        let key_str = attr.key.local_name().as_ref().to_owned();
+        let val_str = match attr.normalized_value(quick_xml::XmlVersion::Implicit1_0) {
+            Ok(v) => v.into_owned(),
             Err(_) => {
-                // Fallback: use raw bytes with lossy conversion
-                String::from_utf8_lossy(attr.value.as_ref()).into_owned()
+                // Preserve values containing unresolved entities.
+                attr.value.into_owned()
             }
         };
 

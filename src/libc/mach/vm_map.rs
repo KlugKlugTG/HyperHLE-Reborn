@@ -13,7 +13,7 @@ use crate::libc::mach::thread_info::{
     KERN_SUCCESS,
 };
 use crate::mem::{
-    ConstPtr, Mem, MutPtr, Ptr, SafeRead, SafeWrite, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK,
+    ConstPtr, Mem, MutPtr, Ptr, SafeRead, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK,
 };
 use crate::Environment;
 use std::collections::HashMap;

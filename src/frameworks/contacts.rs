@@ -4,7 +4,7 @@
 //! `CNPostalAddress*Key` NSString constants at link time. They are plain
 //! key names for `CNMutablePostalAddress` key-value coding.
 
-use crate::objc::{id, nil, objc_classes, ClassExports, NSZonePtr, TrivialHostObject};
+use crate::objc::{id, objc_classes, ClassExports, NSZonePtr, TrivialHostObject};
 
 pub const CLASSES: ClassExports = objc_classes! {
 

@@ -23,13 +23,6 @@ unsafe fn host_interfaces() -> Option<Vec<(String, Option<u32>, Option<u32>, Opt
         let mut lan_index = 0u32;
         while !cursor.is_null() {
             let ia = &*cursor;
-            let name = if ia.ifa_name.is_null() {
-                String::new()
-            } else {
-                std::ffi::CStr::from_ptr(ia.ifa_name)
-                    .to_string_lossy()
-                    .into_owned()
-            };
             let sa = ia.ifa_addr;
             let mut addr = None;
             let mut netmask = None;
@@ -217,7 +210,7 @@ pub fn real_ipv4_interfaces() -> Vec<HostInterface> {
                     broadcast,
                 });
             }
-            cursor = unsafe { (*ia).ifa_next };
+            cursor = (*ia).ifa_next;
         }
         unsafe { ::libc::freeifaddrs(ifap_host) };
         out

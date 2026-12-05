@@ -410,9 +410,7 @@ fn apply_al_pan(context: &OpenAL<'_>, al_source: ALuint, pan: f32) {
         );
         // Panning is purely cosmetic; if the driver rejects any of these calls
         // just clear the error rather than crashing the whole emulator.
-        unsafe {
-            let _ = context.GetError();
-        }
+        let _ = context.GetError();
     }
 }
 
@@ -2058,9 +2056,7 @@ fn prime_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
         // silent instead of panicking.
         let err = unsafe {
             // Clear any pre-existing error so we only observe GenSources'.
-            unsafe {
-                let _ = context.GetError();
-            }
+            let _ = context.GetError();
             context.GenSources(1, &mut al_source);
             context.GetError()
         };
@@ -2075,18 +2071,14 @@ fn prime_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
             if al_source != 0 {
                 unsafe {
                     context.DeleteSources(1, &al_source);
-                    unsafe {
-                        let _ = context.GetError();
-                    }
+                    let _ = context.GetError();
                 }
             }
             return;
         }
         unsafe {
             context.Sourcef(al_source, al::AL_MAX_GAIN, volume);
-            unsafe {
-                let _ = context.GetError();
-            }
+            let _ = context.GetError();
         };
         apply_al_pan(&context, al_source, pan);
         host_object.al_source = Some(al_source);

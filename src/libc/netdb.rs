@@ -800,7 +800,7 @@ fn getnameinfo(
 ) -> i32 {
     let address = match crate::libc::sys::socket::read_socket_addr(env, sa, salen) {
         Ok(address) => address,
-        Err(EAFNOSUPPORT) => return EAI_FAMILY,
+        Err(crate::libc::errno::EAFNOSUPPORT) => return EAI_FAMILY,
         Err(_) => return EAI_FAIL,
     };
     let port = address.port();

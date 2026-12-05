@@ -44,7 +44,7 @@ CMAKE="$ROOT/scripts/cmake-ios.sh"
 DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
 IPHONEOS_DEPLOYMENT_TARGET=15.0
 CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/build -fdebug-prefix-map=$HOME=/build"
-CXXFLAGS="${CXXFLAGS:-} -DFMT_CONSTEVAL= -ffile-prefix-map=$HOME=/build -fdebug-prefix-map=$HOME=/build"
+CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=/build -fdebug-prefix-map=$HOME=/build"
 
 # The core is a dylib that links against the shared SDL2 embedded in the app
 # bundle (see build-sdl-shared.sh), not against a private static copy.

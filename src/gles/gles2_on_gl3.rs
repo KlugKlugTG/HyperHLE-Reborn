@@ -36,7 +36,6 @@
 //! interfaces and built-ins required by the selected desktop context.
 
 use super::gles3_on_gl3::GLES3OnGL3Context;
-use super::gles_generic::GLES;
 use super::GLESContext;
 use crate::window::Window;
 

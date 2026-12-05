@@ -81,7 +81,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         text, placeholder, prompt, tint_color, bar_tint_color,
         input_accessory_view, input_view, scope_button_titles,
         background_image, scope_bar_background_image,
-        field_bg_pos_adj, search_text_pos_adj,
         field_images, icon_images, scope_button_images, divider_images,
         scope_attrs, icon_adjustments
     ) = {
@@ -90,7 +89,6 @@ pub const CLASSES: ClassExports = objc_classes! {
             host.text, host.placeholder, host.prompt, host.tint_color, host.bar_tint_color,
             host.input_accessory_view, host.input_view, host.scope_button_titles,
             host.background_image, host.scope_bar_background_image,
-            host.search_field_background_position_adjustment, host.search_text_position_adjustment,
             host.search_field_background_images.clone(),
             host.search_bar_icon_images.clone(),
             host.scope_bar_button_background_images.clone(),

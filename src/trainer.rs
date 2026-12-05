@@ -320,7 +320,6 @@ impl Trainer {
                 "trainer: app changed to {:?}; resetting search state",
                 app_id
             );
-            let enabled = self.enabled;
             self.state = TrainerState::default();
             self.state.app_id = app_id.map(String::from);
             self.load_and_apply_hacks(mem);
@@ -653,7 +652,7 @@ impl Trainer {
     /// Auto: use the selected result's own type.
     fn resolve_value(
         &self,
-        mem: &Mem,
+        _mem: &Mem,
         vtype: VType,
         text: &str,
         addr: u32,

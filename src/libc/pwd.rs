@@ -27,7 +27,7 @@
 
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::libc::posix_io::stat::{gid_t, uid_t};
-use crate::mem::{GuestUSize, MutPtr, MutVoidPtr, Ptr, SafeRead};
+use crate::mem::{GuestUSize, MutPtr, Ptr, SafeRead};
 use crate::Environment;
 
 /// Layout of `struct passwd` on 32-bit iOS: seven 4-byte fields.

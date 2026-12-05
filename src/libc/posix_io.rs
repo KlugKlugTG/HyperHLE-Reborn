@@ -1743,10 +1743,7 @@ fn poll(env: &mut Environment, fds: MutPtr<PollFd>, nfds: u32, timeout: i32) -> 
     const POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(10);
 
     let mut revents = vec![0i16; nfds as usize];
-    // count читается после цикла — инициализируем сразу, т.к. присваиваем
-    // на каждой итерации (mut-переменная, ей же и управляется break).
-    let mut count = 0i32;
-    loop {
+    let count = loop {
         let mut ready = 0i32;
         for i in 0..nfds {
             let pfd: PollFd = env.mem.read(fds + i);
@@ -1756,22 +1753,21 @@ fn poll(env: &mut Environment, fds: MutPtr<PollFd>, nfds: u32, timeout: i32) -> 
                 ready += 1;
             }
         }
-        count = ready;
         if ready > 0 || timeout == 0 {
-            break;
+            break ready;
         }
         // env.sleep() уступает гостевому ранлайну — остальные потоки идут.
         match deadline {
             Some(deadline) => {
                 let now = std::time::Instant::now();
                 if now >= deadline {
-                    break;
+                    break ready;
                 }
                 env.sleep(POLL_INTERVAL.min(deadline - now));
             }
             None => env.sleep(POLL_INTERVAL),
         }
-    }
+    };
 
     // revents пишутся всегда (в том числе по таймауту — там нули).
     for i in 0..nfds {

@@ -7,7 +7,7 @@
 
 use std::collections::hash_map::Entry;
 
-use crate::dyld::{ConstantExports, FunctionExports, HostConstant};
+use crate::dyld::FunctionExports;
 use crate::environment::Environment;
 use crate::export_c_func;
 use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
@@ -22,6 +22,7 @@ pub const LC_TIME: LocaleCategory = 5;
 pub const LC_MESSAGES: LocaleCategory = 6;
 
 // locale_t is an opaque pointer — we use MutVoidPtr as a handle.
+#[allow(non_camel_case_types)]
 pub type locale_t = MutVoidPtr;
 
 #[derive(Default)]

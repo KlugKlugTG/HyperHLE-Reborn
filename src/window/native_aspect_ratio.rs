@@ -5,6 +5,65 @@
 
 use sdl2::video::Window;
 
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+mod wm_info {
+    use std::ffi::c_void;
+
+    use sdl2_sys::{SDL_SYSWM_TYPE, SDL_SysWMinfo, SDL_version};
+
+    use super::Window;
+
+    // SDL_syswm.h guarantees a 64-byte union. sdl2-sys exposes this struct
+    // as an opaque blob because the members depend on the compiled drivers.
+    #[repr(C)]
+    struct WindowInfo {
+        version: SDL_version,
+        subsystem: SDL_SYSWM_TYPE,
+        handles: Handles,
+    }
+
+    #[repr(C)]
+    union Handles {
+        _storage: [u64; 8],
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        window: *mut c_void,
+        #[cfg(target_os = "linux")]
+        x11: X11Handles,
+    }
+
+    #[cfg(target_os = "linux")]
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct X11Handles {
+        pub display: *mut c_void,
+        pub window: std::ffi::c_ulong,
+    }
+
+    const _: () = {
+        assert!(size_of::<WindowInfo>() == size_of::<SDL_SysWMinfo>());
+        assert!(align_of::<WindowInfo>() == align_of::<SDL_SysWMinfo>());
+    };
+
+    fn query(window: &Window, subsystem: SDL_SYSWM_TYPE) -> Option<Handles> {
+        let mut info: WindowInfo = unsafe { std::mem::zeroed() };
+        unsafe { sdl2_sys::SDL_GetVersion(&mut info.version) };
+        let ok = unsafe {
+            sdl2_sys::SDL_GetWindowWMInfo(window.raw(), std::ptr::from_mut(&mut info).cast())
+        } == sdl2_sys::SDL_bool::SDL_TRUE;
+        (ok && info.subsystem == subsystem).then_some(info.handles)
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    pub fn native_window(window: &Window, subsystem: SDL_SYSWM_TYPE) -> *mut c_void {
+        query(window, subsystem).map_or(std::ptr::null_mut(), |info| unsafe { info.window })
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn x11_handles(window: &Window) -> Option<X11Handles> {
+        query(window, SDL_SYSWM_TYPE::SDL_SYSWM_X11).map(|info| unsafe { info.x11 })
+    }
+}
+
 #[cfg(target_os = "macos")]
 mod platform {
     use super::*;
@@ -194,17 +253,7 @@ mod platform {
 
     impl Constraint {
         pub fn new(window: &Window) -> Self {
-            let mut info: sdl2_sys::SDL_SysWMinfo = unsafe { std::mem::zeroed() };
-            unsafe {
-                sdl2_sys::SDL_GetVersion(&mut info.version);
-            }
-            let ok = unsafe { sdl2_sys::SDL_GetWindowWMInfo(window.raw(), &mut info) }
-                == sdl2_sys::SDL_bool::SDL_TRUE;
-            let native = if ok && info.subsystem == sdl2_sys::SDL_SYSWM_TYPE::SDL_SYSWM_COCOA {
-                unsafe { *(info.info.dummy.as_ptr() as *const *mut c_void) }
-            } else {
-                std::ptr::null_mut()
-            };
+            let native = wm_info::native_window(window, sdl2_sys::SDL_SYSWM_TYPE::SDL_SYSWM_COCOA);
             if native.is_null() {
                 return Self {
                     window: native,
@@ -388,18 +437,8 @@ mod platform {
 
     impl Constraint {
         pub fn new(window: &Window) -> Self {
-            let hwnd = unsafe {
-                let mut info: sdl2_sys::SDL_SysWMinfo = std::mem::zeroed();
-                sdl2_sys::SDL_GetVersion(&mut info.version);
-                if sdl2_sys::SDL_GetWindowWMInfo(window.raw(), &mut info)
-                    == sdl2_sys::SDL_bool::SDL_TRUE
-                    && info.subsystem == sdl2_sys::SDL_SYSWM_TYPE::SDL_SYSWM_WINDOWS
-                {
-                    *(info.info.dummy.as_ptr() as *const HWND)
-                } else {
-                    std::ptr::null_mut()
-                }
-            };
+            let hwnd =
+                wm_info::native_window(window, sdl2_sys::SDL_SYSWM_TYPE::SDL_SYSWM_WINDOWS);
             let mut state = if hwnd.is_null() {
                 std::ptr::null_mut()
             } else {
@@ -490,17 +529,17 @@ mod platform {
         win_gravity: c_int,
     }
     type GetNormalHints = unsafe extern "C" fn(
-        display: *mut sdl2_sys::Display,
-        window: sdl2_sys::Window,
+        display: *mut c_void,
+        window: std::ffi::c_ulong,
         hints: *mut SizeHints,
         supplied: *mut std::ffi::c_long,
     ) -> c_int;
     type SetNormalHints = unsafe extern "C" fn(
-        display: *mut sdl2_sys::Display,
-        window: sdl2_sys::Window,
+        display: *mut c_void,
+        window: std::ffi::c_ulong,
         hints: *mut SizeHints,
     ) -> c_int;
-    type Flush = unsafe extern "C" fn(display: *mut sdl2_sys::Display) -> c_int;
+    type Flush = unsafe extern "C" fn(display: *mut c_void) -> c_int;
 
     struct X11Api {
         handle: *mut c_void,
@@ -541,21 +580,13 @@ mod platform {
     }
     pub struct Constraint {
         api: Option<X11Api>,
-        display: *mut sdl2_sys::Display,
-        window: sdl2_sys::Window,
+        display: *mut c_void,
+        window: std::ffi::c_ulong,
         saved_base: Option<(bool, c_int, c_int)>,
     }
     impl Constraint {
         pub fn new(window: &Window) -> Self {
-            let mut info: sdl2_sys::SDL_SysWMinfo = unsafe { std::mem::zeroed() };
-            unsafe {
-                sdl2_sys::SDL_GetVersion(&mut info.version);
-            }
-            let valid = unsafe { sdl2_sys::SDL_GetWindowWMInfo(window.raw(), &mut info) }
-                == sdl2_sys::SDL_bool::SDL_TRUE
-                && info.subsystem == sdl2_sys::SDL_SYSWM_TYPE::SDL_SYSWM_X11;
-            if valid {
-                let x11 = unsafe { info.info.x11 };
+            if let Some(x11) = wm_info::x11_handles(window) {
                 Self {
                     api: X11Api::load(),
                     display: x11.display,

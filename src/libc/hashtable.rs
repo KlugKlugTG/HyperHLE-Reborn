@@ -25,7 +25,6 @@
 //! (bytes of the guest string for string keys, raw bits otherwise), which
 //! matches how these tables are used in practice and avoids guest reentry.
 
-use crate::abi::GuestFunction;
 use crate::mem::GuestUSize;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::environment::Environment;

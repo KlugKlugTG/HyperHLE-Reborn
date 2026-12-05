@@ -192,7 +192,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         length: range.length.min(length - location),
     };
     let changed = {
-        let mut hostobj = env.objc.borrow_mut::<UITextViewHostObject>(this);
+        let hostobj = env.objc.borrow_mut::<UITextViewHostObject>(this);
         let changed = hostobj.selected_range.location != new_range.location
             || hostobj.selected_range.length != new_range.length;
         hostobj.selected_range = new_range;

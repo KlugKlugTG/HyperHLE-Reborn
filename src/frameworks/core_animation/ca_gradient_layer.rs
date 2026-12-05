@@ -11,13 +11,10 @@
 //! subclass so it composites (showing its background color) and so property
 //! accessors round-trip instead of warning "class is unimplemented".
 
-use super::ca_layer::CALayerHostObject;
-use crate::frameworks::core_graphics::{cg_affine_transform::CGAffineTransformIdentity, CGFloat, CGPoint, CGRect, CGSize};
-use crate::frameworks::core_animation::{ca_layer::kCAGravityResize, ca_transform3d::CATransform3DIdentity};
+use crate::frameworks::core_graphics::{CGFloat, CGPoint};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::objc::{id, msg, msg_class, msg_super, nil, objc_classes, release, retain, ClassExports, NSZonePtr};
-use crate::Environment;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 /// Gradient properties stored outside `CALayerHostObject` so we don't have
 /// to touch CALayer's allocator. Retained ids are released on drop.

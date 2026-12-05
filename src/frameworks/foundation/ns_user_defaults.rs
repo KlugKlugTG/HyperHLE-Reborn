@@ -259,7 +259,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MARK: - Domain management
 
-- (())setPersistentDomain:(id)domain forName:(id)domain_name { // NSDictionary*, NSString*
+- (())setPersistentDomain:(id)domain forName:(id)_domain_name { // NSDictionary*, NSString*
     log_dbg!("NSUserDefaults setPersistentDomain:forName: — writing to app domain");
     let dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
     () = msg![env; dict addEntriesFromDictionary:domain];

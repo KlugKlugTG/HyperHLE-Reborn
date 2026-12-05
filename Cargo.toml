@@ -146,8 +146,6 @@ ureq = "3.5.2"
 [build-dependencies]
 cargo-license = "0.7.0"
 cc = { workspace = true }
-cmake = { workspace = true }
-gl_generator = { workspace = true }
 
 # Game startup is CPU-bound, so optimize Dynarmic in debug runs without optimizing all Rust code.
 [profile.dev.package.touchHLE_dynarmic_wrapper]

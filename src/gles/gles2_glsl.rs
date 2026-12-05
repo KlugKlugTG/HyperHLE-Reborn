@@ -430,7 +430,6 @@ fn translate_frag_data(source: &str) -> String {
                 while m < bytes.len() && (bytes[m] == b' ' || bytes[m] == b'\t') {
                     m += 1;
                 }
-                let idx_start = m;
                 while m < bytes.len() && bytes[m].is_ascii_digit() {
                     m += 1;
                 }

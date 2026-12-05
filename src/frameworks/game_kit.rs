@@ -25,7 +25,6 @@ mod gk_session;
 mod gk_turn_based_event_handler;
 
 use crate::dyld::{ConstantExports, HostConstant};
-use crate::mem::ConstVoidPtr;
 
 /// Apple GameKit framework — `GKError.h`. `GKErrorDomain` is the
 /// `NSError.domain` value used for every error reported by GameKit

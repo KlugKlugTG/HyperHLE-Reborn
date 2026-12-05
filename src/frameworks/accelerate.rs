@@ -25,6 +25,7 @@ use std::f32::consts::PI;
 type FFTSetup = MutVoidPtr;
 
 /// vDSP_Length is typedef'd as `unsigned long` on ARM32 = u32
+#[allow(non_camel_case_types)]
 type vDSP_Length = u32;
 
 /// FFT direction constants

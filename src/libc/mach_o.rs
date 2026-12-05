@@ -911,7 +911,6 @@ fn find_section(
 ) -> Option<(MutPtr<u8>, u32, u32)> {
     let header_bits = header.to_bits();
     let ncmds: u32 = read_u32(env, header_bits + 4);
-    let mut text_vmaddr = 0x4000u32;
     let mut cmd_ptr = header_bits + MACH_HEADER_SIZE;
     for _ in 0..ncmds {
         let cmd: u32 = read_u32(env, cmd_ptr);
@@ -920,11 +919,6 @@ fn find_section(
             return None;
         }
         if cmd == LC_SEGMENT {
-            let segname_ptr: MutPtr<u8> = Ptr::from_bits(cmd_ptr + 8);
-            let vmaddr: u32 = read_u32(env, cmd_ptr + 24);
-            if fixed_name_matches(env, segname_ptr, b"__TEXT") {
-                text_vmaddr = vmaddr;
-            }
             let nsects: u32 = read_u32(env, cmd_ptr + 48);
             let mut sect_ptr = cmd_ptr + SEGMENT_COMMAND_SIZE;
             for _ in 0..nsects {

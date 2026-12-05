@@ -31,7 +31,7 @@ fn read_xml_prefix(data: &[u8]) -> Option<Value> {
             }
             Event::Empty(_) => break,
             Event::Decl(_) | Event::DocType(_) | Event::PI(_) | Event::Comment(_) => {}
-            Event::Text(text) if text.as_ref().iter().all(u8::is_ascii_whitespace) => {}
+            Event::Text(text) if text.as_ref().as_bytes().iter().all(u8::is_ascii_whitespace) => {}
             _ => return None,
         }
     }

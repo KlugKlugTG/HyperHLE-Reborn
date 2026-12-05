@@ -212,7 +212,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 // Chrome for iOS calls control-style methods on UIImageView instances that
 // come out of its nibs. Tolerate them so the views behave as inert controls.
 
-- (())setImage:(id)new_image forState:(NSUInteger)state {
+- (())setImage:(id)new_image forState:(NSUInteger)_state {
     () = msg![env; this setImage:new_image];
 }
 

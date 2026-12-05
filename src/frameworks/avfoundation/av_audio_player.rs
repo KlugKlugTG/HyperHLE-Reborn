@@ -1241,7 +1241,7 @@ fn _touchHLE_AVAudioPlayerOutputBufferHelper(
                 if let Some((average_power, peak_power)) =
                     pcm_meter_levels(&pcm, channels, bits_per_sample)
                 {
-                    let mut host = env
+                    let host = env
                         .objc
                         .borrow_mut::<AVAudioPlayerHostObject>(av_audio_player);
                     host.average_power = average_power;

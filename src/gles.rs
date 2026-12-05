@@ -166,7 +166,7 @@ impl GLESContext for LoggingGLESContext {
         "Logging wrapper for GLES context"
     }
 
-    fn new(window: &mut crate::window::Window) -> Result<Self, String> {
+    fn new(_window: &mut crate::window::Window) -> Result<Self, String> {
         // This is a wrapper, so it's not created directly via `new`.
         // It's created by wrapping an existing context.
         Err("LoggingGLESContext cannot be created directly via new()".to_string())

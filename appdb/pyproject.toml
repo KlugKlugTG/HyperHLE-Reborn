@@ -5,6 +5,8 @@ description = "HyperHLE app compatibility database — community reports of whic
 requires-python = ">=3.11"
 dependencies = [
     "fastapi[standard]>=0.165.1",
+    # FastAPI 0.165.1 still imports opentelemetry._logs on application startup.
+    "opentelemetry-api>=1.45.0,<1.46",
     "uvicorn[standard]>=0.55.0",
     "jinja2>=3.1.6",
     "sqlalchemy>=2.1.10",

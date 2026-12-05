@@ -9,11 +9,10 @@
 //! likely to use UIKit in very simple and limited ways, so this implementation
 //! will probably take a lot of shortcuts.
 
-use crate::{msg, msg_class, Environment};
+use crate::{msg, Environment};
 use std::time::Instant;
 
 use crate::dyld::{export_c_func, FunctionExports, HostConstant};
-use crate::frameworks::core_graphics::cg_geometry::CGSize;
 use crate::mem::{ConstVoidPtr, MutPtr};
 use crate::objc::id;
 

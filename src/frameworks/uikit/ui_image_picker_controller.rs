@@ -8,7 +8,7 @@
 //! `UIImagePickerController`
 
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::frameworks::foundation::ns_string::{self, get_static_str, to_rust_string};
+use crate::frameworks::foundation::ns_string::{get_static_str, to_rust_string};
 use crate::frameworks::foundation::NSInteger;
 use crate::objc::{
     id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,

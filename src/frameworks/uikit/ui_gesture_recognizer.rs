@@ -170,7 +170,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 // <https://developer.apple.com/documentation/uikit/uigesturerecognizer/1624410-requiregesturerecognizertofail>
 - (())requireGestureRecognizerToFail:(id)other {
     if other == nil || other == this { return; }
-    let mut host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+    let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
     if !host.required_to_fail.contains(&other) {
         host.required_to_fail.push(other);
     }

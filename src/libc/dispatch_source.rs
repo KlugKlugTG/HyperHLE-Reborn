@@ -8,7 +8,7 @@
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::frameworks::foundation::ns_dictionary::dict_from_keys_and_objects;
 use crate::frameworks::foundation::ns_string::get_static_str;
-use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr};
+use crate::mem::{ConstVoidPtr, MutVoidPtr};
 use crate::objc::{id, msg, msg_class, nil, release, retain, Class};
 use crate::Environment;
 

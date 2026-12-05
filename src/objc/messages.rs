@@ -1991,14 +1991,14 @@ fn gdata_parse_xml(xml: &str) -> Option<usize> {
             match reader.read_event() {
                 Ok(Event::Start(e)) => {
                     let local = e.local_name();
-                    let name = String::from_utf8_lossy(local.as_ref()).into_owned();
+                    let name = local.as_ref().to_owned();
                     let mut attrs = Vec::new();
                     for attr in e.attributes().flatten() {
                         let key_local = attr.key.local_name();
-                        let key = String::from_utf8_lossy(key_local.as_ref()).into_owned();
-                        let val = match attr.unescape_value() {
-                            Ok(v) => v.to_string(),
-                            Err(_) => String::from_utf8_lossy(attr.value.as_ref()).into_owned(),
+                        let key = key_local.as_ref().to_owned();
+                        let val = match attr.normalized_value(quick_xml::XmlVersion::Implicit1_0) {
+                            Ok(v) => v.into_owned(),
+                            Err(_) => attr.value.into_owned(),
                         };
                         attrs.push((key, val));
                     }
@@ -2022,14 +2022,14 @@ fn gdata_parse_xml(xml: &str) -> Option<usize> {
                 }
                 Ok(Event::Empty(e)) => {
                     let local = e.local_name();
-                    let name = String::from_utf8_lossy(local.as_ref()).into_owned();
+                    let name = local.as_ref().to_owned();
                     let mut attrs = Vec::new();
                     for attr in e.attributes().flatten() {
                         let key_local = attr.key.local_name();
-                        let key = String::from_utf8_lossy(key_local.as_ref()).into_owned();
-                        let val = match attr.unescape_value() {
-                            Ok(v) => v.to_string(),
-                            Err(_) => String::from_utf8_lossy(attr.value.as_ref()).into_owned(),
+                        let key = key_local.as_ref().to_owned();
+                        let val = match attr.normalized_value(quick_xml::XmlVersion::Implicit1_0) {
+                            Ok(v) => v.into_owned(),
+                            Err(_) => attr.value.into_owned(),
                         };
                         attrs.push((key, val));
                     }
@@ -2051,23 +2051,19 @@ fn gdata_parse_xml(xml: &str) -> Option<usize> {
                     }
                 }
                 Ok(Event::Text(e)) => {
-                    if let Ok(text) = e.decode() {
-                        let text = text.to_string();
-                        if !text.trim().is_empty() {
-                            if let Some(&idx) = stack.last() {
-                                if let Some(n) = state.nodes.get_mut(idx) {
-                                    n.text.push_str(&text);
-                                }
+                    let text = e.as_ref();
+                    if !text.trim().is_empty() {
+                        if let Some(&idx) = stack.last() {
+                            if let Some(n) = state.nodes.get_mut(idx) {
+                                n.text.push_str(text);
                             }
                         }
                     }
                 }
                 Ok(Event::CData(e)) => {
-                    if let Ok(text) = e.decode() {
-                        if let Some(&idx) = stack.last() {
-                            if let Some(n) = state.nodes.get_mut(idx) {
-                                n.text.push_str(&text);
-                            }
+                    if let Some(&idx) = stack.last() {
+                        if let Some(n) = state.nodes.get_mut(idx) {
+                            n.text.push_str(e.as_ref());
                         }
                     }
                 }

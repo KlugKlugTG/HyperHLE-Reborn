@@ -22,7 +22,7 @@ use crate::gles::{GLES, GLint, GLuint};
 use crate::trainer::{SearchResult, VType};
 use crate::trainer::watch::{Change, WatchFilter};
 use std::collections::VecDeque;
-use crate::trainer::classify::{Category, ResultFilter};
+use crate::trainer::classify::ResultFilter;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
@@ -401,7 +401,7 @@ fn compute_layout(ui: &TrainerUi, viewport: (u32, u32, u32, u32)) -> Layout {
     // hit-testing. Adding the origin here would double it (panel shifted
     // by the letterbox offset, tap targets misaligned with drawn keys).
     let (_vx, _vy, vw, vh) = viewport;
-    let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+    let (vw, vh) = (vw as f32, vh as f32);
     // Fit the complete panel, including speed controls, in both orientations.
     let s = (vh / 545.0).min(vw / if ui.watch_open && ui.open { 600.0 } else { 320.0 }).clamp(0.1, 4.0);
     let btn = 30.0 * s;
@@ -421,7 +421,7 @@ fn compute_layout(ui: &TrainerUi, viewport: (u32, u32, u32, u32)) -> Layout {
         let key_h = 24.0 * s;
         let mut widgets = Vec::new();
         let mut y = py + 3.0 * s;
-        let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+        let push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
             widgets.push((id, Rect { x: wx, y: wy, w: ww, h: wh }));
         };
         // Header row (title + close button).
@@ -598,7 +598,7 @@ pub fn touch_down(abs: (f32, f32), viewport: (u32, u32, u32, u32)) -> bool {
     false
 }
 
-pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+pub fn touch_motion(_abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
     if !overlay_active() {
         return false;
     }
@@ -1337,7 +1337,7 @@ unsafe fn build_scene(
     if !HARDWARE_ENABLED.load(Ordering::SeqCst) {
         return None;
     }
-    let mut ui_state = UI.lock().unwrap();
+    let ui_state = UI.lock().unwrap();
     if !ui_state.enabled || ui_state.app_id.is_none() {
         return None;
     }
@@ -1866,7 +1866,6 @@ unsafe fn ensure_overlay_program(gles: &mut dyn GLES) -> Option<OverlayProgram> 
 }
 
 unsafe fn ensure_overlay_vbo(gles: &mut dyn GLES) -> GLuint {
-    use crate::gles::gles2_raw as gles2;
     let mut guard = OVERLAY_VBO.lock().unwrap();
     if let Some(vbo) = *guard {
         return vbo;

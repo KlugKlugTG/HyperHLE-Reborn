@@ -14,7 +14,7 @@
 use crate::fs::{BundleData, Fs, GuestPath, GuestPathBuf};
 use crate::image::{Image, load_image_cached};
 use crate::property_list;
-use crate::window::{DeviceFamily, DeviceOrientation};
+use crate::window::DeviceFamily;
 use plist::dictionary::Dictionary;
 use plist::Value;
 

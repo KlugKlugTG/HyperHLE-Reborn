@@ -108,7 +108,7 @@ fn is_swift_data_symbol(name: &str) -> bool {
 ///
 /// `__swift_retain(Object)` → Object. touchHLE does not model Swift refcounts
 /// (the ObjC bridge handles the app's lifetime), so this is an identity fn.
-fn swift_retain(env: &mut Environment, object: MutVoidPtr) -> MutVoidPtr {
+fn swift_retain(_env: &mut Environment, object: MutVoidPtr) -> MutVoidPtr {
     object
 }
 
@@ -116,7 +116,7 @@ fn swift_retain(env: &mut Environment, object: MutVoidPtr) -> MutVoidPtr {
 fn swift_release(_env: &mut Environment, _object: MutVoidPtr) {}
 
 /// `__swift_retain_n(Object, n)` → Object.
-fn swift_retain_n(env: &mut Environment, object: MutVoidPtr, _n: u32) -> MutVoidPtr {
+fn swift_retain_n(_env: &mut Environment, object: MutVoidPtr, _n: u32) -> MutVoidPtr {
     object
 }
 

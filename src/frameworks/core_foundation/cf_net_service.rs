@@ -620,12 +620,9 @@ fn respond_to_query(socket: &MdnsSocket, packet: &[u8]) {
         for reg in registry.iter() {
             let full_l = reg.full_name.to_lowercase();
             let type_l = format!("{}.{}", reg.service_type, reg.domain).to_lowercase();
-            let host_l = reg.host.to_lowercase();
 
             let matches_ptr = matches!(qtype, TYPE_PTR | TYPE_ANY) && lname == type_l;
             let matches_srv = matches!(qtype, TYPE_SRV | TYPE_ANY) && lname == full_l;
-            let matches_txt = matches!(qtype, TYPE_TXT | TYPE_ANY) && lname == full_l;
-            let matches_a = matches!(qtype, TYPE_A | TYPE_ANY) && lname == host_l;
 
             if matches_ptr {
                 let owner = encode_name(&type_l);
@@ -1074,7 +1071,7 @@ pub fn CFNetServiceRegisterWithOptions(
         return false;
     }
 
-    let Some(mut socket) = MdnsSocket::new() else {
+    let Some(socket) = MdnsSocket::new() else {
         if !error.is_null() {
             env.mem.write(
                 error,
@@ -1272,7 +1269,7 @@ pub fn CFNetServiceCancel(env: &mut Environment, service: CFNetServiceRef) {
         return;
     }
     let was_registered = {
-        let mut host = env.objc.borrow_mut::<CFNetServiceHostObject>(service);
+        let host = env.objc.borrow_mut::<CFNetServiceHostObject>(service);
         let was = host.registered;
         host.registered = false;
         host.resolving = false;
@@ -1401,7 +1398,7 @@ fn CFNetServiceMonitorStop(env: &mut Environment, monitor: CFNetServiceMonitorRe
 fn CFNetServiceMonitorInvalidate(env: &mut Environment, monitor: CFNetServiceMonitorRef) {
     if monitor != nil {
         let service = {
-            let mut host = env.objc.borrow_mut::<CFNetServiceMonitorHostObject>(monitor);
+            let host = env.objc.borrow_mut::<CFNetServiceMonitorHostObject>(monitor);
             host.monitoring = false;
             host.service
         };
@@ -1601,7 +1598,7 @@ pub fn browse_services(
         let full_l = svc.full_name.to_lowercase();
         // Second pass over what we can still sniff from the socket: do a
         // targeted unicast/multicast SRV query for this instance.
-        if let Some(mut s2) = MdnsSocket::new() {
+        if let Some(s2) = MdnsSocket::new() {
             let mut q: Vec<u8> = Vec::new();
             q.extend_from_slice(&0u16.to_be_bytes());
             q.extend_from_slice(&0u16.to_be_bytes());
@@ -1689,7 +1686,7 @@ pub fn resolve_service(full_name: &str, window: Duration) -> Option<DiscoveredSe
         }
     }
 
-    let Some(mut socket) = MdnsSocket::new() else {
+    let Some(socket) = MdnsSocket::new() else {
         return None;
     };
     let mut out = DiscoveredService {

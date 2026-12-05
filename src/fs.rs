@@ -1778,7 +1778,7 @@ impl Fs {
             .collect();
 
         // First borrow scope: inspect existing node, collect all data we need.
-        let (existing_new_filename, action): (String, OpenAction) = {
+        let action: OpenAction = {
             let (parent_node, new_filename) = match self.lookup_parent_node(path) {
                 Some(r) => r,
                 None => return Err(()),
@@ -1868,12 +1868,10 @@ impl Fs {
                 // File does not exist yet — handled by the create-new path below.
                 OpenAction::Reject // placeholder; will be overridden
             };
-            (new_filename, action)
+            action
         }; // ← first borrow scope ends here; self.root is fully released
 
         // --- borrow of children / parent_node is now fully released ---
-        let new_filename = existing_new_filename;
-
         match action {
             OpenAction::OpenPath(host_path) => {
                 let file = open_backing_file(&host_path, read, write, append, truncate);

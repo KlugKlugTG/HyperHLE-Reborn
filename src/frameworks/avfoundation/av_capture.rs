@@ -668,6 +668,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithDevice:(id)device error:(crate::mem::MutPtr<id>)error {
+    if !error.is_null() {
+        env.mem.write(error, nil);
+    }
     retain(env, device);
     env.objc.borrow_mut::<AVCaptureDeviceInputHostObject>(this).device = device;
     this

@@ -47,7 +47,7 @@ use std::ffi::OsStr;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI32, AtomicI8, Ordering};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 /// Cached information about a scanned app, stored on disk so the app picker
 /// doesn't have to open and parse every `.ipa`/`.app` bundle on every launch.
@@ -1917,8 +1917,6 @@ fn app_picker_inner(
             std::mem::take(&mut host.status_accessory_tapped)
         };
         if status_accessory_tapped {
-            press = None;
-            long_pressed_icon = None;
             let downloaded = access_prompt::run_access_prompt(
                 env,
                 main_run_loop,
@@ -3456,7 +3454,7 @@ fn run_lock_screen(
     () = msg![env; parent addSubview:lock];
 
     {
-        let mut host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+        let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
         host.lock_screen_unlocked = false;
         host.lock_slider_progress = 0.0;
     }
@@ -3509,7 +3507,7 @@ fn run_lock_screen(
         }
     }
     {
-        let mut host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
+        let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
         host.lock_screen_unlocked = false;
         host.lock_slider_progress = 0.0;
         host.swipe_right = false;

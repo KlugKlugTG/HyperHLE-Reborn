@@ -20,10 +20,9 @@ use crate::abi::{CallFromHost, GuestFunction};
 use crate::frameworks::foundation::ns_string;
 use crate::mem::{ConstVoidPtr, Ptr};
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, objc_retainBlock, release, retain,
+    id, msg, msg_class, nil, objc_classes, objc_retainBlock, release, retain,
     ClassExports, HostObject, NSZonePtr,
 };
-use crate::Environment;
 
 #[derive(Default)]
 struct SKStoreProductViewControllerHostObject {

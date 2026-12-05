@@ -207,7 +207,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     bounds
 }
 
-- (CGRect)volumeThumbRectForBounds:(CGRect)bounds
+- (CGRect)volumeThumbRectForBounds:(CGRect)_bounds
                  volumeSliderRect:(CGRect)slider_rect
                              value:(f32)value {
     let slider = env.objc.borrow::<MPVolumeViewHostObject>(this).volume_slider;

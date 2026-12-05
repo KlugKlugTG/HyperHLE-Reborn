@@ -242,7 +242,7 @@ fn CFStringConvertEncodingToIANACharSetName(
         kCFStringEncodingMacRoman => "macintosh",
         kCFStringEncodingASCII => "us-ascii",
         kCFStringEncodingUTF8 => "utf-8",
-        kCFStringEncodingUTF16 | kCFStringEncodingUnicode => "utf-16",
+        kCFStringEncodingUTF16 => "utf-16",
         kCFStringEncodingUTF16BE => "utf-16be",
         kCFStringEncodingUTF16LE => "utf-16le",
         kCFStringEncodingUTF32 => "utf-32",

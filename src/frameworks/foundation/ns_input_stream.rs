@@ -417,7 +417,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     crate::objc::autorelease(env, new)
 }
 
-+ (id)outputStreamToBuffer:(MutPtr<u8>)buffer capacity:(NSUInteger)_capacity {
++ (id)outputStreamToBuffer:(MutPtr<u8>)_buffer capacity:(NSUInteger)_capacity {
     // We ignore the fixed buffer and use memory backing instead.
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initToMemory];

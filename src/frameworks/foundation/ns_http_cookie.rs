@@ -156,7 +156,7 @@ pub const CLASSES: crate::objc::ClassExports = objc_classes! {
 
 - (())dealloc {
     let properties = {
-        let mut host = env.objc.borrow_mut::<NSHTTPCookieHostObject>(this);
+        let host = env.objc.borrow_mut::<NSHTTPCookieHostObject>(this);
         std::mem::replace(&mut host.properties, nil)
     };
     release(env, properties);

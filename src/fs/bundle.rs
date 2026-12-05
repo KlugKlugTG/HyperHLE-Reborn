@@ -78,7 +78,10 @@ impl FsNodeBuilder {
 fn zip_entry_name(file: &zip::read::ZipFile<'_, impl Read>) -> String {
     match std::str::from_utf8(file.name_raw()) {
         Ok(name) => name.to_string(),
-        Err(_) => file.name().to_string(),
+        Err(_) => file.name().map_or_else(
+            |_| String::from_utf8_lossy(file.name_raw()).into_owned(),
+            std::borrow::Cow::into_owned,
+        ),
     }
 }
 
@@ -208,7 +211,9 @@ impl BundleData {
                     // rest of the bundle is still loaded, and the app sees
                     // the skipped files as missing.
                     let (name, is_dir) = match archive_guard.by_index(i).map(|file| {
-                        readable_names.insert(file.name().to_string());
+                        if let Ok(name) = file.name() {
+                            readable_names.insert(name.into_owned());
+                        }
                         (zip_entry_name(&file), file.is_dir())
                     }) {
                         Ok(name_and_dir) => name_and_dir,
@@ -235,12 +240,14 @@ impl BundleData {
                     }
                 }
                 if let Some(error) = first_error {
-                    let mut damaged: Vec<&str> = archive_guard
+                    let mut damaged: Vec<_> = archive_guard
                         .file_names()
-                        .filter(|name| !readable_names.contains(*name))
+                        .filter_map(Result::ok)
+                        .filter(|name| !readable_names.contains(name.as_ref()))
                         .collect();
                     damaged.sort_unstable();
-                    log_damaged_entries(damaged_count, &damaged, &error);
+                    let names = damaged.iter().map(|name| name.as_ref()).collect::<Vec<_>>();
+                    log_damaged_entries(damaged_count, &names, &error);
                 }
                 builder.build()
             }
@@ -493,7 +500,7 @@ mod tests {
             let mut zip = ZipArchive::new(std::fs::File::open(&ipa_path).unwrap()).unwrap();
             // Sanity check: the zip crate itself now sees CP437 mojibake.
             assert_ne!(
-                zip.by_index(0).unwrap().name(),
+                zip.by_index(0).unwrap().name().unwrap(),
                 format!("Payload/{app}.app/Info.plist")
             );
         }

@@ -64,7 +64,8 @@ fn main() {
         build.define("LIBXML2_WITH_TESTS", "OFF");
         build.define("LIBXML2_WITH_PYTHON", "OFF");
         build.define("LIBXML2_WITH_MODULES", "OFF");
-        build.define("LIBXML2_WITH_LEGACY", "ON");
+        // Legacy libxml2 I/O forces a zlib dependency in 2.15.
+        build.define("LIBXML2_WITH_LEGACY", "OFF");
         build.define("CMAKE_INSTALL_SYSCONFDIR", "/etc");
 
         // Optional third-party dependencies — turn them off so the build is

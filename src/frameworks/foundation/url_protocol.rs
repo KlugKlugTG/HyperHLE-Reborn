@@ -18,7 +18,6 @@ use crate::objc::{
     id, msg, msg_class, msg_super, nil, objc_classes, retain, release, ClassExports, HostObject,
     NSZonePtr,
 };
-use crate::Environment;
 
 #[derive(Default)]
 pub struct State {
@@ -175,7 +174,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     // response so clients that block on a callback make progress instead
     // of hanging.
     let url: id = if request != nil { msg![env; request URL] } else { nil };
-    let abs: id = if url != nil { msg![env; url absoluteString] } else { nil };
     let scheme: id = if url != nil { msg![env; url scheme] } else { nil };
     let mime: &str = if scheme != nil && {
         let lower: id = msg![env; scheme lowercaseString];

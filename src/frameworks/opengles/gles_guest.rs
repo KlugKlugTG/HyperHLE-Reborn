@@ -12,13 +12,12 @@ use crate::frameworks::opengles::eagl::{EAGLContextHostObject, GLShadowState};
 use crate::frameworks::opengles::software_vao::{self, ArrayPointer, FixedArray};
 use crate::gles::{gles11_raw as gles11, GuestGlesCallGuard, GLES};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr};
-use crate::objc::nil;
 use crate::window::DeviceFamily;
 use crate::Environment;
 use std::collections::HashMap;
 use std::slice::from_raw_parts;
 use touchHLE_gl_bindings::gles11::{
-    ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER_BINDING, WRITE_ONLY_OES,
+    ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER_BINDING,
 };
 
 use crate::gles::gles11_raw::types::{
@@ -2491,7 +2490,7 @@ fn draw_mode_is_valid(mode: GLenum) -> bool {
 
 /// Warn once per (call site, bad mode) about an invalid draw mode.
 fn warn_invalid_draw_mode(what: &str, mode: GLenum) {
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::AtomicBool;
     static SEEN: AtomicBool = AtomicBool::new(false);
     if !SEEN.swap(true, std::sync::atomic::Ordering::Relaxed) {
         log!(
@@ -6000,14 +5999,14 @@ fn rewrite_global_declaration(
         let mut function = false;
         for (j, &c) in p.as_bytes().iter().enumerate() {
             match c {
+                b'(' if depth == 0 => {
+                    function = true;
+                    break;
+                }
                 b'(' | b'[' => depth += 1,
                 b')' | b']' => depth -= 1,
                 b'=' if depth == 0 => {
                     eq = Some(j);
-                    break;
-                }
-                b'(' if depth == 0 => {
-                    function = true;
                     break;
                 }
                 _ => {}

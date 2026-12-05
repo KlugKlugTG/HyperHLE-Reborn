@@ -534,7 +534,7 @@ mod imp {
 }
 
 #[cfg(unix)]
-pub use imp::{install, native_backtrace_lines, set_log_fd};
+pub use imp::{install, set_log_fd};
 
 #[cfg(not(unix))]
 pub fn set_log_fd(_fd: i32) {}

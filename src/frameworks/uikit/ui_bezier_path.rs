@@ -13,7 +13,6 @@ use crate::frameworks::core_graphics::cg_path::{
     CGPathHostObject, CGPathRef, PathElement,
 };
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
-use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
 use crate::mem::{ConstVoidPtr, MutVoidPtr};
 use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, NSZonePtr};
 use crate::Environment;

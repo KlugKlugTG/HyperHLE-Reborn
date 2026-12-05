@@ -13,12 +13,13 @@
 //! will be needed for the runtime of the app.
 
 mod geometry;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod native_aspect_ratio;
 
 use crate::gles::present::present_frame;
 use crate::gles::{
     create_gles1_ctx_no_parent_stack, create_gles2_ctx_no_parent_stack, GLESContext,
-    LoggingGLESContext, GLESImplementation, GLES,
+    GLESImplementation, LoggingGLESContext,
 };
 use crate::image::Image;
 use crate::matrix::Matrix;
@@ -3647,7 +3648,7 @@ impl Window {
                 let rhs = drawable_size.1 as u64 * app_width as u64;
                 lhs.abs_diff(rhs) <= app_width.max(app_height) as u64
             };
-            return if self.preserve_aspect_ratio {
+            if self.preserve_aspect_ratio {
                 if self.aspect_ratio_constraint.is_native() && native_ratio_matches {
                     (0, 0, drawable_size.0, drawable_size.1)
                 } else {
@@ -3655,11 +3656,12 @@ impl Window {
                 }
             } else {
                 (0, 0, drawable_size.0, drawable_size.1)
-            };
+            }
         }
 
         // Fit the actual drawable in windowed mode too: the compositor may
         // resize the window or give it more pixels than its logical size.
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         geometry::fit_viewport((app_width, app_height), self.window.drawable_size())
     }
 

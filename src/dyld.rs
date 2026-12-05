@@ -2207,7 +2207,7 @@ fn cxxabi_throw_intercept(
     let what = if !exception.is_null() {
         let rep: ConstPtr<u8> = env.mem.read(exception.cast());
         if !rep.is_null() {
-            read_printable_guest_string(env, unsafe { rep + 12 }, 96)
+            read_printable_guest_string(env, rep + 12, 96)
         } else {
             String::new()
         }

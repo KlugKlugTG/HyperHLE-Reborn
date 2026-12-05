@@ -221,7 +221,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)publish {
     let (service, published) = {
-        let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+        let host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
         if host.published {
             return true;
         }
@@ -255,7 +255,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
         // Push any TXT data the game set before publishing.
         {
-            let mut host2 = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+            let host2 = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
             let txt = host2.txt_data;
             drop(host2);
             if txt != nil {
@@ -263,7 +263,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             }
         }
         let ok = cf_service_register_with_options(env, service, 0, MutVoidPtr::from_bits(0).cast());
-        let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+        let host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
         host.service = service;
         host.published = ok;
         (service, ok)
@@ -284,7 +284,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())stop {
-    let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    let host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
     let was = host.published;
     host.published = false;
     drop(host);
@@ -336,7 +336,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             return false;
         }
         {
-            let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+            let host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
             host.service = service;
         }
         let ok = cf_service_resolve_with_timeout(
@@ -356,7 +356,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                     cf_host.resolved_addr,
                 )
             };
-            let mut host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+            let host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
             host.resolved = true;
             host.resolved_host = r_host;
             host.resolved_port = r_port as i32;
@@ -492,7 +492,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())stopSearch {
-    let mut host = env.objc.borrow_mut::<NSNetServiceBrowserHostObject>(this);
+    let host = env.objc.borrow_mut::<NSNetServiceBrowserHostObject>(this);
     let was = host.searching;
     host.searching = false;
     drop(host);
