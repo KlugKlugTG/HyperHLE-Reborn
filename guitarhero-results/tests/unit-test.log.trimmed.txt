@@ -388,23 +388,23 @@
 3107-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 3108-
 --
-4921:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
-4922-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
-4923-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
-4924-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
-4925-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
-4926-test frameworks::opengles::eagl::no_gles3_tests::a_forced_api_pin_cannot_hand_out_es3_when_the_gpu_has_none ... ok
-4927-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
-4928-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
-4929-test frameworks::opengles::gles_guest::native_client_array_tests::null_array_guard_restores_enables_and_client_texture_unit ... ok
-4930-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
-4931-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
-4932-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
-4933-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::does_not_misfire_on_extension_identifiers ... ok
+4922:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
+4923-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
+4924-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
+4925-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
+4926-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
+4927-test frameworks::media_player::movie_video::tests::bundled_h264_decoder_outputs_timestamped_frames_without_host_tools ... ok
+4928-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
+4929-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
+4930-test frameworks::opengles::gles_guest::native_client_array_tests::null_array_guard_restores_enables_and_client_texture_unit ... ok
+4931-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
+4932-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
+4933-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
 4934-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::hoists_late_extension_before_code ... ok
 4935-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::keeps_version_first_and_normalizes_whitespace ... ok
+4936-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::leaves_sources_without_extensions_untouched ... ok
 --
-5295:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+5295:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.26s
 5296-
 
 ### unit-test.log (last 150 lines)
@@ -415,20 +415,20 @@ test mem::mem_tests::cstr_at_utf8_lossy_keeps_non_utf8_paths_usable ... ok
 test libc::dlfcn::tests::dynamic_lookup_obeys_handle_scope_and_clears_errors ... ok
 test mem::mem_tests::kernel_io_accesses_untouched_guest_pages ... ok
 test mem::mem_tests::lazy_commit_far_addresses ... ok
-test libc::sys::xattr::tests::attributes_round_trip_through_the_guest ... ok
 test image::tests::pvrtc_parallel_decoding_matches_reference_output ... ok
+test libc::sys::xattr::tests::attributes_round_trip_through_the_guest ... ok
 test mem::mem_tests::fastmem_null_guard_preserves_guest_memory_access ... ok
 test mem::mem_tests::memmove_handles_overlapping_and_null_page_ranges ... ok
 test mem::mem_tests::ptr_arithmetic_wraps_modulo_2_32 ... ok
-test mem::mem_tests::wild_host_pointer_becomes_null_instead_of_panicking ... ok
-test mem::mem_tests::null_page_writes_round_trip ... ok
 test mem::mem_tests::null_stub_never_truncates_or_overruns_across_page_boundary ... ok
+test mem::mem_tests::null_page_writes_round_trip ... ok
 test objc::classes::class_registration_tests::copied_class_list_is_allocated_and_reports_its_count ... ok
+test mem::mem_tests::wild_host_pointer_becomes_null_instead_of_panicking ... ok
 test objc::classes::class_registration_tests::protocol_get_name_reads_guest_metadata ... ok
-test objc::classes::class_registration_tests::class_conformance_includes_protocol_adoption_and_superclasses ... ok
 test objc::classes::class_registration_tests::reconciliation_loads_nsobject_without_guest_class_imports ... ok
-test objc::messages::fake_class_tests::openfeint_reports_that_the_player_declined_it ... ok
+test objc::classes::class_registration_tests::class_conformance_includes_protocol_adoption_and_superclasses ... ok
 test objc::classes::class_registration_tests::reconciliation_preserves_existing_nsobject_identity ... ok
+test objc::messages::fake_class_tests::openfeint_reports_that_the_player_declined_it ... ok
 test objc::objects::allocation_tests::allocation_failure_returns_nil_without_registering_an_object ... ok
 test objc::objects::allocation_tests::deallocation_policy_preserves_cleanup_fields_but_not_ownership ... ok
 test objc::objects::allocation_tests::immortal_subclass_reserves_and_zeroes_all_guest_ivars ... ok
@@ -445,7 +445,9 @@ test options::option_parsing_tests::button_to_touch_accepts_every_documented_but
 test options::option_parsing_tests::fix_movie_player_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::fix_text_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::force_composition_can_be_enabled_and_disabled ... ok
+test objc::classes::class_registration_tests::binary_class_registration_reads_swift_tagged_metadata ... ok
 test options::option_parsing_tests::local_game_center_sign_in_is_opt_in_and_can_be_disabled ... ok
+test objc::selectors::selector_lookup_tests::lookup_or_register_registers_unknown_selector_on_demand ... ok
 test options::option_parsing_tests::memory_limit_parses_mib_and_off ... ok
 test options::option_parsing_tests::no_gles3_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::performance_overlay_options_parse_and_validate ... ok
@@ -454,8 +456,8 @@ test options::option_parsing_tests::quick_menu_is_opt_in_and_can_be_disabled ...
 test options::option_parsing_tests::reverse_attrib_locations_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::rotation_fix_is_opt_in_and_can_be_disabled ... ok
 test options::option_parsing_tests::title_bar_mode_falls_back_when_unavailable ... ok
-test options::option_parsing_tests::xml_dom_mirror_is_not_a_user_option ... ok
 test perf_hints::tests::does_not_guess_for_homogeneous_unknown_or_incomplete_cpuinfo ... ok
+test options::option_parsing_tests::xml_dom_mirror_is_not_a_user_option ... ok
 test perf_hints::tests::includes_cores_within_ten_percent_of_maximum ... ok
 test perf_hints::tests::leaves_homogeneous_or_unknown_topology_unpinned ... ok
 test perf_hints::tests::selects_cortex_a75_cores_when_frequency_limits_are_identical ... ok
@@ -469,18 +471,16 @@ test quick_menu::tests::the_button_sits_in_the_top_left_corner ... ok
 test quick_menu::tests::the_open_panel_fits_inside_the_viewport ... ok
 test quick_menu::tests::unchanged_custom_fps_limit_is_not_replaced_by_a_preset ... ok
 test runtime_profile::tests::suspended_coroutine_does_not_own_other_threads_work ... ok
-test objc::selectors::selector_lookup_tests::lookup_or_register_registers_unknown_selector_on_demand ... ok
 test trainer::classify::tests::arbitrary_addresses_and_initial_values_remain_unknown ... ok
 test trainer::classify::tests::field_names_are_stronger_than_unrelated_neighbouring_words ... ok
-test objc::classes::class_registration_tests::binary_class_registration_reads_swift_tagged_metadata ... ok
 test trainer::classify::tests::filter_cycle_reaches_each_category_then_all ... ok
 test trainer::classify::tests::irregular_float_changes_do_not_look_like_a_steady_timer ... ok
 test trainer::classify::tests::keywords_are_complete_case_insensitive_and_can_conflict ... ok
 test trainer::classify::tests::memory_inspection_is_bounded_read_only_and_does_not_cross_allocations ... ok
+test objc::messages::unregistered_selector_tests::msg_send_with_unregistered_selector_returns_nil ... ok
 test trainer::classify::tests::timer_guess_needs_repeated_fractional_float_decreases ... ok
 test trainer::classify::tests::unit_decrements_alone_are_ambiguous_but_reload_cycles_add_evidence ... ok
 test trainer::tests::activity_reports_before_after_but_not_trainer_writes_or_frozen_aliases ... ok
-test objc::messages::unregistered_selector_tests::msg_send_with_unregistered_selector_returns_nil ... ok
 test trainer::tests::cancelled_or_expired_confirmation_cannot_write ... ok
 test trainer::tests::category_bulk_only_targets_matches_in_the_selected_group ... ok
 test trainer::tests::changed_category_rejects_an_entire_pending_batch ... ok
@@ -494,14 +494,14 @@ test trainer::tests::ineligible_hits_are_filtered_and_counted ... ok
 test trainer::tests::invalid_memory_accesses_fail_without_a_panic_or_sink_write ... ok
 test trainer::tests::mark_comparison_is_read_only_and_rebases_after_filtering ... ok
 test trainer::tests::mode_change_cannot_confirm_another_modes_preview ... ok
+test trainer::tests::more_than_32_matches_are_previewed_and_written_without_truncation ... ok
 test stack::tests::startup_vectors_have_separate_terminators ... ok
 test trainer::tests::normal_mode_reports_actual_contents_after_overlapping_writes ... ok
-test trainer::tests::normal_mode_still_rejects_invalid_types_and_expired_addresses ... ok
 test trainer::tests::overlapping_results_are_all_skipped_not_arbitrarily_selected ... ok
+test trainer::tests::normal_mode_still_rejects_invalid_types_and_expired_addresses ... ok
 test trainer::tests::preview_skips_overflow_without_writing_anything ... ok
 test trainer::tests::safe_mode_filters_unaligned_hits_while_normal_mode_includes_them ... ok
 test trainer::tests::set_all_requires_an_explicit_confirmation_of_the_preview ... ok
-test trainer::tests::more_than_32_matches_are_previewed_and_written_without_truncation ... ok
 test trainer::tests::sixty_four_bit_values_can_be_written_and_frozen ... ok
 test trainer::tests::switching_group_cannot_confirm_another_groups_preview ... ok
 test trainer::tests::trainer_writes_reset_observations_for_overlapping_aliases ... ok
@@ -552,9 +552,9 @@ test window::geometry::tests::tablet_framebuffer_keeps_its_own_aspect_ratio_and_
 test window::swap_interval_tests::auto_keeps_driver_default_on_desktop ... ok
 test window::swap_interval_tests::auto_uses_display_sync_on_android ... ok
 test window::swap_interval_tests::explicit_off_remains_available_on_android ... ok
+test trainer::tests::empty_refine_never_restarts_a_search ... ok
 test trainer::tests::auto_search_does_not_find_truncated_values ... ok
 test trainer::tests::sixty_four_bit_types_parse_format_and_scan ... ok
-test trainer::tests::empty_refine_never_restarts_a_search ... ok
 
-test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.26s
 
