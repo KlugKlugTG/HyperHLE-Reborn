@@ -171,33 +171,69 @@ fn AudioServicesCreateSystemSoundID(
                 path, al_format, al_frequency, decoded_data.len()
             );
 
-            let (_, context) =
-                State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
-
-            let mut al_source = 0;
-            unsafe {
-                context.GenSources(1, &mut al_source);
-                assert!(context.GetError() == 0);
-            }
-
-            let mut al_buffer = 0;
-            unsafe {
-                context.GenBuffers(1, &mut al_buffer);
-                context.BufferData(
-                    al_buffer,
-                    al_format,
-                    decoded_data.as_ptr() as *const ALvoid,
-                    decoded_data.len().try_into().unwrap(),
+            if al_frequency <= 0 || decoded_data.is_empty() {
+                log!(
+                    "Warning: AudioServicesCreateSystemSoundID({:?}) produced empty \
+                     or invalid audio (freq={}, bytes={}); using Dummy entry.",
+                    path,
                     al_frequency,
+                    decoded_data.len()
                 );
-                context.Sourcei(al_source, al::AL_BUFFER, al_buffer.try_into().unwrap());
-                assert!(context.GetError() == 0);
-            }
+                SoundEntry::Dummy
+            } else {
+                let (_, context) =
+                    State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
 
-            SoundEntry::Real(SystemSoundData {
-                al_source,
-                al_buffer,
-            })
+                let mut al_source = 0;
+                let mut al_buffer = 0;
+                let err = unsafe {
+                    // Drain any pre-existing OpenAL error before checking ours.
+                    let _ = context.GetError();
+                    context.GenSources(1, &mut al_source);
+                    let src_err = context.GetError();
+                    if src_err != 0 || al_source == 0 {
+                        src_err
+                    } else {
+                        context.GenBuffers(1, &mut al_buffer);
+                        context.BufferData(
+                            al_buffer,
+                            al_format,
+                            decoded_data.as_ptr() as *const ALvoid,
+                            decoded_data.len().try_into().unwrap(),
+                            al_frequency,
+                        );
+                        context.Sourcei(
+                            al_source,
+                            al::AL_BUFFER,
+                            al_buffer.try_into().unwrap(),
+                        );
+                        context.GetError()
+                    }
+                };
+                if err != 0 {
+                    log!(
+                        "Warning: OpenAL error {:#x} creating system sound {:?}; \
+                         falling back to Dummy entry.",
+                        err,
+                        path
+                    );
+                    unsafe {
+                        if al_source != 0 {
+                            context.DeleteSources(1, &al_source);
+                        }
+                        if al_buffer != 0 {
+                            context.DeleteBuffers(1, &al_buffer);
+                        }
+                        let _ = context.GetError();
+                    }
+                    SoundEntry::Dummy
+                } else {
+                    SoundEntry::Real(SystemSoundData {
+                        al_source,
+                        al_buffer,
+                    })
+                }
+            }
         }
         Err(_) => {
             log!("Warning: AudioServicesCreateSystemSoundID failed to open file {:?}. Generating silent/dummy sound ID.", path);
@@ -238,10 +274,18 @@ fn AudioServicesDisposeSystemSoundID(
         }) = entry
         {
             unsafe {
+                let _ = context.GetError();
                 context.SourceStop(al_source);
                 context.DeleteSources(1, &al_source as *const ALuint);
                 context.DeleteBuffers(1, &al_buffer as *const ALuint);
-                assert!(context.GetError() == 0);
+                let err = context.GetError();
+                if err != 0 {
+                    log!(
+                        "Warning: OpenAL error {:#x} disposing system sound {}",
+                        err,
+                        in_system_sound_id
+                    );
+                }
             }
         }
         0
@@ -282,16 +326,29 @@ fn AudioServicesPlaySystemSound(env: &mut Environment, in_system_sound_id: Syste
                 );
                 unsafe {
                     let al_source = *al_source;
+                    let _ = context.GetError();
                     context.SourcePlay(al_source);
-                    assert!(context.GetError() == 0);
+                    let play_err = context.GetError();
                     let mut al_state: i32 = 0;
                     context.GetSourcei(al_source, al::AL_SOURCE_STATE, &mut al_state as *mut i32);
-                    assert!(context.GetError() == 0);
-                    assert!(
-                        al_state == al::AL_PLAYING,
-                        "Expected AL_PLAYING after SourcePlay, got {:#x}",
-                        al_state
-                    );
+                    let state_err = context.GetError();
+                    if play_err != 0 || state_err != 0 {
+                        log!(
+                            "Warning: OpenAL error playing system sound {} \
+                             (play={:#x}, state_query={:#x}, state={:#x})",
+                            in_system_sound_id,
+                            play_err,
+                            state_err,
+                            al_state
+                        );
+                    } else if al_state != al::AL_PLAYING {
+                        log!(
+                            "Warning: system sound {} expected AL_PLAYING after \
+                             SourcePlay, got {:#x}",
+                            in_system_sound_id,
+                            al_state
+                        );
+                    }
                 }
                 // If the guest registered a completion callback for this
                 // sound, mark it as "playback has actually started" so the

@@ -236,16 +236,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation MPMusicPlayerController: NSObject
 
 + (id)iPodMusicPlayer {
-    log_dbg!(
-        "TODO: [(MPMusicPlayerController*){:?} iPodMusicPlayer]",
+    log_once!(
+        "Warning: [(MPMusicPlayerController*){:?} iPodMusicPlayer] is \
+         unimplemented and returns nil",
         this
     );
     nil
 }
 
 + (id)applicationMusicPlayer {
-    log_dbg!(
-        "TODO: [(MPMusicPlayerController*){:?} applicationMusicPlayer]",
+    log_once!(
+        "Warning: [(MPMusicPlayerController*){:?} applicationMusicPlayer] is \
+         unimplemented and returns nil",
         this
     );
     nil

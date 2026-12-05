@@ -25,8 +25,8 @@ use crate::export_c_func;
 use crate::frameworks::carbon_core::OSStatus;
 use crate::frameworks::core_audio_types::{
     debug_fourcc, fourcc, kAudioFormatAppleIMA4, kAudioFormatFlagIsBigEndian,
-    kAudioFormatFlagIsFloat, kAudioFormatLinearPCM, kAudioFormatMPEG4AAC, kAudioFormatMPEGLayer3,
-    AudioStreamBasicDescription,
+    kAudioFormatFlagIsFloat, kAudioFormatFlagIsNonInterleaved, kAudioFormatLinearPCM,
+    kAudioFormatMPEG4AAC, kAudioFormatMPEGLayer3, AudioStreamBasicDescription,
 };
 use crate::mem::{guest_size_of, ConstPtr, MutPtr, MutVoidPtr, SafeRead};
 use crate::Environment;
@@ -91,10 +91,13 @@ impl State {
     }
 }
 
-/// `kAudioConverterSampleRateConverterQuality` ('srcq') and the quality
-/// constants from Apple's `AudioConverter.h`.
+/// `kAudioConverterSampleRateConverterQuality` ('srcq') and related constants
+/// from Apple's `AudioConverter.h`.
 const kAudioConverterSampleRateConverterQuality: u32 = fourcc(b"srcq");
 const kAudioConverterSampleRateConverterComplexity: u32 = fourcc(b"srca");
+const kAudioConverterCurrentInputStreamDescription: u32 = fourcc(b"acis");
+const kAudioConverterCurrentOutputStreamDescription: u32 = fourcc(b"acos");
+const kAudioConverterPropertyMaximumOutputPacketSize: u32 = fourcc(b"xops");
 #[allow(dead_code)]
 pub mod converter_quality {
     pub const MAX: u32 = 0x7F00_0000;
@@ -345,6 +348,46 @@ pub fn convert_pcm(src: &[u8], src_shape: &PcmShape, dst_shape: &PcmShape) -> Ve
     out
 }
 
+/// Decode Apple IMA 4:1 ADPCM bytes into 16-bit LE interleaved PCM + shape.
+fn decode_ima4_to_pcm(src: &[u8], source_format: &AudioStreamBasicDescription) -> Option<(Vec<u8>, PcmShape)> {
+    if source_format.format_id != kAudioFormatAppleIMA4 {
+        return None;
+    }
+    let ch = source_format.channels_per_frame;
+    if ch != 1 && ch != 2 {
+        return None;
+    }
+    let pkt_bytes = 34 * ch as usize;
+    let valid_len = (src.len() / pkt_bytes) * pkt_bytes;
+    let mut pcm = Vec::with_capacity((valid_len / 34) * 64 * 2);
+    if ch == 1 {
+        for sub in src[..valid_len].chunks_exact(34) {
+            let decoded = decode_ima4(sub.try_into().unwrap());
+            for s in decoded {
+                pcm.extend_from_slice(&s.to_le_bytes());
+            }
+        }
+    } else {
+        for pair in src[..valid_len].chunks_exact(68) {
+            let left = decode_ima4(pair[..34].try_into().unwrap());
+            let right = decode_ima4(pair[34..].try_into().unwrap());
+            for (l, r) in left.iter().zip(right.iter()) {
+                pcm.extend_from_slice(&l.to_le_bytes());
+                pcm.extend_from_slice(&r.to_le_bytes());
+            }
+        }
+    }
+    let shape = PcmShape {
+        sample_rate: source_format.sample_rate.max(1.0),
+        channels: ch,
+        bits: 16,
+        is_float: false,
+        is_big_endian: false,
+        bytes_per_frame: ch * 2,
+    };
+    Some((pcm, shape))
+}
+
 // ---------------------------------------------------------------------------
 // Host-side property access
 // ---------------------------------------------------------------------------
@@ -363,6 +406,30 @@ fn AudioConverterNew(
         debug_fourcc(source_format.format_id),
         debug_fourcc(dest_format.format_id)
     );
+    let src_supported = pcm_shape_from_asbd(&source_format).is_some()
+        || (source_format.format_id == kAudioFormatAppleIMA4
+            && matches!(source_format.channels_per_frame, 1 | 2))
+        || matches!(
+            source_format.format_id,
+            kAudioFormatMPEGLayer3 | kAudioFormatMPEG4AAC
+        );
+    let dst_supported = pcm_shape_from_asbd(&dest_format).is_some();
+    if (!src_supported || !dst_supported) && source_format != dest_format {
+        let src_sr = source_format.sample_rate;
+        let src_ch = source_format.channels_per_frame;
+        let dst_sr = dest_format.sample_rate;
+        let dst_ch = dest_format.channels_per_frame;
+        log!(
+            "Warning: AudioConverterNew created with unsupported conversion \
+             {} ({}Hz, {}ch) -> {} ({}Hz, {}ch)",
+            debug_fourcc(source_format.format_id),
+            src_sr,
+            src_ch,
+            debug_fourcc(dest_format.format_id),
+            dst_sr,
+            dst_ch,
+        );
+    }
 
     let converter_data = OpaqueAudioConverter {
         source_format,
@@ -416,6 +483,8 @@ fn AudioConverterGetProperty(
         return kAudioConverterErr_InvalidInputSize;
     }
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
+    let src_fmt = converter.source_format;
+    let dst_fmt = converter.dest_format;
     match in_property_id {
         kAudioConverterSampleRateConverterQuality => {
             let size = env.mem.read(io_data_size);
@@ -435,9 +504,42 @@ fn AudioConverterGetProperty(
             env.mem.write(out_property_data.cast(), converter.src_complexity);
             0
         }
+        kAudioConverterCurrentInputStreamDescription => {
+            let needed = guest_size_of::<AudioStreamBasicDescription>();
+            let size = env.mem.read(io_data_size);
+            if size < needed || out_property_data.is_null() {
+                return kAudioConverterErr_InvalidInputSize;
+            }
+            env.mem.write(io_data_size, needed);
+            env.mem.write(out_property_data.cast(), src_fmt);
+            0
+        }
+        kAudioConverterCurrentOutputStreamDescription => {
+            let needed = guest_size_of::<AudioStreamBasicDescription>();
+            let size = env.mem.read(io_data_size);
+            if size < needed || out_property_data.is_null() {
+                return kAudioConverterErr_InvalidInputSize;
+            }
+            env.mem.write(io_data_size, needed);
+            env.mem.write(out_property_data.cast(), dst_fmt);
+            0
+        }
+        kAudioConverterPropertyMaximumOutputPacketSize => {
+            let size = env.mem.read(io_data_size);
+            if size < 4 || out_property_data.is_null() {
+                return kAudioConverterErr_InvalidInputSize;
+            }
+            let max_pkt = dst_fmt
+                .bytes_per_packet
+                .max(dst_fmt.bytes_per_frame)
+                .max(4);
+            env.mem.write(io_data_size, 4u32);
+            env.mem.write(out_property_data.cast(), max_pkt);
+            0
+        }
         _ => {
-            log_dbg!(
-                "AudioConverterGetProperty({:?}, {}) -> unimplemented property",
+            log_once!(
+                "Warning: AudioConverterGetProperty({:?}, {}) unimplemented",
                 in_audio_converter,
                 debug_fourcc(in_property_id),
             );
@@ -475,8 +577,8 @@ fn AudioConverterSetProperty(
             0
         }
         _ => {
-            log_dbg!(
-                "AudioConverterSetProperty({:?}, {}, size={}) -> unimplemented property",
+            log_once!(
+                "Warning: AudioConverterSetProperty({:?}, {}, size={}) unimplemented",
                 in_audio_converter,
                 debug_fourcc(in_property_id),
                 in_data_size,
@@ -504,26 +606,31 @@ fn AudioConverterConvertBuffer(
         return kAudioConverterErr_InvalidInputSize;
     }
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
-    let Some(src_shape) = pcm_shape_from_asbd(&converter.source_format) else {
-        log!(
-            "AudioConverterConvertBuffer: unsupported source format {:#?}",
-            converter.source_format
-        );
-        return kAudioConverterErr_FormatNotSupported;
-    };
-    let Some(dst_shape) = pcm_shape_from_asbd(&converter.dest_format) else {
-        log!(
+    let src_fmt = converter.source_format;
+    let dst_fmt = converter.dest_format;
+    let Some(dst_shape) = pcm_shape_from_asbd(&dst_fmt) else {
+        log_once!(
             "AudioConverterConvertBuffer: unsupported destination format {:#?}",
-            converter.dest_format
+            dst_fmt
         );
         return kAudioConverterErr_FormatNotSupported;
     };
 
-    let src = env
+    let raw_src = env
         .mem
         .bytes_at(input_data.cast(), input_data_size)
         .to_vec();
-    let converted = convert_pcm(&src, &src_shape, &dst_shape);
+    let converted = if let Some(src_shape) = pcm_shape_from_asbd(&src_fmt) {
+        convert_pcm(&raw_src, &src_shape, &dst_shape)
+    } else if let Some((ima_pcm, ima_shape)) = decode_ima4_to_pcm(&raw_src, &src_fmt) {
+        convert_pcm(&ima_pcm, &ima_shape, &dst_shape)
+    } else {
+        log_once!(
+            "AudioConverterConvertBuffer: unsupported source format {:#?}",
+            src_fmt
+        );
+        return kAudioConverterErr_FormatNotSupported;
+    };
 
     let out_capacity = env.mem.read(io_output_data_size) as usize;
     let out_bytes = converted.len().min(out_capacity);
@@ -555,28 +662,44 @@ fn AudioConverterConvertComplexBuffer(
         return kAudioConverterErr_InvalidInputSize;
     }
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
-    let Some(src_shape) = pcm_shape_from_asbd(&converter.source_format) else {
-        log!(
-            "AudioConverterConvertComplexBuffer: unsupported source format {:#?}",
-            converter.source_format
-        );
-        return kAudioConverterErr_FormatNotSupported;
-    };
-    let Some(dst_shape) = pcm_shape_from_asbd(&converter.dest_format) else {
-        log!(
+    let src_fmt = converter.source_format;
+    let dst_fmt = converter.dest_format;
+    let Some(dst_shape) = pcm_shape_from_asbd(&dst_fmt) else {
+        log_once!(
             "AudioConverterConvertComplexBuffer: unsupported destination format {:#?}",
-            converter.dest_format
+            dst_fmt
         );
         return kAudioConverterErr_FormatNotSupported;
     };
 
     let in_abl: AudioBufferList = env.mem.read(in_input_data);
     let in_buf = in_abl.mBuffers[0];
-    let src_bytes = (in_number_frames as usize) * src_shape.bytes_per_frame as usize;
-    let src_bytes = src_bytes.min(in_buf.mDataByteSize as usize);
-    let src = env.mem.bytes_at(in_buf.mData.cast(), src_bytes as u32).to_vec();
-
-    let converted = convert_pcm(&src, &src_shape, &dst_shape);
+    let converted = if let Some(src_shape) = pcm_shape_from_asbd(&src_fmt) {
+        let src_bytes = (in_number_frames as usize) * src_shape.bytes_per_frame as usize;
+        let src_bytes = src_bytes.min(in_buf.mDataByteSize as usize);
+        let src = env
+            .mem
+            .bytes_at(in_buf.mData.cast(), src_bytes as u32)
+            .to_vec();
+        convert_pcm(&src, &src_shape, &dst_shape)
+    } else if src_fmt.format_id == kAudioFormatAppleIMA4 {
+        let src = env
+            .mem
+            .bytes_at(in_buf.mData.cast(), in_buf.mDataByteSize)
+            .to_vec();
+        let Some((ima_pcm, ima_shape)) = decode_ima4_to_pcm(&src, &src_fmt) else {
+            return kAudioConverterErr_FormatNotSupported;
+        };
+        let max_bytes = (in_number_frames as usize) * ima_shape.bytes_per_frame as usize;
+        let used = ima_pcm.len().min(max_bytes);
+        convert_pcm(&ima_pcm[..used], &ima_shape, &dst_shape)
+    } else {
+        log_once!(
+            "AudioConverterConvertComplexBuffer: unsupported source format {:#?}",
+            src_fmt
+        );
+        return kAudioConverterErr_FormatNotSupported;
+    };
 
     let mut out_abl: AudioBufferList = env.mem.read(out_output_data);
     let out_capacity = out_abl.mBuffers[0].mDataByteSize as usize;
@@ -610,18 +733,20 @@ fn AudioConverterFillComplexBuffer(
     }
 
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
-    let src_shape = pcm_shape_from_asbd(&converter.source_format);
-    let dst_shape = pcm_shape_from_asbd(&converter.dest_format);
+    let src_fmt = converter.source_format;
+    let dst_fmt = converter.dest_format;
+    let src_shape = pcm_shape_from_asbd(&src_fmt);
+    let dst_shape = pcm_shape_from_asbd(&dst_fmt);
     log_dbg!(
         "AudioConverterFillComplexBuffer({} sr={} ch={} bpc={} -> {} sr={} ch={} bpc={}, req_pkts={})",
-        debug_fourcc(converter.source_format.format_id),
-        { converter.source_format.sample_rate },
-        { converter.source_format.channels_per_frame },
-        { converter.source_format.bits_per_channel },
-        debug_fourcc(converter.dest_format.format_id),
-        { converter.dest_format.sample_rate },
-        { converter.dest_format.channels_per_frame },
-        { converter.dest_format.bits_per_channel },
+        debug_fourcc(src_fmt.format_id),
+        { src_fmt.sample_rate },
+        { src_fmt.channels_per_frame },
+        { src_fmt.bits_per_channel },
+        debug_fourcc(dst_fmt.format_id),
+        { dst_fmt.sample_rate },
+        { dst_fmt.channels_per_frame },
+        { dst_fmt.bits_per_channel },
         if io_output_data_packet_size.is_null() {
             0
         } else {
@@ -635,7 +760,7 @@ fn AudioConverterFillComplexBuffer(
     if src_shape.is_none() {
         if let Some(ref dst) = dst_shape {
             if matches!(
-                converter.source_format.format_id,
+                src_fmt.format_id,
                 kAudioFormatMPEGLayer3 | kAudioFormatMPEG4AAC | kAudioFormatAppleIMA4
             ) {
                 let mut host_state = State::get(&mut env.framework_state)
@@ -645,7 +770,7 @@ fn AudioConverterFillComplexBuffer(
                 let status = fill_compressed_to_lpcm(
                     env,
                     in_audio_converter,
-                    &converter.source_format,
+                    &src_fmt,
                     dst,
                     &mut host_state,
                     in_input_data_proc,
@@ -661,11 +786,14 @@ fn AudioConverterFillComplexBuffer(
         }
     }
 
-    // Fast path: identical shapes -> the game can write straight into the
+    // Fast path: identical formats -> the game can write straight into the
     // output buffer (previous passthrough behaviour).
+    let same_interleaving = (src_fmt.format_flags & kAudioFormatFlagIsNonInterleaved)
+        == (dst_fmt.format_flags & kAudioFormatFlagIsNonInterleaved);
     let passthrough = match (&src_shape, &dst_shape) {
-        (Some(s), Some(d)) => pcm_shapes_equal(s, d),
-        _ => true,
+        (Some(s), Some(d)) => pcm_shapes_equal(s, d) && same_interleaving,
+        (None, None) => src_fmt == dst_fmt,
+        _ => false,
     };
     if passthrough {
         return in_input_data_proc.call_from_host(
@@ -680,31 +808,111 @@ fn AudioConverterFillComplexBuffer(
         );
     }
 
-    let (Some(src_shape), Some(dst_shape)) = (src_shape, dst_shape) else {
-        // Non-LPCM formats can't be converted here; let the callback fill
-        // the output buffer directly as before and hope for the best.
-        log_dbg!(
-            "AudioConverterFillComplexBuffer: non-LPCM conversion {} -> {}; passing through.",
-            debug_fourcc(converter.source_format.format_id),
-            debug_fourcc(converter.dest_format.format_id)
+    let Some(dst_shape) = dst_shape else {
+        log_once!(
+            "AudioConverterFillComplexBuffer: unsupported conversion {} -> {}; \
+             returning kAudioConverterErr_FormatNotSupported",
+            debug_fourcc(src_fmt.format_id),
+            debug_fourcc(dst_fmt.format_id)
         );
-        return in_input_data_proc.call_from_host(
+        return kAudioConverterErr_FormatNotSupported;
+    };
+
+    let out_abl: AudioBufferList = env.mem.read(out_output_data);
+    let out_capacity = out_abl.mBuffers[0].mDataByteSize as usize;
+    let dst_frames_capacity = out_capacity / dst_shape.bytes_per_frame as usize;
+
+    // Apple IMA4 -> LPCM conversion via staging buffer.
+    if src_fmt.format_id == kAudioFormatAppleIMA4 {
+        let ch = src_fmt.channels_per_frame;
+        if ch != 1 && ch != 2 {
+            log_once!(
+                "AudioConverterFillComplexBuffer: unsupported IMA4 channel count {}",
+                ch
+            );
+            return kAudioConverterErr_FormatNotSupported;
+        }
+        let src_rate = src_fmt.sample_rate.max(1.0);
+        let src_frames_max =
+            ((dst_frames_capacity as f64) * src_rate / dst_shape.sample_rate.max(1.0)).ceil()
+                as usize;
+        let src_packets_max = src_frames_max.div_ceil(64).max(1);
+        let pkt_bytes = 34 * ch as usize;
+        let staging_size = (src_packets_max * pkt_bytes) as u32;
+
+        let staging_data: MutVoidPtr = env.mem.alloc(staging_size);
+        if staging_data.is_null() {
+            return kAudioConverterErr_InvalidInputSize;
+        }
+        let staging_abl_ptr: MutPtr<AudioBufferList> =
+            env.mem.alloc(guest_size_of::<AudioBufferList>()).cast();
+        if staging_abl_ptr.is_null() {
+            env.mem.free(staging_data);
+            return kAudioConverterErr_InvalidInputSize;
+        }
+        env.mem.write(
+            staging_abl_ptr,
+            AudioBufferList {
+                mNumberBuffers: 1,
+                mBuffers: [AudioBuffer {
+                    mNumberChannels: ch,
+                    mDataByteSize: staging_size,
+                    mData: staging_data,
+                }],
+            },
+        );
+        let packets_ptr: MutPtr<u32> = env.mem.alloc_and_write(src_packets_max as u32);
+        let callback_status: OSStatus = in_input_data_proc.call_from_host(
             env,
             (
                 in_audio_converter,
-                io_output_data_packet_size,
-                out_output_data,
-                out_packet_description,
+                packets_ptr,
+                staging_abl_ptr,
+                MutPtr::<MutPtr<AudioStreamPacketDescription>>::null(),
                 in_input_data_proc_user_data,
             ),
         );
+        if callback_status == 0 {
+            let packets = (env.mem.read(packets_ptr) as usize).min(src_packets_max);
+            let src_bytes = packets * pkt_bytes;
+            let raw = env
+                .mem
+                .bytes_at(staging_data.cast(), src_bytes as u32)
+                .to_vec();
+            if let Some((ima_pcm, ima_shape)) = decode_ima4_to_pcm(&raw, &src_fmt) {
+                let converted = convert_pcm(&ima_pcm, &ima_shape, &dst_shape);
+                let frame_bytes = dst_shape.bytes_per_frame as usize;
+                let max_aligned = (out_capacity / frame_bytes) * frame_bytes;
+                let out_bytes = converted.len().min(max_aligned);
+                let out_slice = env
+                    .mem
+                    .bytes_at_mut(out_abl.mBuffers[0].mData.cast(), out_bytes as u32);
+                out_slice.copy_from_slice(&converted[..out_bytes]);
+                env.mem
+                    .write(io_output_data_packet_size, (out_bytes / frame_bytes) as u32);
+                let mut updated = out_abl;
+                updated.mBuffers[0].mDataByteSize = out_bytes as u32;
+                env.mem.write(out_output_data, updated);
+            }
+        }
+        env.mem.free(packets_ptr.cast());
+        env.mem.free(staging_abl_ptr.cast());
+        env.mem.free(staging_data);
+        return callback_status;
+    }
+
+    let Some(src_shape) = src_shape else {
+        log_once!(
+            "AudioConverterFillComplexBuffer: unsupported conversion {} -> {}; \
+             returning kAudioConverterErr_FormatNotSupported",
+            debug_fourcc(src_fmt.format_id),
+            debug_fourcc(dst_fmt.format_id)
+        );
+        return kAudioConverterErr_FormatNotSupported;
     };
 
     // Determine how many source frames we can ask for, based on the output
     // buffer capacity in destination frames.
-    let out_abl: AudioBufferList = env.mem.read(out_output_data);
-    let out_capacity = out_abl.mBuffers[0].mDataByteSize as usize;
-    let dst_frames_capacity = out_capacity / dst_shape.bytes_per_frame as usize;
     let src_frames_max = ((dst_frames_capacity as f64) * src_shape.sample_rate
         / dst_shape.sample_rate)
         .ceil() as usize;
@@ -1015,11 +1223,32 @@ pub const FUNCTIONS: FunctionExports = &[
 ];
 
 #[cfg(test)]
-mod symphonia_converter_tests {
+mod tests {
     use super::*;
     use crate::frameworks::core_audio_types::{
         kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger,
     };
+
+    #[test]
+    fn decodes_ima4_packet_to_pcm_shape() {
+        let asbd = AudioStreamBasicDescription {
+            sample_rate: 22050.0,
+            format_id: kAudioFormatAppleIMA4,
+            format_flags: 0,
+            bytes_per_packet: 34,
+            frames_per_packet: 64,
+            bytes_per_frame: 0,
+            channels_per_frame: 1,
+            bits_per_channel: 0,
+            _reserved: 0,
+        };
+        let packet = [0u8; 34];
+        let (pcm, shape) = decode_ima4_to_pcm(&packet, &asbd).unwrap();
+        assert_eq!(pcm.len(), 64 * 2);
+        assert_eq!(shape.sample_rate, 22050.0);
+        assert_eq!(shape.channels, 1);
+        assert_eq!(shape.bits, 16);
+    }
 
     #[test]
     fn decodes_mp3_frames_to_stereo_lpcm_via_symphonia() {
