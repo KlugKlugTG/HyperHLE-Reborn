@@ -105,6 +105,71 @@ impl Default for UITableViewHostObject {
 }
 impl_HostObject_with_superclass!(UITableViewHostObject);
 
+/// Log a view and its subviews for `TOUCHHLE_TRACE_TABLE`. Deep trees are
+/// capped so one table dump can't flood the log.
+fn dump_view_tree(env: &mut crate::Environment, view: id, depth: u32) {
+    let indent = "  ".repeat((3 - depth) as usize);
+    let class: Class = msg![env; view class];
+    let class_name = env.objc.get_class_name(class).to_owned();
+    let frame: CGRect = msg![env; view frame];
+    let bounds: CGRect = msg![env; view bounds];
+    let hidden: bool = msg![env; view isHidden];
+    let alpha: f32 = msg![env; view alpha];
+    let clips: bool = msg![env; view clipsToBounds];
+    let opaque: bool = msg![env; view isOpaque];
+    log!(
+        "TABLE-DIAG {}{:?} {} frame={:?} bounds={:?} hidden={} alpha={} clips={} opaque={}",
+        indent,
+        view,
+        class_name,
+        frame,
+        bounds,
+        hidden,
+        alpha,
+        clips,
+        opaque
+    );
+    if class_name.contains("ImageView") {
+        let image: id = msg![env; view image];
+        if image == nil {
+            log!("TABLE-DIAG {}  image=nil", indent);
+        } else {
+            let size: CGSize = msg![env; image size];
+            log!("TABLE-DIAG {}  image_size={:?}", indent, size);
+        }
+    } else if class_name.contains("Label") {
+        let text: id = msg![env; view text];
+        if text == nil {
+            log!("TABLE-DIAG {}  text=nil", indent);
+        } else {
+            let text = ns_string::to_rust_string(env, text).into_owned();
+            let font: id = msg![env; view font];
+            let font_size: f32 = if font == nil {
+                -1.0
+            } else {
+                msg![env; font pointSize]
+            };
+            let color: id = msg![env; view textColor];
+            log!(
+                "TABLE-DIAG {}  text={:?} font={} textColor={:?}",
+                indent,
+                text,
+                font_size,
+                color
+            );
+        }
+    }
+    if depth == 0 {
+        return;
+    }
+    let subviews: id = msg![env; view subviews];
+    let count: NSUInteger = msg![env; subviews count];
+    for i in 0..count.min(12) {
+        let subview: id = msg![env; subviews objectAtIndex:i];
+        dump_view_tree(env, subview, depth - 1);
+    }
+}
+
 /// Perform the implicit first `reloadData` that UIKit does during a table's
 /// first layout. Called whenever the data source or size changes; only fires
 /// once, and only once both a data source and a usable size are available.
@@ -750,55 +815,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                 bg,
                 subview_count
             );
-            for j in 0..subview_count {
-                let subview: id = msg![env; subviews objectAtIndex:j];
-                let class: Class = msg![env; subview class];
-                let class_name = env.objc.get_class_name(class).to_owned();
-                let subview_frame: CGRect = msg![env; subview frame];
-                let subview_hidden: bool = msg![env; subview isHidden];
-                let subview_alpha: f32 = msg![env; subview alpha];
-                // UIImageView and UILabel are the content of a cell, so report
-                // the thing that actually carries pixels or text.
-                let detail = if class_name.contains("ImageView") {
-                    let image: id = msg![env; subview image];
-                    let size = if image != nil {
-                        let s: CGSize = msg![env; image size];
-                        format!("image_size={:?}", s)
-                    } else {
-                        "image=nil".to_string()
-                    };
-                    size
-                } else if class_name.contains("Label") {
-                    let text: id = msg![env; subview text];
-                    let text = if text == nil {
-                        "text=nil".to_string()
-                    } else {
-                        format!(
-                            "text={:?}",
-                            ns_string::to_rust_string(env, text).into_owned()
-                        )
-                    };
-                    let font: id = msg![env; subview font];
-                    let font_size = if font != nil {
-                        let size: f32 = msg![env; font pointSize];
-                        format!(" font={}", size)
-                    } else {
-                        " font=nil".to_string()
-                    };
-                    format!("{}{}", text, font_size)
-                } else {
-                    String::new()
-                };
-                log!(
-                    "TABLE-DIAG     sub {} {} frame={:?} hidden={} alpha={} {}",
-                    j,
-                    class_name,
-                    subview_frame,
-                    subview_hidden,
-                    subview_alpha,
-                    detail
-                );
-            }
+            dump_view_tree(env, cell, 3);
         }
     }
 }
