@@ -60,6 +60,12 @@ struct NSManagedObjectContextHostObject {
     parent_context: id,
     undo_manager: id,
     merge_policy: id,
+    /// `NSMutableArray<NSManagedObject*>*` of the objects inserted into this
+    /// context, so a fetch can answer with them. There is no persistent store
+    /// yet, so a fetch that returns nothing is what makes a guest believe its
+    /// save data is missing — Guitar Hero's Backstage list stays empty because
+    /// every fetch comes back as an empty array.
+    inserted_objects: id,
 }
 impl HostObject for NSManagedObjectContextHostObject {}
 
@@ -79,8 +85,72 @@ struct NSManagedObjectHostObject {
     entity: id,
     /// `NSManagedObjectContext*` — weak
     managed_object_context: id,
+    /// `NSMutableDictionary<NSString*, id>*` of the attributes the guest set
+    /// through KVC. Core Data keeps these in a SQLite store; until there is
+    /// one, holding them on the object makes save/fetch round trips inside a
+    /// run behave like iOS instead of dropping every value.
+    attributes: id,
 }
 impl HostObject for NSManagedObjectHostObject {}
+
+/// `-name` of an `NSEntityDescription*`, if there is one.
+fn entity_name_of(env: &mut crate::Environment, entity: id) -> Option<String> {
+    if entity == nil {
+        return None;
+    }
+    let name: id = msg![env; entity name];
+    if name == nil {
+        return None;
+    }
+    Some(ns_string::to_rust_string(env, name).into_owned())
+}
+
+/// Name of the entity a managed object belongs to.
+fn object_entity_name(env: &mut crate::Environment, object: id) -> Option<String> {
+    let entity: id = msg![env; object entity];
+    entity_name_of(env, entity)
+}
+
+/// The entity name a fetch request asks for, from `-entityName` or from the
+/// `-entity` description it carries.
+fn request_entity_name(env: &mut crate::Environment, request: id) -> Option<String> {
+    let name: id = msg![env; request entityName];
+    if name != nil {
+        return Some(ns_string::to_rust_string(env, name).into_owned());
+    }
+    let entity: id = msg![env; request entity];
+    entity_name_of(env, entity)
+}
+
+/// Recognise the `key == value` predicates that save-data loaders use to fetch
+/// the row they care about. `NSPredicate` keeps the original format string, so
+/// this is enough for the common case; anything else is left unfiltered rather
+/// than wrongly filtered.
+fn request_predicate_key_value(env: &mut crate::Environment, request: id) -> Option<(id, id)> {
+    let predicate: id = msg![env; request predicate];
+    if predicate == nil {
+        return None;
+    }
+    let format: id = msg![env; predicate predicateFormat];
+    if format == nil {
+        return None;
+    }
+    let format = ns_string::to_rust_string(env, format).into_owned();
+    let (key, value) = format.split_once(" == ").or_else(|| format.split_once(" = "))?;
+    let key = key.trim().trim_start_matches('(').trim_end_matches(')').trim();
+    let value = value
+        .trim()
+        .trim_start_matches('(')
+        .trim_end_matches(')')
+        .trim_matches(|c| c == '"' || c == '\'')
+        .trim();
+    if key.is_empty() || value.is_empty() || key.contains(char::is_whitespace) {
+        return None;
+    }
+    let key: id = ns_string::from_rust_string(env, key.to_owned());
+    let value: id = ns_string::from_rust_string(env, value.to_owned());
+    Some((key, value))
+}
 
 // MARK: - NSEntityDescription
 
@@ -642,7 +712,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)entitiesByName {
-    msg_class![env; NSDictionary new]
+    let entities = env.objc.borrow::<NSManagedObjectModelHostObject>(this).entities;
+    let dict: id = msg_class![env; NSMutableDictionary new];
+    let count: NSUInteger = msg![env; entities count];
+    for i in 0..count {
+        let entity: id = msg![env; entities objectAtIndex:i];
+        let name: id = msg![env; entity name];
+        if name != nil {
+            () = msg![env; dict setObject:entity forKey:name];
+        }
+    }
+    autorelease(env, dict)
 }
 
 - (id)configurations {
@@ -672,6 +752,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         parent_context: nil,
         undo_manager: nil,
         merge_policy: nil,
+        inserted_objects: msg_class![env; NSMutableArray new],
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
@@ -685,10 +766,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
-    let host = env.objc.borrow::<NSManagedObjectContextHostObject>(this);
-    let (psc, undo) = (host.persistent_store_coordinator, host.undo_manager);
+    let (psc, undo, objects) = {
+        let host = env.objc.borrow::<NSManagedObjectContextHostObject>(this);
+        (
+            host.persistent_store_coordinator,
+            host.undo_manager,
+            host.inserted_objects,
+        )
+    };
     release(env, psc);
     release(env, undo);
+    release(env, objects);
     // parent_context and merge_policy are weak / unretained
     env.objc.dealloc_object(this, &mut env.mem)
 }
@@ -740,12 +828,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)save:(MutPtr<id>)_error {
-    log!("NSManagedObjectContext save: stubbed -> true");
+    // Nothing to write: the objects already live in this context. Reporting
+    // success matters because guests abandon their data layer when a save
+    // fails, and then skip all the code paths that would load or store save
+    // data for the rest of the run.
+    clear_error_out_parameter(env, _error); // NSError**
     true
 }
 
 - (())reset {
-    log!("NSManagedObjectContext reset: stubbed");
+    let objects = env.objc.borrow::<NSManagedObjectContextHostObject>(this).inserted_objects;
+    () = msg![env; objects removeAllObjects];
 }
 
 - (())rollback {
@@ -760,16 +853,51 @@ pub const CLASSES: ClassExports = objc_classes! {
     log!("NSManagedObjectContext redo: stubbed");
 }
 
-- (id)executeFetchRequest:(id)_request // NSFetchRequest*
+- (id)executeFetchRequest:(id)request // NSFetchRequest*
                     error:(MutPtr<id>)_error {
-    log!("NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array");
-    let arr: id = msg_class![env; NSArray new];
-    autorelease(env, arr)
+    // Answer from the objects the guest inserted instead of always saying the
+    // store is empty. Guitar Hero stores its unlock/progress rows this way and
+    // its Backstage list reads them back with a fetch.
+    clear_error_out_parameter(env, _error); // NSError**
+    let objects = env.objc.borrow::<NSManagedObjectContextHostObject>(this).inserted_objects;
+    let count: NSUInteger = msg![env; objects count];
+    // Keep only objects whose entity matches the request's. A request with no
+    // entity (or one the model doesn't describe) gets everything, which is
+    // what Core Data does for a nil entity.
+    let requested_entity_name = request_entity_name(env, request);
+    let results: id = msg_class![env; NSMutableArray new];
+    for i in 0..count {
+        let object: id = msg![env; objects objectAtIndex:i];
+        let matches = match &requested_entity_name {
+            Some(name) => object_entity_name(env, object).as_deref() == Some(name.as_str()),
+            None => true,
+        };
+        if matches {
+            () = msg![env; results addObject:object];
+        }
+    }
+    if let Some((key, value)) = request_predicate_key_value(env, request) {
+        // Walk backwards so removing an object cannot shift the ones still to
+        // be examined (the count is re-read every iteration).
+        let mut i = msg![env; results count];
+        while i > 0 {
+            i -= 1;
+            let object: id = msg![env; results objectAtIndex:i];
+            let stored: id = msg![env; object valueForKey:key];
+            let equal: bool = stored != nil && msg![env; stored isEqual:value];
+            if !equal {
+                () = msg![env; results removeObjectAtIndex:i];
+            }
+        }
+    }
+    autorelease(env, results)
 }
 
-- (NSUInteger)countForFetchRequest:(id)_request // NSFetchRequest*
+- (NSUInteger)countForFetchRequest:(id)request // NSFetchRequest*
                               error:(MutPtr<id>)_error {
-    0
+    clear_error_out_parameter(env, _error); // NSError**
+    let results: id = msg![env; this executeFetchRequest:request error:_error];
+    msg![env; results count]
 }
 
 - (id)existingObjectWithID:(id)_object_id // NSManagedObjectID*
@@ -786,12 +914,16 @@ pub const CLASSES: ClassExports = objc_classes! {
     nil
 }
 
-- (())insertObject:(id)_object { // NSManagedObject*
-    log!("NSManagedObjectContext insertObject: stubbed");
+- (())insertObject:(id)object { // NSManagedObject*
+    // Keep the object so `-executeFetchRequest:error:` can return it. This is
+    // the whole of the "store" for now: objects live as long as the context.
+    let objects = env.objc.borrow::<NSManagedObjectContextHostObject>(this).inserted_objects;
+    () = msg![env; objects addObject:object];
 }
 
-- (())deleteObject:(id)_object { // NSManagedObject*
-    log!("NSManagedObjectContext deleteObject: stubbed");
+- (())deleteObject:(id)object { // NSManagedObject*
+    let objects = env.objc.borrow::<NSManagedObjectContextHostObject>(this).inserted_objects;
+    () = msg![env; objects removeObject:object];
 }
 
 - (())refreshObject:(id)_object mergeChanges:(bool)_merge {
@@ -846,6 +978,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host_object = Box::new(NSManagedObjectHostObject {
         entity: nil,
         managed_object_context: nil,
+        attributes: msg_class![env; NSMutableDictionary new],
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
@@ -863,8 +996,12 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
 }
 
 - (())dealloc {
-    let entity = env.objc.borrow::<NSManagedObjectHostObject>(this).entity;
+    let (entity, attributes) = {
+        let host = env.objc.borrow::<NSManagedObjectHostObject>(this);
+        (host.entity, host.attributes)
+    };
     release(env, entity);
+    release(env, attributes);
     env.objc.dealloc_object(this, &mut env.mem)
 }
 
@@ -886,13 +1023,18 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
 - (bool)isFault      { false }
 - (bool)hasChanges   { false }
 
-- (id)valueForKey:(id)_key {
-    log_dbg!("NSManagedObject valueForKey: stubbed -> nil");
-    nil
+- (id)valueForKey:(id)key {
+    let attributes = env.objc.borrow::<NSManagedObjectHostObject>(this).attributes;
+    msg![env; attributes objectForKey:key]
 }
 
-- (())setValue:(id)_value forKey:(id)_key {
-    log_dbg!("NSManagedObject setValue:forKey: stubbed");
+- (())setValue:(id)value forKey:(id)key {
+    let attributes = env.objc.borrow::<NSManagedObjectHostObject>(this).attributes;
+    if value == nil {
+        () = msg![env; attributes removeObjectForKey:key];
+    } else {
+        () = msg![env; attributes setObject:value forKey:key];
+    }
 }
 
 - (())willAccessValueForKey:(id)_key  {}
@@ -900,8 +1042,12 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
 - (())willChangeValueForKey:(id)_key  {}
 - (())didChangeValueForKey:(id)_key   {}
 
-- (id)primitiveValueForKey:(id)_key   { nil }
-- (())setPrimitiveValue:(id)_value forKey:(id)_key {}
+- (id)primitiveValueForKey:(id)key {
+    msg![env; this valueForKey:key]
+}
+- (())setPrimitiveValue:(id)value forKey:(id)key {
+    () = msg![env; this setValue:value forKey:key];
+}
 
 - (id)changedValues         { msg_class![env; NSDictionary new] }
 - (id)changedValuesForCurrentEvent { msg_class![env; NSDictionary new] }
@@ -942,10 +1088,32 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
     nil
 }
 
-+ (id)insertNewObjectForEntityForName:(id)_name     // NSString*
-             inManagedObjectContext:(id)_context {  // NSManagedObjectContext*
-    log!("NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil");
-    nil
++ (id)insertNewObjectForEntityForName:(id)name     // NSString*
+             inManagedObjectContext:(id)context {  // NSManagedObjectContext*
+    // Find the entity in the context's model and insert an object for it.
+    // Returning nil here used to make guests give up on their save data: they
+    // insert rows during launch and treat a nil object as a fatal data-layer
+    // error, so the rows they wanted to read back never existed.
+    let entity: id = {
+        let coordinator: id = msg![env; context persistentStoreCoordinator];
+        let model: id = msg![env; coordinator managedObjectModel];
+        let by_name: id = msg![env; model entitiesByName];
+        let found: id = msg![env; by_name objectForKey:name];
+        if found != nil {
+            found
+        } else {
+            // No model, or the model doesn't describe this entity (Core Data's
+            // compiled model formats vary). A fresh description keeps the
+            // object usable and correctly named.
+            let entity: id = msg_class![env; NSEntityDescription new];
+            () = msg![env; entity setName:name];
+            autorelease(env, entity)
+        }
+    };
+    let object: id = msg_class![env; NSManagedObject alloc];
+    let object: id = msg![env; object initWithEntity:entity
+                     insertIntoManagedObjectContext:context];
+    autorelease(env, object)
 }
 
 - (())dealloc {
