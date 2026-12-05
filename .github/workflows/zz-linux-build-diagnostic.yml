@@ -1,0 +1,97 @@
+name: Linux build diagnostic (temporary)
+
+on:
+  push:
+    branches: [ "arena/3d41f730-hyperhle-reborn" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    env:
+      # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+      # https://gcc.gnu.org/gcc-15/porting_to.html#c23
+      CFLAGS: -std=gnu17
+
+    steps:
+      - name: Checkout touchHLE
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install Linux build dependencies
+        # SDL2 and openal-soft are built from source (the `static` feature uses
+        # the `bundled` SDL2 build), so the development headers for the audio,
+        # video and input backends they detect must be available.
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential \
+            pkg-config \
+            libasound2-dev \
+            libpulse-dev \
+            libsndio-dev \
+            libdbus-1-dev \
+            libudev-dev \
+            libx11-dev \
+            libxext-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libxss-dev \
+            libxxf86vm-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            wayland-protocols \
+            libgl1-mesa-dev \
+            libegl1-mesa-dev
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@v6.1.0
+        with:
+          path: vendor/boost
+          key: boost_1_92_0_linux
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Download Boost
+        run: curl -L -O "https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.gz"
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_92_0.tar.gz -C vendor && mv vendor/boost_1_92_0 vendor/boost
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@v4.5.1
+        with:
+          cmakeVersion: "4.5.1"
+
+      - name: Build
+        id: linux-build
+        run: |
+          set +e
+          cargo build --locked --release > "$RUNNER_TEMP/build.log" 2>&1
+          rc=$?
+          mkdir -p ci-diagnostics
+          { echo "exit=$rc"; grep -n -B2 -A25 -E '^(error|warning: unused)' "$RUNNER_TEMP/build.log" | head -700; echo "---- tail ----"; tail -60 "$RUNNER_TEMP/build.log"; } > ci-diagnostics/build-linux.txt
+          exit $rc
+      - name: Commit diagnostics
+        if: ${{ always() }}
+        run: |
+          git config user.name "ci-diagnostics"
+          git config user.email "ci-diagnostics@users.noreply.github.com"
+          git add -f ci-diagnostics
+          git commit -m "CI diagnostics [skip ci]" || exit 0
+          git push origin HEAD:"$GITHUB_REF_NAME"
+
