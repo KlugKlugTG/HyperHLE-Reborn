@@ -82,7 +82,7 @@ jobs:
       - name: Install Rust target
         run: |
           rustc --version
-        toolchain=$(rustc -vV | sed -n 's/^release: //p')
+          toolchain=$(rustc -vV | sed -n 's/^release: //p')
           rustup target add --toolchain "$toolchain" ${{ matrix.target }}
 
       # TestApp is built with LLVM 12 against the common-3.0 SDK, as in
@@ -568,7 +568,7 @@ jobs:
       - name: Install the iOS Rust target
         run: |
           rustc --version
-        toolchain=$(rustc -vV | sed -n 's/^release: //p')
+          toolchain=$(rustc -vV | sed -n 's/^release: //p')
           if [[ "${{ matrix.sdk }}" == iphoneos ]]; then
             rustup target add --toolchain "$toolchain" aarch64-apple-ios
           elif [[ $(uname -m) == x86_64 ]]; then
