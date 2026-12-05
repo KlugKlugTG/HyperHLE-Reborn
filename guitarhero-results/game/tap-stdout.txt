@@ -1,0 +1,12 @@
+step 0: screenshot step00.png
+step 1: screenshot step01.png, 1 tap(s) (0.29,0.55)
+step 2: screenshot step02.png
+step 3: screenshot step03.png, 1 tap(s) (0.85,0.74)
+step 4: screenshot step04.png
+step 5: screenshot step05.png
+step 6: screenshot step06.png, 1 tap(s) (0.50,0.50)
+step 7: screenshot step07.png
+Render FPS reports: 92, last: [39.87, 39.85, 39.9, 39.87, 0.62]
+FAIL: frame counter stopped updating before the final check
+FAIL
+tap script exit status: 1
