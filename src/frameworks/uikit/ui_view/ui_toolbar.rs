@@ -84,7 +84,7 @@ pub struct UIToolbarHostObject {
     /// - If the item has a `customView`, this is the `customView`.
     /// - Otherwise this is the item itself (UIBarButtonItem IS-A UIControl
     ///   in this emulator).
-    /// Retains one reference per slot independently of `items`.
+    ///   Retains one reference per slot independently of `items`.
     button_views: Vec<id>,
     bar_style: UIBarStyle,
     /// Whether the toolbar background is translucent (default: true).

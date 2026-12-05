@@ -990,12 +990,15 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         int orientation_landscape = -1;
         int orientation_portrait = -1;
 
-        /* If set, hint "explicitly controls which UI orientations are allowed". */
+        /* If set, hint "explicitly controls which UI orientations are allowed".
+         * Note: HyperHLE's `set_sdl2_orientation` in `src/window.rs` deliberately
+         * passes "LandscapeRight" for LandscapeLeft and "LandscapeLeft" for
+         * LandscapeRight to match the older SDL 2.26 Android template mapping. */
         if (hint.contains("LandscapeRight") && hint.contains("LandscapeLeft")) {
             orientation_landscape = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
-        } else if (hint.contains("LandscapeLeft")) {
-            orientation_landscape = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
         } else if (hint.contains("LandscapeRight")) {
+            orientation_landscape = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        } else if (hint.contains("LandscapeLeft")) {
             orientation_landscape = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
         }
 

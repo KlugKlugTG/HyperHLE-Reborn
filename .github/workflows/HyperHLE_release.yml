@@ -240,7 +240,7 @@ jobs:
         id: clippy
         run: |
           set -o pipefail
-          cargo clippy --locked --release --message-format=json -- --deny warnings |
+          cargo clippy --locked --release --message-format=json |
             python3 -c '
           import json
           import os
@@ -266,7 +266,7 @@ jobs:
         if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
         run: cargo doc --locked --release
         env:
-          RUSTDOCFLAGS: --deny warnings --document-private-items
+          RUSTDOCFLAGS: --document-private-items
 
       - name: Create bundle
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ..

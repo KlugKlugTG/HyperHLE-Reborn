@@ -730,8 +730,8 @@ fn set_sdl2_orientation(orientation: DeviceOrientation) {
 /// - "swap": transpose x and y (sideways behaviour on some devices)
 /// - "flipx": negate x (left/right inversion)
 /// - "flipy": negate y (forward/backward inversion)
-/// Both flips together make a 180-degree fix; all three together swap and
-/// flip. Example: TOUCHHLE_ACCELEROMETER_AXES=swap,flipy
+///   Both flips together make a 180-degree fix; all three together swap and
+///   flip. Example: TOUCHHLE_ACCELEROMETER_AXES=swap,flipy
 ///
 /// The knob is read once and cached. Gyroscope readings are NOT remapped.
 fn accelerometer_compat_remap(x: f32, y: f32, z: f32) -> (f32, f32, f32) {

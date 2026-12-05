@@ -67,7 +67,7 @@ impl SemaphoreWaiter {
         self.result_at(clock.now())
     }
 
-    /// Like [result], against a host timestamp the caller already took, so
+    /// Like [Self::result], against a host timestamp the caller already took, so
     /// scheduler scans avoid a `clock_gettime` per waiting thread.
     pub fn result_at(&self, now: std::time::Instant) -> Option<WaitResult> {
         if self.result.get().is_none() && self.deadline.is_some_and(|due| due <= now) {

@@ -143,19 +143,30 @@ pub fn BZ2_bzBuffToBuffDecompress(
         .bytes_at_mut(MutPtr::<u8>::from_bits(dest), dest_len);
 
     let mut decompressor = Decompress::new(small != 0);
-    match decompressor.decompress(&in_buf, out_buf) {
-        Ok(bzip2::Status::StreamEnd) => {
-            let produced = decompressor.total_out() as u32;
-            env.mem
-                .write(MutPtr::<u32>::from_bits(dest_len_ptr), produced);
-            BZ_OK
+    loop {
+        let in_pos = (decompressor.total_in() as usize).min(in_buf.len());
+        let out_pos = (decompressor.total_out() as usize).min(out_buf.len());
+        let before_in = decompressor.total_in();
+        let before_out = decompressor.total_out();
+
+        match decompressor.decompress(&in_buf[in_pos..], &mut out_buf[out_pos..]) {
+            Ok(bzip2::Status::StreamEnd) => {
+                let produced = decompressor.total_out() as u32;
+                env.mem
+                    .write(MutPtr::<u32>::from_bits(dest_len_ptr), produced);
+                return BZ_OK;
+            }
+            Ok(bzip2::Status::MemNeeded) => return BZ_MEM_ERROR,
+            Ok(bzip2::Status::Ok) => {
+                if decompressor.total_out() >= u64::from(dest_len) {
+                    return BZ_OUTBUFF_FULL;
+                }
+                if decompressor.total_in() == before_in && decompressor.total_out() == before_out {
+                    return BZ_UNEXPECTED_EOF;
+                }
+            }
+            _ => return BZ_DATA_ERROR,
         }
-        Ok(bzip2::Status::MemNeeded) => BZ_MEM_ERROR,
-        Ok(bzip2::Status::Ok) if decompressor.total_out() == u64::from(dest_len) => {
-            BZ_OUTBUFF_FULL
-        }
-        Ok(bzip2::Status::Ok) => BZ_UNEXPECTED_EOF,
-        _ => BZ_DATA_ERROR,
     }
 }
 

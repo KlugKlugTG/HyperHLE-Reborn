@@ -222,6 +222,9 @@ androidComponents {
             outputs.upToDateWhen { false }
         }
         variant.sources.jniLibs.addGeneratedSourceDirectory(rustBuild) { it.jniLibraries }
+        if (!project.hasProperty('EXCLUDE_NATIVE_LIBS')) {
+            variant.sources.jniLibs.addStaticSourceDirectory('jniLibs')
+        }
         variant.outputs.each { output ->
             output.outputFileName.set("HyperHLE-Reborn-${variant.name}.apk")
         }

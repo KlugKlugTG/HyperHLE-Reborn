@@ -23,11 +23,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// Number of touch-down diagnostics to print at `log!` level (always visible)
 /// before going quiet. Helps diagnose "game ignores taps" reports without
 /// requiring the user to enable debug logging.
-
+///
 /// Number of touch-end summaries to print at `log!` level. Shows how many
 /// Moved events reached the view and the total displacement, which
 /// distinguishes "host lost the moves" from "game ignored a complete gesture".
-
 /// Number of warnings for Move/Up events naming an untracked finger (its Down
 /// never arrived). Proof of lost Downs in "swipes randomly dead" reports.
 static UNTRACKED_TOUCH_WARNS: AtomicUsize = AtomicUsize::new(8);

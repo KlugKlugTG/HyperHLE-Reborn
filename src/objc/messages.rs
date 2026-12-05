@@ -1976,11 +1976,13 @@ fn gdata_node_string_value(node: usize) -> String {
 }
 
 fn gdata_parse_xml(xml: &str) -> Option<usize> {
+    use crate::frameworks::foundation::ns_xml_parser::resolve_general_ref;
     use quick_xml::events::Event;
 
-    let mut reader = quick_xml::Reader::from_reader(xml.as_bytes());
+    let mut reader = quick_xml::Reader::from_str(xml);
     reader.config_mut().check_end_names = false;
     reader.config_mut().trim_markup_names_in_closing_tags = true;
+    reader.config_mut().allow_dangling_amp = true;
 
     gdata_state(|state| {
         let mut stack: Vec<usize> = Vec::new();
@@ -1996,7 +1998,7 @@ fn gdata_parse_xml(xml: &str) -> Option<usize> {
                     for attr in e.attributes().flatten() {
                         let key_local = attr.key.local_name();
                         let key = key_local.as_ref().to_owned();
-                        let val = match attr.normalized_value(quick_xml::XmlVersion::Implicit1_0) {
+                        let val = match quick_xml::escape::unescape(attr.value.as_ref()) {
                             Ok(v) => v.into_owned(),
                             Err(_) => attr.value.into_owned(),
                         };
@@ -2027,7 +2029,7 @@ fn gdata_parse_xml(xml: &str) -> Option<usize> {
                     for attr in e.attributes().flatten() {
                         let key_local = attr.key.local_name();
                         let key = key_local.as_ref().to_owned();
-                        let val = match attr.normalized_value(quick_xml::XmlVersion::Implicit1_0) {
+                        let val = match quick_xml::escape::unescape(attr.value.as_ref()) {
                             Ok(v) => v.into_owned(),
                             Err(_) => attr.value.into_owned(),
                         };
@@ -2052,11 +2054,18 @@ fn gdata_parse_xml(xml: &str) -> Option<usize> {
                 }
                 Ok(Event::Text(e)) => {
                     let text = e.as_ref();
-                    if !text.trim().is_empty() {
-                        if let Some(&idx) = stack.last() {
-                            if let Some(n) = state.nodes.get_mut(idx) {
+                    if let Some(&idx) = stack.last() {
+                        if let Some(n) = state.nodes.get_mut(idx) {
+                            if !text.trim().is_empty() || !n.text.is_empty() {
                                 n.text.push_str(text);
                             }
+                        }
+                    }
+                }
+                Ok(Event::GeneralRef(e)) => {
+                    if let Some(&idx) = stack.last() {
+                        if let Some(n) = state.nodes.get_mut(idx) {
+                            n.text.push_str(&resolve_general_ref(&e));
                         }
                     }
                 }
@@ -2102,7 +2111,10 @@ fn gdata_data_to_string(env: &mut Environment, data: id) -> String {
     if bytes.is_null() || length == 0 {
         return String::new();
     }
-    String::from_utf8_lossy(env.mem.bytes_at(bytes, length)).into_owned()
+    crate::frameworks::foundation::ns_xml_parser::decode_xml_bytes_lenient(
+        env.mem.bytes_at(bytes, length),
+    )
+    .into_owned()
 }
 
 fn gdata_children_array(

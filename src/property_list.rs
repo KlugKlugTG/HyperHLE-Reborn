@@ -4,16 +4,38 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 //! Shared property-list decoding for bundle metadata and Foundation.
+use crate::frameworks::foundation::ns_xml_parser::decode_xml_bytes_lenient;
 use plist::{Error, Value};
 use quick_xml::{events::Event, Reader};
+use std::borrow::Cow;
 use std::io::Cursor;
 
 pub(crate) fn read(data: &[u8]) -> Result<Value, Error> {
-    Value::from_reader(Cursor::new(data)).or_else(|error| read_xml_prefix(data).ok_or(error))
+    Value::from_reader(Cursor::new(data)).or_else(|error| {
+        read_xml_lenient(data)
+            .or_else(|| read_xml_prefix(data))
+            .ok_or(error)
+    })
 }
 
 pub(crate) fn read_xml(data: &[u8]) -> Result<Value, Error> {
-    Value::from_reader_xml(data).or_else(|error| read_xml_prefix(data).ok_or(error))
+    Value::from_reader_xml(data).or_else(|error| {
+        read_xml_lenient(data)
+            .or_else(|| read_xml_prefix(data))
+            .ok_or(error)
+    })
+}
+
+fn read_xml_lenient(data: &[u8]) -> Option<Value> {
+    if data.starts_with(b"bplist00") {
+        return None;
+    }
+    match decode_xml_bytes_lenient(data) {
+        Cow::Borrowed(_) => None,
+        Cow::Owned(decoded) => Value::from_reader_xml(decoded.as_bytes())
+            .ok()
+            .or_else(|| read_xml_prefix_str(&decoded)),
+    }
 }
 
 /// Apple's parseXMLPropertyList returns after parsing the first XML element.
@@ -22,7 +44,15 @@ pub(crate) fn read_xml(data: &[u8]) -> Result<Value, Error> {
 /// the element still fail. Match XML tokens to handle comments and nesting.
 /// <https://github.com/apple-oss-distributions/CF/blob/main/CFPropertyList.c#L2194-L2225>
 fn read_xml_prefix(data: &[u8]) -> Option<Value> {
-    let mut reader = Reader::from_reader(data);
+    if data.starts_with(b"bplist00") {
+        return None;
+    }
+    let decoded = decode_xml_bytes_lenient(data);
+    read_xml_prefix_str(&decoded)
+}
+
+fn read_xml_prefix_str(text: &str) -> Option<Value> {
+    let mut reader = Reader::from_str(text);
     loop {
         match reader.read_event().ok()? {
             Event::Start(tag) => {
@@ -31,15 +61,15 @@ fn read_xml_prefix(data: &[u8]) -> Option<Value> {
             }
             Event::Empty(_) => break,
             Event::Decl(_) | Event::DocType(_) | Event::PI(_) | Event::Comment(_) => {}
-            Event::Text(text) if text.as_ref().as_bytes().iter().all(u8::is_ascii_whitespace) => {}
+            Event::Text(t) if t.as_ref().as_bytes().iter().all(u8::is_ascii_whitespace) => {}
             _ => return None,
         }
     }
     let end = usize::try_from(reader.buffer_position()).ok()?;
-    if end >= data.len() {
+    if end >= text.len() {
         return None;
     }
-    Value::from_reader_xml(&data[..end]).ok()
+    Value::from_reader_xml(&text.as_bytes()[..end]).ok()
 }
 
 #[cfg(test)]

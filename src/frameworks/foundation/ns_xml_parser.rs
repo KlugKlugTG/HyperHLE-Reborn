@@ -130,9 +130,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     log_dbg!("Parsing XML data ({} bytes)...", length);
     let bytes: &[u8] = env.mem.bytes_at_mut(bytes.cast().cast_mut(), length);
+    let decoded_xml = decode_xml_bytes_lenient(bytes);
 
     // ── Phase 1: Collect events with lenient parsing ──────────────────
-    let mut reader = Reader::from_reader(bytes);
+    let mut reader = Reader::from_str(&decoded_xml);
 
     // KEY FIX: Disable strict end-tag matching. Many iOS game XML files
     // have mismatched tags (e.g. <Object> closed with </Resources>).
@@ -140,6 +141,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     reader.config_mut().check_end_names = false;
     // Trim whitespace in closing tag names for extra robustness.
     reader.config_mut().trim_markup_names_in_closing_tags = true;
+    // Allow unescaped '&' in sloppy game XML files instead of failing.
+    reader.config_mut().allow_dangling_amp = true;
 
     let mut events: Vec<Event<'_>> = Vec::new();
     let mut had_error = false;
@@ -233,10 +236,42 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     let mut delivery_aborted = false;
+    let mut pending_text = String::new();
     for event in &events {
         if env.objc.borrow::<NSXMLParserHostObject>(this).aborted {
             delivery_aborted = true;
             break;
+        }
+        match event {
+            Event::Text(e) => {
+                let text = e.as_ref();
+                if !text.is_empty() && text != "\0" {
+                    pending_text.push_str(text);
+                }
+                continue;
+            }
+            Event::GeneralRef(e) => {
+                pending_text.push_str(&resolve_general_ref(e));
+                continue;
+            }
+            _ => {
+                if !pending_text.is_empty() {
+                    let text = std::mem::take(&mut pending_text);
+                    let sel_chars: SEL = env.objc.register_host_selector(
+                        "parser:foundCharacters:".to_string(),
+                        &mut env.mem,
+                    );
+                    if delegate != nil && msg![env; delegate respondsToSelector:sel_chars] {
+                        let chars = from_rust_string(env, text);
+                        let chars = autorelease(env, chars);
+                        () = msg![env; delegate parser:this foundCharacters:chars];
+                    }
+                    if env.objc.borrow::<NSXMLParserHostObject>(this).aborted {
+                        delivery_aborted = true;
+                        break;
+                    }
+                }
+            }
         }
         match event {
             Event::Empty(e) => {
@@ -266,20 +301,6 @@ pub const CLASSES: ClassExports = objc_classes! {
                                      didEndElement:name_id
                                       namespaceURI:nil
                                      qualifiedName:name_id];
-                }
-            }
-            Event::Text(e) => {
-                let text = e.as_ref().to_owned();
-                if !text.is_empty() && text != "\0" {
-                    let sel_chars: SEL = env.objc.register_host_selector(
-                        "parser:foundCharacters:".to_string(),
-                        &mut env.mem,
-                    );
-                    if delegate != nil && msg![env; delegate respondsToSelector:sel_chars] {
-                        let chars = from_rust_string(env, text);
-                        let chars = autorelease(env, chars);
-                        () = msg![env; delegate parser:this foundCharacters:chars];
-                    }
                 }
             }
             Event::Start(e) => {
@@ -343,6 +364,21 @@ pub const CLASSES: ClassExports = objc_classes! {
                 }
             }
             _ => {}
+        }
+    }
+
+    if !delivery_aborted && !pending_text.is_empty() {
+        let sel_chars: SEL = env.objc.register_host_selector(
+            "parser:foundCharacters:".to_string(),
+            &mut env.mem,
+        );
+        if delegate != nil && msg![env; delegate respondsToSelector:sel_chars] {
+            let chars = from_rust_string(env, pending_text);
+            let chars = autorelease(env, chars);
+            () = msg![env; delegate parser:this foundCharacters:chars];
+        }
+        if env.objc.borrow::<NSXMLParserHostObject>(this).aborted {
+            delivery_aborted = true;
         }
     }
 
@@ -421,6 +457,115 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Helper functions
 // =========================================================================
 
+pub(crate) fn resolve_general_ref(r: &quick_xml::events::BytesRef<'_>) -> String {
+    if let Ok(Some(ch)) = r.resolve_char_ref() {
+        return ch.to_string();
+    }
+    if let Some(s) = quick_xml::escape::resolve_xml_entity(r.as_ref()) {
+        return s.to_owned();
+    }
+    format!("&{};", r.as_ref())
+}
+
+pub(crate) fn decode_xml_bytes_lenient(bytes: &[u8]) -> std::borrow::Cow<'_, str> {
+    use std::borrow::Cow;
+
+    if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
+        if let Ok(s) = std::str::from_utf8(rest) {
+            return Cow::Borrowed(s);
+        }
+    } else if bytes.starts_with(&[0xFF, 0xFE]) {
+        let units = bytes[2..]
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]));
+        return Cow::Owned(
+            char::decode_utf16(units)
+                .map(|r| r.unwrap_or(char::REPLACEMENT_CHARACTER))
+                .collect(),
+        );
+    } else if bytes.starts_with(&[0xFE, 0xFF]) {
+        let units = bytes[2..]
+            .chunks_exact(2)
+            .map(|c| u16::from_be_bytes([c[0], c[1]]));
+        return Cow::Owned(
+            char::decode_utf16(units)
+                .map(|r| r.unwrap_or(char::REPLACEMENT_CHARACTER))
+                .collect(),
+        );
+    } else if let Ok(s) = std::str::from_utf8(bytes) {
+        return Cow::Borrowed(s);
+    }
+
+    // Heuristic for BOM-less UTF-16LE / UTF-16BE (`<\0?\0` or `\0<\0?`)
+    if bytes.len() >= 4 && bytes[0] == b'<' && bytes[1] == 0 {
+        let units = bytes
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]));
+        return Cow::Owned(
+            char::decode_utf16(units)
+                .map(|r| r.unwrap_or(char::REPLACEMENT_CHARACTER))
+                .collect(),
+        );
+    }
+    if bytes.len() >= 4 && bytes[0] == 0 && bytes[1] == b'<' {
+        let units = bytes
+            .chunks_exact(2)
+            .map(|c| u16::from_be_bytes([c[0], c[1]]));
+        return Cow::Owned(
+            char::decode_utf16(units)
+                .map(|r| r.unwrap_or(char::REPLACEMENT_CHARACTER))
+                .collect(),
+        );
+    }
+
+    // Check XML prolog for `encoding="..."` (e.g. ISO-8859-1, Windows-1252, Shift_JIS)
+    let header_end = bytes.len().min(256);
+    if let Some(enc_label) = extract_xml_encoding_label(&bytes[..header_end]) {
+        if let Some(encoding) = encoding_rs::Encoding::for_label(enc_label) {
+            let (cow, _, _) = encoding.decode(bytes);
+            return Cow::Owned(cow.into_owned());
+        }
+    }
+
+    // Fallback: Windows-1252 is a superset of ISO-8859-1 / Latin-1 and maps every
+    // single byte 0x80..=0xFF to a valid Unicode scalar without U+FFFD loss!
+    let (cow, _, _) = encoding_rs::WINDOWS_1252.decode(bytes);
+    Cow::Owned(cow.into_owned())
+}
+
+fn extract_xml_encoding_label(header: &[u8]) -> Option<&[u8]> {
+    let end = header.windows(2).position(|w| w == b"?>")?;
+    let prolog = &header[..end];
+    let pos = prolog
+        .windows(8)
+        .position(|w| w.eq_ignore_ascii_case(b"encoding"))?;
+    let mut rest = &prolog[pos + 8..];
+    while let Some((&b, tail)) = rest.split_first() {
+        if b.is_ascii_whitespace() {
+            rest = tail;
+        } else {
+            break;
+        }
+    }
+    let (&eq, mut rest) = rest.split_first()?;
+    if eq != b'=' {
+        return None;
+    }
+    while let Some((&b, tail)) = rest.split_first() {
+        if b.is_ascii_whitespace() {
+            rest = tail;
+        } else {
+            break;
+        }
+    }
+    let (&quote, rest) = rest.split_first()?;
+    if quote != b'"' && quote != b'\'' {
+        return None;
+    }
+    let close = rest.iter().position(|&b| b == quote)?;
+    Some(&rest[..close])
+}
+
 /// Build an NSDictionary from XML element attributes, gracefully skipping
 /// any attributes that fail to parse (bad UTF-8, unescape errors, etc.).
 fn build_attributes_dict(env: &mut Environment, e: &BytesStart) -> id {
@@ -436,7 +581,7 @@ fn build_attributes_dict(env: &mut Environment, e: &BytesStart) -> id {
         };
 
         let key_str = attr.key.local_name().as_ref().to_owned();
-        let val_str = match attr.normalized_value(quick_xml::XmlVersion::Implicit1_0) {
+        let val_str = match quick_xml::escape::unescape(attr.value.as_ref()) {
             Ok(v) => v.into_owned(),
             Err(_) => {
                 // Preserve values containing unresolved entities.
