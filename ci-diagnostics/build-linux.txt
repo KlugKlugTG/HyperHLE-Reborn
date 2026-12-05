@@ -1,0 +1,62 @@
+exit=101
+---- tail ----
+[1m[92m   Compiling[0m sha1 v0.11.0
+[1m[92m   Compiling[0m sha2 v0.11.3
+[1m[92m   Compiling[0m md-5 v0.11.0
+[1m[92m   Compiling[0m unicode-segmentation v1.13.3
+[1m[91merror[E0308][0m[1m: mismatched types[0m
+    [1m[94m--> [0msrc/frameworks/core_foundation/cf_string.rs:912:38
+     [1m[94m|[0m
+[1m[94m 912[0m [1m[94m|[0m                 .write(used_buf_len, total_bytes);
+     [1m[94m|[0m                  [1m[94m-----[0m               [1m[91m^^^^^^^^^^^[0m [1m[91mexpected `i32`, found `u32`[0m
+     [1m[94m|[0m                  [1m[94m|[0m
+     [1m[94m|[0m                  [1m[94marguments to this method are incorrect[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: method defined here
+    [1m[94m--> [0msrc/mem.rs:1250:12
+     [1m[94m|[0m
+[1m[94m1250[0m [1m[94m|[0m     pub fn write<T>(&mut self, ptr: MutPtr<T>, value: T)
+     [1m[94m|[0m            [1m[92m^^^^^[0m                               [1m[94m--------[0m
+[1m[96mhelp[0m: you can convert a `u32` to an `i32` and panic if the converted value doesn't fit
+     [1m[94m|[0m
+[1m[94m 912[0m [1m[94m| [0m                .write(used_buf_len, total_bytes[92m.try_into().unwrap()[0m);
+     [1m[94m|[0m                                                 [92m++++++++++++++++++++[0m
+
+[1m[91merror[E0308][0m[1m: mismatched types[0m
+    [1m[94m--> [0msrc/frameworks/core_foundation/cf_string.rs:925:38
+     [1m[94m|[0m
+[1m[94m 925[0m [1m[94m|[0m                 .write(used_buf_len, total_bytes);
+     [1m[94m|[0m                  [1m[94m-----[0m               [1m[91m^^^^^^^^^^^[0m [1m[91mexpected `i32`, found `u32`[0m
+     [1m[94m|[0m                  [1m[94m|[0m
+     [1m[94m|[0m                  [1m[94marguments to this method are incorrect[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: method defined here
+    [1m[94m--> [0msrc/mem.rs:1250:12
+     [1m[94m|[0m
+[1m[94m1250[0m [1m[94m|[0m     pub fn write<T>(&mut self, ptr: MutPtr<T>, value: T)
+     [1m[94m|[0m            [1m[92m^^^^^[0m                               [1m[94m--------[0m
+[1m[96mhelp[0m: you can convert a `u32` to an `i32` and panic if the converted value doesn't fit
+     [1m[94m|[0m
+[1m[94m 925[0m [1m[94m| [0m                .write(used_buf_len, total_bytes[92m.try_into().unwrap()[0m);
+     [1m[94m|[0m                                                 [92m++++++++++++++++++++[0m
+
+[1m[91merror[E0308][0m[1m: mismatched types[0m
+    [1m[94m--> [0msrc/frameworks/core_foundation/cf_string.rs:971:34
+     [1m[94m|[0m
+[1m[94m 971[0m [1m[94m|[0m             .write(used_buf_len, converted_bytes);
+     [1m[94m|[0m              [1m[94m-----[0m               [1m[91m^^^^^^^^^^^^^^^[0m [1m[91mexpected `i32`, found `u32`[0m
+     [1m[94m|[0m              [1m[94m|[0m
+     [1m[94m|[0m              [1m[94marguments to this method are incorrect[0m
+     [1m[94m|[0m
+[1m[92mnote[0m: method defined here
+    [1m[94m--> [0msrc/mem.rs:1250:12
+     [1m[94m|[0m
+[1m[94m1250[0m [1m[94m|[0m     pub fn write<T>(&mut self, ptr: MutPtr<T>, value: T)
+     [1m[94m|[0m            [1m[92m^^^^^[0m                               [1m[94m--------[0m
+[1m[96mhelp[0m: you can convert a `u32` to an `i32` and panic if the converted value doesn't fit
+     [1m[94m|[0m
+[1m[94m 971[0m [1m[94m| [0m            .write(used_buf_len, converted_bytes[92m.try_into().unwrap()[0m);
+     [1m[94m|[0m                                                 [92m++++++++++++++++++++[0m
+
+[1mFor more information about this error, try `rustc --explain E0308`.[0m
+[1m[91merror[0m: could not compile `touchHLE` (lib) due to 3 previous errors
