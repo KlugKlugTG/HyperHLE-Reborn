@@ -268,8 +268,8 @@ jobs:
             exit $rc
           fi
           cd dev-scripts
-          ./make-linux-bundle.sh ../target/release/touchHLE
-          mv touchHLE_linux_bundle ../emulator
+          ./make-linux-bundle.sh ../target/release/HyperHLE
+          mv HyperHLE_linux_bundle ../emulator
           cd ..
 
       - name: Start PulseAudio null-sink for mixed WAV capture
@@ -285,7 +285,7 @@ jobs:
           cd run-headless
           set +e
           ALSOFT_DRIVERS=null TOUCHHLE_TRACE_AUDIO=1 \
-            timeout 15s ./touchHLE "$RUNNER_TEMP/terminator/game.ipa" --headless --no-error-popup \
+            timeout 15s ./HyperHLE "$RUNNER_TEMP/terminator/game.ipa" --headless --no-error-popup \
             > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
           echo "headless exit status: $?" >> "$GITHUB_WORKSPACE/results/headless-stdout.txt"
           set -e
@@ -306,7 +306,7 @@ jobs:
             xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py \
             "$RUNNER_TEMP/terminator/game.ipa" \
-            --exe run-x11/touchHLE \
+            --exe run-x11/HyperHLE \
             --cwd run-x11 \
             --out results/shots \
             --step "4:-" \

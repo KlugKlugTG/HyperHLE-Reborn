@@ -52,7 +52,7 @@ jobs:
           test -s private-inputs/spiderman.ipa
       - name: Set up the native GLES runtime
         run: |
-          chmod +x native-emulator/touchHLE
+          chmod +x native-emulator/HyperHLE
           echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/native-angle" >> "$GITHUB_ENV"
           echo "SDL_VIDEO_EGL_DRIVER=$GITHUB_WORKSPACE/native-angle/libEGL.so" >> "$GITHUB_ENV"
           echo "SDL_VIDEO_GL_DRIVER=$GITHUB_WORKSPACE/native-angle/libGLESv1_CM.so" >> "$GITHUB_ENV"
@@ -65,11 +65,11 @@ jobs:
           cp -a native-emulator spiderman-runtime
       - name: ZENONIA 2 splash and touch progression
         run: |
-          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/zenonia.ipa" --exe "$GITHUB_WORKSPACE/native-emulator/touchHLE" --cwd "$GITHUB_WORKSPACE/zenonia-runtime" --out native-game-results/zenonia --step '1:-' --step '40:-' --step '25:0.5,0.5' --final-wait 15 --require-nonblack-frame --require-frame-change --require-touch-delivery -- --gles1=gles1_native --overlay=off --fix-texture-min-filter --trace-gl-errors
+          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/zenonia.ipa" --exe "$GITHUB_WORKSPACE/native-emulator/HyperHLE" --cwd "$GITHUB_WORKSPACE/zenonia-runtime" --out native-game-results/zenonia --step '1:-' --step '40:-' --step '25:0.5,0.5' --final-wait 15 --require-nonblack-frame --require-frame-change --require-touch-delivery -- --gles1=gles1_native --overlay=off --fix-texture-min-filter --trace-gl-errors
       - name: Spider-Man Retina videos to menu
         if: success() || failure()
         run: |
-          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/spiderman.ipa" --exe "$GITHUB_WORKSPACE/native-emulator/touchHLE" --cwd "$GITHUB_WORKSPACE/spiderman-runtime" --out native-game-results/spiderman --step '1:-' --step '60:-' --step '20:0.5,0.5' --final-wait 25 --require-nonblack-frame --require-frame-change --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-4s --overlay=off --fix-texture-min-filter --trace-gl-errors
+          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/spiderman.ipa" --exe "$GITHUB_WORKSPACE/native-emulator/HyperHLE" --cwd "$GITHUB_WORKSPACE/spiderman-runtime" --out native-game-results/spiderman --step '1:-' --step '60:-' --step '20:0.5,0.5' --final-wait 25 --require-nonblack-frame --require-frame-change --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-4s --overlay=off --fix-texture-min-filter --trace-gl-errors
       - name: Preserve runtime logs without the private games
         if: always()
         run: |
@@ -81,7 +81,7 @@ jobs:
         if: success() || failure()
         run: |
           cp -a native-emulator spiderman-direct-runtime
-          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/spiderman.ipa" --exe "$GITHUB_WORKSPACE/native-emulator/touchHLE" --cwd "$GITHUB_WORKSPACE/spiderman-direct-runtime" --out native-game-results/spiderman-direct --step '1:-' --step '60:-' --step '20:0.5,0.5' --final-wait 25 --require-nonblack-frame --require-frame-change --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-4s --present-mode=direct --overlay=off --fix-texture-min-filter --trace-gl-errors
+          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/spiderman.ipa" --exe "$GITHUB_WORKSPACE/native-emulator/HyperHLE" --cwd "$GITHUB_WORKSPACE/spiderman-direct-runtime" --out native-game-results/spiderman-direct --step '1:-' --step '60:-' --step '20:0.5,0.5' --final-wait 25 --require-nonblack-frame --require-frame-change --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-4s --present-mode=direct --overlay=off --fix-texture-min-filter --trace-gl-errors
       - name: Preserve the direct comparison log
         if: always()
         run: |

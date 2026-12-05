@@ -54,10 +54,10 @@ try:
         else:
             env = dict(os.environ, ALSOFT_DRIVERS='null', LIBGL_ALWAYS_SOFTWARE='1', RUST_BACKTRACE='1')
             emulator = ROOT / 'emulator'
-            headless = ['xvfb-run', '-a', '-s', '-screen 0 1280x960x24', 'timeout', '60s', str(emulator / 'touchHLE'), str(ipa), '--headless', '--no-error-popup']
+            headless = ['xvfb-run', '-a', '-s', '-screen 0 1280x960x24', 'timeout', '60s', str(emulator / 'HyperHLE'), str(ipa), '--headless', '--no-error-popup']
             with (out / 'headless.log').open('w') as log:
                 result['headless_exit'] = subprocess.run(headless, cwd=emulator, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
-            shots = ['xvfb-run', '-a', '-s', '-screen 0 1280x960x24', 'timeout', '180s', 'python3', str(ROOT / 'dev-scripts/ai-tap-sequence.py'), str(ipa), '--exe', str(emulator / 'touchHLE'), '--cwd', str(emulator), '--out', str(out / 'shots'), '--step', '10:-', '--step', '25:-', '--final-wait', '5', '--', '--no-error-popup', '--overlay=off']
+            shots = ['xvfb-run', '-a', '-s', '-screen 0 1280x960x24', 'timeout', '180s', 'python3', str(ROOT / 'dev-scripts/ai-tap-sequence.py'), str(ipa), '--exe', str(emulator / 'HyperHLE'), '--cwd', str(emulator), '--out', str(out / 'shots'), '--step', '10:-', '--step', '25:-', '--final-wait', '5', '--', '--no-error-popup', '--overlay=off']
             with (out / 'tap.log').open('w') as log:
                 result['tap_exit'] = subprocess.run(shots, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
             result['status'] = 'captured' if list((out / 'shots').glob('*.png')) else 'no screenshot'

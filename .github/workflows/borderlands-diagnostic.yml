@@ -81,13 +81,13 @@ jobs:
             profile_dir=release
           fi
           echo "PROFILE_DIR=$profile_dir" >> "$GITHUB_ENV"
-          ls -la "target/$profile_dir/touchHLE"
+          ls -la "target/$profile_dir/HyperHLE"
 
       - name: Create the Linux bundle
         run: |
           cd dev-scripts
-          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
-          mv touchHLE_linux_bundle ../emulator
+          ./make-linux-bundle.sh "../target/$PROFILE_DIR/HyperHLE"
+          mv HyperHLE_linux_bundle ../emulator
           cd ..
           ls -la emulator/
 
@@ -153,7 +153,7 @@ jobs:
           rm -rf run-headless && cp -r emulator run-headless
           cd run-headless
           set +e
-          timeout "${{ inputs.run_seconds || '30' }}s" ./touchHLE \
+          timeout "${{ inputs.run_seconds || '30' }}s" ./HyperHLE \
             "$RUNNER_TEMP/borderlands/game.ipa" --headless --no-error-popup \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
           status=$?
@@ -175,7 +175,7 @@ jobs:
           set +e
           timeout 420s xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/borderlands/game.ipa" \
-              --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
+              --exe "$GITHUB_WORKSPACE/run-shots/HyperHLE" \
               --cwd "$GITHUB_WORKSPACE/run-shots" \
               --out "$GITHUB_WORKSPACE/results/shots" \
               --step "10:-" --step "15:-" --step "15:-" --step "15:-" \
@@ -278,7 +278,7 @@ jobs:
 
       - name: GLKit graphics regression probe
         run: |
-          xvfb-run -a -s '-screen 0 1280x960x24' env ALSOFT_DRIVERS=null timeout 60s target/debug/touchHLE tests/TestApp.app --overlay=off --args --glkit-drawable-probe
+          xvfb-run -a -s '-screen 0 1280x960x24' env ALSOFT_DRIVERS=null timeout 60s target/debug/HyperHLE tests/TestApp.app --overlay=off --args --glkit-drawable-probe
 
       - name: Lint
         run: dev-scripts/lint.sh --locked
