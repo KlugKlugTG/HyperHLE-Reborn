@@ -1,7 +1,7 @@
 ### results/headless-log.txt (101 lines) - first 120 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (8d6a4cf)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47564176648.
+HyperHLE UNOFFICIAL v0.2.3 (5676695)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47565899811.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -171,7 +171,7 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
       1 HyperHLE::dyld: Guest C++ SjLj runtime available: true
       1 HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
       1 HyperHLE: Base path for HyperHLE files: .
-      1 HyperHLE UNOFFICIAL vN.N.N (NdNaNcf)
+      1 HyperHLE UNOFFICIAL vN.N.N (N)
       1 Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and ski
       1 GHAspen[N] Secondary Thread Launched
       1 Dumping registers for current thread (#N)
@@ -184,8 +184,8 @@ Guest application stopped: on_parent_stack_in_coroutine() was called while touch
 
 ### last 250 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (8d6a4cf)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47564176648.
+HyperHLE UNOFFICIAL v0.2.3 (5676695)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47565899811.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:

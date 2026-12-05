@@ -1,7 +1,7 @@
-### results/x11-log.txt (17423 lines) - first 120 lines
+### results/x11-log.txt (10118 lines) - first 120 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (8d6a4cf)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47564176648.
+HyperHLE UNOFFICIAL v0.2.3 (5676695)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47565899811.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -134,299 +134,360 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 959:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection dealloc]
 1101:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x6e756f62; returning "<unknown>".
 1163:HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
-1189:HyperHLE: Core Animation compositor FPS: 42.79
-1234:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=316 self_ms=0.071
-1269:HyperHLE: Core Animation compositor FPS: 45.26
-1278:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1383:HyperHLE::frameworks::audio_toolbox::audio_session: TODO: AudioSessionGetProperty UNIMPLEMENTED write for 'colt'
-1385:HyperHLE: Core Animation compositor FPS: 40.99
-1432:HyperHLE::objc::messages: MSGTRACE t0 [NSPersistentStoreCoordinator addPersistentStoreWithType:configuration:URL:options:error:]
-1458:HyperHLE::objc::messages: MSGTRACE t0 [NSManagedObjectContext executeFetchRequest:error:]
-1462:HyperHLE::objc::messages: MSGTRACE t0 [SaveDataManager printError:]
-1817:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=56 self_ms=0.015
-1840:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=8 self_ms=0.003
-1886:HyperHLE: Core Animation compositor FPS: 57.07
-1891:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1893:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1894:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1923:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
-1926:HyperHLE: Core Animation compositor FPS: 13.26
-1928:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1938:HyperHLE: EAGLContext 0x2f02be50 FPS: 9.77
-2025:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=138 self_ms=0.023
-2040:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=29 self_ms=0.009
-3585:HyperHLE: Core Animation compositor FPS: 2.96
-3613:HyperHLE: EAGLContext 0x2f02be50 FPS: 27.94
-3617:HyperHLE: Core Animation compositor FPS: 32.25
-3619:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.87
-3713:HyperHLE: Core Animation compositor FPS: 39.84
-3714:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
-3717:HyperHLE: Core Animation compositor FPS: 39.83
-3720:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-3777:HyperHLE: Core Animation compositor FPS: 39.86
-3778:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
-3780:HyperHLE: Core Animation compositor FPS: 39.82
-3781:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
-3837:HyperHLE: Core Animation compositor FPS: 39.84
-3840:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
-3841:HyperHLE: Core Animation compositor FPS: 39.82
-3843:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
-3900:HyperHLE: Core Animation compositor FPS: 39.84
-3901:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
-3902:HyperHLE: Core Animation compositor FPS: 39.85
-3906:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.86
-3964:HyperHLE: Core Animation compositor FPS: 39.83
-4052:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
-4054:HyperHLE: Core Animation compositor FPS: 39.84
-4055:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-4112:HyperHLE: Core Animation compositor FPS: 39.85
-4115:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
-4116:HyperHLE: Core Animation compositor FPS: 39.83
-4117:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.86
-4176:HyperHLE: Core Animation compositor FPS: 39.82
-4177:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
-4179:HyperHLE: Core Animation compositor FPS: 39.84
-4182:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
-4238:HyperHLE: Core Animation compositor FPS: 39.82
-4239:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
-4241:HyperHLE: Core Animation compositor FPS: 39.85
-4242:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
-4300:HyperHLE: Core Animation compositor FPS: 39.82
-4303:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
-4304:HyperHLE: Core Animation compositor FPS: 39.84
-4305:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-4362:HyperHLE: Core Animation compositor FPS: 39.85
-4364:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
-4365:HyperHLE: Core Animation compositor FPS: 39.83
-4368:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
-4506:HyperHLE: Core Animation compositor FPS: 39.93
-4525:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.71
-4527:HyperHLE: Core Animation compositor FPS: 40.62
-4528:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.86
-4585:HyperHLE: Core Animation compositor FPS: 39.85
-4588:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-4589:HyperHLE: Core Animation compositor FPS: 39.88
-4667:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.88
-4728:HyperHLE: Core Animation compositor FPS: 34.62
-4729:HyperHLE: EAGLContext 0x2f02be50 FPS: 35.44
-4730:HyperHLE: Core Animation compositor FPS: 40.81
-4733:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.86
-4812:HyperHLE: Core Animation compositor FPS: 39.87
-4813:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.88
-4815:HyperHLE: Core Animation compositor FPS: 39.88
-4816:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.88
-4873:HyperHLE: Core Animation compositor FPS: 39.83
-4876:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.86
-4878:HyperHLE: Core Animation compositor FPS: 39.89
-4879:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-4938:HyperHLE: Core Animation compositor FPS: 39.86
-4939:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.87
-4942:HyperHLE: Core Animation compositor FPS: 39.85
-4945:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-5001:HyperHLE: Core Animation compositor FPS: 39.85
-5002:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-5004:HyperHLE: Core Animation compositor FPS: 39.87
-5816:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.51
-5882:HyperHLE: Core Animation compositor FPS: 41.47
-5886:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-5887:HyperHLE: Core Animation compositor FPS: 39.85
-5888:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
-5889:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-5950:HyperHLE: Core Animation compositor FPS: 39.86
-5951:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
-5952:HyperHLE: Core Animation compositor FPS: 39.82
-5955:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-6011:HyperHLE: Core Animation compositor FPS: 39.85
-6068:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
-6071:HyperHLE: Core Animation compositor FPS: 39.81
-6072:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.86
-6128:HyperHLE: Core Animation compositor FPS: 39.84
-6131:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
-6132:HyperHLE: Core Animation compositor FPS: 39.84
-6133:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-6190:HyperHLE: Core Animation compositor FPS: 39.83
-6191:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
-6193:HyperHLE: Core Animation compositor FPS: 39.84
-6197:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.85
-6253:HyperHLE: Core Animation compositor FPS: 39.83
-14949:HyperHLE: EAGLContext 0x2f02be50 FPS: 35.38
-15040: 5. [host function]
-15052: 4. [host function]
-15059: 4. [host function]
-15065: 3. [host function]
-15071: 3. [host function]
-15077: 3. [host function]
-15143: 5. [host function]
-15150: 4. [host function]
-15157: 4. [host function]
-15163: 3. [host function]
-15169: 3. [host function]
-15175: 3. [host function]
-15267: 5. [host function]
-15274: 4. [host function]
-15281: 4. [host function]
-15287: 3. [host function]
-15293: 3. [host function]
-15299: 3. [host function]
-15366: 5. [host function]
-15373: 4. [host function]
-15380: 4. [host function]
-15386: 3. [host function]
-15392: 3. [host function]
-15398: 3. [host function]
-15464: 5. [host function]
-15471: 4. [host function]
-15478: 4. [host function]
-15484: 3. [host function]
-15490: 3. [host function]
-15496: 3. [host function]
-15562: 5. [host function]
-15569: 4. [host function]
-15576: 4. [host function]
-15582: 3. [host function]
-15588: 3. [host function]
-15594: 3. [host function]
-15660: 5. [host function]
-15667: 4. [host function]
-15674: 4. [host function]
-15680: 3. [host function]
-15686: 3. [host function]
-15692: 3. [host function]
-15758: 5. [host function]
-15765: 4. [host function]
-15772: 4. [host function]
-15778: 3. [host function]
-15784: 3. [host function]
-15790: 3. [host function]
-15857: 5. [host function]
-15864: 4. [host function]
-15871: 4. [host function]
-15877: 3. [host function]
-15883: 3. [host function]
-15889: 3. [host function]
-15993:HyperHLE: Core Animation compositor FPS: 1.01
-16035: 3. [host function]
-16048: 5. [host function]
-16055: 4. [host function]
-16062: 4. [host function]
-16068: 3. [host function]
-16074: 3. [host function]
-16133: 3. [host function]
-16146: 5. [host function]
-16153: 4. [host function]
-16160: 4. [host function]
-16166: 3. [host function]
-16172: 3. [host function]
-16238: 5. [host function]
-16245: 4. [host function]
-16252: 4. [host function]
-16258: 3. [host function]
-16264: 3. [host function]
-16270: 3. [host function]
-16337: 5. [host function]
-16344: 4. [host function]
-16351: 4. [host function]
-16357: 3. [host function]
-16363: 3. [host function]
-16369: 3. [host function]
-16438: 5. [host function]
-16445: 4. [host function]
-16452: 4. [host function]
-16458: 3. [host function]
-16464: 3. [host function]
-16470: 3. [host function]
-16554: 5. [host function]
-16566: 4. [host function]
-16573: 4. [host function]
-16579: 3. [host function]
-16585: 3. [host function]
-16591: 3. [host function]
-16657: 5. [host function]
-16664: 4. [host function]
-16671: 4. [host function]
-16677: 3. [host function]
-16683: 3. [host function]
-16689: 3. [host function]
-16755: 5. [host function]
-16762: 4. [host function]
-16769: 4. [host function]
-16775: 3. [host function]
-16781: 3. [host function]
-16787: 3. [host function]
-16854: 5. [host function]
-16861: 4. [host function]
-16868: 4. [host function]
-16874: 3. [host function]
-16880: 3. [host function]
-16886: 3. [host function]
-16952: 5. [host function]
-16959: 4. [host function]
-16966: 4. [host function]
-16972: 3. [host function]
-16978: 3. [host function]
-16984: 3. [host function]
-17050: 5. [host function]
-17057: 4. [host function]
-17064: 4. [host function]
-17070: 3. [host function]
-17076: 3. [host function]
-17082: 3. [host function]
-17148: 5. [host function]
-17155: 4. [host function]
-17162: 4. [host function]
-17168: 3. [host function]
-17174: 3. [host function]
-17180: 3. [host function]
-17246: 5. [host function]
-17253: 4. [host function]
-17260: 4. [host function]
-17266: 3. [host function]
-17272: 3. [host function]
-17278: 3. [host function]
-17345: 5. [host function]
-17352: 4. [host function]
-17359: 4. [host function]
-17365: 3. [host function]
-17371: 3. [host function]
-17377: 3. [host function]
+1189:HyperHLE: Core Animation compositor FPS: 26.03
+1235:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=294 self_ms=0.076
+1267:HyperHLE: Core Animation compositor FPS: 52.00
+1277:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+1329:HyperHLE: Core Animation compositor FPS: 29.60
+1382:HyperHLE::frameworks::audio_toolbox::audio_session: TODO: AudioSessionGetProperty UNIMPLEMENTED write for 'colt'
+1470:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=28 self_ms=0.009
+1471:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=22 self_ms=0.009
+1534:HyperHLE: Core Animation compositor FPS: 52.77
+1573:HyperHLE::objc::messages: MSGTRACE t0 [NSPersistentStoreCoordinator addPersistentStoreWithType:configuration:URL:options:error:]
+1599:HyperHLE::objc::messages: MSGTRACE t0 [NSManagedObjectContext executeFetchRequest:error:]
+1603:HyperHLE::objc::messages: MSGTRACE t0 [SaveDataManager printError:]
+1879:HyperHLE: Core Animation compositor FPS: 53.08
+1884:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+1886:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+1887:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+1977:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=56 self_ms=0.018
+1995:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=35 self_ms=0.011
+2029:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
+2032:HyperHLE: Core Animation compositor FPS: 9.70
+2033:HyperHLE: EAGLContext 0x2f02be30 FPS: 3.96
+2035:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+3576:HyperHLE: Core Animation compositor FPS: 2.52
+3669:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=110 self_ms=0.024
+3702:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=2 self_ms=0.001
+3717:HyperHLE: EAGLContext 0x2f02be30 FPS: 21.85
+3725:HyperHLE: Core Animation compositor FPS: 28.76
+3727:HyperHLE: EAGLContext 0x2f02be30 FPS: 40.02
+3731:HyperHLE: Core Animation compositor FPS: 37.97
+3810:HyperHLE: EAGLContext 0x2f02be30 FPS: 38.01
+3811:HyperHLE: Core Animation compositor FPS: 39.34
+3814:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.83
+3816:HyperHLE: Core Animation compositor FPS: 39.84
+3874:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
+3876:HyperHLE: Core Animation compositor FPS: 39.89
+3877:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.84
+3878:HyperHLE: Core Animation compositor FPS: 39.84
+3937:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.84
+3938:HyperHLE: Core Animation compositor FPS: 39.85
+3940:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
+3942:HyperHLE: Core Animation compositor FPS: 39.57
+3998:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.57
+3999:HyperHLE: Core Animation compositor FPS: 39.86
+4002:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.84
+4091:HyperHLE: Core Animation compositor FPS: 39.76
+4149:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.75
+4151:HyperHLE: Core Animation compositor FPS: 39.85
+4152:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
+4153:HyperHLE: Core Animation compositor FPS: 39.75
+4211:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.75
+4212:HyperHLE: Core Animation compositor FPS: 39.85
+4213:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
+4215:HyperHLE: Core Animation compositor FPS: 39.83
+4271:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
+4272:HyperHLE: Core Animation compositor FPS: 39.81
+4275:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.83
+4277:HyperHLE: Core Animation compositor FPS: 39.87
+4333:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.81
+4337:HyperHLE: Core Animation compositor FPS: 39.07
+4338:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.04
+4339:HyperHLE: Core Animation compositor FPS: 39.82
+4399:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
+4400:HyperHLE: Core Animation compositor FPS: 39.86
+4401:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
+4403:HyperHLE: Core Animation compositor FPS: 39.80
+4460:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
+4461:HyperHLE: Core Animation compositor FPS: 39.84
+4563:HyperHLE: EAGLContext 0x2f02be30 FPS: 38.82
+4565:HyperHLE: Core Animation compositor FPS: 39.88
+4623:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
+4625:HyperHLE: Core Animation compositor FPS: 39.81
+4626:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.83
+4627:HyperHLE: Core Animation compositor FPS: 39.89
+4685:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
+4762:HyperHLE: Core Animation compositor FPS: 39.86
+4763:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
+4846:HyperHLE: Core Animation compositor FPS: 35.55
+4847:HyperHLE: EAGLContext 0x2f02be30 FPS: 35.67
+4848:HyperHLE: Core Animation compositor FPS: 40.34
+4852:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
+4911:HyperHLE: Core Animation compositor FPS: 39.86
+4912:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
+4914:HyperHLE: Core Animation compositor FPS: 39.86
+4915:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.85
+4974:HyperHLE: Core Animation compositor FPS: 39.84
+4977:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
+4978:HyperHLE: Core Animation compositor FPS: 39.87
+4979:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.84
+5038:HyperHLE: Core Animation compositor FPS: 39.86
+5039:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.88
+5041:HyperHLE: Core Animation compositor FPS: 39.84
+5044:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
+5045:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
+5103:HyperHLE: Core Animation compositor FPS: 39.87
+5104:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.82
+5106:HyperHLE: Core Animation compositor FPS: 39.84
+5107:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.87
+5163:HyperHLE: Core Animation compositor FPS: 39.85
+5166:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.82
+5167:HyperHLE: Core Animation compositor FPS: 39.85
+5168:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.88
+5227:HyperHLE: Core Animation compositor FPS: 39.86
+5229:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
+5230:HyperHLE: Core Animation compositor FPS: 39.87
+5233:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.86
+5366:HyperHLE: Core Animation compositor FPS: 39.84
+5367:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.83
+5369:HyperHLE: Core Animation compositor FPS: 39.83
+5370:HyperHLE: EAGLContext 0x2f02be30 FPS: 39.65
+6277:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x69666661; returning "<unknown>".
+6707: 3. [host function]
+6720: 5. [host function]
+6727: 4. [host function]
+6734: 4. [host function]
+6740: 3. [host function]
+6746: 3. [host function]
+6813: 5. [host function]
+6820: 4. [host function]
+6827: 4. [host function]
+6833: 3. [host function]
+6839: 3. [host function]
+6845: 3. [host function]
+6910: 5. [host function]
+6917: 4. [host function]
+6924: 4. [host function]
+6930: 3. [host function]
+6936: 3. [host function]
+6942: 3. [host function]
+7007: 5. [host function]
+7014: 4. [host function]
+7021: 4. [host function]
+7027: 3. [host function]
+7033: 3. [host function]
+7039: 3. [host function]
+7104: 5. [host function]
+7111: 4. [host function]
+7118: 4. [host function]
+7124: 3. [host function]
+7130: 3. [host function]
+7136: 3. [host function]
+7201: 5. [host function]
+7208: 4. [host function]
+7215: 4. [host function]
+7221: 3. [host function]
+7227: 3. [host function]
+7233: 3. [host function]
+7299: 5. [host function]
+7306: 4. [host function]
+7313: 4. [host function]
+7319: 3. [host function]
+7325: 3. [host function]
+7331: 3. [host function]
+7396: 5. [host function]
+7403: 4. [host function]
+7410: 4. [host function]
+7416: 3. [host function]
+7422: 3. [host function]
+7428: 3. [host function]
+7493: 5. [host function]
+7500: 4. [host function]
+7507: 4. [host function]
+7513: 3. [host function]
+7519: 3. [host function]
+7525: 3. [host function]
+7624:HyperHLE: Core Animation compositor FPS: 1.30
+7689: 3. [host function]
+7702: 5. [host function]
+7709: 4. [host function]
+7716: 4. [host function]
+7722: 3. [host function]
+7728: 3. [host function]
+7794: 5. [host function]
+7801: 4. [host function]
+7808: 4. [host function]
+7814: 3. [host function]
+7820: 3. [host function]
+7826: 3. [host function]
+7891: 5. [host function]
+7898: 4. [host function]
+7905: 4. [host function]
+7911: 3. [host function]
+7917: 3. [host function]
+7923: 3. [host function]
+7983: 5. [host function]
+7995: 4. [host function]
+8002: 4. [host function]
+8008: 3. [host function]
+8014: 3. [host function]
+8020: 3. [host function]
+8085: 5. [host function]
+8092: 4. [host function]
+8099: 4. [host function]
+8105: 3. [host function]
+8111: 3. [host function]
+8117: 3. [host function]
+8182: 5. [host function]
+8189: 4. [host function]
+8196: 4. [host function]
+8202: 3. [host function]
+8208: 3. [host function]
+8214: 3. [host function]
+8280: 5. [host function]
+8287: 4. [host function]
+8294: 4. [host function]
+8300: 3. [host function]
+8306: 3. [host function]
+8312: 3. [host function]
+8358:HyperHLE: Core Animation compositor FPS: 0.12
+8404: 3. [host function]
+8417: 5. [host function]
+8424: 4. [host function]
+8431: 4. [host function]
+8437: 3. [host function]
+8443: 3. [host function]
+8508: 5. [host function]
+8515: 4. [host function]
+8522: 4. [host function]
+8528: 3. [host function]
+8534: 3. [host function]
+8540: 3. [host function]
+8605: 5. [host function]
+8612: 4. [host function]
+8619: 4. [host function]
+8625: 3. [host function]
+8631: 3. [host function]
+8637: 3. [host function]
+8703: 5. [host function]
+8710: 4. [host function]
+8717: 4. [host function]
+8723: 3. [host function]
+8729: 3. [host function]
+8735: 3. [host function]
+8800: 5. [host function]
+8807: 4. [host function]
+8814: 4. [host function]
+8820: 3. [host function]
+8826: 3. [host function]
+8832: 3. [host function]
+8897: 5. [host function]
+8904: 4. [host function]
+8911: 4. [host function]
+8917: 3. [host function]
+8923: 3. [host function]
+8929: 3. [host function]
+8987: 3. [host function]
+9000: 5. [host function]
+9007: 4. [host function]
+9014: 4. [host function]
+9020: 3. [host function]
+9026: 3. [host function]
+9091: 5. [host function]
+9098: 4. [host function]
+9105: 4. [host function]
+9111: 3. [host function]
+9117: 3. [host function]
+9123: 3. [host function]
+9189: 5. [host function]
+9196: 4. [host function]
+9203: 4. [host function]
+9209: 3. [host function]
+9215: 3. [host function]
+9221: 3. [host function]
+9286: 5. [host function]
+9293: 4. [host function]
+9300: 4. [host function]
+9306: 3. [host function]
+9312: 3. [host function]
+9318: 3. [host function]
+9383: 5. [host function]
+9390: 4. [host function]
+9397: 4. [host function]
+9403: 3. [host function]
+9409: 3. [host function]
+9415: 3. [host function]
+9480: 5. [host function]
+9487: 4. [host function]
+9494: 4. [host function]
+9500: 3. [host function]
+9506: 3. [host function]
+9512: 3. [host function]
+9577: 5. [host function]
+9584: 4. [host function]
+9591: 4. [host function]
+9597: 3. [host function]
+9603: 3. [host function]
+9609: 3. [host function]
+9675: 5. [host function]
+9682: 4. [host function]
+9689: 4. [host function]
+9695: 3. [host function]
+9701: 3. [host function]
+9707: 3. [host function]
+9772: 5. [host function]
+9779: 4. [host function]
+9786: 4. [host function]
+9792: 3. [host function]
+9798: 3. [host function]
+9804: 3. [host function]
+9869: 5. [host function]
+9876: 4. [host function]
+9883: 4. [host function]
+9889: 3. [host function]
+9895: 3. [host function]
+9901: 3. [host function]
+9966: 5. [host function]
+9973: 4. [host function]
+9980: 4. [host function]
+9986: 3. [host function]
+9992: 3. [host function]
+9998: 3. [host function]
+10063: 5. [host function]
+10070: 4. [host function]
+10077: 4. [host function]
+10083: 3. [host function]
+10089: 3. [host function]
+10095: 3. [host function]
 
 ### touch trace
-4462:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4cef10 class=UIButton point=CGPoint { x: 93.0, y: 265.0 }
-4465:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-4468:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-4470:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-4471:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-4472:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
-4473:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-4501:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
-4523:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
-5016:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4ba6c0 class=UIButton point=CGPoint { x: 48.0, y: 393.0 }
-5017:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-5018:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-5019:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-5020:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-5021:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
-5022:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-5030:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
-5053:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
-6266:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4b8aa0 class=UIButton point=CGPoint { x: 271.0, y: 354.0 }
-6267:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-6268:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-6269:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-6270:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-6271:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
-6272:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-6279:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #3 delivered to UIKit (1 touch(es))
-14942:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #3 delivered to UIKit (1 touch(es))
-15960:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4b7920 class=HyperTableViewCellView point=CGPoint { x: 160.0, y: 345.0 }
-15961:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-15962:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-15963:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-15964:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
-15965:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
-15966:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-15992:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #4 delivered to UIKit (1 touch(es))
-15998:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #4 delivered to UIKit (1 touch(es))
+4499:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4bc360 class=UIButton point=CGPoint { x: 93.0, y: 265.0 }
+4502:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+4505:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+4507:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+4508:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+4509:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
+4510:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+4538:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+4561:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+5382:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f0281c0 class=UIButton point=CGPoint { x: 271.0, y: 357.0 }
+5383:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5384:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5385:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+5386:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+5387:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
+5388:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5396:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
+5421:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
+7590:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f027aa0 class=HyperTableViewCellView point=CGPoint { x: 160.0, y: 240.0 }
+7591:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+7592:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+7593:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+7594:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+7595:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
+7596:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+7622:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #3 delivered to UIKit (1 touch(es))
+7630:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #3 delivered to UIKit (1 touch(es))
+8360:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f027aa0 class=HyperTableViewCellView point=CGPoint { x: 80.0, y: 216.0 }
+8361:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+8362:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+8363:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+8364:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+8365:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
+8366:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+8367:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #4 delivered to UIKit (1 touch(es))
+8368:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #4 delivered to UIKit (1 touch(es))
 
 ### message trace
 37:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
@@ -756,13 +817,13 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 387:HyperHLE::objc::messages: MSGTRACE t0 [NSNumber longLongValue]
 388:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary objectForKey:]
 389:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent title]
-390:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setTitle:forState:]
-391:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copy]
-392:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copyWithZone:]
-399:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent titleColor]
-406:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent image]
-407:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent backgroundImage]
-408:HyperHLE::objc::messages: MSGTRACE t0 [UIColor release]
+390:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent titleColor]
+397:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent image]
+398:HyperHLE::objc::messages: MSGTRACE t0 [UIButtonContent backgroundImage]
+399:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton setTitle:forState:]
+400:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copy]
+401:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copyWithZone:]
+420:HyperHLE::objc::messages: MSGTRACE t0 [UIColor release]
 427:HyperHLE::objc::messages: MSGTRACE t0 [UIRoundedRectButton retain]
 437:HyperHLE::objc::messages: VIEWOP UIRoundedRectButton 0x2f01ddf0 addSubview: arg=0x2f01de90(UIImageView) r3=0x0 lr=0x1b1500
 438:HyperHLE::objc::messages: VIEWOP UIImageView 0x2f01de90 removeFromSuperview arg=0x2f01de90(UIImageView) r3=0x0 lr=0x1b1500
@@ -831,140 +892,68 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 551:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification initialize]
 
 ### most frequent message shapes
-    777 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UITableViewCellContentView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N 
-    777 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [HyperTableViewCellView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } 
-    777 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [CreditCell NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
-    777 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [CreditCell NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGA
-    775 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UITableViewCellContentView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N }
-    775 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [HyperTableViewCellView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } t
-    535 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
-    535 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffin
-    518 HyperHLE::objc::messages: VIEWOP UITableViewCellContentView NxADDR removeFromSuperview arg=NxADDR(UITableViewCellContentView) rN=NxADDR lr=NxADDR
-    518 HyperHLE::objc::messages: VIEWOP HyperTableViewCellView NxADDR removeFromSuperview arg=NxADDR(HyperTableViewCellView) rN=NxADDR lr=NxADDR
-    518 HyperHLE::objc::messages: VIEWOP CreditCell NxADDR addSubview: arg=NxADDR(UITableViewCellContentView) rN=NxADDR lr=NxADDR
-    518 HyperHLE::objc::messages: VIEWOP CreditCell NxADDR addSubview: arg=NxADDR(HyperTableViewCellView) rN=NxADDR lr=NxADDR
-    470 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=C
-    470 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
-    259 HyperHLE::objc::messages: VIEWOP UITableView NxADDR addSubview: arg=NxADDR(CreditCell) rN=NxADDR lr=NxADDR
-    259 HyperHLE::objc::messages: VIEWOP CreditCell NxADDR removeFromSuperview arg=NxADDR(CreditCell) rN=NxADDR lr=NxADDR
-    254 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
-    254 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
-    253  N. NxADDR
-    161  N. NxADDR (PC)
-    161  N. NxADDR (LR)
-    138 Attempting to produce stack trace for thread #N:
-    138  N. [thread exit]
-    138  N. [host function]
-     80 STALL-DIAG thread #N blocked_by=Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } })
-     78 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrixNfv calls=N self_ms=N.N
-     58 HyperHLE::objc::messages: VIEWOP UIImageView NxADDR removeFromSuperview arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+    448 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=C
+    448 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
+    374  N. NxADDR
+    238  N. NxADDR (PC)
+    238  N. NxADDR (LR)
+    237 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
+    237 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
+    204 Attempting to produce stack trace for thread #N:
+    204  N. [thread exit]
+    204  N. [host function]
+    119 STALL-DIAG thread #N blocked_by=Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } })
+     70 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrixNfv calls=N self_ms=N.N
+     68 STALL-DIAG thread #N blocked_by=GuestSleeping(Instant { tv_sec: N, tv_nsec: N })
+     68 STALL-DIAG   Nx [CAEAGLLayer class]
+     64 STALL-DIAG   last: [CAEAGLLayer class] receiver=NxADDR lr=NxADDR tN
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=N self_ms=N.N
+     61 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=N self_ms=N.N
+     60 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=N self_ms=N.N
+     60 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=N self_ms=N.N
+     60 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=N self_ms=N.N
+     60 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=N self_ms=N.N
+     58 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=N self_ms=N.N
+     58 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=N self_ms=N.N
      58 HyperHLE::frameworks::opengles::gles_guest: SHADER-DIAG attach program=N shader=N
-     53 HyperHLE: Core Animation compositor FPS: N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformNfv calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=N self_ms=N.N
-     51 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=N self_ms=N.N
-     50 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=N self_ms=N.N
-     50 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=N self_ms=N.N
-     50 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=N self_ms=N.N
-     50 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=N self_ms=N.N
-     49 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=N self_ms=N.N
-     49 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=N self_ms=N.N
-     48 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_ExtAudioFileRead calls=N self_ms=N.N
-     48 HyperHLE: EAGLContext NxADDR FPS: N.N
-     47 STALL-DIAG   last: [CAEAGLLayer class] receiver=NxADDR lr=NxADDR tN
-     46 STALL-DIAG thread #N blocked_by=GuestSleeping(Instant { tv_sec: N, tv_nsec: N })
-     46 STALL-DIAG   Nx [CAEAGLLayer class]
-     42 HyperHLE::objc::messages: VIEWOP UILabel NxADDR removeFromSuperview arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
-     38 HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #N NxADDR max_channel=N nonzero_bytes=N/N
+     55 HyperHLE::objc::messages: VIEWOP UIImageView NxADDR removeFromSuperview arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
+     50 HyperHLE: Core Animation compositor FPS: N.N
+     47 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformNfv calls=N self_ms=N.N
+     44 STALL-DIAG   last: [UIWindow layer] receiver=NxADDR lr=NxADDR tN
+     43 HyperHLE: EAGLContext NxADDR FPS: N.N
+     41 HyperHLE::objc::messages: VIEWOP UILabel NxADDR removeFromSuperview arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
+     35 HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #N NxADDR max_channel=N nonzero_bytes=N/N
+     34 STALL-DIAG thread #N blocked_by=Sleeping(Instant { tv_sec: N, tv_nsec: N })
+     34 STALL-DIAG recent objc_msgSend: N recorded, N distinct
+     34 STALL-DIAG no frame presented for N ms; current thread #N PC=NxADDR LR=NxADDR FP=NxADDR SP=NxADDR
+     34 STALL-DIAG   Nx [UIWindow layer]
+     34 STALL-DIAG   Nx [UIWindow isHidden]
+     34 STALL-DIAG   Nx [UIScreen mainScreen]
+     34 STALL-DIAG   Nx [UIScreen bounds]
+     34 STALL-DIAG   Nx [CAEAGLLayer isKindOfClass:]
+     34 STALL-DIAG   Nx [CAEAGLLayer isHidden]
+     34 Next FP is null.
+     34 Attempting to produce stack trace for current thread (#N):
+     29 STALL-DIAG   Nx [NSAutoreleasePool allocWithZone:]
+     27 STALL-DIAG   Nx [NSAutoreleasePool dealloc]
+     26 HyperHLE::objc::messages: VIEWOP UIButton NxADDR addSubview: arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
 
 ### last 250 lines
- 3. [host function]
- 4. [thread exit]
-Attempting to produce stack trace for thread #6:
- 0. 0x2f01c424 (PC)
- 1. 0x698c (LR)
- 2. 0x32fa38
- 3. [host function]
- 4. [thread exit]
-STALL-DIAG recent objc_msgSend: 512 recorded, 14 distinct
-STALL-DIAG   81x [UIWindow layer]
-STALL-DIAG   54x [CAEAGLLayer class]
-STALL-DIAG   54x [CAEAGLLayer isHidden]
-STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
-STALL-DIAG   54x [CAEAGLLayer class]
-STALL-DIAG   53x [UIWindow isHidden]
-STALL-DIAG   27x [UIScreen bounds]
-STALL-DIAG   27x [UIScreen mainScreen]
-STALL-DIAG   18x [NSAutoreleasePool alloc]
-STALL-DIAG   18x [NSAutoreleasePool dealloc]
-STALL-DIAG   18x [NSAutoreleasePool release]
-STALL-DIAG   18x [NSAutoreleasePool allocWithZone:]
-STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f021140 lr=0x1b1500 t0
-STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
-STALL-DIAG   last: [NSAutoreleasePool release] receiver=0x2f4afd20 lr=0x21d7ac t1
-STALL-DIAG   last: [NSAutoreleasePool dealloc] receiver=0x2f4afd20 lr=0x21d7ac t1
-STALL-DIAG   last: [NSAutoreleasePool alloc] receiver=0x2f01a670 lr=0x21d754 t1
-STALL-DIAG   last: [NSAutoreleasePool allocWithZone:] receiver=0x2f01a670 lr=0x21d754 t1
-STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x2f4afd20 lr=0x21d75c t1
-STALL-DIAG   last: [GameThread updateGameMode] receiver=0x2f01cf00 lr=0x21d76c t1
-HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.002
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=277 self_ms=1397.837
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=240 self_ms=523.493
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=86 self_ms=35.751
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=24.480
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=11827 self_ms=12.288
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=1.753
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=316 self_ms=0.804
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.633
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=2201 self_ms=0.501
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=658 self_ms=0.449
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1610 self_ms=0.388
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=2026 self_ms=0.365
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=2201 self_ms=0.358
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=978 self_ms=0.349
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_ExtAudioFileRead calls=346 self_ms=0.138
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=86 self_ms=0.078
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=237 self_ms=0.071
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=79 self_ms=0.068
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=158 self_ms=0.060
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=79 self_ms=0.057
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=158 self_ms=0.033
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=79 self_ms=0.025
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=158 self_ms=0.023
-STALL-DIAG no frame presented for 27008 ms; current thread #0 PC=0x2f01b504 LR=0x1b1500 FP=0xffeffe90 SP=0xffeffe84
-STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 591, tv_nsec: 508290353 })
-STALL-DIAG thread #1 blocked_by=GuestSleeping(Instant { tv_sec: 591, tv_nsec: 514580548 })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: Some(Acquired) } })
-STALL-DIAG thread #5 blocked_by=GuestSleeping(Instant { tv_sec: 591, tv_nsec: 513935451 })
-STALL-DIAG thread #6 blocked_by=Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x2f01b504 (PC)
- 1. 0x1b1500 (LR)
- 2. 0xaf924
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x2f01c684 (PC)
- 1. 0x2a3550 (LR)
- 2. 0x29cd50
- 3. 0x5eec4
- 4. 0x21d7a0
  5. [host function]
  6. [thread exit]
 Attempting to produce stack trace for thread #2:
@@ -1001,15 +990,15 @@ Attempting to produce stack trace for thread #6:
  4. [thread exit]
 STALL-DIAG recent objc_msgSend: 512 recorded, 14 distinct
 STALL-DIAG   81x [UIWindow layer]
-STALL-DIAG   54x [CAEAGLLayer class]
 STALL-DIAG   54x [CAEAGLLayer isHidden]
 STALL-DIAG   54x [CAEAGLLayer class]
 STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
+STALL-DIAG   54x [CAEAGLLayer class]
 STALL-DIAG   53x [UIWindow isHidden]
 STALL-DIAG   27x [UIScreen bounds]
 STALL-DIAG   27x [UIScreen mainScreen]
-STALL-DIAG   18x [NSAutoreleasePool dealloc]
-STALL-DIAG   18x [NSAutoreleasePool release]
+STALL-DIAG   18x [NSAutoreleasePool alloc]
+STALL-DIAG   18x [NSAutoreleasePool allocWithZone:]
 STALL-DIAG   18x [NSAutoreleasePool init]
 STALL-DIAG   18x [GameThread updateGameMode]
 STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
@@ -1020,38 +1009,133 @@ STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f01a550 lr=0x1b1500 t0
 STALL-DIAG   last: [CAEAGLLayer isKindOfClass:] receiver=0x2f021140 lr=0x1b1500 t0
 STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f021140 lr=0x1b1500 t0
 STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
-HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.047
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=278 self_ms=1428.184
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=240 self_ms=473.602
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=86 self_ms=55.383
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=24.531
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=11800 self_ms=12.255
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=1.666
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=320 self_ms=0.767
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.628
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=2191 self_ms=0.508
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=651 self_ms=0.477
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1621 self_ms=0.410
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=2001 self_ms=0.380
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=2191 self_ms=0.341
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=981 self_ms=0.326
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_ExtAudioFileRead calls=341 self_ms=0.138
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=80 self_ms=0.087
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=86 self_ms=0.082
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.072
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.059
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=80 self_ms=0.055
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=80 self_ms=0.038
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=160 self_ms=0.033
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=160 self_ms=0.023
-HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x2f021140 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 44.0 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 44.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opac
-STALL-DIAG no frame presented for 29008 ms; current thread #0 PC=0x2f01b504 LR=0x1b1500 FP=0xffeffe90 SP=0xffeffe84
-STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 593, tv_nsec: 508290422 })
-STALL-DIAG thread #1 blocked_by=GuestSleeping(Instant { tv_sec: 593, tv_nsec: 523322728 })
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.003
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=278 self_ms=1393.767
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=240 self_ms=544.337
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=86 self_ms=42.330
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=6729 self_ms=7.572
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=7.005
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=0.998
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.828
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=320 self_ms=0.732
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=372 self_ms=0.688
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1621 self_ms=0.453
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=915 self_ms=0.288
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=981 self_ms=0.278
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=915 self_ms=0.228
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.098
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=109 self_ms=0.075
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=86 self_ms=0.066
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=80 self_ms=0.058
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.054
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=80 self_ms=0.053
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=160 self_ms=0.038
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=160 self_ms=0.031
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=80 self_ms=0.026
+STALL-DIAG no frame presented for 35009 ms; current thread #0 PC=0x2f01b504 LR=0x1b1500 FP=0xffeffe90 SP=0xffeffe84
+STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 672, tv_nsec: 766527943 })
+STALL-DIAG thread #1 blocked_by=GuestSleeping(Instant { tv_sec: 672, tv_nsec: 777323137 })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #5 blocked_by=GuestSleeping(Instant { tv_sec: 593, tv_nsec: 516571403 })
+STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: Some(Acquired) } })
+STALL-DIAG thread #5 blocked_by=GuestSleeping(Instant { tv_sec: 672, tv_nsec: 772947552 })
+STALL-DIAG thread #6 blocked_by=Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2f01b504 (PC)
+ 1. 0x1b1500 (LR)
+ 2. 0xaf924
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x2f01c684 (PC)
+ 1. 0x2a3550 (LR)
+ 2. 0x29cd50
+ 3. 0x5eec4
+ 4. 0x21d7a0
+ 5. [host function]
+ 6. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x86170
+ 3. 0x86240
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x56534
+ 3. 0x2a3468
+ 4. [host function]
+ 5. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x2f01c424 (PC)
+ 1. 0x698c (LR)
+ 2. 0x32fa38
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #5:
+ 0. 0x2f01c684 (PC)
+ 1. 0xaf7ec (LR)
+ 2. 0x32fb00
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #6:
+ 0. 0x2f01c424 (PC)
+ 1. 0x698c (LR)
+ 2. 0x32fa38
+ 3. [host function]
+ 4. [thread exit]
+STALL-DIAG recent objc_msgSend: 512 recorded, 14 distinct
+STALL-DIAG   81x [UIWindow layer]
+STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
+STALL-DIAG   54x [CAEAGLLayer class]
+STALL-DIAG   54x [CAEAGLLayer class]
+STALL-DIAG   54x [CAEAGLLayer isHidden]
+STALL-DIAG   53x [UIWindow isHidden]
+STALL-DIAG   27x [UIScreen mainScreen]
+STALL-DIAG   27x [UIScreen bounds]
+STALL-DIAG   18x [NSAutoreleasePool allocWithZone:]
+STALL-DIAG   18x [NSAutoreleasePool dealloc]
+STALL-DIAG   18x [NSAutoreleasePool alloc]
+STALL-DIAG   18x [NSAutoreleasePool release]
+STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f021140 lr=0x1b1500 t0
+STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
+STALL-DIAG   last: [NSAutoreleasePool release] receiver=0x2f4cca00 lr=0x21d7ac t1
+STALL-DIAG   last: [NSAutoreleasePool dealloc] receiver=0x2f4cca00 lr=0x21d7ac t1
+STALL-DIAG   last: [NSAutoreleasePool alloc] receiver=0x2f01a670 lr=0x21d754 t1
+STALL-DIAG   last: [NSAutoreleasePool allocWithZone:] receiver=0x2f01a670 lr=0x21d754 t1
+STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x2f4cca00 lr=0x21d75c t1
+STALL-DIAG   last: [GameThread updateGameMode] receiver=0x2f01cf00 lr=0x21d76c t1
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.547
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=277 self_ms=1427.084
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=241 self_ms=502.059
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=87 self_ms=51.563
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=6723 self_ms=7.656
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=7.241
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=0.955
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.872
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=316 self_ms=0.703
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=380 self_ms=0.683
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1613 self_ms=0.444
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=981 self_ms=0.281
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=918 self_ms=0.275
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=918 self_ms=0.220
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=111 self_ms=0.091
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=237 self_ms=0.084
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=87 self_ms=0.073
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=79 self_ms=0.057
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=158 self_ms=0.055
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=79 self_ms=0.053
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=158 self_ms=0.039
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=158 self_ms=0.032
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=79 self_ms=0.027
+STALL-DIAG no frame presented for 37009 ms; current thread #0 PC=0x2f01b504 LR=0x1b1500 FP=0xffeffe90 SP=0xffeffe84
+STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 674, tv_nsec: 766527802 })
+STALL-DIAG thread #1 blocked_by=GuestSleeping(Instant { tv_sec: 674, tv_nsec: 783902193 })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #3 blocked_by=Semaphore(SemaphoreWaiter { thread: 3, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: Some(Acquired) } })
+STALL-DIAG thread #5 blocked_by=GuestSleeping(Instant { tv_sec: 674, tv_nsec: 768309630 })
 STALL-DIAG thread #6 blocked_by=Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } })
 Attempting to produce stack trace for current thread (#0):
  0. 0x2f01b504 (PC)
@@ -1101,45 +1185,22 @@ Attempting to produce stack trace for thread #6:
 STALL-DIAG recent objc_msgSend: 512 recorded, 14 distinct
 STALL-DIAG   81x [UIWindow layer]
 STALL-DIAG   54x [CAEAGLLayer class]
-STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
-STALL-DIAG   54x [CAEAGLLayer isHidden]
 STALL-DIAG   54x [CAEAGLLayer class]
+STALL-DIAG   54x [CAEAGLLayer isHidden]
+STALL-DIAG   54x [CAEAGLLayer isKindOfClass:]
 STALL-DIAG   53x [UIWindow isHidden]
-STALL-DIAG   27x [UIScreen mainScreen]
 STALL-DIAG   27x [UIScreen bounds]
+STALL-DIAG   27x [UIScreen mainScreen]
 STALL-DIAG   18x [NSAutoreleasePool release]
-STALL-DIAG   18x [NSAutoreleasePool init]
 STALL-DIAG   18x [NSAutoreleasePool alloc]
 STALL-DIAG   18x [NSAutoreleasePool allocWithZone:]
+STALL-DIAG   18x [NSAutoreleasePool dealloc]
 STALL-DIAG   last: [CAEAGLLayer class] receiver=0x2f021140 lr=0x1b1500 t0
 STALL-DIAG   last: [UIWindow layer] receiver=0x2f01ef00 lr=0x1b1500 t0
-STALL-DIAG   last: [NSAutoreleasePool release] receiver=0x2f4afd20 lr=0x21d7ac t1
-STALL-DIAG   last: [NSAutoreleasePool dealloc] receiver=0x2f4afd20 lr=0x21d7ac t1
+STALL-DIAG   last: [NSAutoreleasePool release] receiver=0x2f4cca00 lr=0x21d7ac t1
+STALL-DIAG   last: [NSAutoreleasePool dealloc] receiver=0x2f4cca00 lr=0x21d7ac t1
 STALL-DIAG   last: [NSAutoreleasePool alloc] receiver=0x2f01a670 lr=0x21d754 t1
 STALL-DIAG   last: [NSAutoreleasePool allocWithZone:] receiver=0x2f01a670 lr=0x21d754 t1
-STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x2f4afd20 lr=0x21d75c t1
+STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x2f4cca00 lr=0x21d75c t1
 STALL-DIAG   last: [GameThread updateGameMode] receiver=0x2f01cf00 lr=0x21d76c t1
-HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2000.351
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=277 self_ms=1421.235
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=241 self_ms=488.172
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=88 self_ms=47.542
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=24.814
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=11943 self_ms=12.423
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=1.718
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=320 self_ms=0.829
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=0.646
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=2213 self_ms=0.496
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=672 self_ms=0.456
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=1626 self_ms=0.403
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=2213 self_ms=0.367
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=2054 self_ms=0.357
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=986 self_ms=0.332
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_ExtAudioFileRead calls=350 self_ms=0.140
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=88 self_ms=0.082
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.072
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=80 self_ms=0.068
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.060
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=80 self_ms=0.058
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=160 self_ms=0.033
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=80 self_ms=0.026
-HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=160 self_ms=0.023
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x2f021140 rejected: frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 44.0 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 44.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false opac
