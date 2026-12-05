@@ -1,0 +1,560 @@
+name: Terminator 1.0.4 audio diagnostics
+
+on:
+  push:
+    branches: ["arena/f84ca598-hyperhle-reborn"]
+  workflow_dispatch:
+    inputs:
+      run_seconds:
+        description: How long to let the game run
+        default: "25"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terminator-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm pulseaudio pulseaudio-utils ffmpeg
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Download Terminator 1.0.4 on the runner via archive.org metadata API
+        run: |
+          mkdir -p "$RUNNER_TEMP/terminator" results
+          python3 - <<'PYCODE' | tee results/archive-metadata.txt
+          import json, os, urllib.parse, urllib.request
+          ident = "Terminator_1.0.4_ios_2.2.1"
+          meta_url = "https://archive.org/metadata/" + ident
+          meta = json.load(urllib.request.urlopen(meta_url, timeout=60))
+          print("Archive identifier:", ident)
+          all_files = meta.get("files", [])
+          for f in all_files:
+              print(f"  file: {f.get('name')!r} size={f.get('size')} format={f.get('format')!r}")
+          ipa_files = [f["name"] for f in all_files if f["name"].lower().endswith(".ipa")]
+          assert ipa_files, "No .ipa found in archive metadata"
+          ipa_name = ipa_files[0]
+          dl_url = "https://archive.org/download/" + ident + "/" + urllib.parse.quote(ipa_name)
+          out_path = os.path.join(os.environ["RUNNER_TEMP"], "terminator", "game.ipa")
+          print("Downloading:", dl_url)
+          urllib.request.urlretrieve(dl_url, out_path)
+          print("Saved to:", out_path, "bytes:", os.path.getsize(out_path))
+          PYCODE
+          sha1sum "$RUNNER_TEMP/terminator/game.ipa" | tee -a results/archive-metadata.txt
+
+      - name: Inspect bundle, executable symbols, and audio assets
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          rm -rf "$RUNNER_TEMP/terminator/extracted"
+          mkdir -p "$RUNNER_TEMP/terminator/extracted"
+          unzip -q "$RUNNER_TEMP/terminator/game.ipa" -d "$RUNNER_TEMP/terminator/extracted"
+          app=$(find "$RUNNER_TEMP/terminator/extracted/Payload" -maxdepth 1 -name '*.app' | head -n 1)
+          echo "APP=$app"
+
+          python3 - "$app" "$GITHUB_WORKSPACE/results" <<'PY'
+          import os, plistlib, struct, sys
+          app_dir, out_dir = sys.argv[1], sys.argv[2]
+
+          with open(os.path.join(app_dir, "Info.plist"), "rb") as f:
+              info = plistlib.load(f)
+          with open(os.path.join(out_dir, "info-plist.txt"), "w") as out:
+              for k in sorted(info):
+                  out.write(f"{k}: {info[k]!r}\n")
+
+          # Inventory all bundle files + magic bytes + audio container inspection
+          with open(os.path.join(out_dir, "bundle-files.txt"), "w") as out, \
+               open(os.path.join(out_dir, "audio-assets.txt"), "w") as aout:
+              for root, dirs, files in os.walk(app_dir):
+                  dirs.sort()
+                  for fn in sorted(files):
+                      full = os.path.join(root, fn)
+                      rel = os.path.relpath(full, app_dir)
+                      sz = os.path.getsize(full)
+                      with open(full, "rb") as bf:
+                          head = bf.read(64)
+                      out.write(f"{sz:10d}  {rel}  magic={head[:12]!r}\n")
+
+                      ext = os.path.splitext(fn)[1].lower()
+                      is_audio_ext = ext in (
+                          ".caf", ".wav", ".wave", ".aif", ".aiff", ".aifc",
+                          ".mp3", ".m4a", ".mp4", ".aac", ".ogg", ".ima4",
+                          ".snd", ".pcm", ".raw", ".adpcm", ".au"
+                      )
+                      has_magic = (
+                          head.startswith(b"RIFF") or head.startswith(b"caff")
+                          or head.startswith(b"FORM") or head.startswith(b"OggS")
+                          or head.startswith(b"ID3") or head[4:8] == b"ftyp"
+                      )
+                      if is_audio_ext or has_magic:
+                          aout.write(f"=== {rel} ({sz} bytes) ===\n")
+                          aout.write(f"  head64: {head.hex()}\n")
+                          if head.startswith(b"caff") and sz >= 40:
+                              with open(full, "rb") as bf:
+                                  data = bf.read(min(sz, 4096))
+                              ver, flags = struct.unpack_from(">HH", data, 4)
+                              aout.write(f"  CAF v={ver} flags={flags}\n")
+                              pos = 8
+                              while pos + 12 <= len(data):
+                                  ctype = data[pos:pos+4]
+                                  csize = struct.unpack_from(">q", data, pos+4)[0]
+                                  aout.write(f"  chunk {ctype!r} size={csize}\n")
+                                  if ctype == b"desc" and pos + 12 + 32 <= len(data):
+                                      sr, fmt, fflags, bpp, fpp, cpf, bpc = struct.unpack_from(
+                                          ">d4sIIIII", data, pos + 12
+                                      )
+                                      aout.write(
+                                          f"    desc: sr={sr} fmt={fmt!r} flags=0x{fflags:x} "
+                                          f"bpp={bpp} fpp={fpp} ch={cpf} bpc={bpc}\n"
+                                      )
+                                  if csize < 0:
+                                      break
+                                  pos += 12 + csize
+                          elif head.startswith(b"RIFF") and head[8:12] == b"WAVE":
+                              with open(full, "rb") as bf:
+                                  data = bf.read(min(sz, 4096))
+                              pos = 12
+                              while pos + 8 <= len(data):
+                                  cid = data[pos:pos+4]
+                                  csz = struct.unpack_from("<I", data, pos+4)[0]
+                                  aout.write(f"  chunk {cid!r} size={csz}\n")
+                                  if cid == b"fmt " and pos + 8 + 16 <= len(data):
+                                      ftag, ch, sr, br, ba, bps = struct.unpack_from(
+                                          "<HHIIHH", data, pos + 8
+                                      )
+                                      extra = b""
+                                      if csz > 16 and pos + 8 + csz <= len(data):
+                                          extra = data[pos+24:pos+8+csz]
+                                      aout.write(
+                                          f"    fmt: tag=0x{ftag:04x} ch={ch} sr={sr} "
+                                          f"byteRate={br} blockAlign={ba} bps={bps} extra={extra.hex()}\n"
+                                      )
+                                  pos += 8 + csz + (csz & 1)
+
+                      # Also scan non-executable data/pack files > 1KB for embedded RIFF/caff/FORM/OggS
+                      elif sz > 1024 and not head[:4] in (b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe"):
+                          with open(full, "rb") as bf:
+                              blob = bf.read(min(sz, 60 * 1024 * 1024))
+                          hits = []
+                          for sig in (b"RIFF", b"caff", b"OggS", b"WAVEfmt ", b"ID3"):
+                              idx = blob.find(sig)
+                              if idx != -1:
+                                  cnt = blob.count(sig)
+                                  hits.append((sig, cnt, idx, blob[idx:idx+48]))
+                          if hits:
+                              aout.write(f"=== EMBEDDED AUDIO SIGNATURES in {rel} ({sz} bytes) ===\n")
+                              for sig, cnt, idx, snip in hits:
+                                  aout.write(f"  sig={sig!r} count={cnt} first_off={idx} snip={snip.hex()}\n")
+                              if b"WAVEfmt " in [h[0] for h in hits]:
+                                  import collections
+                                  fmt_counts = collections.Counter()
+                                  off = 0
+                                  shown = 0
+                                  while True:
+                                      idx = blob.find(b"WAVEfmt ", off)
+                                      if idx == -1 or idx + 28 > len(blob):
+                                          break
+                                      csz = struct.unpack_from("<I", blob, idx + 8)[0]
+                                      ftag, ch, sr, br, ba, bps = struct.unpack_from("<HHIIHH", blob, idx + 12)
+                                      fmt_counts[(ftag, ch, sr, ba, bps)] += 1
+                                      if shown < 15:
+                                          aout.write(
+                                              f"    embedded WAVE@{idx-4}: fmt_sz={csz} tag=0x{ftag:04x} "
+                                              f"ch={ch} sr={sr} byteRate={br} blockAlign={ba} bps={bps}\n"
+                                          )
+                                          shown += 1
+                                      off = idx + 16
+                                  for k, v in sorted(fmt_counts.items()):
+                                      aout.write(
+                                          f"    SUMMARY: tag=0x{k[0]:04x} ch={k[1]} sr={k[2]} "
+                                          f"blockAlign={k[3]} bps={k[4]} -> count={v}\n"
+                                      )
+          PY
+
+          exe="$app/$(python3 -c "import plistlib,sys; print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
+          file "$exe" | tee results/exe-info.txt
+          python3 - "$exe" results <<'PYMACHO'
+          import struct, sys
+          exe_path, out_dir = sys.argv[1], sys.argv[2]
+          data = open(exe_path, "rb").read()
+          magic, cputype, cpusub, filetype, ncmds, sizeofcmds, flags = struct.unpack_from("<IIIIIII", data, 0)
+          dylibs, undefs = [], []
+          off = 28
+          for _ in range(ncmds):
+              cmd, cmdsize = struct.unpack_from("<II", data, off)
+              if cmd in (0xC, 0x18): # LC_LOAD_DYLIB / LC_LOAD_WEAK_DYLIB
+                  name_off = struct.unpack_from("<I", data, off + 8)[0]
+                  end = data.find(b"\x00", off + name_off, off + cmdsize)
+                  dylibs.append(data[off + name_off:end].decode("latin1"))
+              elif cmd == 0x2: # LC_SYMTAB
+                  symoff, nsyms, stroff, strsize = struct.unpack_from("<IIII", data, off + 8)
+                  for i in range(nsyms):
+                      strx, n_type, n_sect, n_desc, n_val = struct.unpack_from("<IBBHI", data, symoff + i * 12)
+                      if (n_type & 0x0E) == 0x0 and strx < strsize:
+                          end = data.find(b"\x00", stroff + strx, stroff + strsize)
+                          undefs.append(data[stroff + strx:end].decode("latin1"))
+              off += cmdsize
+          with open(f"{out_dir}/exe-info.txt", "a") as f:
+              f.write(f"Mach-O magic=0x{magic:08x} cputype={cputype} cpusub={cpusub}\n")
+              for d in dylibs:
+                  f.write(f"  dylib: {d}\n")
+          undefs = sorted(set(undefs))
+          with open(f"{out_dir}/undefined-symbols.txt", "w") as f:
+              for s in undefs:
+                  f.write(s + "\n")
+          kws = ("audio","openal","_al","sound","music","av","media","queue","unit","converter","extaudio","caf","ima","pcm","wave")
+          with open(f"{out_dir}/audio-symbols.txt", "w") as f:
+              for s in undefs:
+                  sl = s.lower()
+                  if any(k in sl for k in kws):
+                      f.write(s + "\n")
+          PYMACHO
+          strings -a "$exe" | grep -iE "audio|sound|sfx|music|openal|alBuffer|alSource|caf|wav|mp3|ima4|adpcm|pcm|error|fail" \
+            | head -n 500 > results/audio-strings.txt || true
+          rm -rf "$RUNNER_TEMP/terminator/extracted"
+
+      - name: Build release emulator
+        run: |
+          mkdir -p results
+          set +e
+          cargo build --release -p touchHLE > results/build.txt 2>&1
+          rc=$?
+          set -e
+          tail -n 60 results/build.txt
+          if [[ $rc -ne 0 ]]; then
+            echo "::error title=release-build::$(tail -n 15 results/build.txt | tr '\n' ' ')"
+            exit $rc
+          fi
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/touchHLE
+          mv touchHLE_linux_bundle ../emulator
+          cd ..
+
+      - name: Start PulseAudio null-sink for mixed WAV capture
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci_sink sink_properties=device.description=CI_Null_Sink
+          pactl set-default-sink ci_sink
+          pactl info | tee results/pulse-info.txt
+
+      - name: Smoke-test headless mode
+        run: |
+          rm -rf run-headless && cp -r emulator run-headless
+          cd run-headless
+          set +e
+          ALSOFT_DRIVERS=null TOUCHHLE_TRACE_AUDIO=1 \
+            timeout 15s ./touchHLE "$RUNNER_TEMP/terminator/game.ipa" --headless --no-error-popup \
+            > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
+          echo "headless exit status: $?" >> "$GITHUB_WORKSPACE/results/headless-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
+
+      - name: Run with Xvfb, PulseAudio WAV capture, and UI/gameplay taps
+        run: |
+          mkdir -p results/shots
+          rm -rf run-x11 && cp -r emulator run-x11
+
+          # Start recording mixed output from PulseAudio monitor sink to WAV
+          parec --device=ci_sink.monitor --file-format=wav results/mixed-output.wav &
+          PAREC_PID=$!
+          sleep 0.5
+
+          set +e
+          PULSE_SINK=ci_sink ALSOFT_DRIVERS=pulse TOUCHHLE_TRACE_AUDIO=1 \
+            xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py \
+            "$RUNNER_TEMP/terminator/game.ipa" \
+            --exe run-x11/touchHLE \
+            --cwd run-x11 \
+            --out results/shots \
+            --step "4:-" \
+            --step "6:-" \
+            --step "6:0.50,0.50" \
+            --step "5:-" \
+            --step "5:0.67,0.50" \
+            --step "5:0.165,0.88" \
+            --step "5:0.67,0.68" \
+            --step "5:0.165,0.88" \
+            --step "5:0.67,0.33" \
+            --step "6:0.67,0.50" \
+            --step "10:0.49,0.90" \
+            --step "8:0.88,0.78*5" \
+            --final-wait 4 \
+            -- --no-error-popup --overlay=off \
+            > results/tap-stdout.txt 2>&1
+          echo "tap exit status: $?" >> results/tap-stdout.txt
+
+          pactl list sink-inputs > results/pulse-sink-inputs.txt 2>&1 || true
+          kill -INT "$PAREC_PID" 2>/dev/null || true
+          wait "$PAREC_PID" 2>/dev/null || true
+          set -e
+
+          cp run-x11/HyperHLE_log.txt results/x11-log.txt 2>/dev/null || true
+          mkdir -p results/shots-small
+          mogrify -resize 480x -path results/shots-small results/shots/step*.png results/shots/final.png 2>/dev/null || true
+
+      - name: Analyze audio logs and captured WAV
+        if: always()
+        run: |
+          python3 - results <<'PY' | tee results/audio-analysis.txt
+          import math, os, struct, sys, wave
+
+          res_dir = sys.argv[1]
+          wav_path = os.path.join(res_dir, "mixed-output.wav")
+          if os.path.exists(wav_path) and os.path.getsize(wav_path) > 44:
+              with wave.open(wav_path, "rb") as wf:
+                  ch = wf.getnchannels()
+                  sw = wf.getsampwidth()
+                  sr = wf.getframerate()
+                  nf = wf.getnframes()
+                  raw = wf.readframes(nf)
+              dur = nf / float(sr) if sr else 0.0
+              print(f"WAV: channels={ch} sampwidth={sw} rate={sr} frames={nf} duration={dur:.2f}s bytes={len(raw)}")
+              if sw == 2 and len(raw) >= 2:
+                  samples = struct.unpack(f"<{len(raw)//2}h", raw[:(len(raw)//2)*2])
+                  peak_all = max((abs(s) for s in samples), default=0)
+                  nonzero_all = sum(1 for s in samples if s != 0)
+                  print(f"WAV overall: peak_i16={peak_all} nonzero_samples={nonzero_all}/{len(samples)}")
+                  win = sr * ch // 2  # 0.5s window
+                  if win > 0:
+                      print("WAV 0.5s windows (time_s: peak_i16, rms):")
+                      for i in range(0, len(samples), win):
+                          seg = samples[i:i+win]
+                          if not seg:
+                              break
+                          pk = max(abs(s) for s in seg)
+                          rms = math.sqrt(sum(s*s for s in seg) / len(seg))
+                          t0 = (i / float(sr * ch))
+                          print(f"  {t0:5.1f}s: peak={pk:6d} rms={rms:8.2f}")
+          else:
+              print("WAV missing or empty:", wav_path)
+
+          log_path = os.path.join(res_dir, "x11-log.txt")
+          if os.path.exists(log_path):
+              with open(log_path, "r", errors="replace") as f:
+                  lines = f.readlines()
+              print(f"\nx11-log.txt total lines: {len(lines)}")
+              audio_lines = [
+                  l.rstrip() for l in lines
+                  if any(k in l for k in (
+                      "audio", "Audio", "openal", "OpenAL", "alSource", "alBuffer",
+                      "alc", "alGen", "alIs", "AVAudio", "caf", "Symphonia",
+                      "music", "unimplemented", "stub", "Warning", "Error", "panic"
+                  ))
+              ]
+              print(f"Matched audio/warning log lines: {len(audio_lines)}")
+              with open(os.path.join(res_dir, "audio-log-filtered.txt"), "w") as out:
+                  for l in audio_lines[:3000]:
+                      out.write(l + "\n")
+          PY
+
+      - name: Verify audio and gameplay assertions
+        run: |
+          python3 - results <<'PY'
+          import os, re, struct, sys, wave
+
+          res_dir = sys.argv[1]
+          with open(os.path.join(res_dir, "tap-stdout.txt")) as f:
+              tap_out = f.read()
+          assert "PASS" in tap_out, f"ai-tap-sequence did not PASS:\n{tap_out}"
+
+          with open(os.path.join(res_dir, "x11-log.txt"), "r", errors="replace") as f:
+              log = f.read()
+
+          sfx_bufs = re.findall(r"alBufferData\(buffer=(\d+),.*?nonzero=(\d+)\)", log)
+          sfx_1_63 = [(int(b), int(nz)) for b, nz in sfx_bufs if 1 <= int(b) <= 63]
+          assert len(sfx_1_63) >= 60, f"Expected >=60 SFX buffers, got {len(sfx_1_63)}"
+          zero_sfx = [b for b, nz in sfx_1_63 if nz == 0]
+          assert not zero_sfx, f"SFX buffers with zero audio payload: {zero_sfx}"
+
+          plays = re.findall(r"alSourcePlay\(source=(\d+)\) -> state=0x1012,.*?buffer=(\d+)", log)
+          sfx_plays = [(int(s), int(b)) for s, b in plays if int(b) > 0]
+          assert len(sfx_plays) >= 2, f"Expected SFX sources to reach AL_PLAYING, got {plays}"
+
+          wav_path = os.path.join(res_dir, "mixed-output.wav")
+          with wave.open(wav_path, "rb") as wf:
+              raw = wf.readframes(wf.getnframes())
+          samples = struct.unpack(f"<{len(raw)//2}h", raw[:(len(raw)//2)*2])
+          peak = max(abs(s) for s in samples)
+          nonzero = sum(1 for s in samples if s != 0)
+          assert peak > 1000 and nonzero > 100000, f"WAV silent: peak={peak}, nonzero={nonzero}"
+          print(f"Verified {len(sfx_1_63)} non-zero SFX buffers, {len(sfx_plays)} SFX AL_PLAYING events, WAV peak={peak} nonzero={nonzero}")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminator-diagnostic
+          path: results/
+
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      - name: Format, lint, docs, unit tests, and TestApp
+        run: |
+          if ! rustfmt --edition 2021 --check \
+            src/audio/symphonia_formats.rs \
+            src/frameworks/audio_toolbox/audio_file_stream.rs > fmt.log 2>&1; then
+            echo "::error title=rustfmt::$(head -n 20 fmt.log | tr '\n' ' ')"
+            cat fmt.log
+            exit 1
+          fi
+          cargo clippy -p touchHLE > clippy.log 2>&1 || true
+          RUSTDOCFLAGS="--document-private-items" cargo doc --no-deps -p touchHLE > doc.log 2>&1 || true
+          rm -rf target/doc
+          python3 - <<'PY'
+          import re, sys
+
+          all_touched = {
+              "src/audio.rs",
+              "src/audio/symphonia_formats.rs",
+              "src/frameworks/audio_toolbox.rs",
+              "src/frameworks/audio_toolbox/audio_converter.rs",
+              "src/frameworks/audio_toolbox/audio_file_stream.rs",
+              "src/frameworks/audio_toolbox/ext_audio_file.rs",
+              "src/frameworks/core_audio_types.rs",
+              "src/frameworks/openal.rs",
+              "src/libc/sys/xattr.rs",
+          }
+          strict_warn_files = {
+              "src/audio/symphonia_formats.rs",
+              "src/frameworks/audio_toolbox/audio_converter.rs",
+              "src/frameworks/audio_toolbox/audio_file_stream.rs",
+          }
+
+          def parse_diags(path):
+              with open(path, "r", errors="replace") as f:
+                  text = f.read()
+              blocks = re.split(r"(?m)^(?=(?:error|warning)(?:\[[^\]]+\])?: )", text)
+              out = []
+              for b in blocks:
+                  m_lvl = re.match(r"^(error|warning)(?:\[[^\]]+\])?: (.*)", b)
+                  m_loc = re.search(r"--> ([^:\n]+):(\d+):(\d+)", b)
+                  if m_lvl and m_loc:
+                      out.append((m_lvl.group(1), m_lvl.group(2).strip(), m_loc.group(1), int(m_loc.group(2)), b.strip()))
+              return out
+
+          bad = []
+          for label, log_file in [("clippy", "clippy.log"), ("rustdoc", "doc.log")]:
+              for lvl, msg, fpath, line, raw in parse_diags(log_file):
+                  if fpath in all_touched and (lvl == "error" or label == "rustdoc" or fpath in strict_warn_files):
+                      bad.append((label, lvl, fpath, line, msg))
+                  elif lvl == "error":
+                      print(f"[pre-existing trunk {label} error] {fpath}:{line}: {msg}")
+
+          if bad:
+              for label, lvl, fpath, line, msg in bad[:10]:
+                  print(f"::error title={label}-{lvl}::{fpath}:{line}: {msg}")
+              sys.exit(1)
+          print("All touched files passed clippy and rustdoc cleanly!")
+          PY
+          set +e
+          cargo test -p touchHLE > test-app-output.log 2>&1
+          rc=$?
+          set -e
+          tail -n 120 test-app-output.log
+          if [[ $rc -ne 0 ]]; then
+            summary=$(grep -E "(FAILED|returned non-zero|error\[|panicked)" test-app-output.log | tail -n 10 | tr '\n' ' ')
+            echo "::error title=test-app::${summary}"
+            exit $rc
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminator-test-app-output
+          path: test-app-output.log
