@@ -6,6 +6,7 @@
 //! `UITableView`, `UITableViewCell`.
 
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
+use crate::frameworks::foundation::ns_string;
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::frameworks::uikit::ui_view;
@@ -749,6 +750,55 @@ pub const CLASSES: ClassExports = objc_classes! {
                 bg,
                 subview_count
             );
+            for j in 0..subview_count {
+                let subview: id = msg![env; subviews objectAtIndex:j];
+                let class: Class = msg![env; subview class];
+                let class_name = env.objc.get_class_name(class).to_owned();
+                let subview_frame: CGRect = msg![env; subview frame];
+                let subview_hidden: bool = msg![env; subview isHidden];
+                let subview_alpha: f32 = msg![env; subview alpha];
+                // UIImageView and UILabel are the content of a cell, so report
+                // the thing that actually carries pixels or text.
+                let detail = if class_name.contains("ImageView") {
+                    let image: id = msg![env; subview image];
+                    let size = if image != nil {
+                        let s: CGSize = msg![env; image size];
+                        format!("image_size={:?}", s)
+                    } else {
+                        "image=nil".to_string()
+                    };
+                    size
+                } else if class_name.contains("Label") {
+                    let text: id = msg![env; subview text];
+                    let text = if text == nil {
+                        "text=nil".to_string()
+                    } else {
+                        format!(
+                            "text={:?}",
+                            ns_string::to_rust_string(env, text).into_owned()
+                        )
+                    };
+                    let font: id = msg![env; subview font];
+                    let font_size = if font != nil {
+                        let size: f32 = msg![env; font pointSize];
+                        format!(" font={}", size)
+                    } else {
+                        " font=nil".to_string()
+                    };
+                    format!("{}{}", text, font_size)
+                } else {
+                    String::new()
+                };
+                log!(
+                    "TABLE-DIAG     sub {} {} frame={:?} hidden={} alpha={} {}",
+                    j,
+                    class_name,
+                    subview_frame,
+                    subview_hidden,
+                    subview_alpha,
+                    detail
+                );
+            }
         }
     }
 }
