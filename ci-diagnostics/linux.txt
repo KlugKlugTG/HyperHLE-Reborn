@@ -25,7 +25,7 @@ warning: method `label` is never used
     |        ^^^^^
 
 warning: `touchHLE` (lib) generated 125 warnings
-    Finished `release` profile [optimized] target(s) in 8m 10s
+    Finished `release` profile [optimized] target(s) in 5m 59s
 ===== clippy =====
 clippy_rc=101
 ----- tail -----
@@ -57,28 +57,28 @@ error: could not compile `touchHLE` (lib) due to 200 previous errors
 ===== doc =====
 doc_rc=0
 ----- tail -----
+ Documenting sha1 v0.11.0
  Documenting sha2 v0.11.3
- Documenting caf v0.1.0
  Documenting corosensei v0.3.4
     Checking touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
  Documenting touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
- Documenting touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
-    Checking touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
     Checking touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
  Documenting touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
- Documenting touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
     Checking touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
-    Checking touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
- Documenting touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+ Documenting touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+ Documenting touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+    Checking touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
     Checking touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
  Documenting touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+    Checking touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+ Documenting touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
     Checking touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
  Documenting touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
  Documenting md-5 v0.11.0
- Documenting unicode-segmentation v1.13.3
- Documenting nibarchive v0.1.0
  Documenting unicode-linebreak v0.1.5
+ Documenting nibarchive v0.1.0
+ Documenting unicode-segmentation v1.13.3
  Documenting hound v3.5.1
  Documenting touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
-    Finished `release` profile [optimized] target(s) in 3m 26s
+    Finished `release` profile [optimized] target(s) in 2m 57s
    Generated /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/doc/touchHLE/index.html
