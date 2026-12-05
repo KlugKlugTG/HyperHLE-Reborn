@@ -1677,10 +1677,12 @@ fn AudioUnitRender(
                 None
             };
             let ts_ptr = tmp_ts.map(|p| p.cast_const()).unwrap_or(in_time_stamp);
-            let status: OSStatus = cb.input_proc.call_from_host(
+            let input_proc = cb.input_proc;
+            let input_proc_ref_con = cb.input_proc_ref_con;
+            let status: OSStatus = input_proc.call_from_host(
                 env,
                 (
-                    cb.input_proc_ref_con,
+                    input_proc_ref_con,
                     flags_ptr,
                     ts_ptr,
                     in_bus_number,
