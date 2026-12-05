@@ -388,20 +388,22 @@
 3098-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 3099-
 --
-4886:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (16479) panicked at src/environment.rs:4935:17:
-4887-intentional guest coroutine failure
-4888-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-4889-HyperHLE::dyld: Guest C++ SjLj runtime available: false
-4890-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
-4891-test frameworks::audio_toolbox::audio_file::format_list_tests::channel_layout_tags ... ok
-4892-test frameworks::audio_toolbox::audio_file::format_list_tests::fill_format_info_populates_ima4_and_lpcm_fields ... ok
-4893-test frameworks::audio_toolbox::audio_file::format_list_tests::format_list_item_matches_the_ios_layout ... ok
-4894-HyperHLE::audio::caf_decoder: caf_decoder: format_id=LinearPcm, sample_rate=44100, channels=1, bytes_per_packet=2, frames_per_packet=1, bits_per_channel=16, format_flags=0xe
-4895-HyperHLE::audio::caf_decoder: caf_decoder: produced 10 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
-4896-test frameworks::audio_toolbox::audio_file::output_file_tests::caf_output_roundtrips_pcm ... ok
-4897-test frameworks::audio_toolbox::audio_file::output_file_tests::wave_output_roundtrips_pcm ... ok
-4898-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::describes_compressed_formats_with_their_core_audio_format_ids ... ok
-4899-test frameworks::audio_toolbox::audio_file_stream::stream_format_tests::describes_linear_pcm_with_a_real_bytes_per_frame ... ok
+4861:thread 'environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership' (16377) panicked at src/environment.rs:4935:17:
+4862-intentional guest coroutine failure
+4863-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+4864-test cpu::tests::long_straight_line_blocks_yield_and_resume_at_the_next_instruction ... ok
+4865-test environment::undecodable::tests::arm_state_is_left_alone ... ok
+4866-test environment::shutdown_tests::guest_coroutine_preserves_panic_and_environment_ownership ... ok
+4867-test environment::undecodable::tests::first_halfword_mask_covers_all_three_32bit_spaces ... ok
+4868-test environment::undecodable::tests::data_blob_inside_text_is_not_code ... ok
+4869-test environment::undecodable::tests::run_counts_both_directions ... ok
+4870-test environment::undecodable::tests::run_of_four_32bit_encodings_is_data ... ok
+4871-test environment::undecodable::tests::run_of_three_32bit_encodings_is_still_code ... ok
+4872-test environment::undecodable::tests::second_data_blob_from_the_same_log_is_not_code ... ok
+4873-test environment::undecodable::tests::two_byte_fault_is_left_alone ... ok
+4874-test environment::undecodable::tests::unimplemented_instruction_in_real_code_is_code ... ok
+4875-test environment::undecodable::tests::unmapped_memory_ends_the_run ... ok
+--
 4900:HyperHLE::audio::symphonia_formats: Symphonia probe failed: IoError(Kind(UnexpectedEof))
 4901:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4902:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
@@ -434,26 +436,25 @@
 4955:HyperHLE::audio::symphonia_formats: Symphonia probe failed: Unsupported("core (probe): no suitable format reader found")
 4956-test frameworks::avfoundation::av_player::tests::probes_wav_audio_duration ... ok
 4957-test frameworks::common_crypto::des_tests::fips_46_3_known_answer ... ok
-4958-test dyld::lazy_link_recovery_tests::preserved_stubs_execute_through_bound_pointers ... ok
-4959-test frameworks::common_crypto::pbkdf2_tests::rfc7914_sha256 ... ok
-4960-test frameworks::core_animation::animation::tests::finished_animation_stays_on_its_end_value ... ok
-4961-test frameworks::core_animation::animation::tests::running_animation_reports_fractional_cycle_position ... ok
-4962-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::accepts_identity_and_landscape_quarter_turns ... ok
-4963-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::autorotated_child_eagl_layer_covers_a_portrait_uikit_screen ... ok
-4964-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::portrait_only_accepts_identity ... ok
-4965-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_frames_that_do_not_cover_the_screen ... ok
-4966-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_transforms_that_change_fullscreen_coverage ... ok
-4967-test frameworks::core_animation::ca_eagl_layer::layer_rotation_tests::snaps_quarter_turn_float_noise ... ok
-4968-test frameworks::core_animation::ca_eagl_layer::layer_visibility_tests::treats_zero_sized_and_invisible_layers_as_non_occluding ... ok
-4969-test frameworks::core_animation::ca_layer::tests::contents_gravity_positions_contents ... ok
+4958-HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+4959-Guest session ended through the controlled return-to-host path.
+4960-test dyld::lazy_link_recovery_tests::preserved_stubs_execute_through_bound_pointers ... ok
+4961-test environment::shutdown_tests::return_to_picker_delivers_main_thread_lifecycle_and_waits_for_save_worker ... ok
+4962-test frameworks::common_crypto::pbkdf2_tests::rfc7914_sha256 ... ok
+4963-test frameworks::core_animation::animation::tests::finished_animation_stays_on_its_end_value ... ok
+4964-test frameworks::core_animation::animation::tests::running_animation_reports_fractional_cycle_position ... ok
+4965-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::accepts_identity_and_landscape_quarter_turns ... ok
+4966-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::autorotated_child_eagl_layer_covers_a_portrait_uikit_screen ... ok
+4967-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::portrait_only_accepts_identity ... ok
+4968-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_frames_that_do_not_cover_the_screen ... ok
+4969-test frameworks::core_animation::ca_eagl_layer::fullscreen_layer_tests::rejects_transforms_that_change_fullscreen_coverage ... ok
 --
-5091:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
-5092-test frameworks::opengles::eagl::no_gles3_tests::the_effective_api_never_reaches_es3_with_the_pretence_on ... ok
+5092:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
 5093-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
 5094-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
-5095-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
+5095-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
 5096-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
-5097-HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+5097-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
 5098-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
 5099-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
 5100-HyperHLE::frameworks::opengles::gles_guest: Skipping draw with an enabled NULL vertex array and no VBO [this log will only be shown once]
@@ -462,8 +463,9 @@
 5103-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
 5104-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
 5105-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
+5106-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::does_not_misfire_on_extension_identifiers ... ok
 --
-5746:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+5746:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
 5747-
 5748-     Running unittests src/bin.rs (target/debug/build/touchHLE/d4cbc66ab6d5736a/out/touchHLE-d4cbc66ab6d5736a)
 5749-
@@ -519,8 +521,8 @@ clang
 Building /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/BundledDylib.app/BundledDylib for iPhone OS 3...
 Running "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/llvm/bin/clang" "--target=arm-apple-ios" "-miphoneos-version-min=2.0" "-arch" "armv6" "-arch" "armv7" "-fno-stack-protector" "-DPRODUCT_iPhone" "-nodefaultlibs" "-B/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk/usr/bin" "--sysroot=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/tests/common-3.0.sdk" "-mlinker-version=253" "-Wno-expansion-to-defined" "-Wno-literal-range" "-L/home/runner/work/HyperHLE-Reborn
 Built successfully.
-HyperHLE UNOFFICIAL v0.2.3 (5676695)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47565899811.
+HyperHLE UNOFFICIAL v0.2.3 (69af5cd)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47567741475.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -561,7 +563,7 @@ Finished running BundledDylib.
 
 test test_app ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.84s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.29s
 
      Running tests/trainer_atlas_test.rs (target/debug/build/touchHLE/5d24663fd6c874df/out/trainer_atlas_test-5d24663fd6c874df)
 
