@@ -76,7 +76,6 @@ pub type CTLineRef = crate::objc::id;
 pub type CTLineTruncationType = u32;
 pub const kCTLineTruncationStart: CTLineTruncationType = 0;
 pub const kCTLineTruncationMiddle: CTLineTruncationType = 1;
-pub const kCTLineTruncationEnd: CTLineTruncationType = 2;
 
 /// Opaque CoreText run reference.
 pub type CTRunRef = crate::objc::id;

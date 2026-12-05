@@ -39,21 +39,14 @@ const HOST_NOT_FOUND: i32 = 1;
 const TRY_AGAIN: i32 = 2;
 const NO_RECOVERY: i32 = 3;
 const NO_DATA: i32 = 4;
-const NI_MAXHOST: u32 = 1025;
-const NI_MAXSERV: u32 = 32;
 
-const NI_NOFQDN: i32 = 0x01;
-const NI_NUMERICHOST: i32 = 0x02;
-const NI_NAMEREQD: i32 = 0x04;
 const NI_NUMERICSERV: i32 = 0x08;
-const NI_DGRAM: i32 = 0x10;
 
 #[allow(non_camel_case_types)]
 pub type socklen_t = u32;
 // h_errno values stored in libc state.
 pub const H_ERRNO_SUCCESS: i32 = 0;
 pub const H_ERRNO_HOST_NOT_FOUND: i32 = HOST_NOT_FOUND;
-pub const H_ERRNO_TRY_AGAIN: i32 = TRY_AGAIN;
 pub const H_ERRNO_NO_RECOVERY: i32 = NO_RECOVERY;
 pub const H_ERRNO_NO_DATA: i32 = NO_DATA;
 

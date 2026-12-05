@@ -556,9 +556,9 @@ mod platform {
                 if handle.is_null() {
                     continue;
                 }
-                let get = unsafe { libc::dlsym(handle, b"XGetWMNormalHints\0".as_ptr().cast()) };
-                let set = unsafe { libc::dlsym(handle, b"XSetWMNormalHints\0".as_ptr().cast()) };
-                let flush = unsafe { libc::dlsym(handle, b"XFlush\0".as_ptr().cast()) };
+                let get = unsafe { libc::dlsym(handle, c"XGetWMNormalHints".as_ptr()) };
+                let set = unsafe { libc::dlsym(handle, c"XSetWMNormalHints".as_ptr()) };
+                let flush = unsafe { libc::dlsym(handle, c"XFlush".as_ptr()) };
                 if get.is_null() || set.is_null() || flush.is_null() {
                     unsafe { libc::dlclose(handle) };
                     continue;

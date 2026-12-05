@@ -950,32 +950,32 @@ void main() {
         gl::BindAttribLocation(
             program,
             ATTR_POSITION,
-            b"a_position\0".as_ptr() as *const GLchar,
+            c"a_position".as_ptr() as *const GLchar,
         );
-        gl::BindAttribLocation(program, ATTR_COLOR, b"a_color\0".as_ptr() as *const GLchar);
+        gl::BindAttribLocation(program, ATTR_COLOR, c"a_color".as_ptr() as *const GLchar);
         gl::BindAttribLocation(
             program,
             ATTR_NORMAL,
-            b"a_normal\0".as_ptr() as *const GLchar,
+            c"a_normal".as_ptr() as *const GLchar,
         );
-        gl::BindAttribLocation(program, ATTR_TEX0, b"a_tex0\0".as_ptr() as *const GLchar);
-        gl::BindAttribLocation(program, ATTR_TEX3, b"a_tex3\0".as_ptr() as *const GLchar);
-        gl::BindAttribLocation(program, ATTR_TEX2, b"a_tex2\0".as_ptr() as *const GLchar);
-        gl::BindAttribLocation(program, ATTR_TEX1, b"a_tex1\0".as_ptr() as *const GLchar);
+        gl::BindAttribLocation(program, ATTR_TEX0, c"a_tex0".as_ptr() as *const GLchar);
+        gl::BindAttribLocation(program, ATTR_TEX3, c"a_tex3".as_ptr() as *const GLchar);
+        gl::BindAttribLocation(program, ATTR_TEX2, c"a_tex2".as_ptr() as *const GLchar);
+        gl::BindAttribLocation(program, ATTR_TEX1, c"a_tex1".as_ptr() as *const GLchar);
         gl::BindAttribLocation(
             program,
             ATTR_MATRIX_INDEX,
-            b"a_matrix_index\0".as_ptr() as *const GLchar,
+            c"a_matrix_index".as_ptr() as *const GLchar,
         );
         gl::BindAttribLocation(
             program,
             ATTR_WEIGHT,
-            b"a_weight\0".as_ptr() as *const GLchar,
+            c"a_weight".as_ptr() as *const GLchar,
         );
         gl::BindAttribLocation(
             program,
             ATTR_POINT_SIZE,
-            b"a_point_size\0".as_ptr() as *const GLchar,
+            c"a_point_size".as_ptr() as *const GLchar,
         );
         gl::LinkProgram(program);
         let mut ok = 0;
@@ -2463,28 +2463,28 @@ impl GLES for GLES1OnGLES2<'_> {
         let texcoords = [u0, v1, u1, v1, u0, v0, u1, v0];
         gl::UseProgram(program);
         gl::UniformMatrix4fv(
-            gl::GetUniformLocation(program, b"u_mvp\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_mvp".as_ptr()),
             1,
             gl::FALSE,
             MATRIX_IDENTITY.as_ptr(),
         );
         gl::Uniform4f(
-            gl::GetUniformLocation(program, b"u_color\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_color".as_ptr()),
             1.0,
             1.0,
             1.0,
             1.0,
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_tex_enabled0\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_tex_enabled0".as_ptr()),
             1,
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_tex_mode0\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_tex_mode0".as_ptr()),
             1,
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_tex0\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_tex0".as_ptr()),
             0,
         );
         gl::DisableVertexAttribArray(ATTR_COLOR);
@@ -3497,29 +3497,29 @@ impl GLES for GLES1OnGLES2<'_> {
             self.state.point_fade_threshold,
         );
         let alpha_test_loc =
-            gl::GetUniformLocation(program, b"u_alpha_test_enabled\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_alpha_test_enabled".as_ptr());
         gl::Uniform1i(
             alpha_test_loc,
             if self.state.alpha_test_enabled { 1 } else { 0 },
         );
         let alpha_func_loc =
-            gl::GetUniformLocation(program, b"u_alpha_func\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_alpha_func".as_ptr());
         gl::Uniform1i(alpha_func_loc, self.state.alpha_func as GLint);
-        let alpha_ref_loc = gl::GetUniformLocation(program, b"u_alpha_ref\0".as_ptr() as *const _);
+        let alpha_ref_loc = gl::GetUniformLocation(program, c"u_alpha_ref".as_ptr());
         gl::Uniform1f(alpha_ref_loc, self.state.alpha_ref);
         let fog_enabled_loc =
-            gl::GetUniformLocation(program, b"u_fog_enabled\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_fog_enabled".as_ptr());
         gl::Uniform1i(fog_enabled_loc, if self.state.fog_enabled { 1 } else { 0 });
-        let fog_color_loc = gl::GetUniformLocation(program, b"u_fog_color\0".as_ptr() as *const _);
+        let fog_color_loc = gl::GetUniformLocation(program, c"u_fog_color".as_ptr());
         gl::Uniform4fv(fog_color_loc, 1, self.state.fog_color.as_ptr());
         let fog_density_loc =
-            gl::GetUniformLocation(program, b"u_fog_density\0".as_ptr() as *const _);
+            gl::GetUniformLocation(program, c"u_fog_density".as_ptr());
         gl::Uniform1f(fog_density_loc, self.state.fog_density);
-        let fog_start_loc = gl::GetUniformLocation(program, b"u_fog_start\0".as_ptr() as *const _);
+        let fog_start_loc = gl::GetUniformLocation(program, c"u_fog_start".as_ptr());
         gl::Uniform1f(fog_start_loc, self.state.fog_start);
-        let fog_end_loc = gl::GetUniformLocation(program, b"u_fog_end\0".as_ptr() as *const _);
+        let fog_end_loc = gl::GetUniformLocation(program, c"u_fog_end".as_ptr());
         gl::Uniform1f(fog_end_loc, self.state.fog_end);
-        let fog_mode_loc = gl::GetUniformLocation(program, b"u_fog_mode\0".as_ptr() as *const _);
+        let fog_mode_loc = gl::GetUniformLocation(program, c"u_fog_mode".as_ptr());
         gl::Uniform1i(fog_mode_loc, self.state.fog_mode as GLint);
         let point_size_loc =
             gl::GetUniformLocation(program, b"u_point_size\0".as_ptr() as *const _);
@@ -3527,7 +3527,7 @@ impl GLES for GLES1OnGLES2<'_> {
         gl::Uniform1i(
             gl::GetUniformLocation(
                 program,
-                b"u_point_size_array_enabled\0".as_ptr() as *const _,
+                c"u_point_size_array_enabled".as_ptr(),
             ),
             if self.state.point_size_array.enabled {
                 1
@@ -3536,7 +3536,7 @@ impl GLES for GLES1OnGLES2<'_> {
             },
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_matrix_palette_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_matrix_palette_enabled".as_ptr()),
             if self.state.matrix_palette_enabled {
                 1
             } else {
@@ -3631,11 +3631,11 @@ impl GLES for GLES1OnGLES2<'_> {
         }
         gl::ActiveTexture(gl::TEXTURE0 + self.state.active_texture as GLenum);
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_logic_op_enabled\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_logic_op_enabled".as_ptr()),
             self.state.logic_op_enabled as GLint,
         );
         gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_logic_op\0".as_ptr() as *const _),
+            gl::GetUniformLocation(program, c"u_logic_op".as_ptr()),
             self.state.logic_op as GLint,
         );
         let position = self.state.arrays[0];

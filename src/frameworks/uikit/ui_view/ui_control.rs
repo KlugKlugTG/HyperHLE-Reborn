@@ -25,7 +25,6 @@ use crate::Environment;
 
 pub type UIControlEvents = NSUInteger;
 pub const UIControlEventTouchDown: UIControlEvents = 1 << 0;
-const UIControlEventTouchDownRepeat: UIControlEvents = 1 << 1;
 pub const UIControlEventTouchDragInside: UIControlEvents = 1 << 2;
 pub const UIControlEventTouchDragOutside: UIControlEvents = 1 << 3;
 const UIControlEventTouchDragEnter: UIControlEvents = 1 << 4;
@@ -34,10 +33,7 @@ pub const UIControlEventTouchUpInside: UIControlEvents = 1 << 6;
 pub const UIControlEventTouchUpOutside: UIControlEvents = 1 << 7;
 pub const UIControlEventTouchCancel: UIControlEvents = 1 << 8;
 pub const UIControlEventValueChanged: UIControlEvents = 1 << 12;
-pub const UIControlEventEditingDidBegin: UIControlEvents = 1 << 16;
 pub const UIControlEventEditingChanged: UIControlEvents = 1 << 17;
-pub const UIControlEventEditingDidEnd: UIControlEvents = 1 << 18;
-const UIControlEventEditingDidEndOnExit: UIControlEvents = 1 << 19;
 
 pub type UIControlContentVerticalAlignment = NSInteger;
 const UIControlContentVerticalAlignmentCenter: UIControlContentVerticalAlignment = 0;

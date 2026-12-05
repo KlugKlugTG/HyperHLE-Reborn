@@ -17,18 +17,11 @@ use crate::objc::{
 
 type NSRoundingMode = NSUInteger;
 const NSRoundPlain: NSRoundingMode = 0; // round half up
-const NSRoundDown: NSRoundingMode = 1;
-const NSRoundUp: NSRoundingMode = 2;
 const NSRoundBankers: NSRoundingMode = 3; // round half to even
 
 // MARK: - Calculation error codes
 
 type NSCalculationError = NSUInteger;
-const NSCalculationNoError: NSCalculationError = 0;
-const NSCalculationLossOfPrecision: NSCalculationError = 1;
-const NSCalculationUnderflow: NSCalculationError = 2;
-const NSCalculationOverflow: NSCalculationError = 3;
-const NSCalculationDivideByZero: NSCalculationError = 4;
 
 // MARK: - Host object
 

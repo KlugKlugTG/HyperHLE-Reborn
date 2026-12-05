@@ -204,7 +204,7 @@ fn invert_matrix4(matrix: GLKMatrix4) -> (GLKMatrix4, bool) {
 }
 
 #[allow(non_snake_case)]
-pub fn GLKMatrix4Invert(
+fn GLKMatrix4Invert(
     env: &mut Environment,
     matrix: GLKMatrix4,
     is_invertible: MutPtr<u8>,

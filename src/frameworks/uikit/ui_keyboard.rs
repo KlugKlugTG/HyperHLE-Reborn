@@ -37,52 +37,22 @@ pub const UIKeyboardCenterEndUserInfoKey: &str = "UIKeyboardCenterEndUserInfoKey
 
 type UIKeyboardType = NSInteger;
 const UIKeyboardTypeDefault: UIKeyboardType = 0;
-const UIKeyboardTypeASCIICapable: UIKeyboardType = 1;
-const UIKeyboardTypeNumbersAndPunctuation: UIKeyboardType = 2;
-const UIKeyboardTypeURL: UIKeyboardType = 3;
-const UIKeyboardTypeNumberPad: UIKeyboardType = 4;
-const UIKeyboardTypePhonePad: UIKeyboardType = 5;
-const UIKeyboardTypeNamePhonePad: UIKeyboardType = 6;
-const UIKeyboardTypeEmailAddress: UIKeyboardType = 7;
-const UIKeyboardTypeDecimalPad: UIKeyboardType = 8;
-const UIKeyboardTypeTwitter: UIKeyboardType = 9;
-const UIKeyboardTypeWebSearch: UIKeyboardType = 10;
 
 type UIKeyboardAppearance = NSInteger;
 const UIKeyboardAppearanceDefault: UIKeyboardAppearance = 0;
 const UIKeyboardAppearanceDark: UIKeyboardAppearance = 1;
-const UIKeyboardAppearanceLight: UIKeyboardAppearance = 2;
-const UIKeyboardAppearanceAlert: UIKeyboardAppearance = UIKeyboardAppearanceDark;
 
 type UIReturnKeyType = NSInteger;
 const UIReturnKeyDefault: UIReturnKeyType = 0;
-const UIReturnKeyGo: UIReturnKeyType = 1;
-const UIReturnKeyGoogle: UIReturnKeyType = 2;
-const UIReturnKeyJoin: UIReturnKeyType = 3;
-const UIReturnKeyNext: UIReturnKeyType = 4;
-const UIReturnKeyRoute: UIReturnKeyType = 5;
-const UIReturnKeySearch: UIReturnKeyType = 6;
-const UIReturnKeySend: UIReturnKeyType = 7;
-const UIReturnKeyYahoo: UIReturnKeyType = 8;
-const UIReturnKeyDone: UIReturnKeyType = 9;
-const UIReturnKeyEmergencyCall: UIReturnKeyType = 10;
-const UIReturnKeyContinue: UIReturnKeyType = 11;
 
 type UITextAutocapitalizationType = NSInteger;
 const UITextAutocapitalizationTypeNone: UITextAutocapitalizationType = 0;
-const UITextAutocapitalizationTypeWords: UITextAutocapitalizationType = 1;
-const UITextAutocapitalizationTypeSentences: UITextAutocapitalizationType = 2;
-const UITextAutocapitalizationTypeAllCharacters: UITextAutocapitalizationType = 3;
 
 type UITextAutocorrectionType = NSInteger;
 const UITextAutocorrectionTypeDefault: UITextAutocorrectionType = 0;
-const UITextAutocorrectionTypeNo: UITextAutocorrectionType = 1;
-const UITextAutocorrectionTypeYes: UITextAutocorrectionType = 2;
 
 type UITextSpellCheckingType = NSInteger;
 const UITextSpellCheckingTypeDefault: UITextSpellCheckingType = 0;
-const UITextSpellCheckingTypeNo: UITextSpellCheckingType = 1;
-const UITextSpellCheckingTypeYes: UITextSpellCheckingType = 2;
 
 pub const CONSTANTS: ConstantExports = &[
     // Notification names

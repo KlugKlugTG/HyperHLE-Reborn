@@ -201,9 +201,7 @@ const F_BARRIERFSYNC: FileControlCommand = 85;
 const F_ADDFILESIGS_RETURN: FileControlCommand = 97;
 const F_ADDFILESUPPL: FileControlCommand = 99;
 const F_NOCACHE: FileControlCommand = 48;
-const F_PEOFPOSMODE: FileControlCommand = 3;
 // used as seek whence, not fcntl cmd
-const F_VOLPOSMODE: FileControlCommand = 4;
 // same
 
 /// File Descriptor flags.

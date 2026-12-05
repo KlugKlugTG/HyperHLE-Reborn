@@ -170,7 +170,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         return msg_class![env; NSArray array];
     };
     let port = host.resolved_port as u16;
-    drop(host);
 
     // Build the guest sockaddr_in: sin_len, sin_family, sin_port (BE), addr.
     let mut sa = [0u8; 16];
@@ -202,7 +201,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
     host.txt_data = data;
     let service = host.service;
-    drop(host);
     if service != nil {
         cf_service_set_txt_data_with_dict(env, service, data);
     }
@@ -229,7 +227,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         let type_id = host.type_;
         let name_id = host.name;
         let port = host.port;
-        drop(host);
         let domain = domain_id
             .map(|d| {
                 let s = to_rust_string(env, d).into_owned();
@@ -257,7 +254,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         {
             let host2 = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
             let txt = host2.txt_data;
-            drop(host2);
             if txt != nil {
                 cf_service_set_txt_data_with_dict(env, service, txt);
             }
@@ -287,7 +283,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
     let was = host.published;
     host.published = false;
-    drop(host);
     if was {
         let delegate = env.objc.borrow::<NSNetServiceHostObject>(this).delegate;
         if delegate != nil {
@@ -495,7 +490,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host = env.objc.borrow_mut::<NSNetServiceBrowserHostObject>(this);
     let was = host.searching;
     host.searching = false;
-    drop(host);
     if was {
         let delegate = env.objc.borrow::<NSNetServiceBrowserHostObject>(this).delegate;
         if delegate != nil {

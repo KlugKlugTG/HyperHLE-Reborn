@@ -22,7 +22,6 @@ pub type CFWriteStreamRef = CFTypeRef;
 // CFStreamStatus
 type CFStreamStatus = i32;
 const kCFStreamStatusNotOpen: CFStreamStatus = 0;
-const kCFStreamStatusOpening: CFStreamStatus = 1;
 const kCFStreamStatusOpen: CFStreamStatus = 2;
 const kCFStreamStatusReading: CFStreamStatus = 3;
 const kCFStreamStatusWriting: CFStreamStatus = 4;
@@ -32,12 +31,6 @@ const kCFStreamStatusError: CFStreamStatus = 7;
 
 // CFStreamEventType flags
 type CFStreamEventType = u32;
-const kCFStreamEventNone: CFStreamEventType = 0;
-const kCFStreamEventOpenCompleted: CFStreamEventType = 1;
-const kCFStreamEventHasBytesAvailable: CFStreamEventType = 2;
-const kCFStreamEventCanAcceptBytes: CFStreamEventType = 4;
-const kCFStreamEventErrorOccurred: CFStreamEventType = 8;
-const kCFStreamEventEndEncountered: CFStreamEventType = 16;
 
 // CFStreamErrorDomain
 type CFStreamErrorDomain = i32;

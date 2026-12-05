@@ -69,14 +69,8 @@ pub const AVAudioSessionSilenceSecondaryAudioHintTypeKey: &str =
 // MARK: - Category option flags
 
 type AVAudioSessionCategoryOptions = NSUInteger;
-const AVAudioSessionCategoryOptionMixWithOthers: AVAudioSessionCategoryOptions = 0x1;
-const AVAudioSessionCategoryOptionDuckOthers: AVAudioSessionCategoryOptions = 0x2;
-const AVAudioSessionCategoryOptionAllowBluetooth: AVAudioSessionCategoryOptions = 0x4;
-const AVAudioSessionCategoryOptionDefaultToSpeaker: AVAudioSessionCategoryOptions = 0x8;
 const AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers:
     AVAudioSessionCategoryOptions = 0x11;
-const AVAudioSessionCategoryOptionAllowBluetoothA2DP: AVAudioSessionCategoryOptions = 0x20;
-const AVAudioSessionCategoryOptionAllowAirPlay: AVAudioSessionCategoryOptions = 0x40;
 
 // MARK: - Port override
 
@@ -89,21 +83,12 @@ const AVAudioSessionPortOverrideSpeaker: AVAudioSessionPortOverride = 0x7370_6b7
 // MARK: - Interruption type
 
 type AVAudioSessionInterruptionType = NSUInteger;
-const AVAudioSessionInterruptionTypeBegan: AVAudioSessionInterruptionType = 1;
-const AVAudioSessionInterruptionTypeEnded: AVAudioSessionInterruptionType = 0;
 
 // MARK: - Route change reason
 
 type AVAudioSessionRouteChangeReason = NSUInteger;
-const AVAudioSessionRouteChangeReasonUnknown: AVAudioSessionRouteChangeReason = 0;
-const AVAudioSessionRouteChangeReasonNewDeviceAvailable: AVAudioSessionRouteChangeReason = 1;
-const AVAudioSessionRouteChangeReasonOldDeviceUnavailable: AVAudioSessionRouteChangeReason = 2;
-const AVAudioSessionRouteChangeReasonCategoryChange: AVAudioSessionRouteChangeReason = 3;
-const AVAudioSessionRouteChangeReasonOverride: AVAudioSessionRouteChangeReason = 4;
-const AVAudioSessionRouteChangeReasonWakeFromSleep: AVAudioSessionRouteChangeReason = 6;
 const AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory: AVAudioSessionRouteChangeReason =
     7;
-const AVAudioSessionRouteChangeReasonRouteConfigurationChange: AVAudioSessionRouteChangeReason = 8;
 
 // MARK: - Port types
 

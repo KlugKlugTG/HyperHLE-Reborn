@@ -244,7 +244,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     let kind = source.kind;
     let description = source.localized_description;
     let user_info = source.user_info;
-    drop(source);
     let copy: id = msg_class![env; NSProgress alloc];
     let copy: id = msg![env; copy initWithParent:nil userInfo:user_info];
     {

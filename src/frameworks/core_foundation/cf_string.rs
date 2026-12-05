@@ -54,12 +54,6 @@ pub const kCFStringNormalizationFormC: CFStringNormalizationForm = 2;
 pub const kCFStringNormalizationFormKC: CFStringNormalizationForm = 3;
 
 // String comparison options (subset of NSStringCompareOptions)
-pub const kCFCompareCaseInsensitive: CFOptionFlags = 1;
-pub const kCFCompareBackwards: CFOptionFlags = 4;
-pub const kCFCompareAnchored: CFOptionFlags = 8;
-pub const kCFCompareNonliteral: CFOptionFlags = 16;
-pub const kCFCompareLocalized: CFOptionFlags = 32;
-pub const kCFCompareNumerically: CFOptionFlags = 64;
 
 // Built-in string constants
 pub const kCFStringTransformStripCombiningMarks: &str = "StringTransformStripCombiningMarks";

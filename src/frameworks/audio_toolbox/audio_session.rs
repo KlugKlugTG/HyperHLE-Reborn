@@ -55,7 +55,6 @@ const kAudioSessionProperty_OverrideCategoryEnableBluetoothInput: AudioSessionPr
 const kAudioSessionProperty_OtherMixableAudioShouldDuck: AudioSessionPropertyID = fourcc(b"duck");
 
 // Значения категорий (из AudioSession.h)
-const kAudioSessionCategory_AmbientSound: u32 = fourcc(b"ambi");
 const kAudioSessionCategory_SoloAmbientSound: u32 = fourcc(b"solo");
 
 /// Состояние аудио-сессии. Расширено полями, которые игры обычно читают/пишут,

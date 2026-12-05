@@ -33,17 +33,13 @@ pub type CGFontPostScriptFormat = i32;
 
 /// PostScript format constants
 pub const kCGFontPostScriptFormatType1: CGFontPostScriptFormat = 1;
-pub const kCGFontPostScriptFormatType3: CGFontPostScriptFormat = 3;
 pub const kCGFontPostScriptFormatType42: CGFontPostScriptFormat = 42;
 
 /// Special glyph index values
 pub const kCGFontIndexInvalid: CGFontIndex = 0xFFFF;
 pub const kCGFontIndexMax: CGFontIndex = 0xFFFE;
-pub const kCGGlyphMax: CGGlyph = kCGFontIndexMax;
 
 // Text encoding constants for CGContextSelectFont
-pub const kCGEncodingFontSpecific: i32 = 0;
-pub const kCGEncodingMacRoman: i32 = 1;
 
 // =========================================================================
 // MARK: - Host Object

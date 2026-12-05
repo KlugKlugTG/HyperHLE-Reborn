@@ -23,7 +23,6 @@ pub type UIPageViewControllerSpineLocation = NSInteger;
 
 pub const UI_PAGE_VIEW_CONTROLLER_TRANSITION_STYLE_PAGE_CURL: UIPageViewControllerTransitionStyle =
     0;
-pub const UI_PAGE_VIEW_CONTROLLER_TRANSITION_STYLE_SCROLL: UIPageViewControllerTransitionStyle = 1;
 pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_ORIENTATION_HORIZONTAL:
     UIPageViewControllerNavigationOrientation = 0;
 pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_ORIENTATION_VERTICAL:
@@ -33,8 +32,6 @@ pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_DIRECTION_FORWARD:
 pub const UI_PAGE_VIEW_CONTROLLER_NAVIGATION_DIRECTION_REVERSE:
     UIPageViewControllerNavigationDirection = 1;
 pub const UI_PAGE_VIEW_CONTROLLER_SPINE_LOCATION_MIN: UIPageViewControllerSpineLocation = 1;
-pub const UI_PAGE_VIEW_CONTROLLER_SPINE_LOCATION_MID: UIPageViewControllerSpineLocation = 2;
-pub const UI_PAGE_VIEW_CONTROLLER_SPINE_LOCATION_MAX: UIPageViewControllerSpineLocation = 3;
 
 #[derive(Default)]
 struct UIPageViewControllerHostObject {

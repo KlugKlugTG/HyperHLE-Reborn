@@ -16,21 +16,12 @@ use crate::objc::{
 
 type NSStreamStatus = NSUInteger;
 const NSStreamStatusNotOpen: NSStreamStatus = 0;
-const NSStreamStatusOpening: NSStreamStatus = 1;
 const NSStreamStatusOpen: NSStreamStatus = 2;
-const NSStreamStatusReading: NSStreamStatus = 3;
-const NSStreamStatusWriting: NSStreamStatus = 4;
 const NSStreamStatusAtEnd: NSStreamStatus = 5;
 const NSStreamStatusClosed: NSStreamStatus = 6;
 const NSStreamStatusError: NSStreamStatus = 7;
 
 type NSStreamEvent = NSUInteger;
-const NSStreamEventNone: NSStreamEvent = 0;
-const NSStreamEventOpenCompleted: NSStreamEvent = 1 << 0;
-const NSStreamEventHasBytesAvailable: NSStreamEvent = 1 << 1;
-const NSStreamEventCanAcceptBytes: NSStreamEvent = 1 << 2;
-const NSStreamEventErrorOccurred: NSStreamEvent = 1 << 3;
-const NSStreamEventEndEncountered: NSStreamEvent = 1 << 4;
 
 // MARK: - Property key constants (as &str for get_static_str)
 pub const NSStreamDataWrittenToMemoryStreamKey: &str = "NSStreamDataWrittenToMemoryStreamKey";

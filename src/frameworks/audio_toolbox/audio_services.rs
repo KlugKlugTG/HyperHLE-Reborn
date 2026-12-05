@@ -28,7 +28,6 @@ pub type SystemSoundID = u32;
 type AudioServicesSystemSoundCompletionProc = u32; // guest function pointer
 
 const kAudioServicesUnsupportedPropertyError: OSStatus = fourcc(b"pty?") as _;
-const kAudioServicesBadSystemSoundIDError: OSStatus = fourcc(b"!ids") as _;
 const kAudioServicesSystemSoundUnspecifiedError: OSStatus = -1500;
 
 const kSystemSoundID_Vibrate: SystemSoundID = 0x00000FFF;

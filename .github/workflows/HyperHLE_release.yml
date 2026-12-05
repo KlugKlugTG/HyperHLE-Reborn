@@ -232,12 +232,37 @@ jobs:
           cmakeVersion: "4.5.1"
 
       - name: Build
+        id: linux-build
         run: cargo build --locked --release
 
       - name: Clippy
-        run: cargo clippy --locked --release -- --deny warnings
+        id: clippy
+        run: |
+          set -o pipefail
+          cargo clippy --locked --release --message-format=json -- --deny warnings |
+            python3 -c '
+          import json
+          import os
+          import sys
+
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "clippy.jsonl"), "w") as output:
+              for line in sys.stdin:
+                  event = json.loads(line)
+                  if event.get("reason") == "compiler-message":
+                      output.write(line)
+                      print(event["message"].get("rendered") or "", end="", flush=True)
+          '
+
+      - name: Upload Clippy diagnostics
+        if: ${{ failure() && steps.clippy.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: clippy-diagnostics
+          path: ${{ runner.temp }}/clippy.jsonl
+          if-no-files-found: error
 
       - name: Rust documentation
+        if: ${{ !cancelled() && steps.linux-build.outcome == 'success' }}
         run: cargo doc --locked --release
         env:
           RUSTDOCFLAGS: --deny warnings --document-private-items

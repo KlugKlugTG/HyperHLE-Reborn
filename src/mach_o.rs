@@ -534,7 +534,7 @@ impl MachO {
                         had_invalid_slice = true;
                         continue;
                     }
-                    if best_priority.map_or(true, |best| priority > best) {
+                    if best_priority.is_none_or(|best| priority > best) {
                         best_subslice = Some(subslice);
                         best_priority = Some(priority);
                     }

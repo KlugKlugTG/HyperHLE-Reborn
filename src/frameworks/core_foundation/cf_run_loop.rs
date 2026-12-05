@@ -89,16 +89,11 @@ impl HostObject for CFRunLoopObserverHostObject {}
 
 // CFRunLoopRunResult
 const kCFRunLoopRunFinished: i32 = 1;
-const kCFRunLoopRunStopped: i32 = 2;
-const kCFRunLoopRunTimedOut: i32 = 3;
-const kCFRunLoopRunHandledSource: i32 = 4;
 
 // CFRunLoopActivity flags
 pub(crate) type CFRunLoopActivity = u32;
 pub(crate) const kCFRunLoopEntry: CFRunLoopActivity = 1 << 0;
 pub(crate) const kCFRunLoopBeforeTimers: CFRunLoopActivity = 1 << 1;
-pub(crate) const kCFRunLoopBeforeSources: CFRunLoopActivity = 1 << 2;
-pub(crate) const kCFRunLoopBeforeWaiting: CFRunLoopActivity = 1 << 5;
 pub(crate) const kCFRunLoopAfterWaiting: CFRunLoopActivity = 1 << 6;
 pub(crate) const kCFRunLoopExit: CFRunLoopActivity = 1 << 7;
 

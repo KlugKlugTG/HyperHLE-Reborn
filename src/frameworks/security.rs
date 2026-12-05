@@ -26,13 +26,8 @@ pub type OSStatus = i32;
 pub const ERR_SEC_SUCCESS: OSStatus = 0;
 pub const ERR_SEC_UNIMPLEMENTED: OSStatus = -4;
 pub const ERR_SEC_PARAM: OSStatus = -50;
-pub const ERR_SEC_ALLOC_FAILED: OSStatus = -108;
 pub const ERR_SEC_NOT_AVAILABLE: OSStatus = -25291;
 pub const ERR_SEC_ITEM_NOT_FOUND: OSStatus = -25300;
-pub const ERR_SEC_DUPLICATE_ITEM: OSStatus = -25299;
-pub const ERR_SEC_DECODE: OSStatus = -26275;
-pub const ERR_SEC_AUTH_FAILED: OSStatus = -25293;
-pub const ERR_SEC_INTERACTION_NOT_ALLOWED: OSStatus = -25308;
 
 // =========================================================================
 // MARK: - Opaque type aliases
@@ -51,13 +46,7 @@ pub type SecRandomRef = CFTypeRef;
 // SecTrustResultType
 pub type SecTrustResultType = u32;
 
-pub const kSecTrustResultInvalid: SecTrustResultType = 0;
-pub const kSecTrustResultProceed: SecTrustResultType = 1;
-pub const kSecTrustResultDeny: SecTrustResultType = 3;
 pub const kSecTrustResultUnspecified: SecTrustResultType = 4;
-pub const kSecTrustResultRecoverableTrustFailure: SecTrustResultType = 5;
-pub const kSecTrustResultFatalTrustFailure: SecTrustResultType = 6;
-pub const kSecTrustResultOtherError: SecTrustResultType = 7;
 
 // =========================================================================
 // MARK: - SecItem (Keychain)

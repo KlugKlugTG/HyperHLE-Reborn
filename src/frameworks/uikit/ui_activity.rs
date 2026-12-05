@@ -29,7 +29,6 @@ use crate::objc::{
 
 pub type UIActivityCategory = NSInteger;
 pub const UIActivityCategoryAction: UIActivityCategory = 0;
-pub const UIActivityCategoryShare: UIActivityCategory = 1;
 
 #[derive(Default)]
 pub struct UIActivityItemProviderHostObject {

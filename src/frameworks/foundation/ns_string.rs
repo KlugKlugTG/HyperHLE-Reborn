@@ -46,7 +46,6 @@ pub const NSNEXTSTEPStringEncoding: NSUInteger = 2;
 pub const NSJapaneseEUCStringEncoding: NSUInteger = 3;
 pub const NSUTF8StringEncoding: NSUInteger = 4;
 pub const NSISOLatin1StringEncoding: NSUInteger = 5;
-pub const NSNonLossyASCIIStringEncoding: NSUInteger = 7;
 pub const NSShiftJISStringEncoding: NSUInteger = 8;
 pub const NSISOLatin2StringEncoding: NSUInteger = 9;
 pub const NSUnicodeStringEncoding: NSUInteger = 10;
@@ -610,10 +609,10 @@ fn enumerate_string_units(
             BY_WORDS => {
                 // Keep whitespace runs and word runs separate, like Apple:
                 // a word is a run of non-whitespace code units.
-                let word = !utf16_char_at(units, i).map_or(false, char::is_whitespace);
+                let word = !utf16_char_at(units, i).is_some_and(char::is_whitespace);
                 j = i + utf16_char_len(units, i);
                 while j < end {
-                    let this_word = !utf16_char_at(units, j).map_or(false, char::is_whitespace);
+                    let this_word = !utf16_char_at(units, j).is_some_and(char::is_whitespace);
                     if this_word != word {
                         break;
                     }

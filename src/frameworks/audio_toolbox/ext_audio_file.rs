@@ -71,9 +71,7 @@ pub type ExtAudioFileRef = MutPtr<OpaqueExtAudioFileID>;
 
 const kExtAudioFileError_InvalidProperty: OSStatus = fourcc(b"pty?") as _;
 const kExtAudioFileError_InvalidPropertySize: OSStatus = fourcc(b"!siz") as _;
-const kExtAudioFileError_NonPCMClientFormat: OSStatus = fourcc(b"!pcm") as _;
 const kExtAudioFileError_InvalidOperationOrder: OSStatus = fourcc(b"ord?") as _;
-const kExtAudioFileError_InvalidDataFormat: OSStatus = fourcc(b"fmt?") as _;
 
 // ---------------------------------------------------------------------------
 // Property IDs

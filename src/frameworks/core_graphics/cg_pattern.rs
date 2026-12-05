@@ -38,9 +38,6 @@ pub type CGPatternRef = CFTypeRef;
 /// of pattern tiles. We retain the value verbatim for compatibility with
 /// guest code that round-trips it.
 pub type CGPatternTiling = i32;
-pub const kCGPatternTilingNoDistortion: CGPatternTiling = 0;
-pub const kCGPatternTilingConstantSpacingMinimalDistortion: CGPatternTiling = 1;
-pub const kCGPatternTilingConstantSpacing: CGPatternTiling = 2;
 
 /// Mirrors Apple's `CGPatternCallbacks` struct layout:
 ///

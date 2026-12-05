@@ -32,7 +32,6 @@ use crate::Environment;
 
 pub type NSJSONReadingOptions = NSUInteger;
 pub const NSJSONReadingMutableContainers: NSJSONReadingOptions = 1 << 0;
-pub const NSJSONReadingMutableLeaves: NSJSONReadingOptions = 1 << 1;
 pub const NSJSONReadingAllowFragments: NSJSONReadingOptions = 1 << 2;
 
 pub type NSJSONWritingOptions = NSUInteger;

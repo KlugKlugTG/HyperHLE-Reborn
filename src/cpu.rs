@@ -168,7 +168,7 @@ impl Cpu {
             .unwrap();
         let fastmem_enabled = direct_memory_access
             .as_deref_mut()
-            .map_or(false, Mem::enable_fastmem);
+            .is_some_and(Mem::enable_fastmem);
         // Safety: the direct memory access pointer will be retained directly by
         // the dynarmic wrapper and indirectly by cached JIT code, so we must
         // ensure we only execute the CPU while holding a &mut on the Mem object

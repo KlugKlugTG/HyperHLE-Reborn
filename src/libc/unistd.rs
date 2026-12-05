@@ -777,9 +777,6 @@ const IOPOL_SCOPE_THREAD: i32 = 1;
 /// until the guest has set something else.
 const IOPOL_DEFAULT: i32 = 0;
 const IOPOL_IMPORTANT: i32 = 1;
-const IOPOL_PASSIVE: i32 = 2;
-const IOPOL_THROTTLE: i32 = 3;
-const IOPOL_UTILITY: i32 = 4;
 const IOPOL_STANDARD: i32 = 5;
 
 /// Per-thread I/O policy for `IOPOL_TYPE_DISK`, mirroring the kernel's

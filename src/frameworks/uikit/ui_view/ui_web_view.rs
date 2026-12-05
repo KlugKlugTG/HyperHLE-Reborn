@@ -23,21 +23,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // UIWebViewNavigationType constants
 pub type UIWebViewNavigationType = i32;
-pub const UIWebViewNavigationTypeLinkClicked: UIWebViewNavigationType = 0;
-pub const UIWebViewNavigationTypeFormSubmitted: UIWebViewNavigationType = 1;
-pub const UIWebViewNavigationTypeBackForward: UIWebViewNavigationType = 2;
-pub const UIWebViewNavigationTypeReload: UIWebViewNavigationType = 3;
-pub const UIWebViewNavigationTypeFormResubmitted: UIWebViewNavigationType = 4;
-pub const UIWebViewNavigationTypeOther: UIWebViewNavigationType = 5;
 
 // UIDataDetectorTypes bitmask
 pub type UIDataDetectorTypes = NSUInteger;
 pub const UIDataDetectorTypePhoneNumber: UIDataDetectorTypes = 1 << 0;
-pub const UIDataDetectorTypeLink: UIDataDetectorTypes = 1 << 1;
-pub const UIDataDetectorTypeAddress: UIDataDetectorTypes = 1 << 2;
-pub const UIDataDetectorTypeCalendarEvent: UIDataDetectorTypes = 1 << 3;
-pub const UIDataDetectorTypeNone: UIDataDetectorTypes = 0;
-pub const UIDataDetectorTypeAll: UIDataDetectorTypes = u32::MAX as UIDataDetectorTypes;
 
 /// A load that was initiated while the view had no on-screen extent (or
 /// the host window wasn't ready), so the native overlay could not be

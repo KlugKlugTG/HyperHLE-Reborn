@@ -126,14 +126,10 @@ const kAudioFileUnsupportedDataFormatError: OSStatus = fourcc(b"fmt?") as _;
 pub const kAudioFileUnsupportedPropertyError: OSStatus = fourcc(b"pty?") as _;
 pub const kAudioFileBadPropertySizeError: OSStatus = fourcc(b"!siz") as _;
 const kAudioFilePermissionsError: OSStatus = fourcc(b"prm?") as _;
-const kAudioFileNotOptimizedError: OSStatus = fourcc(b"optm") as _;
-const kAudioFileInvalidChunkError: OSStatus = fourcc(b"chk?") as _;
 const kAudioFileDoesNotAllow64BitDataSizeError: OSStatus = fourcc(b"off?") as _;
 const kAudioFileInvalidPacketOffsetError: OSStatus = fourcc(b"pck?") as _;
-const kAudioFileInvalidFileError: OSStatus = fourcc(b"dta?") as _;
 const kAudioFileOperationNotSupportedError: OSStatus = fourcc(b"op??") as _;
 const kAudioFileNotOpenError: OSStatus = -38;
-const kAudioFileEndOfFileError: OSStatus = eofErr;
 const kAudioFilePositionError: OSStatus = -40;
 #[allow(dead_code)]
 const kAudioFileFileNotFoundError: OSStatus = -43;
@@ -151,8 +147,6 @@ fn audiofile_dummy_on_error_enabled() -> bool {
 
 type AudioFilePermissions = i8;
 pub const kAudioFileReadPermission: AudioFilePermissions = 1;
-pub const kAudioFileWritePermission: AudioFilePermissions = 2;
-pub const kAudioFileReadWritePermission: AudioFilePermissions = 3;
 
 type AudioFileTypeID = u32;
 pub const kAudioFileCAFType: AudioFileTypeID = fourcc(b"caff");

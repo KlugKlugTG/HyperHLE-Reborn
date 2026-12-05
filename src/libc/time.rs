@@ -47,7 +47,6 @@ pub type time_t = i32;
 #[allow(non_camel_case_types)]
 type clock_t = u64;
 
-const CLOCKS_PER_SEC: clock_t = 1000000;
 
 fn clock(env: &mut Environment) -> clock_t {
     // ИСПРАВЛЕНИЕ: Возвращаем точное время в микросекундах (а не усекаем до

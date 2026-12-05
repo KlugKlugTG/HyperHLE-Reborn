@@ -18,8 +18,6 @@ use crate::Environment;
 type UIBarStyle = NSInteger;
 const UIBarStyleDefault: UIBarStyle = 0;
 const UIBarStyleBlack: UIBarStyle = 1;
-const UIBarStyleBlackOpaque: UIBarStyle = 2;
-const UIBarStyleBlackTranslucent: UIBarStyle = 3;
 
 #[derive(Default)]
 struct UINavigationBarHostObject {

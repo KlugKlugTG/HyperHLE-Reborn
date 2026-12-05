@@ -3284,8 +3284,8 @@ unsafe fn ensure_present_program(gles: &mut dyn GLES) -> Option<PresentProgram> 
     gles.AttachShader(prog, fs);
     // Bind to high attribute slots so we never collide with the app's
     // attribute layout (which typically starts at 0).
-    gles.BindAttribLocation(prog, 6, b"aPos\0".as_ptr() as *const _);
-    gles.BindAttribLocation(prog, 7, b"aUV\0".as_ptr() as *const _);
+    gles.BindAttribLocation(prog, 6, c"aPos".as_ptr());
+    gles.BindAttribLocation(prog, 7, c"aUV".as_ptr());
     gles.LinkProgram(prog);
     gles.GetProgramiv(prog, gles2::LINK_STATUS, &mut ok);
     if ok == 0 {
@@ -3304,10 +3304,10 @@ unsafe fn ensure_present_program(gles: &mut dyn GLES) -> Option<PresentProgram> 
         return None;
     }
 
-    let a_pos = gles.GetAttribLocation(prog, b"aPos\0".as_ptr() as *const _);
-    let a_uv = gles.GetAttribLocation(prog, b"aUV\0".as_ptr() as *const _);
-    let u_tex = gles.GetUniformLocation(prog, b"uTex\0".as_ptr() as *const _);
-    let u_tex_mat = gles.GetUniformLocation(prog, b"uTexMat\0".as_ptr() as *const _);
+    let a_pos = gles.GetAttribLocation(prog, c"aPos".as_ptr());
+    let a_uv = gles.GetAttribLocation(prog, c"aUV".as_ptr());
+    let u_tex = gles.GetUniformLocation(prog, c"uTex".as_ptr());
+    let u_tex_mat = gles.GetUniformLocation(prog, c"uTexMat".as_ptr());
 
     let result = PresentProgram {
         program: prog,

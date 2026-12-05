@@ -1495,7 +1495,7 @@ fn wrap_raw_aac_as_adts(
             .filter_map(|&(off, len)| {
                 let off = off as usize;
                 let len = len as usize;
-                if len == 0 || off.checked_add(len).map_or(true, |end| end > data.len()) {
+                if len == 0 || off.checked_add(len).is_none_or(|end| end > data.len()) {
                     None
                 } else {
                     Some((off, len))

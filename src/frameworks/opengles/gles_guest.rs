@@ -5118,7 +5118,7 @@ fn glLinkProgram(env: &mut Environment, program: GLuint) {
         let app_bound = shadow
             .guest_bound_attribs
             .get(&program)
-            .map_or(false, |names| !names.is_empty());
+            .is_some_and(|names| !names.is_empty());
         // The option needs the driver's own locations, see
         // `Options::reverse_attrib_locations`.
         if gles.is_es2() && !app_bound && !reverse_locations {
@@ -5645,7 +5645,7 @@ fn hoist_shader_extension_directives(source: &str) -> String {
                     || !after_kw
                         .chars()
                         .next()
-                        .map_or(false, |c| c.is_ascii_alphanumeric() || c == '_')
+                        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
                 {
                     Some(format!("#extension{}", after_kw))
                 } else {
@@ -6567,7 +6567,7 @@ fn parse_uniform_array_declarations(
             .map(|(i, _)| i)
             .unwrap_or(0);
         let name = &before[name_start..];
-        if name.is_empty() || name.bytes().next().map_or(true, |b| b.is_ascii_digit()) {
+        if name.is_empty() || name.bytes().next().is_none_or(|b| b.is_ascii_digit()) {
             continue;
         }
         // The type token is the last whitespace-separated token before the
@@ -6607,7 +6607,7 @@ fn rewrite_uniform_array_sizes(
                 .map(|(_, size)| (d.digits_span, *size))
         })
         .collect();
-    spans.sort_by(|a, b| b.0 .0.cmp(&a.0 .0));
+    spans.sort_by_key(|a| std::cmp::Reverse(a.0 .0));
     let mut out = source.to_string();
     for ((s, e), size) in spans {
         out.replace_range(s..e, &size.to_string());
@@ -9123,7 +9123,6 @@ const GL_UNSIGNALED: GLenum = 0x9118;
 const GL_SIGNALED: GLenum = 0x9119;
 const GL_ALREADY_SIGNALED: GLenum = 0x911A;
 const GL_TIMEOUT_EXPIRED: GLenum = 0x911B;
-const GL_CONDITION_SATISFIED: GLenum = 0x911C;
 const GL_WAIT_FAILED: GLenum = 0x911D;
 const GL_TIMEOUT_IGNORED: u64 = u64::MAX;
 

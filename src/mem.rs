@@ -497,7 +497,7 @@ pub(crate) fn note_allocation_site(site: VAddr, size: GuestUSize) {
         None => sites.push((site, u64::from(size), 1)),
     }
     if sites.len() > ALLOCATION_SITE_SLOTS {
-        sites.sort_by(|a, b| b.1.cmp(&a.1));
+        sites.sort_by_key(|a| std::cmp::Reverse(a.1));
         sites.truncate(ALLOCATION_SITE_SLOTS);
     }
     let total: u64 = sites.iter().map(|entry| entry.1).sum();
@@ -520,7 +520,7 @@ pub(crate) fn note_allocation_site(site: VAddr, size: GuestUSize) {
         guest_heap_bytes() / (1024 * 1024)
     );
     let mut biggest: Vec<(VAddr, u64, u64)> = sites.clone();
-    biggest.sort_by(|a, b| b.1.cmp(&a.1));
+    biggest.sort_by_key(|a| std::cmp::Reverse(a.1));
     for (site, bytes, allocations) in biggest {
         log!(
             "Warning:   returns to {:#010x}: {} KiB in {} allocations",

@@ -244,7 +244,7 @@ impl Environment {
                             "Warning: pthread_mutex_lock: non-error-checking mutex #{mutex_id} would deadlock on thread {current_thread}; granting phantom lock instead (real iOS would deadlock here).",
                         );
                     }
-                    *mutex
+                    mutex
                         .phantom_locks
                         .entry(current_thread)
                         .and_modify(|c| *c += 1)

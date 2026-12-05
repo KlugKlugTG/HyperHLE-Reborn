@@ -111,7 +111,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         let is_ipad = env
             .options
             .device_family
-            .map_or(false, |family| family.is_ipad());
+            .is_some_and(|family| family.is_ipad());
         let candidates: Vec<String> = if is_ipad {
             vec![
                 stem.clone(),

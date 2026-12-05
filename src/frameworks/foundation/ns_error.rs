@@ -23,22 +23,10 @@ pub const NSMachErrorDomain: &str = "NSMachErrorDomain";
 // Common Cocoa error codes
 pub const NSFileReadNoSuchFileError: NSInteger = 260;
 pub const NSFileReadUnknownError: NSInteger = 256;
-pub const NSFileWriteUnknownError: NSInteger = 512;
-pub const NSFileWriteNoPermissionError: NSInteger = 513;
-pub const NSFileWriteOutOfSpaceError: NSInteger = 640;
-pub const NSKeyValueValidationError: NSInteger = 1024;
-pub const NSFormattingError: NSInteger = 2048;
-pub const NSUserCancelledError: NSInteger = 3072;
-pub const NSFeatureUnsupportedError: NSInteger = 3328;
-pub const NSExecutableNotLoadableError: NSInteger = 3584;
 pub const NSPropertyListReadCorruptError: NSInteger = 3840;
 
 // Common URL error codes
-pub const NSURLErrorUnknown: NSInteger = -1;
-pub const NSURLErrorCancelled: NSInteger = -999;
-pub const NSURLErrorBadURL: NSInteger = -1000;
 pub const NSURLErrorTimedOut: NSInteger = -1001;
-pub const NSURLErrorNotConnectedToInternet: NSInteger = -1009;
 
 // UserInfo dictionary keys (as Rust string literals — exported as constants
 // below)

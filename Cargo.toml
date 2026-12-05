@@ -116,17 +116,6 @@ touchHLE_openal_soft_wrapper = { path = "src/audio/openal_soft_wrapper" }
 touchHLE_pvrt_decompress_wrapper = { path = "src/image/pvrt_decompress_wrapper" }
 touchHLE_stb_image_wrapper = { path = "src/image/stb_image_wrapper" }
 touchHLE_version = { path = "src/version" }
-windows-sys = { version = "0.101.0", features = [
-    "Win32_Foundation",
-    "Win32_System_Memory",
-    "Win32_System_Diagnostics_Debug",
-    "Win32_System_Kernel",
-    "Win32_System_Threading",
-    "Win32_System_ProcessStatus",
-    "Win32_System_Performance",
-    "Win32_UI_Shell",
-    "Win32_UI_WindowsAndMessaging",
-] }
 nibarchive = "0.1.0"
 libc = "0.2.191"
 corosensei = "0.3.4"
@@ -142,6 +131,19 @@ serde_json = "1.0.154"
 # Blocking HTTP client used to give NSURLConnection / NSURLSession real
 # networking (pure-Rust TLS via rustls, so no system OpenSSL dependency).
 ureq = "3.5.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_System_Memory",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Kernel",
+    "Win32_System_Threading",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Performance",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [build-dependencies]
 cargo-license = "0.7.0"

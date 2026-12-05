@@ -160,9 +160,6 @@ unsafe impl SafeRead for AudioUnitConnection {}
 const kAudioUnitScope_Global: AudioUnitScope = 0;
 const kAudioUnitScope_Input: AudioUnitScope = 1;
 const kAudioUnitScope_Output: AudioUnitScope = 2;
-const kAudioUnitScope_Group: AudioUnitScope = 3;
-const kAudioUnitScope_Part: AudioUnitScope = 4;
-const kAudioUnitScope_Note: AudioUnitScope = 5;
 
 // =========================================================================
 // MARK: - Константы Property ID
@@ -171,43 +168,20 @@ const kAudioUnitScope_Note: AudioUnitScope = 5;
 const kAudioUnitProperty_ClassInfo: AudioUnitPropertyID = 0;
 const kAudioUnitProperty_MakeConnection: AudioUnitPropertyID = 1;
 const kAudioUnitProperty_SampleRate: AudioUnitPropertyID = 2;
-const kAudioUnitProperty_ParameterList: AudioUnitPropertyID = 3;
-const kAudioUnitProperty_ParameterInfo: AudioUnitPropertyID = 4;
-const kAudioUnitProperty_CPULoad: AudioUnitPropertyID = 6;
 const kAudioUnitProperty_StreamFormat: AudioUnitPropertyID = 8;
 const kAudioUnitProperty_ElementCount: AudioUnitPropertyID = 11;
 const kAudioUnitProperty_Latency: AudioUnitPropertyID = 12;
-const kAudioUnitProperty_SupportedNumChannels: AudioUnitPropertyID = 13;
 const kAudioUnitProperty_MaximumFramesPerSlice: AudioUnitPropertyID = 14;
-const kAudioUnitProperty_ParameterValueStrings: AudioUnitPropertyID = 16;
 const kAudioUnitProperty_AudioChannelLayout: AudioUnitPropertyID = 19;
-const kAudioUnitProperty_TailTime: AudioUnitPropertyID = 20;
 const kAudioUnitProperty_BypassEffect: AudioUnitPropertyID = 21;
 const kAudioUnitProperty_LastRenderError: AudioUnitPropertyID = 22;
 const kAudioUnitProperty_SetRenderCallback: AudioUnitPropertyID = 23;
-const kAudioUnitProperty_FactoryPresets: AudioUnitPropertyID = 24;
-const kAudioUnitProperty_RenderQuality: AudioUnitPropertyID = 26;
-const kAudioUnitProperty_HostCallbacks: AudioUnitPropertyID = 27;
 const kAudioUnitProperty_InPlaceProcessing: AudioUnitPropertyID = 29;
-const kAudioUnitProperty_ElementName: AudioUnitPropertyID = 30;
-const kAudioUnitProperty_SupportedChannelLayoutTags: AudioUnitPropertyID = 32;
-const kAudioUnitProperty_PresentPreset: AudioUnitPropertyID = 36;
-const kAudioUnitProperty_DependentParameters: AudioUnitPropertyID = 45;
-const kAudioUnitProperty_InputSamplesInOutput: AudioUnitPropertyID = 49;
 const kAudioUnitProperty_ShouldAllocateBuffer: AudioUnitPropertyID = 51;
-const kAudioUnitProperty_FrequencyResponse: AudioUnitPropertyID = 52;
-const kAudioUnitProperty_ParameterHistoryInfo: AudioUnitPropertyID = 53;
-const kAudioUnitProperty_NickName: AudioUnitPropertyID = 54;
-const kAudioUnitProperty_OfflineRender: AudioUnitPropertyID = 37;
-const kAudioUnitProperty_ParameterIDName: AudioUnitPropertyID = 34;
 const kAudioOutputUnitProperty_EnableIO: AudioUnitPropertyID = 2003;
 const kAudioOutputUnitProperty_HasIO: AudioUnitPropertyID = 2006;
-const kAudioOutputUnitProperty_StartTime: AudioUnitPropertyID = 2004;
 const kAudioOutputUnitProperty_SetInputCallback: AudioUnitPropertyID = 2005;
 const kAudioOutputUnitProperty_IsRunning: AudioUnitPropertyID = 2001;
-const kAudioMixerProperty_Volume: AudioUnitPropertyID = 7;
-const kAudioMixerProperty_Metering: AudioUnitPropertyID = 1003;
-const kAudioUnitProperty_MeteringMode: AudioUnitPropertyID = 1003;
 
 // 3D Mixer Property IDs
 const kAudioUnitProperty_3DMixerDistanceParams: AudioUnitPropertyID = fourcc(b"3ddp");

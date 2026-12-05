@@ -85,11 +85,7 @@ struct NSThreadHostObject {
 impl HostObject for NSThreadHostObject {}
 
 // NSQualityOfService constants
-const QOS_CLASS_USER_INTERACTIVE: i32 = 0x21;
-const QOS_CLASS_USER_INITIATED: i32 = 0x19;
 const QOS_CLASS_DEFAULT: i32 = 0x15;
-const QOS_CLASS_UTILITY: i32 = 0x11;
-const QOS_CLASS_BACKGROUND: i32 = 0x09;
 
 pub const CLASSES: ClassExports = objc_classes! {
 

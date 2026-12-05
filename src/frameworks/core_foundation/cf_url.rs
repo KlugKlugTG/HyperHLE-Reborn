@@ -38,15 +38,11 @@ pub const kCFURLWindowsPathStyle: CFURLPathStyle = 2;
 // URL component indices
 pub type CFURLComponentType = CFIndex;
 pub const kCFURLComponentScheme: CFURLComponentType = 1;
-pub const kCFURLComponentNetLocation: CFURLComponentType = 2;
 pub const kCFURLComponentPath: CFURLComponentType = 3;
-pub const kCFURLComponentResourceSpecifier: CFURLComponentType = 4;
 pub const kCFURLComponentUser: CFURLComponentType = 5;
 pub const kCFURLComponentPassword: CFURLComponentType = 6;
-pub const kCFURLComponentUserInfo: CFURLComponentType = 7;
 pub const kCFURLComponentHost: CFURLComponentType = 8;
 pub const kCFURLComponentPort: CFURLComponentType = 9;
-pub const kCFURLComponentParameterString: CFURLComponentType = 10;
 pub const kCFURLComponentQuery: CFURLComponentType = 11;
 pub const kCFURLComponentFragment: CFURLComponentType = 12;
 

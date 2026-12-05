@@ -30,11 +30,7 @@ pub const kCGImageAlphaOnly: CGImageAlphaInfo = 7;
 
 pub type CGImageSourceRef = CFTypeRef;
 pub type CGImageSourceStatus = i32;
-pub const kCGImageStatusUnexpectedEOF: CGImageSourceStatus = -5;
 pub const kCGImageStatusInvalidData: CGImageSourceStatus = -4;
-pub const kCGImageStatusUnknownType: CGImageSourceStatus = -3;
-pub const kCGImageStatusReadingHeader: CGImageSourceStatus = -2;
-pub const kCGImageStatusIncomplete: CGImageSourceStatus = -1;
 pub const kCGImageStatusComplete: CGImageSourceStatus = 0;
 
 pub type CGImageByteOrderInfo = u32;

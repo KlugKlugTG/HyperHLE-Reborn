@@ -101,22 +101,14 @@ pub const FUNCTIONS: FunctionExports = &[
 ];
 
 // MARK: - CLAuthorizationStatus constants
-const CL_AUTHORIZATION_STATUS_NOT_DETERMINED: CLAuthorizationStatus = 0;
-const CL_AUTHORIZATION_STATUS_RESTRICTED: CLAuthorizationStatus = 1;
 const CL_AUTHORIZATION_STATUS_DENIED: CLAuthorizationStatus = 2;
 const CL_AUTHORIZATION_STATUS_AUTHORIZED: CLAuthorizationStatus = 3; // iOS <8 name
-const CL_AUTHORIZATION_STATUS_AUTHORIZED_ALWAYS: CLAuthorizationStatus = 3;
-const CL_AUTHORIZATION_STATUS_AUTHORIZED_WHEN_IN_USE: CLAuthorizationStatus = 4;
 
 // MARK: - CLDeviceOrientation constants (same as UIDeviceOrientation)
-const CL_DEVICE_ORIENTATION_UNKNOWN: CLDeviceOrientation = 0;
 const CL_DEVICE_ORIENTATION_PORTRAIT: CLDeviceOrientation = 1;
 
 // MARK: - CLActivityType constants
 const CL_ACTIVITY_TYPE_OTHER: CLActivityType = 1;
-const CL_ACTIVITY_TYPE_AUTOMOTIVE_NAVIGATION: CLActivityType = 2;
-const CL_ACTIVITY_TYPE_FITNESS: CLActivityType = 3;
-const CL_ACTIVITY_TYPE_OTHER_NAVIGATION: CLActivityType = 4;
 
 // MARK: - CLLocationManager host object
 

@@ -38,12 +38,8 @@ pub const UITEXT_GRANULARITY_DOCUMENT: UITextGranularity = 5;
 
 /// `UITextStorageDirection` / `UITextLayoutDirection` (from `UITextInput.h`).
 pub type UITextDirection = NSUInteger;
-pub const UITEXT_STORAGE_DIRECTION_FORWARD: UITextDirection = 0;
 pub const UITEXT_STORAGE_DIRECTION_BACKWARD: UITextDirection = 1;
 pub const UITEXT_LAYOUT_DIRECTION_LEFT: UITextDirection = 2;
-pub const UITEXT_LAYOUT_DIRECTION_RIGHT: UITextDirection = 3;
-pub const UITEXT_LAYOUT_DIRECTION_UP: UITextDirection = 4;
-pub const UITEXT_LAYOUT_DIRECTION_DOWN: UITextDirection = 5;
 
 #[derive(Default)]
 pub struct UITextPositionHostObject {

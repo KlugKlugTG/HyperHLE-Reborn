@@ -45,7 +45,6 @@ pub const CONSTANTS: ConstantExports = &[
 
 type ADAdType = NSInteger;
 const ADAdTypeBanner: ADAdType = 0;
-const ADAdTypeMediumRectangle: ADAdType = 1;
 
 type ADBannerContentSizeIdentifier = id; // NSString*
 

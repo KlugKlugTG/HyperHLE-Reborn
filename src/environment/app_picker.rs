@@ -1092,7 +1092,6 @@ const CLASSES: ClassExports = objc_classes! {
     } else {
         host.archive_store_search = true;
     }
-    drop(host);
     let _: bool = msg![env; sender resignFirstResponder];
 }
 

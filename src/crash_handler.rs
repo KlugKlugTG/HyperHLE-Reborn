@@ -172,7 +172,7 @@ mod imp {
         unsafe {
             let sym = libc::dlsym(
                 libc::RTLD_DEFAULT,
-                b"backtrace\0".as_ptr() as *const libc::c_char,
+                c"backtrace".as_ptr(),
             );
             BACKTRACE_SYM.store(sym as usize, Ordering::SeqCst);
         }
@@ -523,7 +523,7 @@ mod imp {
             resolve_backtrace();
             let mut act: libc::sigaction = unsafe { std::mem::zeroed() };
             act.sa_flags = libc::SA_SIGINFO | libc::SA_NODEFER;
-            act.sa_sigaction = handler as usize;
+            act.sa_sigaction = handler as *const () as usize;
             for &sig in &[libc::SIGSEGV, libc::SIGBUS, libc::SIGILL, libc::SIGABRT] {
                 unsafe {
                     libc::sigaction(sig, &act, std::ptr::null_mut());

@@ -40,7 +40,7 @@ pub fn patch_shadow_samplers_extension(
             let keyword_boundary = rest
                 .chars()
                 .next()
-                .map_or(true, |c| !c.is_ascii_alphanumeric() && c != '_');
+                .is_none_or(|c| !c.is_ascii_alphanumeric() && c != '_');
             if !keyword_boundary {
                 return None;
             }

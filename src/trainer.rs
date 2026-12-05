@@ -966,8 +966,8 @@ impl Trainer {
 fn format_bits_hex(bits: u64) -> String {
     match bits {
         0..=0xFF => format!("0x{:02X}", bits),
-        0..=0xFFFF => format!("0x{:04X}", bits),
-        0..=0xFFFF_FFFF => format!("0x{:08X}", bits),
+        0x100..=0xFFFF => format!("0x{:04X}", bits),
+        0x1_0000..=0xFFFF_FFFF => format!("0x{:08X}", bits),
         _ => format!("0x{:016X}", bits),
     }
 }

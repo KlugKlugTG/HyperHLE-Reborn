@@ -119,7 +119,6 @@ pub const ENOPOLICY: i32 = 103;
 pub const ENOTRECOVERABLE: i32 = 104;
 pub const EOWNERDEAD: i32 = 105;
 pub const EQFULL: i32 = 106;
-pub const ELAST: i32 = 106;
 
 #[derive(Default)]
 pub struct State {

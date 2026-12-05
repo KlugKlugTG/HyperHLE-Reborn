@@ -72,8 +72,6 @@ pub const kCFNetServiceFlagNoAutoRename: CFOptionFlags = 1;
 pub const kCFNetServiceFlagMoreComing: CFOptionFlags = 1;
 pub const kCFNetServiceFlagIsDomain: CFOptionFlags = 2;
 pub const kCFNetServiceFlagIsDefault: CFOptionFlags = 4;
-pub const kCFNetServiceFlagIsRegistrationDomain: CFOptionFlags = 4;
-pub const kCFNetServiceFlagRemove: CFOptionFlags = 8;
 
 // CFNetServiceMonitorType
 pub type CFNetServiceMonitorType = u32;
@@ -124,7 +122,6 @@ const MDNS_GROUP: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 251);
 // DNS record types used by DNS-SD.
 const TYPE_PTR: u16 = 12;
 const TYPE_TXT: u16 = 16;
-const TYPE_AAAA: u16 = 28;
 const TYPE_SRV: u16 = 33;
 const TYPE_A: u16 = 1;
 const TYPE_ANY: u16 = 255;

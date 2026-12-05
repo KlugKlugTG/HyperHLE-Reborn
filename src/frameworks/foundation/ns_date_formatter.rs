@@ -16,10 +16,6 @@ use crate::objc::{
 
 type NSDateFormatterStyle = NSUInteger;
 const NSDateFormatterNoStyle: NSDateFormatterStyle = 0;
-const NSDateFormatterShortStyle: NSDateFormatterStyle = 1;
-const NSDateFormatterMediumStyle: NSDateFormatterStyle = 2;
-const NSDateFormatterLongStyle: NSDateFormatterStyle = 3;
-const NSDateFormatterFullStyle: NSDateFormatterStyle = 4;
 
 // MARK: - Behavior constants
 

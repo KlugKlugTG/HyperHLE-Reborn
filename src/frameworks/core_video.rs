@@ -149,8 +149,6 @@ const K_CV_PIXEL_FORMAT_TYPE_420YpCbCr8BiPlanarFullRange: u32 = 0x34323066; // '
 const K_CV_PIXEL_FORMAT_TYPE_420YpCbCr8BiPlanarVideoRange: u32 = 0x34323076; // '420v'
 
 // Константы для lock flags
-const K_CV_PIXEL_BUFFER_LOCK_READ_ONLY: i32 = 0x00000001;
-const K_CV_PIXEL_BUFFER_LOCK_WRITE_ONLY: i32 = 0x00000002;
 
 // Код возврата успеха
 const K_CV_RETURN_SUCCESS: i32 = 0;

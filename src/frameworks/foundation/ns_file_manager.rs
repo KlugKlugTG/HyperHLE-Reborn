@@ -21,37 +21,24 @@ use crate::Environment;
 // Search path directories
 type NSSearchPathDirectory = NSUInteger;
 const NSApplicationDirectory: NSSearchPathDirectory = 1;
-const NSDemoApplicationDirectory: NSSearchPathDirectory = 2;
-const NSDeveloperApplicationDirectory: NSSearchPathDirectory = 3;
-const NSAdminApplicationDirectory: NSSearchPathDirectory = 4;
 const NSLibraryDirectory: NSSearchPathDirectory = 5;
-const NSDeveloperDirectory: NSSearchPathDirectory = 6;
 const NSUserDirectory: NSSearchPathDirectory = 7;
-const NSDocumentationDirectory: NSSearchPathDirectory = 8;
 const NSDocumentDirectory: NSSearchPathDirectory = 9;
-const NSCoreServiceDirectory: NSSearchPathDirectory = 10;
 const NSAutosavedInformationDirectory: NSSearchPathDirectory = 11;
 const NSDesktopDirectory: NSSearchPathDirectory = 12;
 const NSCachesDirectory: NSSearchPathDirectory = 13;
 const NSApplicationSupportDirectory: NSSearchPathDirectory = 14;
 const NSDownloadsDirectory: NSSearchPathDirectory = 15;
-const NSInputMethodsDirectory: NSSearchPathDirectory = 16;
 const NSMoviesDirectory: NSSearchPathDirectory = 17;
 const NSMusicDirectory: NSSearchPathDirectory = 18;
 const NSPicturesDirectory: NSSearchPathDirectory = 19;
-const NSPrinterDescriptionDirectory: NSSearchPathDirectory = 20;
-const NSSharedPublicDirectory: NSSearchPathDirectory = 21;
 const NSPreferencePanesDirectory: NSSearchPathDirectory = 22;
-const NSItemReplacementDirectory: NSSearchPathDirectory = 99;
 const NSAllApplicationsDirectory: NSSearchPathDirectory = 100;
-const NSAllLibrariesDirectory: NSSearchPathDirectory = 101;
 
 // Search path domain masks
 type NSSearchPathDomainMask = NSUInteger;
 const NSUserDomainMask: NSSearchPathDomainMask = 1;
 const NSLocalDomainMask: NSSearchPathDomainMask = 2;
-const NSNetworkDomainMask: NSSearchPathDomainMask = 4;
-const NSSystemDomainMask: NSSearchPathDomainMask = 8;
 const NSAllDomainsMask: NSSearchPathDomainMask = 0x0ffff;
 
 // File attribute keys
@@ -103,14 +90,11 @@ pub const NSURLVolumeAvailableCapacityKey: &str = "NSURLVolumeAvailableCapacityK
 
 // Item replacement options
 type NSFileManagerItemReplacementOptions = NSUInteger;
-const NSFileManagerItemReplacementUsingNewMetadataOnly: NSFileManagerItemReplacementOptions = 1;
 const NSFileManagerItemReplacementWithoutDeletingBackupItem: NSFileManagerItemReplacementOptions =
     2;
 
 // Directory enumeration options
 type NSDirectoryEnumerationOptions = NSUInteger;
-const NSDirectoryEnumerationSkipsSubdirectoryDescendants: NSDirectoryEnumerationOptions = 1;
-const NSDirectoryEnumerationSkipsPackageDescendants: NSDirectoryEnumerationOptions = 2;
 const NSDirectoryEnumerationSkipsHiddenFiles: NSDirectoryEnumerationOptions = 4;
 
 pub const CONSTANTS: ConstantExports = &[

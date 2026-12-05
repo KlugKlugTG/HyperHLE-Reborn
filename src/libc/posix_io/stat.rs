@@ -31,7 +31,6 @@ pub type blkcnt_t = u64;
 pub type blksize_t = u32;
 
 // enum values sourced from `man 2 stat`
-pub const S_IFIFO: mode_t = 0o0010000;
 pub const S_IFCHR: mode_t = 0o0020000;
 pub const S_IFDIR: mode_t = 0o0040000;
 pub const S_IFREG: mode_t = 0o0100000;

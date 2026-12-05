@@ -241,7 +241,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         host.rounding_increment,
         host.multiplier,
     ];
-    drop(host);
     for id in ids_to_release {
         release(env, id);
     }

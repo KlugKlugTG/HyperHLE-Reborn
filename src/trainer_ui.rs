@@ -1855,11 +1855,11 @@ unsafe fn ensure_overlay_program(gles: &mut dyn GLES) -> Option<OverlayProgram> 
 
     let p = OverlayProgram {
         program,
-        a_pos: gles.GetAttribLocation(program, b"aPos\0".as_ptr() as *const _),
-        a_uv: gles.GetAttribLocation(program, b"aUV\0".as_ptr() as *const _),
-        a_col: gles.GetAttribLocation(program, b"aCol\0".as_ptr() as *const _),
-        u_viewport: gles.GetUniformLocation(program, b"uViewport\0".as_ptr() as *const _),
-        u_tex: gles.GetUniformLocation(program, b"uTex\0".as_ptr() as *const _),
+        a_pos: gles.GetAttribLocation(program, c"aPos".as_ptr()),
+        a_uv: gles.GetAttribLocation(program, c"aUV".as_ptr()),
+        a_col: gles.GetAttribLocation(program, c"aCol".as_ptr()),
+        u_viewport: gles.GetUniformLocation(program, c"uViewport".as_ptr()),
+        u_tex: gles.GetUniformLocation(program, c"uTex".as_ptr()),
     };
     *guard = Some(p);
     Some(p)

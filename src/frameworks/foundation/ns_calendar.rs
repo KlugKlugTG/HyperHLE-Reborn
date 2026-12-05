@@ -29,10 +29,6 @@ pub const NSMinuteCalendarUnit: NSUInteger = 1 << 6; // kCFCalendarUnitMinute
 pub const NSSecondCalendarUnit: NSUInteger = 1 << 7; // kCFCalendarUnitSecond
 pub const NSWeekCalendarUnit: NSUInteger = 1 << 8; // kCFCalendarUnitWeek
 pub const NSWeekdayCalendarUnit: NSUInteger = 1 << 9; // kCFCalendarUnitWeekday
-pub const NSWeekdayOrdinalCalendarUnit: NSUInteger = 1 << 10;
-pub const NSWeekOfMonthCalendarUnit: NSUInteger = 1 << 12;
-pub const NSWeekOfYearCalendarUnit: NSUInteger = 1 << 13;
-pub const NSYearForWeekOfYearCalendarUnit: NSUInteger = 1 << 14;
 
 /// TODO: Support other calendar types.
 const NSGregorianCalendar: &str = "NSGregorianCalendar";

@@ -20,10 +20,8 @@ use crate::window;
 pub type UIAlertActionStyle = NSInteger;
 pub const UIAlertActionStyleDefault: UIAlertActionStyle = 0;
 pub const UIAlertActionStyleCancel: UIAlertActionStyle = 1;
-pub const UIAlertActionStyleDestructive: UIAlertActionStyle = 2;
 
 pub type UIAlertControllerStyle = NSInteger;
-pub const UIAlertControllerStyleActionSheet: UIAlertControllerStyle = 0;
 pub const UIAlertControllerStyleAlert: UIAlertControllerStyle = 1;
 
 #[derive(Default)]

@@ -1436,7 +1436,6 @@ fn CCHmac(
 // OSStatus error codes
 const errSecSuccess: i32 = 0;
 const errSecItemNotFound: i32 = -25300;
-const errSecParam: i32 = -50;
 
 #[allow(non_snake_case)]
 fn SecItemCopyMatching(
