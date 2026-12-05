@@ -10,10 +10,9 @@ use std::sync::{LazyLock, Mutex};
 
 /// Writes one line to logcat, using the same `SDL/APP` tag as before.
 ///
-/// This deliberately does not go through `SDL_Log`: SDL's first log call
-/// looks up manifest environment variables over JNI, and log calls can come
-/// from the app picker's coroutine stack, where ART reports a bogus
-/// `StackOverflowError` for that JNI call. `__android_log_write` is a plain
+/// This deliberately does not go through `SDL_Log`: SDL_Log reads hints, and
+/// each hint read goes through SDL_getenv, which may run JNI on a coroutine
+/// stack (see the warm-up in `SDL_main`). `__android_log_write` is a plain
 /// native call into liblog and never touches JNI.
 #[cfg(target_os = "android")]
 pub fn android_logcat_line(line: &str) {

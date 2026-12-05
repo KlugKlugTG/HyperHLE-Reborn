@@ -243,6 +243,14 @@ pub extern "C" fn SDL_main(
             echo_no_panic!("Panic: {}", payload);
         }
     }));
+    // SDL reads the manifest's `SDL_ENV.*` metadata over JNI the first time
+    // any SDL_getenv/SDL_GetHint runs, and caches it only after that call
+    // succeeds. ART aborts (pending StackOverflowError) if that first JNI call
+    // happens on a coroutine stack, which is where the app picker and guest
+    // code run. Prime the cache here, on the SDL thread's own stack, so every
+    // later SDL call is a plain getenv no matter which stack it runs on.
+    let _ = sdl2::hint::get("SDL_ANDROID_BLOCK_ON_PAUSE");
+
     // Empty args: brings up app picker.
     match main([String::new()].into_iter()) {
         Ok(termination) => {

@@ -87,8 +87,59 @@ jobs:
         if: ${{ always() }}
         run: |
           set +e
-          cargo clippy --locked --release -- --deny warnings > "$RUNNER_TEMP/clippy.log" 2>&1
+          cargo clippy --locked --release --message-format=json -- --deny warnings > "$RUNNER_TEMP/clippy.jsonl" 2> "$RUNNER_TEMP/clippy.err"
           echo "clippy_rc=$?" >> "$RUNNER_TEMP/rc.txt"
+          # Human-readable copy of the same diagnostics for the log.
+          python3 - "$RUNNER_TEMP/clippy.jsonl" "$RUNNER_TEMP/clippy.log" <<'PYEOF'
+          import json, sys
+          src, dst = sys.argv[1], sys.argv[2]
+          with open(src, errors="replace") as f, open(dst, "w") as out:
+              for line in f:
+                  try:
+                      e = json.loads(line)
+                  except ValueError:
+                      continue
+                  if e.get("reason") == "compiler-message":
+                      out.write(e["message"].get("rendered") or "")
+          PYEOF
+      - name: Summarise Clippy diagnostics
+        if: ${{ always() }}
+        run: |
+          mkdir -p ci-diagnostics
+          python3 - "$RUNNER_TEMP/clippy.jsonl" <<'PYEOF'
+          import collections, json, sys
+          counts = collections.Counter()
+          rows = []
+          seen = set()
+          with open(sys.argv[1], errors="replace") as f:
+              for line in f:
+                  try:
+                      e = json.loads(line)
+                  except ValueError:
+                      continue
+                  if e.get("reason") != "compiler-message":
+                      continue
+                  m = e["message"]
+                  if m.get("level") not in ("error", "warning"):
+                      continue
+                  code = (m.get("code") or {}).get("code") or "(no code)"
+                  spans = [s for s in m.get("spans", []) if s.get("is_primary")] or m.get("spans", [])
+                  loc = f'{spans[0]["file_name"]}:{spans[0]["line_start"]}' if spans else "?"
+                  key = (m["level"], code, loc, m["message"])
+                  if key in seen:
+                      continue
+                  seen.add(key)
+                  counts[(m["level"], code)] += 1
+                  rows.append(f'{loc}\t{m["level"]}\t{code}\t{m["message"]}')
+          with open("ci-diagnostics/clippy-summary.txt", "w") as out:
+              out.write("Clippy diagnostics by lint (level, code, count):\n")
+              for (lvl, code), n in counts.most_common():
+                  out.write(f"{n:5d}  {lvl:8s} {code}\n")
+              out.write(f"\nTotal unique diagnostics: {len(rows)}\n")
+          with open("ci-diagnostics/clippy-all.txt", "w") as out:
+              for r in sorted(rows):
+                  out.write(r + "\n")
+          PYEOF
       - name: Rust documentation
         if: ${{ always() }}
         env:
