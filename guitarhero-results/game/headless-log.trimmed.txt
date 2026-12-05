@@ -1,7 +1,7 @@
-### results/headless-log.txt (48 lines) - first 120 lines
+### results/headless-log.txt (101 lines) - first 120 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (50f110b)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47555282363.
+HyperHLE UNOFFICIAL v0.2.3 (8b85ff1)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47557174214.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -30,49 +30,119 @@ HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib 
 HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
 CPU emulation begins now.
 HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/GHAspen"]
-HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: GHAspenAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIRoundedRectButton 0x2f01dae0 frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIRoundedRectButton 0x2f01ddf0 frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x2f01df00 frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021010 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x2f01ef00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=4
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UINavigationBar 0x2f021130 frame=CGRect { origin: CGPoint { x: 0.0, y: -44.0 }, size: CGSize { width: 320.0, height: 44.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: StartUpViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x2f021ac0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIActivityIndicatorView 0x2f021b10 frame=CGRect { origin: CGPoint { x: 150.0, y: 387.0 }, size: CGSize { width: 20.0, height: 20.0 } } userInteraction=false hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021b50 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021a30 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=3
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2f01dae0 addTarget:0x2f01eea0 action:debugButton1Clicked forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2f01ddf0 addTarget:0x2f01eea0 action:debugButton2Clicked forControlEvents:0x40]
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+GHAspen[1] Secondary Thread Launched
+HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x003f8dcc	 R1: 0x00000000	 R2: 0xffeffe6c	 R3: 0x00000000
-	 R4: 0xffeffe9c	 R5: 0x00000000	 R6: 0x003f8dcc	 R7: 0xffeffe7c
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00441f48	 SP: 0xffeffe68	 LR: 0x001b13b0	 PC: 0x2f01c644
+	 R0: 0x2f02bdb0	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
+	 R4: 0x3042683c	 R5: 0xffeffdd8	 R6: 0x00000000	 R7: 0xffeffdd0
+	 R8: 0x2f01cf50	 R9: 0xffeff528	R10: 0x003e15f0	R11: 0x2f01a770
+	R12: 0x00441de8	 SP: 0xffeffda4	 LR: 0x00165e88	 PC: 0x2f01c0d4
+Dumping registers for thread #1 (blocked by Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } }))
+	 R0: 0x2f01efa0	 R1: 0x00000001	 R2: 0x00467350	 R3: 0x00463b9c
+	 R4: 0x004942cc	 R5: 0x30325b0c	 R6: 0x2f08d4ac	 R7: 0x2f03bebc
+	 R8: 0x2f021180	 R9: 0x30325b04	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00441ed4	 SP: 0x2f03beb0	 LR: 0x000350ec	 PC: 0x2f01c474
+Dumping registers for thread #2 (blocked by Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }))
+	 R0: 0x2f021150	 R1: 0x00000001	 R2: 0x00000001	 R3: 0x00463b9c
+	 R4: 0x2f0c0208	 R5: 0x2f0c0254	 R6: 0x2f0c0208	 R7: 0x2f020fac
+	 R8: 0x2f020fd8	 R9: 0x00000000	R10: 0x2f020fd8	R11: 0x00000000
+	R12: 0x00441ed4	 SP: 0x2f020fa0	 LR: 0x000350ec	 PC: 0x2f01c474
 Attempting to produce stack trace for current thread (#0):
- 0. 0x2f01c644 (PC)
- 1. 0x1b13b0 (LR)
- 2. 0x1b14a4
- 3. 0xaf924
+ 0. 0x2f01c0d4 (PC)
+ 1. 0x165e88 (LR)
+ 2. 0x2264e4
+ 3. 0x223eb4
+ 4. 0x1f4280
+ 5. [host function]
+ 6. 0xaf924
 Next FP is null.
-Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+Attempting to produce stack trace for thread #1:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x2224b8
+ 3. 0x1fef48
+ 4. 0x1ff63c
+ 5. 0x21d554
+ 6. 0x21d6c0
+ 7. [host function]
+ 8. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x86170
+ 3. 0x86240
+ 4. [host function]
+ 5. [thread exit]
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 
 ### interesting lines
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
 21:HyperHLE::mach_o: Warning: Unexpected segment name: __UNIXSTACK
 22:HyperHLE::mach_o: Warning: unexpected initial thread state in "GHAspen": Arm { __r: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], __sp: 788529152, __lr: 0, __pc: 719088, __cpsr: 0 }; falling back to extracted PC if present.
-32:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
-33:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-34:HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
-35:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-36:Register state immediately after panic:
+52:HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
+54:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+55:HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+56:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+57:HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+58:(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+59:Register state immediately after panic:
+81: 5. [host function]
+92: 7. [host function]
+99: 4. [host function]
 
 ### touch trace
 
 ### message trace
 
 ### most frequent message shapes
+     11  N. NxADDR
+      6 	 RN: NxADDR	 RN: NxADDR	 RN: NxADDR	 RN: NxADDR
+      3 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+      3  N. [host function]
+      3  N. NxADDR (PC)
+      3  N. NxADDR (LR)
+      3 	RN: NxADDR	 SP: NxADDR	 LR: NxADDR	 PC: NxADDR
+      3 	 RN: NxADDR	 RN: NxADDR	RN: NxADDR	RN: NxADDR
       3 
-      2 HyperHLE: PANIC in thread "main" at src/environment.rs:N: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+      2 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIRoundedRectButton NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+      2 HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [NxADDR addTarget:NxADDR action:debugButtonNClicked forControlEvents:NxADDR]
+      2 HyperHLE: PANIC in thread "main" at src/environment.rs:N: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env
+      2 Dumping registers for thread #N (blocked by Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } }))
+      2 Attempting to produce stack trace for thread #N:
       2 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-      2  N. NxADDR
-      2 	 RN: NxADDR	 RN: NxADDR	 RN: NxADDR	 RN: NxADDR
+      2  N. [thread exit]
       1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error N)
       1 Register state immediately after panic:
       1 No options found for this app in touchHLE_default_options.txt
       1 Next FP is null.
       1 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+      1 HyperHLE::mem: Warning: N MiB requested by guest code returning to NxADDR; the guest heap now holds N MiB
       1 HyperHLE::mem: Dynarmic Fastmem enabled with a N-byte guarded null segment.
       1 HyperHLE::mach_o: Warning: unexpected initial thread state in "GHAspen": Arm { __r: [N, N, N, N, N, N, N, N, N, N, N, N, N], __sp: N, __lr: N, __pc: N, __cpsr: N }; falling back to extracted PC if present.
       1 HyperHLE::mach_o: Warning: Unexpected segment name: __UNIXSTACK
@@ -80,6 +150,20 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
       1 HyperHLE::mach_o: Loading armvN slice for "libstdc++.N.dylib"
       1 HyperHLE::mach_o: Loading armvN slice for "libgcc_s.N.dylib"
       1 HyperHLE::mach_o: Loading armvN slice for "GHAspen"
+      1 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=true subviews=N
+      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UINavigationBar NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: -N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=false hidden=false subviews=N
+      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=false hidden=false subviews=N
+      1 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIActivityIndicatorView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=false hidden=true subviews=N
+      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: StartUpViewController (original: UIViewController)
+      1 HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: GHAspenAppDelegate (original: UICustomObject)
+      1 HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+      1 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+      1 HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+      1 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+      1 HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+      1 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
       1 HyperHLE::environment: iPhoneNGS device family is chosen.
       1 HyperHLE::environment: Guest heap: capped at N MiB, half of the iPhoneNGS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
       1 HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.N.dylib", "/usr/lib/libstdc++.N.dylib", "/var/mobile/Applications/N-N-N-N-N/guitarhero.app/GHAspen"]
@@ -87,8 +171,9 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
       1 HyperHLE::dyld: Guest C++ SjLj runtime available: true
       1 HyperHLE::dyld: Guest C++ ABI implementations: N symbols will bypass host stubs
       1 HyperHLE: Base path for HyperHLE files: .
-      1 HyperHLE UNOFFICIAL vN.N.N (NfNb)
-      1 Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+      1 HyperHLE UNOFFICIAL vN.N.N (NbNffN)
+      1 Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and ski
+      1 GHAspen[N] Secondary Thread Launched
       1 Dumping registers for current thread (#N)
       1 CPU emulation begins now.
       1 Built from branch "arena/feabNfNb-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/N.
@@ -96,20 +181,11 @@ Guest application stopped: Tried to do something that needs a window, but HyperH
       1 App bundle info:
       1 - Version: N.N
       1 - Required device capabilities: (not specified)
-      1 - Minimum OS version: N.N
-      1 - Internal name (canonical): guitarhero.app
-      1 - Identifier: com.activision.guitarhero
-      1 - Display name: Guitar Hero
-      1 - Device family: iPhone
-      1  N. NxADDR (PC)
-      1  N. NxADDR (LR)
-      1 	RN: NxADDR	 SP: NxADDR	 LR: NxADDR	 PC: NxADDR
-      1 	 RN: NxADDR	 RN: NxADDR	RN: NxADDR	RN: NxADDR
 
 ### last 250 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (50f110b)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47555282363.
+HyperHLE UNOFFICIAL v0.2.3 (8b85ff1)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47557174214.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -138,20 +214,73 @@ HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib 
 HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
 CPU emulation begins now.
 HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/GHAspen"]
-HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: GHAspenAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIRoundedRectButton 0x2f01dae0 frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIRoundedRectButton 0x2f01ddf0 frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x2f01df00 frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021010 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x2f01ef00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=4
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UINavigationBar 0x2f021130 frame=CGRect { origin: CGPoint { x: 0.0, y: -44.0 }, size: CGSize { width: 320.0, height: 44.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: StartUpViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x2f021ac0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIActivityIndicatorView 0x2f021b10 frame=CGRect { origin: CGPoint { x: 150.0, y: 387.0 }, size: CGSize { width: 20.0, height: 20.0 } } userInteraction=false hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021b50 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021a30 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=3
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2f01dae0 addTarget:0x2f01eea0 action:debugButton1Clicked forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2f01ddf0 addTarget:0x2f01eea0 action:debugButton2Clicked forControlEvents:0x40]
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+GHAspen[1] Secondary Thread Launched
+HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
-HyperHLE: PANIC in thread "main" at src/environment.rs:1560: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x003f8dcc	 R1: 0x00000000	 R2: 0xffeffe6c	 R3: 0x00000000
-	 R4: 0xffeffe9c	 R5: 0x00000000	 R6: 0x003f8dcc	 R7: 0xffeffe7c
-	 R8: 0x00000000	 R9: 0x00000000	R10: 0x00000000	R11: 0x00000000
-	R12: 0x00441f48	 SP: 0xffeffe68	 LR: 0x001b13b0	 PC: 0x2f01c644
+	 R0: 0x2f02bdb0	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
+	 R4: 0x3042683c	 R5: 0xffeffdd8	 R6: 0x00000000	 R7: 0xffeffdd0
+	 R8: 0x2f01cf50	 R9: 0xffeff528	R10: 0x003e15f0	R11: 0x2f01a770
+	R12: 0x00441de8	 SP: 0xffeffda4	 LR: 0x00165e88	 PC: 0x2f01c0d4
+Dumping registers for thread #1 (blocked by Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } }))
+	 R0: 0x2f01efa0	 R1: 0x00000001	 R2: 0x00467350	 R3: 0x00463b9c
+	 R4: 0x004942cc	 R5: 0x30325b0c	 R6: 0x2f08d4ac	 R7: 0x2f03bebc
+	 R8: 0x2f021180	 R9: 0x30325b04	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00441ed4	 SP: 0x2f03beb0	 LR: 0x000350ec	 PC: 0x2f01c474
+Dumping registers for thread #2 (blocked by Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }))
+	 R0: 0x2f021150	 R1: 0x00000001	 R2: 0x00000001	 R3: 0x00463b9c
+	 R4: 0x2f0c0208	 R5: 0x2f0c0254	 R6: 0x2f0c0208	 R7: 0x2f020fac
+	 R8: 0x2f020fd8	 R9: 0x00000000	R10: 0x2f020fd8	R11: 0x00000000
+	R12: 0x00441ed4	 SP: 0x2f020fa0	 LR: 0x000350ec	 PC: 0x2f01c474
 Attempting to produce stack trace for current thread (#0):
- 0. 0x2f01c644 (PC)
- 1. 0x1b13b0 (LR)
- 2. 0x1b14a4
- 3. 0xaf924
+ 0. 0x2f01c0d4 (PC)
+ 1. 0x165e88 (LR)
+ 2. 0x2264e4
+ 3. 0x223eb4
+ 4. 0x1f4280
+ 5. [host function]
+ 6. 0xaf924
 Next FP is null.
-Guest application stopped: Tried to do something that needs a window, but HyperHLE is running in headless mode!
+Attempting to produce stack trace for thread #1:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x2224b8
+ 3. 0x1fef48
+ 4. 0x1ff63c
+ 5. 0x21d554
+ 6. 0x21d6c0
+ 7. [host function]
+ 8. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x86170
+ 3. 0x86240
+ 4. [host function]
+ 5. [thread exit]
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.

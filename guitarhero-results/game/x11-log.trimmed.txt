@@ -1,7 +1,7 @@
-### results/x11-log.txt (5295 lines) - first 120 lines
+### results/x11-log.txt (7269 lines) - first 120 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (50f110b)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47555282363.
+HyperHLE UNOFFICIAL v0.2.3 (8b85ff1)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47557174214.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -134,60 +134,206 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 959:HyperHLE::objc::messages: MSGTRACE t0 [UIRuntimeOutletConnection dealloc]
 1101:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x6e756f62; returning "<unknown>".
 1163:HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
-1189:HyperHLE: Core Animation compositor FPS: 29.77
-1235:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=290 self_ms=0.074
-1267:HyperHLE: Core Animation compositor FPS: 52.01
-1277:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-1329:HyperHLE: Core Animation compositor FPS: 29.12
-1334:HyperHLE::frameworks::opengles::gles_guest: Shader 12 compile failed: 0:61(27): error: no function with name 'texture2DLod'
-1345:HyperHLE::frameworks::opengles::gles_guest: Shader 23 compile failed: 0:61(27): error: no function with name 'texture2DLod'
-1349:HyperHLE::frameworks::opengles::gles_guest: Shader 26 compile failed: 0:61(27): error: no function with name 'texture2DLod'
-1350:0:88(17): warning: `shadedPixel' used uninitialized
-1355:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
-1356:0:88(17): warning: `shadedPixel' used uninitialized
-1358:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
-1359:0:88(17): warning: `shadedPixel' used uninitialized
-1361:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
-1362:0:88(17): warning: `shadedPixel' used uninitialized
-1364:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
-1365:0:88(17): warning: `shadedPixel' used uninitialized
-1367:HyperHLE::frameworks::opengles::gles_guest: Shader 29 compile failed: 0:61(27): error: no function with name 'texture2DLod'
-1368:0:88(17): warning: `shadedPixel' used uninitialized
-1404:HyperHLE::frameworks::audio_toolbox::audio_session: TODO: AudioSessionGetProperty UNIMPLEMENTED write for 'colt'
-1494:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=28 self_ms=0.010
-1495:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=26 self_ms=0.010
-1558:HyperHLE: Core Animation compositor FPS: 55.28
-1597:HyperHLE::objc::messages: MSGTRACE t0 [NSPersistentStoreCoordinator addPersistentStoreWithType:configuration:URL:options:error:]
-1623:HyperHLE::objc::messages: MSGTRACE t0 [NSManagedObjectContext executeFetchRequest:error:]
-1624:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-1627:HyperHLE::objc::messages: MSGTRACE t0 [SaveDataManager printError:]
-1670:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-1673:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-1732:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-1953:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-1955:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-1965:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-1979:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-2114:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-2468:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-2471:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-2515:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-2517:HyperHLE: Core Animation compositor FPS: 56.94
-2520:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-2523:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-2525:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-2526:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-2594:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=56 self_ms=0.016
-2602:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=35 self_ms=0.010
-2662:HyperHLE: Core Animation compositor FPS: 19.44
-2667:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
-2670:HyperHLE: EAGLContext 0x2f02be30 FPS: 4.02
-2672:HyperHLE: Core Animation compositor FPS: 1.77
-2673:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
-3678:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-3680:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1189:HyperHLE: Core Animation compositor FPS: 39.48
+1234:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=315 self_ms=0.077
+1267:HyperHLE: Core Animation compositor FPS: 45.86
+1276:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+1381:HyperHLE::frameworks::audio_toolbox::audio_session: TODO: AudioSessionGetProperty UNIMPLEMENTED write for 'colt'
+1383:HyperHLE: Core Animation compositor FPS: 37.50
+1430:HyperHLE::objc::messages: MSGTRACE t0 [NSPersistentStoreCoordinator addPersistentStoreWithType:configuration:URL:options:error:]
+1456:HyperHLE::objc::messages: MSGTRACE t0 [NSManagedObjectContext executeFetchRequest:error:]
+1457:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1460:HyperHLE::objc::messages: MSGTRACE t0 [SaveDataManager printError:]
+1503:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1506:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1565:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1786:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1788:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1798:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1812:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+1947:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2301:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2304:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2348:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2433:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=48 self_ms=0.019
+2460:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=6 self_ms=0.004
+2504:HyperHLE: Core Animation compositor FPS: 58.05
+2507:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+2510:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2512:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2513:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2542:HyperHLE::libc::libkern::os_atomic: Warning: OSSpinLockLock called on already-locked spinlock 0x4862a4
+2545:HyperHLE: Core Animation compositor FPS: 17.24
+2547:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+2556:HyperHLE: EAGLContext 0x2f02be50 FPS: 7.93
+2645:HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glGetError calls=146 self_ms=0.027
+2661:HyperHLE::runtime_profile: RUNTIME-PROFILE category=___error calls=32 self_ms=0.014
+3669:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+3671:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+4183:HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
+4252:HyperHLE: Core Animation compositor FPS: 2.94
+4280:HyperHLE: EAGLContext 0x2f02be50 FPS: 28.67
+4284:HyperHLE: Core Animation compositor FPS: 32.43
+4286:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4380:HyperHLE: Core Animation compositor FPS: 39.83
+4381:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+4384:HyperHLE: Core Animation compositor FPS: 39.77
+4387:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.73
+4446:HyperHLE: Core Animation compositor FPS: 39.80
+4447:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
+4449:HyperHLE: Core Animation compositor FPS: 39.80
+4450:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+4507:HyperHLE: Core Animation compositor FPS: 39.82
+4510:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4511:HyperHLE: Core Animation compositor FPS: 39.76
+4513:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.78
+4572:HyperHLE: Core Animation compositor FPS: 39.80
+4573:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4574:HyperHLE: Core Animation compositor FPS: 39.81
+4578:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.78
+4634:HyperHLE: Core Animation compositor FPS: 39.78
+4722:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4724:HyperHLE: Core Animation compositor FPS: 39.84
+4725:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+4784:HyperHLE: Core Animation compositor FPS: 39.75
+4787:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.78
+4788:HyperHLE: Core Animation compositor FPS: 39.82
+4789:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4846:HyperHLE: Core Animation compositor FPS: 39.82
+4847:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4849:HyperHLE: Core Animation compositor FPS: 39.76
+4852:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.78
+4910:HyperHLE: Core Animation compositor FPS: 39.79
+4911:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+4913:HyperHLE: Core Animation compositor FPS: 39.83
+4914:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+4973:HyperHLE: Core Animation compositor FPS: 39.80
+4976:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+4977:HyperHLE: Core Animation compositor FPS: 39.78
+4978:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.77
+5036:HyperHLE: Core Animation compositor FPS: 39.82
+5038:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.83
+5039:HyperHLE: Core Animation compositor FPS: 39.79
+5042:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+5099:HyperHLE: Core Animation compositor FPS: 39.80
+5100:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+5102:HyperHLE: Core Animation compositor FPS: 39.79
+5103:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+5161:HyperHLE: Core Animation compositor FPS: 39.82
+5164:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+5336:HyperHLE: Core Animation compositor FPS: 41.37
+5337:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.37
+5399:HyperHLE: Core Animation compositor FPS: 35.39
+5400:HyperHLE: EAGLContext 0x2f02be50 FPS: 35.67
+5401:HyperHLE: Core Animation compositor FPS: 40.08
+5404:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+5483:HyperHLE: Core Animation compositor FPS: 39.81
+5484:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.78
+5486:HyperHLE: Core Animation compositor FPS: 39.79
+5487:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+5543:HyperHLE: Core Animation compositor FPS: 39.69
+5546:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.70
+5547:HyperHLE: Core Animation compositor FPS: 39.79
+5548:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.77
+5609:HyperHLE: Core Animation compositor FPS: 39.82
+5610:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+5613:HyperHLE: Core Animation compositor FPS: 39.79
+5616:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+5674:HyperHLE: Core Animation compositor FPS: 39.79
+5675:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+5677:HyperHLE: Core Animation compositor FPS: 39.79
+5678:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+5735:HyperHLE: Core Animation compositor FPS: 39.83
+5738:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+5739:HyperHLE: Core Animation compositor FPS: 39.79
+5741:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+5798:HyperHLE: Core Animation compositor FPS: 39.80
+5799:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+5800:HyperHLE: Core Animation compositor FPS: 39.81
+5803:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+5861:HyperHLE: Core Animation compositor FPS: 39.73
+5949:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.71
+5951:HyperHLE: Core Animation compositor FPS: 39.77
+5952:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+6008:HyperHLE: Core Animation compositor FPS: 39.84
+6011:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+6013:HyperHLE: Core Animation compositor FPS: 39.81
+6014:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+6071:HyperHLE: Core Animation compositor FPS: 39.79
+6072:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+6074:HyperHLE: Core Animation compositor FPS: 39.80
+6077:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.77
+6133:HyperHLE: Core Animation compositor FPS: 39.79
+6134:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.77
+6136:HyperHLE: Core Animation compositor FPS: 39.78
+6137:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+6197:HyperHLE: Core Animation compositor FPS: 39.77
+6201:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+6202:HyperHLE: Core Animation compositor FPS: 39.83
+6203:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+6260:HyperHLE: Core Animation compositor FPS: 39.80
+6261:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.73
+6262:HyperHLE: Core Animation compositor FPS: 39.72
+6265:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+6327:HyperHLE: Core Animation compositor FPS: 35.22
+6328:HyperHLE: EAGLContext 0x2f02be50 FPS: 35.20
+6330:HyperHLE: Core Animation compositor FPS: 39.78
+6331:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+6411:HyperHLE: Core Animation compositor FPS: 39.77
+6414:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.75
+6415:HyperHLE: Core Animation compositor FPS: 39.77
+6503:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+6560:HyperHLE: Core Animation compositor FPS: 39.80
+6561:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+6562:HyperHLE: Core Animation compositor FPS: 39.81
+6565:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.78
+6621:HyperHLE: Core Animation compositor FPS: 39.76
+6622:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.77
+6624:HyperHLE: Core Animation compositor FPS: 39.80
+6626:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.81
+6684:HyperHLE: Core Animation compositor FPS: 39.81
+6687:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.70
+6688:HyperHLE: Core Animation compositor FPS: 39.77
+6689:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.87
+6747:HyperHLE: Core Animation compositor FPS: 39.79
+6748:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.76
+6751:HyperHLE: Core Animation compositor FPS: 39.78
+6754:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+6810:HyperHLE: Core Animation compositor FPS: 39.78
+6811:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+6814:HyperHLE: Core Animation compositor FPS: 39.79
+6815:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+6873:HyperHLE: Core Animation compositor FPS: 39.81
+6876:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+6877:HyperHLE: Core Animation compositor FPS: 39.77
+6878:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.74
+6935:HyperHLE: Core Animation compositor FPS: 39.79
+6936:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.84
+6937:HyperHLE: Core Animation compositor FPS: 39.78
+6940:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.79
+6996:HyperHLE: Core Animation compositor FPS: 39.76
+7085:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.77
+7087:HyperHLE: Core Animation compositor FPS: 39.81
+7088:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.76
+7146:HyperHLE: Core Animation compositor FPS: 39.76
+7149:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+7150:HyperHLE: Core Animation compositor FPS: 39.82
+7151:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+7208:HyperHLE: Core Animation compositor FPS: 39.80
+7209:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+7210:HyperHLE: Core Animation compositor FPS: 39.76
+7213:HyperHLE: EAGLContext 0x2f02be50 FPS: 39.75
 
 ### touch trace
+5205:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x2f01ef00 view=0x2f4b7790 class=UIView point=CGPoint { x: 271.0, y: 354.0 }
+5208:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01cf10 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5211:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021250 TouchHLENavigationControllerView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5213:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01dae0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+5214:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01ddf0 UIRoundedRectButton hidden=true alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } }
+5215:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f01df00 UILabel hidden=true alpha=1 interactive=false frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } }
+5216:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x2f021010 UIView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+5239:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+5247:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
 
 ### message trace
 37:HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
@@ -592,315 +738,315 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSAutoreleasePool addObject:]
 551:HyperHLE::objc::messages: MSGTRACE t0 [NSNotification initialize]
 
 ### most frequent message shapes
-   1269 HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_N.png" not found in bundle
     851 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription insertNewObjectForEntityForName: stubbed -> nil
-    206 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=C
-    206 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
-    110 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
-    110 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
-     56 HyperHLE::frameworks::opengles::gles_guest: SHADER-DIAG attach program=N shader=N
-     36 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N.png" exists=false
-     31 HyperHLE::objc::messages: VIEWOP UIImageView NxADDR removeFromSuperview arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
-     25 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/MainMenu_Store_Btn_N.png" exists=true
-     24 HyperHLE::frameworks::uikit::ui_image: [RESOURCE-TRACE] UIImage path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/MainMenu_Store_Btn_N.png" bytes=Ok(N)
-     24 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N@Nx~iphone.png" exists=false
-     24 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N@Nx.png" exists=false
-     20 HyperHLE::objc::messages: VIEWOP UILabel NxADDR removeFromSuperview arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
-     18 HyperHLE::objc::messages: VIEWOP UIButton NxADDR addSubview: arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
-     16 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N~iphone.png" exists=false
-     15 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSManagedObjectContext executeFetchRequest:error: stubbed -> empty array
-     15 HyperHLE::frameworks::foundation::ns_persistent_store_coordinator: NSEntityDescription entityForName: stubbed -> nil
-     12 HyperHLE::objc::messages: BTN NxADDR setTitle:forState: arg=NxADDR lr=NxADDR
-     12 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/en.lproj/MainMenu_Store_Btn_N.png" exists=false
-     12 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/English.lproj/MainMenu_Store_Btn_N.png" exists=false
-     12 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N~ipad.png" exists=false
-     12 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Data/MainMenu_Store_Btn_N@Nx~ipad.png" exists=false
-     12 HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer NxADDR rejected: not opaque
-     11 HyperHLE::objc::messages: BTN NxADDR setBackgroundImage:forState: arg=NxADDR lr=NxADDR
-     11 
-      9 HyperHLE::objc::messages: VIEWOP UIView NxADDR addSubview: arg=NxADDR(UIImageView) rN=NxADDR lr=NxADDR
-      9 HyperHLE::objc::messages: VIEWOP UIButton NxADDR removeFromSuperview arg=NxADDR(UIButton) rN=NxADDR lr=NxADDR
-      9 HyperHLE::objc::messages: VIEWOP UIButton NxADDR addSubview: arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
-      9 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR layoutSubviews] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffineTr
-      9 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setBounds: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=
-      9 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setBounds: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: -N.N, y: -N.N }, size: CGSize { width: N.N, height: N.N } } transform
-      8 HyperHLE::objc::messages: BTN NxADDR setHidden: arg=NxADDR lr=NxADDR
-      8 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIButton NxADDR setBounds: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGA
-      8 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIButton NxADDR setBounds: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: -N.N, y: -N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
-      8 HyperHLE::frameworks::opengles::gles_guest: Shader N compile failed: N:N(N): error: no function with name 'textureNDLod'
-      8 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/en.lproj/MainMenu_Store_Btn_N@Nx~iphone.png" exists=false
-      8 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/en.lproj/MainMenu_Store_Btn_N@Nx.png" exists=false
-      8 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/English.lproj/MainMenu_Store_Btn_N@Nx~iphone.png" exists=false
-      8 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/English.lproj/MainMenu_Store_Btn_N@Nx.png" exists=false
-      7 HyperHLE::objc::messages: VIEWOP UIView NxADDR addSubview: arg=NxADDR(UIButton) rN=NxADDR lr=NxADDR
-      7 HyperHLE::objc::messages: VIEWOP UINavigationBar NxADDR addSubview: arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
-      7 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR layoutSubviews] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
-      7 HyperHLE: Core Animation compositor FPS: N.N
-      6 N:N(N): warning: `shadedPixel' used uninitialized
-      6 HyperHLE::objc::messages: BTN NxADDR setImage:forState: arg=NxADDR lr=NxADDR
-      6 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIButton NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
-      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
-      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffin
-      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setBounds: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
-      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIView NxADDR setBounds: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: -N.N, y: -N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAf
-      6 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UINavigationBar NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transfor
-      6 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/en.lproj/MainMenu_Store_Btn_N~iphone.png" exists=false
-      6 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/MainMenu_Store_Btn_N.png" exists=false
-      6 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/English.lproj/MainMenu_Store_Btn_N~iphone.png" exists=false
-      6 HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/N-N-N-N-N/guitarhero.app/Base.lproj/MainMenu_Store_Btn_N.png" exists=false
-      5 HyperHLE::objc::messages: VIEWOP UIView NxADDR removeFromSuperview arg=NxADDR(UIView) rN=NxADDR lr=NxADDR
-      5 HyperHLE::objc::messages: VIEWOP UILabel NxADDR removeFromSuperview arg=NxADDR(CAEAGLLayer) rN=NxADDR lr=NxADDR
-      5 HyperHLE::objc::messages: VIEWOP TouchHLENavigationControllerView NxADDR bringSubviewToFront: arg=NxADDR(UINavigationBar) rN=NxADDR lr=NxADDR
-      5 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView NxADDR frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } userInteraction=true hidden=false subviews=N
+    270 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=C
+    270 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UIImageView NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CG
+    146 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (before)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAff
+    146 HyperHLE::frameworks::uikit::ui_view: ROTATION-DIAG [UILabel NxADDR setFrame: (after)] bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } transform=CGAffi
+    120 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrixNfv calls=N self_ms=N.N
+     81 HyperHLE: Core Animation compositor FPS: N.N
+     79 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformNfv calls=N self_ms=N.N
+     77 HyperHLE: EAGLContext NxADDR FPS: N.N
+     58 HyperHLE::frameworks::opengles::gles_guest: SHADER-DIAG attach program=N shader=N
+     58 HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #N NxADDR max_channel=N nonzero_bytes=N/N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=N self_ms=N.N
+     41 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=gles.context-current calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcmp calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glViewport calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUseProgram calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glPolygonOffset calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glEnable calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisable calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthRangef calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthMask calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glCullFace calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClearColor calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendFunc calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendEquationOES calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindTexture calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindRenderbufferOES calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindFramebufferOES calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindBuffer calls=N self_ms=N.N
+     40 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=N self_ms=N.N
+     40 HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (NxADDR) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } } pos=CGPoint { x: N.N, y: N.N } transform=CGAffineTransform { a: N.N, b: N.N, c: N.N, d: 
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_timedwait calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sched_yield calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glVertexAttribPointer calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glEnableVertexAttribArray calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDrawElements calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDrawArrays calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisableVertexAttribArray calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClear calls=N self_ms=N.N
+     39 HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glActiveTexture calls=N self_ms=N.N
 
 ### last 250 lines
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1043.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1044.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1045.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1046.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1047.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1048.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1049.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1050.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1051.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1052.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1053.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1054.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1055.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1056.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1057.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1058.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1059.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1060.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1061.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1062.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1063.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1064.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1065.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1066.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1067.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1068.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1069.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1070.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1071.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1072.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1073.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1074.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1075.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1076.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1077.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1078.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1079.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1080.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1081.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1082.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1083.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1084.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1085.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1086.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1087.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1088.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1089.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1090.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1091.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1092.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1093.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1094.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1095.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1096.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1097.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1098.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1099.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1100.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1101.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1102.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1103.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1104.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1105.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1106.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1107.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1108.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1109.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1110.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1111.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1112.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1113.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1114.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1115.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1116.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1117.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1118.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1119.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1120.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1121.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1122.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1123.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1124.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1125.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1126.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1127.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1128.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1129.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1130.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1131.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1132.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1133.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1134.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1135.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1136.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1137.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1138.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1139.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1140.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1141.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1142.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1143.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1144.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1145.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1146.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1147.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1148.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1149.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1150.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1151.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1152.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1153.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1154.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1155.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1156.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1157.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1158.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1159.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1160.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1161.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1162.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1163.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1164.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1165.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1166.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1167.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1168.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1169.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1170.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1171.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1172.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1173.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1174.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1175.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1176.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1177.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1178.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1179.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1180.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1181.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1182.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1183.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1184.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1185.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1186.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1187.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1188.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1189.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1190.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1191.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1192.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1193.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1194.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1195.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1196.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1197.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1198.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1199.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1200.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1201.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1202.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1203.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1204.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1205.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1206.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1207.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1208.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1209.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1210.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1211.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1212.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1213.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1214.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1215.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1216.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1217.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1218.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1219.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1220.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1221.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1222.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1223.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1224.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1225.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1226.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1227.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1228.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1229.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1230.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1231.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1232.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1233.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1234.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1235.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1236.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1237.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1238.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1239.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1240.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1241.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1242.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1243.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1244.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1245.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1246.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1247.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1248.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1249.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1250.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1251.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1252.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1253.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1254.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1255.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1256.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1257.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1258.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1259.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1260.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1261.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1262.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1263.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1264.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1265.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1266.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1267.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1268.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1269.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1270.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1271.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1272.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1273.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1274.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1275.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1276.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1277.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1278.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1279.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1280.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1281.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1282.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1283.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1284.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1285.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1286.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1287.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1288.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1289.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1290.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1291.png" not found in bundle
-HyperHLE::frameworks::uikit::ui_image: UIImage imageNamed: "MainMenu_Store_Btn_1292.png" not found in bundle
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cc100) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 90.0, height: 90.0 } } pos=CGPoint { x: 45.0, y: 45.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((90, 90), RgbaStats { non_black: 1490, non_transparent: 2431, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cc140) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } pos=CGPoint { x: 45.0, y: 45.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cc160) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 90.0, height: 90.0 } } pos=CGPoint { x: 45.0, y: 45.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=true image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cbfc0) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 95.0 } } pos=CGPoint { x: 160.0, y: 55.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((320, 95), RgbaStats { non_black: 20316, non_transparent: 24089, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cbf30) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 77.0, height: 25.0 } } pos=CGPoint { x: 220.5, y: 69.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.8)) contents=false pixels=false ctx=true image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cbe70) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 246.0, height: 44.0 } } pos=CGPoint { x: 75.0, y: 70.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=0.8 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=true pixels=false ctx=false image=Some(((243, 44), RgbaStats { non_black: 7932, non_transparent: 102
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cbde0) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 128.0, height: 103.0 } } pos=CGPoint { x: 73.0, y: 69.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((128, 103), RgbaStats { non_black: 6719, non_transparent: 7886, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cbd50) delegate=UIButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 90.0, height: 66.0 } } pos=CGPoint { x: 271.0, y: 69.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.40816328, 0.40816328, 0.40816328, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cbca0) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 90.0, height: 66.0 } } pos=CGPoint { x: 45.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cbc80) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 90.0, height: 66.0 } } pos=CGPoint { x: 45.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((90, 90), RgbaStats { non_black: 1239, non_transparent: 2317, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cbd00) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 90.0, height: 66.0 } } pos=CGPoint { x: 45.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=true opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f4cba70) delegate=UIScrollView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 285.0, height: 24.0 } } pos=CGPoint { x: 177.5, y: 20.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cba60) delegate=UIButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 160.0, height: 24.0 } } pos=CGPoint { x: 139.0, y: 12.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cb980) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 160.0, height: 24.0 } } pos=CGPoint { x: 80.0, y: 12.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cb9c0) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } pos=CGPoint { x: 80.0, y: 12.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4cb9e0) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 160.0, height: 24.0 } } pos=CGPoint { x: 80.0, y: 12.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=true image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f4cb8f0) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 73.0, height: 42.0 } } pos=CGPoint { x: 36.5, y: 20.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((243, 44), RgbaStats { non_black: 7932, non_transparent: 10240, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f4cb8d0) delegate=UIButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 66.0, height: 61.0 } } pos=CGPoint { x: 30.0, y: 29.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cb370) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 66.0, height: 61.0 } } pos=CGPoint { x: 33.0, y: 30.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cb350) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 58.0, height: 55.0 } } pos=CGPoint { x: 33.0, y: 30.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((58, 55), RgbaStats { non_black: 1676, non_transparent: 2380, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cb8b0) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 66.0, height: 61.0 } } pos=CGPoint { x: 33.0, y: 30.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=true opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f4ceb20) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 73.0, height: 22.0 } } pos=CGPoint { x: 321.5, y: 19.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((243, 44), RgbaStats { non_black: 7932, non_transparent: 10240, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f4ceb00) delegate=UIButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 189.0, height: 242.0 } } pos=CGPoint { x: 159.5, y: 215.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cea80) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 189.0, height: 242.0 } } pos=CGPoint { x: 94.5, y: 121.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4cea60) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } pos=CGPoint { x: 94.5, y: 121.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4ceae0) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 189.0, height: 242.0 } } pos=CGPoint { x: 94.5, y: 121.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=true image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f4ce980) delegate=UIView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=0 bg=Some((0.0, 0.0, 0.0, 1.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x2f021140) delegate=UINavigationBar bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 44.0 } } pos=CGPoint { x: 160.0, y: 22.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=true opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f4b63c0) delegate=UIBarButtonItem bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 79.0, height: 36.0 } } pos=CGPoint { x: 44.5, y: 22.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f4b62a0) delegate=UIButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 63.0, height: 36.0 } } pos=CGPoint { x: 39.5, y: 18.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4b6320) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 63.0, height: 36.0 } } pos=CGPoint { x: 31.5, y: 18.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((63, 63), RgbaStats { non_black: 396, non_transparent: 757, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4b6300) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } pos=CGPoint { x: 31.5, y: 18.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER           CAEAGLLayer (0x2f4b62c0) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 63.0, height: 36.0 } } pos=CGPoint { x: 31.5, y: 18.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f021dc0) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 142.0, height: 44.0 } } pos=CGPoint { x: 160.0, y: 22.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x2f01daf0) delegate=UIRoundedRectButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 84.0, height: 37.0 } } pos=CGPoint { x: 269.0, y: 158.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=true opaque=false opacity=1 bg=Some((1.0, 1.0, 1.0, 1.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x2f01dc20) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 84.0, height: 37.0 } } pos=CGPoint { x: 42.0, y: 18.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x2f01dc00) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } pos=CGPoint { x: 42.0, y: 18.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x2f01db80) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 84.0, height: 37.0 } } pos=CGPoint { x: 42.0, y: 18.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x2f01de00) delegate=UIRoundedRectButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 84.0, height: 37.0 } } pos=CGPoint { x: 269.0, y: 211.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=true opaque=false opacity=1 bg=Some((1.0, 1.0, 1.0, 1.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x2f01dea0) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 84.0, height: 37.0 } } pos=CGPoint { x: 42.0, y: 18.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x2f01de80) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } pos=CGPoint { x: 42.0, y: 18.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x2f01de40) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 84.0, height: 37.0 } } pos=CGPoint { x: 42.0, y: 18.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x2f01df10) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 142.0, height: 21.0 } } pos=CGPoint { x: 240.0, y: 121.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=true opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x2f021020) delegate=UIView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=Some((1.0, 0.23141004, 0.155337, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x2f029e00) delegate=UIView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=Some((1.0, 1.0, 1.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f029e70) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((320, 480), RgbaStats { non_black: 86973, non_transparent: 153600, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f029f00) delegate=UIButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 144.0, height: 66.0 } } pos=CGPoint { x: 228.0, y: 294.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.6, 0.6, 0.6, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f029fc0) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 144.0, height: 66.0 } } pos=CGPoint { x: 72.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((144, 66), RgbaStats { non_black: 5230, non_transparent: 6028, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f029fa0) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } pos=CGPoint { x: 72.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f029f60) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 144.0, height: 66.0 } } pos=CGPoint { x: 72.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=true image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f02a1d0) delegate=UIButton bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 144.0, height: 66.0 } } pos=CGPoint { x: 90.0, y: 294.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f02a290) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 144.0, height: 66.0 } } pos=CGPoint { x: 72.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((144, 66), RgbaStats { non_black: 5230, non_transparent: 6028, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f02a270) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 0.0, height: 0.0 } } pos=CGPoint { x: 72.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER         CAEAGLLayer (0x2f02a230) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 144.0, height: 66.0 } } pos=CGPoint { x: 72.0, y: 33.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=true image=None
+HyperHLE::frameworks::core_animation::composition: LAYER       CAEAGLLayer (0x2f02a330) delegate=UILabel bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 280.0, height: 157.0 } } pos=CGPoint { x: 160.0, y: 185.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=Some((0.0, 0.0, 0.0, 0.0)) contents=false pixels=false ctx=true image=None
+HyperHLE::frameworks::core_animation::composition: THREAD 0 current=false Thread { active: true, blocked_by: Sleeping(Instant { tv_sec: 604, tv_nsec: 540707656 }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 1 current=false Thread { active: true, blocked_by: GuestSleeping(Instant { tv_sec: 604, tv_nsec: 546031949 }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 2 current=false Thread { active: true, blocked_by: Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 3 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 4 current=false Thread { active: true, blocked_by: Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: None } }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 5 current=false Thread { active: true, blocked_by: GuestSleeping(Instant { tv_sec: 604, tv_nsec: 535054402 }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 6 current=false Thread { active: true, blocked_by: Semaphore(SemaphoreWaiter { thread: 6, deadline: None, result: Cell { value: None } }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: COMPOSITE-DIAG frame=3000 target=texture rect=(0, 0, 640, 960) non_black=589294/614400 non_transparent=614400/614400 max=255
+HyperHLE::frameworks::core_animation::composition: COMPOSITE-DIAG frame=3000 target=window rect=(0, 0, 320, 480) non_black=150273/153600 non_transparent=153600/153600 max=255
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x2f02a330 rejected: frame=CGRect { origin: CGPoint { x: 20.0, y: 107.0 }, size: CGSize { width: 280.0, height: 157.0 } } screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } frame_match=false bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 280.0, height: 157.0 } } bounds_origin=CGPoint { x: 0.0, y: 0.0 } anchor=CGPoint { x: 0.5, y: 0.5 } hidden=false
+HyperHLE: EAGLContext 0x2f02be50 FPS: 39.77
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #2820 320x480 max_channel=255 nonzero_bytes=530023/614400
+HyperHLE: Core Animation compositor FPS: 39.81
+HyperHLE: EAGLContext 0x2f02be50 FPS: 39.76
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2010.251
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=560 self_ms=818.693
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=87 self_ms=418.899
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDrawElements calls=2560 self_ms=229.354
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDrawArrays calls=640 self_ms=173.011
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=165407 self_ms=107.831
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=207 self_ms=82.247
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=243 self_ms=65.860
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=gles.context-current calls=29760 self_ms=39.110
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=25.627
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=5.624
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=5.405
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=30204 self_ms=3.713
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=30204 self_ms=3.107
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glVertexAttribPointer calls=11040 self_ms=2.191
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisableVertexAttribArray calls=11040 self_ms=2.081
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindBuffer calls=5760 self_ms=2.033
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindTexture calls=3440 self_ms=1.704
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix4fv calls=4320 self_ms=1.667
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glEnableVertexAttribArray calls=11040 self_ms=1.581
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClear calls=80 self_ms=1.500
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcmp calls=12480 self_ms=1.485
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindFramebufferOES calls=1120 self_ms=1.330
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisable calls=3920 self_ms=1.284
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glViewport calls=2400 self_ms=1.248
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUseProgram calls=560 self_ms=1.113
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=1635 self_ms=1.088
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniform4fv calls=1440 self_ms=1.074
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=6911 self_ms=1.068
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=236 self_ms=0.924
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthMask calls=2400 self_ms=0.828
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=4340 self_ms=0.805
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthRangef calls=2400 self_ms=0.760
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix2fv calls=2080 self_ms=0.751
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glEnable calls=1680 self_ms=0.698
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=1994 self_ms=0.546
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glCullFace calls=960 self_ms=0.482
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glActiveTexture calls=1040 self_ms=0.475
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=900 self_ms=0.320
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=1994 self_ms=0.319
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=323 self_ms=0.311
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_ExtAudioFileRead calls=346 self_ms=0.255
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendFunc calls=480 self_ms=0.241
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix3fv calls=160 self_ms=0.215
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendEquationOES calls=480 self_ms=0.195
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glPolygonOffset calls=320 self_ms=0.193
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindRenderbufferOES calls=80 self_ms=0.163
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniform1fv calls=80 self_ms=0.160
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.160
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClearColor calls=160 self_ms=0.146
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.115
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=88 self_ms=0.069
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sched_yield calls=80 self_ms=0.062
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_timedwait calls=80 self_ms=0.058
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=80 self_ms=0.043
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_strcmp calls=58 self_ms=0.018
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memmove calls=68 self_ms=0.011
+HyperHLE: Core Animation compositor FPS: 39.76
+HyperHLE::frameworks::core_animation::composition: PRESENT-GEOM layer=0x2f01cf50 bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } anchor=CGPoint { x: 0.5, y: 0.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } cumulative=Matrix([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]) pixels=Some((320, 480))
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #2880 320x480 max_channel=255 nonzero_bytes=527437/614400
+HyperHLE: EAGLContext 0x2f02be50 FPS: 39.82
+HyperHLE: Core Animation compositor FPS: 39.82
+HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2010.110
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=560 self_ms=789.474
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=87 self_ms=439.536
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDrawElements calls=2560 self_ms=225.432
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDrawArrays calls=640 self_ms=167.604
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=240 self_ms=112.363
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=164790 self_ms=105.578
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=202 self_ms=59.648
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=gles.context-current calls=29760 self_ms=36.314
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=25.073
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=5.790
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=5.374
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=29920 self_ms=3.708
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=29920 self_ms=3.069
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glVertexAttribPointer calls=11040 self_ms=2.189
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisableVertexAttribArray calls=11040 self_ms=2.026
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindBuffer calls=5760 self_ms=1.945
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindTexture calls=3440 self_ms=1.670
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix4fv calls=4320 self_ms=1.656
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glEnableVertexAttribArray calls=11040 self_ms=1.504
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcmp calls=12480 self_ms=1.496
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClear calls=80 self_ms=1.473
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindFramebufferOES calls=1120 self_ms=1.283
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisable calls=3920 self_ms=1.275
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glViewport calls=2400 self_ms=1.211
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUseProgram calls=560 self_ms=1.103
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=1625 self_ms=1.087
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniform4fv calls=1440 self_ms=1.079
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=6925 self_ms=1.051
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=240 self_ms=0.973
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=4349 self_ms=0.792
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthMask calls=2400 self_ms=0.762
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix2fv calls=2080 self_ms=0.737
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthRangef calls=2400 self_ms=0.732
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glEnable calls=1680 self_ms=0.671
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=2023 self_ms=0.521
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glActiveTexture calls=1040 self_ms=0.495
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glCullFace calls=960 self_ms=0.441
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=2023 self_ms=0.318
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=320 self_ms=0.306
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=909 self_ms=0.275
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_ExtAudioFileRead calls=349 self_ms=0.260
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendFunc calls=480 self_ms=0.241
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix3fv calls=160 self_ms=0.231
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glPolygonOffset calls=320 self_ms=0.207
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendEquationOES calls=480 self_ms=0.196
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniform1fv calls=80 self_ms=0.156
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.153
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindRenderbufferOES calls=80 self_ms=0.145
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClearColor calls=160 self_ms=0.140
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.113
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=86 self_ms=0.066
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sched_yield calls=80 self_ms=0.065
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_timedwait calls=80 self_ms=0.059
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=80 self_ms=0.045
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #2940 320x480 max_channel=255 nonzero_bytes=530786/614400
+HyperHLE: Core Animation compositor FPS: 39.80
+HyperHLE: EAGLContext 0x2f02be50 FPS: 39.80
+HyperHLE: Core Animation compositor FPS: 39.76
+HyperHLE::frameworks::core_animation::composition: PRESENT-GEOM layer=0x2f01cf50 bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } anchor=CGPoint { x: 0.5, y: 0.5 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } cumulative=Matrix([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]) pixels=Some((320, 480))
+HyperHLE::frameworks::opengles::eagl: PRESENT-DIAG slow-path frame #3000 320x480 max_channel=255 nonzero_bytes=526436/614400
+HyperHLE: EAGLContext 0x2f02be50 FPS: 39.75
+HyperHLE::runtime_profile: RUNTIME-PROFILE interval_ms=2010.863
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_objc_msgSend calls=560 self_ms=795.907
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_wait calls=86 self_ms=443.959
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDrawElements calls=2560 self_ms=228.062
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDrawArrays calls=640 self_ms=167.609
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=guest.cpu calls=164719 self_ms=104.174
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_wait calls=243 self_ms=80.607
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=host.sleep calls=206 self_ms=77.383
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=gles.context-current calls=29760 self_ms=39.750
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=scheduler calls=0 self_ms=25.054
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=__touchHLE_NSThreadInvocationHelper calls=0 self_ms=5.644
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_UIApplicationMain calls=0 self_ms=5.166
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockLock calls=29926 self_ms=3.779
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_OSSpinLockUnlock calls=29926 self_ms=3.031
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glVertexAttribPointer calls=11040 self_ms=2.147
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisableVertexAttribArray calls=11040 self_ms=2.074
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindBuffer calls=5760 self_ms=1.909
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindTexture calls=3440 self_ms=1.689
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix4fv calls=4320 self_ms=1.640
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glEnableVertexAttribArray calls=11040 self_ms=1.521
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcmp calls=12480 self_ms=1.476
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClear calls=80 self_ms=1.364
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindFramebufferOES calls=1120 self_ms=1.266
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDisable calls=3920 self_ms=1.247
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glViewport calls=2400 self_ms=1.197
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUseProgram calls=560 self_ms=1.097
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniform4fv calls=1440 self_ms=1.059
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memcpy calls=6902 self_ms=1.054
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_memset calls=1620 self_ms=1.039
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_usleep calls=237 self_ms=0.924
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_mach_absolute_time calls=4340 self_ms=0.801
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthMask calls=2400 self_ms=0.779
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glDepthRangef calls=2400 self_ms=0.772
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix2fv calls=2080 self_ms=0.745
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glEnable calls=1680 self_ms=0.668
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_lock calls=1997 self_ms=0.525
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glActiveTexture calls=1040 self_ms=0.468
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glCullFace calls=960 self_ms=0.444
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_mutex_unlock calls=1997 self_ms=0.312
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_signal calls=323 self_ms=0.284
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_fmod calls=900 self_ms=0.267
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_ExtAudioFileRead calls=345 self_ms=0.242
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendFunc calls=480 self_ms=0.232
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniformMatrix3fv calls=160 self_ms=0.201
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBlendEquationOES calls=480 self_ms=0.191
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glPolygonOffset calls=320 self_ms=0.182
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_tanf calls=240 self_ms=0.153
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glUniform1fv calls=80 self_ms=0.149
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glBindRenderbufferOES calls=80 self_ms=0.147
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_glClearColor calls=160 self_ms=0.140
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_pthread_self calls=160 self_ms=0.107
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sem_post calls=86 self_ms=0.066
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_sched_yield calls=80 self_ms=0.063
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_semaphore_timedwait calls=80 self_ms=0.048
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=_atanf calls=80 self_ms=0.043
+HyperHLE::runtime_profile: RUNTIME-PROFILE category=___toupper calls=16 self_ms=0.002

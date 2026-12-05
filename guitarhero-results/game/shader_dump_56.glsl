@@ -1,12 +1,10 @@
 precision highp int;
-//EntryPoint venuePS
-#define venuePS main
-#define ALPHA_TESTING 0
+//EntryPoint venueVS
+#define venueVS main
 #define DIFFUSE_MAPPING 1
-#define LIGHT_MAPPING 1
-#define NEWSPAPER 0
+#define LIGHT_MAPPING 0
 #define SILHOUETTE 1
-#define LIGHTING_OVERRIDE 1
+#define LIGHTING_OVERRIDE 0
 // Venue Material
 
 #ifdef GL_ES
@@ -17,26 +15,27 @@ precision highp float;
 // Constants and Samplers
 ///////////////////////////////////////////////
 
-#if !SILHOUETTE
-
-#if DIFFUSE_MAPPING
-uniform highp sampler2D _diffuseTexture;
+uniform mat4 _mvpMatrix;// : ig_matrix_mvp;
+#if DIFFUSE_MAPPING && !SILHOUETTE
+uniform mat4 _diffuseMatrix;// : ig_matrix_texture[0];
 #endif
-#if NEWSPAPER
-uniform vec4 _newspaperFactor;
-#endif
-
-#else
-uniform vec4 _silhouetteColor;
-#endif
-
 #if LIGHT_MAPPING && LIGHTING_OVERRIDE
-uniform highp sampler2D _lightTexture;
+uniform mat4 _lightMatrix;// : ig_matrix_texture[1];
 #endif
 
 ///////////////////////////////////////////////
 // Shader input and output structures
 ///////////////////////////////////////////////
+
+attribute vec4 ig_vertex_position;
+#if DIFFUSE_MAPPING && !SILHOUETTE
+attribute vec2 ig_vertex_texcoord0;
+#endif
+#if LIGHT_MAPPING && LIGHTING_OVERRIDE
+attribute vec2 ig_vertex_texcoord1;
+#else
+attribute vec4 ig_vertex_color;
+#endif
 
 #if DIFFUSE_MAPPING && !SILHOUETTE
 varying vec2 v_DiffuseTexCoord;
@@ -48,48 +47,18 @@ varying vec4 v_Color;
 #endif
 
 ///////////////////////////////////////////////
-// Pixel Shader
+// Vertex Shader
 ///////////////////////////////////////////////
 
 void main()
 {
-#if !SILHOUETTE
-
-#if DIFFUSE_MAPPING
-	highp vec4 shadedPixel = texture2D(_diffuseTexture, v_DiffuseTexCoord);
-#else
-	highp vec4 shadedPixel = vec4(1,1,1,1);
+	gl_Position = _mvpMatrix * ig_vertex_position;
+#if DIFFUSE_MAPPING && !SILHOUETTE
+	v_DiffuseTexCoord = (_diffuseMatrix * vec4(ig_vertex_texcoord0.x, ig_vertex_texcoord0.y, 0.0, 1.0)).xy;
 #endif
-
-#if ALPHA_TESTING
-	if (shadedPixel.w < 0.5)
-	{
-		discard;
-	}
-#endif
-
 #if LIGHT_MAPPING && LIGHTING_OVERRIDE
-	shadedPixel *= texture2D(_lightTexture, v_LightTexCoord);
+	v_LightTexCoord = (_lightMatrix * vec4(ig_vertex_texcoord1.x, ig_vertex_texcoord1.y, 0.0, 1.0)).xy;
 #else
-	shadedPixel *= v_Color;
-#endif
-
-#if NEWSPAPER
-	vec3 p = max(shadedPixel.xyz - vec3(0.5), vec3(0.0));
-	vec3 f = max(_newspaperFactor.xyz - vec3(0.5), vec3(0.0));
-	float d = 4.0 * dot(p, f);
-	shadedPixel = vec4(d, d, d, shadedPixel.w);
-#endif
-
-	gl_FragColor = shadedPixel;
-
-#else
-
-#if LIGHT_MAPPING && LIGHTING_OVERRIDE
-	gl_FragColor = _silhouetteColor * texture2D(_lightTexture, v_LightTexCoord);
-#else
-	gl_FragColor = _silhouetteColor * v_Color;
-#endif
-
+	v_Color = ig_vertex_color;
 #endif
 }

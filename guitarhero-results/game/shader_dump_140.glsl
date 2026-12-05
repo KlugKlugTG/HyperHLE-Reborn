@@ -1,11 +1,11 @@
 precision highp int;
 //EntryPoint avatarPS
 #define avatarPS main
-#define ALPHA_TESTING 0
+#define ALPHA_TESTING 1
 #define LIGHTING 0
-#define LIGHTMAPPING 0
-#define NEWSPAPER 0
-#define SILHOUETTE 1
+#define LIGHTMAPPING 1
+#define NEWSPAPER 1
+#define SILHOUETTE 0
 #define MIPBIAS 0
 // Avatar Material
 

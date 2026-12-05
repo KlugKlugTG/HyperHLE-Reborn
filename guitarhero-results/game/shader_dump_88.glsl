@@ -3,7 +3,7 @@ precision highp int;
 #define venueVS main
 #define DIFFUSE_MAPPING 0
 #define LIGHT_MAPPING 1
-#define SILHOUETTE 1
+#define SILHOUETTE 0
 #define LIGHTING_OVERRIDE 0
 // Venue Material
 

@@ -1,21 +1,28 @@
 precision highp int;
-//EntryPoint downsampleVS
-#define downsampleVS main
+//EntryPoint downsamplePS
+#define downsamplePS main
+#define BLOOM 0
 // Downsample
 
 #ifdef GL_ES
 precision highp float;
 #endif
 
-uniform mat4 _mvpMatrix;// : ig_matrix_mvp;
+uniform highp sampler2D _colorTexture;
 
-attribute vec4 ig_vertex_position;
-attribute vec2 ig_vertex_texcoord;
+#if BLOOM
+uniform float _bloomThreshold;
+#endif
 
 varying vec2 v_TexCoord;
 
 void main()
 {
-	gl_Position = _mvpMatrix * ig_vertex_position;
-	v_TexCoord = ig_vertex_texcoord;
+#if BLOOM
+	highp vec4 color = max(texture2D(_colorTexture, v_TexCoord) - 
+		vec4(_bloomThreshold, _bloomThreshold, _bloomThreshold, 0.0), 0.0);
+	gl_FragColor = color;
+#else
+	gl_FragColor = texture2D(_colorTexture, v_TexCoord);
+#endif
 }

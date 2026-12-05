@@ -1,11 +1,7 @@
 precision highp int;
-//EntryPoint venueVS
-#define venueVS main
-#define DIFFUSE_MAPPING 0
-#define LIGHT_MAPPING 1
-#define SILHOUETTE 0
-#define LIGHTING_OVERRIDE 0
-// Venue Material
+//EntryPoint dynamiclightmapVS
+#define dynamiclightmapVS main
+// Dynamic Lightmap Material
 
 #ifdef GL_ES
 precision highp float;
@@ -16,35 +12,25 @@ precision highp float;
 ///////////////////////////////////////////////
 
 uniform mat4 _mvpMatrix;// : ig_matrix_mvp;
-#if DIFFUSE_MAPPING && !SILHOUETTE
-uniform mat4 _diffuseMatrix;// : ig_matrix_texture[0];
-#endif
-#if LIGHT_MAPPING && LIGHTING_OVERRIDE
-uniform mat4 _lightMatrix;// : ig_matrix_texture[1];
-#endif
+uniform mat3 _normalMatrix;// : gh_matrix_modelview;
+uniform vec4 _lightDirectionKey;// : gh_light_direction_key;
+uniform vec4 _lightDirectionFill[6];// : gh_light_direction_fill;
 
 ///////////////////////////////////////////////
 // Shader input and output structures
 ///////////////////////////////////////////////
 
 attribute vec4 ig_vertex_position;
-#if DIFFUSE_MAPPING && !SILHOUETTE
-attribute vec2 ig_vertex_texcoord0;
-#endif
-#if LIGHT_MAPPING && LIGHTING_OVERRIDE
-attribute vec2 ig_vertex_texcoord1;
-#else
-attribute vec4 ig_vertex_color;
-#endif
+attribute vec2 ig_vertex_texcoord;
 
-#if DIFFUSE_MAPPING && !SILHOUETTE
-varying vec2 v_DiffuseTexCoord;
-#endif
-#if LIGHT_MAPPING && LIGHTING_OVERRIDE
-varying vec2 v_LightTexCoord;
-#else
-varying vec4 v_Color;
-#endif
+varying vec2 v_TexCoord;
+varying vec3 v_LightVecKey;
+varying vec3 v_LightVecFill0;
+varying vec3 v_LightVecFill1;
+varying vec3 v_LightVecFill2;
+varying vec3 v_LightVecFill3;
+varying vec3 v_LightVecFill4;
+varying vec3 v_LightVecFill5;
 
 ///////////////////////////////////////////////
 // Vertex Shader
@@ -53,12 +39,14 @@ varying vec4 v_Color;
 void main()
 {
 	gl_Position = _mvpMatrix * ig_vertex_position;
-#if DIFFUSE_MAPPING && !SILHOUETTE
-	v_DiffuseTexCoord = (_diffuseMatrix * vec4(ig_vertex_texcoord0.x, ig_vertex_texcoord0.y, 0.0, 1.0)).xy;
-#endif
-#if LIGHT_MAPPING && LIGHTING_OVERRIDE
-	v_LightTexCoord = (_lightMatrix * vec4(ig_vertex_texcoord1.x, ig_vertex_texcoord1.y, 0.0, 1.0)).xy;
-#else
-	v_Color = ig_vertex_color;
-#endif
+	v_TexCoord = ig_vertex_texcoord;
+	
+	v_LightVecKey = _normalMatrix * _lightDirectionKey.xyz;
+	
+	v_LightVecFill0 = _normalMatrix * _lightDirectionFill[0].xyz;
+	v_LightVecFill1 = _normalMatrix * _lightDirectionFill[1].xyz;
+	v_LightVecFill2 = _normalMatrix * _lightDirectionFill[2].xyz;
+	v_LightVecFill3 = _normalMatrix * _lightDirectionFill[3].xyz;
+	v_LightVecFill4 = _normalMatrix * _lightDirectionFill[4].xyz;
+	v_LightVecFill5 = _normalMatrix * _lightDirectionFill[5].xyz;
 }

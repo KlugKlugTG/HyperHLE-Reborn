@@ -1,10 +1,10 @@
 precision highp int;
 //EntryPoint venuePS
 #define venuePS main
-#define ALPHA_TESTING 0
+#define ALPHA_TESTING 1
 #define DIFFUSE_MAPPING 0
-#define LIGHT_MAPPING 0
-#define NEWSPAPER 1
+#define LIGHT_MAPPING 1
+#define NEWSPAPER 0
 #define SILHOUETTE 0
 #define LIGHTING_OVERRIDE 0
 // Venue Material

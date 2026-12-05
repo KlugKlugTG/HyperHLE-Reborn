@@ -2,7 +2,7 @@ precision highp int;
 //EntryPoint avatarVS
 #define avatarVS main
 #define LIGHTING 0
-#define LIGHTMAPPING 1
+#define LIGHTMAPPING 0
 #define SILHOUETTE 0
 #define VERTEX_BLENDING 1
 #define MIPBIAS 0

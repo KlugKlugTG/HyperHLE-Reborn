@@ -6,7 +6,7 @@ precision highp int;
 #define LIGHT_MAPPING 0
 #define NEWSPAPER 1
 #define SILHOUETTE 0
-#define LIGHTING_OVERRIDE 0
+#define LIGHTING_OVERRIDE 1
 // Venue Material
 
 #ifdef GL_ES

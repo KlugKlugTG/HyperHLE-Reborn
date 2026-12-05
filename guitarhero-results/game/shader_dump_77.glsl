@@ -1,21 +1,27 @@
 precision highp int;
-//EntryPoint composeVS
-#define composeVS main
-// Post process composition
+//EntryPoint blurPS
+#define blurPS main
+// Separable Gaussian blur
 
 #ifdef GL_ES
 precision highp float;
 #endif
 
-uniform mat4 _mvpMatrix;// : ig_matrix_mvp;
+uniform highp sampler2D _colorTexture;
 
-attribute vec4 ig_vertex_position;
-attribute vec2 ig_vertex_texcoord;
-
-varying vec2 v_TexCoord;
+varying vec2 v_TexCoord0;
+varying vec2 v_TexCoord1;
+varying vec2 v_TexCoord2;
+varying vec2 v_TexCoord3;
+varying vec2 v_TexCoord4;
 
 void main()
 {
-	gl_Position = _mvpMatrix * ig_vertex_position;
-	v_TexCoord = ig_vertex_texcoord;
+	// 5-tap gaussian weights from http://theinstructionlimit.com/?p=43
+	gl_FragColor = 
+		texture2D(_colorTexture, v_TexCoord0) * 0.009758 +
+		texture2D(_colorTexture, v_TexCoord1) * 0.2058 +
+		texture2D(_colorTexture, v_TexCoord2) * 0.5689 +
+		texture2D(_colorTexture, v_TexCoord3) * 0.2058 +
+		texture2D(_colorTexture, v_TexCoord4) * 0.009758;
 }

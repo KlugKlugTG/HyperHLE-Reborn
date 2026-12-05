@@ -5,7 +5,7 @@ precision highp int;
 #define LIGHTMAPPING 0
 #define SILHOUETTE 0
 #define VERTEX_BLENDING 0
-#define MIPBIAS 1
+#define MIPBIAS 0
 // Avatar Material
 
 #ifdef GL_ES
