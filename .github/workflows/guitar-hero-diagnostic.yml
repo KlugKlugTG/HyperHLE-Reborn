@@ -317,11 +317,20 @@ jobs:
       # so trimmed evidence is committed back to the branch. See AGENTS.md,
       # "Agent working notes" #2. Removed before the PR is merged.
       - name: Commit trimmed results back to the branch
-        if: ${{ always() && github.event.inputs.commit_results != 'false' }}
+        # Not on cancellation: a cancelled run has no results, and committing
+        # its empty directory deletes the results a concurrent run just wrote.
+        if: ${{ always() && !cancelled() && github.event.inputs.commit_results != 'false' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           out="$RESULT_DIR/game"
+          # Nothing was captured (the emulator or the tap run never started), so
+          # leave the previous results in place rather than replacing them with
+          # an empty directory.
+          if [[ ! -s results/x11-log.txt && ! -s results/headless-log.txt ]]; then
+            echo "No logs were captured; keeping the existing results."
+            exit 0
+          fi
           rm -rf "$out" && mkdir -p "$out"
           if [[ -s build.log ]]; then
             {

@@ -250,7 +250,7 @@ jobs:
           head -100 "$out/summary.txt"
 
       - name: Commit results
-        if: always() && (inputs.commit_results == true || github.event_name == 'push')
+        if: always() && !cancelled() && (inputs.commit_results == true || github.event_name == 'push')
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -262,7 +262,15 @@ jobs:
             exit 0
           fi
           git commit -m "ci: Android emulator launch results [skip ci]"
-          git push
+          # Other workflows commit results to this branch too, so a plain push
+          # can lose a race; rebase and retry instead of failing the job.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${{ github.ref_name }}" \
+              && git push origin "HEAD:${{ github.ref_name }}" && exit 0
+            sleep 5
+          done
+          echo "Could not push the results after 5 attempts" >&2
+          exit 1
 
       - uses: actions/upload-artifact@v4
         if: always()
