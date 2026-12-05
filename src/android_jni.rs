@@ -89,6 +89,56 @@ pub unsafe fn table_fn<F>(env: *mut c_void, index: usize) -> Option<F> {
     Some(unsafe { std::mem::transmute_copy::<*mut c_void, F>(&slot) })
 }
 
+/// Run a closure on a dedicated persistent native helper thread whose `SP`
+/// always lies within its real `pthread` stack.
+///
+/// On Android, both the app picker and emulated guest threads run inside
+/// `corosensei` coroutines on heap-allocated stacks (`SP` outside `SDLThread`'s
+/// registered pthread stack bounds). Any JNI call into ART made directly from
+/// a coroutine stack trips ART's stack-overflow check (`java.lang.StackOverflowError`)
+/// and aborts the process under CheckJNI. Routing JNI bridge calls through
+/// this worker guarantees ART always observes a valid pthread stack, even when
+/// callers do not have `&mut Environment` to call `on_parent_stack_in_coroutine`.
+#[cfg(target_os = "android")]
+pub fn run_on_jni_stack<F, R>(f: F) -> R
+where
+    F: FnOnce() -> R + Send,
+    R: Send,
+{
+    use std::sync::mpsc;
+    use std::sync::OnceLock;
+
+    type Job = Box<dyn FnOnce() + Send>;
+    static WORKER: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
+
+    let tx = WORKER.get_or_init(|| {
+        let (job_tx, job_rx) = mpsc::channel::<Job>();
+        std::thread::Builder::new()
+            .name("HyperHLE-JNI".to_string())
+            .spawn(move || {
+                while let Ok(job) = job_rx.recv() {
+                    job();
+                }
+            })
+            .expect("failed to spawn HyperHLE-JNI worker thread");
+        job_tx
+    });
+
+    // Transmute lifetime of `F` across the synchronous channel round-trip:
+    // we block on `done_rx.recv()` right below before returning, so borrowed
+    // stack data captured by `f` stays alive for the entire execution of `job`.
+    let (done_tx, done_rx) = mpsc::sync_channel::<R>(1);
+    let boxed: Box<dyn FnOnce() + Send + '_> = Box::new(move || {
+        let _ = done_tx.send(f());
+    });
+    let static_job: Job = unsafe { std::mem::transmute(boxed) };
+    tx.send(static_job)
+        .expect("HyperHLE-JNI worker thread terminated unexpectedly");
+    done_rx
+        .recv()
+        .expect("HyperHLE-JNI worker failed to return result")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

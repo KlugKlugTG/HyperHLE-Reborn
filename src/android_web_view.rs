@@ -522,140 +522,162 @@ mod imp {
     }
 
     pub fn show(url: &str, x: i32, y: i32, w: i32, h: i32) -> OverlayId {
-        let Some(jni) = Jni::attach() else {
-            return -1;
-        };
         let Some(c) = cached() else {
             return -1;
         };
-        let url_j = jni.new_jstring(url);
-        let args = [
-            JValue { l: url_j },
-            JValue { i: x },
-            JValue { i: y },
-            JValue { i: w },
-            JValue { i: h },
-        ];
-        let id = jni.call_static_int(c.class, c.show, &args);
-        jni.delete_local_ref(url_j);
-        id
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return -1;
+            };
+            let url_j = jni.new_jstring(url);
+            let args = [
+                JValue { l: url_j },
+                JValue { i: x },
+                JValue { i: y },
+                JValue { i: w },
+                JValue { i: h },
+            ];
+            let id = jni.call_static_int(c.class, c.show, &args);
+            jni.delete_local_ref(url_j);
+            id
+        })
     }
 
     pub fn navigate(id: OverlayId, url: &str) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
         let Some(c) = cached() else {
             return;
         };
-        let url_j = jni.new_jstring(url);
-        let args = [JValue { i: id }, JValue { l: url_j }];
-        jni.call_static_void(c.class, c.navigate, &args);
-        jni.delete_local_ref(url_j);
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let url_j = jni.new_jstring(url);
+            let args = [JValue { i: id }, JValue { l: url_j }];
+            jni.call_static_void(c.class, c.navigate, &args);
+            jni.delete_local_ref(url_j);
+        });
     }
 
     pub fn load_data(id: OverlayId, data: &str, mime: &str) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
         let Some(c) = cached() else {
             return;
         };
-        let data_j = jni.new_jstring(data);
-        let mime_j = jni.new_jstring(mime);
-        let args = [JValue { i: id }, JValue { l: data_j }, JValue { l: mime_j }];
-        jni.call_static_void(c.class, c.load_data, &args);
-        jni.delete_local_ref(data_j);
-        jni.delete_local_ref(mime_j);
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let data_j = jni.new_jstring(data);
+            let mime_j = jni.new_jstring(mime);
+            let args = [JValue { i: id }, JValue { l: data_j }, JValue { l: mime_j }];
+            jni.call_static_void(c.class, c.load_data, &args);
+            jni.delete_local_ref(data_j);
+            jni.delete_local_ref(mime_j);
+        });
     }
 
     pub fn set_bounds(id: OverlayId, x: i32, y: i32, w: i32, h: i32) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
         let Some(c) = cached() else {
             return;
         };
-        let args = [
-            JValue { i: id },
-            JValue { i: x },
-            JValue { i: y },
-            JValue { i: w },
-            JValue { i: h },
-        ];
-        jni.call_static_void(c.class, c.set_bounds, &args);
+        crate::android_jni::run_on_jni_stack(move || {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let args = [
+                JValue { i: id },
+                JValue { i: x },
+                JValue { i: y },
+                JValue { i: w },
+                JValue { i: h },
+            ];
+            jni.call_static_void(c.class, c.set_bounds, &args);
+        });
     }
 
     pub fn hide(id: OverlayId) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
         let Some(c) = cached() else {
             return;
         };
-        jni.call_static_void(c.class, c.hide, &int_args(id));
+        crate::android_jni::run_on_jni_stack(move || {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.hide, &int_args(id));
+        });
     }
 
     pub fn go_back(id: OverlayId) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
         let Some(c) = cached() else {
             return;
         };
-        jni.call_static_void(c.class, c.go_back, &int_args(id));
+        crate::android_jni::run_on_jni_stack(move || {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.go_back, &int_args(id));
+        });
     }
 
     pub fn go_forward(id: OverlayId) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
         let Some(c) = cached() else {
             return;
         };
-        jni.call_static_void(c.class, c.go_forward, &int_args(id));
+        crate::android_jni::run_on_jni_stack(move || {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.go_forward, &int_args(id));
+        });
     }
 
     pub fn can_go_back(id: OverlayId) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
         let Some(c) = cached() else {
             return false;
         };
-        jni.call_static_bool(c.class, c.can_go_back, &int_args(id))
+        crate::android_jni::run_on_jni_stack(move || {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            jni.call_static_bool(c.class, c.can_go_back, &int_args(id))
+        })
     }
 
     pub fn can_go_forward(id: OverlayId) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
         let Some(c) = cached() else {
             return false;
         };
-        jni.call_static_bool(c.class, c.can_go_forward, &int_args(id))
+        crate::android_jni::run_on_jni_stack(move || {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            jni.call_static_bool(c.class, c.can_go_forward, &int_args(id))
+        })
     }
 
     pub fn eval_js(id: OverlayId, script: &str) -> Option<String> {
-        let jni = Jni::attach()?;
         let c = cached()?;
-        let script_j = jni.new_jstring(script);
-        let args = [JValue { i: id }, JValue { l: script_j }];
-        let out = jni.call_static_object(c.class, c.eval_js, &args);
-        let s = jni.jstring_to_rust(out);
-        jni.delete_local_ref(script_j);
-        jni.delete_local_ref(out);
-        s
+        crate::android_jni::run_on_jni_stack(|| {
+            let jni = Jni::attach()?;
+            let script_j = jni.new_jstring(script);
+            let args = [JValue { i: id }, JValue { l: script_j }];
+            let out = jni.call_static_object(c.class, c.eval_js, &args);
+            let s = jni.jstring_to_rust(out);
+            jni.delete_local_ref(script_j);
+            jni.delete_local_ref(out);
+            s
+        })
     }
 
     pub fn stop_loading(id: OverlayId) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
         let Some(c) = cached() else {
             return;
         };
-        jni.call_static_void(c.class, c.stop_loading, &int_args(id));
+        crate::android_jni::run_on_jni_stack(move || {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.stop_loading, &int_args(id));
+        });
     }
 
     /// Whether the native WebView bridge is usable (used by `ui_web_view.rs`
@@ -667,52 +689,58 @@ mod imp {
     /// Open a URL in the system browser (or whichever app owns the scheme).
     /// Returns true if the intent was launched successfully.
     pub fn open_url_external(url: &str) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
         let Some(c) = cached() else {
             return false;
         };
-        let url_j = jni.new_jstring(url);
-        let args = [JValue { l: url_j }];
-        let ret = jni.call_static_int(c.class, c.open_url, &args);
-        jni.delete_local_ref(url_j);
-        ret == 0
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let url_j = jni.new_jstring(url);
+            let args = [JValue { l: url_j }];
+            let ret = jni.call_static_int(c.class, c.open_url, &args);
+            jni.delete_local_ref(url_j);
+            ret == 0
+        })
     }
 
     /// Open a content:// URI from our DocumentsProvider in the system file
     /// manager. Handles vnd.android.document/directory MIME type and grants
     /// read/write URI permissions. Returns true on success.
     pub fn open_content_uri(uri: &str) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
         let Some(c) = cached() else {
             return false;
         };
-        let uri_j = jni.new_jstring(uri);
-        let args = [JValue { l: uri_j }];
-        let ret = jni.call_static_int(c.class, c.open_content_uri, &args);
-        jni.delete_local_ref(uri_j);
-        ret == 0
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let uri_j = jni.new_jstring(uri);
+            let args = [JValue { l: uri_j }];
+            let ret = jni.call_static_int(c.class, c.open_content_uri, &args);
+            jni.delete_local_ref(uri_j);
+            ret == 0
+        })
     }
 
     /// Launch the Android system package installer for a downloaded update APK.
     pub fn install_apk(path: &str) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
         let Some(c) = cached() else {
             return false;
         };
         let Some(install_apk) = c.install_apk else {
             return false;
         };
-        let path_j = jni.new_jstring(path);
-        let args = [JValue { l: path_j }];
-        let ret = jni.call_static_int(c.class, install_apk, &args);
-        jni.delete_local_ref(path_j);
-        ret == 0
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let path_j = jni.new_jstring(path);
+            let args = [JValue { l: path_j }];
+            let ret = jni.call_static_int(c.class, install_apk, &args);
+            jni.delete_local_ref(path_j);
+            ret == 0
+        })
     }
 }
 

@@ -25,6 +25,45 @@ pub fn get_log_file() -> &'static Mutex<File> {
     &LOG_FILE
 }
 
+/// Write a line directly to Android's logcat (`liblog`) without going through
+/// `sdl2::log::log` / `SDL_Log`.
+///
+/// Starting in SDL 2.32, `SDL_LogMessageV` queries `SDL_GetHint("SDL_LOGGING")`
+/// -> `SDL_getenv("SDL_LOGGING")` -> `Android_JNI_GetManifestEnvironmentVariables()`.
+/// Any JNI call made while `SDLThread` is executing on a `corosensei` heap
+/// coroutine stack (`SP` outside the thread's registered pthread stack bounds)
+/// trips ART's stack-overflow check (`java.lang.StackOverflowError`) and aborts
+/// the process on the next JNI call. Calling `__android_log_write` directly is
+/// pure native C and safe from any stack.
+#[cfg(target_os = "android")]
+pub fn android_log_write(msg: &str) {
+    const ANDROID_LOG_INFO: std::os::raw::c_int = 4;
+    const TAG: &[u8] = b"SDL/APP\0";
+    extern "C" {
+        fn __android_log_write(
+            prio: std::os::raw::c_int,
+            tag: *const std::os::raw::c_char,
+            text: *const std::os::raw::c_char,
+        ) -> std::os::raw::c_int;
+    }
+
+    // Strip embedded NUL bytes (if any) and terminate with '\0' for liblog.
+    let mut buf = Vec::with_capacity(msg.len() + 1);
+    for &b in msg.as_bytes() {
+        if b != 0 {
+            buf.push(b);
+        }
+    }
+    buf.push(0);
+    unsafe {
+        __android_log_write(
+            ANDROID_LOG_INFO,
+            TAG.as_ptr() as *const std::os::raw::c_char,
+            buf.as_ptr() as *const std::os::raw::c_char,
+        );
+    }
+}
+
 /// The module prefix for log lines: the crate's historical `touchHLE` name
 /// (used by `module_path!()`) swapped for the project's current brand.
 macro_rules! display_module_path {
@@ -96,7 +135,7 @@ macro_rules! echo {
 
             #[cfg(target_os = "android")]
             {
-                sdl2::log::log(&formatted_str);
+                $crate::log::android_log_write(&formatted_str);
             }
             #[cfg(not(target_os = "android"))]
             eprintln!("{}", formatted_str);
@@ -114,7 +153,7 @@ macro_rules! echo {
         {
             #[cfg(target_os = "android")]
             {
-                sdl2::log::log("");
+                $crate::log::android_log_write("");
             }
             #[cfg(not(target_os = "android"))]
             eprintln!("");

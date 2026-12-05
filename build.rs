@@ -12,12 +12,15 @@ fn rerun_if_changed(path: &Path) {
 }
 
 pub fn main() {
-    if std::env::var("CARGO_CFG_TARGET_OS").unwrap() == "macos" {
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap();
+    if target_os == "macos" {
         println!("cargo:rerun-if-changed=src/audio/mic_macos.c");
         cc::Build::new()
             .file("src/audio/mic_macos.c")
             .compile("touchhle_mic_macos");
         println!("cargo:rustc-link-lib=framework=CoreAudio");
+    } else if target_os == "android" {
+        println!("cargo:rustc-link-lib=log");
     }
 
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());

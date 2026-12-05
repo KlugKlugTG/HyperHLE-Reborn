@@ -1242,7 +1242,10 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
             ApplicationInfo applicationInfo = getContext().getPackageManager().getApplicationInfo(getContext().getPackageName(), PackageManager.GET_META_DATA);
             Bundle bundle = applicationInfo.metaData;
             if (bundle == null) {
-                return false;
+                /* No manifest <meta-data> entries exist; mark checked so SDL_getenv()
+                 * does not re-enter JNI on every call (which aborts ART when called
+                 * from a corosensei coroutine stack). */
+                return true;
             }
             String prefix = "SDL_ENV.";
             final int trimLength = prefix.length();

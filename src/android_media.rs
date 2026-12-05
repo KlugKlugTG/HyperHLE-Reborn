@@ -389,97 +389,107 @@ mod imp {
         let Some(c) = cached() else {
             return false;
         };
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        jni.call_static_bool(c.class, c.has_camera, &[bool_arg(front)])
+        crate::android_jni::run_on_jni_stack(move || {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            jni.call_static_bool(c.class, c.has_camera, &[bool_arg(front)])
+        })
     }
 
     /// Take a still photo; returns JPEG bytes or None.
     pub fn take_photo(front: bool) -> Option<Vec<u8>> {
-        let jni = Jni::attach()?;
         let c = cached()?;
-        // Resolve every function pointer up front, so a slot that cannot be
-        // resolved bails out before any JNI local reference exists.
-        let len_f: unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int =
-            jni.slot(slots::GET_ARRAY_LENGTH)?;
-        // GetByteArrayElements(env, array, &isCopy) - the third argument is an
-        // *out* parameter for "did JNI copy the bytes?", not a destination
-        // buffer.
-        let get_f: unsafe extern "C" fn(
-            *mut c_void,
-            *mut c_void,
-            *mut u8,
-        ) -> *mut u8 = jni.slot(slots::GET_BYTE_ARRAY_ELEMENTS)?;
-        let rel_f: unsafe extern "C" fn(
-            *mut c_void,
-            *mut c_void,
-            *mut u8,
-            c_int,
-        ) = jni.slot(slots::RELEASE_BYTE_ARRAY_ELEMENTS)?;
-        let arr = jni.call_static_object(c.class, c.take_photo, &[bool_arg(front)]);
-        if arr.is_null() {
-            // Java returns null for "permission denied, no such camera, or the
-            // capture failed"; HostMedia logs which one to logcat.
-            log!("android_media: the host camera returned no photo");
-            return None;
-        }
-        let len = unsafe { len_f(jni.env, arr) };
-        if len <= 0 {
-            jni.delete_local_ref(arr);
-            log!("android_media: the host camera returned an empty photo");
-            return None;
-        }
-        let mut bytes = vec![0u8; len as usize];
-        let mut is_copy: u8 = 0;
-        let ptr = unsafe { get_f(jni.env, arr, &mut is_copy) };
-        if ptr.is_null() {
-            jni.delete_local_ref(arr);
-            return None;
-        }
-        if ptr != bytes.as_mut_ptr() {
-            unsafe {
-                std::ptr::copy_nonoverlapping(ptr, bytes.as_mut_ptr(), len as usize);
+        crate::android_jni::run_on_jni_stack(move || {
+            let jni = Jni::attach()?;
+            // Resolve every function pointer up front, so a slot that cannot be
+            // resolved bails out before any JNI local reference exists.
+            let len_f: unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int =
+                jni.slot(slots::GET_ARRAY_LENGTH)?;
+            // GetByteArrayElements(env, array, &isCopy) - the third argument is an
+            // *out* parameter for "did JNI copy the bytes?", not a destination
+            // buffer.
+            let get_f: unsafe extern "C" fn(
+                *mut c_void,
+                *mut c_void,
+                *mut u8,
+            ) -> *mut u8 = jni.slot(slots::GET_BYTE_ARRAY_ELEMENTS)?;
+            let rel_f: unsafe extern "C" fn(
+                *mut c_void,
+                *mut c_void,
+                *mut u8,
+                c_int,
+            ) = jni.slot(slots::RELEASE_BYTE_ARRAY_ELEMENTS)?;
+            let arr = jni.call_static_object(c.class, c.take_photo, &[bool_arg(front)]);
+            if arr.is_null() {
+                // Java returns null for "permission denied, no such camera, or the
+                // capture failed"; HostMedia logs which one to logcat.
+                log!("android_media: the host camera returned no photo");
+                return None;
             }
-        }
-        unsafe { rel_f(jni.env, arr, ptr, 0) };
-        jni.delete_local_ref(arr);
-        Some(bytes)
+            let len = unsafe { len_f(jni.env, arr) };
+            if len <= 0 {
+                jni.delete_local_ref(arr);
+                log!("android_media: the host camera returned an empty photo");
+                return None;
+            }
+            let mut bytes = vec![0u8; len as usize];
+            let mut is_copy: u8 = 0;
+            let ptr = unsafe { get_f(jni.env, arr, &mut is_copy) };
+            if ptr.is_null() {
+                jni.delete_local_ref(arr);
+                return None;
+            }
+            if ptr != bytes.as_mut_ptr() {
+                unsafe {
+                    std::ptr::copy_nonoverlapping(ptr, bytes.as_mut_ptr(), len as usize);
+                }
+            }
+            unsafe { rel_f(jni.env, arr, ptr, 0) };
+            jni.delete_local_ref(arr);
+            Some(bytes)
+        })
     }
 
     pub fn has_microphone() -> bool {
         let Some(c) = cached() else {
             return false;
         };
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        jni.call_static_bool(c.class, c.has_microphone, &[])
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            jni.call_static_bool(c.class, c.has_microphone, &[])
+        })
     }
 
     pub fn start_mic() -> bool {
         let Some(c) = cached() else {
             return false;
         };
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        let started = jni.call_static_bool(c.class, c.start_mic, &[]);
-        if !started {
-            // Once per capture session, so this cannot flood the log.
-            log!("android_media: the host refused to start microphone capture");
-        }
-        started
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let started = jni.call_static_bool(c.class, c.start_mic, &[]);
+            if !started {
+                // Once per capture session, so this cannot flood the log.
+                log!("android_media: the host refused to start microphone capture");
+            }
+            started
+        })
     }
 
     pub fn stop_mic() {
         let Some(c) = cached() else {
             return;
         };
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        jni.call_static_void(c.class, c.stop_mic, &[]);
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.stop_mic, &[]);
+        });
     }
 
     /// The most recent mic chunk: mono 16-bit LE PCM samples.
@@ -487,39 +497,41 @@ mod imp {
         let Some(c) = cached() else {
             return Vec::new();
         };
-        let Some(jni) = Jni::attach() else {
-            return Vec::new();
-        };
-        let bytes = jni.call_static_object(c.class, c.read_mic_chunk, &[]);
-        if bytes.is_null() {
-            return Vec::new();
-        }
-        let Some(len_f): Option<unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int> =
-            jni.slot(slots::GET_ARRAY_LENGTH)
-        else {
+        crate::android_jni::run_on_jni_stack(|| {
+            let Some(jni) = Jni::attach() else {
+                return Vec::new();
+            };
+            let bytes = jni.call_static_object(c.class, c.read_mic_chunk, &[]);
+            if bytes.is_null() {
+                return Vec::new();
+            }
+            let Some(len_f): Option<unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int> =
+                jni.slot(slots::GET_ARRAY_LENGTH)
+            else {
+                jni.delete_local_ref(bytes);
+                return Vec::new();
+            };
+            // GetShortArrayRegion(env, array, start, len, buf) copies a short[]
+            // region straight into our buffer; index 202 in
+            // `struct JNINativeInterface_` (see jni.h).
+            const GET_SHORT_ARRAY_REGION: usize = 202;
+            let Some(region_f): Option<
+                unsafe extern "C" fn(*mut c_void, *mut c_void, c_int, c_int, *mut i16),
+            > = jni.slot(GET_SHORT_ARRAY_REGION)
+            else {
+                jni.delete_local_ref(bytes);
+                return Vec::new();
+            };
+            let len = unsafe { len_f(jni.env, bytes) };
+            let mut out = Vec::new();
+            if len > 0 {
+                let mut samples = vec![0i16; len as usize];
+                unsafe { region_f(jni.env, bytes, 0, len, samples.as_mut_ptr()) };
+                out = samples;
+            }
             jni.delete_local_ref(bytes);
-            return Vec::new();
-        };
-        // GetShortArrayRegion(env, array, start, len, buf) copies a short[]
-        // region straight into our buffer; index 202 in
-        // `struct JNINativeInterface_` (see jni.h).
-        const GET_SHORT_ARRAY_REGION: usize = 202;
-        let Some(region_f): Option<
-            unsafe extern "C" fn(*mut c_void, *mut c_void, c_int, c_int, *mut i16),
-        > = jni.slot(GET_SHORT_ARRAY_REGION)
-        else {
-            jni.delete_local_ref(bytes);
-            return Vec::new();
-        };
-        let len = unsafe { len_f(jni.env, bytes) };
-        let mut out = Vec::new();
-        if len > 0 {
-            let mut samples = vec![0i16; len as usize];
-            unsafe { region_f(jni.env, bytes, 0, len, samples.as_mut_ptr()) };
-            out = samples;
-        }
-        jni.delete_local_ref(bytes);
-        out
+            out
+        })
     }
 }
 #[cfg(not(target_os = "android"))]

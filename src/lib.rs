@@ -243,6 +243,15 @@ pub extern "C" fn SDL_main(
             echo_no_panic!("Panic: {}", payload);
         }
     }));
+
+    // Prime SDL's one-time Android JNI caches (manifest environment variables
+    // and external storage path) here on the real SDLThread pthread stack
+    // before any corosensei coroutine stack is entered.
+    unsafe {
+        let _ = sdl2_sys::SDL_getenv(b"SDL_LOGGING\0".as_ptr() as *const std::ffi::c_char);
+    }
+    let _ = paths::user_data_base_path();
+
     // Empty args: brings up app picker.
     match main([String::new()].into_iter()) {
         Ok(termination) => {
