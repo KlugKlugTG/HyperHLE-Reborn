@@ -728,11 +728,14 @@ mod imp {
         let Some(c) = cached() else {
             return false;
         };
-        let Some(install_apk) = c.install_apk else {
+        if c.install_apk.is_none() {
             return false;
-        };
+        }
         crate::android_jni::run_on_jni_stack(|| {
             let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let Some(install_apk) = c.install_apk else {
                 return false;
             };
             let path_j = jni.new_jstring(path);
