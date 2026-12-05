@@ -1691,7 +1691,7 @@ impl Mem {
         let bytes = self.bytes_at(ptr.cast(), len * guest_size_of::<wchar_t>());
         let iter = bytes.as_chunks::<4>().0.iter().map(|chunk| {
             // chunks_exact(4) guarantees the length, so try_into never fails.
-            let code = u32::from_le_bytes(chunk.try_into().unwrap());
+            let code = u32::from_le_bytes(*chunk);
             char::from_u32(code).unwrap_or('\u{FFFD}')
         });
         String::from_iter(iter)

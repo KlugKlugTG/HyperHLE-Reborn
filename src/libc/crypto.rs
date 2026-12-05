@@ -44,7 +44,7 @@ fn md4(data: &[u8]) -> [u8; 16] {
     for chunk in msg.as_chunks::<64>().0 {
         let mut x = [0u32; 16];
         for (i, word) in chunk.as_chunks::<4>().0.iter().enumerate() {
-            x[i] = u32::from_le_bytes(word.try_into().unwrap());
+            x[i] = u32::from_le_bytes(*word);
         }
         let (aa, bb, cc, dd) = (a, b, c, d);
 

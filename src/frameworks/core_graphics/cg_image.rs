@@ -776,7 +776,7 @@ fn CGImageMaskCreate(
         (min, max)
     };
 
-    let max_sample = ((1u32 << bpc) - 1);
+    let max_sample = (1u32 << bpc) - 1;
     let mut pixels = vec![0u8; (width * height * 4) as usize];
     for y in 0..height as usize {
         for x in 0..width as usize {

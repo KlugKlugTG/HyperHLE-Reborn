@@ -863,7 +863,7 @@ impl MachO {
                         }
                         .ok_or("Local relocations have no segment base")?;
                         for entry in local_relocations.as_chunks::<8>().0 {
-                            let relocation = Reloc::parse(is_bigend, entry.try_into().unwrap());
+                            let relocation = Reloc::parse(is_bigend, *entry);
                             let offset = match relocation {
                                 Reloc::Local { section_idx: 0, .. } => continue,
                                 Reloc::Local {

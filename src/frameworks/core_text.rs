@@ -875,7 +875,7 @@ fn matrix_from_attributes(env: &mut Environment, attrs: id) -> Option<CGAffineTr
     }
     let values: Vec<f32> = bytes[..24]
         .as_chunks::<4>().0.iter()
-        .map(|b| f32::from_ne_bytes(b.try_into().unwrap()))
+        .map(|b| f32::from_ne_bytes(*b))
         .collect();
     Some(CGAffineTransform {
         a: values[0],

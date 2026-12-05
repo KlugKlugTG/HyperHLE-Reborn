@@ -2057,7 +2057,7 @@ fn framebuffer_hint(
         let enums = || {
             bytes
                 .as_chunks::<4>().0.iter()
-                .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+                .map(|word| u32::from_le_bytes(*word))
         };
         if ext && !enums().all(extension_attachment) {
             shadow.record_error(gl::INVALID_ENUM);
@@ -2196,7 +2196,7 @@ fn glDeleteVertexArraysOES(env: &mut Environment, n: GLsizei, arrays: ConstPtr<G
             let slice = mem.bytes_at(arrays.cast(), count * 4);
             for array in slice
                 .as_chunks::<4>().0.iter()
-                .map(|bytes| u32::from_ne_bytes(bytes.try_into().unwrap()))
+                .map(|bytes| u32::from_ne_bytes(*bytes))
             {
                 if array == shadow.current_vertex_array {
                     shadow.current_vertex_array = 0;
