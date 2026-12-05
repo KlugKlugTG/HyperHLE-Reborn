@@ -1675,7 +1675,7 @@ unsafe fn render_gles1(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), quad
     // hit-testing. Adding the origin here would double it (panel shifted
     // by the letterbox offset, tap targets misaligned with drawn keys).
     let (_vx, _vy, vw, vh) = viewport;
-    let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+    let (vw, vh) = (vw as f32, vh as f32);
 
     // Save state (mirrors draw_onscreen_text).
     let mut old_active_texture: GLint = 0;

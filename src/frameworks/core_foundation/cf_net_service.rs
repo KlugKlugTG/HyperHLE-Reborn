@@ -662,7 +662,7 @@ fn respond_to_query(socket: &MdnsSocket, packet: &[u8]) {
                     count += 1;
                 }
                 if let Some(addr) = reg.addr {
-                    answers.extend_from_slice(&encode_name(&host_l));
+                    answers.extend_from_slice(&encode_name(&reg.host.to_lowercase()));
                     answers.extend_from_slice(&TYPE_A.to_be_bytes());
                     answers.extend_from_slice(&CLASS_CACHE_FLUSH.to_be_bytes());
                     answers.extend_from_slice(&120u32.to_be_bytes());
