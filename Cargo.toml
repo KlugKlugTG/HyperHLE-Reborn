@@ -45,25 +45,25 @@ dynamic-sdl = [
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [workspace.dependencies]
-cc = "1.0.83"
-cmake = "0.1.49"
+cc = "1.13.0"
+cmake = "0.1.58"
 gl_generator = "0.14.0"
 
 [dependencies]
-caf = "0.1.0" # ИСПРАВЛЕНИЕ: Добавлен недостающий крейт
-hound = "3.5.0"
-openh264 = { version = "0.9.8", default-features = false, features = ["source"] }
+caf = "0.1.0"
+hound = "3.5.1"
+openh264 = { version = "0.9.10", default-features = false, features = ["source"] }
 mach_object = "0.1.17"
-getrandom = "0.2.17"
-plist = "1.8.0"
-zip = { version = "0.6.4", default-features = false, features = ["deflate"] }
+getrandom = "0.4.3"
+plist = "1.10.5"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 rusttype = "0.9.3"
-# While most Symphonia codecs are (likely) unpatented/have freely licenseable 
-# patents as of 2024, all of the AAC profiles except AAC-LC (likely) have 
+# While most Symphonia codecs are (likely) unpatented/have freely licenseable
+# patents as of 2024, all of the AAC profiles except AAC-LC (likely) have
 # active patent claims. The "aac" feature only enables AAC-LC, so it's should 
 # be ok.
 # (The above statements should not understood as legal claims/advice.)
-symphonia = { version = "0.6.0", default-features = false, features = [
+symphonia = { version = "0.6.1", default-features = false, features = [
     # formats
     "aiff", "caf", "isomp4", "wav",
     # codecs
@@ -89,7 +89,7 @@ symphonia = { version = "0.6.0", default-features = false, features = [
     # are plain cfg flags inside it, so `Cargo.lock` is unchanged.
     "ape", "id3v1", "id3v2", "exp-video-codecs"
 ] }
-quick-xml = "0.38.4"
+quick-xml = "0.42.0"
 # PERF: use mimalloc as the global allocator (see src/lib.rs).
 # PIN: the `v2` feature is required. Without it, libmimalloc-sys 0.1.49 builds
 # mimalloc v3 (locked resolution: v3.3.2), which has an upstream-confirmed
@@ -98,20 +98,17 @@ quick-xml = "0.38.4"
 # reclaimed; fixed only in the still-churning 3.4/3.5 line). The symbolicated
 # Real Racing 3 Android crash lands in exactly that path. Stay on the
 # maintained v2 branch (v2.3.2) until v3 is proven stable.
-mimalloc = { version = "0.1", default-features = false, features = ["v2"] }
-digest = "0.10.7"
-md-5 = "0.10.6"
-sha1 = "0.10.6"
-sha2 = "0.10.8"
-encoding_rs = "0.8.35"
-# We currently use a fork of rust-sdl2 because we need a fix for Android builds
-# that's not upstream yet.
-# The HIDAPI feature is enabled because rust-sdl2 hides the SDL2 sensor features
-# behind this, but the actual HIDAPI is not used by touchHLE (see window.rs).
-# Note that the submodule in vendor/SDL2/ must use exactly the same revision of
-# SDL2 that rust-sdl2 uses, so that the Android JNI interface matches.
-sdl2 = { git = "https://github.com/touchHLE/rust-sdl2", tag = "touchHLE-3", features = ["hidapi"] }
-sdl2-sys = { git = "https://github.com/touchHLE/rust-sdl2", tag = "touchHLE-3" }
+mimalloc = { version = "0.1.52", default-features = false, features = ["v2"] }
+digest = "0.11.3"
+md-5 = "0.11.0"
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+encoding_rs = "0.8.44"
+# Keep vendor/SDL on the revision bundled by sdl2-sys so Android's JNI
+# bridge and the shared iOS SDL2 library match the Rust bindings.
+# The HIDAPI feature exposes the SDL2 sensor API to window.rs.
+sdl2 = { version = "0.39.0", features = ["hidapi"] }
+sdl2-sys = "0.39.0"
 touchHLE_dynarmic_wrapper = { path = "src/cpu/dynarmic_wrapper" }
 touchHLE_gl_bindings = { path = "src/gles/gl_bindings" }
 touchHLE_libxml2_wrapper = { path = "src/frameworks/libxml2_wrapper" }
@@ -119,7 +116,7 @@ touchHLE_openal_soft_wrapper = { path = "src/audio/openal_soft_wrapper" }
 touchHLE_pvrt_decompress_wrapper = { path = "src/image/pvrt_decompress_wrapper" }
 touchHLE_stb_image_wrapper = { path = "src/image/stb_image_wrapper" }
 touchHLE_version = { path = "src/version" }
-windows-sys = { version = "0.61.0", features = [
+windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_System_Memory",
     "Win32_System_Diagnostics_Debug",
@@ -131,23 +128,23 @@ windows-sys = { version = "0.61.0", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 nibarchive = "0.1.0"
-libc = "0.2.180"
-corosensei = "0.3.2"
-rusqlite = { version = "0.29.0", features = ["bundled"] }
-lazy_static = "1.4.0"
-regex = "1.10.0"
-unicode-segmentation = "=1.12.0"
+libc = "0.2.191"
+corosensei = "0.3.4"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+lazy_static = "1.5.1"
+regex = "1.13.2"
+unicode-segmentation = "1.13.3"
 unicode-linebreak = "=0.1.5"
-bzip2 = "0.4"
+bzip2 = "0.6.1"
 # Internet Archive catalog and metadata responses in the built-in IPA store.
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
 # Blocking HTTP client used to give NSURLConnection / NSURLSession real
 # networking (pure-Rust TLS via rustls, so no system OpenSSL dependency).
-ureq = { version = "2.9", features = ["tls", "gzip"] }
+ureq = "3.5.2"
 
 [build-dependencies]
-cargo-license = "0.5.1"
+cargo-license = "0.7.0"
 cc = { workspace = true }
 cmake = { workspace = true }
 gl_generator = { workspace = true }
@@ -168,10 +165,3 @@ lto = "fat"
 # NOTE: binaries are intentionally NOT stripped: the symbol table is what
 # makes crash-handler backtraces readable, and both CI and the Android build
 # already discard debug info through other means.
-
-# Patched copy of symphonia-codec-aac 0.6.0: its AAC section-data parser can
-# index out of bounds (len 64, index 64) on unusual but valid streams and
-# panic, taking down the whole emulator. The vendored copy under
-# vendor/symphonia-codec-aac turns that into a recoverable decode error.
-[patch.crates-io]
-symphonia-codec-aac = { path = "vendor/symphonia-codec-aac" }

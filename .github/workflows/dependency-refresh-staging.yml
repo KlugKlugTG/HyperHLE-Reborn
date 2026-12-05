@@ -1,0 +1,17 @@
+name: Resolve dependency refresh
+on:
+  push:
+    branches: [staging/dependency-refresh]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: cargo update
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          if-no-files-found: error
