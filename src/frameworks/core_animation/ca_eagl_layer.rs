@@ -299,7 +299,7 @@ fn fullscreen_diag_should_log() -> bool {
         return false;
     }
     let calls = CALLS.fetch_add(1, Ordering::Relaxed);
-    calls < 12 || calls % 600 == 0
+    calls < 12 || calls.is_multiple_of(600)
 }
 
 /// If there is an opaque `CAEAGLLayer` that covers the entire screen, this

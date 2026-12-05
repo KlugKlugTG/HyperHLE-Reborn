@@ -77,13 +77,13 @@ fn joining_type(c: char) -> Join {
     use Join::*;
     match c as u32 {
         0x0621 => NonJoining,                       // hamza
-        0x0622 | 0x0623 | 0x0624 | 0x0625 => Right, // alef variants, waw hamza
+        0x0622..=0x0625 => Right, // alef variants, waw hamza
         0x0626 => Dual,                             // yeh with hamza
         0x0627 => Right,                            // alef
         0x0628 => Dual,                             // beh
         0x0629 => Right,                            // teh marbuta
         0x062A..=0x062E => Dual,                    // teh, theh, jeem, hah, khah
-        0x062F | 0x0630 | 0x0631 | 0x0632 => Right, // dal, thal, reh, zain
+        0x062F..=0x0632 => Right, // dal, thal, reh, zain
         0x0633..=0x063A => Dual,                    // seen..ghain
         0x0640 => Causing,                          // tatweel (kashida)
         0x0641..=0x0647 => Dual,                    // feh, qaf, kaf, lam, meem, noon, heh

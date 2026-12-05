@@ -484,7 +484,7 @@ impl CatalogState {
     }
 
     fn page_count(&self) -> usize {
-        ((self.total as usize + CATALOG_ROWS - 1) / CATALOG_ROWS).max(1)
+        (self.total as usize).div_ceil(CATALOG_ROWS).max(1)
     }
 }
 
@@ -561,7 +561,7 @@ impl DetailsState {
     }
 
     fn page_count(&self) -> usize {
-        ((self.matching_files.len() + DETAIL_ROWS - 1) / DETAIL_ROWS).max(1)
+        self.matching_files.len().div_ceil(DETAIL_ROWS).max(1)
     }
 
     fn file_index(&self, row: usize) -> Option<usize> {

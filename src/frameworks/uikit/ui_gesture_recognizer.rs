@@ -501,7 +501,7 @@ pub(super) fn touches_ended(env: &mut Environment, view: id, touches: id) {
                 env.objc
                     .get_host_object(other)
                     .and_then(|host| host.as_any().downcast_ref::<UIGestureRecognizerHostObject>())
-                    .map(|host| matches!(host.state, 1 | 2 | 3))
+                    .map(|host| matches!(host.state, 1..=3))
                     .unwrap_or(false)
             })
         };

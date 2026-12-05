@@ -1918,7 +1918,7 @@ fn render_audio_unit_buses(env: &mut Environment, audio_unit: AudioUnit) {
         let elapsed = now.duration_since(last_render_time);
         let nominal_frames = ((env.framework_state.audio_toolbox.audio_session
             .current_hardware_io_buffer_duration as f64)
-            * fmt.sample_rate as f64) as u32;
+            * fmt.sample_rate) as u32;
         let mut frames = ((elapsed.as_secs_f64() * fmt.sample_rate) as u32).clamp(64, 4096);
         let is_planar_stereo = fmt.format_id == kAudioFormatLinearPCM
             && fmt.channels_per_frame == 2

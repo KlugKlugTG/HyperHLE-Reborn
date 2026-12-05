@@ -734,7 +734,7 @@ fn CGImageMaskCreate(
     let bpc = bits_per_component as usize;
     let bpp = bits_per_pixel as usize;
     let bytes_per_row = bytes_per_row as usize;
-    if !matches!(bpc, 1 | 2 | 4 | 8) || bpp < bpc || bpp % bpc != 0 {
+    if !matches!(bpc, 1 | 2 | 4 | 8) || bpp < bpc || !bpp.is_multiple_of(bpc) {
         log!(
             "CGImageMaskCreate: unsupported format ({} bits per component, {} bits per pixel)",
             bits_per_component,

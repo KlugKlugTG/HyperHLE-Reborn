@@ -334,7 +334,7 @@ fn objc_msgSend_inner(
             static ENUM_CALLS: AtomicU64 = AtomicU64::new(0);
             if selector.as_str(&env.mem) == "countByEnumeratingWithState:objects:count:" {
                 let n = ENUM_CALLS.fetch_add(1, Ordering::Relaxed);
-                if n < 80 || n % 4096 == 0 {
+                if n < 80 || n.is_multiple_of(4096) {
                     let class = ObjC::read_isa(receiver, &env.mem);
                     let name = env.objc.get_class_name(class).to_owned();
                     log!(

@@ -345,7 +345,7 @@ fn duplicate_fd(
 /// copy of POSIX semantics, since the host file handle is cloned).
 fn dup(env: &mut Environment, fd: FileDescriptor) -> FileDescriptor {
     set_errno(env, 0);
-    if fd >= 0 && fd < NORMAL_FILENO_BASE {
+    if (0..NORMAL_FILENO_BASE).contains(&fd) {
         // The guest's stdio descriptors are modelled on the host side rather
         // than in `posix_io.files`, so there is no file description to clone.
         log!(

@@ -1577,7 +1577,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT_ROUTE") {
         static ROUTE_SAMPLES: AtomicU32 = AtomicU32::new(0);
         let sample = ROUTE_SAMPLES.fetch_add(1, Ordering::Relaxed);
-        if sample < 8 || sample % 60 == 0 {
+        if sample < 8 || sample.is_multiple_of(60) {
             log!(
                 "PRESENT-ROUTE video_active={} bypass_composition={} drawable={:?}",
                 video_overlay_active, bypass_composition, drawable
@@ -1786,7 +1786,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             use std::sync::atomic::{AtomicU32, Ordering};
             static N: AtomicU32 = AtomicU32::new(0);
             let n = N.fetch_add(1, Ordering::Relaxed);
-            if n < 8 || n % 60 == 0 {
+            if n < 8 || n.is_multiple_of(60) {
                 let max = pixels_vec.iter().copied().max().unwrap_or(0);
                 let nonzero = pixels_vec.iter().filter(|&&b| b != 0).count();
                 log!(

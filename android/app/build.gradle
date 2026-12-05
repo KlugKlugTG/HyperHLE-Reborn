@@ -12,15 +12,22 @@ import javax.inject.Inject
 
 apply plugin: 'com.android.application'
 
-static def runTouchHLEVersionTool(boolean wantBranding) {
-    return ('cargo run --package touchHLE_version' + (wantBranding ? ' -- --branding' : '')).execute().text.trim()
+def runTouchHLEVersionTool(boolean wantBranding) {
+    def args = ['cargo', 'run', '--locked', '--package', 'touchHLE_version']
+    if (wantBranding) {
+        args.addAll(['--', '--branding'])
+    }
+    providers.exec {
+        workingDir rootProject.projectDir.parentFile
+        commandLine args
+    }.standardOutput.asText.get().trim()
 }
 
-static def getTouchHLEBranding() {
+def getTouchHLEBranding() {
     return runTouchHLEVersionTool(/* wantBranding: */ true)
 }
 
-static def getTouchHLEVersionName() {
+def getTouchHLEVersionName() {
     return runTouchHLEVersionTool(/* wantBranding: */ false)
 }
 
@@ -174,7 +181,7 @@ abstract class BuildRustJni extends DefaultTask {
         def ndk = ndkDirectory.get().asFile
         def buildArgs = [
             'cargo', 'ndk', '-t', 'arm64-v8a', '--platform', minApi.get().toString(),
-            '-o', output.absolutePath, '--link-cxx-shared',
+            '-o', output.absolutePath, '--link-libcxx-shared',
             'build', '--locked', '--lib', '--no-default-features',
             '--features', 'dynamic-sdl,sdl2/bundled',
             '--target-dir', target.absolutePath,

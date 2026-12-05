@@ -9468,7 +9468,7 @@ fn glGetInteger64vAPPLE(env: &mut Environment, pname: GLenum, params: MutPtr<i64
 fn get_integer_value_count(pname: GLenum) -> u32 {
     match pname {
         gles11::COMPRESSED_TEXTURE_FORMATS => SUPPORTED_COMPRESSED_TEXTURE_FORMATS.len() as u32,
-        0x0BA6 | 0x0BA7 | 0x0BA8 => 16, // MODELVIEW/PROJECTION/TEXTURE_MATRIX
+        0x0BA6..=0x0BA8 => 16, // MODELVIEW/PROJECTION/TEXTURE_MATRIX
         0x0BA2 | 0x0C10 | 0x0C22 | 0x0C23 | 0x8005 | 0x0B00 | 0x0B03 | 0x0B66 | 0x0B53 => {
             // VIEWPORT, SCISSOR_BOX, COLOR_CLEAR_VALUE, COLOR_WRITEMASK,
             // BLEND_COLOR, CURRENT_COLOR, CURRENT_TEXTURE_COORDS, FOG_COLOR,

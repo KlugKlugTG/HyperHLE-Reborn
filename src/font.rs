@@ -1567,7 +1567,7 @@ fn name_from_table(data: &[u8], name_id: u16) -> Option<String> {
         // https://learn.microsoft.com/en-us/typography/opentype/spec/name
         let (decoded, unicode) =
             if platform_id == 0 || (platform_id == 3 && matches!(encoding_id, 0 | 1 | 10)) {
-                if raw.len() % 2 != 0 {
+                if !raw.len().is_multiple_of(2) {
                     continue;
                 }
                 let chars: Vec<u16> = raw

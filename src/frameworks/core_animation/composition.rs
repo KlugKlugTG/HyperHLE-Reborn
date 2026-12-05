@@ -286,7 +286,7 @@ unsafe fn dump_composite_diag(
     // every five seconds for the first two minutes is enough to follow a
     // session, and it keeps both the readback cost and the number of dump
     // files small.
-    if frame != 0 && (frame % 300 != 0 || frame > 7200) {
+    if frame != 0 && (!frame.is_multiple_of(300) || frame > 7200) {
         return;
     }
 
@@ -833,7 +833,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     if crate::env_flag_cached!("TOUCHHLE_DUMP_LAYER_TREE") {
         use std::sync::atomic::{AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);
-        if N.fetch_add(1, Ordering::Relaxed) % 600 == 0 {
+        if N.fetch_add(1, Ordering::Relaxed).is_multiple_of(600) {
             log!(
                 "COMPOSITE-GEOM screen={:?} framebuffer={}x{} viewport={:?} orientation={:?}",
                 screen_bounds,

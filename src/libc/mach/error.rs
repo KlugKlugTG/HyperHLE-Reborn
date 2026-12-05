@@ -42,10 +42,10 @@ const BAD_SUB_OS: &str = "(operating system/?) unknown subsystem error";
 const BAD_SUB_IPC: &str = "(ipc/?) unknown subsystem error";
 
 // MOD-константы из `libsyscall/mach/errorlib.h` — используются в do_compat.
-const IPC_SEND_MOD: i32 = (3 << 26) | (0 << 14);
+const IPC_SEND_MOD: i32 = 3 << 26;
 const IPC_RCV_MOD: i32 = (3 << 26) | (1 << 14);
 const MACH_IPC_MIG_MOD: i32 = (4 << 26) | (2 << 14);
-const SERV_NETNAME_MOD: i32 = (2 << 26) | (0 << 14);
+const SERV_NETNAME_MOD: i32 = 2 << 26;
 const SERV_ENV_MOD: i32 = (2 << 26) | (1 << 14);
 const SERV_EXECD_MOD: i32 = (2 << 26) | (2 << 14);
 

@@ -731,7 +731,8 @@ fn CGContextDrawPath(env: &mut Environment, context: CGContextRef, mode: i32) {
     }).collect();
     let all:Vec<CGPoint>=contours.iter().flat_map(|c|c.points.iter().copied()).filter(|p|p.x.is_finite()&&p.y.is_finite()).collect();
     if all.is_empty() {return;}
-    let do_fill=matches!(mode,0|1|3|4); let do_stroke=matches!(mode,2|3|4);
+    let do_fill = matches!(mode, 0 | 1 | 3 | 4);
+    let do_stroke = matches!(mode, 2..=4);
     let pad=if do_stroke {width*0.5*miter.max(1.0)+1.0} else {1.0};
     let minx=all.iter().map(|p|p.x).fold(f32::INFINITY,f32::min)-pad;
     let miny=all.iter().map(|p|p.y).fold(f32::INFINITY,f32::min)-pad;

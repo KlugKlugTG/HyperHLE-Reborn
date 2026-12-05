@@ -2988,7 +2988,7 @@ fn make_icon_grid(
 /// grid slots.
 fn compute_pages(total_slots: usize, total_app_count: usize) -> Vec<std::ops::Range<usize>> {
     let total_slots = total_slots.max(1);
-    let page_count = ((total_app_count + total_slots - 1) / total_slots).max(1);
+    let page_count = total_app_count.div_ceil(total_slots).max(1);
     (0..page_count)
         .map(|page_idx| {
             let start = page_idx * total_slots;
@@ -3331,7 +3331,7 @@ fn run_lock_screen(
     let track_width = (size.width - track_inset * 2.0).max(40.0);
     let track_height = (bar_height * 0.575).round();
     let track_top = bar_top + (bar_height * 0.155).round();
-    let track_corner = ((track_height * 0.16).round() as f32).max(4.0);
+    let track_corner = (track_height * 0.16).round().max(4.0);
     let track = new_view(
         env,
         rect(track_inset, track_top, track_width, track_height),
@@ -4206,8 +4206,8 @@ fn make_dock_glass_image(env: &mut Environment, width: CGFloat, height: CGFloat)
     let ui_scale = env.options.ui_scale.get().max(1) as f32;
     let pixel_width = ((width as f32 * ui_scale).round() as u32).max(1);
     let pixel_height = ((height as f32 * ui_scale).round() as u32).max(1);
-    let width_points = (width as f32).max(1.0);
-    let height_points = (height as f32).max(1.0);
+    let width_points = width.max(1.0);
+    let height_points = height.max(1.0);
     let bevel_top = (height_points - DOCK_SHELF_BEVEL_HEIGHT).max(1.0);
     let half_width = (width_points * 0.5).max(1.0);
 

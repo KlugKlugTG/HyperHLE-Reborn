@@ -45,8 +45,8 @@ const ALL_SPECIFIERS: [u8; 26] = [
     b'D', b'U', b'O', // Bracket set specifier for sscanf
     b'[',
 ];
-const INTEGER_SPECIFIERS: [u8; 9] = [b'd', b'i', b'o', b'u', b'x', b'X', b'D', b'U', b'O'];
-const FLOAT_SPECIFIERS: [u8; 8] = [b'f', b'F', b'e', b'E', b'g', b'G', b'a', b'A'];
+const INTEGER_SPECIFIERS: [u8; 9] = *b"diouxXDUO";
+const FLOAT_SPECIFIERS: [u8; 8] = *b"fFeEgGaA";
 /// String formatting implementation for `printf` and `NSLog` function families.
 ///
 /// `NS_LOG` is [true] for the `NSLog` format string type, or [false] for the
@@ -1614,7 +1614,7 @@ where
         let specifier = env.mem.read(format + format_char_idx);
         format_char_idx += 1;
 
-        if ![b'[', b'c', b'n'].contains(&specifier) {
+        if !b"[cn".contains(&specifier) {
             // skip whitespaces
             let x = getc_fn(env, subject, src_char_idx);
             if x.is_err() {
