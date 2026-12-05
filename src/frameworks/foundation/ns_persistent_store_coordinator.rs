@@ -152,6 +152,64 @@ fn request_predicate_key_value(env: &mut crate::Environment, request: id) -> Opt
     Some((key, value))
 }
 
+/// Whether `object` is one of our `NSManagedObject`s. Used by the message
+/// dispatch fast path to give managed objects their Core Data attribute
+/// accessors.
+pub fn is_managed_object(env: &mut crate::Environment, object: id) -> bool {
+    if object == nil {
+        return false;
+    }
+    env.objc
+        .get_host_object(object)
+        .map(|host| host.as_any().is::<NSManagedObjectHostObject>())
+        .unwrap_or(false)
+}
+
+/// Split a Core Data attribute accessor into its key and whether it is a
+/// setter. `-setGuitarSkill:` maps to `guitarSkill` (Core Data lowercases the
+/// first letter, as KVC does), `-guitarSkill` maps to `guitarSkill`.
+pub fn attribute_key_for_accessor(selector_name: &str) -> Option<(String, bool)> {
+    if let Some(rest) = selector_name.strip_prefix("set") {
+        if let Some(name) = rest.strip_suffix(':') {
+            if !name.is_empty() {
+                let mut chars = name.chars();
+                let first = chars.next().unwrap();
+                return Some((format!("{}{}", first.to_lowercase(), chars.as_str()), true));
+            }
+        }
+        return None;
+    }
+    // Plain getter: no colons, not an obviously non-KVC selector.
+    if selector_name.is_empty()
+        || selector_name.contains(':')
+        || selector_name == "entity"
+        || selector_name == "description"
+        || selector_name == "debugDescription"
+    {
+        return None;
+    }
+    Some((selector_name.to_owned(), false))
+}
+
+pub fn attribute_object(env: &mut crate::Environment, object: id, key: &str) -> id {
+    let key: id = ns_string::from_rust_string(env, key.to_owned());
+    let attributes = env.objc.borrow::<NSManagedObjectHostObject>(object).attributes;
+    let value: id = msg![env; attributes objectForKey:key];
+    release(env, key);
+    value
+}
+
+pub fn set_attribute_object(env: &mut crate::Environment, object: id, key: &str, value: id) {
+    let key: id = ns_string::from_rust_string(env, key.to_owned());
+    let attributes = env.objc.borrow::<NSManagedObjectHostObject>(object).attributes;
+    if value == nil {
+        () = msg![env; attributes removeObjectForKey:key];
+    } else {
+        () = msg![env; attributes setObject:value forKey:key];
+    }
+    release(env, key);
+}
+
 // MARK: - NSEntityDescription
 
 #[derive(Default)]

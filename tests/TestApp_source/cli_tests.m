@@ -490,6 +490,42 @@ int test_view_backing_layer(void) {
   return 0;
 }
 
+// Core Data: an inserted object is returned by later fetches, keeps the values
+// the guest set through KVC, and answers the attribute accessors Core Data
+// generates from the entity description.
+// https://developer.apple.com/documentation/coredata/nsmanagedobject
+int test_NSManagedObject_attribute_accessors(void) {
+  id model = [NSManagedObjectModel mergedModelFromBundles:nil];
+  if (model == nil)
+    return -1;
+  id coordinator = [[NSPersistentStoreCoordinator alloc]
+      initWithManagedObjectModel:model];
+  id context = [[NSManagedObjectContext alloc] init];
+  [context setPersistentStoreCoordinator:coordinator];
+
+  id object = [NSEntityDescription
+      insertNewObjectForEntityForName:@"SaveData"
+               inManagedObjectContext:context];
+  if (object == nil)
+    return -2;
+  // +insertNewObjectForEntityForName: inserts the object into the context.
+  id request = [NSFetchRequest fetchRequestWithEntityName:@"SaveData"];
+  NSUInteger count = [context countForFetchRequest:request error:NULL];
+  if (count != 1)
+    return -3;
+
+  [object setValue:@"42" forKey:@"guitarSkill"];
+  if (![[object valueForKey:@"guitarSkill"] isEqual:@"42"])
+    return -4;
+  // The generated accessor pair reads and writes the same storage as KVC.
+  [object setBassSkill:@"7"];
+  if (![[object valueForKey:@"bassSkill"] isEqual:@"7"])
+    return -5;
+  if (![[object guitarSkill] isEqual:@"42"])
+    return -6;
+  return 0;
+}
+
 // +[UIImage imageNamed:] answers nil for a name the bundle does not contain.
 // Guests use that nil as a loop terminator when walking numbered animation
 // frames, so returning a placeholder image made them allocate forever.
@@ -7549,6 +7585,7 @@ int test_pthread_dynamic_tls(void);
 int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
+int test_NSManagedObject_attribute_accessors(void);
 // clang-format on
 
 int test_munmap_partial_mapping(void) {
@@ -7928,6 +7965,7 @@ struct {
     FUNC_DEF(test_core_surface_buffer),
     FUNC_DEF(test_view_backing_layer),
     FUNC_DEF(test_UIImage_imageNamed_missing_returns_nil),
+    FUNC_DEF(test_NSManagedObject_attribute_accessors),
     FUNC_DEF(test_objc_dynamic_class_pair),
     FUNC_DEF(test_UIViewController_nib_name_selection),
     FUNC_DEF(test_UINavigationController_modal_layout),
