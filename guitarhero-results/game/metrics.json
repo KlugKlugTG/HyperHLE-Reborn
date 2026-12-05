@@ -1,12 +1,12 @@
 {
-  "fps_samples": 158,
+  "fps_samples": 99,
   "frame_time_samples": 0,
   "startup_elapsed_seconds": {
-    "bundle_info": 0.0252,
-    "first_macho_slice": 2.084,
-    "dyld_initial_link": 2.0919,
-    "guest_cpu_begin": 2.112,
-    "first_texture_upload": 6.0099,
-    "first_present_call": 6.9579
+    "bundle_info": 0.0512,
+    "first_macho_slice": 2.0655,
+    "dyld_initial_link": 2.075,
+    "guest_cpu_begin": 2.1023,
+    "first_texture_upload": 7.1569,
+    "first_present_call": 8.4573
   }
 }

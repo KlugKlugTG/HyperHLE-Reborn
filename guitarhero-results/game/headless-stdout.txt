@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (8b85ff1)
-Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47557174214.
+HyperHLE UNOFFICIAL v0.2.3 (01da7d3)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47559130332.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -53,11 +53,13 @@ GHAspen[1] Secondary Thread Launched
 HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+HyperHLE::frameworks::uikit::ui_activity_indicator_view: UIActivityIndicatorView: started animating [0x2f021b10]
+HyperHLE::frameworks::uikit::ui_activity_indicator_view: UIActivityIndicatorView: started animating [0x2f021b10]
 HyperHLE: PANIC in thread "main" at src/environment.rs:4601: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
 (panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
 Register state immediately after panic:
 Dumping registers for current thread (#0)
-	 R0: 0x2f02bdb0	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
+	 R0: 0x2f021a90	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
 	 R4: 0x3042683c	 R5: 0xffeffdd8	 R6: 0x00000000	 R7: 0xffeffdd0
 	 R8: 0x2f01cf50	 R9: 0xffeff528	R10: 0x003e15f0	R11: 0x2f01a770
 	R12: 0x00441de8	 SP: 0xffeffda4	 LR: 0x00165e88	 PC: 0x2f01c0d4
