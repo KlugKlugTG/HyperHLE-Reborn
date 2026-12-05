@@ -3715,7 +3715,7 @@ mod tests {
             let changes = push_sticks(&mut ui, [value, 0.0, 0.0, 0.0]);
             let circle = pad_of(&ui, PadKind::Circle);
             let last = changes.last().expect("the press sends something");
-            distances.push(((last.position.0 - circle.cx).hypot(last.position.1 - circle.cy)));
+            distances.push((last.position.0 - circle.cx).hypot(last.position.1 - circle.cy));
         }
         for pair in distances.windows(2) {
             assert!(

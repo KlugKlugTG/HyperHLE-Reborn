@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::gles::{GLenum, GLfloat, GLsizei, GLvoid};
+use crate::trainer::classify::Category;
 
 static INPUT_TEST_LOCK: Mutex<()> = Mutex::new(());
 

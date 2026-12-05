@@ -198,6 +198,7 @@ mod sampler_tests {
             gpu_resource_id: 42,
         };
         settings.min_filter = 0;
+        assert_ne!(state.settings.min_filter, settings.min_filter);
         assert_eq!(state.settings.min_filter, 1);
         assert_eq!(state.gpu_resource_id, 42);
     }

@@ -806,6 +806,7 @@ mod tests {
         let mut va_list = VaList::from_call(1, &regs, stack.cast_const().cast());
         regs[2] = 4; // what `characterAtIndex:4` leaves in r2
         let args: [u32; 5] = std::array::from_fn(|_| va_list.next_from_mem(&mem));
+        assert_ne!(args[1], regs[2]);
         assert_eq!(args, [0x11, 0x22, 0x33, 0x44, 0x55]);
     }
 
