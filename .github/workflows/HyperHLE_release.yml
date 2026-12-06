@@ -510,7 +510,7 @@ jobs:
         fi
 
   build-ios:
-    if: ${{ inputs.android_armv7_probe != true }}
+    if: ${{ !cancelled() && inputs.android_armv7_probe != true }}
     # The iOS app (platform/ios) and its packaging come from Applesauce
     # (https://github.com/johnny901901901/Applesauce). This builds the three
     # unsigned/fakesigned IPAs it ships and uploads each one on its own.
@@ -519,7 +519,6 @@ jobs:
     # build will be tagged with; that job is skipped outside trunk pushes and
     # manual runs, and the iOS build runs regardless.
     needs: [check-hyperhle-release]
-    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -688,12 +687,11 @@ jobs:
           if-no-files-found: error
 
   build-win:
-    if: ${{ inputs.android_armv7_probe != true }}
+    if: ${{ !cancelled() && inputs.android_armv7_probe != true }}
     # Like build-ios, this waits for check-hyperhle-release only to learn the
     # version a release build will be tagged with (for the installer), and
     # runs regardless.
     needs: [check-hyperhle-release]
-    if: ${{ !cancelled() }}
     runs-on: windows-2022
     env:
       HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
