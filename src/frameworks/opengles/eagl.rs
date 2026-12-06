@@ -2662,7 +2662,7 @@ unsafe fn present_renderbuffer_es2(
         // cached source FBO as a fallback only when the bound FBO cannot be
         // verified to contain this drawable.
         let (attached_renderbuffer, framebuffer_status) =
-            bound_color_renderbuffer(gles, read_target, old_read_framebuffer, renderbuffer);
+            bound_color_renderbuffer(gles, read_target, old_read_framebuffer as GLuint, renderbuffer);
         let use_bound_framebuffer = old_read_framebuffer != 0
             && attached_renderbuffer == renderbuffer
             && framebuffer_status == gles2::FRAMEBUFFER_COMPLETE;
