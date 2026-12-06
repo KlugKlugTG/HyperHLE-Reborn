@@ -120,36 +120,50 @@ jobs:
           echo "$tools" >> "$GITHUB_PATH"
           echo "$sdk/platform-tools" >> "$GITHUB_PATH"
 
-      - name: Link the Android NDK where Gradle expects it
+      - name: Provide the pinned Android NDK
         run: |
           set -euo pipefail
-          # Gradle pins ndkVersion 25.2.9519653, but the runner's installed NDK
-          # is whatever version the image ships (r30 at the time of writing).
-          # Linking that newer NDK into place does not work: it dropped
-          # ALooper_pollAll, which the bundled SDL2 still calls, so the SDL
-          # build fails with "'ALooper_pollAll' is unavailable". Fetch the
-          # pinned NDK when it is not there instead of substituting another one.
-          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
-          # Checking that the directory exists is not enough: the runner image
-          # may have that exact path pointing at a much newer NDK, in which
-          # case clang still sees the newer headers and the SDL build fails.
-          pinned_revision() {
-            grep -h 'Pkg.Revision' "$1/source.properties" 2>/dev/null | cut -d= -f2 | tr -d ' ' || true
-          }
-          if [ "$(pinned_revision "$wanted")" != "25.2.9519653" ]; then
-            echo "Pinned NDK missing or wrong at $wanted (found '$(pinned_revision "$wanted" || true)')"
+          # Gradle pins ndkVersion 25.2.9519653, but the runner image installs
+          # whatever NDK it ships (r27/r30 at the time of writing). Using that
+          # does not work: r30 removed ALooper_pollAll, which the bundled SDL2
+          # still calls. Worse, the image's ndk/<version> directories share
+          # their toolchains, so a clang reached through the pinned path still
+          # picks up the newer sysroot. So always extract our own r25c and use
+          # it both directly and through the path Gradle looks at.
+          ndk_dir="$RUNNER_TEMP/android-ndk-r25c"
+          if [ ! -f "$ndk_dir/source.properties" ]; then
             echo "Fetching NDK r25c"
-            curl -fsSL -o "$RUNNER_TEMP/ndk.zip" \
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" \
               "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
-            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk"
+            rm -rf "$ndk_dir"
+            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
+          fi
+          test -f "$ndk_dir/source.properties"
+          grep Pkg.Revision "$ndk_dir/source.properties"
+
+          # Check that this NDK really is the one whose headers we get: compile
+          # a call to the API the SDL build needs.
+          clang_dir="$ndk_dir/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          printf '#include <android/looper.h>\nint main(void){return ALooper_pollAll(0,0,0,0);}\n' > "$RUNNER_TEMP/looper.c"
+          if ! "$clang_dir/clang" --target=x86_64-linux-android21 -c \
+                 "$RUNNER_TEMP/looper.c" -o "$RUNNER_TEMP/looper.o"; then
+            echo "::error::the extracted NDK still lacks ALooper_pollAll"
+            readlink -f "$clang_dir/clang" || true
+            exit 1
+          fi
+          echo "NDK r25c verified: ALooper_pollAll compiles"
+
+          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          if [ "$(readlink -f "$wanted" 2>/dev/null || true)" != "$(readlink -f "$ndk_dir")" ]; then
             sudo rm -rf "$wanted"
             sudo mkdir -p "$(dirname "$wanted")"
-            sudo ln -sfn "$RUNNER_TEMP/ndk/android-ndk-r25c" "$wanted"
+            sudo ln -sfn "$ndk_dir" "$wanted"
           fi
-          test -f "$wanted/source.properties"
-          cat "$wanted/source.properties"
-          echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK=$wanted" >> "$GITHUB_ENV"
+          echo "Gradle will use: $(readlink -f "$wanted")"
+
+          echo "ANDROID_NDK_HOME=$ndk_dir" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk_dir" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$ndk_dir" >> "$GITHUB_ENV"
 
       - name: Install Gradle
         run: |
