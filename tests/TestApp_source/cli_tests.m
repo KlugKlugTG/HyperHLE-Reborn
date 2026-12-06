@@ -6239,6 +6239,47 @@ int test_CFURLHasDirectoryPath() {
   return 0;
 }
 
+// https://developer.apple.com/documentation/foundation/nsunionrange(_:_:)
+// https://developer.apple.com/documentation/foundation/nsintersectionrange(_:_:)
+// https://developer.apple.com/documentation/foundation/nsrangefromstring(_:)
+extern NSRange NSUnionRange(NSRange, NSRange);
+extern NSRange NSIntersectionRange(NSRange, NSRange);
+extern NSString *NSStringFromRange(NSRange);
+extern NSRange NSRangeFromString(NSString *);
+
+int test_NSRange_functions(void) {
+  NSRange left = NSMakeRange(10, 5);
+  NSRange overlap = NSMakeRange(13, 5);
+  NSRange right = NSMakeRange(20, 3);
+  NSRange range = NSUnionRange(left, right);
+  if (range.location != 10 || range.length != 13)
+    return -1;
+  range = NSUnionRange(overlap, NSMakeRange(14, 1));
+  if (range.location != 13 || range.length != 5)
+    return -2;
+  range = NSIntersectionRange(left, overlap);
+  if (range.location != 13 || range.length != 2)
+    return -3;
+  if (NSIntersectionRange(left, right).length != 0 ||
+      NSIntersectionRange(left, NSMakeRange(15, 2)).length != 0)
+    return -4;
+  if (![NSStringFromRange(left) isEqualToString:@"{10, 5}"])
+    return -5;
+  range = NSRangeFromString(NSStringFromRange(left));
+  if (range.location != 10 || range.length != 5)
+    return -6;
+  range = NSRangeFromString(@"offset 23, length 45 (unused 67)");
+  if (range.location != 23 || range.length != 45)
+    return -7;
+  range = NSRangeFromString(@"offset 8");
+  if (range.location != 8 || range.length != 0)
+    return -8;
+  range = NSRangeFromString(@"no digits");
+  if (range.location != 0 || range.length != 0)
+    return -9;
+  return 0;
+}
+
 int test_NSMutableString_deleteCharactersInRange() {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSMutableString *str = [NSMutableString stringWithUTF8String:"abc"];
@@ -7912,6 +7953,7 @@ struct {
     FUNC_DEF(test_CGGeometry),
     FUNC_DEF(test_CFURLHasDirectoryPath),
     FUNC_DEF(test_CGImage_JPEG),
+    FUNC_DEF(test_NSRange_functions),
     FUNC_DEF(test_NSMutableString_deleteCharactersInRange),
     FUNC_DEF(test_NSString_stringByReplacingOccurrencesOfString),
     FUNC_DEF(test_NSString_stringByReplacingOccurrencesOfString_options_range),
