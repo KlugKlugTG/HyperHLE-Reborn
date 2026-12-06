@@ -1,0 +1,778 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Configure project :app
+WARNING: The option setting 'android.defaults.buildfeatures.buildconfig=true' is deprecated.
+The current default is 'false'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+To keep using this feature, add the following to your module-level build.gradle files:
+    android.buildFeatures.buildConfig = true
+or from Android Studio, click: `Refactor` > `Migrate BuildConfig to Gradle Build Files`.
+WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Beginning August 1, 2019 Google Play store requires that all apps that include native libraries must provide 64-bit versions. For more information, visit https://g.co/64-bit-requirement
+[CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Beginning August 1, 2019 Google Play store requires that all apps that include native libraries must provide 64-bit versions. For more information, visit https://g.co/64-bit-requirement
+WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Beginning August 1, 2019 Google Play store requires that all apps that include native libraries must provide 64-bit versions. For more information, visit https://g.co/64-bit-requirement
+[CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Beginning August 1, 2019 Google Play store requires that all apps that include native libraries must provide 64-bit versions. For more information, visit https://g.co/64-bit-requirement
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+
+> Task :app:processReleaseMainManifest
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/app/src/main/AndroidManifest.xml:84:5-85 Warning:
+	Element uses-feature#android.hardware.camera at AndroidManifest.xml:84:5-85 duplicated with element declared at AndroidManifest.xml:47:5-49:36
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/app/src/main/AndroidManifest.xml:85:5-91 Warning:
+	Element uses-feature#android.hardware.camera.front at AndroidManifest.xml:85:5-91 duplicated with element declared at AndroidManifest.xml:50:5-52:36
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/app/src/main/AndroidManifest.xml:86:5-89 Warning:
+	Element uses-feature#android.hardware.microphone at AndroidManifest.xml:86:5-89 duplicated with element declared at AndroidManifest.xml:53:5-55:36
+
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:configureNdkBuildDebug[armeabi-v7a]
+> Task :app:buildNdkBuildDebug[armeabi-v7a]
+> Task :app:externalNativeBuildRelease
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:mergeReleaseResources
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:compressReleaseAssets
+> Task :app:desugarReleaseFileDependencies
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeLibDexRelease
+> Task :app:processReleaseResources
+> Task :app:mergeExtDexRelease
+
+> Task :app:buildCargoNdkRelease
+    Building armeabi-v7a (armv7-linux-androideabi)
+[1m[92m   Compiling[0m libc v0.2.186
+[1m[92m   Compiling[0m shlex v1.3.0
+[1m[92m   Compiling[0m find-msvc-tools v0.1.9
+[1m[92m   Compiling[0m proc-macro2 v1.0.106
+[1m[92m   Compiling[0m unicode-ident v1.0.24
+[1m[92m   Compiling[0m quote v1.0.45
+[1m[92m   Compiling[0m autocfg v1.5.0
+[1m[92m   Compiling[0m version_check v0.9.5
+[1m[92m   Compiling[0m smallvec v1.15.1
+[1m[92m   Compiling[0m cfg-if v1.0.4
+[1m[92m   Compiling[0m num-traits v0.2.19
+[1m[92m   Compiling[0m syn v2.0.117
+[1m[92m   Compiling[0m log v0.4.29
+[1m[92m   Compiling[0m lazy_static v1.5.0
+[1m[92m   Compiling[0m stable_deref_trait v1.2.1
+[1m[92m   Compiling[0m bytemuck v1.25.0
+[1m[92m   Compiling[0m bitflags v2.11.1
+[1m[92m   Compiling[0m serde_core v1.0.228
+[1m[92m   Compiling[0m num-complex v0.4.6
+[1m[92m   Compiling[0m jobserver v0.1.35
+[1m[92m   Compiling[0m cc v1.2.62
+[1m[92m   Compiling[0m symphonia-core v0.6.0
+[1m[92m   Compiling[0m synstructure v0.13.2
+[1m[92m   Compiling[0m cmake v0.1.58
+[1m[92m   Compiling[0m zerovec-derive v0.11.3
+[1m[92m   Compiling[0m zerofrom-derive v0.1.7
+[1m[92m   Compiling[0m yoke-derive v0.8.2
+[1m[92m   Compiling[0m zerofrom v0.1.8
+[1m[92m   Compiling[0m displaydoc v0.2.6
+[1m[92m   Compiling[0m yoke v0.8.3
+[1m[92m   Compiling[0m zerovec v0.11.6
+[1m[92m   Compiling[0m serde v1.0.228
+[1m[92m   Compiling[0m zmij v1.0.21
+[1m[92m   Compiling[0m serde_derive v1.0.228
+[1m[92m   Compiling[0m thiserror v1.0.69
+[1m[92m   Compiling[0m tinystr v0.8.3
+[1m[92m   Compiling[0m proc-macro-error-attr v1.0.4
+[1m[92m   Compiling[0m generic-array v0.14.7
+[1m[92m   Compiling[0m pkg-config v0.3.33
+[1m[92m   Compiling[0m syn v1.0.109
+[1m[92m   Compiling[0m regex-lite v0.1.9
+[1m[92m   Compiling[0m litemap v0.8.2
+[1m[92m   Compiling[0m writeable v0.6.3
+[1m[92m   Compiling[0m khronos_api v3.1.0
+[1m[92m   Compiling[0m symphonia-metadata v0.6.0
+[1m[92m   Compiling[0m icu_locale_core v2.2.0
+[1m[92m   Compiling[0m potential_utf v0.1.5
+[1m[92m   Compiling[0m zerotrie v0.2.4
+[1m[92m   Compiling[0m thiserror-impl v1.0.69
+[1m[92m   Compiling[0m proc-macro-error v1.0.4
+[1m[92m   Compiling[0m utf8_iter v1.0.4
+[1m[92m   Compiling[0m memchr v2.8.0
+[1m[92m   Compiling[0m icu_properties_data v2.2.0
+[1m[92m   Compiling[0m icu_normalizer_data v2.2.0
+[1m[92m   Compiling[0m typenum v1.20.0
+[1m[92m   Compiling[0m icu_collections v2.2.0
+[1m[92m   Compiling[0m icu_provider v2.2.0
+[1m[92m   Compiling[0m ring v0.17.14
+[1m[92m   Compiling[0m indexmap v1.9.3
+[1m[92m   Compiling[0m xml-rs v0.8.28
+[1m[92m   Compiling[0m camino v1.2.2
+[1m[92m   Compiling[0m itoa v1.0.18
+[1m[92m   Compiling[0m zeroize v1.9.0
+[1m[92m   Compiling[0m serde_json v1.0.149
+[1m[92m   Compiling[0m zerocopy v0.8.48
+[1m[92m   Compiling[0m version-compare v0.1.1
+[1m[92m   Compiling[0m once_cell v1.21.4
+[1m[92m   Compiling[0m sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
+[1m[92m   Compiling[0m gl_generator v0.14.0
+[1m[92m   Compiling[0m rustls-pki-types v1.15.1
+[1m[92m   Compiling[0m symphonia-common v0.6.0
+[1m[92m   Compiling[0m ahash v0.8.12
+[1m[92m   Compiling[0m heck v0.4.1
+[1m[92m   Compiling[0m os_str_bytes v6.6.1
+[1m[92m   Compiling[0m same-file v1.0.6
+[1m[92m   Compiling[0m anyhow v1.0.102
+[1m[92m   Compiling[0m crc32fast v1.5.0
+[1m[92m   Compiling[0m hashbrown v0.12.3
+[1m[92m   Compiling[0m clap_lex v0.2.4
+[1m[92m   Compiling[0m walkdir v2.5.0
+[1m[92m   Compiling[0m icu_normalizer v2.2.0
+[1m[92m   Compiling[0m clap_derive v3.2.25
+[1m[92m   Compiling[0m icu_properties v2.2.0
+[1m[92m   Compiling[0m cargo-platform v0.1.9
+[1m[92m   Compiling[0m block-buffer v0.10.4
+[1m[92m   Compiling[0m crypto-common v0.1.7
+[1m[92m   Compiling[0m csv-core v0.1.13
+[1m[92m   Compiling[0m getrandom v0.2.17
+[1m[92m   Compiling[0m nasm-rs v0.3.2
+[1m[92m   Compiling[0m semver v1.0.28
+[1m[92m   Compiling[0m atty v0.2.14
+[1m[92m   Compiling[0m strsim v0.10.0
+[1m[92m   Compiling[0m time-core v0.1.8
+[1m[92m   Compiling[0m termcolor v1.4.1
+[1m[92m   Compiling[0m textwrap v0.16.2
+[1m[92m   Compiling[0m adler2 v2.0.1
+[1m[92m   Compiling[0m simd-adler32 v0.3.9
+[1m[92m   Compiling[0m ryu v1.0.23
+[1m[92m   Compiling[0m unicode-width v0.2.2
+[1m[92m   Compiling[0m bitflags v1.3.2
+[1m[92m   Compiling[0m untrusted v0.9.0
+[1m[92m   Compiling[0m vcpkg v0.2.15
+[1m[92m   Compiling[0m powerfmt v0.2.0
+[1m[92m   Compiling[0m num-conv v0.2.1
+[1m[92m   Compiling[0m time-macros v0.2.27
+[1m[92m   Compiling[0m libsqlite3-sys v0.26.0
+[1m[92m   Compiling[0m deranged v0.5.8
+[1m[92m   Compiling[0m clap v3.2.25
+[1m[92m   Compiling[0m getopts v0.2.24
+[1m[92m   Compiling[0m csv v1.4.0
+[1m[92m   Compiling[0m miniz_oxide v0.8.9
+[1m[92m   Compiling[0m cargo_metadata v0.15.4
+[1m[92m   Compiling[0m openh264-sys2 v0.9.8
+[1m[92m   Compiling[0m digest v0.10.7
+[1m[92m   Compiling[0m idna_adapter v1.2.2
+[1m[92m   Compiling[0m toml v0.5.11
+[1m[92m   Compiling[0m bzip2-sys v0.1.13+1.0.8
+[1m[92m   Compiling[0m libmimalloc-sys v0.1.49
+[1m[92m   Compiling[0m crossbeam-utils v0.8.21
+[1m[92m   Compiling[0m rustls v0.23.42
+[1m[92m   Compiling[0m percent-encoding v2.3.2
+[1m[92m   Compiling[0m byteorder v1.5.0
+[1m[92m   Compiling[0m allocator-api2 v0.2.21
+[1m[92m   Compiling[0m ansi_term v0.12.1
+[1m[92m   Compiling[0m cargo-license v0.5.1
+[1m[92m   Compiling[0m hashbrown v0.14.5
+[1m[92m   Compiling[0m time v0.3.47
+[1m[92m   Compiling[0m form_urlencoded v1.2.2
+[1m[92m   Compiling[0m flate2 v1.1.9
+[1m[92m   Compiling[0m idna v1.1.0
+[1m[92m   Compiling[0m rustls-webpki v0.103.13
+[1m[92m   Compiling[0m touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+[1m[92m   Compiling[0m webpki-roots v1.0.9
+[1m[92m   Compiling[0m aho-corasick v1.1.4
+[1m[91merror[0m: failed to run custom build command for `sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)`
+
+Caused by:
+  process didn't exit successfully: `/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/release/build/sdl2-sys/71358a8e22c52117/out/build_script_build` (exit status: 101)
+  --- stdout
+  CMAKE_TOOLCHAIN_FILE_armv7-linux-androideabi = None
+  CMAKE_TOOLCHAIN_FILE_armv7_linux_androideabi = None
+  TARGET_CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_GENERATOR_armv7-linux-androideabi = None
+  CMAKE_GENERATOR_armv7_linux_androideabi = None
+  TARGET_CMAKE_GENERATOR = None
+  CMAKE_GENERATOR = None
+  CMAKE_PREFIX_PATH_armv7-linux-androideabi = None
+  CMAKE_PREFIX_PATH_armv7_linux_androideabi = None
+  TARGET_CMAKE_PREFIX_PATH = None
+  CMAKE_PREFIX_PATH = None
+  CMAKE_armv7-linux-androideabi = None
+  CMAKE_armv7_linux_androideabi = None
+  TARGET_CMAKE = None
+  CMAKE = Some("/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/cmake/bin/cmake")
+  -- Android: Targeting API '19' with architecture 'arm', ABI 'armeabi-v7a', and processor 'armv7-a'
+  -- Android: Selected unified Clang toolchain
+  -- The C compiler identification is Clang 14.0.7
+  -- The CXX compiler identification is Clang 14.0.7
+  -- Detecting C compiler ABI info
+  -- Detecting C compiler ABI info - done
+  -- Check for working C compiler: /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+  -- Detecting C compile features
+  -- Detecting C compile features - done
+  -- Detecting CXX compiler ABI info
+  -- Detecting CXX compiler ABI info - done
+  -- Check for working CXX compiler: /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+  -- Detecting CXX compile features
+  -- Detecting CXX compile features - done
+  -- Found PkgConfig: /usr/bin/pkg-config (found version "2.5.1")
+  -- Looking for __GLIBC__
+  -- Looking for __GLIBC__ - not found
+  -- Performing Test HAVE_GCC_WALL
+  -- Performing Test HAVE_GCC_WALL - Success
+  -- Performing Test HAVE_GCC_NO_STRICT_ALIASING
+  -- Performing Test HAVE_GCC_NO_STRICT_ALIASING - Success
+  -- Performing Test HAVE_GCC_WDECLARATION_AFTER_STATEMENT
+  -- Performing Test HAVE_GCC_WDECLARATION_AFTER_STATEMENT - Success
+  -- Performing Test HAVE_GCC_ATOMICS
+  -- Performing Test HAVE_GCC_ATOMICS - Success
+  -- Performing Test HAVE_GCC_PREFERRED_STACK_BOUNDARY
+  -- Performing Test HAVE_GCC_PREFERRED_STACK_BOUNDARY - Failed
+  -- Performing Test HAVE_GCC_FVISIBILITY
+  -- Performing Test HAVE_GCC_FVISIBILITY - Success
+  -- Performing Test HAVE_GCC_WSHADOW
+  -- Performing Test HAVE_GCC_WSHADOW - Success
+  -- Performing Test HAVE_NO_UNDEFINED
+  -- Performing Test HAVE_NO_UNDEFINED - Success
+  -- Performing Test HAVE_MMX
+  -- Performing Test HAVE_MMX - Failed
+  -- Performing Test HAVE_3DNOW
+  -- Performing Test HAVE_3DNOW - Failed
+  -- Performing Test HAVE_SSE
+  -- Performing Test HAVE_SSE - Failed
+  -- Looking for immintrin.h
+  -- Looking for immintrin.h - not found
+  -- Performing Test HAVE_ALTIVEC_H_HDR
+  -- Performing Test HAVE_ALTIVEC_H_HDR - Failed
+  -- Performing Test HAVE_ALTIVEC
+  -- Performing Test HAVE_ALTIVEC - Failed
+  -- Looking for ctype.h
+  -- Looking for ctype.h - found
+  -- Looking for float.h
+  -- Looking for float.h - found
+  -- Looking for iconv.h
+  -- Looking for iconv.h - found
+  -- Looking for inttypes.h
+  -- Looking for inttypes.h - found
+  -- Looking for limits.h
+  -- Looking for limits.h - found
+  -- Looking for malloc.h
+  -- Looking for malloc.h - found
+  -- Looking for math.h
+  -- Looking for math.h - found
+  -- Looking for memory.h
+  -- Looking for memory.h - found
+  -- Looking for signal.h
+  -- Looking for signal.h - found
+  -- Looking for stdarg.h
+  -- Looking for stdarg.h - found
+  -- Looking for stddef.h
+  -- Looking for stddef.h - found
+  -- Looking for stdint.h
+  -- Looking for stdint.h - found
+  -- Looking for stdio.h
+  -- Looking for stdio.h - found
+  -- Looking for stdlib.h
+  -- Looking for stdlib.h - found
+  -- Looking for string.h
+  -- Looking for string.h - found
+  -- Looking for strings.h
+  -- Looking for strings.h - found
+  -- Looking for sys/types.h
+  -- Looking for sys/types.h - found
+  -- Looking for wchar.h
+  -- Looking for wchar.h - found
+  -- Looking for libunwind.h
+  -- Looking for libunwind.h - not found
+  -- Looking for linux/input.h
+  -- Looking for linux/input.h - found
+  -- Looking for 7 include files stddef.h, ..., float.h
+  -- Looking for 7 include files stddef.h, ..., float.h - found
+  -- Looking for M_PI
+  -- Looking for M_PI - found
+  -- Performing Test HAVE_MPROTECT
+  -- Performing Test HAVE_MPROTECT - Success
+  -- Looking for strtod
+  -- Looking for strtod - found
+  -- Looking for malloc
+  -- Looking for malloc - found
+  -- Looking for calloc
+  -- Looking for calloc - found
+  -- Looking for realloc
+  -- Looking for realloc - found
+  -- Looking for free
+  -- Looking for free - found
+  -- Looking for getenv
+  -- Looking for getenv - found
+  -- Looking for setenv
+  -- Looking for setenv - found
+  -- Looking for putenv
+  -- Looking for putenv - found
+  -- Looking for unsetenv
+  -- Looking for unsetenv - found
+  -- Looking for bsearch
+  -- Looking for bsearch - found
+  -- Looking for qsort
+  -- Looking for qsort - found
+  -- Looking for abs
+  -- Looking for abs - found
+  -- Looking for bcopy
+  -- Looking for bcopy - found
+  -- Looking for memset
+  -- Looking for memset - found
+  -- Looking for memcpy
+  -- Looking for memcpy - found
+  -- Looking for memmove
+  -- Looking for memmove - found
+  -- Looking for memcmp
+  -- Looking for memcmp - found
+  -- Looking for strlen
+  -- Looking for strlen - found
+  -- Looking for strlcpy
+  -- Looking for strlcpy - found
+  -- Looking for strlcat
+  -- Looking for strlcat - found
+  -- Looking for _strrev
+  -- Looking for _strrev - not found
+  -- Looking for _strupr
+  -- Looking for _strupr - not found
+  -- Looking for _strlwr
+  -- Looking for _strlwr - not found
+  -- Looking for index
+  -- Looking for index - not found
+  -- Looking for rindex
+  -- Looking for rindex - not found
+  -- Looking for strchr
+  -- Looking for strchr - found
+  -- Looking for strrchr
+  -- Looking for strrchr - found
+  -- Looking for strstr
+  -- Looking for strstr - found
+  -- Looking for strtok_r
+  -- Looking for strtok_r - found
+  -- Looking for itoa
+  -- Looking for itoa - not found
+  -- Looking for _ltoa
+  -- Looking for _ltoa - not found
+  -- Looking for _uitoa
+  -- Looking for _uitoa - not found
+  -- Looking for _ultoa
+  -- Looking for _ultoa - not found
+  -- Looking for strtol
+  -- Looking for strtol - found
+  -- Looking for strtoul
+  -- Looking for strtoul - found
+  -- Looking for _i64toa
+  -- Looking for _i64toa - not found
+  -- Looking for _ui64toa
+  -- Looking for _ui64toa - not found
+  -- Looking for strtoll
+  -- Looking for strtoll - found
+  -- Looking for strtoull
+  -- Looking for strtoull - found
+  -- Looking for atoi
+  -- Looking for atoi - found
+  -- Looking for atof
+  -- Looking for atof - found
+  -- Looking for strcmp
+  -- Looking for strcmp - found
+  -- Looking for strncmp
+  -- Looking for strncmp - found
+  -- Looking for _stricmp
+  -- Looking for _stricmp - not found
+  -- Looking for strcasecmp
+  -- Looking for strcasecmp - found
+  -- Looking for _strnicmp
+  -- Looking for _strnicmp - not found
+  -- Looking for strncasecmp
+  -- Looking for strncasecmp - found
+  -- Looking for strcasestr
+  -- Looking for strcasestr - found
+  -- Looking for wcscmp
+  -- Looking for wcscmp - found
+  -- Looking for _wcsdup
+  -- Looking for _wcsdup - not found
+  -- Looking for wcsdup
+  -- Looking for wcsdup - found
+  -- Looking for wcslcat
+  -- Looking for wcslcat - found
+  -- Looking for wcslcpy
+  -- Looking for wcslcpy - found
+  -- Looking for wcslen
+  -- Looking for wcslen - found
+  -- Looking for wcsncmp
+  -- Looking for wcsncmp - found
+  -- Looking for wcsstr
+  -- Looking for wcsstr - found
+  -- Looking for wcscasecmp
+  -- Looking for wcscasecmp - found
+  -- Looking for _wcsicmp
+  -- Looking for _wcsicmp - not found
+  -- Looking for wcsncasecmp
+  -- Looking for wcsncasecmp - found
+  -- Looking for _wcsnicmp
+  -- Looking for _wcsnicmp - not found
+  -- Looking for sscanf
+  -- Looking for sscanf - found
+  -- Looking for vsscanf
+  -- Looking for vsscanf - found
+  -- Looking for vsnprintf
+  -- Looking for vsnprintf - found
+  -- Looking for fopen64
+  -- Looking for fopen64 - not found
+  -- Looking for fseeko
+  -- Looking for fseeko - found
+  -- Looking for fseeko64
+  -- Looking for fseeko64 - not found
+  -- Looking for _Exit
+  -- Looking for _Exit - found
+  -- Looking for sigaction
+  -- Looking for sigaction - found
+  -- Looking for setjmp
+  -- Looking for setjmp - found
+  -- Looking for nanosleep
+  -- Looking for nanosleep - found
+  -- Looking for sysconf
+  -- Looking for sysconf - found
+  -- Looking for sysctlbyname
+  -- Looking for sysctlbyname - not found
+  -- Looking for getauxval
+  -- Looking for getauxval - found
+  -- Looking for elf_aux_info
+  -- Looking for elf_aux_info - not found
+  -- Looking for poll
+  -- Looking for poll - found
+  -- Looking for pow in m
+  -- Looking for pow in m - found
+  -- Looking for atan
+  -- Looking for atan - found
+  -- Looking for atan2
+  -- Looking for atan2 - found
+  -- Looking for atanf
+  -- Looking for atanf - found
+  -- Looking for atan2f
+  -- Looking for atan2f - found
+  -- Looking for ceil
+  -- Looking for ceil - found
+  -- Looking for ceilf
+  -- Looking for ceilf - found
+  -- Looking for copysign
+  -- Looking for copysign - found
+  -- Looking for copysignf
+  -- Looking for copysignf - found
+  -- Looking for cos
+  -- Looking for cos - found
+  -- Looking for cosf
+  -- Looking for cosf - found
+  -- Looking for exp
+  -- Looking for exp - found
+  -- Looking for expf
+  -- Looking for expf - found
+  -- Looking for fabs
+  -- Looking for fabs - found
+  -- Looking for fabsf
+  -- Looking for fabsf - found
+  -- Looking for floor
+  -- Looking for floor - found
+  -- Looking for floorf
+  -- Looking for floorf - found
+  -- Looking for fmod
+  -- Looking for fmod - found
+  -- Looking for fmodf
+  -- Looking for fmodf - found
+  -- Looking for log
+  -- Looking for log - found
+  -- Looking for logf
+  -- Looking for logf - found
+  -- Looking for log10
+  -- Looking for log10 - found
+  -- Looking for log10f
+  -- Looking for log10f - found
+  -- Looking for lround
+  -- Looking for lround - found
+  -- Looking for lroundf
+  -- Looking for lroundf - found
+  -- Looking for pow
+  -- Looking for pow - found
+  -- Looking for powf
+  -- Looking for powf - found
+  -- Looking for round
+  -- Looking for round - found
+  -- Looking for roundf
+  -- Looking for roundf - found
+  -- Looking for scalbn
+  -- Looking for scalbn - found
+  -- Looking for scalbnf
+  -- Looking for scalbnf - found
+  -- Looking for sin
+  -- Looking for sin - found
+  -- Looking for sinf
+  -- Looking for sinf - found
+  -- Looking for sqrt
+  -- Looking for sqrt - found
+  -- Looking for sqrtf
+  -- Looking for sqrtf - found
+  -- Looking for tan
+  -- Looking for tan - found
+  -- Looking for tanf
+  -- Looking for tanf - found
+  -- Looking for acos
+  -- Looking for acos - found
+  -- Looking for acosf
+  -- Looking for acosf - found
+  -- Looking for asin
+  -- Looking for asin - found
+  -- Looking for asinf
+  -- Looking for asinf - found
+  -- Looking for trunc
+  -- Looking for trunc - found
+  -- Looking for truncf
+  -- Looking for truncf - found
+  -- Looking for iconv_open in iconv
+  -- Looking for iconv_open in iconv - not found
+  -- Looking for iconv_open in c
+  -- Looking for iconv_open in c - not found
+  -- Looking for alloca.h
+  -- Looking for alloca.h - found
+  -- Looking for alloca
+  -- Looking for alloca - found
+  -- Looking for alloca
+  -- Looking for alloca - found
+  -- Looking for alloca
+  -- Looking for alloca - not found
+  -- Performing Test HAVE_SA_SIGACTION
+  -- Performing Test HAVE_SA_SIGACTION - Success
+  -- Looking for dlopen
+  -- Looking for dlopen - found
+  -- Performing Test HAVE_O_CLOEXEC
+  -- Performing Test HAVE_O_CLOEXEC - Success
+  -- Performing Test HAVE_ARM_MODE
+  -- Performing Test HAVE_ARM_MODE - Success
+  -- Performing Test VULKAN_PASSED_ANDROID_CHECKS
+  -- Performing Test VULKAN_PASSED_ANDROID_CHECKS - Success
+  -- Performing Test HAVE_PTHREADS
+  -- Performing Test HAVE_PTHREADS - Success
+  -- Performing Test HAVE_RECURSIVE_MUTEXES
+  -- Performing Test HAVE_RECURSIVE_MUTEXES - Success
+  -- Performing Test HAVE_PTHREADS_SEM
+  -- Performing Test HAVE_PTHREADS_SEM - Success
+  -- Performing Test HAVE_SEM_TIMEDWAIT
+  -- Performing Test HAVE_SEM_TIMEDWAIT - Success
+  -- Looking for include file pthread.h
+  -- Looking for include file pthread.h - found
+  -- Looking for include file pthread_np.h
+  -- Looking for include file pthread_np.h - not found
+  -- Performing Test HAVE_PTHREAD_SETNAME_NP
+  -- Performing Test HAVE_PTHREAD_SETNAME_NP - Success
+  -- Found Git: /usr/bin/git (found version "2.56.1")
+  -- 
+  -- SDL2 was configured with the following options:
+  -- 
+  -- Platform: Android-19
+  -- 64-bit:   FALSE
+  -- Compiler: /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang
+  -- Revision: SDL-2.26.4-g07d0f51fa
+  -- 
+  -- Subsystems:
+  --   Atomic:	ON
+  --   Audio:	ON
+  --   Video:	ON
+  --   Render:	ON
+  --   Events:	ON
+  --   Joystick:	ON
+  --   Haptic:	ON
+  --   Hidapi:	ON
+  --   Power:	ON
+  --   Threads:	ON
+  --   Timers:	ON
+  --   File:	ON
+  --   Loadso:	ON
+  --   CPUinfo:	ON
+  --   Filesystem:	ON
+  --   Sensor:	ON
+  --   Locale:	ON
+  --   Misc:	ON
+  -- 
+  -- Options:
+  --   SDL2_DISABLE_INSTALL        (Wanted: OFF): OFF
+  --   SDL2_DISABLE_SDL2MAIN       (Wanted: OFF): OFF
+  --   SDL2_DISABLE_UNINSTALL      (Wanted: OFF): OFF
+  --   SDL_3DNOW                   (Wanted: ON): OFF
+  --   SDL_ALSA                    (Wanted: OFF): OFF
+  --   SDL_ALSA_SHARED             (Wanted: OFF): OFF
+  --   SDL_ALTIVEC                 (Wanted: ON): OFF
+  --   SDL_ARMNEON                 (Wanted: OFF): OFF
+  --   SDL_ARMSIMD                 (Wanted: OFF): OFF
+  --   SDL_ARTS                    (Wanted: OFF): OFF
+  --   SDL_ARTS_SHARED             (Wanted: OFF): OFF
+  --   SDL_ASAN                    (Wanted: OFF): OFF
+  --   SDL_ASSEMBLY                (Wanted: ON): ON
+  --   SDL_ASSERTIONS              (Wanted: auto): auto
+  --   SDL_BACKGROUNDING_SIGNAL    (Wanted: OFF): OFF
+  --   SDL_CCACHE                  (Wanted: ON): OFF
+  --   SDL_CLOCK_GETTIME           (Wanted: ON): ON
+  --   SDL_COCOA                   (Wanted: OFF): OFF
+  --   SDL_DBUS                    (Wanted: OFF): OFF
+  --   SDL_DIRECTFB                (Wanted: OFF): OFF
+  --   SDL_DIRECTFB_SHARED         (Wanted: OFF): OFF
+  --   SDL_DIRECTX                 (Wanted: OFF): OFF
+  --   SDL_DISKAUDIO               (Wanted: ON): ON
+  --   SDL_DUMMYAUDIO              (Wanted: ON): ON
+  --   SDL_DUMMYVIDEO              (Wanted: ON): ON
+  --   SDL_ESD                     (Wanted: OFF): OFF
+  --   SDL_ESD_SHARED              (Wanted: OFF): OFF
+  --   SDL_FOREGROUNDING_SIGNAL    (Wanted: OFF): OFF
+  --   SDL_FUSIONSOUND             (Wanted: OFF): OFF
+  --   SDL_FUSIONSOUND_SHARED      (Wanted: OFF): OFF
+  --   SDL_GCC_ATOMICS             (Wanted: ON): ON
+  --   SDL_HIDAPI                  (Wanted: ON): ON
+  --   SDL_HIDAPI_JOYSTICK         (Wanted: ON): ON
+  --   SDL_HIDAPI_LIBUSB           (Wanted: OFF): OFF
+  --   SDL_IBUS                    (Wanted: OFF): OFF
+  --   SDL_INSTALL_TESTS           (Wanted: OFF): OFF
+  --   SDL_JACK                    (Wanted: OFF): OFF
+  --   SDL_JACK_SHARED             (Wanted: OFF): OFF
+  --   SDL_KMSDRM                  (Wanted: OFF): OFF
+  --   SDL_KMSDRM_SHARED           (Wanted: OFF): OFF
+  --   SDL_LIBC                    (Wanted: ON): ON
+  --   SDL_LIBSAMPLERATE           (Wanted: OFF): OFF
+  --   SDL_LIBSAMPLERATE_SHARED    (Wanted: OFF): OFF
+  --   SDL_METAL                   (Wanted: OFF): OFF
+  --   SDL_MMX                     (Wanted: ON): OFF
+  --   SDL_NAS                     (Wanted: OFF): OFF
+  --   SDL_NAS_SHARED              (Wanted: OFF): OFF
+  --   SDL_OFFSCREEN               (Wanted: ON): ON
+  --   SDL_OPENGL                  (Wanted: ON): OFF
+  --   SDL_OPENGLES                (Wanted: ON): ON
+  --   SDL_OSS                     (Wanted: OFF): OFF
+  --   SDL_PIPEWIRE                (Wanted: OFF): OFF
+  --   SDL_PIPEWIRE_SHARED         (Wanted: OFF): OFF
+  --   SDL_PTHREADS                (Wanted: ON): ON
+  --   SDL_PTHREADS_SEM            (Wanted: ON): ON
+  --   SDL_PULSEAUDIO              (Wanted: OFF): OFF
+  --   SDL_PULSEAUDIO_SHARED       (Wanted: OFF): OFF
+  --   SDL_RENDER_D3D              (Wanted: OFF): OFF
+  --   SDL_RENDER_METAL            (Wanted: OFF): OFF
+  --   SDL_RPATH                   (Wanted: OFF): OFF
+  --   SDL_RPI                     (Wanted: OFF): OFF
+  --   SDL_SNDIO                   (Wanted: OFF): OFF
+  --   SDL_SNDIO_SHARED            (Wanted: OFF): OFF
+  --   SDL_SSE                     (Wanted: ON): OFF
+  --   SDL_SSE2                    (Wanted: OFF): OFF
+  --   SDL_SSE3                    (Wanted: OFF): OFF
+  --   SDL_SSEMATH                 (Wanted: OFF): OFF
+  --   SDL_STATIC_PIC              (Wanted: OFF): OFF
+  --   SDL_SYSTEM_ICONV            (Wanted: ON): OFF
+  --   SDL_TESTS                   (Wanted: OFF): OFF
+  --   SDL_VENDOR_INFO             (Wanted: ): OFF
+  --   SDL_VIRTUAL_JOYSTICK        (Wanted: ON): ON
+  --   SDL_VIVANTE                 (Wanted: OFF): OFF
+  --   SDL_VULKAN                  (Wanted: ON): ON
+  --   SDL_WASAPI                  (Wanted: OFF): OFF
+  --   SDL_WAYLAND                 (Wanted: OFF): OFF
+  --   SDL_WAYLAND_LIBDECOR        (Wanted: OFF): OFF
+  --   SDL_WAYLAND_LIBDECOR_SHARED (Wanted: OFF): OFF
+  --   SDL_WAYLAND_QT_TOUCH        (Wanted: OFF): OFF
+  --   SDL_WAYLAND_SHARED          (Wanted: OFF): OFF
+  --   SDL_X11                     (Wanted: OFF): OFF
+  --   SDL_X11_SHARED              (Wanted: OFF): OFF
+  --   SDL_X11_XCURSOR             (Wanted: OFF): OFF
+  --   SDL_X11_XDBE                (Wanted: OFF): OFF
+  --   SDL_X11_XFIXES              (Wanted: OFF): OFF
+  --   SDL_X11_XINPUT              (Wanted: OFF): OFF
+  --   SDL_X11_XRANDR              (Wanted: OFF): OFF
+  --   SDL_X11_XSCRNSAVER          (Wanted: OFF): OFF
+  --   SDL_X11_XSHAPE              (Wanted: OFF): OFF
+  --   SDL_XINPUT                  (Wanted: OFF): OFF
+  -- 
+  --  CFLAGS:         -fcommon -DANDROID -ffunction-sections -fdata-sections -fPIC --target=armv7-none-linux-android -w --target=armv7a-linux-androideabi21 -idirafter "/home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL/src/video/khronos"
+  --  EXTRA_CFLAGS:   -Wall -fno-strict-aliasing -Wdeclaration-after-statement -fvisibility=hidden -Wshadow -fcolor-diagnostics
+  --  EXTRA_LDFLAGS:  -Wl,--no-undefined
+  --  EXTRA_LIBS:    m;OpenSLES;dl;log;android;GLESv1_CM;GLESv2
+  -- 
+  --  Build Shared Library: ON
+  --  Build Static Library: OFF
+  -- 
+  -- If something was not detected, although the libraries
+  -- were installed, then make sure you have set the
+  -- CFLAGS and LDFLAGS environment variables correctly.
+  -- 
+  -- Configuring done (19.1s)
+
+  --- stderr
+  running: cd "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/sdl2-sys/87beaab985711181/out/build" && CMAKE_PREFIX_PATH="" LC_ALL="C" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/cmake/bin/cmake" "/home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL" "-B" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/sdl2-sys/87beaab985711181/out/build" "-DCMAKE_CONFIGURATION_TYPES=Release" "-DSDL_SHARED=ON" "-DSDL_STATIC=OFF" "-DCMAKE_SYSTEM_NAME=Android" "-DCMAKE_SYSTEM_PROCESSOR=armv7-a" "-DCMAKE_INSTALL_PREFIX=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/sdl2-sys/87beaab985711181/out" "-DCMAKE_C_FLAGS= -fcommon -DANDROID -ffunction-sections -fdata-sections -fPIC --target=armv7-none-linux-android -w --target=armv7a-linux-androideabi21" "-DCMAKE_C_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "-DCMAKE_CXX_FLAGS= -DANDROID -ffunction-sections -fdata-sections -fPIC --target=armv7-none-linux-android -w --target=armv7a-linux-androideabi21" "-DCMAKE_CXX_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" "-DCMAKE_ASM_FLAGS= -DANDROID -ffunction-sections -fdata-sections -fPIC --target=armv7-none-linux-android -w --target=armv7a-linux-androideabi21" "-DCMAKE_ASM_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "-DCMAKE_BUILD_TYPE=Release"
+  CMake Deprecation Warning at CMakeLists.txt:5 (cmake_minimum_required):
+    Compatibility with CMake < 3.10 will be removed from a future version of
+    CMake.
+
+    Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+    to tell CMake that the project requires at least <min> but has been updated
+    to work with policies introduced by <max> or earlier.
+
+
+  CMake Deprecation Warning at CMakeLists.txt:3147 (cmake_minimum_required):
+    Compatibility with CMake < 3.10 will be removed from a future version of
+    CMake.
+
+    Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+    to tell CMake that the project requires at least <min> but has been updated
+    to work with policies introduced by <max> or earlier.
+
+
+  CMake Error at CMakeLists.txt:3281 (add_library):
+    Cannot find source file:
+
+      /sources/android/cpufeatures/cpu-features.c
+
+    Tried extensions .c .C .c++ .cc .cpp .cxx .cu .mpp .m .M .mm .ixx .cppm
+    .ccm .cxxm .c++m .h .hh .h++ .hm .hpp .hxx .in .txx .f .F .for .f77 .f90
+    .f95 .f03 .hip .ispc
+
+
+  CMake Error at CMakeLists.txt:3281 (add_library):
+    No SOURCES given to target: SDL2
+
+
+  CMake Generate step failed.  Build files cannot be regenerated correctly.
+
+  thread 'main' (6151) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmake-0.1.58/src/lib.rs:1132:5:
+
+  command did not execute successfully, got: exit status: 1
+
+  build script failed, must exit now
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+note: If the build failed due to a missing target, you can run this command:
+note: 
+note:     rustup target install armv7-linux-androideabi
+
+> Task :app:buildCargoNdkRelease FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_14-1796560652876.json
+[Incubating] Problems report is available at: file:///home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:buildCargoNdkRelease'.
+> Process 'command 'cargo'' finished with non-zero exit value 101
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 1m 58s
+24 actionable tasks: 24 executed
