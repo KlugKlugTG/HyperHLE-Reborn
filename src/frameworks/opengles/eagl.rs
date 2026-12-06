@@ -2118,11 +2118,15 @@ mod presentation_buffer_tests {
             };
         }
         unsafe fn GetFramebufferAttachmentParameterivOES(
-            &mut self, _target: GLenum, attachment: GLenum, _pname: GLenum, value: *mut GLint,
+            &mut self, _target: GLenum, attachment: GLenum, pname: GLenum, value: *mut GLint,
         ) {
             assert_eq!(self.framebuffer, 10);
             assert_eq!(attachment, gles11::COLOR_ATTACHMENT0_OES);
-            *value = 1;
+            *value = match pname {
+                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE_OES => gles11::RENDERBUFFER_OES as GLint,
+                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES => 1,
+                _ => panic!("unexpected attachment query {pname:#x}"),
+            };
         }
         unsafe fn CheckFramebufferStatusOES(&mut self, _target: GLenum) -> GLenum {
             gles11::FRAMEBUFFER_COMPLETE_OES
@@ -2161,6 +2165,7 @@ mod presentation_buffer_tests {
         read: GLuint,
         draw: GLuint,
         attached: GLuint,
+        guest_texture: Option<GLuint>,
     }
 
     #[allow(non_snake_case)]
@@ -2181,11 +2186,22 @@ mod presentation_buffer_tests {
             *value = 1;
         }
         unsafe fn GetFramebufferAttachmentParameterivOES(
-            &mut self, target: GLenum, _attachment: GLenum, _pname: GLenum,
+            &mut self, target: GLenum, _attachment: GLenum, pname: GLenum,
             value: *mut GLint,
         ) {
             assert_eq!(target, 0x8ca8);
-            *value = if self.read == 10 { 2 } else { self.attached as GLint };
+            let texture = self.guest_texture.filter(|_| self.read == 10);
+            *value = match pname {
+                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE_OES => if texture.is_some() {
+                    gles11::TEXTURE as GLint
+                } else {
+                    gles11::RENDERBUFFER_OES as GLint
+                },
+                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES => {
+                    (if self.read == 10 { texture.unwrap_or(2) } else { self.attached }) as GLint
+                }
+                _ => panic!("unexpected attachment query {pname:#x}"),
+            };
         }
         unsafe fn CheckFramebufferStatusOES(&mut self, target: GLenum) -> GLenum {
             assert_eq!(target, 0x8ca8);
@@ -2223,12 +2239,26 @@ mod presentation_buffer_tests {
     // https://registry.khronos.org/OpenGL/extensions/APPLE/APPLE_framebuffer_multisample.txt
     #[test]
     fn readback_uses_drawable_and_preserves_separate_framebuffer_bindings() {
-        let mut backend = SplitFramebufferBackend { read: 10, draw: 20, attached: 0 };
+        let mut backend = SplitFramebufferBackend { read: 10, draw: 20, attached: 0, guest_texture: None };
         let (pixels, width, height) = unsafe { read_renderbuffer(&mut backend, 1, Vec::new()) };
         assert_eq!((width, height), (1, 1));
         assert_eq!(pixels, [255, 0, 0, 255]);
         assert_eq!((backend.read, backend.draw), (10, 20));
         assert_eq!(presentation_framebuffer_targets(&backend), (0x8ca8, 0x8caa, 0x8ca9));
+    }
+
+    #[test]
+    fn readback_rejects_a_texture_named_like_the_drawable_renderbuffer() {
+        let mut backend = SplitFramebufferBackend {
+            read: 10,
+            draw: 20,
+            attached: 0,
+            guest_texture: Some(1),
+        };
+        let (pixels, width, height) = unsafe { read_renderbuffer(&mut backend, 1, Vec::new()) };
+        assert_eq!((width, height), (1, 1));
+        assert_eq!(pixels, [255, 0, 0, 255]);
+        assert_eq!((backend.read, backend.draw), (10, 20));
     }
 
     #[test]
@@ -2411,6 +2441,49 @@ fn presentation_framebuffer_targets(gles: &dyn GLES) -> (GLenum, GLenum, GLenum)
     }
 }
 
+/// The framebuffer's colour attachment has both a type and a name. A
+/// texture can have the same numeric name as the drawable renderbuffer.
+unsafe fn bound_color_renderbuffer(
+    gles: &mut dyn GLES,
+    target: GLenum,
+    framebuffer: GLuint,
+    drawable: GLuint,
+) -> (GLuint, GLenum) {
+    if framebuffer == 0 {
+        return (0, gles11::FRAMEBUFFER_COMPLETE_OES);
+    }
+
+    let mut kind = 0;
+    gles.GetFramebufferAttachmentParameterivOES(
+        target,
+        gles11::COLOR_ATTACHMENT0_OES,
+        gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE_OES,
+        &mut kind,
+    );
+    let mut name = 0;
+    if kind as GLenum == gles11::RENDERBUFFER_OES
+        || (kind as GLenum == gles11::TEXTURE
+            && crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT_ROUTE"))
+    {
+        gles.GetFramebufferAttachmentParameterivOES(
+            target,
+            gles11::COLOR_ATTACHMENT0_OES,
+            gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
+            &mut name,
+        );
+    }
+
+    let renderbuffer = if kind as GLenum == gles11::RENDERBUFFER_OES {
+        name as GLuint
+    } else {
+        if name != 0 && name as GLuint == drawable {
+            log_once!("EAGL presenter: texture attachment has the drawable renderbuffer's name; selecting the drawable by type");
+        }
+        0
+    };
+    (renderbuffer, gles.CheckFramebufferStatusOES(target))
+}
+
 /// Copies the selected colour renderbuffer to a provided [Vec], trying to avoid
 /// noticeably modifying OpenGL ES state while doing so.
 ///
@@ -2434,21 +2507,8 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
     // just as wrong as the old unconditional temporary-FBO path.
     let (read_target, read_binding, _) = presentation_framebuffer_targets(gles);
     let old_framebuffer: GLuint = get_int(gles, read_binding) as _;
-    let (attached_renderbuffer, framebuffer_status) = if old_framebuffer != 0 {
-        let mut attached = 0;
-        gles.GetFramebufferAttachmentParameterivOES(
-            read_target,
-            gles11::COLOR_ATTACHMENT0_OES,
-            gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
-            &mut attached,
-        );
-        (
-            attached as GLuint,
-            gles.CheckFramebufferStatusOES(read_target),
-        )
-    } else {
-        (0, gles11::FRAMEBUFFER_COMPLETE_OES)
-    };
+    let (attached_renderbuffer, framebuffer_status) =
+        bound_color_renderbuffer(gles, read_target, old_framebuffer, renderbuffer);
     let use_bound_framebuffer = old_framebuffer != 0
         && attached_renderbuffer == renderbuffer
         && framebuffer_status == gles11::FRAMEBUFFER_COMPLETE_OES;
@@ -2601,21 +2661,8 @@ unsafe fn present_renderbuffer_es2(
         // black even though the guest just rendered a valid frame. Keep the
         // cached source FBO as a fallback only when the bound FBO cannot be
         // verified to contain this drawable.
-        let (attached_renderbuffer, framebuffer_status) = if old_read_framebuffer != 0 {
-            let mut attached = 0;
-            gles.GetFramebufferAttachmentParameteriv(
-                read_target,
-                gles2::COLOR_ATTACHMENT0,
-                gles2::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
-                &mut attached,
-            );
-            (
-                attached as GLuint,
-                gles.CheckFramebufferStatus(read_target),
-            )
-        } else {
-            (0, gles2::FRAMEBUFFER_COMPLETE)
-        };
+        let (attached_renderbuffer, framebuffer_status) =
+            bound_color_renderbuffer(gles, read_target, old_read_framebuffer, renderbuffer);
         let use_bound_framebuffer = old_read_framebuffer != 0
             && attached_renderbuffer == renderbuffer
             && framebuffer_status == gles2::FRAMEBUFFER_COMPLETE;
@@ -3778,21 +3825,8 @@ unsafe fn present_renderbuffer(
     // bind a temporary depth/post-processing FBO immediately before present.
     // Out of paranoia we keep a fallback that creates a temporary FBO and
     // attaches the renderbuffer when no suitable app FBO is bound.
-    let (attached_renderbuffer, framebuffer_status) = if old_read_framebuffer != 0 {
-        let mut attached = 0;
-        gles.GetFramebufferAttachmentParameterivOES(
-            read_target,
-            gles11::COLOR_ATTACHMENT0_OES,
-            gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
-            &mut attached,
-        );
-        (
-            attached as GLuint,
-            gles.CheckFramebufferStatusOES(read_target),
-        )
-    } else {
-        (0, gles11::FRAMEBUFFER_COMPLETE_OES)
-    };
+    let (attached_renderbuffer, framebuffer_status) =
+        bound_color_renderbuffer(gles, read_target, old_read_framebuffer, renderbuffer);
     let used_app_fbo = old_read_framebuffer != 0
         && attached_renderbuffer == renderbuffer
         && framebuffer_status == gles11::FRAMEBUFFER_COMPLETE_OES;
