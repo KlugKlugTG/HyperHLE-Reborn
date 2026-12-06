@@ -153,17 +153,48 @@ jobs:
           fi
           echo "NDK r25c verified: ALooper_pollAll compiles"
 
+          # Gradle/AGP tell cargo-ndk and CMake to use this path, so this is
+          # the one that has to contain r25c -- not just the directory we
+          # extracted. Verify it by compiling, not by looking at it.
           wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
-          if [ "$(readlink -f "$wanted" 2>/dev/null || true)" != "$(readlink -f "$ndk_dir")" ]; then
+          looper_compiles() {
+            local root=$1
+            ( set -e
+              "$root/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+                --target=x86_64-linux-android21 -c "$RUNNER_TEMP/looper.c" \
+                -o "$RUNNER_TEMP/looper-wanted.o" ) >/dev/null 2>&1
+          }
+          ok=false
+          if [ -e "$wanted" ] && looper_compiles "$wanted"; then
+            ok=true
+          fi
+          if [ "$ok" != true ]; then
+            echo "Replacing $wanted with a real copy of NDK r25c"
             sudo rm -rf "$wanted"
             sudo mkdir -p "$(dirname "$wanted")"
-            sudo ln -sfn "$ndk_dir" "$wanted"
+            # A copy rather than a symlink: the image's NDK trees share
+            # toolchains, and a link was still resolving to the newer headers.
+            sudo cp -a "$ndk_dir" "$wanted"
           fi
-          echo "Gradle will use: $(readlink -f "$wanted")"
+          if ! looper_compiles "$wanted"; then
+            echo "::error::$wanted still cannot compile ALooper_pollAll"
+            ls -la "$(dirname "$wanted")" || true
+            readlink -f "$wanted/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" || true
+            exit 1
+          fi
+          echo "Verified: $wanted compiles ALooper_pollAll"
+          grep Pkg.Revision "$wanted/source.properties" || true
+          mkdir -p "$RESULT_DIR"
+          {
+            echo "NDK used by Gradle: $(readlink -f "$wanted")"
+            grep Pkg.Revision "$wanted/source.properties" || true
+            grep Pkg.Revision "$ndk_dir/source.properties" || true
+            ls -la "$(dirname "$wanted")" || true
+          } > "$RESULT_DIR/ndk.txt" 2>&1 || true
 
-          echo "ANDROID_NDK_HOME=$ndk_dir" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ndk_dir" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK=$ndk_dir" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$wanted" >> "$GITHUB_ENV"
 
       - name: Install Gradle
         run: |
@@ -290,6 +321,11 @@ jobs:
           out="$RESULT_DIR"
           mkdir -p "$out"
           {
+            if [[ -s "$RESULT_DIR/ndk.txt" ]]; then
+              echo "### NDK"
+              cat "$RESULT_DIR/ndk.txt" | head -20 | cut -c 1-300
+              echo
+            fi
             echo "### build"
             if [[ -s "$RESULT_DIR/build.txt" ]]; then
               grep -nE 'What went wrong|FAILURE|error:|error\[|Caused by|Execution failed|Pkg.Revision|ALooper' \
