@@ -7,7 +7,7 @@
 
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::libc::clocale::{setlocale, LC_CTYPE};
-use crate::libc::errno::{set_errno, EFAULT, EINVAL};
+use crate::libc::errno::{set_errno, EFAULT, EINVAL, EOVERFLOW};
 use crate::libc::stdio::printf::{isspace, isspace_inner};
 use crate::mem::{guest_size_of, ConstPtr, GuestUSize, MutPtr, Ptr, SafeRead};
 use crate::Environment;
@@ -19,6 +19,7 @@ pub struct State {
     /// Temporary static storage for the return value of `gmtime` or
     /// `localtime`. The standard allows calls to either to overwrite it.
     gmtime_tmp: Option<MutPtr<tm>>,
+    gmt_zone: Option<ConstPtr<u8>>,
     /// Temporary static storage for the string returned by `ctime` or
     /// `asctime`. The standard allows calls to either to overwrite it.
     asctime_buf: Option<MutPtr<u8>>,
@@ -343,65 +344,63 @@ pub fn timestamp_to_calendar_date(timestamp: time_t) -> tm {
     }
 }
 
-pub fn calendar_date_to_timestamp(tm: tm) -> time_t {
-    // ИСПРАВЛЕНИЕ: Нормализация месяца и года по стандарту POSIX.
-    // Если игра передает месяц 12 (или больше), мы конвертируем это в Январь следующего года.
-    // Если передает отрицательный месяц - откатываем год назад.
-    let mut y = tm.tm_year as i64 + 1900;
-    let mut m = tm.tm_mon as i64;
-
-    y += m.div_euclid(12);
-    m = m.rem_euclid(12);
-
-    let year = y as i32;
-    let month = m as usize;
-
-    let mut seconds = 0i64;
-
-    for y in 1970..year {
-        let days_in_year = if is_leap_year(y) { 366 } else { 365 };
-        seconds += days_in_year * 86400;
-    }
-
-    let days_in_months_cumul = if is_leap_year(year) {
-        MONTH_TO_DAY_LEAP[month]
+fn calendar_date_to_seconds(date: tm) -> i64 {
+    let month = i64::from(date.tm_mon);
+    let year_from_y2k = i64::from(date.tm_year) - 100 + month.div_euclid(12);
+    let year_in_cycle = year_from_y2k.rem_euclid(i64::from(CYCLE_YEARS)) as usize;
+    let cycles = year_from_y2k.div_euclid(i64::from(CYCLE_YEARS));
+    let month = month.rem_euclid(12) as usize;
+    let month_starts = if is_leap_year(year_in_cycle as i32) {
+        &MONTH_TO_DAY_LEAP
     } else {
-        MONTH_TO_DAY_NONLEAP[month]
+        &MONTH_TO_DAY_NONLEAP
     };
 
-    seconds += days_in_months_cumul as i64 * 86400;
+    // Use the same Gregorian cycle as timestamp_to_calendar_date.
+    let days = 10957 + cycles * i64::from(CYCLE_DAYS)
+        + i64::from(YEAR_TO_DAY[year_in_cycle])
+        + i64::from(month_starts[month])
+        + i64::from(date.tm_mday) - 1;
+    days * 86400 + i64::from(date.tm_hour) * 3600
+        + i64::from(date.tm_min) * 60 + i64::from(date.tm_sec)
+}
 
-    // Дни, часы, минуты и секунды можно не нормализовать сложной математикой —
-    // при конвертации в секунды они сами "перетекают" куда надо, так как
-    // умножаются на свои константы.
-    seconds += (tm.tm_mday as i64 - 1) * 86400;
-    seconds += tm.tm_hour as i64 * 3600;
-    seconds += tm.tm_min as i64 * 60;
-    seconds += tm.tm_sec as i64;
+pub fn calendar_date_to_timestamp(date: tm) -> time_t {
+    calendar_date_to_seconds(date)
+        .clamp(i64::from(time_t::MIN), i64::from(time_t::MAX)) as time_t
+}
 
-    if year < 1970 {
-        let mut days_before_year = 0i64;
+fn utc_calendar_date(env: &mut Environment, timestamp: time_t) -> tm {
+    let mut date = timestamp_to_calendar_date(timestamp);
+    date.tm_zone = *env.libc_state.time.gmt_zone.get_or_insert_with(|| {
+        let name: MutPtr<u8> = env.mem.alloc(4).cast();
+        env.mem.bytes_at_mut(name, 4).copy_from_slice(b"GMT\0");
+        name.cast_const()
+    });
+    date
+}
 
-        for y in year..1970 {
-            days_before_year += if is_leap_year(y) { 366 } else { 365 };
-        }
-
-        seconds -= days_before_year * 86400;
+fn timegm(env: &mut Environment, input: MutPtr<tm>) -> time_t {
+    if input.is_null() {
+        set_errno(env, EINVAL);
+        return -1;
     }
-
-    seconds.try_into().unwrap_or({
-        if seconds > 0 {
-            time_t::MAX
-        } else {
-            time_t::MIN
-        }
-    })
+    let mut date = env.mem.read(input);
+    let Ok(timestamp) = time_t::try_from(calendar_date_to_seconds(date)) else {
+        date.tm_isdst = 0;
+        env.mem.write(input, date);
+        set_errno(env, EOVERFLOW);
+        return -1;
+    };
+    let normalized = utc_calendar_date(env, timestamp);
+    env.mem.write(input, normalized);
+    timestamp
 }
 
 fn gmtime_r(env: &mut Environment, timestamp: ConstPtr<time_t>, res: MutPtr<tm>) -> MutPtr<tm> {
     let timestamp = env.mem.read(timestamp);
 
-    let calendar_date = timestamp_to_calendar_date(timestamp);
+    let calendar_date = utc_calendar_date(env, timestamp);
     env.mem.write(res, calendar_date);
     res
 }
@@ -1186,6 +1185,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(gmtime_r(_, _)),
     export_c_func!(gmtime(_)),
     export_c_func!(mktime(_)),
+    export_c_func!(timegm(_)),
     export_c_func!(localtime_r(_, _)),
     export_c_func!(localtime(_)),
     export_c_func!(gettimeofday(_, _)),

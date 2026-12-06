@@ -52,6 +52,8 @@ int test_UITableViewCell_nib_controls(void);
 int test_ObjC_exception_catch_rethrow_cleanup(void);
 int test_ObjC_exception_nested_message_dispatch(void);
 int test_GLKViewController_render_loop(void);
+int test_CFHost_result_ownership(void);
+int test_CFBitVector_operations(void);
 
 @interface NSObject (PerformSelectorOnMainThreadTest)
 - (void)performSelectorOnMainThread:(SEL)selector
@@ -6238,6 +6240,84 @@ int test_CFURLHasDirectoryPath() {
   return 0;
 }
 
+// https://developer.apple.com/documentation/foundation/nsunionrange(_:_:)
+// https://developer.apple.com/documentation/foundation/nsintersectionrange(_:_:)
+// https://developer.apple.com/documentation/foundation/nsrangefromstring(_:)
+extern NSRange NSUnionRange(NSRange, NSRange);
+extern NSRange NSIntersectionRange(NSRange, NSRange);
+extern NSString *NSStringFromRange(NSRange);
+extern NSRange NSRangeFromString(NSString *);
+
+int test_NSRange_functions(void) {
+  NSRange left = NSMakeRange(10, 5);
+  NSRange overlap = NSMakeRange(13, 5);
+  NSRange right = NSMakeRange(20, 3);
+  NSRange range = NSUnionRange(left, right);
+  if (range.location != 10 || range.length != 13)
+    return -1;
+  range = NSUnionRange(overlap, NSMakeRange(14, 1));
+  if (range.location != 13 || range.length != 5)
+    return -2;
+  range = NSIntersectionRange(left, overlap);
+  if (range.location != 13 || range.length != 2)
+    return -3;
+  if (NSIntersectionRange(left, right).length != 0 ||
+      NSIntersectionRange(left, NSMakeRange(15, 2)).length != 0)
+    return -4;
+  if (![NSStringFromRange(left) isEqualToString:@"{10, 5}"])
+    return -5;
+  range = NSRangeFromString(NSStringFromRange(left));
+  if (range.location != 10 || range.length != 5)
+    return -6;
+  range = NSRangeFromString(@"offset 23, length 45 (unused 67)");
+  if (range.location != 23 || range.length != 45)
+    return -7;
+  range = NSRangeFromString(@"offset 8");
+  if (range.location != 8 || range.length != 0)
+    return -8;
+  range = NSRangeFromString(@"no digits");
+  if (range.location != 0 || range.length != 0)
+    return -9;
+  return 0;
+}
+
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/timegm.3.html
+extern time_t timegm(struct tm *);
+
+int test_timegm_utc_conversion(void) {
+  const time_t samples[] = {INT32_MIN, -1, 0, 951782400, INT32_MAX};
+  for (unsigned i = 0; i < sizeof(samples) / sizeof(samples[0]); i++) {
+    struct tm date;
+    if (!gmtime_r(&samples[i], &date))
+      return -1;
+    int weekday = date.tm_wday;
+    int yearday = date.tm_yday;
+    date.tm_wday = -10;
+    date.tm_yday = -10;
+    date.tm_isdst = 1;
+    errno = 0;
+    if (timegm(&date) != samples[i] || errno != 0)
+      return -2;
+    if (date.tm_wday != weekday || date.tm_yday != yearday ||
+        date.tm_isdst != 0 || date.tm_gmtoff != 0 || !date.tm_zone ||
+        strcmp(date.tm_zone, "GMT") != 0)
+      return -3;
+  }
+
+  struct tm normalized = {.tm_year = 100, .tm_mon = 14,
+                          .tm_mday = 0, .tm_hour = 24};
+  if (timegm(&normalized) != 983404800 || normalized.tm_year != 101 ||
+      normalized.tm_mon != 2 || normalized.tm_mday != 1 ||
+      normalized.tm_hour != 0)
+    return -4;
+
+  struct tm outside = {.tm_year = INT_MAX, .tm_mon = INT_MAX, .tm_mday = 1};
+  errno = 0;
+  if (timegm(&outside) != (time_t)-1 || errno != EOVERFLOW)
+    return -5;
+  return 0;
+}
+
 int test_NSMutableString_deleteCharactersInRange() {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSMutableString *str = [NSMutableString stringWithUTF8String:"abc"];
@@ -7901,6 +7981,8 @@ struct {
     FUNC_DEF(test_inet_ntop),
     FUNC_DEF(test_inet_pton),
     FUNC_DEF(test_CFURL),
+    FUNC_DEF(test_CFHost_result_ownership),
+    FUNC_DEF(test_CFBitVector_operations),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),
@@ -7910,6 +7992,8 @@ struct {
     FUNC_DEF(test_CGGeometry),
     FUNC_DEF(test_CFURLHasDirectoryPath),
     FUNC_DEF(test_CGImage_JPEG),
+    FUNC_DEF(test_NSRange_functions),
+    FUNC_DEF(test_timegm_utc_conversion),
     FUNC_DEF(test_NSMutableString_deleteCharactersInRange),
     FUNC_DEF(test_NSString_stringByReplacingOccurrencesOfString),
     FUNC_DEF(test_NSString_stringByReplacingOccurrencesOfString_options_range),
