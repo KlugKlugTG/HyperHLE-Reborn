@@ -239,6 +239,21 @@ cargoNdk {
     extraCargoBuildArguments = ["--lib", "--no-default-features", "--features", "touchHLE_openal_soft_wrapper/static,touchHLE_libxml2_wrapper/static,sdl2/bundled"]
 }
 
+// rust-sdl2 copies its bundled SDL shared library into Cargo's target/deps
+// directory during its build script. Cargo may not have created that directory
+// yet for a brand-new cross target, so create it before the first ARMv7 build.
+tasks.configureEach { task ->
+    if (task.name.startsWith("buildCargoNdk")) {
+        task.doFirst {
+            if (hyperHLEAbis().contains("armeabi-v7a")) {
+                def profile = task.name.endsWith("Debug") ? "debug" : "release"
+                file("${rootProject.projectDir}/../target/armv7-linux-androideabi/${profile}/deps")
+                        .mkdirs()
+            }
+        }
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
 }
