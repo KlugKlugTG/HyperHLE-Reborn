@@ -43,8 +43,8 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 > Task :app:generateReleaseAssets UP-TO-DATE
 > Task :app:mergeReleaseAssets
 > Task :app:mergeReleaseResources
-> Task :app:compressReleaseAssets
 > Task :app:checkReleaseDuplicateClasses
+> Task :app:compressReleaseAssets
 > Task :app:processReleaseResources
 > Task :app:desugarReleaseFileDependencies
 > Task :app:compileReleaseKotlin
@@ -63,49 +63,49 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :app:buildCargoNdkRelease
     Building armeabi-v7a (armv7-linux-androideabi)
 [1m[92m   Compiling[0m libc v0.2.186
-[1m[92m   Compiling[0m find-msvc-tools v0.1.9
 [1m[92m   Compiling[0m shlex v1.3.0
+[1m[92m   Compiling[0m find-msvc-tools v0.1.9
 [1m[92m   Compiling[0m proc-macro2 v1.0.106
 [1m[92m   Compiling[0m quote v1.0.45
 [1m[92m   Compiling[0m unicode-ident v1.0.24
-[1m[92m   Compiling[0m version_check v0.9.5
 [1m[92m   Compiling[0m autocfg v1.5.0
+[1m[92m   Compiling[0m version_check v0.9.5
 [1m[92m   Compiling[0m smallvec v1.15.1
 [1m[92m   Compiling[0m cfg-if v1.0.4
 [1m[92m   Compiling[0m syn v2.0.117
 [1m[92m   Compiling[0m num-traits v0.2.19
 [1m[92m   Compiling[0m log v0.4.29
-[1m[92m   Compiling[0m bytemuck v1.25.0
-[1m[92m   Compiling[0m lazy_static v1.5.0
 [1m[92m   Compiling[0m jobserver v0.1.35
 [1m[92m   Compiling[0m stable_deref_trait v1.2.1
+[1m[92m   Compiling[0m lazy_static v1.5.0
 [1m[92m   Compiling[0m cc v1.2.62
+[1m[92m   Compiling[0m bytemuck v1.25.0
 [1m[92m   Compiling[0m serde_core v1.0.228
 [1m[92m   Compiling[0m bitflags v2.11.1
-[1m[92m   Compiling[0m num-complex v0.4.6
 [1m[92m   Compiling[0m synstructure v0.13.2
 [1m[92m   Compiling[0m cmake v0.1.58
-[1m[92m   Compiling[0m symphonia-core v0.6.0
-[1m[92m   Compiling[0m serde v1.0.228
+[1m[92m   Compiling[0m num-complex v0.4.6
 [1m[92m   Compiling[0m zerofrom-derive v0.1.7
 [1m[92m   Compiling[0m yoke-derive v0.8.2
 [1m[92m   Compiling[0m zerovec-derive v0.11.3
 [1m[92m   Compiling[0m zerofrom v0.1.8
-[1m[92m   Compiling[0m displaydoc v0.2.6
+[1m[92m   Compiling[0m symphonia-core v0.6.0
 [1m[92m   Compiling[0m yoke v0.8.3
+[1m[92m   Compiling[0m displaydoc v0.2.6
+[1m[92m   Compiling[0m zerovec v0.11.6
+[1m[92m   Compiling[0m serde v1.0.228
 [1m[92m   Compiling[0m zmij v1.0.21
 [1m[92m   Compiling[0m serde_derive v1.0.228
 [1m[92m   Compiling[0m thiserror v1.0.69
-[1m[92m   Compiling[0m zerovec v0.11.6
+[1m[92m   Compiling[0m tinystr v0.8.3
 [1m[92m   Compiling[0m generic-array v0.14.7
 [1m[92m   Compiling[0m proc-macro-error-attr v1.0.4
-[1m[92m   Compiling[0m syn v1.0.109
-[1m[92m   Compiling[0m regex-lite v0.1.9
-[1m[92m   Compiling[0m tinystr v0.8.3
+[1m[92m   Compiling[0m pkg-config v0.3.33
 [1m[92m   Compiling[0m litemap v0.8.2
 [1m[92m   Compiling[0m writeable v0.6.3
 [1m[92m   Compiling[0m khronos_api v3.1.0
-[1m[92m   Compiling[0m pkg-config v0.3.33
+[1m[92m   Compiling[0m syn v1.0.109
+[1m[92m   Compiling[0m regex-lite v0.1.9
 [1m[92m   Compiling[0m icu_locale_core v2.2.0
 [1m[92m   Compiling[0m symphonia-metadata v0.6.0
 [1m[92m   Compiling[0m potential_utf v0.1.5
@@ -113,25 +113,25 @@ Note: Recompile with -Xlint:deprecation for details.
 [1m[92m   Compiling[0m thiserror-impl v1.0.69
 [1m[92m   Compiling[0m proc-macro-error v1.0.4
 [1m[92m   Compiling[0m memchr v2.8.0
-[1m[92m   Compiling[0m typenum v1.20.0
 [1m[92m   Compiling[0m icu_properties_data v2.2.0
 [1m[92m   Compiling[0m icu_normalizer_data v2.2.0
 [1m[92m   Compiling[0m utf8_iter v1.0.4
+[1m[92m   Compiling[0m typenum v1.20.0
 [1m[92m   Compiling[0m icu_collections v2.2.0
 [1m[92m   Compiling[0m icu_provider v2.2.0
 [1m[92m   Compiling[0m ring v0.17.14
 [1m[92m   Compiling[0m indexmap v1.9.3
-[1m[92m   Compiling[0m itoa v1.0.18
-[1m[92m   Compiling[0m once_cell v1.21.4
 [1m[92m   Compiling[0m zeroize v1.9.0
 [1m[92m   Compiling[0m serde_json v1.0.149
-[1m[92m   Compiling[0m camino v1.2.2
 [1m[92m   Compiling[0m zerocopy v0.8.48
+[1m[92m   Compiling[0m camino v1.2.2
 [1m[92m   Compiling[0m version-compare v0.1.1
 [1m[92m   Compiling[0m xml-rs v0.8.28
+[1m[92m   Compiling[0m itoa v1.0.18
+[1m[92m   Compiling[0m once_cell v1.21.4
 [1m[92m   Compiling[0m sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
-[1m[92m   Compiling[0m rustls-pki-types v1.15.1
 [1m[92m   Compiling[0m gl_generator v0.14.0
+[1m[92m   Compiling[0m rustls-pki-types v1.15.1
 [1m[92m   Compiling[0m symphonia-common v0.6.0
 [1m[92m   Compiling[0m ahash v0.8.12
 [1m[92m   Compiling[0m heck v0.4.1
@@ -140,39 +140,39 @@ Note: Recompile with -Xlint:deprecation for details.
 [1m[92m   Compiling[0m same-file v1.0.6
 [1m[92m   Compiling[0m crc32fast v1.5.0
 [1m[92m   Compiling[0m hashbrown v0.12.3
+[1m[92m   Compiling[0m clap_derive v3.2.25
 [1m[92m   Compiling[0m walkdir v2.5.0
 [1m[92m   Compiling[0m clap_lex v0.2.4
-[1m[92m   Compiling[0m clap_derive v3.2.25
 [1m[92m   Compiling[0m icu_normalizer v2.2.0
 [1m[92m   Compiling[0m icu_properties v2.2.0
 [1m[92m   Compiling[0m block-buffer v0.10.4
 [1m[92m   Compiling[0m crypto-common v0.1.7
 [1m[92m   Compiling[0m cargo-platform v0.1.9
 [1m[92m   Compiling[0m csv-core v0.1.13
-[1m[92m   Compiling[0m semver v1.0.28
 [1m[92m   Compiling[0m getrandom v0.2.17
+[1m[92m   Compiling[0m semver v1.0.28
 [1m[92m   Compiling[0m nasm-rs v0.3.2
 [1m[92m   Compiling[0m atty v0.2.14
-[1m[92m   Compiling[0m powerfmt v0.2.0
-[1m[92m   Compiling[0m num-conv v0.2.1
-[1m[92m   Compiling[0m termcolor v1.4.1
 [1m[92m   Compiling[0m time-core v0.1.8
 [1m[92m   Compiling[0m textwrap v0.16.2
 [1m[92m   Compiling[0m adler2 v2.0.1
 [1m[92m   Compiling[0m simd-adler32 v0.3.9
 [1m[92m   Compiling[0m ryu v1.0.23
 [1m[92m   Compiling[0m unicode-width v0.2.2
+[1m[92m   Compiling[0m powerfmt v0.2.0
 [1m[92m   Compiling[0m bitflags v1.3.2
 [1m[92m   Compiling[0m untrusted v0.9.0
 [1m[92m   Compiling[0m vcpkg v0.2.15
 [1m[92m   Compiling[0m strsim v0.10.0
-[1m[92m   Compiling[0m clap v3.2.25
+[1m[92m   Compiling[0m num-conv v0.2.1
+[1m[92m   Compiling[0m termcolor v1.4.1
 [1m[92m   Compiling[0m libsqlite3-sys v0.26.0
+[1m[92m   Compiling[0m clap v3.2.25
+[1m[92m   Compiling[0m time-macros v0.2.27
+[1m[92m   Compiling[0m deranged v0.5.8
 [1m[92m   Compiling[0m getopts v0.2.24
 [1m[92m   Compiling[0m csv v1.4.0
 [1m[92m   Compiling[0m miniz_oxide v0.8.9
-[1m[92m   Compiling[0m time-macros v0.2.27
-[1m[92m   Compiling[0m deranged v0.5.8
 [1m[92m   Compiling[0m openh264-sys2 v0.9.8
 [1m[92m   Compiling[0m cargo_metadata v0.15.4
 [1m[92m   Compiling[0m digest v0.10.7
@@ -180,11 +180,11 @@ Note: Recompile with -Xlint:deprecation for details.
 [1m[92m   Compiling[0m toml v0.5.11
 [1m[92m   Compiling[0m bzip2-sys v0.1.13+1.0.8
 [1m[92m   Compiling[0m libmimalloc-sys v0.1.49
-[1m[92m   Compiling[0m byteorder v1.5.0
 [1m[92m   Compiling[0m crossbeam-utils v0.8.21
 [1m[92m   Compiling[0m rustls v0.23.42
 [1m[92m   Compiling[0m percent-encoding v2.3.2
 [1m[92m   Compiling[0m allocator-api2 v0.2.21
+[1m[92m   Compiling[0m byteorder v1.5.0
 [1m[92m   Compiling[0m ansi_term v0.12.1
 [1m[92m   Compiling[0m cargo-license v0.5.1
 [1m[92m   Compiling[0m hashbrown v0.14.5
@@ -193,16 +193,15 @@ Note: Recompile with -Xlint:deprecation for details.
 [1m[92m   Compiling[0m flate2 v1.1.9
 [1m[92m   Compiling[0m idna v1.1.0
 [1m[92m   Compiling[0m rustls-webpki v0.103.13
-[1m[92m   Compiling[0m touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
 [1m[92m   Compiling[0m webpki-roots v1.0.9
+[1m[92m   Compiling[0m touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
 [1m[92m   Compiling[0m aho-corasick v1.1.4
-[1m[92m   Compiling[0m touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
 [1m[92m   Compiling[0m touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
-[1m[92m   Compiling[0m touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
 [1m[92m   Compiling[0m touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
 [1m[92m   Compiling[0m touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+[1m[92m   Compiling[0m touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+[1m[92m   Compiling[0m touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
 [1m[92m   Compiling[0m corosensei v0.3.3
-[1m[92m   Compiling[0m subtle v2.6.1
 [1m[92m   Compiling[0m regex-syntax v0.8.10
 [1m[92m   Compiling[0m touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
 [1m[92m   Compiling[0m sdl2 v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
@@ -211,11 +210,11 @@ Note: Recompile with -Xlint:deprecation for details.
 [1m[92m   Compiling[0m hashbrown v0.17.1
 [1m[92m   Compiling[0m base64 v0.22.1
 [1m[92m   Compiling[0m extended v0.1.0
+[1m[92m   Compiling[0m subtle v2.6.1
 [1m[92m   Compiling[0m symphonia-format-riff v0.6.0
 [1m[92m   Compiling[0m indexmap v2.14.0
 [1m[92m   Compiling[0m owned_ttf_parser v0.15.2
 [1m[92m   Compiling[0m regex-automata v0.4.14
-[1m[92m   Compiling[0m webpki-roots v0.26.11
 [1m[91merror[0m: failed to run custom build command for `touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)`
 
 Caused by:
@@ -266,7 +265,7 @@ Caused by:
   -- Build type: Release
   -- Performing Test HAS_NULLPTR_WARNING
   -- Performing Test HAS_NULLPTR_WARNING - Success
-  -- Configuring done (0.9s)
+  -- Configuring done (0.7s)
   -- Generating done (0.1s)
   -- Build files have been written to: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/touchHLE_dynarmic_wrapper/d4b6226de00d5573/out/build
   [  1%] Building CXX object externals/fmt/CMakeFiles/fmt.dir/src/format.cc.o
@@ -363,7 +362,7 @@ Caused by:
   gmake[1]: *** [CMakeFiles/Makefile2:1202: src/dynarmic/CMakeFiles/dynarmic.dir/all] Error 2
   gmake: *** [Makefile:146: all] Error 2
 
-  thread 'main' (11077) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmake-0.1.58/src/lib.rs:1132:5:
+  thread 'main' (10717) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmake-0.1.58/src/lib.rs:1132:5:
 
   command did not execute successfully, got: exit status: 2
 
@@ -375,7 +374,7 @@ note:
 note:     rustup target install armv7-linux-androideabi
 
 > Task :app:buildCargoNdkRelease FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_14-1796561864179.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_14-1796564272432.json
 [Incubating] Problems report is available at: file:///home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
@@ -396,5 +395,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 2m 52s
+BUILD FAILED in 2m 18s
 30 actionable tasks: 30 executed
