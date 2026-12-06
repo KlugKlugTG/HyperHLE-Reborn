@@ -33,17 +33,18 @@ static def join(String prefix, String separator, String branding) {
 }
 
 
-// The ABIs to build. Release builds ship arm64 only; when HYPERHLE_ANDROID_ABIS
-// names extra ABIs (CI asks for "arm64-v8a,x86_64" so the APK can run in an
-// emulator) they are added, and the Rust targets for cargo-ndk follow.
+// The ABIs to build. Release builds ship arm64 only; HYPERHLE_ANDROID_ABIS
+// replaces that list (CI asks for x86_64 so the APK can run in an emulator),
+// and the Rust targets for cargo-ndk follow it.
 def hyperHLEAbis() {
-    def extra = (System.getenv('HYPERHLE_ANDROID_ABIS') ?: '')
+    def requested = (System.getenv('HYPERHLE_ANDROID_ABIS') ?: '')
             .split(',')
             .collect { it.trim() }
             .findAll { !it.isEmpty() }
-    def abis = ['arm64-v8a']
-    extra.each { if (!abis.contains(it)) abis.add(it) }
-    return abis
+    // The variable is the complete list, not an addition to the default: CI
+    // asks for x86_64 alone, and building an extra ABI would need its Rust
+    // target installed.
+    return requested.isEmpty() ? ['arm64-v8a'] : requested
 }
 
 def hyperHLEAbiFilters() {
