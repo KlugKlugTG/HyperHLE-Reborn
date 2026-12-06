@@ -273,6 +273,8 @@ Quality and performance:
 
 Usability:
 
+- `TOUCHHLE_STALL_DIAG=1` now calls out a guest that keeps presenting frames but never starts its engine. A launch image is presented by the engine's controller before the engine runs and is re-swapped at the display rate afterwards, so a game stuck on a prerequisite reports a healthy 30 FPS forever and every screenshot is identical — exactly what Shadow Escaper's GREE login hand-off produced. The report names the situation instead of leaving it to be inferred from a frozen picture; it stays quiet once an engine start selector (`startUnity:`, `runWithScene:`, …) has actually been delivered, and stays quiet when frames have genuinely stopped, since the ordinary stall report already covers that. (@arena-agent)
+
 - Opening the app picker now plays the iOS 4-style home screen unlock animation: the app icons and their labels fly in radially from outside the screen into their grid slots, with inner icons leading and outer corners settling right after.
 
 - The lock screen no longer plays a sound when it is dismissed. iOS did not do this, so the synthesised unlock sound and the optional `touchHLE_unlock.caf` override are gone.
