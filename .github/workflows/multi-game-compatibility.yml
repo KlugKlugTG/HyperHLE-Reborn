@@ -1,15 +1,32 @@
 name: Multi-game compatibility baseline
 on:
   push:
-    branches: ["arena/6f9a0831-hyperhle-reborn"]
+    branches: ["arena/6f9a0831-hyperhle-reborn", "ci/compatibility-matrix", "fix/compatibility-*"]
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: compatibility-${{ github.ref }}
+  cancel-in-progress: false
 env:
   CFLAGS: -std=gnu17
   RUSTFLAGS: "-C link-arg=-latomic"
   ALSOFT_DRIVERS: "null"
 jobs:
+  fixture-plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      games: ${{ steps.matrix.outputs.games }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Read fixture manifest
+        id: matrix
+        run: |
+          games=$(jq -ce 'map(.id) | if length == (unique | length) then . else error("duplicate fixture id") end' dev-scripts/compatibility/games.json)
+          echo "games=$games" >> "$GITHUB_OUTPUT"
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
@@ -41,14 +58,14 @@ jobs:
           name: compatibility-emulator
           path: emulator/
   games:
-    needs: build
+    needs: [build, fixture-plan]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 20
       matrix:
-        game: [kumo-lumo, wispin, floe, jellycar, truckers, plunderland, enigmo, otmaalin, fc-rocket, buccaneer-blitz, paper-titans, bring-me-sandwiches, toy-story-3, bloons-super-monkey, hab, cut-the-buttons, hello-kitty, motorblast, mittens, pocket-god, bridgy-jones, catch-the-ark, topple, helsings-fire]
+        game: ${{ fromJSON(needs.fixture-plan.outputs.games) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -58,16 +75,19 @@ jobs:
       - name: Install display tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 pulseaudio pulseaudio-utils
           chmod +x emulator/touchHLE
       - name: Download and run game
-        run: python3 dev-scripts/compatibility/run-game.py "${{ matrix.game }}"
+        env:
+          GAME: ${{ matrix.game }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 dev-scripts/compatibility/run-game.py "$GAME"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: compatibility-${{ matrix.game }}
+          name: compatibility-game-${{ matrix.game }}
           path: results/${{ matrix.game }}/
-          if-no-files-found: warn
+          if-no-files-found: error
   summary:
     if: always()
     needs: [build, games]
@@ -76,16 +96,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: compatibility-*
+          pattern: compatibility-game-*
           path: collected
       - name: Single results table
         run: |
-          python3 dev-scripts/compatibility/summarize.py collected | tee compatibility-results.md
-          cat compatibility-results.md >> "$GITHUB_STEP_SUMMARY"
+          sudo apt-get install -y -qq python3-pil
+          /usr/bin/python3 dev-scripts/compatibility/summarize.py collected report | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: compatibility-results-table
-          path: compatibility-results.md
+          path: report/
+          if-no-files-found: error
   test-app:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
