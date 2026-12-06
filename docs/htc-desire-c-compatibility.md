@@ -44,11 +44,13 @@ silently translated to GLES 2.
   stock Android 4.0/API 15). The Rust target's API floor is not the only
   constraint: the app, NDK C/C++ libraries and Java code must all support the
   older API before lowering `minSdkVersion` is safe.
-- Android ABI selection currently ships `arm64-v8a` by default. The Gradle
-  comments state that the currently supported Dynarmic host ABIs are
-  `arm64-v8a` and `x86_64`; `src/cpu/dynarmic_wrapper/build.rs` also maps every
-  Android target except x86_64 to `arm64-v8a`. An `armv7-linux-androideabi`
-  build is therefore not wired up and should not be advertised as supported.
+- Android ABI selection ships `arm64-v8a` by default. The Gradle project and
+  Cargo/NDK mapping now accept `armeabi-v7a` for an experimental CI build, but
+  Dynarmic's CMake source selection has only ARM64 and x86_64 JIT backends; it
+  has no ARM32 host backend. Wiring an ABI name is not the same as a runnable
+  32-bit emulator. The `android_armv7_probe` workflow-dispatch input builds
+  this experiment to capture the actual compiler failure rather than silently
+  shipping an ARMv7 APK.
 - Guest ARM code is currently run by Dynarmic; there is no native ARMv7 guest
   execution mode, no import-stub/trampoline HLE ABI, and no validated fixed
   guest-address `mmap(MAP_FIXED)` layout. Running iOS guest code as Android
@@ -60,8 +62,10 @@ silently translated to GLES 2.
 
 1. **Build/runtime path audit and GLES selection:** implemented the Adreno 2xx
    pre-load ANGLE exclusion, added a host preset and unit coverage for the GPU
-   classifier/preset. Build and test execution is pending CI; this sandbox has
-   no Rust toolchain. No Desire C device or legal test game is attached, so no
+   classifier/preset. The standard Android AArch64 build and cross-platform
+   release workflow passed on CI. An opt-in ARMv7 APK build experiment is now
+   wired into workflow dispatch; its result is pending. This sandbox has no
+   Rust toolchain. No Desire C device or legal test game is attached, so no
    game-launch result is claimed.
 2. **Simple 2D title on the old CPU plus native GLES:** blocked until the APK
    can target an API supported by the phone and an ARMv7 Android build can

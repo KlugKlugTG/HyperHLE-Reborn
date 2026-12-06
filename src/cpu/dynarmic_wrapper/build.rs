@@ -91,6 +91,7 @@ fn main() {
         // Intel hosts build x86_64 instead: dynarmic has an x86_64 backend, and
         // an x86_64 APK is the only one an Android emulator on CI can run.
         let android_abi = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+            Ok("arm") => "armeabi-v7a",
             Ok("x86_64") => "x86_64",
             _ => "arm64-v8a",
         };

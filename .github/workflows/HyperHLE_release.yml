@@ -11,6 +11,10 @@ on:
         description: Publish a HyperHLE release (after all builds succeed)
         type: boolean
         default: false
+      android_armv7_probe:
+        description: Build the experimental 32-bit ARMv7 Android ABI instead of the normal arm64 APK
+        type: boolean
+        default: false
   push:
     branches: [ "trunk" ]
   pull_request:
@@ -320,8 +324,13 @@ jobs:
       name: Extract Cmake  
       run: tar xzvf "cmake-3.31.6-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-3.31.6-linux-x86_64 vendor/cmake  
 
-    - name: Install AArch64 Android Rust toolchain  
-      run: rustup target add aarch64-linux-android  
+    - name: Install Android Rust toolchain
+      run: |
+        if [ "${{ inputs.android_armv7_probe || false }}" = "true" ]; then
+          rustup target add armv7-linux-androideabi
+        else
+          rustup target add aarch64-linux-android
+        fi
 
     - name: Install cargo-ndk  
       run: cargo install cargo-ndk@3.5.4  
@@ -427,8 +436,9 @@ jobs:
         HYPERHLE_KEYSTORE_B64: ${{ secrets.HYPERHLE_KEYSTORE_B64 }}
         HYPERHLE_KEYSTORE_PASSWORD: ${{ secrets.HYPERHLE_KEYSTORE_PASSWORD }}
         HYPERHLE_KEY_ALIAS: ${{ secrets.HYPERHLE_KEY_ALIAS }}
-        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'  
-        CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake  
+        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
+        CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake
+        HYPERHLE_ANDROID_ABIS: ${{ inputs.android_armv7_probe && 'armeabi-v7a' || 'arm64-v8a' }}
 
     - name: Apply APK v3 key-rotation lineage (if configured)
       env:
@@ -459,7 +469,7 @@ jobs:
 
     - uses: actions/upload-artifact@main
       with:  
-        name: HyperHLE_Android_AArch64  
+        name: ${{ inputs.android_armv7_probe && 'HyperHLE_Android_ARMv7_experiment' || 'HyperHLE_Android_AArch64' }}
         path: HyperHLE-Reborn.apk
 
     - name: Publish trunk Android APK for in-app Software Update

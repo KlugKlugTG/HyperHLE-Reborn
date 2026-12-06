@@ -54,7 +54,11 @@ def hyperHLEAbiFilters() {
 // cargo-ndk's plugin calls these "targets", the short Rust names.
 def hyperHLECargoNdkTargets() {
     return hyperHLEAbis().collect { abi ->
-        abi == 'arm64-v8a' ? 'arm64' : abi
+        switch (abi) {
+            case 'arm64-v8a': return 'arm64'
+            case 'armeabi-v7a': return 'armv7'
+            default: return abi
+        }
     }
 }
 
