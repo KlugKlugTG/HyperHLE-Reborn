@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 concurrency:
   group: compatibility-${{ github.ref }}
   cancel-in-progress: false
@@ -97,12 +100,14 @@ jobs:
           path: collected
       - name: Single results table
         run: |
-          python3 dev-scripts/compatibility/summarize.py collected | tee compatibility-results.md
-          cat compatibility-results.md >> "$GITHUB_STEP_SUMMARY"
+          sudo apt-get install -y -qq python3-pil
+          /usr/bin/python3 dev-scripts/compatibility/summarize.py collected report | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: compatibility-results-table
-          path: compatibility-results.md
+          path: report/
+          if-no-files-found: error
   test-app:
     runs-on: ubuntu-24.04
     timeout-minutes: 70

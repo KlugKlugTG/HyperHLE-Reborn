@@ -8,11 +8,14 @@ from pathlib import Path
 import re
 import sys
 
+from PIL import Image, ImageDraw
+
 DIAGNOSTIC = re.compile(
     r"\b(?:error|warn(?:ing)?|unimplemented|unsupported|stub(?:bed)?|todo|panic(?:ked)?|"
     r"fatal signal|assertion|not implemented|not supported|unhandled|unrecognized|"
     r"failed|failure|exception raised|slow path|invalid memory|underrun|ignored|"
-    r"missing (?:symbol|class|selector)|undefinedinstruction|abort\(\)|app called exit)\b"
+    r"missing (?:symbol|class|selector)|undefinedinstruction|cannot|could not|"
+    r"not found|uninitialized|abort\(\)|app called exit)\b"
     r"|STALL-DIAG no frame|glGetError\(\)|^\s+0\. .*\(PC\)|^\s+1\. .*\(LR\)", re.I)
 FATAL = re.compile(r"panicked at|PANIC in thread|Guest received fatal signal|"
                    r"FATAL SIGNAL|Guest application stopped|HyperHLE errored", re.I)
@@ -26,6 +29,8 @@ def clean(line):
 
 def signature(line):
     # Preserve crash PCs, GL error values and symbols while grouping runtime pointers.
+    line = re.sub(r"(unhandled external relocation \"[^\"]+\") in .+$", r"\1", line)
+    line = re.sub(r"^(thread '[^']+') \(\d+\) (panicked at)", r"\1 \2", line)
     line = re.sub(r'\b(receiver|object|key|view|layer|at|drawable=)\s+(0x[\da-f]+)',
                   r'\1 <address>', line, flags=re.I)
     line = re.sub(r'\[(\d+)/\d+\]', '[rate limited]', line)
@@ -96,6 +101,26 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
+def write_contact_sheets(captures, output):
+    # Keep the overview small. The individual game artifacts have every capture.
+    width, height = 220, 172
+    games_per_page = 8
+    for offset in range(0, len(captures), games_per_page):
+        page = captures[offset:offset + games_per_page]
+        sheet = Image.new("RGB", (width * 4, height * len(page)), "#e7e7e7")
+        draw = ImageDraw.Draw(sheet)
+        for row, (name, frames) in enumerate(page):
+            y = row * height
+            draw.text((7, y + 5), name, fill="black")
+            for column, (folder, frame) in enumerate(frames):
+                x = column * width
+                with Image.open(folder / frame["name"]) as image:
+                    image.thumbnail((width - 12, height - 38))
+                    sheet.paste(image.convert("RGB"), (x + (width - image.width) // 2, y + 21))
+                draw.text((x + 7, y + height - 15), frame["name"], fill="black")
+        sheet.save(output / f"screens-{offset // games_per_page + 1:02d}.jpg", quality=77)
+
+
 def summarize(root, out):
     games = json.loads(Path("dev-scripts/compatibility/games.json").read_text())
     paths = {path.parent.name.removeprefix("compatibility-game-"): path
@@ -108,6 +133,7 @@ def summarize(root, out):
     ]
     complete = True
     reviewed = {}
+    captures = []
     for game in games:
         name = game["name"]
         path = paths.get(game["id"])
@@ -133,10 +159,16 @@ def summarize(root, out):
         profiles_for_game = result.get("metrics", {})
         p95 = profiles_for_game.get("p95_ms")
         final = next((frame["screen"] for frame in result["frames"] if frame["name"] == "final.png"), "—")
+        frames = result["frames"]
+        if frames:
+            indices = sorted({0, len(frames) // 3, 2 * len(frames) // 3, len(frames) - 1})
+            captures.append((name, [(folder / "shots", frames[i]) for i in indices]))
         if "fatal" in flags:
             exit_reason = "Fatal logged"
         elif "guest_exit" in result:
             exit_reason = f"Exit {result['guest_exit']}"
+        elif result["tap_exit"] == 124:
+            exit_reason = "Probe time limit"
         else:
             exit_reason = "—"
         reviewed[game["id"]]["visual_signals"] = sorted(flags)
@@ -161,6 +193,7 @@ def summarize(root, out):
         rows.append(f"| {cell(message[:260])} | {len(counts['visual'])} | {len(counts['headless'])} |")
 
     out.mkdir(parents=True, exist_ok=True)
+    write_contact_sheets(captures, out)
     (out / "results.md").write_text("\n".join(rows) + "\n")
     (out / "results.json").write_text(json.dumps(reviewed, indent=2) + "\n")
     (out / "diagnostics.json").write_text(json.dumps(dict(ranked), indent=2) + "\n")

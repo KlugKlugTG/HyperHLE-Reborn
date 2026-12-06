@@ -155,7 +155,9 @@ def observe(game, ipa, out, temp, result):
     shutil.copytree(emulator, headless)
     env = dict(os.environ, ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
                RUST_BACKTRACE="full", TOUCHHLE_FRAME_TIMES="1", TOUCHHLE_PROFILE_RUNTIME="1",
-               TOUCHHLE_STALL_DIAG="1", TOUCHHLE_TRACE_TOUCHES="1")
+               TOUCHHLE_STALL_DIAG="1", TOUCHHLE_TRACE_TOUCHES="1",
+               TOUCHHLE_TRACE_PRESENT_ROUTE="1")
+    env.pop("GH_TOKEN", None)
     display = ["xvfb-run", "-a", "-s", "-screen 0 1280x960x24"]
     result["headless_exit"] = run_logged(
         [*display, "timeout", "--kill-after=5s", "30s", str(headless / "touchHLE"),
