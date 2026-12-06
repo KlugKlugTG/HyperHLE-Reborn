@@ -15,7 +15,8 @@ use crate::frameworks::core_graphics::cg_affine_transform::{
     CGAffineTransform, CGAffineTransformIdentity,
 };
 use crate::frameworks::core_graphics::cg_bitmap_context::{
-    CGBitmapContextCreate, CGBitmapContextGetHeight, CGBitmapContextGetWidth,
+    CGBitmapContextCreate, CGBitmapContextGetData, CGBitmapContextGetHeight,
+    CGBitmapContextGetWidth,
 };
 use crate::frameworks::core_graphics::cg_color::{CGColorHostObject, CGColorRef};
 use crate::frameworks::core_graphics::cg_color_space::CGColorSpaceCreateDeviceRGB;
@@ -994,6 +995,33 @@ pub const CLASSES: ClassExports = objc_classes! {
     CGContextTranslateCTM(env, cg_context, -origin.x, -origin.y);
     CGContextClearRect(env, cg_context, CGRect { origin, size });
     () = msg![env; delegate drawLayer:this inContext:cg_context];
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_LAYER_DRAW") {
+        // "The view exists but nothing appears" is either "the layer is never
+        // displayed" or "it is displayed and draws nothing". This separates the
+        // two: a layer whose bitmap is still blank after drawLayer: painted
+        // nothing, whatever frames it reports.
+        let delegate_class = ObjC::read_isa(delegate, &env.mem);
+        let delegate_class_name = env.objc.get_class_name(delegate_class).to_owned();
+        let data = CGBitmapContextGetData(env, cg_context);
+        let pixel_count = (scaled_width as usize) * (scaled_height as usize);
+        let non_blank = if data.is_null() || pixel_count == 0 {
+            0
+        } else {
+            let bytes = env.mem.bytes_at(data.cast(), pixel_count * 4);
+            bytes.chunks_exact(4).filter(|p| p[3] != 0).count()
+        };
+        log!(
+            "LAYER-DRAW {:?} {} {}x{} at {:.1},{:.1} painted={}/{}",
+            this,
+            delegate_class_name,
+            int_width,
+            int_height,
+            origin.x,
+            origin.y,
+            non_blank,
+            pixel_count
+        );
+    }
     CGContextRestoreGState(env, cg_context);
 }
 
