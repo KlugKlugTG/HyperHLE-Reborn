@@ -15,7 +15,7 @@ use crate::objc::{id, msg, nil, objc_classes, ClassExports, HostObject};
 use crate::Environment;
 use std::ops::Range;
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 struct BitVector {
     count: usize,
     bytes: Vec<u8>,
