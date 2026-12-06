@@ -1,13 +1,21 @@
+### NDK
+NDK used by Gradle: /usr/local/lib/android/sdk/ndk/25.2.9519653
+Pkg.Revision = 25.2.9519653
+Pkg.Revision = 25.2.9519653
+total 24
+drwxrwxrwx  6 root   root   4096 Dec  6 10:10 .
+drwxrwxrwx 11 root   root   4096 Nov 29 21:46 ..
+drwxr-xr-x 11 runner runner 4096 Jan 24  2023 25.2.9519653
+drwxrwxrwx 11 root   root   4096 Nov 29 21:45 27.3.13750724
+drwxrwxrwx 11 root   root   4096 Nov 29 21:45 29.0.14206865
+drwxrwxrwx 10 root   root   4096 Nov 29 21:45 30.0.16248370
+
 ### build
-396:error: failed to run custom build command for `sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)`
-398:Caused by:
-1195:  /home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL/src/sensor/android/SDL_androidsensor.c:174:9: error: 'ALooper_pollAll' is unavailable: obsoleted in Android 1 - ALooper_pollAll may ignore wakes. Use ALooper_pollOnce instead. See The API documentation for more information
-1196:    174 |     if (ALooper_pollAll(0, NULL, &events, (void**)&source) == LOOPER_ID_USER) {
-1198:  /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/android/looper.h:234:5: note: 'ALooper_pollAll' has been explicitly marked unavailable here
-1199:    234 | int ALooper_pollAll(int timeoutMillis, int* outFd, int* outEvents, void** outData)
-1220:FAILURE: Build failed with an exception.
-1222:* What went wrong:
-1223:Execution failed for task ':app:buildCargoNdkDebug'.
+412:error: failed to run custom build command for `sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)`
+414:Caused by:
+1378:FAILURE: Build failed with an exception.
+1380:* What went wrong:
+1381:Execution failed for task ':app:buildCargoNdkDebug'.
 ### build tail
 FAILURE: Build failed with an exception.
 
@@ -27,8 +35,8 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 42s
-24 actionable tasks: 24 executed
+BUILD FAILED in 2m 42s
+30 actionable tasks: 30 executed
 
 ### emulator
 
