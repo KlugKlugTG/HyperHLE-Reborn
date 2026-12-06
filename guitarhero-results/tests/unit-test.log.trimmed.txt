@@ -1,0 +1,307 @@
+### unit-test.log (965 lines) - errors and warnings
+11:warning: unused import: `DeviceOrientation`
+19:warning: unused import: `native_backtrace_lines`
+25:warning: unused import: `SystemTime`
+31:warning: type `vDSP_Length` should have an upper camel case name
+39:warning: unused import: `CFStringCompare`
+45:warning: unused import: `SafeWrite`
+51:warning: unused import: `super::ca_layer::CALayerHostObject`
+57:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+63:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+69:warning: unused import: `crate::Environment`
+75:warning: unused import: `HashSet`
+81:warning: unused import: `todo_objc_setter`
+87:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+93:warning: unused import: `crate::Environment`
+99:warning: unused import: `crate::mem::ConstVoidPtr`
+105:warning: unused import: `crate::objc::nil`
+111:warning: unused import: `WRITE_ONLY_OES`
+117:warning: unused import: `Ordering`
+123:warning: unused import: `nil`
+129:warning: unused import: `autorelease`
+135:warning: unused import: `crate::Environment`
+141:warning: unused import: `msg_class`
+147:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+153:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+159:warning: unused import: `self`
+165:warning: unused import: `crate::frameworks::uikit::ui_application`
+171:warning: unused import: `super::gles_generic::GLES`
+177:warning: unused imports: `ConstantExports` and `HostConstant`
+183:warning: type `locale_t` should have an upper camel case name
+189:warning: unused import: `Ptr`
+195:warning: unused import: `crate::abi::GuestFunction`
+201:warning: unused import: `SafeWrite`
+207:warning: unused import: `MutVoidPtr`
+213:warning: unused import: `crate::gles::gles2_raw as gles2`
+219:warning: unnecessary parentheses around method argument
+232:error[E0793]: reference to field of packed struct is unaligned
+243:error[E0793]: reference to field of packed struct is unaligned
+254:warning: variable does not need to be mutable
+264:warning: variable does not need to be mutable
+272:warning: variable does not need to be mutable
+280:warning: variable does not need to be mutable
+288:warning: variable does not need to be mutable
+296:warning: variable does not need to be mutable
+304:warning: variable does not need to be mutable
+312:warning: variable does not need to be mutable
+320:warning: variable does not need to be mutable
+328:warning: variable does not need to be mutable
+336:warning: variable does not need to be mutable
+344:warning: unreachable expression
+361:warning: unused import: `GLES`
+367:warning: value assigned to `regs` is never read
+376:warning: unused variable: `env`
+384:warning: unused variable: `env`
+390:warning: unnecessary `unsafe` block
+398:warning: value assigned to `press` is never read
+407:warning: value assigned to `long_pressed_icon` is never read
+416:warning: variable does not need to be mutable
+424:warning: variable does not need to be mutable
+432:warning: unnecessary `unsafe` block
+441:warning: unnecessary `unsafe` block
+450:warning: unnecessary `unsafe` block
+459:warning: unnecessary `unsafe` block
+468:warning: variable does not need to be mutable
+476:warning: unused variable: `error`
+516:warning: unused variable: `matches_txt`
+522:warning: unused variable: `matches_a`
+528:warning: variable does not need to be mutable
+536:warning: variable does not need to be mutable
+544:warning: variable does not need to be mutable
+552:warning: variable does not need to be mutable
+560:warning: variable does not need to be mutable
+568:warning: unreachable pattern
+578:warning: unused variable: `buffer`
+618:warning: unused variable: `domain_name`
+658:warning: unused variable: `abs`
+664:warning: unused variable: `bounds`
+704:warning: value assigned to `settings` is never read
+712:warning: unreachable pattern
+721:warning: unused variable: `field_bg_pos_adj`
+727:warning: unused variable: `search_text_pos_adj`
+733:warning: unused variable: `state`
+773:warning: unused variable: `new_filename`
+779:warning: unnecessary `unsafe` block
+785:warning: unused variable: `idx_start`
+791:warning: unused variable: `window`
+797:warning: unused variable: `name`
+803:warning: unnecessary `unsafe` block
+809:warning: variable `text_vmaddr` is assigned to, but never used
+817:warning: value assigned to `text_vmaddr` is never read
+825:warning: unreachable pattern
+833:warning: unused variable: `EAFNOSUPPORT`
+848:warning: value assigned to `count` is never read
+857:warning: unused variable: `env`
+863:warning: unused variable: `env`
+869:warning: unused variable: `env`
+875:warning: unreachable pattern
+884:warning: unreachable pattern
+893:warning: variable does not need to be mutable
+901:warning: unused variable: `enabled`
+907:warning: unused variable: `mem`
+913:warning: variable does not need to be mutable
+921:warning: unused variable: `abs`
+927:warning: variable does not need to be mutable
+935:warning: unused variable: `vx`
+941:warning: unused variable: `vy`
+948:warning: `touchHLE` (lib test) generated 103 warnings
+949:error: could not compile `touchHLE` (lib test) due to 2 previous errors; 103 warnings emitted
+950:warning: unused dependency `cmake`
+958:warning: unused dependency `gl_generator`
+965:warning: `touchHLE` (manifest) generated 2 warnings
+
+### unit-test.log (error context: 14 lines after each error)
+232:error[E0793]: reference to field of packed struct is unaligned
+233-    --> src/frameworks/core_animation/ca_layer.rs:1023:13
+234-     |
+235-1023 |             origin.x,
+236-     |             ^^^^^^^^
+237-     |
+238-     = note: this struct is 1-byte aligned, but the type of this field may require higher alignment
+239-     = note: creating a misaligned reference is undefined behavior (even if that reference is never dereferenced)
+240-     = help: copy the field contents to a local variable, or replace the reference with a raw pointer and use `read_unaligned`/`write_unaligned` (loads and stores via `*p` must be properly aligned even when using raw pointers)
+241-     = note: this error originates in the macro `$crate::__export::format_args` which comes from the expansion of the macro `log` (in Nightly builds, run with -Z macro-backtrace for more info)
+242-
+243:error[E0793]: reference to field of packed struct is unaligned
+244-    --> src/frameworks/core_animation/ca_layer.rs:1024:13
+245-     |
+246-1024 |             origin.y,
+247-     |             ^^^^^^^^
+248-     |
+249-     = note: this struct is 1-byte aligned, but the type of this field may require higher alignment
+250-     = note: creating a misaligned reference is undefined behavior (even if that reference is never dereferenced)
+251-     = help: copy the field contents to a local variable, or replace the reference with a raw pointer and use `read_unaligned`/`write_unaligned` (loads and stores via `*p` must be properly aligned even when using raw pointers)
+252-     = note: this error originates in the macro `$crate::__export::format_args` which comes from the expansion of the macro `log` (in Nightly builds, run with -Z macro-backtrace for more info)
+253-
+254-warning: variable does not need to be mutable
+255-   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
+256-    |
+257-159 |         let mut host = env.objc.borrow_mut::<NSHTTPCookieHostObject>(this);
+--
+949:error: could not compile `touchHLE` (lib test) due to 2 previous errors; 103 warnings emitted
+950-warning: unused dependency `cmake`
+951-   --> Cargo.toml:152:1
+952-    |
+953-152 | cmake = { workspace = true }
+954-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+955-    |
+956-    = note: `cargo::unused_dependencies` is set to `warn` by default
+957-help: consider removing the dependency on `cmake`
+958-warning: unused dependency `gl_generator`
+959-   --> Cargo.toml:153:1
+960-    |
+961-153 | gl_generator = { workspace = true }
+962-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+963-    |
+
+### unit-test.log (last 150 lines)
+
+warning: value assigned to `text_vmaddr` is never read
+   --> src/libc/mach_o.rs:926:17
+    |
+926 |                 text_vmaddr = vmaddr;
+    |                 ^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unreachable pattern
+   --> src/libc/netdb.rs:804:9
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |         ----------------- matches all the relevant values
+804 |         Err(_) => return EAI_FAIL,
+    |         ^^^^^^ no value can reach this
+
+warning: unused variable: `EAFNOSUPPORT`
+   --> src/libc/netdb.rs:803:13
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |             ^^^^^^^^^^^^
+    |
+help: you might have meant to pattern match on the similarly named constant `EAFNOSUPPORT`
+    |
+803 |         Err(libc::errno::EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +++++++++++++
+help: if this is intentional, prefix it with an underscore
+    |
+803 |         Err(_EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +
+
+warning: value assigned to `count` is never read
+    --> src/libc/posix_io.rs:1759:21
+     |
+1759 |     let mut count = 0i32;
+     |                     ^^^^ this value is reassigned later and never used
+...
+1770 |         count = ready;
+     |         ------------- `count` is overwritten here before the previous value is read
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:18:16
+   |
+18 | fn res_9_ninit(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:24:19
+   |
+24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:29:17
+   |
+29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unreachable pattern
+   --> src/libc/time.rs:916:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+916 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/libc/time.rs:947:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+947 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+    --> src/libc/time.rs:1129:9
+     |
+1129 |     let mut usage = rusage {
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `enabled`
+   --> src/trainer.rs:323:17
+    |
+323 |             let enabled = self.enabled;
+    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
+
+warning: unused variable: `mem`
+   --> src/trainer.rs:656:9
+    |
+656 |         mem: &Mem,
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
+
+warning: variable does not need to be mutable
+   --> src/trainer_ui.rs:424:13
+    |
+424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `abs`
+   --> src/trainer_ui.rs:601:21
+    |
+601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+warning: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+For more information about this error, try `rustc --explain E0793`.
+warning: `touchHLE` (lib test) generated 103 warnings
+error: could not compile `touchHLE` (lib test) due to 2 previous errors; 103 warnings emitted
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings

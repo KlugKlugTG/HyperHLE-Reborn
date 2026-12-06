@@ -1,4 +1,4 @@
-### clippy.log (997 lines) - errors and warnings
+### clippy.log (1001 lines) - errors and warnings
 12:warning: unused import: `DeviceOrientation`
 20:warning: unused import: `native_backtrace_lines`
 26:warning: unused import: `SystemTime`
@@ -38,111 +38,123 @@
 265:warning: unused import: `MutVoidPtr`
 271:warning: unused import: `Category`
 277:warning: unused import: `crate::gles::gles2_raw as gles2`
-283:error[E0308]: mismatched types
-301:warning: variable does not need to be mutable
-311:warning: variable does not need to be mutable
-319:warning: variable does not need to be mutable
-327:warning: variable does not need to be mutable
-335:warning: variable does not need to be mutable
-343:warning: variable does not need to be mutable
-351:warning: variable does not need to be mutable
-359:warning: variable does not need to be mutable
-367:warning: variable does not need to be mutable
-375:warning: variable does not need to be mutable
-383:warning: variable does not need to be mutable
-391:warning: unreachable expression
-408:warning: unused import: `GLES`
-414:warning: unused variable: `env`
-422:warning: unused variable: `env`
-428:warning: unnecessary `unsafe` block
-436:warning: value assigned to `press` is never read
-447:warning: value assigned to `long_pressed_icon` is never read
-456:warning: variable does not need to be mutable
-464:warning: variable does not need to be mutable
-472:warning: unnecessary `unsafe` block
-481:warning: unnecessary `unsafe` block
-490:warning: unnecessary `unsafe` block
-499:warning: unnecessary `unsafe` block
-508:warning: variable does not need to be mutable
-516:warning: unused variable: `error`
-556:warning: unused variable: `matches_txt`
-562:warning: unused variable: `matches_a`
-568:warning: variable does not need to be mutable
-576:warning: variable does not need to be mutable
-584:warning: variable does not need to be mutable
-592:warning: variable does not need to be mutable
-600:warning: variable does not need to be mutable
-608:warning: unreachable pattern
-618:warning: unused variable: `buffer`
-658:warning: unused variable: `domain_name`
-698:warning: unused variable: `abs`
-704:warning: unused variable: `bounds`
-744:warning: unreachable pattern
-753:warning: unused variable: `field_bg_pos_adj`
-759:warning: unused variable: `search_text_pos_adj`
-765:warning: unused variable: `state`
-805:warning: unused variable: `new_filename`
-811:warning: unnecessary `unsafe` block
-817:warning: unused variable: `idx_start`
-823:warning: unused variable: `window`
-829:warning: unused variable: `name`
-835:warning: unnecessary `unsafe` block
-841:warning: variable `text_vmaddr` is assigned to, but never used
-849:warning: value assigned to `text_vmaddr` is never read
-857:warning: unreachable pattern
-865:warning: unused variable: `EAFNOSUPPORT`
-880:warning: value assigned to `count` is never read
-889:warning: unused variable: `env`
-895:warning: unused variable: `env`
-901:warning: unused variable: `env`
-907:warning: unreachable pattern
-916:warning: unreachable pattern
-925:warning: variable does not need to be mutable
-933:warning: unused variable: `enabled`
-939:warning: unused variable: `mem`
-945:warning: variable does not need to be mutable
-953:warning: unused variable: `abs`
-959:warning: variable does not need to be mutable
-967:warning: unused variable: `vx`
-973:warning: unused variable: `vy`
-980:warning: `touchHLE` (lib) generated 105 warnings
-981:error: could not compile `touchHLE` (lib) due to 1 previous error; 105 warnings emitted
-982:warning: unused dependency `cmake`
-990:warning: unused dependency `gl_generator`
-997:warning: `touchHLE` (manifest) generated 2 warnings
+283:error[E0793]: reference to field of packed struct is unaligned
+294:error[E0793]: reference to field of packed struct is unaligned
+305:warning: variable does not need to be mutable
+315:warning: variable does not need to be mutable
+323:warning: variable does not need to be mutable
+331:warning: variable does not need to be mutable
+339:warning: variable does not need to be mutable
+347:warning: variable does not need to be mutable
+355:warning: variable does not need to be mutable
+363:warning: variable does not need to be mutable
+371:warning: variable does not need to be mutable
+379:warning: variable does not need to be mutable
+387:warning: variable does not need to be mutable
+395:warning: unreachable expression
+412:warning: unused import: `GLES`
+418:warning: unused variable: `env`
+426:warning: unused variable: `env`
+432:warning: unnecessary `unsafe` block
+440:warning: value assigned to `press` is never read
+451:warning: value assigned to `long_pressed_icon` is never read
+460:warning: variable does not need to be mutable
+468:warning: variable does not need to be mutable
+476:warning: unnecessary `unsafe` block
+485:warning: unnecessary `unsafe` block
+494:warning: unnecessary `unsafe` block
+503:warning: unnecessary `unsafe` block
+512:warning: variable does not need to be mutable
+520:warning: unused variable: `error`
+560:warning: unused variable: `matches_txt`
+566:warning: unused variable: `matches_a`
+572:warning: variable does not need to be mutable
+580:warning: variable does not need to be mutable
+588:warning: variable does not need to be mutable
+596:warning: variable does not need to be mutable
+604:warning: variable does not need to be mutable
+612:warning: unreachable pattern
+622:warning: unused variable: `buffer`
+662:warning: unused variable: `domain_name`
+702:warning: unused variable: `abs`
+708:warning: unused variable: `bounds`
+748:warning: unreachable pattern
+757:warning: unused variable: `field_bg_pos_adj`
+763:warning: unused variable: `search_text_pos_adj`
+769:warning: unused variable: `state`
+809:warning: unused variable: `new_filename`
+815:warning: unnecessary `unsafe` block
+821:warning: unused variable: `idx_start`
+827:warning: unused variable: `window`
+833:warning: unused variable: `name`
+839:warning: unnecessary `unsafe` block
+845:warning: variable `text_vmaddr` is assigned to, but never used
+853:warning: value assigned to `text_vmaddr` is never read
+861:warning: unreachable pattern
+869:warning: unused variable: `EAFNOSUPPORT`
+884:warning: value assigned to `count` is never read
+893:warning: unused variable: `env`
+899:warning: unused variable: `env`
+905:warning: unused variable: `env`
+911:warning: unreachable pattern
+920:warning: unreachable pattern
+929:warning: variable does not need to be mutable
+937:warning: unused variable: `enabled`
+943:warning: unused variable: `mem`
+949:warning: variable does not need to be mutable
+957:warning: unused variable: `abs`
+963:warning: variable does not need to be mutable
+971:warning: unused variable: `vx`
+977:warning: unused variable: `vy`
+984:warning: `touchHLE` (lib) generated 105 warnings
+985:error: could not compile `touchHLE` (lib) due to 2 previous errors; 105 warnings emitted
+986:warning: unused dependency `cmake`
+994:warning: unused dependency `gl_generator`
+1001:warning: `touchHLE` (manifest) generated 2 warnings
 
 ### clippy.log (error context: 14 lines after each error)
-283:error[E0308]: mismatched types
-284-    --> src/frameworks/core_animation/ca_layer.rs:1010:55
+283:error[E0793]: reference to field of packed struct is unaligned
+284-    --> src/frameworks/core_animation/ca_layer.rs:1023:13
 285-     |
-286-1010 |             let bytes = env.mem.bytes_at(data.cast(), pixel_count * 4);
-287-     |                                 --------              ^^^^^^^^^^^^^^^ expected `u32`, found `usize`
-288-     |                                 |
-289-     |                                 arguments to this method are incorrect
-290-     |
-291-note: method defined here
-292-    --> src/mem.rs:1049:12
-293-     |
-294-1049 |     pub fn bytes_at<const MUT: bool>(&self, ptr: Ptr<u8, MUT>, count: GuestUSize) -> &[u8] {
-295-     |            ^^^^^^^^                                            -----------------
-296-help: you can convert a `usize` to a `u32` and panic if the converted value doesn't fit
-297-     |
+286-1023 |             origin.x,
+287-     |             ^^^^^^^^
+288-     |
+289-     = note: this struct is 1-byte aligned, but the type of this field may require higher alignment
+290-     = note: creating a misaligned reference is undefined behavior (even if that reference is never dereferenced)
+291-     = help: copy the field contents to a local variable, or replace the reference with a raw pointer and use `read_unaligned`/`write_unaligned` (loads and stores via `*p` must be properly aligned even when using raw pointers)
+292-     = note: this error originates in the macro `format_args` which comes from the expansion of the macro `log` (in Nightly builds, run with -Z macro-backtrace for more info)
+293-
+294:error[E0793]: reference to field of packed struct is unaligned
+295-    --> src/frameworks/core_animation/ca_layer.rs:1024:13
+296-     |
+297-1024 |             origin.y,
+298-     |             ^^^^^^^^
+299-     |
+300-     = note: this struct is 1-byte aligned, but the type of this field may require higher alignment
+301-     = note: creating a misaligned reference is undefined behavior (even if that reference is never dereferenced)
+302-     = help: copy the field contents to a local variable, or replace the reference with a raw pointer and use `read_unaligned`/`write_unaligned` (loads and stores via `*p` must be properly aligned even when using raw pointers)
+303-     = note: this error originates in the macro `format_args` which comes from the expansion of the macro `log` (in Nightly builds, run with -Z macro-backtrace for more info)
+304-
+305-warning: variable does not need to be mutable
+306-   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
+307-    |
+308-159 |         let mut host = env.objc.borrow_mut::<NSHTTPCookieHostObject>(this);
 --
-981:error: could not compile `touchHLE` (lib) due to 1 previous error; 105 warnings emitted
-982-warning: unused dependency `cmake`
-983-   --> Cargo.toml:152:1
-984-    |
-985-152 | cmake = { workspace = true }
-986-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-987-    |
-988-    = note: `cargo::unused_dependencies` is set to `warn` by default
-989-help: consider removing the dependency on `cmake`
-990-warning: unused dependency `gl_generator`
-991-   --> Cargo.toml:153:1
-992-    |
-993-153 | gl_generator = { workspace = true }
-994-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-995-    |
+985:error: could not compile `touchHLE` (lib) due to 2 previous errors; 105 warnings emitted
+986-warning: unused dependency `cmake`
+987-   --> Cargo.toml:152:1
+988-    |
+989-152 | cmake = { workspace = true }
+990-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+991-    |
+992-    = note: `cargo::unused_dependencies` is set to `warn` by default
+993-help: consider removing the dependency on `cmake`
+994-warning: unused dependency `gl_generator`
+995-   --> Cargo.toml:153:1
+996-    |
+997-153 | gl_generator = { workspace = true }
+998-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+999-    |
 
 ### clippy.log (last 150 lines)
 
@@ -276,9 +288,9 @@ warning: unused variable: `vy`
 1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
      |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
 
-For more information about this error, try `rustc --explain E0308`.
+For more information about this error, try `rustc --explain E0793`.
 warning: `touchHLE` (lib) generated 105 warnings
-error: could not compile `touchHLE` (lib) due to 1 previous error; 105 warnings emitted
+error: could not compile `touchHLE` (lib) due to 2 previous errors; 105 warnings emitted
 warning: unused dependency `cmake`
    --> Cargo.toml:152:1
     |
