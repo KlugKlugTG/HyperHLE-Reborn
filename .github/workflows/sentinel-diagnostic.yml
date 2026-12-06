@@ -81,13 +81,13 @@ jobs:
             profile_dir=debug
           fi
           echo "PROFILE_DIR=$profile_dir" >> "$GITHUB_ENV"
-          ls -la "target/$profile_dir/touchHLE"
+          ls -la "target/$profile_dir/HyperHLE"
 
       - name: Create the Linux bundle
         run: |
           cd dev-scripts
-          ./make-linux-bundle.sh "../target/$PROFILE_DIR/touchHLE"
-          mv touchHLE_linux_bundle ../emulator
+          ./make-linux-bundle.sh "../target/$PROFILE_DIR/HyperHLE"
+          mv HyperHLE_linux_bundle ../emulator
           cd ..
           ls -la emulator/
 
@@ -125,7 +125,7 @@ jobs:
           rm -rf run-headless && cp -r emulator run-headless
           cd run-headless
           set +e
-          timeout "${{ inputs.run_seconds || '15' }}"s ./touchHLE \
+          timeout "${{ inputs.run_seconds || '15' }}"s ./HyperHLE \
             "$RUNNER_TEMP/sentinel/game.ipa" --headless --no-error-popup \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
           status=$?
@@ -146,7 +146,7 @@ jobs:
           set +e
           timeout "${{ inputs.run_seconds || '15' }}"s \
             xvfb-run -a -s '-screen 0 1280x960x24' \
-            ./touchHLE "$RUNNER_TEMP/sentinel/game.ipa" \
+            ./HyperHLE "$RUNNER_TEMP/sentinel/game.ipa" \
             --no-error-popup --overlay=off --print-fps \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/x11-stdout.txt" 2>&1
           status=$?
@@ -164,7 +164,7 @@ jobs:
           set +e
           timeout 400s xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/sentinel/game.ipa" \
-              --exe "$GITHUB_WORKSPACE/run-shots/touchHLE" \
+              --exe "$GITHUB_WORKSPACE/run-shots/HyperHLE" \
               --cwd "$GITHUB_WORKSPACE/run-shots" \
               --out "$GITHUB_WORKSPACE/results/shots" \
               --step "5:-" --step "15:0.5,0.5" --step "10:0.89,0.10" --step "5:0.5,0.90" --step "10:-" \
