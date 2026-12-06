@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (9d09111)
-Built from branch "arena/1f425380-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47670973948.
+HyperHLE UNOFFICIAL v0.2.3 (dd8862a)
+Built from branch "arena/1f425380-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47673225185.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -25,26 +25,26 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
-HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
-HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
-HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
-HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
-HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
 HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
 HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
 HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
-HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
 HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
 HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
 HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
 HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
-HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
 HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler

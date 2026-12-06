@@ -1,7 +1,7 @@
 ### results/net-log.txt (1412 lines) - first 120 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (9d09111)
-Built from branch "arena/1f425380-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47670973948.
+HyperHLE UNOFFICIAL v0.2.3 (dd8862a)
+Built from branch "arena/1f425380-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47673225185.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -33,26 +33,26 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
-HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
-HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
 HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
-HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
-HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
 HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
-HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
-HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
 HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
 HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
-HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
 HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
 HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
-HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
-HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
 HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
@@ -122,26 +122,26 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
 
 ### interesting lines
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-35:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
-36:HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
-37:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
-38:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
-39:HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
-40:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
-41:HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
-42:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
-43:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
-44:HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
-45:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
-46:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
-47:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
-48:HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
-49:HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
-50:HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
-51:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+35:HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
+36:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+37:HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
+40:HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+41:HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+42:HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+43:HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
+44:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+46:HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
+47:HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+48:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+50:HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+51:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
 52:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
-53:HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
-54:HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
+54:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
 55:HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
 56:HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
 57:HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
@@ -169,8 +169,8 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
 215:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcc0 (class NSNumber); continuing anyway.
 216:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcd0 (class NSNumber); continuing anyway.
 584:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
-585:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 24 MiB
-586:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 16 MiB
+585:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
+586:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
 587:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
 593:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x62000001; returning "<unknown>".
 895:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection initWithTimeout:]
@@ -178,140 +178,140 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
 1001:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest requestWithURL:cachePolicy:timeoutInterval:]
 1006:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest initWithURL:cachePolicy:timeoutInterval:]
 1056:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest timeoutInterval]
-1119:HyperHLE::objc::messages: MSGTRACE t0 [FBURLConnection invokeHandler:error:response:responseData:]
-1126:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection completeWithResponse:data:orError:]
-1134:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection parseJSONResponse:error:statusCode:]
-1137:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection parseJSONOrOtherwise:error:]
-1166:HyperHLE::objc::messages: MSGTRACE t0 [FBSBJSON objectWithString:error:]
-1167:HyperHLE::objc::messages: MSGTRACE t0 [FBSBJSON objectWithString:allowScalar:error:]
-1170:HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser clearErrorTrace]
-1192:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection checkConnectionError:statusCode:parsedJSONResponse:]
-1196:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection completeWithResults:orError:]
-1197:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection errorFromResult:]
-1205:HyperHLE::frameworks::foundation::ns_dictionary: Warning: +[NSMutableDictionary allocWithZone:] called on subclass 0xf956b4; treating as NSMutableDictionary.
-1207:HyperHLE::objc::messages: Warning: Object 0x37380fc0 (class "_touchHLE_NSMutableDictionary", 0x3647f4b0) does not respond to selector "initWrappingDictionary:"! Returning 0.
-1208:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection isInvalidSessionError:resultIndex:]
-1209:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection getCodeValueForError:resultIndex:value:]
-1214:HyperHLE::objc::messages: MSGTRACE t0 [NSPropertyListSerialization dataFromPropertyList:format:errorDescription:]
-1229:HyperHLE: EAGLContext 0x368d8e20 FPS: 32.24
-1231:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
-1232:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-1233:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-1234:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-1235:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-1236:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-1237:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-1238:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-1240:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.79
-1241:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-1242:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-1243:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.42
-1244:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
-1245:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-1246:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-1247:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-1248:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-1249:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
-1250:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
-1251:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
-1252:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.12
-1253:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-1254:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-1255:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-1256:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-1257:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
-1258:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.71
-1259:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
-1260:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
-1261:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
-1262:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
-1263:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
-1264:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
-1265:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
-1266:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.78
-1267:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-1268:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
-1269:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-1270:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
-1271:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
-1272:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.12
-1273:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-1274:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
+1120:HyperHLE::objc::messages: MSGTRACE t0 [FBURLConnection invokeHandler:error:response:responseData:]
+1127:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection completeWithResponse:data:orError:]
+1135:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection parseJSONResponse:error:statusCode:]
+1138:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection parseJSONOrOtherwise:error:]
+1167:HyperHLE::objc::messages: MSGTRACE t0 [FBSBJSON objectWithString:error:]
+1168:HyperHLE::objc::messages: MSGTRACE t0 [FBSBJSON objectWithString:allowScalar:error:]
+1171:HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser clearErrorTrace]
+1193:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection checkConnectionError:statusCode:parsedJSONResponse:]
+1197:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection completeWithResults:orError:]
+1198:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection errorFromResult:]
+1206:HyperHLE::frameworks::foundation::ns_dictionary: Warning: +[NSMutableDictionary allocWithZone:] called on subclass 0xf956b4; treating as NSMutableDictionary.
+1208:HyperHLE::objc::messages: Warning: Object 0x373866f0 (class "_touchHLE_NSMutableDictionary", 0x3647f4b0) does not respond to selector "initWrappingDictionary:"! Returning 0.
+1209:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection isInvalidSessionError:resultIndex:]
+1210:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection getCodeValueForError:resultIndex:value:]
+1215:HyperHLE::objc::messages: MSGTRACE t0 [NSPropertyListSerialization dataFromPropertyList:format:errorDescription:]
+1229:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.44
+1231:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
+1232:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+1233:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+1234:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+1235:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+1236:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+1237:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+1238:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
+1240:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.12
+1241:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+1242:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
+1243:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
+1244:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+1245:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.67
+1246:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
+1247:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
+1248:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
+1249:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+1250:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.77
+1251:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+1252:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
+1253:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+1254:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.28
+1255:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+1256:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
+1257:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.23
+1258:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+1259:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.12
+1260:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+1261:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+1262:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.25
+1263:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.63
+1264:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+1265:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.26
+1266:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+1267:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
+1268:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.79
+1269:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1270:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+1271:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+1272:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1273:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.33
+1274:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
 1275:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
-1276:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
-1277:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.72
-1278:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
-1279:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
-1280:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.19
-1281:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
-1282:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
-1283:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.74
-1284:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-1285:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-1286:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
-1287:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
-1288:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.25
-1290:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
-1291:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
-1292:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
-1293:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
-1294:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
-1295:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-1296:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.72
-1358:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
-1359:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-1360:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-1361:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-1362:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
-1363:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-1364:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-1365:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-1366:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-1367:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.67
-1368:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-1369:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-1370:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-1371:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-1372:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-1373:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-1374:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
-1375:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-1376:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-1377:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
-1378:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-1379:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-1380:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-1381:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-1382:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
-1383:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-1384:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
-1385:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-1386:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.78
-1387:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.25
-1388:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
-1389:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
-1390:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.26
-1391:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
-1392:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
-1393:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
-1394:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.84
+1276:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
+1277:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
+1278:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.24
+1279:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.78
+1280:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+1281:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+1282:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+1283:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+1284:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.32
+1285:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+1286:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+1287:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+1288:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.75
+1290:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.37
+1291:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.70
+1292:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.27
+1293:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1294:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+1295:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+1296:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1358:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.24
+1359:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+1360:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+1361:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+1362:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
+1363:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+1364:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+1365:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+1366:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+1367:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.17
+1368:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.74
+1369:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+1370:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+1371:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
+1372:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.70
+1373:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
+1374:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+1375:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+1376:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
+1377:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+1378:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.43
+1379:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.77
+1380:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+1381:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+1382:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+1383:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
+1384:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1385:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+1386:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1387:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1388:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.40
+1389:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+1390:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+1391:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+1392:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+1393:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1394:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
 1395:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
-1396:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-1397:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
-1398:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.23
-1399:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
-1400:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
-1401:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
-1402:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
-1403:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
-1404:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
-1405:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.81
-1406:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.28
-1407:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
-1408:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
-1409:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.30
-1411:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
-1412:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+1396:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.40
+1397:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+1398:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+1399:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+1400:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+1401:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+1402:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+1403:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.33
+1404:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+1405:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+1406:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+1407:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+1408:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+1409:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+1411:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+1412:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
 
 ### file opens that failed
       1 807:HyperHLE::libc::posix_io: OPEN-FAIL-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav001" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav001" flags=0x2 errno=0
@@ -1551,6 +1551,7 @@ HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static retain]
       1 HyperHLE::objc::messages: MSGTRACE tN [_touchHLE_NSString_CFConstantString_UTFN stringByAppendingString:]
 
 ### last 250 lines
+HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser alloc]
 HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser allocWithZone:]
 HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser init]
 HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser setMaxDepth:]
@@ -1567,8 +1568,8 @@ HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser scanRestOfString:]
 HyperHLE::objc::messages: MSGTRACE t0 [NSMutableString stringWithCapacity:]
 HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString initWithCapacity:]
 HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithBytesNoCopy:length:encoding:freeWhenDone:]
-HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString retain]
 HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser scanRestOfTrue:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString retain]
 HyperHLE::objc::messages: MSGTRACE t0 [FBSBJsonParser scanIsAtEnd]
 HyperHLE::objc::messages: MSGTRACE t0 [NSDictionary class]
 HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary isKindOfClass:]
@@ -1595,7 +1596,7 @@ HyperHLE::objc::messages: MSGTRACE t0 [FBGraphObject alloc]
 HyperHLE::objc::messages: MSGTRACE t0 [FBGraphObject allocWithZone:]
 HyperHLE::frameworks::foundation::ns_dictionary: Warning: +[NSMutableDictionary allocWithZone:] called on subclass 0xf956b4; treating as NSMutableDictionary.
 HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary initWrappingDictionary:]
-HyperHLE::objc::messages: Warning: Object 0x37380fc0 (class "_touchHLE_NSMutableDictionary", 0x3647f4b0) does not respond to selector "initWrappingDictionary:"! Returning 0.
+HyperHLE::objc::messages: Warning: Object 0x373866f0 (class "_touchHLE_NSMutableDictionary", 0x3647f4b0) does not respond to selector "initWrappingDictionary:"! Returning 0.
 HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection isInvalidSessionError:resultIndex:]
 HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection getCodeValueForError:resultIndex:value:]
 HyperHLE::objc::messages: MSGTRACE t0 [FBRequestMetadata completionHandler]
@@ -1615,76 +1616,75 @@ HyperHLE::objc::messages: MSGTRACE t0 [FBRequest dealloc]
 HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary dealloc]
 HyperHLE::objc::messages: MSGTRACE t0 [NSUserDefaults release]
 HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableCharacterSet release]
-HyperHLE::objc::messages: MSGTRACE t0 [NSURLConnection release]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
-HyperHLE: EAGLContext 0x368d8e20 FPS: 32.24
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.44
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.79
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.42
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.12
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.71
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.67
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.77
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.78
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.12
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.28
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.72
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.19
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.74
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.23
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.12
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.25
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.63
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.26
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.79
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.33
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.24
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.78
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.32
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.75
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.72
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.37
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.70
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.27
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
 HyperHLE::objc::messages: MSGTRACE t0 [NSProcessInfo processInfo]
 HyperHLE::objc::messages: MSGTRACE t0 [NSProcessInfo initialize]
 HyperHLE::objc::messages: MSGTRACE t0 [NSProcessInfo new]
@@ -1746,58 +1746,58 @@ HyperHLE::objc::messages: MSGTRACE t0 [UIEvent release]
 HyperHLE::objc::messages: MSGTRACE t0 [UIEvent dealloc]
 HyperHLE::objc::messages: MSGTRACE t0 [EAGLView touchesEnded:withEvent:]
 HyperHLE::objc::messages: MSGTRACE t0 [UITouch dealloc]
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.67
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.24
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.78
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.25
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.17
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.74
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.70
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.43
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.77
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.26
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.84
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.23
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.81
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.28
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.30
-HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 3600 reached (render loop is alive)
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.40
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.40
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.33
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 3600 reached (render loop is alive)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
