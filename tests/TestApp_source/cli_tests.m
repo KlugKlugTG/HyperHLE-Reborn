@@ -7570,6 +7570,7 @@ int test_stat_inode_identifies_file(void);
 int test_access_mode_bits_and_TMPDIR(void);
 int test_random_device_filesystem(void);
 int test_dev_null_filesystem(void);
+int test_collection_subclass_alloc(void);
 int test_NSPredicate_predicateWithBlock(void);
 int test_NSString_longLongValue(void);
 int test_munmap_partial_mapping(void);
@@ -7981,6 +7982,7 @@ struct {
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
     FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_dev_null_filesystem),
+    FUNC_DEF(test_collection_subclass_alloc),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),
     FUNC_DEF(test_NSString_longLongValue),
     FUNC_DEF(test_NSData_base64EncodedStringWithOptions),
@@ -8391,6 +8393,120 @@ int test_dev_null_filesystem(void) {
   }
   closedir(dir);
   return found ? 0 : -12;
+}
+
+// A guest subclass of a Foundation collection is a normal Objective-C class:
+// `[Subclass alloc]` must make an instance of that subclass, so the subclass's
+// own `-init...` methods run and its ivars exist. Allocating an instance of the
+// bridged base class instead loses both, and the next message send to the
+// object fails as "does not respond to selector".
+//
+// SBJSON (bundled by several third-party SDKs) subclasses NSArray and
+// NSMutableDictionary this way.
+@interface CollectionSubclassDict : NSMutableDictionary {
+  int marker;
+}
+- (int)marker;
+- (void)setMarker:(int)value;
+@end
+
+@implementation CollectionSubclassDict
+- (int)marker {
+  return marker;
+}
+- (void)setMarker:(int)value {
+  marker = value;
+}
+@end
+
+@interface CollectionSubclassArray : NSMutableArray {
+  int marker;
+}
+- (int)marker;
+- (void)setMarker:(int)value;
+@end
+
+@implementation CollectionSubclassArray
+- (int)marker {
+  return marker;
+}
+- (void)setMarker:(int)value {
+  marker = value;
+}
+@end
+
+int test_collection_subclass_alloc(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+
+  id dict = [[CollectionSubclassDict alloc] init];
+  if (dict == nil) {
+    [pool release];
+    return -1;
+  }
+  // The object must report the subclass it was allocated from...
+  if (![dict isKindOfClass:[CollectionSubclassDict class]] ||
+      [dict class] != [CollectionSubclassDict class]) {
+    [dict release];
+    [pool release];
+    return -2;
+  }
+  // ...the subclass's own methods must work...
+  [dict setMarker:42];
+  if ([dict marker] != 42) {
+    [dict release];
+    [pool release];
+    return -3;
+  }
+  // ...and the inherited dictionary behaviour must still work.
+  [dict setObject:@"value" forKey:@"key"];
+  if (![[dict objectForKey:@"key"] isEqual:@"value"]) {
+    [dict release];
+    [pool release];
+    return -4;
+  }
+  [dict release];
+
+  id array = [[CollectionSubclassArray alloc] init];
+  if (array == nil) {
+    [pool release];
+    return -5;
+  }
+  if ([array class] != [CollectionSubclassArray class]) {
+    [array release];
+    [pool release];
+    return -6;
+  }
+  [array setMarker:7];
+  if ([array marker] != 7) {
+    [array release];
+    [pool release];
+    return -7;
+  }
+  [array addObject:@"element"];
+  if ([array count] != 1 || ![[array objectAtIndex:0] isEqual:@"element"]) {
+    [array release];
+    [pool release];
+    return -8;
+  }
+  [array release];
+
+  // The abstract classes themselves are still not instantiable, and asking
+  // for one still yields a usable (bridged) collection rather than nil.
+  id plain = [[NSMutableDictionary alloc] init];
+  if (plain == nil) {
+    [pool release];
+    return -9;
+  }
+  [plain setObject:@"ok" forKey:@"k"];
+  if (![[plain objectForKey:@"k"] isEqual:@"ok"]) {
+    [plain release];
+    [pool release];
+    return -10;
+  }
+  [plain release];
+
+  [pool release];
+  return 0;
 }
 
 int test_NSPredicate_predicateWithBlock(void) {

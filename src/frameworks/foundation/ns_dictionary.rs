@@ -5,7 +5,7 @@
  */
 //! The `NSDictionary` class cluster, including `NSMutableDictionary`.
 
-use super::ns_array::ArrayHostObject;
+use super::ns_array::{guest_subclass_needs_real_alloc, ArrayHostObject};
 use super::ns_property_list_serialization::{
     deserialize_plist_from_file, NSPropertyListBinaryFormat_v1_0,
 };
@@ -452,16 +452,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation NSDictionary: NSObject
 
 + (id)allocWithZone:(NSZonePtr)zone {
-    // NSDictionary might be subclassed by something which needs allocWithZone:
-    // to have the normal behaviour. We don't currently support that; warn and
-    // fall back to the bridged subclass instead of crashing the host.
-    let ns_dict_class = env.objc.get_known_class("NSDictionary", &mut env.mem);
-    if this != ns_dict_class {
-        log!(
-            "Warning: +[NSDictionary allocWithZone:] called on subclass {:?}; \
-             treating as NSDictionary.",
-            this
-        );
+    // See the note on +[NSArray allocWithZone:]: a genuine guest subclass
+    // must be instantiated as itself, or its own methods and ivars are lost.
+    if guest_subclass_needs_real_alloc(env, this, "NSDictionary") {
+        let host_object = Box::<DictionaryHostObject>::default();
+        return env.objc.alloc_object(this, host_object, &mut env.mem);
     }
     msg_class![env; _touchHLE_NSDictionary allocWithZone:zone]
 }
@@ -1018,14 +1013,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation NSMutableDictionary: NSDictionary
 
 + (id)allocWithZone:(NSZonePtr)zone {
-    // NSMutableDictionary might be subclassed; warn but don't crash.
-    let mutable_class = env.objc.get_known_class("NSMutableDictionary", &mut env.mem);
-    if this != mutable_class {
-        log!(
-            "Warning: +[NSMutableDictionary allocWithZone:] called on subclass {:?}; \
-             treating as NSMutableDictionary.",
-            this
-        );
+    // See the note on +[NSArray allocWithZone:]: a genuine guest subclass
+    // must be instantiated as itself, or its own methods and ivars are lost.
+    if guest_subclass_needs_real_alloc(env, this, "NSMutableDictionary") {
+        let host_object = Box::<DictionaryHostObject>::default();
+        return env.objc.alloc_object(this, host_object, &mut env.mem);
     }
     msg_class![env; _touchHLE_NSMutableDictionary allocWithZone:zone]
 }

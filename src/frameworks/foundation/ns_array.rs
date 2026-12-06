@@ -39,6 +39,29 @@ pub(super) struct ArrayHostObject {
 }
 impl HostObject for ArrayHostObject {}
 
+/// Whether `+alloc`/`+allocWithZone:` is being sent to a genuine guest
+/// subclass of the collection class named `abstract_name`, as opposed to the
+/// abstract class itself or a placeholder for an unimplemented class.
+///
+/// Only a real subclass can be instantiated with the bridged host object's
+/// layout: allocating a placeholder (or the abstract class, which iOS also
+/// refuses to instantiate) would hand out an object whose methods are the
+/// base class's, so the guest's own `-init...` would be skipped and its ivars
+/// would not exist.
+pub(super) fn guest_subclass_needs_real_alloc(
+    env: &mut Environment,
+    this: Class,
+    abstract_name: &str,
+) -> bool {
+    let abstract_class = env.objc.get_known_class(abstract_name, &mut env.mem);
+    if this == abstract_class || env.objc.is_unimplemented_class(this) {
+        return false;
+    }
+    // A guest subclass defines its own `-init...` methods, which only make
+    // sense with the subclass as the object's class.
+    env.objc.class_is_subclass_of(this, abstract_class)
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -51,16 +74,20 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation NSArray: NSObject
 
 + (id)allocWithZone:(NSZonePtr)zone {
-    // NSArray might be subclassed by something which needs allocWithZone:
-    // to have the normal behaviour. We don't currently support that; warn and
-    // fall back to the bridged subclass instead of crashing the host.
-    let ns_array_class = env.objc.get_known_class("NSArray", &mut env.mem);
-    if this != ns_array_class {
-        log!(
-            "Warning: +[NSArray allocWithZone:] called on subclass {:?}; \
-             treating as NSArray.",
-            this
-        );
+    // A guest subclass of NSArray (SBJSON's wrappers are the classic case)
+    // expects `alloc` to make an instance of *that* class: iOS hands out a
+    // plain object whose `isa` is the subclass, and the subclass's own
+    // `-init...` methods are written against that identity. Returning an
+    // instance of the bridged class instead makes the object report the
+    // wrong class, silently drops the subclass's ivars, and turns the next
+    // framework message to it into "does not respond to selector".
+    //
+    // A real guest subclass therefore gets a real instance of itself. The
+    // bridged class is still used for the abstract classes and for any
+    // placeholder class, which cannot be instantiated meaningfully.
+    if guest_subclass_needs_real_alloc(env, this, "NSArray") {
+        let host_object = Box::<ArrayHostObject>::default();
+        return env.objc.alloc_object(this, host_object, &mut env.mem);
     }
     msg_class![env; _touchHLE_NSArray allocWithZone:zone]
 }
@@ -561,16 +588,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation NSMutableArray: NSArray
 
 + (id)allocWithZone:(NSZonePtr)zone {
-    // NSMutableArray might be subclassed by something which needs
-    // allocWithZone: to have the normal behaviour. Warn and fall back to the
-    // bridged subclass instead of panicking.
-    let mutable_class = env.objc.get_known_class("NSMutableArray", &mut env.mem);
-    if this != mutable_class {
-        log!(
-            "Warning: +[NSMutableArray allocWithZone:] called on subclass {:?}; \
-             treating as NSMutableArray.",
-            this
-        );
+    // See the note on +[NSArray allocWithZone:]: a genuine guest subclass
+    // must be instantiated as itself, or its own methods and ivars are lost.
+    if guest_subclass_needs_real_alloc(env, this, "NSMutableArray") {
+        let host_object = Box::new(ArrayHostObject {
+            array: Vec::new(),
+        });
+        return env.objc.alloc_object(this, host_object, &mut env.mem);
     }
     msg_class![env; _touchHLE_NSMutableArray allocWithZone:zone]
 }
