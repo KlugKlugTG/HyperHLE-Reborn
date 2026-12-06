@@ -1,0 +1,209 @@
+### build.log (errors and warnings)
+12:warning: unused import: `DeviceOrientation`
+20:warning: unused import: `native_backtrace_lines`
+26:warning: unused import: `SystemTime`
+32:warning: type `vDSP_Length` should have an upper camel case name
+40:warning: unused import: `CFStringCompare`
+46:warning: unused import: `SafeWrite`
+52:warning: unused import: `super::ca_layer::CALayerHostObject`
+58:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+64:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+70:warning: unused import: `crate::Environment`
+76:warning: unused import: `HashSet`
+82:warning: unused import: `todo_objc_setter`
+88:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+94:warning: unused import: `crate::Environment`
+100:warning: unused import: `crate::mem::ConstVoidPtr`
+106:warning: unused import: `crate::objc::nil`
+112:warning: unused import: `WRITE_ONLY_OES`
+118:warning: unused import: `Ordering`
+124:warning: unused import: `nil`
+130:warning: unused import: `autorelease`
+136:warning: unused import: `crate::Environment`
+142:warning: unused import: `msg_class`
+148:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+154:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+160:warning: unused import: `self`
+166:warning: unused import: `crate::frameworks::uikit::ui_application`
+172:warning: unused import: `super::gles_generic::GLES`
+178:warning: unused imports: `ConstantExports` and `HostConstant`
+184:warning: type `locale_t` should have an upper camel case name
+190:warning: unused import: `Ptr`
+196:warning: unused import: `crate::abi::GuestFunction`
+202:warning: unused import: `SafeWrite`
+208:warning: unused import: `MutVoidPtr`
+214:warning: unused import: `Category`
+220:warning: unused import: `crate::gles::gles2_raw as gles2`
+226:error[E0308]: mismatched types
+244:warning: variable does not need to be mutable
+254:warning: variable does not need to be mutable
+262:warning: variable does not need to be mutable
+270:warning: variable does not need to be mutable
+278:warning: variable does not need to be mutable
+286:warning: variable does not need to be mutable
+294:warning: variable does not need to be mutable
+302:warning: variable does not need to be mutable
+310:warning: variable does not need to be mutable
+318:warning: variable does not need to be mutable
+326:warning: variable does not need to be mutable
+334:warning: unreachable expression
+351:warning: unused import: `GLES`
+357:warning: unused variable: `env`
+365:warning: unused variable: `env`
+371:warning: unnecessary `unsafe` block
+379:warning: value assigned to `press` is never read
+390:warning: value assigned to `long_pressed_icon` is never read
+399:warning: variable does not need to be mutable
+407:warning: variable does not need to be mutable
+415:warning: unnecessary `unsafe` block
+424:warning: unnecessary `unsafe` block
+433:warning: unnecessary `unsafe` block
+442:warning: unnecessary `unsafe` block
+451:warning: variable does not need to be mutable
+459:warning: unused variable: `error`
+499:warning: unused variable: `matches_txt`
+505:warning: unused variable: `matches_a`
+511:warning: variable does not need to be mutable
+519:warning: variable does not need to be mutable
+527:warning: variable does not need to be mutable
+535:warning: variable does not need to be mutable
+543:warning: variable does not need to be mutable
+551:warning: unreachable pattern
+561:warning: unused variable: `buffer`
+601:warning: unused variable: `domain_name`
+641:warning: unused variable: `abs`
+647:warning: unused variable: `bounds`
+687:warning: unreachable pattern
+696:warning: unused variable: `field_bg_pos_adj`
+702:warning: unused variable: `search_text_pos_adj`
+708:warning: unused variable: `state`
+748:warning: unused variable: `new_filename`
+754:warning: unnecessary `unsafe` block
+760:warning: unused variable: `idx_start`
+766:warning: unused variable: `window`
+772:warning: unused variable: `name`
+778:warning: unnecessary `unsafe` block
+784:warning: variable `text_vmaddr` is assigned to, but never used
+792:warning: value assigned to `text_vmaddr` is never read
+800:warning: unreachable pattern
+808:warning: unused variable: `EAFNOSUPPORT`
+823:warning: value assigned to `count` is never read
+832:warning: unused variable: `env`
+838:warning: unused variable: `env`
+844:warning: unused variable: `env`
+850:warning: unreachable pattern
+859:warning: unreachable pattern
+868:warning: variable does not need to be mutable
+876:warning: unused variable: `enabled`
+882:warning: unused variable: `mem`
+888:warning: variable does not need to be mutable
+896:warning: unused variable: `abs`
+902:warning: variable does not need to be mutable
+910:warning: unused variable: `vx`
+916:warning: unused variable: `vy`
+923:warning: `touchHLE` (lib) generated 101 warnings
+924:error: could not compile `touchHLE` (lib) due to 1 previous error; 101 warnings emitted
+925:warning: unused dependency `cmake`
+933:warning: unused dependency `gl_generator`
+940:warning: `touchHLE` (manifest) generated 2 warnings
+### build.log (last 100 lines)
+24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:29:17
+   |
+29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unreachable pattern
+   --> src/libc/time.rs:916:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+916 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/libc/time.rs:947:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+947 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+    --> src/libc/time.rs:1129:9
+     |
+1129 |     let mut usage = rusage {
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `enabled`
+   --> src/trainer.rs:323:17
+    |
+323 |             let enabled = self.enabled;
+    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
+
+warning: unused variable: `mem`
+   --> src/trainer.rs:656:9
+    |
+656 |         mem: &Mem,
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
+
+warning: variable does not need to be mutable
+   --> src/trainer_ui.rs:424:13
+    |
+424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `abs`
+   --> src/trainer_ui.rs:601:21
+    |
+601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+warning: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+For more information about this error, try `rustc --explain E0308`.
+warning: `touchHLE` (lib) generated 101 warnings
+error: could not compile `touchHLE` (lib) due to 1 previous error; 101 warnings emitted
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
