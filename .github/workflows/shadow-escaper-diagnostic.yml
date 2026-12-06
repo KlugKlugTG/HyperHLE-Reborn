@@ -351,10 +351,10 @@ jobs:
           for f in info-plist.txt file.txt dylibs.txt unit-tests.log \
                    objc-gree.txt objc-auth.txt strings-urls.txt strings-title.txt \
                    managed-gree.txt managed-title.txt msgtrace-gree.txt msgtrace-all.txt \
-                   managed-dlls.txt managed-login-context.txt managed-guest-context.txt \
-                   objc-disasm.txt; do
+                   managed-dlls.txt managed-login-context.txt managed-guest-context.txt; do
             [[ -f "results/$f" ]] && cp "results/$f" shadow-results/ || true
           done
+          [[ -f results/objc-disasm.txt ]] && tail -n 800 results/objc-disasm.txt > shadow-results/objc-disasm.txt || true
           for f in undefined-symbols.txt headless-stdout.txt headless-log.txt \
                    x11-stdout.txt x11-log.txt net-stdout.txt net-log.txt \
                    msgtrace-stdout.txt msgtrace-log.txt; do
@@ -366,7 +366,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -f shadow-results || true
-          if git diff --cached --quiet; then echo "nothing to push"; else git commit -m "diagnostics shadow [skip ci]" && git push; fi
+          if git diff --cached --quiet; then echo "nothing to push"; else git commit -m "diagnostics shadow [skip ci]" && (git push || (git pull --rebase origin "$GITHUB_REF_NAME" && git push)); fi
 
       - uses: actions/upload-artifact@v4
         if: always()
