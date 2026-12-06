@@ -697,6 +697,22 @@ impl Options {
             self.ios_es2_direct_present = true;
         } else if arg == "--no-ios-es2-direct-present" {
             self.ios_es2_direct_present = false;
+        } else if let Some(value) = arg.strip_prefix("--host-profile=") {
+            if value != "htc-desire-c" {
+                return Err("Invalid host profile (expected htc-desire-c)".to_string());
+            }
+            // Low-cost preset for the 32-bit Snapdragon S1 / Adreno 200 class.
+            // This selects the native GLES driver on Android and keeps the
+            // emulated workload within a conservative 3GS-era budget. It is
+            // only a preset: later options can override each setting.
+            self.gles_native = true;
+            self.no_gles3 = true;
+            self.device_family = Some(DeviceFamily::iPhone3GS);
+            self.auto_device_family = false;
+            self.scale_hack = NonZeroU32::new(1).unwrap();
+            self.ui_scale = NonZeroU32::new(1).unwrap();
+            self.fps_limit = Some(30.0);
+            self.memory_limit_mb = Some(128);
         } else if let Some(value) = arg.strip_prefix("--device-family=") {
             if value == "auto" {
                 self.auto_device_family = true;
@@ -1122,6 +1138,27 @@ fn parse_dump_options(options: &str) -> Result<DumpingOptions, String> {
 #[cfg(test)]
 mod option_parsing_tests {
     use super::*;
+
+    #[test]
+    fn htc_desire_c_profile_selects_low_cost_native_gles_defaults() {
+        let mut options = Options::default();
+        assert!(options
+            .parse_argument("--host-profile=htc-desire-c")
+            .unwrap());
+        assert!(options.gles_native);
+        assert!(options.no_gles3);
+        assert_eq!(options.device_family, Some(DeviceFamily::iPhone3GS));
+        assert!(!options.auto_device_family);
+        assert_eq!(options.scale_hack.get(), 1);
+        assert_eq!(options.ui_scale.get(), 1);
+        assert_eq!(options.fps_limit, Some(30.0));
+        assert_eq!(options.memory_limit_mb, Some(128));
+        assert!(options.parse_argument("--gles3").unwrap());
+        assert!(!options.no_gles3);
+        assert!(options.parse_argument("--memory-limit=off").unwrap());
+        assert_eq!(options.memory_limit_mb, None);
+        assert!(options.parse_argument("--host-profile=unknown").is_err());
+    }
 
     #[test]
     fn preserving_freed_memory_is_opt_in_and_can_be_disabled() {

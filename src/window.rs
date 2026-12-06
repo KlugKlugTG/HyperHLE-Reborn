@@ -101,6 +101,23 @@ fn is_power_vr_gpu(description: &str) -> bool {
         || description.contains("imagination")
 }
 
+/// Whether this is an early Adreno 2xx GPU with GLES 2.0-class hardware and
+/// no usable Vulkan implementation. ANGLE's Vulkan renderer is not a viable
+/// path on these devices; use the Android vendor EGL/GLES driver directly.
+fn is_legacy_adreno_gpu(description: &str) -> bool {
+    let description = description.to_ascii_lowercase();
+    if !description.contains("adreno") {
+        return false;
+    }
+    description
+        .split(|character: char| !character.is_ascii_digit())
+        .any(|component| {
+            component.len() == 3
+                && component.starts_with('2')
+                && component.parse::<u16>().is_ok_and(|model| (200..=299).contains(&model))
+        })
+}
+
 /// Why ANGLE must not be used on this host, or `None` if it may be used.
 /// The decision is based on the `GL_VERSION / GL_VENDOR / GL_RENDERER`
 /// string captured at context creation; callers treat `Some(_)` exactly like
@@ -123,6 +140,11 @@ fn angle_backend_unsafe(description: &str) -> Option<&'static str> {
             "ANGLE is never used on PowerVR GPUs; the native OpenGL ES driver is preferred",
         );
     }
+    if is_legacy_adreno_gpu(&description) {
+        return Some(
+            "ANGLE is unsupported on Adreno 2xx GPUs; the native OpenGL ES driver is required",
+        );
+    }
     // Adreno 610 (e.g. "OpenGL ES 1.1 (ANGLE 2.1.1 git hash: 4a5ccd7b61e6) /
     // Google Inc. (Qualcomm) / ANGLE (Qualcomm, Vulkan 1.1.87 (Adreno (TM)
     // 610 (0x06010000)), Qualcomm-512.378.0)"): ANGLE is not to be used on
@@ -138,7 +160,7 @@ fn angle_backend_unsafe(description: &str) -> Option<&'static str> {
 
 #[cfg(test)]
 mod android_angle_fallback_tests {
-    use super::{angle_backend_unsafe, is_power_vr_gpu};
+    use super::{angle_backend_unsafe, is_legacy_adreno_gpu, is_power_vr_gpu};
 
     #[test]
     fn rejects_power_vr_bxm_8_256_vulkan_angle() {
@@ -167,6 +189,18 @@ mod android_angle_fallback_tests {
             "OpenGL ES 3.2 (ANGLE) / Imagination Technologies / ANGLE (Vulkan 1.1 (Rogue GE8320))"
         )
         .is_some());
+    }
+
+    #[test]
+    fn rejects_vulkan_angle_on_legacy_adreno() {
+        let renderer = concat!(
+            "OpenGL ES 3.2 (ANGLE) / Google Inc. (Qualcomm) / ",
+            "ANGLE (Vulkan 1.1 (Adreno (TM) 200))",
+        );
+        assert!(is_legacy_adreno_gpu("Qualcomm / Adreno (TM) 200"));
+        assert!(angle_backend_unsafe(renderer).is_some());
+        assert!(!is_legacy_adreno_gpu("Qualcomm / Adreno (TM) 610"));
+        assert!(!is_legacy_adreno_gpu("Imagination / PowerVR SGX 544MP"));
     }
 
     #[test]
@@ -1298,10 +1332,11 @@ fn probe_native_gles_driver_uncached() -> Option<String> {
     }
 }
 
-/// Whether the vendor's native OpenGL ES driver reports a PowerVR GPU.
-/// ANGLE must not even be loaded on such a device.
+/// Whether the native driver identifies a GPU for which the bundled ANGLE
+/// backend must not be loaded. The check must happen before SDL loads ANGLE:
+/// on these legacy GPUs ANGLE's Vulkan renderer is unavailable or unsafe.
 #[cfg(target_os = "android")]
-fn native_gpu_is_power_vr() -> bool {
+fn native_gpu_requires_system_gles() -> bool {
     match probe_native_gles_driver() {
         Some(description) => {
             log!(
@@ -1309,9 +1344,13 @@ fn native_gpu_is_power_vr() -> bool {
                 description
             );
             if is_power_vr_gpu(&description) {
+                log!("PowerVR GPU detected: ANGLE is never loaded; using system GLES.");
+                return true;
+            }
+            if is_legacy_adreno_gpu(&description) {
                 log!(
-                    "PowerVR GPU detected: ANGLE is never loaded on PowerVR, \
-                     using the Android native OpenGL ES driver."
+                    "Legacy Adreno 2xx GPU detected: ANGLE/Vulkan is unsupported; \
+                     using system GLES directly."
                 );
                 return true;
             }
@@ -1465,14 +1504,12 @@ impl Window {
         crate::gles::perf_overlay::configure_from_options(options, is_app_picker);
         #[cfg(target_os = "android")]
         {
-            // PowerVR GPUs are excluded from ANGLE outright. ANGLE's Vulkan
-            // backend has crashed the whole process while its context was
-            // being created, so the GPU is identified through the vendor's
-            // native driver *before* any ANGLE library is loaded: on PowerVR,
-            // ANGLE never starts and the window is created on native GLES.
-            if !options.gles_native
-                && !ANDROID_ANGLE_UNAVAILABLE.load(Ordering::Relaxed)
-                && native_gpu_is_power_vr()
+            // Identify hardware that must use the vendor driver before any
+            // ANGLE library is loaded. This includes PowerVR (ANGLE/Vulkan
+            // has crashed during startup) and legacy Adreno 2xx (no Vulkan
+            // support, including the HTC Desire C's Adreno 200).
+            if !ANDROID_ANGLE_UNAVAILABLE.load(Ordering::Relaxed)
+                && native_gpu_requires_system_gles()
             {
                 ANDROID_ANGLE_UNAVAILABLE.store(true, Ordering::Relaxed);
             }

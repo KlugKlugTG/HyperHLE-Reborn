@@ -52,6 +52,17 @@ View options:
         This is a natural number that is at least 1.
 
 Device options:
+    --host-profile=htc-desire-c
+        Apply a low-cost compatibility preset for HTC Desire C-class Android
+        hosts (Snapdragon S1 / ARMv7-A / Adreno 200). On Android it selects
+        the vendor's native GLES driver, avoids advertising GLES 3, uses a
+        3GS-era virtual device profile, caps the emulated app heap at 128 MiB,
+        limits output to 30 FPS, and disables scale/UI supersampling. This is
+        a conservative preset, not native guest-code execution or a promise
+        that the emulator can run on every Android 4.x image. Later options
+        can override the preset's individual settings. The Adreno 2xx native
+        driver is also selected automatically, even without this option.
+
     --device-family=...
         Specifies which device family should be emulated: iPhone or iPad.
         This only work if running app does support selected family
@@ -714,11 +725,12 @@ Other options:
 
         ANGLE is never used on some configurations regardless of this option:
         any Imagination PowerVR GPU (ANGLE's Vulkan backend has crashed the
-        whole process at startup on some PowerVR parts, so the GPU is
-        identified through the vendor's native driver before ANGLE is loaded,
-        and ANGLE never starts) and Qualcomm Adreno 610 (e.g. the Snapdragon
-        665-class parts). On those devices the native OpenGL ES driver is
-        used instead, and the "GLES Native" switch is disabled in the picker.
+        whole process at startup on some PowerVR parts), Qualcomm Adreno 610,
+        and legacy Adreno 2xx GPUs (including Adreno 200, which has no Vulkan
+        support). The GPU is identified through the vendor's native driver
+        before ANGLE is loaded where possible. On those devices the native
+        OpenGL ES driver is used instead, and the "GLES Native" switch is
+        disabled in the picker.
 
     --fix-texture-min-filter
         Workaround for apps that rely on the default ES 1.1
