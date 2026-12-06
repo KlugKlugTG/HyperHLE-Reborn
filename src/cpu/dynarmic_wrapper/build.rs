@@ -16,6 +16,18 @@ fn link_lib(lib: &str) {
     println!("cargo:rustc-link-lib=static={lib}");
 }
 
+struct RestoreSourceOnDrop {
+    path: PathBuf,
+    original: String,
+}
+
+impl Drop for RestoreSourceOnDrop {
+    fn drop(&mut self) {
+        std::fs::write(&self.path, &self.original)
+            .expect("Could not restore the vendored Dynarmic source after building");
+    }
+}
+
 fn build_type_windows<'a>(os: &str, cmake_profile: &'a str) -> &'a str {
     if os.eq_ignore_ascii_case("windows") {
         cmake_profile
@@ -33,6 +45,7 @@ fn main() {
     let dynarmic_dir = env::var_os("TOUCHHLE_DYNARMIC_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| workspace_root.join("vendor/dynarmic"));
+    let arch = env::var("CARGO_CFG_TARGET_ARCH").expect("CARGO_CFG_TARGET_ARCH was not set");
     for path in [
         "externals/oaknut/include/oaknut/code_block.hpp",
         "src/dynarmic/backend/arm64/a32_address_space.cpp",
@@ -43,6 +56,33 @@ fn main() {
     ] {
         rerun_if_changed(&dynarmic_dir.join(path));
     }
+
+    let _restore_fp_helper = if arch == "arm" {
+        // Dynarmic is designed for 64-bit hosts, but its common FP helper can
+        // be made width-correct on 32-bit hosts: `size_t` truncates the double
+        // exponent operand before selecting bits 52..62. Keep the operand's
+        // architectural width instead. This local, target-gated source patch
+        // does not affect the supported 64-bit backends.
+        let fp_helper = dynarmic_dir.join("src/dynarmic/common/fp/op/FPRecipExponent.cpp");
+        let source = std::fs::read_to_string(&fp_helper)
+            .expect("Could not read Dynarmic FPRecipExponent.cpp");
+        let old = "FPT DetermineExponentValue(size_t value)";
+        let new = "FPT DetermineExponentValue(u64 value)";
+        let (patched, original) = if source.contains(old) {
+            (source.replacen(old, new, 1), source)
+        } else if source.contains(new) {
+            (source.clone(), source.replacen(new, old, 1))
+        } else {
+            panic!("Unexpected Dynarmic FPRecipExponent.cpp; ARMv7 patch is unsafe");
+        };
+        std::fs::write(&fp_helper, patched).expect("Could not apply ARMv7 Dynarmic FP width fix");
+        Some(RestoreSourceOnDrop {
+            path: fp_helper,
+            original,
+        })
+    } else {
+        None
+    };
 
     let mut build = cmake::Config::new(&dynarmic_dir);
     let cmake_profile = build.get_profile().to_owned();
@@ -145,7 +185,6 @@ fn main() {
             .join(build_type_windows(&os, &cmake_profile)),
     );
     link_lib("mcl");
-    let arch = env::var("CARGO_CFG_TARGET_ARCH").expect("CARGO_CFG_TARGET_ARCH was not set");
     if arch.eq_ignore_ascii_case("x86_64") {
         link_search(
             &dynarmic_out
