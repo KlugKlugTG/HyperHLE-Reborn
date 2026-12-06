@@ -232,9 +232,9 @@ jobs:
           adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
           package=org.touchhle.android
 
-          # Install the game where the emulator's library looks for it. This is
-          # getExternalFilesDir(null)/HyperHLE_apps, i.e. outside the APK.
-          apps_dir=$(adb shell run-as "$package" sh -c 'pwd' 2>/dev/null | tr -d '\r' || true)
+          # Install the game where the library looks for it: that is
+          # getExternalFilesDir(null)/HyperHLE_apps, which adb reaches through
+          # this path. `adb push` creates the directory on the device.
           adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
           adb push game/game.ipa /sdcard/Android/data/"$package"/files/HyperHLE_apps/game.ipa
 
