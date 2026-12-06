@@ -807,21 +807,33 @@ pub const CLASSES: ClassExports = objc_classes! {
     let resource_group_token = group_host.resource_group_token;
     let representative = group_host.contexts.first().copied();
 
-    let window = env.window.as_mut().expect("OpenGL ES is not supported in headless mode");
-    let prev_context = if let Some(context) = representative {
-        env.objc.borrow_mut::<EAGLContextHostObject>(context).gles_ctx.as_mut().unwrap()
-    } else {
-        env.objc.borrow_mut::<EAGLSharegroupHostObject>(group).retired_context.as_mut().unwrap()
-    };
+    // In headless mode there is no host GL driver: skip making the
+    // representative context current and create the new context without a
+    // backing driver (see initWithAPI:).
+    // The previous context's gles_ctx may be None in headless mode too, so
+    // only do this dance when a GLES backend actually exists.
+    let share_dance_needed = env.window.is_some()
+        && match representative {
+            Some(context) => env.objc.borrow::<EAGLContextHostObject>(context).gles_ctx.is_some(),
+            None => env.objc.borrow::<EAGLSharegroupHostObject>(group).retired_context.is_some(),
+        };
+    if share_dance_needed {
+        let window = env.window.as_mut().expect("window presence checked above");
+        let prev_context = if let Some(context) = representative {
+            env.objc.borrow_mut::<EAGLContextHostObject>(context).gles_ctx.as_mut().unwrap()
+        } else {
+            env.objc.borrow_mut::<EAGLSharegroupHostObject>(group).retired_context.as_mut().unwrap()
+        };
 
-    // This is sort of a hack - we set the "current" context, then immediately
-    // drop it. Since we know all the code between here and creating the new
-    // context, we know that there won't be any context switches, so it's fine
-    // to do this.
-    {
-        let _prev_ctx = prev_context.make_current(window);
+        // This is sort of a hack - we set the "current" context, then immediately
+        // drop it. Since we know all the code between here and creating the new
+        // context, we know that there won't be any context switches, so it's fine
+        // to do this.
+        {
+            let _prev_ctx = prev_context.make_current(window);
+        }
+        env.window.as_mut().unwrap().set_share_with_current_context(true);
     }
-    env.window.as_mut().unwrap().set_share_with_current_context(true);
 
     let effective_api = effective_eagl_api(
         api,
@@ -830,30 +842,43 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.options.no_gles3,
     );
 
-    let mut gles_ins = match effective_api {
-        kEAGLRenderingAPIOpenGLES3 => create_gles3_ctx(env),
-        kEAGLRenderingAPIOpenGLES2 => create_gles2_ctx(env),
-        _ => create_gles1_ctx(env),
-    };
-
-    let window = env.window.as_mut().expect("OpenGL ES is not supported in headless mode");
-    let drawable_framebuffer = {
-        #[allow(unused_mut)]
-        let mut gles_ctx = gles_ins.make_current(window);
-        log!("Driver info: {}", unsafe { gles_ctx.driver_description() });
-        log_fix_min_filter_status(env.options.fix_texture_min_filter);
-        #[allow(unused_mut)]
-        let mut framebuffer: GLint = 0;
-        #[cfg(target_os = "ios")]
-        unsafe {
-            gles_ctx.GetIntegerv(gles11::FRAMEBUFFER_BINDING_OES, &mut framebuffer);
-        }
-        framebuffer as GLuint
-    };
+    // In headless mode there is no window/GL driver: create the context
+    // shell without a backing GLES driver. Downstream GL entry points
+    // tolerate a missing backend (their calls are ignored), so the app
+    // keeps running instead of panicking at launch.
+    let (gles_ins, drawable_framebuffer): (Option<Box<dyn GLESContext>>, GLuint) =
+        if env.window.is_none() {
+            log!(
+                "OpenGL ES is not available in headless mode; EAGLContext will have \
+                 no backing GLES driver."
+            );
+            (None, 0)
+        } else {
+            let mut gles_ins = match effective_api {
+                kEAGLRenderingAPIOpenGLES3 => create_gles3_ctx(env),
+                kEAGLRenderingAPIOpenGLES2 => create_gles2_ctx(env),
+                _ => create_gles1_ctx(env),
+            };
+            let drawable_framebuffer = {
+                let window = env.window.as_mut().expect("window presence checked above");
+                #[allow(unused_mut)]
+                let mut gles_ctx = gles_ins.make_current(window);
+                log!("Driver info: {}", unsafe { gles_ctx.driver_description() });
+                log_fix_min_filter_status(env.options.fix_texture_min_filter);
+                #[allow(unused_mut)]
+                let mut framebuffer: GLint = 0;
+                #[cfg(target_os = "ios")]
+                unsafe {
+                    gles_ctx.GetIntegerv(gles11::FRAMEBUFFER_BINDING_OES, &mut framebuffer);
+                }
+                framebuffer as GLuint
+            };
+            (Some(gles_ins), drawable_framebuffer)
+        };
 
     {
         let host_object = env.objc.borrow_mut::<EAGLContextHostObject>(this);
-        host_object.gles_ctx = Some(gles_ins);
+        host_object.gles_ctx = gles_ins;
         host_object.api = effective_api;
         host_object.drawable_framebuffer = drawable_framebuffer;
         host_object.resource_group_token = resource_group_token;
@@ -861,7 +886,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     crate::gles::perf_overlay::register_gl_resource_context(resource_group_token);
 
-    env.window.as_mut().unwrap().set_share_with_current_context(false);
+    if let Some(window) = env.window.as_mut() {
+        window.set_share_with_current_context(false);
+    }
 
     attach_sharegroup(&mut env.objc, &mut env.mem, this, group);
     this
@@ -896,30 +923,43 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.options.no_gles3,
     );
 
-    let mut gles_ins = match effective_api {
-        kEAGLRenderingAPIOpenGLES3 => create_gles3_ctx(env),
-        kEAGLRenderingAPIOpenGLES2 => create_gles2_ctx(env),
-        _ => create_gles1_ctx(env),
-    };
-
-    let window = env.window.as_mut().expect("OpenGL ES is not supported in headless mode");
-    let drawable_framebuffer = {
-        #[allow(unused_mut)]
-        let mut gles_ctx = gles_ins.make_current(window);
-        log!("Driver info: {}", unsafe { gles_ctx.driver_description() });
-        log_fix_min_filter_status(env.options.fix_texture_min_filter);
-        #[allow(unused_mut)]
-        let mut framebuffer: GLint = 0;
-        #[cfg(target_os = "ios")]
-        unsafe {
-            gles_ctx.GetIntegerv(gles11::FRAMEBUFFER_BINDING_OES, &mut framebuffer);
-        }
-        framebuffer as GLuint
-    };
+    // In headless mode there is no window/GL driver: create the context
+    // shell without a backing GLES driver. Downstream GL entry points
+    // tolerate a missing backend (their calls are ignored), so the app
+    // keeps running instead of panicking at launch.
+    let (gles_ins, drawable_framebuffer): (Option<Box<dyn GLESContext>>, GLuint) =
+        if env.window.is_none() {
+            log!(
+                "OpenGL ES is not available in headless mode; EAGLContext will have \
+                 no backing GLES driver."
+            );
+            (None, 0)
+        } else {
+            let mut gles_ins = match effective_api {
+                kEAGLRenderingAPIOpenGLES3 => create_gles3_ctx(env),
+                kEAGLRenderingAPIOpenGLES2 => create_gles2_ctx(env),
+                _ => create_gles1_ctx(env),
+            };
+            let drawable_framebuffer = {
+                let window = env.window.as_mut().expect("window presence checked above");
+                #[allow(unused_mut)]
+                let mut gles_ctx = gles_ins.make_current(window);
+                log!("Driver info: {}", unsafe { gles_ctx.driver_description() });
+                log_fix_min_filter_status(env.options.fix_texture_min_filter);
+                #[allow(unused_mut)]
+                let mut framebuffer: GLint = 0;
+                #[cfg(target_os = "ios")]
+                unsafe {
+                    gles_ctx.GetIntegerv(gles11::FRAMEBUFFER_BINDING_OES, &mut framebuffer);
+                }
+                framebuffer as GLuint
+            };
+            (Some(gles_ins), drawable_framebuffer)
+        };
 
     {
         let host_object = env.objc.borrow_mut::<EAGLContextHostObject>(this);
-        host_object.gles_ctx = Some(gles_ins);
+        host_object.gles_ctx = gles_ins;
         host_object.api = effective_api;
         host_object.drawable_framebuffer = drawable_framebuffer;
         host_object.resource_group_token = resource_group_token;
@@ -1241,8 +1281,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Run the actual GL storage allocation inside a nested scope so that
     // `window` (which mutably borrows `env.window`) is dropped before we need
     // to call `retain`/`release` with a full `&mut env` borrow below.
-    let renderbuffer_result: Option<u32> = {
-        let window = env.window.as_mut().expect("OpenGL ES is not supported in headless mode");
+    let renderbuffer_result: Option<u32> = if let Some(window) = env.window.as_mut() {
         match super::sync_context(
             &mut env.framework_state.opengles,
             &mut env.objc,
@@ -1334,6 +1373,14 @@ pub const CLASSES: ClassExports = objc_classes! {
                 }
             }
         }
+    } else {
+        log_dbg!(
+            "[EAGLContext renderbufferStorage:{:#x} fromDrawable:{:?}] \
+             ignored in headless mode (no GL backend)",
+            target,
+            drawable
+        );
+        None
     };
 
     // `window` borrow dropped here — safe to use `retain`/`release` again.

@@ -171,12 +171,17 @@ where
     // cases (e.g. context destroyed mid-call, headless GLES driver missing,
     // see HyperHLE log #5) we may still hit None here. Treat it the same
     // as the no-context branch above: log once and return the default.
+    let Some(window) = env.window.as_mut() else {
+        log_dbg!(
+            "Skipping GLES call in headless mode (line {})",
+            caller.line()
+        );
+        return U::default();
+    };
     let Some(mut gles) = super::sync_context(
         &mut env.framework_state.opengles,
         &mut env.objc,
-        env.window
-            .as_mut()
-            .expect("OpenGL ES is not supported in headless mode"),
+        window,
         env.current_thread,
     ) else {
         log_dbg!(
@@ -236,10 +241,13 @@ where
     };
     let trace = env.options.trace_gl_errors;
     let caller = std::panic::Location::caller();
-    let window = env
-        .window
-        .as_mut()
-        .expect("OpenGL ES is not supported in headless mode");
+    let Some(window) = env.window.as_mut() else {
+        log_dbg!(
+            "Skipping GLES call in headless mode (line {})",
+            caller.line()
+        );
+        return U::default();
+    };
     let host_obj = env.objc.borrow_mut::<EAGLContextHostObject>(current_ctx);
     // Disjoint field borrows: the GL context box and the shadow state live
     // side by side in the host object.
@@ -291,12 +299,17 @@ where
     // emulator. The trade-off vs. with_ctx_and_mem is unchanged: we still
     // attempt the call when a context exists, even if it isn't the one
     // the guest expects.
+    let Some(window) = env.window.as_mut() else {
+        log_dbg!(
+            "Skipping GLES call in headless mode (line {})",
+            caller.line()
+        );
+        return U::default();
+    };
     let Some(mut gles) = super::sync_context(
         &mut env.framework_state.opengles,
         &mut env.objc,
-        env.window
-            .as_mut()
-            .expect("OpenGL ES is not supported in headless mode"),
+        window,
         env.current_thread,
     ) else {
         log!(

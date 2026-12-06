@@ -12,7 +12,7 @@ on:
         default: debug
       run_seconds:
         description: How long to let the game run
-        default: "90"
+        default: "60"
         type: string
       extra_args:
         description: Extra emulator arguments
@@ -38,7 +38,7 @@ env:
 jobs:
   reproduce:
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,9 +109,8 @@ jobs:
             --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
           ls -la "$RUNNER_TEMP/shadow/game.ipa"
           sha1sum "$RUNNER_TEMP/shadow/game.ipa"
-          unzip -Z -1 "$RUNNER_TEMP/shadow/game.ipa" | head -80
 
-      - name: Inspect the app bundle
+      - name: Inspect the app bundle (small greps only)
         if: always()
         run: |
           set -euo pipefail
@@ -122,8 +121,6 @@ jobs:
           unzip -q game.ipa -d extracted
           app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
           echo "APP=$app"
-          echo "--- bundle files ---"
-          (cd "$app" && find . -maxdepth 2 | sort | head -120)
           echo "--- Info.plist ---"
           python3 - "$app/Info.plist" <<'PY' | tee "$GITHUB_WORKSPACE/results/info-plist.txt"
           import plistlib, sys
@@ -136,24 +133,23 @@ jobs:
           import plistlib,sys
           print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
           echo "EXE=$exe"
-          file "$exe" | tee "$GITHUB_WORKSPACE/results/file.txt"
-          echo "--- dylibs used ---"
-          llvm-objdump --macho --dylibs-used "$exe" | tee "$GITHUB_WORKSPACE/results/dylibs.txt" || true
-          echo "--- undefined symbols ---"
-          llvm-nm --undefined-only "$exe" 2>/dev/null | sort | tee "$GITHUB_WORKSPACE/results/undefined-symbols.txt" | head -400 || true
-          echo "--- ObjC metadata (classes/methods) ---"
-          llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata.txt" 2>&1 || true
-          wc -l "$GITHUB_WORKSPACE/results/objc-metadata.txt"
-          echo "--- selector-like strings ---"
-          strings -a "$exe" | grep -E '^[A-Za-z_][A-Za-z0-9_]*(:[A-Za-z_][A-Za-z0-9_]*)*:?$' | sort -u > "$GITHUB_WORKSPACE/results/strings.txt" || true
-          wc -l "$GITHUB_WORKSPACE/results/strings.txt"
-          for dylib in "$app"/*.dylib "$app"/Frameworks/*.dylib "$app"/Frameworks/*.framework/*; do
-            if [[ -f "$dylib" ]] && file "$dylib" | grep -q 'Mach-O'; then
-              echo "=== $dylib"
-              file "$dylib"
-              llvm-objdump --macho --dylibs-used "$dylib" || true
-            fi
-          done
+          file "$exe" > "$GITHUB_WORKSPACE/results/file.txt"
+          llvm-objdump --macho --dylibs-used "$exe" > "$GITHUB_WORKSPACE/results/dylibs.txt" || true
+          llvm-nm --undefined-only "$exe" 2>/dev/null | sort > "$GITHUB_WORKSPACE/results/undefined-symbols.txt" || true
+          llvm-objdump --macho --objc-meta-data "$exe" > "$GITHUB_WORKSPACE/results/objc-metadata-full.txt" 2>&1 || true
+          strings -a "$exe" > "$GITHUB_WORKSPACE/results/strings-full.txt" || true
+          # Focused greps (small files, suitable for pushing back):
+          grep -nEi 'gree|login|guest|offline|signin|sign-in|session' "$GITHUB_WORKSPACE/results/objc-metadata-full.txt" \
+            > "$GITHUB_WORKSPACE/results/objc-gree.txt" || true
+          grep -nEi 'gree|login|guest|offline|title|menu|tap to|start game' "$GITHUB_WORKSPACE/results/strings-full.txt" \
+            > "$GITHUB_WORKSPACE/results/strings-login.txt" || true
+          echo "--- managed assemblies (Unity C#) strings ---"
+          find "$app" -path '*Managed*' \( -name '*.dll' -o -name '*.exe' \) -print0 \
+            | xargs -0 -I{} sh -c 'echo "=== {}"; strings -a "{}"' \
+            > "$GITHUB_WORKSPACE/results/managed-strings-full.txt" || true
+          grep -nEi 'gree|login|guest|offline|session' "$GITHUB_WORKSPACE/results/managed-strings-full.txt" \
+            > "$GITHUB_WORKSPACE/results/managed-gree.txt" || true
+          ls -la "$GITHUB_WORKSPACE/results/"
 
       - name: Run headless
         if: always()
@@ -162,13 +158,13 @@ jobs:
           rm -rf run-headless && cp -r emulator run-headless
           cd run-headless
           set +e
-          timeout "${{ inputs.run_seconds || '90' }}"s ./touchHLE \
+          timeout 60s ./touchHLE \
             "$RUNNER_TEMP/shadow/game.ipa" --headless --no-error-popup \
             ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1
           echo "headless exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/headless-stdout.txt"
           set -e
           cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/headless-log.txt" 2>/dev/null || true
-          tail -60 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-600
+          tail -30 "$GITHUB_WORKSPACE/results/headless-stdout.txt" | cut -c 1-400
 
       - name: Run with a virtual display
         if: always()
@@ -177,7 +173,7 @@ jobs:
           rm -rf run-x11 && cp -r emulator run-x11
           cd run-x11
           set +e
-          timeout "${{ inputs.run_seconds || '90' }}"s \
+          timeout 75s \
             xvfb-run -a -s '-screen 0 1280x960x24' \
             ./touchHLE "$RUNNER_TEMP/shadow/game.ipa" \
             --no-error-popup --overlay=off --print-fps \
@@ -185,7 +181,57 @@ jobs:
           echo "x11 exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/x11-stdout.txt"
           set -e
           cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/x11-log.txt" 2>/dev/null || true
-          tail -60 "$GITHUB_WORKSPACE/results/x11-stdout.txt" | cut -c 1-600
+          grep -nEi 'panic|unknown selector|fatal|called exit|HTTP|Error:' \
+            "$GITHUB_WORKSPACE/results/x11-log.txt" "$GITHUB_WORKSPACE/results/x11-stdout.txt" | head -40 | cut -c 1-400 || true
+          tail -30 "$GITHUB_WORKSPACE/results/x11-stdout.txt" | cut -c 1-400
+
+      - name: ObjC message trace (first 90s)
+        if: always()
+        run: |
+          mkdir -p results
+          rm -rf run-msgtrace && cp -r emulator run-msgtrace
+          cd run-msgtrace
+          set +e
+          timeout 90s \
+            xvfb-run -a -s '-screen 0 1280x960x24' \
+            env TOUCHHLE_TRACE_MSGS=1 \
+            ./touchHLE "$RUNNER_TEMP/shadow/game.ipa" \
+            --no-error-popup --overlay=off \
+            ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/msgtrace-stdout.txt" 2>&1
+          echo "msgtrace exit status: $?" | tee -a "$GITHUB_WORKSPACE/results/msgtrace-stdout.txt"
+          set -e
+          cp HyperHLE_log.txt "$GITHUB_WORKSPACE/results/msgtrace-log.txt" 2>/dev/null || true
+          grep -hE 'MSGTRACE' "$GITHUB_WORKSPACE/results/msgtrace-log.txt" "$GITHUB_WORKSPACE/results/msgtrace-stdout.txt" 2>/dev/null \
+            | sort > "$GITHUB_WORKSPACE/results/msgtrace-all.txt" || true
+          grep -hEi 'Gree|Login|WebView|Alert|ViewController|NSURL|OpenURL|canOpenURL' \
+            "$GITHUB_WORKSPACE/results/msgtrace-all.txt" \
+            > "$GITHUB_WORKSPACE/results/msgtrace-gree.txt" || true
+          wc -l "$GITHUB_WORKSPACE/results/msgtrace-all.txt" "$GITHUB_WORKSPACE/results/msgtrace-gree.txt"
+
+      - name: Run with fake network success (+ taps + screenshots)
+        if: always()
+        run: |
+          mkdir -p results/shots-fake
+          rm -rf run-fake && cp -r emulator run-fake
+          set +e
+          timeout 240s xvfb-run -a -s '-screen 0 1280x960x24' \
+            env TOUCHHLE_FAKE_NETWORK_SUCCESS=1 \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/shadow/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-fake/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-fake" \
+              --out "$GITHUB_WORKSPACE/results/shots-fake" \
+              --step "10:-" --step "10:-" --step "10:-" \
+              --step "5:0.5,0.5" --step "5:-" \
+              --step "5:0.5,0.5" --step "8:-" \
+              --step "5:0.5,0.75" --step "8:-" \
+              --final-wait 5 \
+              -- --no-error-popup --overlay=off \
+              ${{ inputs.extra_args }} > "$GITHUB_WORKSPACE/results/fake-stdout.txt" 2>&1
+          echo "fake-network pipeline exit: $?" | tee -a "$GITHUB_WORKSPACE/results/fake-stdout.txt"
+          set -e
+          cp run-fake/HyperHLE_log.txt "$GITHUB_WORKSPACE/results/fake-log.txt" 2>/dev/null || true
+          ls -la results/shots-fake/
+          mogrify -resize 640x -path "$GITHUB_WORKSPACE/results/shots-fake" "$GITHUB_WORKSPACE/results/shots-fake"/step*.png "$GITHUB_WORKSPACE/results/shots-fake"/final.png 2>/dev/null || true
 
       - name: Play through the intro with taps and screenshots
         if: always()
@@ -218,23 +264,33 @@ jobs:
       - name: Summarize the logs
         if: always()
         run: |
-          for log in results/headless-log.txt results/x11-log.txt results/headless-stdout.txt results/x11-stdout.txt; do
+          for log in results/x11-log.txt results/x11-stdout.txt results/headless-log.txt results/fake-log.txt results/fake-stdout.txt; do
             [[ -f "$log" ]] || continue
             echo "=================== $log ($(wc -l < "$log") lines)"
-            grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|not implemented|unimplemented|FPS:' "$log" \
-              | head -80 | cut -c 1-600 || true
+            grep -nEi 'panic|unknown selector|unrecognized selector|does not respond|fatal|assertion|called exit|abort\(|not implemented|unimplemented|HTTP|Error:' "$log" \
+              | head -40 | cut -c 1-400 || true
             echo "--- tail ---"
-            tail -50 "$log" | cut -c 1-600
+            tail -30 "$log" | cut -c 1-400
           done
 
       - name: Push trimmed diagnostics back to branch (temporary)
         if: always()
         run: |
           mkdir -p shadow-results
-          cp -r results/* shadow-results/ 2>/dev/null || true
-          # keep only small screenshots and trimmed logs
-          rm -rf shadow-results/shots
-          find shadow-results -name '*.txt' -exec sh -c 'tail -n 400 "$1" > "$1.tmp" && mv "$1.tmp" "$1"' _ {} \; 2>/dev/null || true
+          # Small focused greps first (these survive), then trim big files.
+          for f in info-plist.txt file.txt dylibs.txt unit-tests.log \
+                   objc-gree.txt strings-login.txt managed-gree.txt \
+                   msgtrace-gree.txt msgtrace-all.txt; do
+            [[ -f "results/$f" ]] && cp "results/$f" shadow-results/ || true
+          done
+          for f in undefined-symbols.txt objc-metadata-full.txt strings-full.txt managed-strings-full.txt \
+                   headless-stdout.txt headless-log.txt x11-stdout.txt x11-log.txt \
+                   msgtrace-stdout.txt msgtrace-log.txt fake-stdout.txt fake-log.txt; do
+            [[ -f "results/$f" ]] && tail -n 300 "results/$f" > "shadow-results/${f%.txt}.tail.txt" || true
+          done
+          rm -rf shadow-results/shots shadow-results/shots-small
+          cp -r results/shots-small shadow-results/shots-small 2>/dev/null || true
+          cp -r results/shots-fake shadow-results/shots-fake 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -f shadow-results || true
