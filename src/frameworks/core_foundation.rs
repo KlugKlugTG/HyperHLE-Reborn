@@ -20,6 +20,7 @@ pub mod cf_allocator;
 pub mod cf_attributed_string;
 pub mod cf_array;
 pub mod cf_binary_heap;
+pub mod cf_bit_vector;
 pub mod cf_bundle;
 pub mod cf_data;
 pub mod cf_dictionary;
@@ -47,6 +48,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     aliases: &[],
     class_exports: &[
         cf_binary_heap::CLASSES,
+        cf_bit_vector::CLASSES,
         cf_run_loop_timer::CLASSES, // Special internal classes.
         cf_file_descriptor::CLASSES,
         cf_run_loop::CLASSES,
@@ -97,6 +99,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         cf_uuid::FUNCTIONS,
         time::FUNCTIONS,
         cf_binary_heap::FUNCTIONS,
+        cf_bit_vector::FUNCTIONS,
     ],
 };
 
