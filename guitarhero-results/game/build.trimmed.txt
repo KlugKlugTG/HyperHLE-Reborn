@@ -1,42 +1,4 @@
-### build.log (errors, 12 lines of context each)
-226:error[E0793]: reference to field of packed struct is unaligned
-227-    --> src/frameworks/core_animation/ca_layer.rs:1023:13
-228-     |
-229-1023 |             origin.x,
-230-     |             ^^^^^^^^
-231-     |
-232-     = note: this struct is 1-byte aligned, but the type of this field may require higher alignment
-233-     = note: creating a misaligned reference is undefined behavior (even if that reference is never dereferenced)
-234-     = help: copy the field contents to a local variable, or replace the reference with a raw pointer and use `read_unaligned`/`write_unaligned` (loads and stores via `*p` must be properly aligned even when using raw pointers)
-235-     = note: this error originates in the macro `$crate::__export::format_args` which comes from the expansion of the macro `log` (in Nightly builds, run with -Z macro-backtrace for more info)
-236-
-237:error[E0793]: reference to field of packed struct is unaligned
-238-    --> src/frameworks/core_animation/ca_layer.rs:1024:13
-239-     |
-240-1024 |             origin.y,
-241-     |             ^^^^^^^^
-242-     |
-243-     = note: this struct is 1-byte aligned, but the type of this field may require higher alignment
-244-     = note: creating a misaligned reference is undefined behavior (even if that reference is never dereferenced)
-245-     = help: copy the field contents to a local variable, or replace the reference with a raw pointer and use `read_unaligned`/`write_unaligned` (loads and stores via `*p` must be properly aligned even when using raw pointers)
-246-     = note: this error originates in the macro `$crate::__export::format_args` which comes from the expansion of the macro `log` (in Nightly builds, run with -Z macro-backtrace for more info)
-247-
-248-warning: variable does not need to be mutable
-249-   --> src/frameworks/foundation/ns_http_cookie.rs:159:13
---
-928:error: could not compile `touchHLE` (lib) due to 2 previous errors; 101 warnings emitted
-929-warning: unused dependency `cmake`
-930-   --> Cargo.toml:152:1
-931-    |
-932-152 | cmake = { workspace = true }
-933-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-934-    |
-935-    = note: `cargo::unused_dependencies` is set to `warn` by default
-936-help: consider removing the dependency on `cmake`
-937-warning: unused dependency `gl_generator`
-938-   --> Cargo.toml:153:1
-939-    |
-940-153 | gl_generator = { workspace = true }
+### build.log (errors, 25 lines of context each)
 ### build.log (warnings)
 12:warning: unused import: `DeviceOrientation`
 20:warning: unused import: `native_backtrace_lines`
@@ -73,123 +35,122 @@
 208:warning: unused import: `MutVoidPtr`
 214:warning: unused import: `Category`
 220:warning: unused import: `crate::gles::gles2_raw as gles2`
-248:warning: variable does not need to be mutable
-258:warning: variable does not need to be mutable
-266:warning: variable does not need to be mutable
-274:warning: variable does not need to be mutable
-282:warning: variable does not need to be mutable
-290:warning: variable does not need to be mutable
-298:warning: variable does not need to be mutable
-306:warning: variable does not need to be mutable
-314:warning: variable does not need to be mutable
-322:warning: variable does not need to be mutable
-330:warning: variable does not need to be mutable
-338:warning: unreachable expression
-355:warning: unused import: `GLES`
-361:warning: unused variable: `env`
-369:warning: unused variable: `env`
-375:warning: unnecessary `unsafe` block
-383:warning: value assigned to `press` is never read
-394:warning: value assigned to `long_pressed_icon` is never read
-403:warning: variable does not need to be mutable
-411:warning: variable does not need to be mutable
-419:warning: unnecessary `unsafe` block
-428:warning: unnecessary `unsafe` block
-437:warning: unnecessary `unsafe` block
-446:warning: unnecessary `unsafe` block
-455:warning: variable does not need to be mutable
+226:warning: variable does not need to be mutable
+236:warning: variable does not need to be mutable
+244:warning: variable does not need to be mutable
+252:warning: variable does not need to be mutable
+260:warning: variable does not need to be mutable
+268:warning: variable does not need to be mutable
+276:warning: variable does not need to be mutable
+284:warning: variable does not need to be mutable
+292:warning: variable does not need to be mutable
+300:warning: variable does not need to be mutable
+308:warning: variable does not need to be mutable
+316:warning: unreachable expression
+333:warning: unused import: `GLES`
+339:warning: unused variable: `env`
+347:warning: unused variable: `env`
+353:warning: unnecessary `unsafe` block
+361:warning: value assigned to `press` is never read
+372:warning: value assigned to `long_pressed_icon` is never read
+381:warning: variable does not need to be mutable
+389:warning: variable does not need to be mutable
+397:warning: unnecessary `unsafe` block
+406:warning: unnecessary `unsafe` block
+415:warning: unnecessary `unsafe` block
+424:warning: unnecessary `unsafe` block
+433:warning: variable does not need to be mutable
 ### build.log (last 100 lines)
-24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
-   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+   --> src/frameworks/foundation/ns_net_service.rs:232:9
+    |
+232 |         drop(host);
+    |         ^^^^^----^
+    |              |
+    |              argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+232 -         drop(host);
+232 +         let _ = host;
+    |
 
-warning: unused variable: `env`
-  --> src/libc/resolv.rs:29:17
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:260:13
+    |
+260 |             drop(host2);
+    |             ^^^^^-----^
+    |                  |
+    |                  argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+260 -             drop(host2);
+260 +             let _ = host2;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:290:5
+    |
+290 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+290 -     drop(host);
+290 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:498:5
+    |
+498 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceBrowserHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+498 -     drop(host);
+498 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+  --> src/frameworks/foundation/url_protocol.rs:87:9
    |
-29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
-   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+87 |         drop(state);
+   |         ^^^^^-----^
+   |              |
+   |              argument has type `&mut url_protocol::State`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+87 -         drop(state);
+87 +         let _ = state;
+   |
 
-warning: unreachable pattern
-   --> src/libc/time.rs:916:13
+warning: `touchHLE` (lib) generated 638 warnings (run `cargo fix --lib -p touchHLE` to apply 76 suggestions)
+warning: unused dependency `windows-sys`
+   --> Cargo.toml:122:1
     |
-845 |             b'z' => {
-    |             ---- matches all the relevant values
-...
-916 |             b'z' => {
-    |             ^^^^ no value can reach this
-
-warning: unreachable pattern
-   --> src/libc/time.rs:947:13
+122 | / windows-sys = { version = "0.61.0", features = [
+123 | |     "Win32_Foundation",
+124 | |     "Win32_System_Memory",
+125 | |     "Win32_System_Diagnostics_Debug",
+...   |
+131 | |     "Win32_UI_WindowsAndMessaging",
+132 | | ] }
+    | |___^
     |
-845 |             b'z' => {
-    |             ---- matches all the relevant values
-...
-947 |             b'z' => {
-    |             ^^^^ no value can reach this
-
-warning: variable does not need to be mutable
-    --> src/libc/time.rs:1129:9
-     |
-1129 |     let mut usage = rusage {
-     |         ----^^^^^
-     |         |
-     |         help: remove this `mut`
-
-warning: unused variable: `enabled`
-   --> src/trainer.rs:323:17
-    |
-323 |             let enabled = self.enabled;
-    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
-
-warning: unused variable: `mem`
-   --> src/trainer.rs:656:9
-    |
-656 |         mem: &Mem,
-    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
-
-warning: variable does not need to be mutable
-   --> src/trainer_ui.rs:424:13
-    |
-424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
-    |             ----^^^^^^^^^^^
-    |             |
-    |             help: remove this `mut`
-
-warning: unused variable: `abs`
-   --> src/trainer_ui.rs:601:21
-    |
-601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
-    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
-
-warning: variable does not need to be mutable
-    --> src/trainer_ui.rs:1340:9
-     |
-1340 |     let mut ui_state = UI.lock().unwrap();
-     |         ----^^^^^^^^
-     |         |
-     |         help: remove this `mut`
-
-warning: unused variable: `vx`
-    --> src/trainer_ui.rs:1678:10
-     |
-1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
-     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
-
-warning: unused variable: `vy`
-    --> src/trainer_ui.rs:1678:14
-     |
-1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
-     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
-
-For more information about this error, try `rustc --explain E0793`.
-warning: `touchHLE` (lib) generated 101 warnings
-error: could not compile `touchHLE` (lib) due to 2 previous errors; 101 warnings emitted
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `windows-sys`
 warning: unused dependency `cmake`
    --> Cargo.toml:152:1
     |
 152 | cmake = { workspace = true }
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     |
-    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `cmake`
 warning: unused dependency `gl_generator`
    --> Cargo.toml:153:1
@@ -198,4 +159,5 @@ warning: unused dependency `gl_generator`
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     |
 help: consider removing the dependency on `gl_generator`
-warning: `touchHLE` (manifest) generated 2 warnings
+warning: `touchHLE` (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 5m 54s
