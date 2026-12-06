@@ -348,9 +348,12 @@ jobs:
           fi
           if [[ -s build.log ]]; then
             {
-              echo "### build.log (errors and warnings)"
-              grep -nEi '^error|error\[|warning:|cannot find|failed|panicked|not found|No such file' build.log \
-                | head -200 | cut -c 1-500 || true
+              # Errors keep their following lines: a bare "error[E0308]:
+              # mismatched types" without the location and types is useless.
+              echo "### build.log (errors, 12 lines of context each)"
+              grep -nEi -A 12 '^error(\[|:)' build.log | head -400 | cut -c 1-500 || true
+              echo "### build.log (warnings)"
+              grep -nE 'warning:' build.log | head -60 | cut -c 1-500 || true
               echo "### build.log (last 100 lines)"
               tail -100 build.log | cut -c 1-500
             } > "$out/build.trimmed.txt"

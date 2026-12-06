@@ -1003,11 +1003,15 @@ pub const CLASSES: ClassExports = objc_classes! {
         let delegate_class = ObjC::read_isa(delegate, &env.mem);
         let delegate_class_name = env.objc.get_class_name(delegate_class).to_owned();
         let data = CGBitmapContextGetData(env, cg_context);
-        let pixel_count = (scaled_width as usize) * (scaled_height as usize);
-        let non_blank = if data.is_null() || pixel_count == 0 {
+        // Guest addresses are 32-bit, so the byte count is too; guest-side
+        // multiplication wraps exactly as the guest's own would.
+        let byte_count = scaled_width
+            .wrapping_mul(scaled_height)
+            .wrapping_mul(4);
+        let non_blank = if data.is_null() || byte_count == 0 {
             0
         } else {
-            let bytes = env.mem.bytes_at(data.cast(), pixel_count * 4);
+            let bytes = env.mem.bytes_at(data.cast(), byte_count);
             bytes.chunks_exact(4).filter(|p| p[3] != 0).count()
         };
         log!(
@@ -1019,7 +1023,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             origin.x,
             origin.y,
             non_blank,
-            pixel_count
+            byte_count / 4
         );
     }
     CGContextRestoreGState(env, cg_context);

@@ -268,6 +268,13 @@ jobs:
           out="$RESULT_DIR"
           mkdir -p "$out"
           {
+            echo "### build"
+            if [[ -s "$RESULT_DIR/build.txt" ]]; then
+              head -60 "$RESULT_DIR/build.txt" | cut -c 1-400
+            else
+              echo "(no build log was kept)"
+            fi
+            echo
             echo "### emulator"
             head -40 "$out/emulator.log" 2>/dev/null | cut -c 1-400 || true
             echo
