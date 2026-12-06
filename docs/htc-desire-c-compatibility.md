@@ -62,9 +62,10 @@ silently translated to GLES 2.
 
 1. **Build/runtime path audit and GLES selection:** implemented the Adreno 2xx
    pre-load ANGLE exclusion, added a host preset and unit coverage for the GPU
-   classifier/preset. The standard Android AArch64 build and cross-platform
-   release workflow passed on CI. An opt-in ARMv7 APK build experiment is now
-   wired into workflow dispatch; its result is pending. This sandbox has no
+   classifier/preset. The standard Android AArch64 build passed in CI; the
+   prior cross-platform workflow was canceled while its macOS x86_64 job was
+   still running. An opt-in ARMv7 APK build experiment is now wired into
+   workflow dispatch; its result is pending. This sandbox has no
    Rust toolchain. No Desire C device or legal test game is attached, so no
    game-launch result is claimed.
 2. **Simple 2D title on the old CPU plus native GLES:** blocked until the APK
