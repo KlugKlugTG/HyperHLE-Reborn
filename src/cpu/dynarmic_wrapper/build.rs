@@ -57,7 +57,8 @@ fn main() {
         rerun_if_changed(&dynarmic_dir.join(path));
     }
 
-    let _restore_fp_helper = if arch == "arm" {
+    let mut _restore_arm_sources = Vec::new();
+    if arch == "arm" {
         // Dynarmic is designed for 64-bit hosts, but its common FP helper can
         // be made width-correct on 32-bit hosts: `size_t` truncates the double
         // exponent operand before selecting bits 52..62. Keep the operand's
@@ -76,13 +77,34 @@ fn main() {
             panic!("Unexpected Dynarmic FPRecipExponent.cpp; ARMv7 patch is unsafe");
         };
         std::fs::write(&fp_helper, patched).expect("Could not apply ARMv7 Dynarmic FP width fix");
-        Some(RestoreSourceOnDrop {
+        _restore_arm_sources.push(RestoreSourceOnDrop {
             path: fp_helper,
             original,
-        })
-    } else {
-        None
-    };
+        });
+
+        // This disassembler diagnostic formats addresses through a 64-bit
+        // bit_cast, which is ill-formed when pointers are 32-bit. Widen the
+        // numeric pointer value instead; the format remains unchanged.
+        let disassembler = dynarmic_dir.join("src/dynarmic/common/llvm_disassemble.cpp");
+        let source = std::fs::read_to_string(&disassembler)
+            .expect("Could not read Dynarmic llvm_disassemble.cpp");
+        let old_start = "mcl::bit_cast<u64>(begin)";
+        let old_end = "mcl::bit_cast<u64>(end)";
+        let new_start = "static_cast<u64>(reinterpret_cast<uintptr_t>(begin))";
+        let new_end = "static_cast<u64>(reinterpret_cast<uintptr_t>(end))";
+        if !source.contains(old_start) || !source.contains(old_end) {
+            panic!("Unexpected Dynarmic llvm_disassemble.cpp; ARMv7 pointer patch is unsafe");
+        }
+        let patched = source
+            .replacen(old_start, new_start, 1)
+            .replacen(old_end, new_end, 1);
+        std::fs::write(&disassembler, &patched)
+            .expect("Could not apply ARMv7 Dynarmic pointer formatting fix");
+        _restore_arm_sources.push(RestoreSourceOnDrop {
+            path: disassembler,
+            original: source,
+        });
+    }
 
     let mut build = cmake::Config::new(&dynarmic_dir);
     let cmake_profile = build.get_profile().to_owned();
