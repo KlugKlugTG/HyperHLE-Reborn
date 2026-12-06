@@ -53,6 +53,7 @@ int test_ObjC_exception_catch_rethrow_cleanup(void);
 int test_ObjC_exception_nested_message_dispatch(void);
 int test_GLKViewController_render_loop(void);
 int test_CFHost_result_ownership(void);
+int test_CFBitVector_operations(void);
 
 @interface NSObject (PerformSelectorOnMainThreadTest)
 - (void)performSelectorOnMainThread:(SEL)selector
@@ -7981,6 +7982,7 @@ struct {
     FUNC_DEF(test_inet_pton),
     FUNC_DEF(test_CFURL),
     FUNC_DEF(test_CFHost_result_ownership),
+    FUNC_DEF(test_CFBitVector_operations),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),
