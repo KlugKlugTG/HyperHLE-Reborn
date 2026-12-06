@@ -205,7 +205,13 @@ cargoNdk {
     targets = hyperHLECargoNdkTargets()
     module = ".."
     librariesNames = ["libtouchHLE.so", "libSDL2.so", "libc++_shared.so"]
-    extraCargoEnv = ["ANDROID_NDK": android.ndkDirectory, "ANDROID_NDK_HOME": android.ndkDirectory]
+    extraCargoEnv = [
+            "ANDROID_NDK": android.ndkDirectory,
+            "ANDROID_NDK_HOME": android.ndkDirectory,
+            // SDL's Android CMake project needs the NDK toolchain to locate
+            // sources/android/cpufeatures for 32-bit ARM builds.
+            "SDL2_TOOLCHAIN": "${android.ndkDirectory}/build/cmake/android.toolchain.cmake"
+    ]
     if (DefaultNativePlatform.host().operatingSystem.isWindows()) {
         def binPath = android.ndkDirectory.toPath().resolve("toolchains/llvm/prebuilt/windows-x86_64/bin")
         def clangPath = binPath.resolve("clang.exe")
