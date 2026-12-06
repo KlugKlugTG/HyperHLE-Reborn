@@ -1,0 +1,1 @@
+extracted/Payload/app0001.app/app0001: Mach-O armv7 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|WEAK_DEFINES|PIE>

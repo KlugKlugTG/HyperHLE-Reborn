@@ -1,0 +1,400 @@
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.37
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.73
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+x11 exit status: 124
+X connection to :99 broken (explicit kill or server shutdown).

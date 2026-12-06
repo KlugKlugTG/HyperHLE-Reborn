@@ -1,0 +1,36 @@
+BuildMachineOSBuild: '11G63b'
+CFBundleDevelopmentRegion: 'en'
+CFBundleDisplayName: 'Shadow E'
+CFBundleExecutable: 'app0001'
+CFBundleIconFile: 'Icon.png'
+CFBundleIconFiles: ['Icon.png', 'Icon-72.png', 'Icon-144.png', 'Icon@2x.png']
+CFBundleIdentifier: 'com.cyberconnect2.app0001'
+CFBundleInfoDictionaryVersion: '6.0'
+CFBundleLocalizations: ['en', 'ja', 'zh-Hans', 'zh-Hant', 'ko', 'pt', 'ru', 'it', 'fr', 'de', 'id', 'th', 'tr', 'ar']
+CFBundleName: 'app0001'
+CFBundlePackageType: 'APPL'
+CFBundleResourceSpecification: 'ResourceRules.plist'
+CFBundleSupportedPlatforms: ['iPhoneOS']
+CFBundleURLTypes: [{'CFBundleURLName': 'com.cyberconnect2.app0001', 'CFBundleURLSchemes': ['fb367652553315130', 'greeapp58342']}]
+CFBundleVersion: '2.0.0'
+DTCompiler: ''
+DTPlatformBuild: '10A403'
+DTPlatformName: 'iphoneos'
+DTPlatformVersion: '6.0'
+DTSDKBuild: '10A403'
+DTSDKName: 'iphoneos6.0'
+DTXcode: '0451'
+DTXcodeBuild: '4G1004'
+FacebookAppID: '367652553315130'
+LSRequiresIPhoneOS: True
+MinimumOSVersion: '5.0'
+UIApplicationExitsOnSuspend: False
+UIDeviceFamily: [1, 2]
+UIFileSharingEnabled: False
+UIInterfaceOrientation: 'UIInterfaceOrientationPortrait'
+UIPrerenderedIcon: True
+UIRequiredDeviceCapabilities: ['armv7']
+UIRequiresPersistentWiFi: False
+UIStatusBarHidden: True
+UIStatusBarStyle: 'UIStatusBarStyleDefault'
+UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait']
