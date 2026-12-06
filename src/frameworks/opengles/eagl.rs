@@ -2166,6 +2166,7 @@ mod presentation_buffer_tests {
         draw: GLuint,
         attached: GLuint,
         guest_texture: Option<GLuint>,
+        finishes: usize,
     }
 
     #[allow(non_snake_case)]
@@ -2223,7 +2224,10 @@ mod presentation_buffer_tests {
         unsafe fn DeleteFramebuffersOES(&mut self, _n: GLsizei, framebuffer: *const GLuint) {
             assert_eq!(*framebuffer, 30);
         }
-        unsafe fn Finish(&mut self) {}
+        unsafe fn Finish(&mut self) {
+            assert_eq!(self.read, 10);
+            self.finishes += 1;
+        }
         unsafe fn ReadPixels(
             &mut self, _x: GLint, _y: GLint, _w: GLsizei, _h: GLsizei,
             _format: GLenum, _type: GLenum, pixels: *mut GLvoid,
@@ -2239,11 +2243,12 @@ mod presentation_buffer_tests {
     // https://registry.khronos.org/OpenGL/extensions/APPLE/APPLE_framebuffer_multisample.txt
     #[test]
     fn readback_uses_drawable_and_preserves_separate_framebuffer_bindings() {
-        let mut backend = SplitFramebufferBackend { read: 10, draw: 20, attached: 0, guest_texture: None };
+        let mut backend = SplitFramebufferBackend { read: 10, draw: 20, attached: 0, guest_texture: None, finishes: 0 };
         let (pixels, width, height) = unsafe { read_renderbuffer(&mut backend, 1, Vec::new()) };
         assert_eq!((width, height), (1, 1));
         assert_eq!(pixels, [255, 0, 0, 255]);
         assert_eq!((backend.read, backend.draw), (10, 20));
+        assert_eq!(backend.finishes, 1);
         assert_eq!(presentation_framebuffer_targets(&backend), (0x8ca8, 0x8caa, 0x8ca9));
     }
 
@@ -2254,11 +2259,13 @@ mod presentation_buffer_tests {
             draw: 20,
             attached: 0,
             guest_texture: Some(1),
+            finishes: 0,
         };
         let (pixels, width, height) = unsafe { read_renderbuffer(&mut backend, 1, Vec::new()) };
         assert_eq!((width, height), (1, 1));
         assert_eq!(pixels, [255, 0, 0, 255]);
         assert_eq!((backend.read, backend.draw), (10, 20));
+        assert_eq!(backend.finishes, 1);
     }
 
     #[test]
@@ -2512,13 +2519,11 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
     let use_bound_framebuffer = old_framebuffer != 0
         && attached_renderbuffer == renderbuffer
         && framebuffer_status == gles11::FRAMEBUFFER_COMPLETE_OES;
+    // Resolve tile-local color while the guest's read target is still bound.
+    // The fallback only reattaches the completed image before reading it.
+    gles.Finish();
     let mut src_framebuffer: GLuint = 0;
     if !use_bound_framebuffer {
-        // Resolve the guest's current draw target before any fallback bind.
-        // Binding another FBO first is exactly what can discard tile-local
-        // contents on Adreno/Mali when the guest left framebuffer zero (or a
-        // different FBO) bound.
-        gles.Finish();
         gles.GenFramebuffersOES(1, &mut src_framebuffer);
         gles.BindFramebufferOES(read_target, src_framebuffer);
         gles.FramebufferRenderbufferOES(
@@ -2528,14 +2533,6 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
             renderbuffer,
         );
     }
-
-    // On tile-based GPUs (Mali, Adreno, PowerVR) the per-tile color buffer
-    // isn't guaranteed to be resolved to the renderbuffer's main memory
-    // until the driver decides to flush. glReadPixels is supposed to imply
-    // a flush, but some drivers don't kick off the resolve aggressively
-    // enough and we end up reading uninitialized (black) pixels. Force the
-    // tile resolve here while the application's FBO is still bound.
-    gles.Finish();
 
     // Read the pixels
     let size = (width_u32 as usize)
