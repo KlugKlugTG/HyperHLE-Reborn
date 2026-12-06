@@ -31,19 +31,19 @@ or from Android Studio, click: `Refactor` > `Migrate BuildConfig to Gradle Build
 	Element uses-feature#android.hardware.microphone at AndroidManifest.xml:86:5-89 duplicated with element declared at AndroidManifest.xml:53:5-55:36
 
 > Task :app:processDebugManifest
-> Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:preReleaseBuild UP-TO-DATE
-> Task :app:processDebugResources
 > Task :app:configureNdkBuildDebug[x86_64]
 > Task :app:buildNdkBuildDebug[x86_64]
 > Task :app:externalNativeBuildDebug
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
+> Task :app:processDebugManifestForPackage
 > Task :app:checkDebugDuplicateClasses
 > Task :app:compressDebugAssets
+> Task :app:processDebugResources
 > Task :app:desugarDebugFileDependencies
 > Task :app:compileDebugKotlin
 > Task :app:mergeExtDexDebug
@@ -64,185 +64,185 @@ Note: Recompile with -Xlint:deprecation for details.
   Downloaded ab_glyph_rasterizer v0.1.10
   Downloaded adler2 v2.0.1
   Downloaded allocator-api2 v0.2.21
-  Downloaded ahash v0.8.12
-  Downloaded caf v0.1.0
-  Downloaded cargo-license v0.5.1
-  Downloaded cargo-platform v0.1.9
-  Downloaded bitflags v1.3.2
-  Downloaded idna_adapter v1.2.2
   Downloaded ansi_term v0.12.1
-  Downloaded clap_lex v0.2.4
-  Downloaded cpufeatures v0.2.17
-  Downloaded block-buffer v0.10.4
-  Downloaded num-conv v0.2.1
-  Downloaded form_urlencoded v1.2.2
-  Downloaded itoa v1.0.18
-  Downloaded proc-macro-error-attr v1.0.4
-  Downloaded equivalent v1.0.2
+  Downloaded quote v1.0.45
+  Downloaded aho-corasick v1.1.4
+  Downloaded anyhow v1.0.102
+  Downloaded ahash v0.8.12
+  Downloaded atty v0.2.14
+  Downloaded cargo-platform v0.1.9
+  Downloaded crypto-common v0.1.7
   Downloaded extended v0.1.0
   Downloaded heck v0.4.1
-  Downloaded percent-encoding v2.3.2
-  Downloaded cfg-if v1.0.4
-  Downloaded aho-corasick v1.1.4
-  Downloaded atty v0.2.14
-  Downloaded generic-array v0.14.7
-  Downloaded byteorder v1.5.0
-  Downloaded nibarchive v0.1.0
-  Downloaded fallible-streaming-iterator v0.1.9
-  Downloaded md-5 v0.10.6
-  Downloaded mimalloc v0.1.52
-  Downloaded nasm-rs v0.3.2
-  Downloaded powerfmt v0.2.0
-  Downloaded bitflags v2.11.1
-  Downloaded camino v1.2.2
-  Downloaded clap_derive v3.2.25
-  Downloaded cmake v0.1.58
-  Downloaded crc32fast v1.5.0
-  Downloaded csv-core v0.1.13
-  Downloaded deranged v0.5.8
   Downloaded digest v0.10.7
+  Downloaded find-msvc-tools v0.1.9
+  Downloaded caf v0.1.0
+  Downloaded percent-encoding v2.3.2
+  Downloaded mimalloc v0.1.52
+  Downloaded powerfmt v0.2.0
+  Downloaded fallible-streaming-iterator v0.1.9
+  Downloaded generic-array v0.14.7
+  Downloaded nibarchive v0.1.0
+  Downloaded clap_lex v0.2.4
+  Downloaded itoa v1.0.18
+  Downloaded md-5 v0.10.6
+  Downloaded num-conv v0.2.1
+  Downloaded cargo-license v0.5.1
+  Downloaded form_urlencoded v1.2.2
+  Downloaded idna_adapter v1.2.2
+  Downloaded equivalent v1.0.2
+  Downloaded nasm-rs v0.3.2
+  Downloaded block-buffer v0.10.4
+  Downloaded lazy_static v1.5.0
+  Downloaded proc-macro-error-attr v1.0.4
+  Downloaded potential_utf v0.1.5
+  Downloaded csv-core v0.1.13
+  Downloaded getopts v0.2.24
+  Downloaded rusqlite v0.29.0
+  Downloaded bitflags v1.3.2
+  Downloaded cargo_metadata v0.15.4
+  Downloaded cpufeatures v0.2.17
+  Downloaded deranged v0.5.8
   Downloaded displaydoc v0.2.6
-  Downloaded gl_generator v0.14.0
+  Downloaded getrandom v0.2.17
   Downloaded hashlink v0.8.4
   Downloaded jobserver v0.1.35
-  Downloaded lazy_static v1.5.0
-  Downloaded num-complex v0.4.6
-  Downloaded os_str_bytes v6.6.1
   Downloaded pkg-config v0.3.33
-  Downloaded potential_utf v0.1.5
-  Downloaded same-file v1.0.6
-  Downloaded autocfg v1.5.0
-  Downloaded cargo_metadata v0.15.4
-  Downloaded crypto-common v0.1.7
+  Downloaded cfg-if v1.0.4
   Downloaded fallible-iterator v0.2.0
-  Downloaded getopts v0.2.24
-  Downloaded find-msvc-tools v0.1.9
-  Downloaded hound v3.5.1
-  Downloaded litemap v0.8.2
-  Downloaded once_cell v1.21.4
-  Downloaded plist v1.9.0
+  Downloaded gl_generator v0.14.0
   Downloaded proc-macro-error v1.0.4
-  Downloaded sha2 v0.10.9
+  Downloaded autocfg v1.5.0
+  Downloaded clap_derive v3.2.25
+  Downloaded num-complex v0.4.6
+  Downloaded cmake v0.1.58
+  Downloaded os_str_bytes v6.6.1
+  Downloaded litemap v0.8.2
+  Downloaded byteorder v1.5.0
+  Downloaded camino v1.2.2
   Downloaded stable_deref_trait v1.2.1
-  Downloaded symphonia-codec-adpcm v0.6.0
-  Downloaded anyhow v1.0.102
-  Downloaded base64 v0.22.1
-  Downloaded bytemuck v1.25.0
+  Downloaded subtle v2.6.1
+  Downloaded hound v3.5.1
+  Downloaded once_cell v1.21.4
+  Downloaded bitflags v2.11.1
+  Downloaded symphonia-codec-pcm v0.6.0
   Downloaded bzip2 v0.4.4
-  Downloaded getrandom v0.2.17
+  Downloaded crc32fast v1.5.0
+  Downloaded icu_properties v2.2.0
   Downloaded icu_provider v2.2.0
+  Downloaded miniz_oxide v0.8.9
+  Downloaded num-traits v0.2.19
   Downloaded indexmap v1.9.3
   Downloaded log v0.4.29
-  Downloaded num-traits v0.2.19
+  Downloaded openh264 v0.9.8
+  Downloaded plist v1.9.0
   Downloaded proc-macro2 v1.0.106
-  Downloaded quote v1.0.45
+  Downloaded symphonia-codec-adpcm v0.6.0
+  Downloaded version_check v0.9.5
+  Downloaded yoke-derive v0.8.2
+  Downloaded bytemuck v1.25.0
   Downloaded icu_locale_core v2.2.0
   Downloaded icu_normalizer v2.2.0
   Downloaded icu_normalizer_data v2.2.0
-  Downloaded icu_properties v2.2.0
-  Downloaded miniz_oxide v0.8.9
-  Downloaded openh264 v0.9.8
-  Downloaded serde_core v1.0.228
-  Downloaded symphonia-common v0.6.0
-  Downloaded cc v1.2.62
+  Downloaded base64 v0.22.1
   Downloaded corosensei v0.3.3
-  Downloaded icu_collections v2.2.0
-  Downloaded memchr v2.8.0
   Downloaded flate2 v1.1.9
+  Downloaded memchr v2.8.0
+  Downloaded cc v1.2.62
   Downloaded hashbrown v0.12.3
+  Downloaded icu_collections v2.2.0
   Downloaded indexmap v2.14.0
-  Downloaded symphonia-bundle-mp3 v0.6.0
-  Downloaded symphonia-codec-pcm v0.6.0
-  Downloaded owned_ttf_parser v0.15.2
-  Downloaded hashbrown v0.14.5
-  Downloaded symphonia-codec-alac v0.6.0
+  Downloaded strsim v0.10.0
+  Downloaded unicode-linebreak v0.1.5
+  Downloaded version-compare v0.1.1
+  Downloaded zerofrom-derive v0.1.7
   Downloaded hashbrown v0.17.1
-  Downloaded idna v1.1.0
-  Downloaded regex v1.12.3
+  Downloaded windows-link v0.2.1
+  Downloaded hashbrown v0.14.5
   Downloaded icu_properties_data v2.2.0
-  Downloaded rusqlite v0.29.0
-  Downloaded clap v3.2.25
+  Downloaded idna v1.1.0
+  Downloaded owned_ttf_parser v0.15.2
+  Downloaded untrusted v0.9.0
+  Downloaded mach_object v0.1.17
+  Downloaded regex v1.12.3
   Downloaded quick-xml v0.38.4
   Downloaded quick-xml v0.39.4
-  Downloaded mach_object v0.1.17
+  Downloaded clap v3.2.25
+  Downloaded webpki-roots v0.26.11
+  Downloaded same-file v1.0.6
+  Downloaded time-core v0.1.8
+  Downloaded zerofrom v0.1.8
+  Downloaded scopeguard v1.2.0
+  Downloaded sha1 v0.10.6
+  Downloaded symphonia-codec-alac v0.6.0
+  Downloaded utf8_iter v1.0.4
   Downloaded libmimalloc-sys v0.1.49
+  Downloaded shlex v1.3.0
+  Downloaded simd-adler32 v0.3.9
+  Downloaded rusttype v0.9.3
   Downloaded khronos_api v3.1.0
   Downloaded bzip2-sys v0.1.13+1.0.8
-  Downloaded regex-automata v0.4.14
+  Downloaded rustls-pki-types v1.15.1
+  Downloaded symphonia v0.6.0
+  Downloaded thiserror v1.0.69
+  Downloaded zerovec-derive v0.11.3
+  Downloaded thiserror-impl v1.0.69
+  Downloaded walkdir v2.5.0
+  Downloaded synstructure v0.13.2
+  Downloaded zeroize v1.9.0
+  Downloaded sha2 v0.10.9
   Downloaded libc v0.2.186
   Downloaded openh264-sys2 v0.9.8
   Downloaded csv v1.4.0
-  Downloaded encoding_rs v0.8.35
-  Downloaded symphonia-core v0.6.0
-  Downloaded ring v0.17.14
-  Downloaded untrusted v0.9.0
-  Downloaded utf8_iter v1.0.4
-  Downloaded unicode-linebreak v0.1.5
-  Downloaded zerofrom v0.1.8
-  Downloaded time-core v0.1.8
-  Downloaded windows-link v0.2.1
-  Downloaded yoke-derive v0.8.2
-  Downloaded webpki-roots v0.26.11
-  Downloaded zerofrom-derive v0.1.7
-  Downloaded strsim v0.10.0
-  Downloaded version_check v0.9.5
-  Downloaded libsqlite3-sys v0.26.0
-  Downloaded version-compare v0.1.1
-  Downloaded sha1 v0.10.6
-  Downloaded scopeguard v1.2.0
-  Downloaded shlex v1.3.0
-  Downloaded simd-adler32 v0.3.9
-  Downloaded subtle v2.6.1
-  Downloaded synstructure v0.13.2
-  Downloaded thiserror-impl v1.0.69
-  Downloaded tinystr v0.8.3
-  Downloaded writeable v0.6.3
-  Downloaded zeroize v1.9.0
-  Downloaded rusttype v0.9.3
-  Downloaded termcolor v1.4.1
-  Downloaded thiserror v1.0.69
-  Downloaded time-macros v0.2.27
-  Downloaded symphonia v0.6.0
-  Downloaded zerovec-derive v0.11.3
-  Downloaded zmij v1.0.21
-  Downloaded walkdir v2.5.0
-  Downloaded symphonia-format-caf v0.6.0
-  Downloaded yoke v0.8.3
-  Downloaded rustls-pki-types v1.15.1
-  Downloaded ryu v1.0.23
-  Downloaded semver v1.0.28
-  Downloaded serde_derive v1.0.228
-  Downloaded smallvec v1.15.1
-  Downloaded symphonia-format-isomp4 v0.6.0
+  Downloaded symphonia-common v0.6.0
   Downloaded symphonia-format-riff v0.6.0
+  Downloaded symphonia-format-caf v0.6.0
+  Downloaded encoding_rs v0.8.35
+  Downloaded smallvec v1.15.1
+  Downloaded tinystr v0.8.3
+  Downloaded yoke v0.8.3
+  Downloaded termcolor v1.4.1
+  Downloaded writeable v0.6.3
+  Downloaded zmij v1.0.21
+  Downloaded semver v1.0.28
   Downloaded symphonia-metadata v0.6.0
-  Downloaded textwrap v0.16.2
-  Downloaded toml v0.5.11
+  Downloaded time-macros v0.2.27
   Downloaded unicode-ident v1.0.24
-  Downloaded uuid v1.23.1
+  Downloaded serde_derive v1.0.228
+  Downloaded ryu v1.0.23
+  Downloaded toml v0.5.11
+  Downloaded symphonia-format-isomp4 v0.6.0
   Downloaded xml-rs v0.8.28
-  Downloaded zip v0.6.6
-  Downloaded url v2.5.8
-  Downloaded typenum v1.20.0
-  Downloaded rustls-webpki v0.103.13
+  Downloaded textwrap v0.16.2
+  Downloaded serde_core v1.0.228
+  Downloaded uuid v1.23.1
   Downloaded serde v1.0.228
-  Downloaded regex-lite v0.1.9
+  Downloaded symphonia-bundle-mp3 v0.6.0
   Downloaded zerotrie v0.2.4
   Downloaded safe_arch v1.2.0
+  Downloaded url v2.5.8
+  Downloaded zip v0.6.6
+  Downloaded rustls-webpki v0.103.13
+  Downloaded typenum v1.20.0
   Downloaded unicode-segmentation v1.12.0
-  Downloaded zerovec v0.11.6
-  Downloaded ttf-parser v0.15.2
   Downloaded ureq v2.12.1
+  Downloaded regex-lite v0.1.9
+  Downloaded libsqlite3-sys v0.26.0
+  Downloaded symphonia-core v0.6.0
+  Downloaded ttf-parser v0.15.2
   Downloaded serde_json v1.0.149
+  Downloaded zerovec v0.11.6
   Downloaded wide v1.7.1
+  Downloaded webpki-roots v1.0.9
   Downloaded time v0.3.47
   Downloaded vcpkg v0.2.15
-  Downloaded webpki-roots v1.0.9
+  Downloaded syn v2.0.117
   Downloaded unicode-width v0.2.2
   Downloaded zerocopy v0.8.48
-  Downloaded syn v2.0.117
-  Downloaded regex-syntax v0.8.10
   Downloaded rustls v0.23.42
+  Downloaded regex-syntax v0.8.10
+  Downloaded regex-automata v0.4.14
+  Downloaded ring v0.17.14
   Downloaded windows-sys v0.61.2
    Compiling libc v0.2.186
    Compiling shlex v1.3.0
@@ -250,60 +250,59 @@ Note: Recompile with -Xlint:deprecation for details.
    Compiling proc-macro2 v1.0.106
    Compiling unicode-ident v1.0.24
    Compiling quote v1.0.45
-   Compiling autocfg v1.5.0
    Compiling version_check v0.9.5
+   Compiling autocfg v1.5.0
    Compiling smallvec v1.15.1
    Compiling syn v2.0.117
    Compiling cfg-if v1.0.4
    Compiling num-traits v0.2.19
-   Compiling log v0.4.29
    Compiling bytemuck v1.25.0
-   Compiling jobserver v0.1.35
+   Compiling log v0.4.29
    Compiling stable_deref_trait v1.2.1
    Compiling lazy_static v1.5.0
    Compiling serde_core v1.0.228
+   Compiling jobserver v0.1.35
    Compiling cc v1.2.62
    Compiling bitflags v2.11.1
    Compiling num-complex v0.4.6
-   Compiling cmake v0.1.58
    Compiling symphonia-core v0.6.0
    Compiling synstructure v0.13.2
+   Compiling cmake v0.1.58
    Compiling serde v1.0.228
-   Compiling zmij v1.0.21
-   Compiling thiserror v1.0.69
    Compiling zerofrom-derive v0.1.7
    Compiling yoke-derive v0.8.2
    Compiling zerovec-derive v0.11.3
-   Compiling zerofrom v0.1.8
    Compiling displaydoc v0.2.6
+   Compiling zmij v1.0.21
+   Compiling zerofrom v0.1.8
    Compiling yoke v0.8.3
    Compiling serde_derive v1.0.228
-   Compiling generic-array v0.14.7
+   Compiling thiserror v1.0.69
    Compiling proc-macro-error-attr v1.0.4
+   Compiling generic-array v0.14.7
+   Compiling pkg-config v0.3.33
+   Compiling khronos_api v3.1.0
    Compiling zerovec v0.11.6
    Compiling syn v1.0.109
    Compiling regex-lite v0.1.9
-   Compiling litemap v0.8.2
    Compiling tinystr v0.8.3
+   Compiling litemap v0.8.2
    Compiling writeable v0.6.3
-   Compiling pkg-config v0.3.33
-   Compiling khronos_api v3.1.0
-   Compiling symphonia-metadata v0.6.0
-   Compiling icu_locale_core v2.2.0
    Compiling potential_utf v0.1.5
+   Compiling icu_locale_core v2.2.0
+   Compiling symphonia-metadata v0.6.0
    Compiling zerotrie v0.2.4
    Compiling thiserror-impl v1.0.69
    Compiling proc-macro-error v1.0.4
-   Compiling utf8_iter v1.0.4
    Compiling icu_properties_data v2.2.0
    Compiling memchr v2.8.0
    Compiling icu_normalizer_data v2.2.0
    Compiling typenum v1.20.0
+   Compiling utf8_iter v1.0.4
    Compiling icu_collections v2.2.0
    Compiling icu_provider v2.2.0
    Compiling ring v0.17.14
    Compiling indexmap v1.9.3
-   Compiling itoa v1.0.18
    Compiling zeroize v1.9.0
    Compiling xml-rs v0.8.28
    Compiling zerocopy v0.8.48
@@ -311,50 +310,51 @@ Note: Recompile with -Xlint:deprecation for details.
    Compiling serde_json v1.0.149
    Compiling camino v1.2.2
    Compiling once_cell v1.21.4
-   Compiling gl_generator v0.14.0
+   Compiling itoa v1.0.18
    Compiling sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
+   Compiling gl_generator v0.14.0
    Compiling rustls-pki-types v1.15.1
    Compiling symphonia-common v0.6.0
    Compiling ahash v0.8.12
-   Compiling crc32fast v1.5.0
-   Compiling anyhow v1.0.102
    Compiling hashbrown v0.12.3
+   Compiling anyhow v1.0.102
    Compiling heck v0.4.1
    Compiling os_str_bytes v6.6.1
    Compiling same-file v1.0.6
+   Compiling crc32fast v1.5.0
    Compiling walkdir v2.5.0
    Compiling clap_lex v0.2.4
    Compiling icu_normalizer v2.2.0
    Compiling icu_properties v2.2.0
    Compiling clap_derive v3.2.25
-   Compiling block-buffer v0.10.4
-   Compiling crypto-common v0.1.7
    Compiling cargo-platform v0.1.9
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
    Compiling csv-core v0.1.13
    Compiling getrandom v0.2.17
    Compiling nasm-rs v0.3.2
    Compiling semver v1.0.28
    Compiling atty v0.2.14
-   Compiling bitflags v1.3.2
-   Compiling ryu v1.0.23
-   Compiling unicode-width v0.2.2
-   Compiling powerfmt v0.2.0
-   Compiling num-conv v0.2.1
    Compiling time-core v0.1.8
    Compiling strsim v0.10.0
    Compiling termcolor v1.4.1
    Compiling textwrap v0.16.2
+   Compiling powerfmt v0.2.0
    Compiling adler2 v2.0.1
    Compiling vcpkg v0.2.15
    Compiling untrusted v0.9.0
    Compiling simd-adler32 v0.3.9
-   Compiling miniz_oxide v0.8.9
-   Compiling libsqlite3-sys v0.26.0
-   Compiling clap v3.2.25
+   Compiling bitflags v1.3.2
+   Compiling ryu v1.0.23
+   Compiling unicode-width v0.2.2
+   Compiling num-conv v0.2.1
    Compiling time-macros v0.2.27
-   Compiling deranged v0.5.8
    Compiling getopts v0.2.24
+   Compiling libsqlite3-sys v0.26.0
    Compiling csv v1.4.0
+   Compiling clap v3.2.25
+   Compiling miniz_oxide v0.8.9
+   Compiling deranged v0.5.8
    Compiling openh264-sys2 v0.9.8
    Compiling cargo_metadata v0.15.4
    Compiling digest v0.10.7
@@ -363,41 +363,41 @@ Note: Recompile with -Xlint:deprecation for details.
    Compiling bzip2-sys v0.1.13+1.0.8
    Compiling libmimalloc-sys v0.1.49
    Compiling rustls v0.23.42
-   Compiling percent-encoding v2.3.2
    Compiling byteorder v1.5.0
+   Compiling percent-encoding v2.3.2
    Compiling allocator-api2 v0.2.21
    Compiling ansi_term v0.12.1
-   Compiling hashbrown v0.14.5
    Compiling time v0.3.47
+   Compiling hashbrown v0.14.5
    Compiling cargo-license v0.5.1
    Compiling form_urlencoded v1.2.2
    Compiling flate2 v1.1.9
    Compiling idna v1.1.0
    Compiling rustls-webpki v0.103.13
-   Compiling webpki-roots v1.0.9
    Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+   Compiling webpki-roots v1.0.9
    Compiling aho-corasick v1.1.4
-   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
    Compiling touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
    Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
-   Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
    Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+   Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
    Compiling safe_arch v1.2.0
    Compiling corosensei v0.3.3
-   Compiling sdl2 v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
-   Compiling regex-syntax v0.8.10
-   Compiling subtle v2.6.1
-   Compiling ttf-parser v0.15.2
-   Compiling equivalent v1.0.2
    Compiling hashbrown v0.17.1
    Compiling base64 v0.22.1
    Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
    Compiling cpufeatures v0.2.17
    Compiling extended v0.1.0
-   Compiling symphonia-format-riff v0.6.0
+   Compiling sdl2 v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
+   Compiling regex-syntax v0.8.10
+   Compiling subtle v2.6.1
+   Compiling ttf-parser v0.15.2
+   Compiling equivalent v1.0.2
    Compiling indexmap v2.14.0
    Compiling regex-automata v0.4.14
    Compiling owned_ttf_parser v0.15.2
+   Compiling symphonia-format-riff v0.6.0
    Compiling wide v1.7.1
    Compiling webpki-roots v0.26.11
    Compiling url v2.5.8
@@ -406,7 +406,6 @@ Note: Recompile with -Xlint:deprecation for details.
    Compiling symphonia-codec-alac v0.6.0
    Compiling symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
    Compiling symphonia-format-isomp4 v0.6.0
-   Compiling symphonia-format-caf v0.6.0
 error: failed to run custom build command for `sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)`
 
 Caused by:
@@ -928,7 +927,7 @@ Caused by:
   -- were installed, then make sure you have set the
   -- CFLAGS and LDFLAGS environment variables correctly.
   -- 
-  -- Configuring done (12.2s)
+  -- Configuring done (9.5s)
   -- Generating done (0.0s)
   -- Build files have been written to: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build
   [  0%] Generating include/SDL.h
@@ -1346,7 +1345,7 @@ Caused by:
 
   running: cd "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" && LC_ALL="C" MAKEFLAGS="-j --jobserver-fds=3,9 --jobserver-auth=3,9" "cmake" "--build" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" "--target" "install" "--config" "Release"
 
-  thread 'main' (7681) panicked at /home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/build.rs:475:13:
+  thread 'main' (7579) panicked at /home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/build.rs:475:13:
   Failed to copy SDL2 dynamic library from /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2main.a to /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/deps/libSDL2main.a
   note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 warning: build failed, waiting for other jobs to finish...
@@ -1391,5 +1390,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 17s
+BUILD FAILED in 2m 42s
 30 actionable tasks: 30 executed
