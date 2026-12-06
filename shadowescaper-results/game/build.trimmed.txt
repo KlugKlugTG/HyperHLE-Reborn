@@ -1,65 +1,65 @@
 ### build.log (errors, 25 lines of context each)
 ### build.log (warnings)
-384:warning: unused import: `DeviceOrientation`
-392:warning: unused import: `native_backtrace_lines`
-398:warning: unused import: `SystemTime`
-404:warning: type `vDSP_Length` should have an upper camel case name
-412:warning: unused import: `CFStringCompare`
-418:warning: unused import: `SafeWrite`
-424:warning: unused import: `super::ca_layer::CALayerHostObject`
-430:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
-436:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
-442:warning: unused import: `crate::Environment`
-448:warning: unused import: `HashSet`
-454:warning: unused import: `todo_objc_setter`
-460:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
-466:warning: unused import: `crate::Environment`
-472:warning: unused import: `crate::mem::ConstVoidPtr`
-478:warning: unused import: `crate::objc::nil`
-484:warning: unused import: `WRITE_ONLY_OES`
-490:warning: unused import: `Ordering`
-496:warning: unused import: `nil`
-502:warning: unused import: `autorelease`
-508:warning: unused import: `crate::Environment`
-514:warning: unused import: `msg_class`
-520:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
-526:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
-532:warning: unused import: `self`
-538:warning: unused import: `crate::frameworks::uikit::ui_application`
-544:warning: unused import: `super::gles_generic::GLES`
-550:warning: unused imports: `ConstantExports` and `HostConstant`
-556:warning: type `locale_t` should have an upper camel case name
-562:warning: unused import: `Ptr`
-568:warning: unused import: `crate::abi::GuestFunction`
-574:warning: unused import: `SafeWrite`
-580:warning: unused import: `MutVoidPtr`
-586:warning: unused import: `Category`
-592:warning: unused import: `crate::gles::gles2_raw as gles2`
-598:warning: variable does not need to be mutable
-608:warning: variable does not need to be mutable
-616:warning: variable does not need to be mutable
-624:warning: variable does not need to be mutable
-632:warning: variable does not need to be mutable
-640:warning: variable does not need to be mutable
-648:warning: variable does not need to be mutable
-656:warning: variable does not need to be mutable
-664:warning: variable does not need to be mutable
-672:warning: variable does not need to be mutable
-680:warning: variable does not need to be mutable
-688:warning: unreachable expression
-705:warning: unused import: `GLES`
-711:warning: unused variable: `env`
-719:warning: unused variable: `env`
-725:warning: unnecessary `unsafe` block
-733:warning: value assigned to `press` is never read
-744:warning: value assigned to `long_pressed_icon` is never read
-753:warning: variable does not need to be mutable
-761:warning: variable does not need to be mutable
-769:warning: unnecessary `unsafe` block
-778:warning: unnecessary `unsafe` block
-787:warning: unnecessary `unsafe` block
-796:warning: unnecessary `unsafe` block
-805:warning: variable does not need to be mutable
+12:warning: unused import: `DeviceOrientation`
+20:warning: unused import: `native_backtrace_lines`
+26:warning: unused import: `SystemTime`
+32:warning: type `vDSP_Length` should have an upper camel case name
+40:warning: unused import: `CFStringCompare`
+46:warning: unused import: `SafeWrite`
+52:warning: unused import: `super::ca_layer::CALayerHostObject`
+58:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+64:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+70:warning: unused import: `crate::Environment`
+76:warning: unused import: `HashSet`
+82:warning: unused import: `todo_objc_setter`
+88:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+94:warning: unused import: `crate::Environment`
+100:warning: unused import: `crate::mem::ConstVoidPtr`
+106:warning: unused import: `crate::objc::nil`
+112:warning: unused import: `WRITE_ONLY_OES`
+118:warning: unused import: `Ordering`
+124:warning: unused import: `nil`
+130:warning: unused import: `autorelease`
+136:warning: unused import: `crate::Environment`
+142:warning: unused import: `msg_class`
+148:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+154:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+160:warning: unused import: `self`
+166:warning: unused import: `crate::frameworks::uikit::ui_application`
+172:warning: unused import: `super::gles_generic::GLES`
+178:warning: unused imports: `ConstantExports` and `HostConstant`
+184:warning: type `locale_t` should have an upper camel case name
+190:warning: unused import: `Ptr`
+196:warning: unused import: `crate::abi::GuestFunction`
+202:warning: unused import: `SafeWrite`
+208:warning: unused import: `MutVoidPtr`
+214:warning: unused import: `Category`
+220:warning: unused import: `crate::gles::gles2_raw as gles2`
+226:warning: variable does not need to be mutable
+236:warning: variable does not need to be mutable
+244:warning: variable does not need to be mutable
+252:warning: variable does not need to be mutable
+260:warning: variable does not need to be mutable
+268:warning: variable does not need to be mutable
+276:warning: variable does not need to be mutable
+284:warning: variable does not need to be mutable
+292:warning: variable does not need to be mutable
+300:warning: variable does not need to be mutable
+308:warning: variable does not need to be mutable
+316:warning: unreachable expression
+333:warning: unused import: `GLES`
+339:warning: unused variable: `env`
+347:warning: unused variable: `env`
+353:warning: unnecessary `unsafe` block
+361:warning: value assigned to `press` is never read
+372:warning: value assigned to `long_pressed_icon` is never read
+381:warning: variable does not need to be mutable
+389:warning: variable does not need to be mutable
+397:warning: unnecessary `unsafe` block
+406:warning: unnecessary `unsafe` block
+415:warning: unnecessary `unsafe` block
+424:warning: unnecessary `unsafe` block
+433:warning: variable does not need to be mutable
 ### build.log (last 100 lines)
    --> src/frameworks/foundation/ns_net_service.rs:232:9
     |
@@ -160,4 +160,4 @@ warning: unused dependency `gl_generator`
     |
 help: consider removing the dependency on `gl_generator`
 warning: `touchHLE` (manifest) generated 3 warnings
-    Finished `release` profile [optimized] target(s) in 9m 35s
+    Finished `release` profile [optimized] target(s) in 6m 00s
