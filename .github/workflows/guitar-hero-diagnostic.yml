@@ -328,10 +328,24 @@ jobs:
           # leave the previous results in place rather than replacing them with
           # an empty directory.
           if [[ ! -s results/x11-log.txt && ! -s results/headless-log.txt ]]; then
-            echo "No logs were captured; keeping the existing results."
-            exit 0
+            # A build failure is the interesting outcome then, so keep the
+            # compile errors instead of discarding the whole run.
+            if grep -qE '^error(\[|:)' build.log 2>/dev/null; then
+              rm -rf "$out" && mkdir -p "$out"
+              {
+                echo "### build.log (errors)"
+                grep -nE '^error(\[|:)|^warning: unused|panicked|cannot find' build.log \
+                  | head -120 | cut -c 1-500 || true
+                echo "### build.log (last 60 lines)"
+                tail -60 build.log | cut -c 1-500
+              } > "$out/build.trimmed.txt"
+            else
+              echo "No logs were captured; keeping the existing results."
+              exit 0
+            fi
+          else
+            rm -rf "$out" && mkdir -p "$out"
           fi
-          rm -rf "$out" && mkdir -p "$out"
           if [[ -s build.log ]]; then
             {
               echo "### build.log (errors and warnings)"

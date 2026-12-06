@@ -123,20 +123,23 @@ jobs:
       - name: Link the Android NDK where Gradle expects it
         run: |
           set -euo pipefail
+          # Gradle pins ndkVersion 25.2.9519653, but the runner's installed NDK
+          # is whatever version the image ships (r30 at the time of writing).
+          # Linking that newer NDK into place does not work: it dropped
+          # ALooper_pollAll, which the bundled SDL2 still calls, so the SDL
+          # build fails with "'ALooper_pollAll' is unavailable". Fetch the
+          # pinned NDK when it is not there instead of substituting another one.
           wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
           if [ ! -d "$wanted" ]; then
-            ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -n1 || true)
-            if [ -z "$ndk" ]; then
-              echo "No NDK installed; fetching r25c"
-              curl -fsSL -o /tmp/ndk.zip \
-                "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
-              unzip -q /tmp/ndk.zip -d "$RUNNER_TEMP/ndk"
-              ndk="$RUNNER_TEMP/ndk/android-ndk-r25c"
-            fi
+            echo "Fetching NDK r25c"
+            curl -fsSL -o "$RUNNER_TEMP/ndk.zip" \
+              "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+            unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk"
             sudo mkdir -p "$(dirname "$wanted")"
-            sudo ln -sfn "$ndk" "$wanted"
+            sudo ln -sfn "$RUNNER_TEMP/ndk/android-ndk-r25c" "$wanted"
           fi
-          echo "Using NDK $wanted ($(cat "$wanted/source.properties" | grep Pkg.Revision || true))"
+          test -f "$wanted/source.properties"
+          cat "$wanted/source.properties"
           echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
           echo "ANDROID_NDK=$wanted" >> "$GITHUB_ENV"
 
