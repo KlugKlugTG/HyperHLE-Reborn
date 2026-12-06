@@ -33,6 +33,7 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 	Element uses-feature#android.hardware.microphone at AndroidManifest.xml:86:5-89 duplicated with element declared at AndroidManifest.xml:53:5-55:36
 
 > Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
 > Task :app:javaPreCompileRelease
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
@@ -40,13 +41,24 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 > Task :app:buildNdkBuildDebug[armeabi-v7a]
 > Task :app:externalNativeBuildRelease
 > Task :app:generateReleaseAssets UP-TO-DATE
-> Task :app:mergeReleaseResources
 > Task :app:mergeReleaseAssets
-> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseResources
 > Task :app:compressReleaseAssets
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:processReleaseResources
 > Task :app:desugarReleaseFileDependencies
-> Task :app:mergeLibDexRelease
+> Task :app:compileReleaseKotlin
 > Task :app:mergeExtDexRelease
+
+> Task :app:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:mergeLibDexRelease
+> Task :app:dexBuilderRelease
+> Task :app:processReleaseJavaRes
+> Task :app:mergeProjectDexRelease
+> Task :app:mergeReleaseJavaResource
 
 > Task :app:buildCargoNdkRelease
     Building armeabi-v7a (armv7-linux-androideabi)
@@ -54,8 +66,8 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 [1m[92m   Compiling[0m find-msvc-tools v0.1.9
 [1m[92m   Compiling[0m shlex v1.3.0
 [1m[92m   Compiling[0m proc-macro2 v1.0.106
-[1m[92m   Compiling[0m unicode-ident v1.0.24
 [1m[92m   Compiling[0m quote v1.0.45
+[1m[92m   Compiling[0m unicode-ident v1.0.24
 [1m[92m   Compiling[0m version_check v0.9.5
 [1m[92m   Compiling[0m autocfg v1.5.0
 [1m[92m   Compiling[0m smallvec v1.15.1
@@ -63,89 +75,89 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 [1m[92m   Compiling[0m syn v2.0.117
 [1m[92m   Compiling[0m num-traits v0.2.19
 [1m[92m   Compiling[0m log v0.4.29
-[1m[92m   Compiling[0m jobserver v0.1.35
-[1m[92m   Compiling[0m cc v1.2.62
-[1m[92m   Compiling[0m lazy_static v1.5.0
-[1m[92m   Compiling[0m stable_deref_trait v1.2.1
 [1m[92m   Compiling[0m bytemuck v1.25.0
+[1m[92m   Compiling[0m lazy_static v1.5.0
+[1m[92m   Compiling[0m jobserver v0.1.35
+[1m[92m   Compiling[0m stable_deref_trait v1.2.1
+[1m[92m   Compiling[0m cc v1.2.62
 [1m[92m   Compiling[0m serde_core v1.0.228
 [1m[92m   Compiling[0m bitflags v2.11.1
-[1m[92m   Compiling[0m cmake v0.1.58
 [1m[92m   Compiling[0m num-complex v0.4.6
 [1m[92m   Compiling[0m synstructure v0.13.2
+[1m[92m   Compiling[0m cmake v0.1.58
 [1m[92m   Compiling[0m symphonia-core v0.6.0
 [1m[92m   Compiling[0m serde v1.0.228
 [1m[92m   Compiling[0m zerofrom-derive v0.1.7
 [1m[92m   Compiling[0m yoke-derive v0.8.2
-[1m[92m   Compiling[0m zerofrom v0.1.8
 [1m[92m   Compiling[0m zerovec-derive v0.11.3
-[1m[92m   Compiling[0m yoke v0.8.3
+[1m[92m   Compiling[0m zerofrom v0.1.8
 [1m[92m   Compiling[0m displaydoc v0.2.6
+[1m[92m   Compiling[0m yoke v0.8.3
 [1m[92m   Compiling[0m zmij v1.0.21
 [1m[92m   Compiling[0m serde_derive v1.0.228
 [1m[92m   Compiling[0m thiserror v1.0.69
 [1m[92m   Compiling[0m zerovec v0.11.6
-[1m[92m   Compiling[0m proc-macro-error-attr v1.0.4
 [1m[92m   Compiling[0m generic-array v0.14.7
+[1m[92m   Compiling[0m proc-macro-error-attr v1.0.4
+[1m[92m   Compiling[0m syn v1.0.109
+[1m[92m   Compiling[0m regex-lite v0.1.9
+[1m[92m   Compiling[0m tinystr v0.8.3
+[1m[92m   Compiling[0m litemap v0.8.2
 [1m[92m   Compiling[0m writeable v0.6.3
 [1m[92m   Compiling[0m khronos_api v3.1.0
 [1m[92m   Compiling[0m pkg-config v0.3.33
-[1m[92m   Compiling[0m tinystr v0.8.3
-[1m[92m   Compiling[0m syn v1.0.109
-[1m[92m   Compiling[0m regex-lite v0.1.9
-[1m[92m   Compiling[0m litemap v0.8.2
 [1m[92m   Compiling[0m icu_locale_core v2.2.0
 [1m[92m   Compiling[0m symphonia-metadata v0.6.0
 [1m[92m   Compiling[0m potential_utf v0.1.5
 [1m[92m   Compiling[0m zerotrie v0.2.4
 [1m[92m   Compiling[0m thiserror-impl v1.0.69
 [1m[92m   Compiling[0m proc-macro-error v1.0.4
+[1m[92m   Compiling[0m memchr v2.8.0
+[1m[92m   Compiling[0m typenum v1.20.0
 [1m[92m   Compiling[0m icu_properties_data v2.2.0
 [1m[92m   Compiling[0m icu_normalizer_data v2.2.0
-[1m[92m   Compiling[0m typenum v1.20.0
-[1m[92m   Compiling[0m memchr v2.8.0
 [1m[92m   Compiling[0m utf8_iter v1.0.4
 [1m[92m   Compiling[0m icu_collections v2.2.0
 [1m[92m   Compiling[0m icu_provider v2.2.0
 [1m[92m   Compiling[0m ring v0.17.14
 [1m[92m   Compiling[0m indexmap v1.9.3
-[1m[92m   Compiling[0m zeroize v1.9.0
-[1m[92m   Compiling[0m serde_json v1.0.149
-[1m[92m   Compiling[0m zerocopy v0.8.48
-[1m[92m   Compiling[0m camino v1.2.2
-[1m[92m   Compiling[0m xml-rs v0.8.28
-[1m[92m   Compiling[0m version-compare v0.1.1
 [1m[92m   Compiling[0m itoa v1.0.18
 [1m[92m   Compiling[0m once_cell v1.21.4
+[1m[92m   Compiling[0m zeroize v1.9.0
+[1m[92m   Compiling[0m serde_json v1.0.149
+[1m[92m   Compiling[0m camino v1.2.2
+[1m[92m   Compiling[0m zerocopy v0.8.48
+[1m[92m   Compiling[0m version-compare v0.1.1
+[1m[92m   Compiling[0m xml-rs v0.8.28
 [1m[92m   Compiling[0m sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
-[1m[92m   Compiling[0m gl_generator v0.14.0
 [1m[92m   Compiling[0m rustls-pki-types v1.15.1
+[1m[92m   Compiling[0m gl_generator v0.14.0
 [1m[92m   Compiling[0m symphonia-common v0.6.0
 [1m[92m   Compiling[0m ahash v0.8.12
-[1m[92m   Compiling[0m os_str_bytes v6.6.1
-[1m[92m   Compiling[0m same-file v1.0.6
-[1m[92m   Compiling[0m anyhow v1.0.102
-[1m[92m   Compiling[0m crc32fast v1.5.0
-
-> Task :app:processReleaseManifestForPackage
-
-> Task :app:buildCargoNdkRelease
-[1m[92m   Compiling[0m hashbrown v0.12.3
 [1m[92m   Compiling[0m heck v0.4.1
-[1m[92m   Compiling[0m clap_lex v0.2.4
+[1m[92m   Compiling[0m os_str_bytes v6.6.1
+[1m[92m   Compiling[0m anyhow v1.0.102
+[1m[92m   Compiling[0m same-file v1.0.6
+[1m[92m   Compiling[0m crc32fast v1.5.0
+[1m[92m   Compiling[0m hashbrown v0.12.3
 [1m[92m   Compiling[0m walkdir v2.5.0
+[1m[92m   Compiling[0m clap_lex v0.2.4
 [1m[92m   Compiling[0m clap_derive v3.2.25
 [1m[92m   Compiling[0m icu_normalizer v2.2.0
 [1m[92m   Compiling[0m icu_properties v2.2.0
-[1m[92m   Compiling[0m cargo-platform v0.1.9
 [1m[92m   Compiling[0m block-buffer v0.10.4
 [1m[92m   Compiling[0m crypto-common v0.1.7
+[1m[92m   Compiling[0m cargo-platform v0.1.9
 [1m[92m   Compiling[0m csv-core v0.1.13
 [1m[92m   Compiling[0m semver v1.0.28
 [1m[92m   Compiling[0m getrandom v0.2.17
 [1m[92m   Compiling[0m nasm-rs v0.3.2
 [1m[92m   Compiling[0m atty v0.2.14
 [1m[92m   Compiling[0m powerfmt v0.2.0
+[1m[92m   Compiling[0m num-conv v0.2.1
+[1m[92m   Compiling[0m termcolor v1.4.1
+[1m[92m   Compiling[0m time-core v0.1.8
+[1m[92m   Compiling[0m textwrap v0.16.2
 [1m[92m   Compiling[0m adler2 v2.0.1
 [1m[92m   Compiling[0m simd-adler32 v0.3.9
 [1m[92m   Compiling[0m ryu v1.0.23
@@ -154,16 +166,12 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 [1m[92m   Compiling[0m untrusted v0.9.0
 [1m[92m   Compiling[0m vcpkg v0.2.15
 [1m[92m   Compiling[0m strsim v0.10.0
-[1m[92m   Compiling[0m num-conv v0.2.1
-[1m[92m   Compiling[0m termcolor v1.4.1
-[1m[92m   Compiling[0m time-core v0.1.8
-[1m[92m   Compiling[0m textwrap v0.16.2
-[1m[92m   Compiling[0m time-macros v0.2.27
 [1m[92m   Compiling[0m clap v3.2.25
 [1m[92m   Compiling[0m libsqlite3-sys v0.26.0
 [1m[92m   Compiling[0m getopts v0.2.24
 [1m[92m   Compiling[0m csv v1.4.0
 [1m[92m   Compiling[0m miniz_oxide v0.8.9
+[1m[92m   Compiling[0m time-macros v0.2.27
 [1m[92m   Compiling[0m deranged v0.5.8
 [1m[92m   Compiling[0m openh264-sys2 v0.9.8
 [1m[92m   Compiling[0m cargo_metadata v0.15.4
@@ -172,10 +180,10 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 [1m[92m   Compiling[0m toml v0.5.11
 [1m[92m   Compiling[0m bzip2-sys v0.1.13+1.0.8
 [1m[92m   Compiling[0m libmimalloc-sys v0.1.49
-[1m[92m   Compiling[0m rustls v0.23.42
-[1m[92m   Compiling[0m percent-encoding v2.3.2
 [1m[92m   Compiling[0m byteorder v1.5.0
 [1m[92m   Compiling[0m crossbeam-utils v0.8.21
+[1m[92m   Compiling[0m rustls v0.23.42
+[1m[92m   Compiling[0m percent-encoding v2.3.2
 [1m[92m   Compiling[0m allocator-api2 v0.2.21
 [1m[92m   Compiling[0m ansi_term v0.12.1
 [1m[92m   Compiling[0m cargo-license v0.5.1
@@ -185,15 +193,16 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 [1m[92m   Compiling[0m flate2 v1.1.9
 [1m[92m   Compiling[0m idna v1.1.0
 [1m[92m   Compiling[0m rustls-webpki v0.103.13
-[1m[92m   Compiling[0m webpki-roots v1.0.9
 [1m[92m   Compiling[0m touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+[1m[92m   Compiling[0m webpki-roots v1.0.9
 [1m[92m   Compiling[0m aho-corasick v1.1.4
-[1m[92m   Compiling[0m touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
-[1m[92m   Compiling[0m touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
-[1m[92m   Compiling[0m touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
 [1m[92m   Compiling[0m touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
 [1m[92m   Compiling[0m touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+[1m[92m   Compiling[0m touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+[1m[92m   Compiling[0m touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+[1m[92m   Compiling[0m touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
 [1m[92m   Compiling[0m corosensei v0.3.3
+[1m[92m   Compiling[0m subtle v2.6.1
 [1m[92m   Compiling[0m regex-syntax v0.8.10
 [1m[92m   Compiling[0m touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
 [1m[92m   Compiling[0m sdl2 v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
@@ -202,11 +211,11 @@ WARNING: [CXX5202] This app only has 32-bit [armeabi-v7a] native libraries. Begi
 [1m[92m   Compiling[0m hashbrown v0.17.1
 [1m[92m   Compiling[0m base64 v0.22.1
 [1m[92m   Compiling[0m extended v0.1.0
-[1m[92m   Compiling[0m subtle v2.6.1
 [1m[92m   Compiling[0m symphonia-format-riff v0.6.0
 [1m[92m   Compiling[0m indexmap v2.14.0
 [1m[92m   Compiling[0m owned_ttf_parser v0.15.2
 [1m[92m   Compiling[0m regex-automata v0.4.14
+[1m[92m   Compiling[0m webpki-roots v0.26.11
 [1m[91merror[0m: failed to run custom build command for `touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)`
 
 Caused by:
@@ -287,6 +296,14 @@ Caused by:
   [ 22%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/common/fp/process_nan.cpp.o
   [ 23%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/common/fp/unpacked.cpp.o
   [ 24%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/common/llvm_disassemble.cpp.o
+  [ 25%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/common/math_util.cpp.o
+  [ 26%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/common/memory_pool.cpp.o
+  [ 27%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/common/u128.cpp.o
+  [ 28%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/frontend/A32/a32_types.cpp.o
+  [ 29%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/frontend/A64/a64_types.cpp.o
+  [ 30%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/frontend/imm.cpp.o
+  [ 31%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/ir/basic_block.cpp.o
+  [ 32%] Building CXX object src/dynarmic/CMakeFiles/dynarmic.dir/ir/ir_emitter.cpp.o
 
   --- stderr
   running: cd "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/touchHLE_dynarmic_wrapper/d4b6226de00d5573/out/build" && CMAKE_PREFIX_PATH="" LC_ALL="C" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/cmake/bin/cmake" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper/../../../vendor/dynarmic" "-B" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/touchHLE_dynarmic_wrapper/d4b6226de00d5573/out/build" "-DDYNARMIC_FRONTENDS=A32" "-DDYNARMIC_WARNINGS_AS_ERRORS=OFF" "-DDYNARMIC_TESTS=OFF" "-DDYNARMIC_USE_BUNDLED_EXTERNALS=ON" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DBoost_INCLUDE_DIR=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper/../../../vendor/boost" "-DCMAKE_SYSTEM_NAME=Android" "-DCMAKE_SYSTEM_VERSION=21" "-DANDROID=ON" "-DCMAKE_ANDROID_ARCH_ABI=armeabi-v7a" "-DCMAKE_INSTALL_PREFIX=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/touchHLE_dynarmic_wrapper/d4b6226de00d5573/out" "-DCMAKE_C_FLAGS= -DANDROID -ffunction-sections -fdata-sections -fPIC --target=armv7-none-linux-android -w --target=armv7a-linux-androideabi21" "-DCMAKE_C_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "-DCMAKE_CXX_FLAGS= -DFMT_CONSTEVAL= -DANDROID -ffunction-sections -fdata-sections -fPIC --target=armv7-none-linux-android -w --target=armv7a-linux-androideabi21" "-DCMAKE_CXX_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" "-DCMAKE_ASM_FLAGS= -DANDROID -ffunction-sections -fdata-sections -fPIC --target=armv7-none-linux-android -w --target=armv7a-linux-androideabi21" "-DCMAKE_ASM_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "-DCMAKE_BUILD_TYPE=Release"
@@ -313,19 +330,40 @@ Caused by:
 
 
   running: cd "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/touchHLE_dynarmic_wrapper/d4b6226de00d5573/out/build" && LC_ALL="C" MAKEFLAGS="-j --jobserver-fds=3,5 --jobserver-auth=3,5" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/cmake/bin/cmake" "--build" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/armv7-linux-androideabi/release/build/touchHLE_dynarmic_wrapper/d4b6226de00d5573/out/build" "--target" "install" "--config" "Release"
-  In file included from /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/common/llvm_disassemble.cpp:16:
-  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/externals/mcl/src/../include/mcl/bit_cast.hpp:16:5: error: static_assert failed due to requirement 'sizeof(unsigned long long) == sizeof(const void *)' "size of destination and source objects must be equal"
+  In file included from /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/ir/ir_emitter.cpp:11:
+  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/externals/mcl/src/../include/mcl/bit_cast.hpp:16:5: error: static_assert failed due to requirement 'sizeof(unsigned long long) == sizeof(void (*)())' "size of destination and source objects must be equal"
       static_assert(sizeof(Dest) == sizeof(Source), "size of destination and source objects must be equal");
       ^             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/common/llvm_disassemble.cpp:53:66: note: in instantiation of function template specialization 'mcl::bit_cast<unsigned long long, const void *>' requested here
-      result += fmt::format("start: {:016x}, end: {:016x}\n", mcl::bit_cast<u64>(begin), mcl::bit_cast<u64>(end));
-                                                                   ^
-  1 error generated.
-  gmake[2]: *** [src/dynarmic/CMakeFiles/dynarmic.dir/build.make:384: src/dynarmic/CMakeFiles/dynarmic.dir/common/llvm_disassemble.cpp.o] Error 1
+  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/ir/ir_emitter.cpp:2871:47: note: in instantiation of function template specialization 'mcl::bit_cast<unsigned long long, void (*)()>' requested here
+      Inst(Opcode::CallHostFunction, Imm64(mcl::bit_cast<u64>(fn)), Value{}, Value{}, Value{});
+                                                ^
+  In file included from /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/ir/ir_emitter.cpp:11:
+  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/externals/mcl/src/../include/mcl/bit_cast.hpp:16:5: error: static_assert failed due to requirement 'sizeof(unsigned long long) == sizeof(void (*)(unsigned long long))' "size of destination and source objects must be equal"
+      static_assert(sizeof(Dest) == sizeof(Source), "size of destination and source objects must be equal");
+      ^             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/ir/ir_emitter.cpp:2875:47: note: in instantiation of function template specialization 'mcl::bit_cast<unsigned long long, void (*)(unsigned long long)>' requested here
+      Inst(Opcode::CallHostFunction, Imm64(mcl::bit_cast<u64>(fn)), arg1, Value{}, Value{});
+                                                ^
+  In file included from /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/ir/ir_emitter.cpp:11:
+  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/externals/mcl/src/../include/mcl/bit_cast.hpp:16:5: error: static_assert failed due to requirement 'sizeof(unsigned long long) == sizeof(void (*)(unsigned long long, unsigned long long))' "size of destination and source objects must be equal"
+      static_assert(sizeof(Dest) == sizeof(Source), "size of destination and source objects must be equal");
+      ^             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/ir/ir_emitter.cpp:2879:47: note: in instantiation of function template specialization 'mcl::bit_cast<unsigned long long, void (*)(unsigned long long, unsigned long long)>' requested here
+      Inst(Opcode::CallHostFunction, Imm64(mcl::bit_cast<u64>(fn)), arg1, arg2, Value{});
+                                                ^
+  In file included from /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/ir/ir_emitter.cpp:11:
+  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/externals/mcl/src/../include/mcl/bit_cast.hpp:16:5: error: static_assert failed due to requirement 'sizeof(unsigned long long) == sizeof(void (*)(unsigned long long, unsigned long long, unsigned long long))' "size of destination and source objects must be equal"
+      static_assert(sizeof(Dest) == sizeof(Source), "size of destination and source objects must be equal");
+      ^             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/dynarmic/src/dynarmic/ir/ir_emitter.cpp:2883:47: note: in instantiation of function template specialization 'mcl::bit_cast<unsigned long long, void (*)(unsigned long long, unsigned long long, unsigned long long)>' requested here
+      Inst(Opcode::CallHostFunction, Imm64(mcl::bit_cast<u64>(fn)), arg1, arg2, arg3);
+                                                ^
+  4 errors generated.
+  gmake[2]: *** [src/dynarmic/CMakeFiles/dynarmic.dir/build.make:512: src/dynarmic/CMakeFiles/dynarmic.dir/ir/ir_emitter.cpp.o] Error 1
   gmake[1]: *** [CMakeFiles/Makefile2:1202: src/dynarmic/CMakeFiles/dynarmic.dir/all] Error 2
   gmake: *** [Makefile:146: all] Error 2
 
-  thread 'main' (10824) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmake-0.1.58/src/lib.rs:1132:5:
+  thread 'main' (11077) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmake-0.1.58/src/lib.rs:1132:5:
 
   command did not execute successfully, got: exit status: 2
 
@@ -337,7 +375,7 @@ note:
 note:     rustup target install armv7-linux-androideabi
 
 > Task :app:buildCargoNdkRelease FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_14-1796561556875.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_14-1796561864179.json
 [Incubating] Problems report is available at: file:///home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
@@ -358,5 +396,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 2m 37s
-23 actionable tasks: 23 executed
+BUILD FAILED in 2m 52s
+30 actionable tasks: 30 executed
