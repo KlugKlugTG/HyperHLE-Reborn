@@ -1,0 +1,1853 @@
+109:invoke_void__this___IncentiveEvent[] (Gree.IncentiveEvent[])
+114:invoke_void__this___User (Gree.User)
+115:invoke_void__this___FriendCode (Gree.FriendCode)
+120:invoke_void__this___ModeratedText (Gree.ModeratedText)
+121:invoke_void__this___ModeratedText[] (Gree.ModeratedText[])
+125:invoke_void__this___User[] (Gree.User[])
+164:Gree.AdsTracking:grAdTracking_SetConfig_ (Gree.AdsTracking/IOSDeviceId,bool)
+165:Gree.AdsTracking:grAdTracking_Track_ (string,string)
+166:Gree.AdsTracking:grAdTracking_Event_ (string,string,string)
+167:Gree.AdsTracking:grAdTracking_AddCourse_ (string,string,string)
+168:Gree.AdsTracking:grAdTracking_ChangeCourse_ (string,string,string)
+169:Gree.AdsTracking:grAdTracking_RemoveCourse_ (string,string,string)
+170:Gree.IncentiveEvent:grIncentive_LoadEvents_ (int,int,int,string)
+171:Gree.IncentiveEvent:grIncentive_UpdateEvents_ (intptr,string)
+172:Gree.IncentiveEvent:grIncentive_SubmitEvents_ (string,int,string,string)
+173:Gree.IncentiveEvent:grIncentive_GetIncentive_ (string)
+174:Gree.IncentiveEvent:grIncentive_ReleaseIncentive_ (intptr)
+175:Gree.IncentiveEvent:grIncentive_GetFromUserId_ (intptr)
+176:Gree.IncentiveEvent:grIncentive_GetToUserId_ (intptr)
+177:Gree.IncentiveEvent:grIncentive_GetPayloadDictionary_ (intptr)
+178:Gree.IncentiveEvent:grIncentive_GetIncentiveType_ (intptr)
+179:Gree.IncentiveEvent:grIncentive_GetDelivered_ (intptr)
+180:Gree.Core.WalletPaymentItemList:grWalletPaymentItemList_Create (intptr&,int)
+181:Gree.Core.WalletPaymentItemList:grWalletPaymentItemList_Release (intptr)
+182:Gree.Core.WalletPaymentItemList:grWalletPaymentItemList_AddPaymentItem_ (intptr,string,string,int,int,string,string)
+183:Gree.Achievement:grAchievement_IsUnlocked_ (intptr)
+184:Gree.Achievement:grAchievement_Unlock_ (intptr,string)
+185:Gree.Achievement:grAchievement_Relock_ (intptr,string)
+186:Gree.AchievementDescription:grAchievement_GetIdentifier (intptr)
+187:Gree.AchievementDescription:grAchievement_GetName_ (intptr)
+188:Gree.AchievementDescription:grAchievement_GetDescriptionText_ (intptr)
+189:Gree.AchievementDescription:grAchievement_IsSecret_ (intptr)
+190:Gree.AchievementDescription:grAchievement_Score_ (intptr)
+191:Gree.AchievementDescription:grAchievement_LoadIcon_ (intptr,string)
+192:Gree.AchievementDescription:grAchievement_GetDataInStoreMemory_ (byte[],uint)
+193:Gree.AchievementDescription:grAchievement_RemoveDataInStoreMemory_ (uint)
+194:Gree.Core.AchievementUtility:grAchievement_GetAchievement (string)
+195:Gree.Core.AchievementUtility:grAchievement_Load_ (string,int,int)
+196:Gree.Core.AchievementUtility:grAchievement_Unload_ (intptr)
+197:Gree.Authorizer:grPlatform_Authorize_ (string)
+198:Gree.Authorizer:grPlatform_RevokeAuthorization_ (string)
+199:Gree.Authorizer:grPlatform_UpgradeWithParams_ (string,string)
+200:Gree.Authorizer:grAuthorization_GetAccessToken_ ()
+201:Gree.Authorizer:grAuthorization_GetAccessTokenSecret_ ()
+202:Gree.Authorizer:grAuthorization_IsAuthorized_ ()
+203:Gree.Authorizer:grPlatform_AuthorizeNonInteractively_ (int,string)
+204:Gree.Authorizer:grPlatform_DirectRevokeAuthorization_ (string)
+205:Gree.Authorizer:grPlatform_ShouldPresentAuthorizationView_ ()
+206:Gree.BadgeValue:grPlatform_UpdateBadgeValue_ ()
+207:Gree.BadgeValue:grPlatform_GetBadgeValue_ (int)
+208:Gree.Dashboard:grPlatform_LaunchDashboardWithParameters_ (string)
+209:Gree.Dialog:grGreePopup_Release_ (intptr&)
+210:Gree.Dialog:grGreePopup_Show_ (intptr)
+211:Gree.Dialog:grGreePopup_Dismiss_ ()
+212:Gree.Dialog:grGreePopup_SetDidLaunchBlock_ (intptr,string)
+213:Gree.Dialog:grGreePopup_SetDidDismissBlock_ (intptr,string)
+214:Gree.FriendCode:grFriendCode_LoadCode_ (string)
+215:Gree.FriendCode:grFriendCode_LoadFriends_ (int,int,string)
+216:Gree.FriendCode:grFriendCode_LoadOwner_ (string)
+217:Gree.FriendCode:grFriendCode_RequestCode_ (string,string)
+218:Gree.FriendCode:grFriendCode_VerifyCode_ (string,string)
+219:Gree.FriendCode:grFriendCode_DeleteCode_ (string)
+220:Gree.InviteDialog:grGreeInvitePopup_Popup_ (intptr&)
+221:Gree.InviteDialog:grGreeInvitePopup_SetParameters_ (intptr,string)
+222:Gree.Leaderboard:grLeaderboard_Unload_ (string)
+223:Gree.Leaderboard:grLeaderboard_LoadLeaderboards_ (string,int,int,string)
+224:Gree.Leaderboard:grLeaderboard_LoadScore_ (string,string,int)
+225:Gree.Leaderboard:grLeaderboard_LoadScores_ (string,int,int,string,int,int)
+226:Gree.Leaderboard:grLeaderboard_DeleteScore_ (string,string)
+227:Gree.Leaderboard:grLeaderboard_LoadIcon_ (string,string)
+228:Gree.Leaderboard:grLeaderboard_GetDataInStoreMemory_ (byte[],uint)
+229:Gree.Leaderboard:grLeaderboard_RemoveDataInStoreMemory_ (uint)
+230:Gree.Score:grLeaderboard_SubmitScore_ (string,string,long)
+231:Gree.LocalNotification:grLocalNotification_Set_ (string,string)
+232:Gree.LocalNotification:grLocalNotification_Cancel_ (int)
+233:Gree.ModeratedText:grModeratedText_Release (intptr)
+234:Gree.ModeratedText:grModeratedText_CreateWithString_ (string,string)
+235:Gree.ModeratedText:grModeratedText_LoadFromIds_ (string,string)
+236:Gree.ModeratedText:grModeratedText_UpdateWithString_ (intptr,string,string)
+237:Gree.ModeratedText:grModeratedText_DeleteWithBlock_ (intptr,string)
+238:Gree.ModeratedText:grModeratedText_GetTextId_ (intptr)
+239:Gree.ModeratedText:grModeratedText_GetAppId_ (intptr)
+240:Gree.ModeratedText:grModeratedText_GetAuthorId_ (intptr)
+241:Gree.ModeratedText:grModeratedText_GetContent_ (intptr)
+242:Gree.ModeratedText:grModeratedText_GetStatus_ (intptr)
+243:Gree.ModeratedText:grModeratedText_GetModaratedText_ (string)
+244:Gree.NetworkErrorDialog:grAsyncErrorDialog_IsConnectedToInternet_ ()
+245:Gree.NetworkErrorDialog:grAsyncErrorDialog_ShowNoConnectionModelessAlert_ ()
+246:Gree.NotificationBoard:grPlatform_LaunchGameNotificationBoard_ ()
+247:Gree.Platform:grPlatform_Version_ ()
+248:Gree.Platform:grPlatform_Build_ ()
+249:Gree.Platform:grPlatform_GreeApplicationURLScheme_ ()
+250:Gree.Platform:grPlatform_GetLocalUserJsonData_ ()
+251:Gree.Platform:grPlatform_PostDeviceToken_ (string,byte[],int)
+252:Gree.Platform:grPlatform_SignRequest_ (string,string,string,string,string)
+253:Gree.Platform:grPlatform_GetDataInStoreMemory_ (byte[],uint)
+254:Gree.Platform:grPlatform_GetDataSizeInStoreMemory_ (uint)
+255:Gree.Platform:grPlatform_RemoveDataInStoreMemory_ (uint)
+256:Gree.Platform:grPlatform_GetRequestServiceAttributes_ ()
+257:Gree.Platform:grPlatform_SetInterfaceOrientation_ (int)
+258:Gree.Platform:grPlatform_SetNotificationEnabled_ (bool)
+259:Gree.Platform:grPlatform_GetNotificationEnabled_ ()
+260:Gree.Platform:grPlatform_SetLocalNotificationEnabled_ (bool)
+261:Gree.Platform:grPlatform_GetLocalNotificationEnabled_ ()
+262:Gree.Platform:grPlatform_IsNotificationsAtScreenBottom_ ()
+263:Gree.Platform:grPlatform_SetNotificationsAtScreenBottom_ (bool)
+264:Gree.Platform:grPlatform_GetSdkVersion_ ()
+265:Gree.Platform:grPlatform_GetSdkRevision_ ()
+266:Gree.RequestDialog:grGreeRequestServicePopup_Popup_ (intptr&)
+267:Gree.RequestDialog:grGreeRequestServicePopup_SetParameters_ (intptr,string)
+268:Gree.ShareDialog:grGreeSharePopup_Popup_ (intptr&)
+269:Gree.ShareDialog:grGreeSharePopup_SetParameters_ (intptr,string)
+270:Gree.ShareDialog:grGreeSharePopup_CaptureScreen_ (intptr,string,int)
+271:Gree.ShareDialog:grGreeSharePopup_SetImage_ (intptr,byte[],int)
+272:Gree.TaskEvent:gr_TaskEventListener_AddListener (string,int,int,string)
+273:Gree.TaskEvent:gr_TaskEventListener_RemoveListener (int,int,string)
+274:Gree.User:grUser_LoadUser_ (string,string,bool)
+275:Gree.User:grUser_LoadFriends_ (string,int,int,string)
+276:Gree.User:grUser_LoadImage_ (string,int,string)
+277:Gree.User:grUser_GetImage_ (string)
+278:Gree.User:grUser_GetImageWidth_ (string)
+279:Gree.User:grUser_GetImageHeight_ (string)
+280:Gree.User:grUser_GetImageSize_ (string)
+281:Gree.User:grUser_ClearImage_ (string)
+282:Gree.User:grUser_IsIgnoringUser_ (string,string,string)
+283:Gree.User:grUser_LoadIgnoredUserIds_ (string,string)
+284:Gree.User:grUser_RegisterNickname_ (string,string)
+285:Gree.User:grUser_IsNicknameRegistered_ ()
+286:Gree.Wallet:grWallet_LaunchDepositPopup_ (string)
+287:Gree.Wallet:grWallet_LaunchDepositHistoryPopup_ (string)
+288:Gree.Wallet:grWallet_PaymentWithItems_ (intptr,string,string,string,string)
+289:Gree.Wallet:grWallet_LoadBalanceWithBlock_ (string)
+290:Gree.Wallet:grWallet_PaymentVerifyWithPaymentId_ (string,string)
+291:Gree.Widget:grWidget_GetActiveWidget_ ()
+292:Gree.Widget:grWidget_ShowWidget_ (bool)
+293:Gree.Widget:grWidget_SetCaptureSize_ (int)
+294:Gree.Widget:grWidget_SetPosition_ (intptr,int)
+295:Gree.Widget:grWidget_GetPosition_ (intptr)
+296:Gree.Widget:grWidget_SetExpandable_ (intptr,bool)
+297:Gree.Widget:grWidget_GetExpandable_ (intptr)
+298:Gree.Widget:grWidget_HideWidget_ ()
+301:FacebookBinding:_facebookSetSessionLoginBehavior (int)
+306:FacebookBinding:_facebookLoginUsingDeprecatedAuthorizationFlowWithRequestedPermissions (string,string)
+307:FacebookBinding:_facebookLoginWithRequestedPermissions (string,string)
+321:TwitterBinding:_twitterLogin (string,string)
+322:TwitterBinding:_twitterShowOauthLoginDialog ()
+639:invoke_void__this___User (Gree.User)
+641:invoke_void__this___User[] (Gree.User[])
+648:invoke_bool__this___LoginBonusController/LoginTextureData (LoginBonusController/LoginTextureData)
+649:invoke_bool__this___LoginBonus (Master.LoginBonus)
+38264:setTitle:
+38285:completeLoginWithResponseData:
+38308:setLoginBehavior:
+38317:loginUsingDeprecatedAuthorizationFlowWithRequestedPermissions:urlSchemeSuffix:
+38318:loginWithRequestedPermissions:urlSchemeSuffix:
+38357:openActiveSessionWithAllowLoginUI:
+38368:openActiveSessionWithPermissions:allowLoginUI:completionHandler:
+38369:loginBehavior
+38587:xAuthLoginWithUsername:password:
+38588:showOauthLoginDialog
+38697:greeJSONString
+38699:sharedGreeStoreMemory
+38749:sharedGreeLocalNotificationBridgeHelper
+38750:greeLocalNotificationDidReceiveNotification:
+38771:sharedGreePlatformBridgeHelper
+38781:presentGreeDashboardWithParameters:animated:
+38785:greeApplicationURLScheme
+38815:greePlatformMiddlewareVersion
+38816:greePlatformMiddlewareRevision
+38833:greePlatformWillShowModalView:
+38834:greePlatformDidDismissModalView:
+38835:greePlatform:didLoginUser:
+38836:greePlatform:didLogoutUser:
+38837:greePlatformParamsReceived:
+38838:greePlatform:didUpdateLocalUser:
+38856:sharedGreeScreenshotHelper
+38858:showGreePopup:
+38859:dismissGreePopup
+38896:sharedGreeWalletBridgeHelper
+38919:activeGreeWidget
+38920:sharedGreeWidgetBridgeHelper
+38921:showGreeWidgetWithDataSource:
+38923:hideGreeWidget
+38938:sharedGreeTaskEventBridgeHelper
+38941:greeNSNotificationWillOpenNotification:
+38942:greeNSNotificationDidCloseNotification:
+38943:greeNSNotificationDidUpdateLocalUserNotification:
+38966:greeObjectFromJSONString
+39053:formatAsGreeVersion
+39070:greeDuplicateCookiesForAdditionalDomains
+39072:greeSetCookieWithParams:domain:
+39083:isSelfGreeURLScheme
+39086:greeDictionaryFromQueryString
+39087:greeLastPresentedViewController
+39088:greePresentingViewController
+39090:dismissGreeDashboardAnimated:completion:
+39093:greeBase64EncodedString
+39100:greeDismissViewControllerAnimated:completion:
+39102:presentGreeDashboardWithBaseURL:delegate:animated:completion:
+39117:startPostLoginFlow
+39129:initWithTitle:message:delegate:cancelButtonTitle:otherButtonTitles:
+39135:greePlatformInitializationCompleted
+39136:greePlatformInitializationFailedWithError:
+39139:greeCachePathForRelativePath:
+39141:greeHashWithKey:
+39143:greeObjectFromJSONData
+39146:greeJSONData
+39179:greeSetCookie:forName:domain:
+39185:shouldPersistUniversalMenuForIPad
+39190:authorizeDidFinishWithLogin:
+39241:greeObjectFromJSONStringWithParseOptions:error:
+39242:greeMutableObjectFromJSONStringWithParseOptions:error:
+39243:greeObjectFromJSONStringWithParseOptions:
+39244:greeMutableObjectFromJSONString
+39245:greeMutableObjectFromJSONStringWithParseOptions:
+39246:greeObjectFromJSONDataWithParseOptions:error:
+39247:greeMutableObjectFromJSONDataWithParseOptions:error:
+39248:greeObjectFromJSONDataWithParseOptions:
+39249:greeMutableObjectFromJSONData
+39250:greeMutableObjectFromJSONDataWithParseOptions:
+39251:greeJSONDataWithOptions:includeQuotes:error:
+39252:greeJSONStringWithOptions:includeQuotes:error:
+39253:greeJSONDataWithOptions:error:
+39254:greeJSONDataWithOptions:serializeUnsupportedClassesUsingDelegate:selector:error:
+39255:greeJSONStringWithOptions:error:
+39256:greeJSONStringWithOptions:serializeUnsupportedClassesUsingDelegate:selector:error:
+39257:greeJSONDataWithOptions:serializeUnsupportedClassesUsingBlock:error:
+39258:greeJSONStringWithOptions:serializeUnsupportedClassesUsingBlock:error:
+39282:localizedGreeErrorWithCode:
+39300:convertToGreeError:
+39344:greeUTCDateFormatterWithFormat:
+39347:greeStandardDateFormatter
+39348:greeSystemMediumStyleDateFormatter
+39349:greeUTCDateFormatter
+39350:greeDateAndZoneFormatter
+39357:greeURLEncodedString
+39360:greeDeleteCookieWithName:domain:
+39361:greePlatformCoreBundle
+39386:greeHashWithNonceAndKeyPrefix:
+39404:initWithGreeSerializer:
+39405:serializeWithGreeSerializer:
+39474:localizedGreeErrorWithCode:userInfo:
+39488:greeURLDecodedString
+39502:greeHexStringFormatInBinary
+39503:greeStringByReplacingHtmlLocalizedStringWithKey:withString:
+39504:greeTextLengthGreeNormalized
+39508:greeUUIDString
+39509:greeBase64DecodedData
+39510:greeDocumentsPathForRelativePath:
+39511:greeTempPathForRelativePath:
+39512:greeLoggingPathForRelativePath:
+39597:greeGetCookieValueWithName:domain:
+39608:isGreeDomain
+39612:isGreeLoginURL
+39613:hasGreeAppAction
+39614:isGreeAdRedirectorURL
+39617:isGreeErrorURL
+39637:greeFirstResponderFrame
+39647:colorWithRed:green:blue:alpha:
+39651:presentGreeNotificationBoardWithType:parameters:delegate:animated:completion:
+39652:greePresentViewController:animated:completion:
+39663:popupViewHowDoesSetTitle
+39706:setTitleWithString:
+39712:greeBuildQueryString
+39719:greeIconImageFromBundle
+39720:greeResizeImage:maxPixel:
+39734:titleLabel
+39740:setTitleLabel:
+39752:setTitleAsGreeLogo
+39764:setTitleFromTitleTagInWebView:
+39770:_titleLabel
+39781:greeFormatInHex
+39782:greeResizeImage:maxPixel:rotation:
+39786:greeChooseImageClosestToWidth:current:challenger:
+39787:greeImageNamed:
+39788:greeAppIconNearestWidth:
+39806:notificationForLoginWithUsername:
+39824:greeShouldShowGreeNotification
+39831:greeAddRotatingSubviewToViewController:
+39835:greeRemoveRotatingSubviewFromSuperview
+39985:deviceContextIdWithSecret:greeUUID:keys:
+40070:setGreeSSOLegacy:
+40081:setGreeUUID:
+40091:setConfigGreeDomain:
+40094:setAllowUserOptOutOfGREE:
+40106:greeUUID
+40117:allowUserOptOutOfGREE
+40125:loadReloginPage
+40138:relogin
+40147:loadLoginPage:
+40161:isReloginPopup:
+40169:greeSSOLegacy
+40178:configGreeDomain
+40205:_configGreeDomain
+40210:_greeSSOLegacy
+40216:_greeUUID
+40238:_allowUserOptOutOfGREE
+40261:greeAdditionalDomain:
+40262:greeCookiesWithDomain:
+40263:greeDictionaryForCookiePropertyWithValue:forName:domain:
+40435:greePopupDidDismissNotification:
+40463:dismissGreeNotificationBoardAnimated:completion:
+40468:setTitleView:
+40493:fontForGreeWidgetBadgeLabel
+40541:titleForTotalBadge
+40564:greeActiveElementFrame
+40573:greePresentedViewController
+40575:greeCurrentPopup
+40576:greeIsBeingDismissed
+40577:greeIsBeingPresented
+40578:greeSetBeingPresented:
+40585:greeNotifyDelegateWillDisplay
+40586:greeNotifyWillOpenNSNotificationForViewController:
+40587:greeSetBeingDismissed:
+40588:greeNotifyDelegateDidDismiss
+40589:greeNotifyDidCloseNSNotificationWithParameters:
+40596:greeAddPopup:
+40597:greeRemovePopup
+40598:greeCurrentWidget
+40599:greeSetCurrentWidget:
+40606:URLFromMenuViewController:
+40623:enableMenuViewController:
+40652:createMenuViewController
+40658:menuViewController
+40660:setMenuViewController:
+40669:greeButtonWithType:notifyButtonType:
+40714:universalMenuWillOpen
+40720:menuController:willShowViewController:
+40721:menuController:didShowViewController:
+40722:menuController:willHideViewController:
+40723:menuController:didHideViewController:
+40743:setMenuPanGesture:
+40752:menuPanGesture
+40762:updateMenuViewAnimated:notifyDelegate:
+40768:updateMenuViewOpenedState:
+40779:_menuViewController
+40782:_menuPanGesture
+40914:greeImageWithBase64:
+40929:isSubclassOfGreeJSCommand:
+40962:initWithTitle:delegate:cancelButtonTitle:destructiveButtonTitle:otherButtonTitles:
+40963:addButtonWithTitle:
+40980:greeJSShowPhotoViewer:
+40986:greeJSShowTakePhotoSelector:
+40988:configureSubnavigationMenuWithParams:
+41007:onSubnavigationMenuButtonIconTap:
+41052:setMenuView:
+41053:menuView
+41056:_menuView
+41089:greeJSDismissModalViewController:
+41090:greeJSModalRightButtonPressed:
+41091:initWithTitle:style:target:action:
+41092:greeJSPresentModalNavigationController:animated:
+41093:greeApplyGreeAppearance
+41094:titleView
+41233:titleField
+41240:setTitleField:
+41259:validateTitleField
+41260:titleField_
+41261:titleLabel_
+41262:_titleField
+41374:greeChangeFrameYRelatively:
+41375:greeChangeFrameHeightRelatively:
+41392:greeJSModalDisplayLoadingIndicator:
+41393:greeJSModalSetUserInteractionEnabled:
+41394:greeJSModalSetCallback:toHandler:
+41430:removeGreeJSInputObserver
+41432:addGreeJSInputObserver
+41435:greeJSModalRightButtonSucceed:
+41436:greeJSModalRightButtonFailure:
+41467:subnavigationMenuIsDisplayed
+41538:setTitleEdgeInsets:
+41545:setTitle:forState:
+41560:greeWebviewSuperviewOrNil
+41563:greeChangeFrameX:
+41564:greeChangeFrameY:
+41565:greeChangeFrameWidth:
+41566:greeChangeFrameHeight:
+41567:greeChangeFrameXRelatively:
+41568:greeChangeFrameWidthRelatively:
+41579:presentGreeDashboardWithURL:animated:
+41580:presentGreeNotificationBoardWithType:animated:
+41581:dismissActiveGreeViewControllerAnimated:
+41901:agreed
+41902:setAgreed:
+41904:_agreed
+41908:setGreeRightBarButtonItems:
+42045:title
+42061:_title
+42068:greenColor
+42145:initWithGreeContent:
+42200:buttonTitleAtIndex:
+42226:setTitleWithCurrentPage:totalNum:
+42231:setCommentWithTitle:message:
+42382:setGreeFriends:
+42385:greeFriends
+42386:_greeFriends
+42452:greeColorWithHex:
+42512:layoutTitle
+42655:titleBarTapped:
+42659:greeNotificationTableViewController:didSelectFeedUrl:launchExternal:
+42660:greeNotificationTableViewController:didFailResponseWithError:
+42669:initWithRed:green:blue:alpha:
+42782:greeNotificationTableViewCellForAtIndexPath:
+42786:tableView:titleForHeaderInSection:
+42980:showAlert:title:
+42989:setTitleColor:forState:
+42990:setTitleShadowColor:forState:
+43029:tableView:titleForDeleteConfirmationButtonForRowAtIndexPath:
+43035:tableView:shouldShowMenuForRowAtIndexPath:
+43038:tableView:titleForFooterInSection:
+43041:sectionIndexTitlesForTableView:
+43042:tableView:sectionForSectionIndexTitle:atIndex:
+43199:setLoginButton:
+43205:loginButton
+43207:setLoginRetry:
+43208:retryLogin
+43209:loginRetry
+43211:onLogin:
+43212:_loginButton
+43213:_loginRetry
+43274:loginUser:
+43354:localizedTitle
+43368:greeWalletProductListManagerFinished:
+43649:initWithGreeWalletDepositProduct:
+43653:setProductTitle:
+43658:productTitle
+43664:_productTitle
+43798:fbDialogLogin:expirationDate:
+43799:fbDialogNotLogin:
+43800:initWithURL:loginParams:delegate:
+43802:_loginDelegate
+43966:loginType
+44016:setLoginType:
+44023:transitionToState:andUpdateToken:andExpirationDate:shouldCache:loginType:
+44026:setLoginHandler:
+44028:transitionAndCallHandlerWithState:error:token:expirationDate:shouldCache:loginType:
+44032:handleOpenURLPreOpen:accessToken:loginType:
+44034:errorLoginFailedWithReason:errorCode:innerError:
+44036:openActiveSessionWithPermissions:allowLoginUI:allowSystemAccount:isRead:defaultAudience:completionHandler:
+44046:setLoginDialog:
+44047:loginDialog
+44061:loginHandler
+44067:openActiveSessionWithReadPermissions:allowLoginUI:completionHandler:
+44068:openActiveSessionWithPublishPermissions:defaultAudience:allowLoginUI:completionHandler:
+44075:_isFacebookLoginToken
+44076:_isOSIntegratedFacebookLoginToken
+44077:_loginTypeOfPendingOpenUrlCallback
+44081:_loginType
+44087:_loginDialog
+44089:_loginHandler
+44169:subtitle
+44170:titleSuffix
+44172:titleSuffixLabel
+44175:boldTitle
+44176:boldTitleSuffix
+44177:setTitleSuffixLabel:
+44178:createTitleSuffixLabel
+44183:setSubtitle:
+44184:setTitleSuffix:
+44185:setBoldTitle:
+44186:setBoldTitleSuffix:
+44188:_titleSuffixLabel
+44190:_boldTitle
+44191:_boldTitleSuffix
+44229:fbDidLogin
+44230:fbDidNotLogin:
+44258:setItemTitleSuffixEnabled:
+44309:graphObjectTableDataSource:titleOfItem:
+44310:graphObjectTableDataSource:titleSuffixOfItem:
+44311:graphObjectTableDataSource:subtitleOfItem:
+44355:sectionTitles
+44360:titleForSection:
+44368:sectionForSectionIndexTitleAtIndex:
+44369:sectionIndexTitles
+44375:itemTitleSuffixEnabled
+44376:itemSubtitleEnabled
+44383:setItemSubtitleEnabled:
+44393:_itemTitleSuffixEnabled
+44395:_itemSubtitleEnabled
+44529:logInText
+44531:loginViewFetchedUserInfo:user:
+44532:loginViewShowingLoggedInUser:
+44533:loginViewShowingLoggedOutUser:
+44549:setAttemptingLogin:
+44561:setLoginLogoutButton:
+44562:loginLogoutButton
+44563:loginLogoutButtonPressed:
+44567:loginViewController:receivedError:
+44568:attemptingLogin
+44569:loginViewControllerDidLogUserIn:
+44570:loginViewControllerWillAttemptToLogUserIn:
+44572:loginViewControllerWillLogUserOut:
+44573:loginViewControllerDidLogUserOut:
+44577:_loginLogoutButton
+44578:_attemptingLogin
+45363:initWithTitle:
+45671:GreeAdditions
+45672:GreePlatformForUnity
+45673:GreeLocalNotificationBridgeHelper
+45674:GreeModeratedTextList
+45675:GreePlatformBridgeHelper
+45676:GreePlatformDelegate
+45677:GreePlatformAccount
+45678:GreeStoreMemory
+45679:GreeUserThumbnailLoader
+45680:GreeWalletBridgeHelper
+45681:GreeWalletDelegate
+45682:GreeWalletPaymentItemList
+45683:GreeWidgetBridgeHelper
+45684:GreeWidgetDataSource
+45686:GreeTaskEventBridgeHelper
+45687:GreeScreenshotHelper
+45688:GreeRewardBridge
+45689:GreePlatform
+45690:GreeAuthorizationDelegate
+45691:GreeJKArray
+45692:GreeJKDictionaryEnumerator
+45693:GreeJKDictionary
+45694:GreeJSONDecoder
+45695:greeJSONKitDeserializing
+45696:GreeJKSerializer
+45697:greeJSONKitSerializing
+45698:greeJSONKitSerializingBlockAdditions
+45699:GreeHTTPClient
+45700:GreeSettings
+45701:GreeAchievement
+45702:GreeWriteCacheable
+45703:GreeSerializable
+45704:GreeAchievementEnumerator
+45705:GreeEnumeratorBase
+45706:GreeEnumerator
+45707:GreeSerializer
+45708:GreeError
+45709:GreeNetworkReachability
+45710:GreeSqlQuery
+45711:GreeLeaderboard
+45712:GreeLeaderboardEnumerator
+45713:GreeScore
+45714:GreeScoreEnumerator
+45715:GreeWebSession
+45716:GreeKeyChain
+45717:GreePrivateAdditions
+45718:GreePopup
+45719:GreePopupViewDelegate
+45720:GreePopupURLHandlerDelegate
+45721:GreeJSCommandEnvironment
+45722:GreeInvitePopup
+45723:GreeSharePopup
+45724:GreeRequestServicePopup
+45725:GreePopupNavigationBar
+45726:GreePopupBackButton
+45727:GreePopupCloseButton
+45728:GreePopupView
+45729:GreeNotification
+45730:GreeNotificationQueue
+45732:GreePlatformComponent
+45733:GreeNotifications
+45734:GreeNotificationContainerView
+45735:GreeNotificationView
+45736:GreeWriteCache
+45737:GreeAES128
+45738:GreeOFUser
+45740:GreeDeviceIdentifier
+45741:GreeAuthorizationPopup
+45742:GreeLogger
+45743:GreeSSO
+45744:GreeAuthorization
+45745:GreeAPSNotification
+45746:GreeJSPopupNeedReAuthorizeCommand
+45747:GreeJSPopupCloseSharePopupCommand
+45748:GreeJSShowShareDialogCommand
+45749:GreeJSShowWebViewDialogCommand
+45750:GreeJSShowDashboardCommand
+45751:GreeDashboardViewControllerDelegate
+45752:GreeJSShowRequestDialogCommand
+45753:GreeModeratedText
+45754:GreeModerationList
+45755:GreeUser
+45756:GreeFriendEnumerator
+45757:GreeCountableEnumerator
+45758:GreeIgnoredUserIdEnumerator
+45759:GreeAnalyticsChunk
+45760:GreeAnalyticsEvent
+45761:GreeAnalyticsHeader
+45762:GreeAnalyticsQueue
+45763:GreeJSRecordAnalyticsDataCommand
+45764:GreeJSFlushAnalyticsDataCommand
+45765:GreeJSShowInviteDialogCommand
+45766:GreeBadgeValues
+45767:GreeJSPopupNeedUpgradeCommand
+45768:GreeNotificationBoardViewController
+45769:GreeWidget
+45770:GreeWidgetItemDelegate
+45771:GreeJSInviteExternalUserCommand
+45772:GreeJSPopupLogoutCommand
+45773:GreeJSSeeMoreCommand
+45774:GreeWebSessionRegenerator
+45775:GreeJSShowDashboardFromNotificationBoardCommand
+45776:GreeNotificationBoardViewControllerDelegate
+45777:GreeAdditionsInternal
+45778:GreeDashboardViewController
+45779:GreePopoverControllerDelegate
+45780:GreeNotificationNavigationControllerDelegate
+45782:GreeMenuNavControllerDelegate
+45783:GreeMenuNavController
+45785:GreeJSBatchCommand
+45786:GreeJSCachePageCommand
+45787:GreeJSClearCacheCommand
+45788:GreeJSIsInManifestCommand
+45789:GreeJSLoadAsynchronousCommand
+45790:GreeJSLoadCachedPageCommand
+45791:GreeJSLogCommand
+45792:GreeJSReadConfigurationCommand
+45793:GreeJSSyncCommand
+45794:GreeJSWaitForContentCommand
+45795:GreeWebAppCache
+45796:GreeWebAppCacheItem
+45797:GreeWebAppCacheLog
+45798:GreeWebAppCacheManifest
+45799:GreeJSUIImageTakePhotoAdditions
+45800:GreeJSAsyncCommand
+45801:GreeJSCommand
+45802:GreeJSCommandFactory
+45803:GreeJSBroadcastCommand
+45804:GreeJSGetAppInfoCommand
+45805:GreeJSGetContactListCommand
+45806:GreeJSGetValueCommand
+45807:GreeJSLaunchMailComposerCommand
+45809:GreeJSLaunchNativeAppCommand
+45810:GreeJSLaunchNativeBrowserCommand
+45811:GreeJSLaunchSMSComposerCommand
+45813:GreeJSSetValueCommand
+45814:GreeJSShowActionSheetCommand
+45816:GreeJSShowAlertViewCommand
+45818:GreeJSShowPhotoCommand
+45819:GreeJSSnsApiRequestCommand
+45820:GreeJSTakePhotoCommand
+45821:GreeJSSetPullToRefreshEnabledCommand
+45822:GreeJSSetViewTitleCommand
+45823:GreeJSSetSubnavigationMenuCommand
+45824:GreeJSIconPersistentCache
+45825:GreeJSSubnavigationIconView
+45826:GreeJSSubnavigationMenuView
+45828:GreeJSSubnavigationView
+45829:GreeJSAbstractStateCommand
+45830:GreeJSStateCommandDelegate
+45831:GreeJSContentsReadyCommand
+45832:GreeJSFailedWithErrorCommand
+45833:GreeJSInputFailureCommand
+45834:GreeJSInputSuccessCommand
+45835:GreeJSReadyCommand
+45836:GreeJSStartLoadingCommand
+45837:GreeJSDismissModalViewCommand
+45838:GreeJSOpenExternalViewCommand
+45839:GreeJSOpenFromMenuCommand
+45840:GreeJSPopViewCommand
+45841:GreeJSPushViewCommand
+45842:GreeJSPushViewWithUrlCommand
+45843:GreeJSShowInputViewCommand
+45844:GreeJSShowModalViewCommand
+45845:GreeJSHandler
+45846:GreeJSWebViewControllerPool
+45847:GreeJSWebViewMessageEvent
+45848:GreeJSExternalAddressBarView
+45849:GreeJSNotificationButton
+45850:GreeJSPullToRefreshHeaderView
+45851:GreeJSTakePhotoActionSheet
+45852:GreeJSExternalWebViewController
+45853:GreeJSExternalAddressBarViewDelegate
+45854:GreeJSFormViewController
+45856:GreeJSImageConfirmationViewController
+45857:GreeJSInputViewController
+45860:GreeJSModalViewControllable
+45861:GreeJSModalNavigationController
+45862:GreeJSTakePhotoPickerController
+45868:GreeJSSubnavigationMenuButtonDelegate
+45869:GreeJSWebViewController
+45870:GreeJSLaunchServiceCommand
+45871:GreeJSNotifyServiceResultCommand
+45872:GreeConsumerProtect
+45873:GreeJSCloseCommand
+45874:GreeJSCancelLocalNotificationTimerCommand
+45875:GreeJSRegisterLocalNotificationTimerCommand
+45876:GreeLocalNotification
+45877:GreeWidgetControlItem
+45878:GreeWidgetDataSourceOfItem
+45879:GreeWidgetItem
+45880:GreeJSLoadURLCommand
+45881:GreeJSGetConfigCommand
+45882:GreeJSGetConfigListCommand
+45883:GreeJSSetConfigCommand
+45884:GreeFriendCodes
+45885:GreeFriendCodeEnumerator
+45886:GreeAnalyticsEventArray
+45887:GreeJSGetAppListCommand
+45888:GreeRotatorContainerView
+45889:GreeRotator
+45890:GreeJSGetViewInfoCommand
+45891:GreeJSGetLocalNotificationEnabledCommand
+45892:GreeJSSetLocalNotificationEnabledCommand
+45893:GreeJSDeleteCookieCommand
+45894:GreeJSStartLogCommand
+45895:GreeJSStopLogCommand
+45896:GreeJSLoadingIndicatorView
+45897:GreeLogFileInformation
+45898:GreeJSUpdateUserCommand
+45899:GreeDashboardURLGenerator
+45900:GreeDispatchTimer
+45901:GreeAFQueryStringComponent
+45902:GreeAFHTTPClient
+45903:GreeAFMultipartFormData
+45904:GreeAFHTTPRequestOperation
+45905:GreeAFImageRequestOperation
+45906:GreeAFJSONRequestOperation
+45907:GreeAFNetworkActivityIndicatorManager
+45908:GreeAFPropertyListRequestOperation
+45909:GreeAFURLConnectionOperation
+45910:GreeAFXMLRequestOperation
+45912:GreeAFNetworking
+45913:GreeAFImageCache
+45914:GreeAgreementPopup
+45915:GreeModelessAlertView
+45916:GreeBenchmark
+45917:GreeBenchmarkMapping
+45918:GreeBenchmarkProfile
+45919:GreeJSLocationUpdateActionSheet
+45920:GreeJSLocationCheckedInButton
+45921:GreeJSInputViewToolbar
+45922:GreeJSLocationNavigationController
+45923:GreeJSWebViewLocationDelegate
+45925:GreeLoggerExceptionHandler
+45926:GreeMood
+45927:GreeContentDatasource
+45928:GreeLike
+45929:GreePhoto
+45930:GreeJSImageScrollView
+45931:GreeJSPhotoView
+45932:GreeJSImageScrollViewDelegate
+45933:GreeJSDownloadIndicatorView
+45934:GreePhotoInfo
+45935:GreeJSPhotoViewController
+45936:GreeJSPhotoViewDelegate
+45937:GreeJSShowPhotoViewCommand
+45939:GreeNSCoder
+45940:GreeSDURLCache
+45941:GreeAPIInternal
+45942:GreeAPIEnumeratorBase
+45943:GreeAPIEnumerator
+45944:GreeAPIDefaultParameters
+45945:GreeAPIBase
+45946:GreeAPI
+45948:GreeCountryCodes
+45949:GreeViolationReport
+45950:GreeSocialGraph
+45951:GreeSocialGraphEnumerator
+45952:GreeExternalSocialGraphEnumerator
+45953:GreeExternalSocialGraph
+45954:GreeAddressBook
+45955:GreeMyApplicationEnumerator
+45956:GreeMyApplication
+45957:GreeSNSAPI
+45958:GreeIncentive
+45959:GreeIncentiveEnumerator
+45960:GreeUniversalMenuData
+45961:GreeUniversalMenuViewController
+45962:GreeUniversalMenuDataDelegate
+45963:GreeUniversalMenuViewCellSubviewNormal
+45964:GreeUniversalMenuViewCell
+45965:GreeUniversalMenuViewCellSubviewProfile
+45966:GreeUniversalMenuViewSectionHeader
+45967:GreeUniversalMenuViewCellSubviewExpander
+45968:GreeUniversalMenuDataRows
+45970:GreePopoverContainerView
+45971:GreePopoverControllerDatasource
+45972:GreePopoverController
+45973:GreeTouchableViewDelegate
+45974:GreeTouchableView
+45975:GreePopoverContainerViewProperties
+45976:GreeNotificationNavigationController
+45977:GreeNotificationTableViewControllerDelegate
+45978:GreeNotificationMessageData
+45979:GreeNotificationFeed
+45980:GreeNotificationFieldHeaderView
+45981:GreeNotifycationFeedIconPersistentCache
+45982:GreeInviteTableViewCellView
+45983:GreeInviteTableViewCell
+45984:GreeNotificationTableViewController
+45985:GreeNotificationField
+45986:GreeMarkasRead
+45988:GreeBadgeView
+45989:GreeNotificationLoader
+45990:GreeAvatarView
+45993:GreeNotificationMessage
+45994:GreeNotificationTableViewCellLabel
+45995:GreeNotificationTableViewCell
+45996:GreePhoneNumberBasedController
+45997:GreePhoneNumberBasedPage
+46000:GreePhoneNumberBasedUserInfo
+46001:GreeInviteNotificationField
+46002:GreeJSIconLoader
+46003:GreeUniversalMenuViewCellSubview
+46004:GreeUniversalMenuViewCellSubviewNotSelectable
+46005:GreeJSReloadUniversalMenuCommand
+46007:GreeJSGetRuntimeInfoCommand
+46008:GreeRuntimeInformation
+46009:GreeNoticeView
+46010:GreeTouchEventScrollView
+46011:GreeNoInteractionUIView
+46012:GreeTableCellLikeView
+46013:GreeUITextField
+46014:GreePhoneNumberBasedNavigationController
+46015:GreeLinkedFriend
+46016:GreePhoneNumberBasedNoticeView
+46017:GreePhoneNumberBasedPincodeView
+46018:GreePhoneNumberBasedSelectCountryView
+46019:GreePhoneNumberBasedSetProfileView
+46020:GreePhoneNumberBasedSignUpView
+46021:GreePhoneNumberBasedUpgradeView
+46022:GreePhoneNumberBasedWelcomeNavigationController
+46023:GreePhoneNumberBasedWelcomeView
+46024:GreeJSCloseAndLaunchIAPHistoryCommand
+46025:GreeJSCollateForDepositCommand
+46026:GreeJSContactForDepositCommand
+46027:GreeJSDepositProductCommand
+46028:GreeJSNoticeLaunchDepositForPaymentCommand
+46029:GreeJSShowDepositHistoryDialogCommand
+46030:GreeJSShowDepositProductCommand
+46031:GreeWallet
+46032:GreeWalletDeposit
+46034:GreeWalletDepositIAPHistoryGateway
+46035:GreeWalletDepositIAPHistoryPopup
+46036:GreeWalletDepositIAPHistoryRecord
+46037:GreeWalletDepositIncompleteSKPaymentTransactionQueue
+46038:GreeWalletDepositPopup
+46039:GreeWalletDepositProduct
+46040:GreeWalletDepositProductsList
+46041:GreeWalletDepositTransactionRetransmissionQueue
+46042:GreeWalletPayment
+46043:GreeWalletPaymentItem
+46044:GreeWalletPaymentPopup
+46045:GreeWalletDepositDownloader
+46046:GreeWalletDepositMetaDataDownloader
+46047:GreeWalletDepositPrefetchManager
+46048:GreeWalletDepositPrefetchProgress
+46049:GreeWalletDepositProductsListTemplateDownloader
+46050:GreeWalletDepositResourceListDownloader
+46051:GreeWalletDepositSKProductsDownloader
+46054:GreeWalletDepositStaticFileDownloader
+46055:AdditionalForGreeWalletDeposit
+46056:GreeWalletDepositPopupBase
+46057:GreeWalletBalance
+46058:GreeWalletPurchase
+46059:GreeWalletProduct
+46060:GreeWalletDepositPriceListDownloader
+46062:GreeWalletDepositBaseManager
+46063:GreeWalletDepositProductListManager
+46064:GreeWalletDepositResourceManager
+46065:GreeJSGetWalletBalanceCommand
+46066:GreeWalletUserStatus
+46067:GreeJSLoadProductsCommand
+46068:GreeJSPurchaseProductCommand
+46069:GreeAdTrackingCommons
+46070:GreeAdTrackingConnect
+46071:GreeAdTrackingDevice
+46075:FBLoginDialog
+46088:FBLoginDialogDelegate
+46118:FBLoginView
+46296:v12@0:4@"GreePlatform"8
+46297:v16@0:4@"GreePlatform"8@"GreeUser"12
+46306:@"UIImage"12@0:4@"GreeWidget"8
+46325:@"GreeLogger"
+46327:@"GreeHTTPClient"
+46328:@"GreeBenchmark"
+46329:@"GreeNetworkReachability"
+46330:@"GreeRotator"
+46331:@"GreeModelessAlertView"
+46332:@"GreeWriteCache"
+46333:@"GreePhoneNumberBasedController"
+46334:@"GreeLocalNotification"
+46335:@"<GreePlatformDelegate>"
+46336:@"GreeAuthorization"
+46337:@"GreeBadgeValues"
+46338:@"GreeSettings"
+46339:@"GreeDashboardViewController"
+46340:@"GreeUser"
+46341:@"GreeAnalyticsQueue"
+46342:^{GreeJKHashTableEntry=I@@}
+46343:^{GreeJKParseState=I{GreeJKConstBuffer={GreeJKConstPtrRange=*I}}IIIIII{GreeJKParseToken={GreeJKConstPtrRange=*I}I{GreeJKTokenValue={GreeJKConstPtrRange=*I}II(?=qQd)^{GreeJKTokenCacheItem}}{GreeJKManagedBuffer={GreeJKPtrRange=*I}II}}{GreeJKObjectStack=^^v^^v^IIIII}{GreeJKTokenCache=^{GreeJKTokenCacheItem}II[1024C]}{GreeJKObjCImpCache=#^?^?}@ic}
+46344:^{GreeJKEncodeState={GreeJKManagedBuffer={GreeJKPtrRange=*I}II}{GreeJKManagedBuffer={GreeJKPtrRange=*I}II}I{GreeJKFastClassLookup=^v^v^v^v^v}[1024{GreeJKEncodeCache=@II}]III@@:^?@?}
+46354:@12@0:4@"GreeSerializer"8
+46355:v12@0:4@"GreeSerializer"8
+46394:@"UIViewController"12@0:4@"GreeJSCommand"8
+46395:@"UIWebView"12@0:4@"GreeJSCommand"8
+46397:@"GreeJSHandler"8@0:4
+46398:c16@0:4@"GreeJSCommand"8@"NSDictionary"12
+46399:v16@0:4@"GreeJSCommand"8@"NSDictionary"12
+46405:@"GreeIncentive"
+46410:@"GreeJSLoadingIndicatorView"
+46412:@"<GreePopupViewDelegate>"
+46413:@"GreeJSHandler"
+46414:@"<GreeJSCommandEnvironment>"
+46423:v12@0:4@"GreeUser"8
+46424:@12@0:4@"GreeSettings"8
+46425:@"GreeNotificationContainerView"
+46429:@"GreeNotification"
+46443:@"GreeSqlQuery"
+46453:@"GreeAES128"
+46457:@"GreeSSO"
+46458:@"<GreeAuthorizationDelegate>"
+46459:@"GreeAuthorizationPopup"
+46460:v12@0:4@"GreeDashboardViewController"8
+46464:@"GreeAnalyticsHeader"
+46465:@"GreeAnalyticsEventArray"
+46470:@"<GreeNotificationBoardViewControllerDelegate>"
+46478:@"<GreeWidgetDataSource>"
+46479:@"GreeWidgetItem"
+46480:@"GreeWidgetControlItem"
+46484:v12@0:4@"GreeNotificationBoardViewController"8
+46485:v12@0:4@"GreePopoverController"8
+46486:c12@0:4@"GreePopoverController"8
+46488:v20@0:4@"NSString"8c12@"GreeNotificationNavigationController"16
+46490:v16@0:4@"GreeMenuNavController"8@"UIViewController"12
+46493:@"<GreeDashboardViewControllerDelegate>"
+46495:@"GreePopoverController"
+46496:@"GreeJSNotificationButton"
+46503:@"<GreeMenuNavControllerDelegate>"
+46508:@"GreeAFHTTPClient"
+46509:@"GreeWebAppCacheManifest"
+46523:@"GreeSNSAPI"
+46524:@"NSObject<GreeJSSubnavigationMenuButtonDelegate>"
+46538:@"GreeJSSubnavigationMenuView"
+46539:@"<GreeJSStateCommandDelegate>"
+46541:@"GreeJSCommand"
+46542:@"GreeJSWebViewController"
+46544:@"GreeBadgeView"
+46545:@"GreeJSExternalAddressBarView"
+46557:v16@0:4@"NSString"8@"GreeJSHandler"12
+46563:@"GreeJSLocationCheckedInButton"
+46565:@"GreeJSLocationUpdateActionSheet"
+46566:@"GreeJSInputViewToolbar"
+46567:@"GreeJSTakePhotoActionSheet"
+46569:@"GreeJSTakePhotoPickerController"
+46572:v12@0:4@"GreeJSSubnavigationIconView"8
+46573:@"GreeJSWebViewControllerPool"
+46574:@"GreeJSSubnavigationView"
+46575:@"GreeJSInputViewController"
+46576:@"<GreeJSWebViewLocationDelegate>"
+46577:@"GreeJSPullToRefreshHeaderView"
+46578:@"<GreeWidgetItemDelegate>"
+46591:@"GreeDispatchTimer"
+46616:@"GreeBenchmarkMapping"
+46617:v12@0:4@"GreeJSWebViewController"8
+46633:@"<GreeJSImageScrollViewDelegate>"
+46634:v12@0:4@"GreeJSImageScrollView"8
+46636:@"<GreeJSPhotoViewDelegate>"
+46638:@"<GreeContentDatasource>"
+46639:i12@0:4@"GreeJSPhotoView"8
+46641:@"UIImage"20@0:4@"GreeJSPhotoView"8@"UIImageView"12I16
+46642:v12@0:4@"GreeJSPhotoView"8
+46643:v16@0:4@"UIScrollView"8@"GreeJSPhotoView"12
+46647:@"GreeJSDownloadIndicatorView"
+46648:@"GreeJSPhotoView"
+46649:@"<GreeJSPhotoViewControllerDelegate>"
+46654:@"<GreeAPIEnumerator>"16@0:4@"NSDictionary"8@?<v@?@@"NSError">12
+46659:@"<GreeUniversalMenuDataDelegate>"
+46663:@"GreeUniversalMenuData"
+46664:@"GreeUniversalMenuViewCellSubview"
+46673:@"GreePopoverContainerViewProperties"
+46674:v12@0:4@"GreeTouchableView"8
+46680:@"<GreePopoverControllerDelegate>"
+46681:@"GreeTouchableView"
+46683:@"<GreeTouchableViewDelegate>"
+46684:v20@0:4@"GreeNotificationTableViewController"8@"NSString"12c16
+46685:v16@0:4@"GreeNotificationTableViewController"8@"NSError"12
+46686:@"GreeNotificationTableViewController"
+46687:@"<GreeNotificationNavigationControllerDelegate>"
+46696:@"GreeNotifications"
+46697:@"<GreeNotificationTableViewControllerDelegate>"
+46718:@"GreeNotificationTableViewCellLabel"
+46719:@"GreePhoneNumberBasedUserInfo"
+46748:@"GreeUITextField"
+46757:@"GreeNoInteractionUIView"
+46758:@"GreeTableCellLikeView"
+46760:@"<GreeWalletDelegate>"
+46761:@"GreeWalletPurchase"
+46762:@"GreeWalletUserStatus"
+46763:@"GreeWalletPayment"
+46764:@"GreeWalletDeposit"
+46765:@"GreeWalletBalance"
+46770:@"GreeWalletDepositProductsList"
+46771:@"GreeWalletDepositIAPHistoryGateway"
+46772:@"GreeWalletDepositIAPHistoryPopup"
+46773:@"GreeWalletDepositProductListManager"
+46774:@"GreeWalletDepositTransactionRetransmissionQueue"
+46775:@"GreeWalletDepositPrefetchManager"
+46776:@"GreeWalletDepositPopup"
+46777:@"GreeWalletDepositIncompleteSKPaymentTransactionQueue"
+46780:@"GreeWalletPaymentPopup"
+46782:@"GreeWalletDepositResourceManager"
+46789:@"GreeWalletDepositProductsListTemplateDownloader"
+46790:@"GreeWalletDepositPriceListDownloader"
+46791:@"GreeWalletDepositSKProductsDownloader"
+46792:@"GreeWalletDepositMetaDataDownloader"
+46793:@"GreeWalletDepositResourceListDownloader"
+46794:@"GreeWalletDepositPrefetchProgress"
+46801:@"<FBLoginDialogDelegate>"
+46848:@"FBLoginDialog"
+46897:@"<FBLoginViewDelegate>"
+47074:grGreePopup_Release_
+47075:grGreePopup_Show_
+47076:grGreePopup_Dismiss_
+47077:grGreePopup_SetDidLaunchBlock_
+47078:grGreePopup_SetDidDismissBlock_
+47085:grGreeInvitePopup_Popup_
+47086:grGreeInvitePopup_SetParameters_
+47114:grPlatform_GreeApplicationURLScheme_
+47131:grGreeRequestServicePopup_Popup_
+47132:grGreeRequestServicePopup_SetParameters_
+47133:grGreeSharePopup_Popup_
+47134:grGreeSharePopup_SetParameters_
+47135:grGreeSharePopup_CaptureScreen_
+47136:grGreeSharePopup_SetImage_
+47166:_facebookSetSessionLoginBehavior
+47171:_facebookLoginUsingDeprecatedAuthorizationFlowWithRequestedPermissions
+47172:_facebookLoginWithRequestedPermissions
+47186:_twitterLogin
+47187:_twitterShowOauthLoginDialog
+47203:Login to Twitter
+47205:twitterLoginDidFail
+47207:got verifier after successful login
+47227:recovered URL from jettisoned app. going to attempt login
+47241:loginFailed
+47263:loginBehavior
+47264:Ti,N,VloginBehavior
+47546:twitterLoginSucceeded
+47647:%@/Data/Raw/GreeUnityPlugin.plist
+47654:allowUserOptOutOfGREE
+47656:GreeSettingDevelopmentModeSandbox
+47657:GreeSettingDevelopmentModeProduction
+47671:GreeReceiver
+47733:GreeAdTrackingConnect
+47734:GreeRewardProxy
+47735:GreeRewardAccountInfo
+47738:GreeHTTPResponseMessageKey
+47739:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/GreePlatform.m
+47742:GreeScore
+47743:GreeAchievement
+47744:GreeAddressBook
+47746:GreeNotificationQueue
+47747:GreeModerationList
+47748:You must only initialize GreePlatform once!
+47749:Initialized Gree Platform SDK %@ (Build %@)
+47752:+[GreePlatform initializeWithApplicationId:consumerKey:consumerSecret:settings:delegate:]
+47753:You must initialize GreePlatform before calling shutdown!
+47760:-[GreePlatform authorizeWithBlock:]
+47782:+[GreePlatform handleLaunchOptions:application:]
+47797:GreeWalletPaymentPopup
+47798:GreeWalletDepositPopup
+47799:GreeWalletDepositIAPHistoryPopup
+47800:jp.gree.greeapp
+47801:GreeURLCache
+47803:GreeBootstrapSettings
+47809:T@"GreeUser",&,N,V_localUser
+47813:T@"GreeBadgeValues",&,N,V_badgeValues
+47815:T@"GreeLogger",&,N,V_logger
+47817:T@"GreeSettings",&,N,V_settings
+47819:T@"GreeWriteCache",&,N,V_writeCache
+47821:T@"GreeNetworkReachability",&,N,V_reachability
+47827:T@"GreeAnalyticsQueue",&,N,V_analyticsQueue
+47831:T@"GreeLocalNotification",&,N,V_localNotification
+47832:T@"<GreePlatformDelegate>",N,V_delegate
+47834:T@"GreeHTTPClient",&,N,V_httpClient
+47836:T@"GreeHTTPClient",&,N,V_httpsClient
+47838:T@"GreeHTTPClient",&,N,V_httpClientForApi
+47840:T@"GreeHTTPClient",&,N,V_httpsClientForApi
+47845:T@"GreeAuthorization",&,N,V_authorization
+47865:T@"GreeRotator",&,N,V_rotator
+47873:T@"GreeModelessAlertView",&,N,V_modelessAlertView
+47875:T@"GreeBenchmark",&,N,V_benchmark
+47879:T@"GreePhoneNumberBasedController",&,N,V_phoneNumberBasedController
+47885:T@"GreeDashboardViewController",&,N,V_dashboardViewController
+47886:GreeJKArray
+47887:GreeJKDictionary
+47888:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/../vendor/JSONKit/JSONKit.m
+47889:-[GreeJKDictionary getObjects:andKeys:]
+47890:-[GreeJKSerializer serializeObject:options:encodeOption:block:delegate:selector:error:]
+47891:int jk_encode_add_atom_to_buffer(GreeJKEncodeState *, void *)
+47892:int jk_encode_write1fast(GreeJKEncodeState *, ssize_t, const char *)
+47893:(encodeState != NULL) && (encodeState->atIndex < encodeState->stringBuffer.bytes.length) && ((encodeState->serializeOptionFlags & GreeJKSerializeOptionPretty) == 0UL)
+47894:int jk_encode_write(GreeJKEncodeState *, GreeJKEncodeCache *, size_t, id, const char *)
+47895:int jk_encode_write1slow(GreeJKEncodeState *, ssize_t, const char *)
+47896:(encodeState != NULL) && (encodeState->atIndex < encodeState->stringBuffer.bytes.length) && (format != NULL) && ((depthChange >= -1L) && (depthChange <= 1L)) && ((encodeState->depth == 0UL) ? (depthChange >= 0L) : 1) && ((encodeState->serializeOptionFlags & GreeJKSerializeOptionPretty) != 0UL)
+47897:int jk_encode_writePrettyPrintWhiteSpace(GreeJKEncodeState *)
+47898:(encodeState != NULL) && ((encodeState->serializeOptionFlags & GreeJKSerializeOptionPretty) != 0UL)
+47899:int jk_encode_writen(GreeJKEncodeState *, GreeJKEncodeCache *, size_t, id, const char *, size_t)
+47900:void jk_encode_updateCache(GreeJKEncodeState *, GreeJKEncodeCache *, size_t, id)
+47901:int jk_encode_printf(GreeJKEncodeState *, GreeJKEncodeCache *, size_t, id, const char *, ...)
+47902:unsigned char *jk_managedBuffer_resize(GreeJKManagedBuffer *, size_t)
+47903:void jk_encode_error(GreeJKEncodeState *, NSString *, ...)
+47904:id _GreeJKParseUTF8String(GreeJKParseState *, BOOL, const unsigned char *, size_t, NSError **)
+47905:void jk_objectStack_release(GreeJKObjectStack *)
+47906:id json_parse_it(GreeJKParseState *)
+47907:void jk_parse_skip_whitespace(GreeJKParseState *)
+47908:size_t jk_parse_is_newline(GreeJKParseState *, const unsigned char *)
+47909:void jk_error(GreeJKParseState *, NSString *, ...)
+47910:void *jk_parse_array(GreeJKParseState *)
+47911:GreeJKArray *_JKArrayCreate(id *, NSUInteger, BOOL)
+47912:int jk_objectStack_resize(GreeJKObjectStack *, size_t)
+47913:void *jk_parse_dictionary(GreeJKParseState *)
+47914:GreeJKDictionary *_JKDictionaryCreate(id *, NSUInteger *, id *, NSUInteger, BOOL)
+47915:void *jk_cachedObjects(GreeJKParseState *)
+47916:void jk_cache_age(GreeJKParseState *)
+47917:int jk_parse_next_token(GreeJKParseState *)
+47918:int jk_parse_number(GreeJKParseState *)
+47919:int jk_parse_string(GreeJKParseState *)
+47920:void jk_objectStack_setToStackBuffer(GreeJKObjectStack *, void **, void **, CFHashCode *, size_t)
+47921:void _JKDictionaryRemoveObjectWithEntry(GreeJKDictionary *, GreeJKHashTableEntry *)
+47922:void _JKDictionaryAddObject(GreeJKDictionary *, NSUInteger, id, id)
+47923:void _JKDictionaryResizeIfNeccessary(GreeJKDictionary *)
+47924:GreeJKHashTableEntry *_JKDictionaryHashTableEntryForKey(GreeJKDictionary *, id)
+47925:NSUInteger _JKDictionaryCapacity(GreeJKDictionary *)
+47926:GreeJKHashTableEntry *_JKDictionaryHashEntry(GreeJKDictionary *)
+47927:void _JKArrayReplaceObjectAtIndexWithObject(GreeJKArray *, NSUInteger, id)
+47928:void _JKArrayRemoveObjectAtIndex(GreeJKArray *, NSUInteger)
+47929:void _JKArrayInsertObjectAtIndex(GreeJKArray *, id, NSUInteger)
+47950:-[GreeHTTPClient downloadImageAtUrl:withBlock:]
+47952:__47-[GreeHTTPClient downloadImageAtUrl:withBlock:]_block_invoke_0
+47954:__47-[GreeHTTPClient downloadImageAtUrl:withBlock:]_block_invoke_0260
+47959:greesdk_user_agent
+47996:manuallyRotateGreePlatform
+47997:useGreeCustomURLCache
+48038:universalMenuUrl
+48039:universalMenuPath
+48040:myLoginNotificationPath
+48041:friendLoginNotificationPath
+48045:greeapp
+48047:GreeSettings
+48048:[Gree] Failed to load internal settings file %@, error: %@
+48049:[Gree] Failed to open internal settings file %@
+48050:gree.net
+48052:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/settings/GreeSettings.m
+48057:dev.gree-dev.net
+48068:?action=universalmenu
+48070:/um#view=universalmenu_top&gamedashboard=%@&appportal=%@
+48114:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/GreeEnumerator.m
+48115:You must override httpRequestPath in a GreeEnumerator
+48116:You must override convertData in a GreeEnumerator
+48121:GreeLeaderboardEnumerator
+48123:-[GreeEnumeratorBase benchmarkWithPosition:]
+48124:GreeAchievementEnumerator
+48126:GreeFriendEnumerator
+48137:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/serializer/GreeSerializer.m
+48138:Attempting to deserialize a %@ which does NOT adopt GreeSerializable!
+48144:Class type must conform to GreeSerializable
+48155:net.gree.error
+48160:GreePlatform
+48167:errorHandling.authorizationFailWithOffline.message
+48168:Authorization failed due to offline and grade 0 user enabled.
+48206:An error occurred. Please force quit GREE and start the app again.
+48210:GreeWallet has not been initialized.
+48242:NSString *NSStringFromGreeNetworkReachabilityStatus(GreeNetworkReachabilityStatus)
+48243:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/http/GreeNetworkReachability.m
+48245:GreeNetworkReachability cannot mutate observers while they are being iterated.
+48268:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/sql/GreeSqlQuery.m
+48307:+[GreeScore deleteMyScoreForLeaderboard:withBlock:]
+48310:__51+[GreeScore deleteMyScoreForLeaderboard:withBlock:]_block_invoke_0
+48312:__51+[GreeScore deleteMyScoreForLeaderboard:withBlock:]_block_invoke_080
+48313:GreeScore.formattedScoreWithLeaderboard.formatString
+48316:-[GreeScore writeCacheCommitAndExecuteBlock:]
+48318:__45-[GreeScore writeCacheCommitAndExecuteBlock:]_block_invoke_0
+48320:__45-[GreeScore writeCacheCommitAndExecuteBlock:]_block_invoke_0145
+48325:T@"GreeUser",&,N,V_user
+48343:GreeWebSessionDidUpdateNotification
+48345:agreementUrl
+48348:gree.jp
+48351:GreeUUID
+48354:login
+48355:id_login
+48357:common_login
+48366:GreePopupWillLaunchNotification
+48367:GreePopupDidLaunchNotification
+48368:GreePopupWillDismissNotification
+48369:GreePopupDidDismissNotification
+48375:GreePopup
+48376:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/popup/GreePopup.m
+48397:T@"GreePopupView",R,N
+48408:-[GreeInvitePopup show]
+48409:core.popup.invite.title
+48419:T@"GreeIncentive",&,V_incentivePayload
+48421:-[GreeSharePopup show]
+48422:core.popup.share.title
+48433:-[GreeRequestServicePopup show]
+48434:core.popup.request.title
+48436:T@"GreeIncentive",&,VincentivePayload
+48439:document.title
+48440:GreePopupConnectionFailure.html
+48443:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/popup/GreePopupView.m
+48456:-[GreePopupView benchmarkWithRequest:pointName:]
+48470:titleLabel
+48471:T@"UILabel",&,N,V_titleLabel
+48478:T@"<GreePopupViewDelegate>",N,V_delegate
+48480:T@"<GreeJSCommandEnvironment>",N,V_commandEnvironment
+48482:T@"GreeJSHandler",&,N,V_handler
+48486:T@"GreeJSLoadingIndicatorView",&,N,V_loadingIndicatorView
+48506:gree_notification_logo.png
+48522:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/notification/GreeNotificationQueue.m
+48541:T@"GreeNotificationContainerView",&,N,V_notificationContainerView
+48548:GreeNotificationTypeDefaultType
+48549:GreeNotificationTypeCloseType
+48550:GreeNotificationDisplayTopPosition
+48551:GreeNotificationDisplayBottomPosition
+48552:GreeNotificationSourceNone
+48553:GreeNotificationSourceCustomMessage
+48554:GreeNotificationSourceMyLogin
+48555:GreeNotificationSourceFriendLogin
+48556:GreeNotificationSourceMyAchievementUnlocked
+48557:GreeNotificationSourceFriendAchievementUnlocked
+48558:GreeNotificationSourceMyHighScore
+48559:GreeNotificationSourceFriendHighScore
+48560:GreeNotificationSourceServiceMessage
+48561:GreeNotificationSourceServiceRequest
+48562:GreeAPSNotificationIconGreeType
+48563:GreeAPSNotificationIconApplicationType
+48564:GreeAPSNotificationIconDownloadType
+48567:gree_caret_white.png
+48570:gree_notification_close_white.png
+48579:T@"GreeNotification",&,N,V_notification
+48580:net.gree.sdk.writecache
+48582:net.gree.sdk.writecache_%@
+48584:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/caching/GreeWriteCache.m
+48585:Object must conform to GreeWriteCacheable!
+48618:T@"GreeSqlQuery",&,N,V_readCategoriesForClassQuery
+48620:T@"GreeSqlQuery",&,N,V_readCacheEntryQuery
+48622:T@"GreeSqlQuery",&,N,V_writeCacheEntryQuery
+48624:T@"GreeSqlQuery",&,N,V_deleteCacheEntryQuery
+48626:T@"GreeSqlQuery",&,N,V_purgeAllCacheEntriesOfClassAndCategoryQuery
+48628:T@"GreeSqlQuery",&,N,V_trimCacheEntriesQuery
+48630:T@"GreeSqlQuery",&,N,V_setFlagsQuery
+48633:GreeApplicationUUID
+48634:greePlatformSdk/%@/
+48650:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/authorization/GreeDeviceIdentifier.m
+48655:GreePopupConnectionFailure#reload
+48657:GreePopupConnectionFailure#checkSignalStrength
+48672:[Gree]
+48710:greesso
+48720:T@"GreeAES128",&,N,V_aes128
+48733:gree.authorization
+48739:__30-[GreeAuthorization authorize]_block_invoke_0
+48742:-[GreeAuthorization directRevoke]
+48744:__33-[GreeAuthorization directRevoke]_block_invoke_0
+48751:%@/oauth/authorize?oauth_token=%@&context=%@&tz_offset=%d&target=browser&forward_type=login&force_logout=1
+48754:GreeAuthorizationDidSuccessUpgrade
+48755:GreeAuthorizationDidCloseSSOPopup
+48756:greeapp{selfId} handled command:%@ params:%@
+48757:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/authorization/GreeAuthorization.m
+48758:__32-[GreeAuthorization popupLaunch]_block_invoke_0611
+48762:__32-[GreeAuthorization popupLaunch]_block_invoke_0665
+48765:-[GreeAuthorization startSSO:]
+48767:__30-[GreeAuthorization startSSO:]_block_invoke_0
+48768:-[GreeAuthorization startInitialTopPagePopupAuthorizeAction]
+48770:%@/?action=login&context=%@%@%@
+48771:&forward_type=login_lite
+48776:-[GreeAuthorization loadAuthorizePage:]
+48777:-[GreeAuthorization loadConfirmUpgradePage:]
+48781:-[GreeAuthorization loadReloginPage]
+48782:%@/?action=logout&relogin=1
+48784:-[GreeAuthorization getRequestTokenWithBlock:]
+48788:__46-[GreeAuthorization getRequestTokenWithBlock:]_block_invoke_0
+48790:__46-[GreeAuthorization getRequestTokenWithBlock:]_block_invoke_0773
+48792:-[GreeAuthorization getAccessTokenWithBlock:]
+48795:__45-[GreeAuthorization getAccessTokenWithBlock:]_block_invoke_0
+48797:__45-[GreeAuthorization getAccessTokenWithBlock:]_block_invoke_0792
+48801:-[GreeAuthorization openURLAction:]
+48805:-[GreeAuthorization getSSOAppIdWithBlock:]
+48808:__42-[GreeAuthorization getSSOAppIdWithBlock:]_block_invoke_0899
+48810:__42-[GreeAuthorization getSSOAppIdWithBlock:]_block_invoke_0915
+48812:-[GreeAuthorization getUUIDWithBlock:]
+48815:__38-[GreeAuthorization getUUIDWithBlock:]_block_invoke_0
+48817:__38-[GreeAuthorization getUUIDWithBlock:]_block_invoke_0932
+48824:-[GreeAuthorization registerBySMSWithPhoneNumber:countryCode:block:]
+48827:__68-[GreeAuthorization registerBySMSWithPhoneNumber:countryCode:block:]_block_invoke_0
+48829:__68-[GreeAuthorization registerBySMSWithPhoneNumber:countryCode:block:]_block_invoke_0966
+48832:-[GreeAuthorization registerByIVRWithPhoneNumber:countryCode:block:]
+48834:__68-[GreeAuthorization registerByIVRWithPhoneNumber:countryCode:block:]_block_invoke_0
+48836:__68-[GreeAuthorization registerByIVRWithPhoneNumber:countryCode:block:]_block_invoke_0981
+48838:-[GreeAuthorization upgradeBySMSWithPhoneNumber:countryCode:block:]
+48841:__67-[GreeAuthorization upgradeBySMSWithPhoneNumber:countryCode:block:]_block_invoke_0
+48843:__67-[GreeAuthorization upgradeBySMSWithPhoneNumber:countryCode:block:]_block_invoke_0996
+48845:-[GreeAuthorization upgradeByIVRWithPhoneNumber:countryCode:block:]
+48847:__67-[GreeAuthorization upgradeByIVRWithPhoneNumber:countryCode:block:]_block_invoke_0
+48849:__67-[GreeAuthorization upgradeByIVRWithPhoneNumber:countryCode:block:]_block_invoke_01009
+48852:-[GreeAuthorization confirmRegisterWithPincode:phoneNumber:countryCode:block:]
+48855:__78-[GreeAuthorization confirmRegisterWithPincode:phoneNumber:countryCode:block:]_block_invoke_01026
+48857:__78-[GreeAuthorization confirmRegisterWithPincode:phoneNumber:countryCode:block:]_block_invoke_01038
+48859:-[GreeAuthorization confirmUpgradeWithPincode:phoneNumber:countryCode:block:]
+48862:__77-[GreeAuthorization confirmUpgradeWithPincode:phoneNumber:countryCode:block:]_block_invoke_01051
+48864:__77-[GreeAuthorization confirmUpgradeWithPincode:phoneNumber:countryCode:block:]_block_invoke_01057
+48876:-[GreeAuthorization updateUserProfileWithNickname:birthday:block:]
+48879:__66-[GreeAuthorization updateUserProfileWithNickname:birthday:block:]_block_invoke_0
+48881:__66-[GreeAuthorization updateUserProfileWithNickname:birthday:block:]_block_invoke_01146
+48887:-[GreeAuthorization logPageName:block:]
+48890:__39-[GreeAuthorization logPageName:block:]_block_invoke_0
+48892:__39-[GreeAuthorization logPageName:block:]_block_invoke_01178
+48896:-[GreeAuthorization getCampaignCodeWithServiceType:block:]
+48901:__58-[GreeAuthorization getCampaignCodeWithServiceType:block:]_block_invoke_0
+48903:__58-[GreeAuthorization getCampaignCodeWithServiceType:block:]_block_invoke_01208
+48904:GreeAuthorizationAbortedByUser
+48905:login_lite
+48918:Tc,N,V_allowUserOptOutOfGREE
+48919:T@"<GreeAuthorizationDelegate>",N,V_delegate
+48925:T@"GreeHTTPClient",&,N,V_httpConsumerClient
+48927:T@"GreeHTTPClient",&,N,V_httpIdClient
+48929:T@"GreeAuthorizationPopup",&,N,V_popup
+48930:greeSSOLegacy
+48931:T@"GreeSSO",&,N,V_greeSSOLegacy
+48944:configGreeDomain
+48945:T@"NSString",N,V_configGreeDomain
+48968:greeUUID
+48969:T@"NSString",&,N,V_greeUUID
+48991:GreeNSNotificationKeyUser
+48992:GreeNSNotificationUserLogin
+48993:GreeNSNotificationUserInvalidated
+48994:GreeNSNotificationUserLogout
+48995:GreeNSNotificationKeyWillOpenNotification
+48996:GreeNSNotificationKeyDidCloseNotification
+48997:GreeNSNotificationKeyDidUpdateLocalUserNotification
+48998:GreeNSNotificationKeyDidAcquireAccessTokenNotification
+48999:GreeNSNotificationKeyDidAppStartNotification
+49025:GreePlatformCoreResources
+49026:GreePlatformCoreResources could not be found! You must include this bundle for GreePlatformSDK to function!
+49034:GreeModeratedTextUpdatedNotification
+49042:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/moderation/GreeModeratedText.m
+49054:GreeModeratedTexts
+49059:GreeUserDefaults.LocalUser
+49060:GreeUserDefaults.IsAppStarted
+49061:GreeNSNotificationKeyUpdateNickname
+49110:T@"GreeAnalyticsHeader",&,N,V_header
+49129:GreeAnalyticsQueue: Could not flush analytics data: %@
+49130:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/analytics/GreeAnalyticsQueue.m
+49131:GreeAnalyticsQueue: Unable to delete the event storage file: %@
+49147:T@"GreeAnalyticsEventArray",&,N,V_events
+49152:GreeBadgeValuesDidUpdateNotification
+49172:GreeNotificationBoardDidLaunchNotification
+49173:GreeNotificationBoardDidDismissNotification
+49176:-[GreeNotificationBoardViewController dismiss]
+49177:gree_nav_bar_modal_vertical.png
+49178:gree_nav_bar_modal_horizontal.png
+49179:-[GreeNotificationBoardViewController webView:shouldStartLoadWithRequest:navigationType:]
+49181:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/notificationboard/GreeNotificationBoardViewController.m
+49182:-[GreeNotificationBoardViewController webViewDidFinishLoad:]
+49184:notificationboadrd.navigationbar.title
+49193:T@"<GreeNotificationBoardViewControllerDelegate>",N,V_delegate
+49206:gree_btn_left_arrow_default.png
+49207:gree_btn_right_arrow_default.png
+49208:gree_btn_notifications_bubble_default.png
+49218:T@"<GreeWidgetDataSource>",N,V_dataSource
+49220:T@"GreeWidgetItem",&,N,V_dashboardItem
+49222:T@"GreeWidgetItem",&,N,V_gameMessageItem
+49224:T@"GreeWidgetItem",&,N,V_screenshotItem
+49226:T@"GreeWidgetControlItem",&,N,V_controlItem
+49235:GreeWidgetPositionTopLeft
+49236:GreeWidgetPositionBottomLeft
+49237:GreeWidgetPositionMiddleLeft
+49238:GreeWidgetPositionTopRight
+49239:GreeWidgetPositionBottomRight
+49240:GreeWidgetPositionMiddleRight
+49243:-[GreeJSInviteExternalUserCommand execute:]
+49246:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/popup/GreeJS/GreeJSSeeMoreCommand.m
+49250:GreePopupConnectionFailure#failure
+49254:-[UIWebView(GreeAdditions) showHTTPErrorMessage:loadingFlag:bodyStreamExhaustedErrorFilePath:]
+49255:view=universalmenu_top
+49263:Gree
+49265:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/categories/UIViewController+GreeAdditions.m
+49269:greeBeingDismissed
+49270:Tc,N,GgreeIsBeingDismissed,SgreeSetBeingDismissed:
+49271:greeBeingPresented
+49272:Tc,N,GgreeIsBeingPresented,SgreeSetBeingPresented:
+49276:-[GreeDashboardViewController createMenuViewController]
+49278:-[GreeDashboardViewController showNotificationView:]
+49279:-[GreeDashboardViewController dismissDashboard:]
+49299:-[GreeDashboardViewController menuController:didShowViewController:]
+49300:universalmenu_top
+49304:T@"<GreeDashboardViewControllerDelegate>",N,V_dashboardDelegate
+49314:T@"GreeJSNotificationButton",&,N,V_gameBadgeButton
+49316:T@"GreeJSNotificationButton",&,N,V_snsBadgeButton
+49318:T@"GreeJSNotificationButton",&,N,V_friendBadgeButton
+49326:T@"GreePopoverController",&,N,V_popover
+49333:GreeDashboardWillShowUniversalMenuNotification
+49334:GreeDashboardDidShowUniversalMenuNotification
+49335:GreeDashboardWillHideUniversalMenuNotification
+49336:GreeDashboardDidHideUniversalMenuNotification
+49337:-[GreeMenuNavController viewDidLoad]
+49338:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/dashboard/GreeMenuNavController.m
+49339:self.rootViewController && self.menuViewController
+49342:menuViewController
+49343:T@"UIViewController",&,N,V_menuViewController
+49344:T@"<GreeMenuNavControllerDelegate>",N,V_delegate
+49353:menuPanGesture
+49354:T@"UIPanGestureRecognizer",&,N,V_menuPanGesture
+49368:GreeWebAppCacheFileUpdatedNotification
+49369:GreeWebAppCacheCoreFilesUpdatedNotification
+49373:GreeWebAppCacheFailedToUpdatNotification
+49399:GreeWebAppCacheAllFilesUpdatedNotification
+49401:GreeWebAppCacheAllFilesUpdatedNotificationSuccessKey
+49419:GreeWebAppCacheCoreFilesUpdatedNotificationSuccessKey
+49440:-[GreeWebAppCacheManifest hasFreshManifest]
+49449:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/jskit/command/GreeJSCommand.m
+49454:T@"<GreeJSCommandEnvironment>",N,V_environment
+49456:GreeJS%@%@Command
+49485:-[GreeJSLaunchNativeAppCommand execute:]
+49489:GreeJSuserdefaults
+49502:T@"GreeSNSAPI",&,N,V_snsapi
+49505:set_view_title
+49514:T@"NSObject<GreeJSSubnavigationMenuButtonDelegate>",N,V_delegate
+49534:gree_
+49541:menuView
+49542:T@"GreeJSSubnavigationMenuView",&,N,V_menuView
+49543:T@"<GreeJSStateCommandDelegate>",N,V_delegate
+49545:GreeJSCommandError
+49546:GreeJSInputFailure
+49548:GreeJSInputSuccess
+49557:open_from_menu
+49559:-[GreeJSOpenFromMenuCommand execute:]
+49562:-[GreeJSPopViewCommand execute:]
+49565:-[GreeJSPushViewCommand execute:]
+49570:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/jskit/command/viewtransition/GreeJSShowInputViewCommand.m
+49573:GreeJS.ShowInputViewCommand.DoneButton.Title
+49576:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/jskit/command/viewtransition/GreeJSShowModalViewCommand.m
+49578:GreeJS.ShowModalViewCommand.DoneButton.Title
+49579:GreeJS.ShowModalViewCommand.CloseButton.Title
+49597:T@"GreeJSCommand",&,N,V_currentCommand
+49603:T@"GreeJSWebViewController",&,N,V_currentWebViewController
+49604:GreeJSWebViewMessageEventNotification
+49605:GreeJSWebViewMessageEventObjectKey
+49611:gree_URL_panel.png
+49612:gree_btn_eb_back_default.png
+49613:gree_btn_eb_back_highlight.png
+49614:gree_btn_eb_forward_default.png
+49615:gree_btn_eb_forward_highlight.png
+49616:gree_btn_URL_refresh_default.png
+49642:T@"GreeBadgeView",&,N,V_badgeView
+49643:GreeJS.PullToRefreshHeaderView.PullToRefresh
+49645:GreeJS.PullToRefreshHeaderView.ReleaseToRefresh
+49647:GreeJS.PullToRefreshHeaderView.NowLoading
+49649:GreeJS.PullToRefreshHeaderView.LastUpdated
+49651:gree_pull_to_refresh_arrow.png
+49659:T@"GreeJSLoadingIndicatorView",&,N,V_refreshSpinner
+49668:GreeJS.WebViewController.TakePhotoButton.Title
+49670:GreeJS.WebViewController.ChooseFromAlbumButton.Title
+49672:GreeJS.WebViewController.RemovePhotoButton.Title
+49674:GreeJS.WebViewController.CancelButton.Title
+49688:GreeJS.ExternalWebViewController.CannotFindHost.Alert.Title
+49690:GreeJS.ExternalWebViewController.CannotFindHost.Alert.Message
+49692:GreeJS.ExternalWebViewController.NotConnectedToInternet.Alert.Title
+49693:GreeJS.ExternalWebViewController.NotConnectedToInternet.Alert.Message
+49695:GreeJS.ExternalWebViewController.Failure.Alert.Title
+49696:GreeJS.ExternalWebViewController.Failure.Alert.Message
+49699:T@"GreeJSExternalAddressBarView",&,N,V_addressBar
+49701:titlelabel
+49702:titleplaceholder
+49704:titlevalue
+49707:Title
+49709:titleField
+49710:T@"UITextField",&,N,V_titleField
+49712:GreeJS.ImageConfirmationController.Title
+49718:gree_bg_texture.png
+49720:gree_btn_take_photo_default.png
+49721:gree_btn_take_photo_highlight.png
+49722:gree_btn_location_default.png
+49723:gree_btn_location_highlight.png
+49728:gree_btn_location_active.png
+49735:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/jskit/viewcontroller/GreeJSInputViewController.m
+49737:T@"GreeJSWebViewController",N,V_beforeViewController
+49739:T@"GreeJSInputViewToolbar",&,N,V_toolbar
+49746:T@"GreeJSLocationCheckedInButton",&,N,V_checkedInButton
+49750:T@"GreeJSTakePhotoActionSheet",&,N,V_imageTypeSelector
+49752:T@"GreeJSTakePhotoPickerController",&,N,V_photoPickerController
+49754:T@"GreeJSLocationUpdateActionSheet",&,N,V_updateLocationTypeSelector
+49758:T@"GreeJSLoadingIndicatorView",&,N,V_loadingIndicator
+49783:error_title
+49784:GreeJS.InputViewController.InputFailure.Alert.Title
+49786:GreeJS.InputViewController.InputFailure.NoConnection
+49788:GreeJS.InputViewController.InputFailure.UnknownError
+49790:GreeJS.InputViewController.InputFailure.Alert.Confirm
+49791:GreeJS.InputViewController.CancelAlert.Title
+49792:GreeJS.InputViewController.CancelAlert.Message
+49794:GreeJS.InputViewController.CancelAlert.Button.No
+49795:GreeJS.InputViewController.CancelAlert.Button.Yes
+49799:GreeJSDidFailWithError
+49801:GreeJSDidReady
+49802:GreeJSDidStartLoading
+49803:GreeJSDidContentsReady
+49806:-[GreeJSWebViewController(SubNavigation) onSubnavigationMenuButtonIconTap:]
+49807:-[GreeJSWebViewController webView:shouldStartLoadWithRequest:navigationType:]
+49808:-[GreeJSWebViewController webViewDidFinishLoad:]
+49809:gree_um_btn_back_default.png
+49810:gree_um_btn_back_highlight.png
+49818:T@"GreeJSWebViewController",N,V_beforeWebViewController
+49820:T@"GreeJSWebViewController",&,N,V_nextWebViewController
+49822:T@"GreeJSInputViewController",&,N,V_inputViewController
+49834:T@"GreeJSWebViewControllerPool",&,N,V_pool
+49838:T@"<GreeJSWebViewLocationDelegate>",N,V_locationDelegate
+49850:T@"GreeJSPullToRefreshHeaderView",&,N,V_pullToRefreshHeader
+49852:T@"GreeJSTakePhotoActionSheet",&,N,V_photoTypeSelector
+49856:T@"GreeJSSubnavigationView",&,N,V_subNavigationView
+49860:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/authorization/GreeConsumerProtect.m
+49863:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/GreeJS/GreeJSCloseCommand.m
+49867:GreeLocalNotificationDidReceiveNotification
+49869:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/localnotification/GreeLocalNotification.m
+49874:-[GreeLocalNotification handleLocalNotification:application:]
+49878:T@"<GreeWidgetItemDelegate>",N,V_delegate
+49901:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/GreeJS/GreeJSSetConfigCommand.m
+49907:GreeAnalyticsEventArray: URL of storage file is not a file URL:%@
+49908:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/analytics/GreeAnalyticsEventArray.m
+49909:GreeAnalyticsEventArray: Could not read data from the file:%@
+49910:GreeAnalyticsEventArray: Error writing the events to the URL:%@
+49919:-[UIViewController(GreePlatform) presentGreeDashboardWithParameters:animated:]
+49921:-[UIViewController(GreePlatform) presentGreeNotificationBoardWithType:animated:]
+49945:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/GreeJS/GreeJSDeleteCookieCommand.m
+49952:gree_loader.png
+49953:gree_loader_dark.png
+49970:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/GreeJS/GreeJSUpdateUserCommand.m
+49973:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/dashboard/GreeDashboardURLGenerator.m
+49984:T@"GreeDispatchTimer",&,N,V_mySelf
+50081:greeJSONDataWithOptions:error:
+50091:greeObjectFromJSONDataWithParseOptions:error:
+50169:T@"GreeAFImageRequestOperation",&,D,N,Saf_setImageRequestOperation:
+50170:gree.%@.agreementPopup.silent
+50171:[GreeAgreementPopup] %@=%@
+50172:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/core/agreement/GreeAgreementPopup.m
+50173:agreed
+50174:Tc,N,V_agreed
+50175:GreeModelessAlertView.noNetworkConnection.message
+50227:-[GreeBenchmark benchmarkWithParameters:path:position:pointRole:]
+50233:T@"GreeBenchmarkMapping",&,N,V_benchmarkMapping
+50336:onceAppleIapMenuPostStart
+50337:onceAppleIapMenuPostError
+50338:onceAppleIapMenuPostEnd
+50394:gree_location_header_icon.png
+50403:location.spotlist.navigation.title
+50404:navigation title
+50409:T@"GreeJSInputViewController",N,V_parent
+50427:gree-dev.net
+50449:T@"NSString",&,N,V_title
+50453:T@"<GreeJSImageScrollViewDelegate>",N,V_eventDelegate
+50456:T@"<GreeJSPhotoViewDelegate>",N,V_delegate
+50480:T@"<GreeContentDatasource>",&,N,V_content
+50483:GreeJS.PhotoViewController.Menu.ActionSheet.Save.Title
+50485:GreeJS.PhotoViewController.Menu.ActionSheet.Edit.Title
+50499:GreeJS.PhotoViewController.SavePhoto.Failure.Alert.Message
+50501:GreeJS.PhotoViewController.SavePhoto.Success.Alert.Message
+50503:GreeJS.PhotoViewController.Menu.ActionSheet.Cancel.Title
+50504:T@"<GreeJSPhotoViewControllerDelegate>",N,V_delegate
+50507:T@"GreeJSPhotoView",&,N,V_photoView
+50551:T@"GreeJSDownloadIndicatorView",&,N,V_indicator
+50566:urn:gree:photo:%d_%d
+50569:gree_nav_bar_bg_vertical.png
+50570:gree_nav_bar_bg_horizontal.png
+50616:GreeCountryCodes#locationRequired
+50618:GreeCountryCodes.plist
+50649:<%@:%p, Facebook Friends:%@, Addressbook Friends:%@, GREE Friends:%@>
+50653:gree_friends
+50658:greeFriends
+50659:T@"NSMutableArray",&,N,V_greeFriends
+50660:GreeAddressBook.md5
+50661:GreeAddressBook: Contact List
+50662:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/addressbook/GreeAddressBook.m
+50663:GreeAddressBook: Trying to get country code...
+50664:GreeAddressBook: Country code is %@
+50667:GreeAddressBook: Trying to send Address Book...
+50668:GreeAddressBook: Address Book is sent
+50669:GreeAddressBook: Address Book is not sent
+50670:GreeAddressBook: iOS 6 or newer
+50671:GreeAddressBook: iOS 5 or older
+50672:GreeAddressBook: Couldn't Access to Address Book [%@]
+50714:{    "jsonrpc":"2.0",    "method":"UniversalMenu.get",    "id":1,    "params":{      "show_game_dashboard":%@    },    "renderer":"native",    "isLoggingSkipped":false  }
+50715:greeUniversalMenuCache
+50718:Failed UniversalMenuDataLoad
+50719:T@"<GreeUniversalMenuDataDelegate>",N,V_delegate
+50727:GreeUniversalMenuSectionWillExpand
+50729:GreeUniversalMenuSectionWillCollapse
+50730:T@"GreeUniversalMenuData",&,N,V_data
+50731:GreeIconDidLoad
+50736:T@"UILabel",&,N,V_title
+50752:T@"GreeUniversalMenuViewCellSubview",&,N,V_subview
+50777:T@"GreePopoverContainerViewProperties",&,N,V_properties
+50796:T@"<GreePopoverControllerDelegate>",N,V_delegate
+50800:T@"GreePopoverContainerViewProperties",&,N,V_containerViewProperties
+50804:T@"GreeTouchableView",&,N,V_backgroundView
+50807:T@"<GreeTouchableViewDelegate>",N,V_delegate
+50845:Notification.Popupboard.Title.SNS
+50847:Notification.Popupboard.Title.Friend
+50849:Notification.Popupboard.Title.Game
+50853:T@"<GreeNotificationNavigationControllerDelegate>",N,V_delegate
+50859:T@"GreeNotificationTableViewController",&,N,V_tableViewController
+50898:GreeNotificationCell
+50906:Notification.Popupboard.Nothingfeed.Cell.Title
+50908:Notification.Popupboard.Show.All.Feed.Cell.Title
+50911:Notification.Popupboard.Section.Header.Title.Invite
+50913:Notification.Popupboard.Section.Header.Title.Other
+50915:T@"<GreeNotificationTableViewControllerDelegate>",N,V_eventDelegate
+50918:T@"GreeNotifications",&,N,V_notifications
+50961:GreeGameNotificationJsonDataCacheKey
+50962:GreeFriendNotificationJsonDataCacheKey
+50963:GreeSNSNotificationJsonDataCacheKey
+50965:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/avatarview/GreeAvatarView.m
+51061:T@"GreeNotificationTableViewCellLabel",&,N,V_mainMessageLabel
+51067:T@"GreePhoneNumberBasedUserInfo",&,N,V_userInfo
+51079:gree.navBar.btn.portrait.default.png
+51080:gree.navBar.btn.portrait.highlighted.png
+51081:gree.navBar.btn.back_icon.png
+51082:gree.default.background.png
+51094:phoneNumberBasedRegistration.alert.title
+51096:gree.regi.icon.lock.png
+51097:gree.regi.btn.blue.png
+51098:gree.regi.btn.blue.tapped.png
+51099:gree.regi.btn.white.png
+51100:gree.regi.btn.white.tapped.png
+51101:gree.notice.module.png
+51127:T@"GreeUITextField",&,N,V_nicknameTextField
+51129:T@"GreeUITextField",&,N,V_phoneNumberTextField
+51131:T@"GreeUITextField",&,N,V_pincodeTextField
+51144:T@"GreeJSLoadingIndicatorView",&,N,V_loadingView
+51187:reload_universal_menu
+51207:gree.navBar.vertical.png
+51209:phoneNumberBasedRegistration.accessDenied.title
+51211:phoneNumberBasedRegistration.pincode.title
+51231:phoneNumberBasedRegistration.profile.title
+51235:phoneNumberBasedRegistration.signUp.title
+51240:http://id.gree.net/?action=misc_tos_generic&page=terms&app_id=%@
+51247:phoneNumberBasedRegistration.upgrade.title
+51255:T@"GreeTableCellLikeView",&,N,V_birthdayCellField
+51257:T@"GreeNoInteractionUIView",&,N,V_profileContainer
+51259:T@"GreeNoInteractionUIView",&,N,V_registerContainer
+51261:T@"GreeNoInteractionUIView",&,N,V_noticeContainer
+51264:gree.reg.blueBackground.iphone5.png
+51265:gree.reg.blueBackground.png
+51266:phoneNumberBasedRegistration.top.Login
+51267:gree.onboarding.btn.default.png
+51268:gree.onboarding.btn.highlighted.png
+51271:gree.reg.blueBackground.iphone5@2x
+51274:loginButton
+51275:T@"UIButton",&,N,V_loginButton
+51278:loginRetry
+51279:Tc,N,V_loginRetry
+51280:GreeJSCloseAndLaunchIAPHistoryNotification
+51282:GreeJSCollateForDepositCommandNotification
+51284:GreeJSContactForDepositNotification
+51286:GreeJSDepositProductStartingToGainHCProcessNotification
+51288:GreeJSNoticeLaunchDepositForPaymentNotification
+51290:-[GreeJSNoticeLaunchDepositForPaymentCommand execute:]
+51294:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeJS/GreeJSShowDepositProductCommand.m
+51295:GreeWalletUpdated
+51301:failure in +[GreeWallet loadBalanceWithBlock:], block must not be nil
+51302:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWallet.m
+51303:T@"<GreeWalletDelegate>",N,V_delegate
+51305:T@"GreeWalletPayment",&,N,V_walletPayment
+51307:T@"GreeWalletDeposit",&,N,V_walletDeposit
+51309:T@"GreeWalletBalance",&,N,V_walletBalance
+51311:T@"GreeWalletPurchase",&,N,V_walletPurchase
+51313:T@"GreeWalletUserStatus",&,N,V_walletUserStatus
+51330:failure in +[GreeWallet loadCoinTypeWithBlock:], block must not be nil
+51332:failure in +[GreeWallet loadUserStatusWithParameters:], block must not be nil
+51334:-[GreeWalletDeposit launchProductListPopup]
+51336:wallet.deposit.productlist.timeout.title
+51341:-[GreeWalletDeposit launchDepositingHistoryPopup]
+51342:wallet.deposit.history.title
+51345:It may take up to an hour to issue app-specific currency. If you do not receive your currency in this time, contact GREE.
+51348:wallet.deposit.history.sub.title
+51356:localize({'collation-message'        : '%@','collation-button'         : '%@','sub-title'                : '%@','sub-message'              : '%@','see-more-message'         : '%@','see-more-loading-message' : '%@'})
+51360:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletDeposit.m
+51365:-[GreeWalletDeposit alertView:clickedButtonAtIndex:]
+51367:-[GreeWalletDeposit paymentQueue:updatedTransactions:]
+51374:wallet.deposit.canmakepayments.title
+51380:wallet.deposit.continuousgainning.title
+51394:-[GreeWalletDeposit showAlertForUserStatusVerifyingFailureWithParameters:]
+51398:wallet.deposit.userstatus.collation.title
+51402:-[GreeWalletDeposit startProductGainning]
+51405:wallet.deposit.failedskpaymentrequest.title
+51416:wallet.deposit.transactioncomplete.title
+51418:setLocalizedTitle('%@')
+51419:wallet.deposit.transactionfailed.title
+51421:wallet.deposit.transactionfailed.subtitle
+51429:wallet.deposit.transactionfailed.buttontitle
+51431:localize({'title' : '%@','sub-title' : '%@','message1' : '%@','message2' : '%@','message3' : '%@','button-title' : '%@'})
+51433:-[GreeWalletDeposit startToCollate]
+51442:GreeWallet failed to get a valid merged product list, due to error: %@
+51443:GreeWallet succeeded to get a valid merged product list: %@ 
+51444:GreeWalletDepositPrefetchManager finished with error: 
+51447:GreeWalletDepositPrefetchManager finished successfully! 
+51448:__40-[GreeWalletDeposit setupDepositModules]_block_invoke_0801
+51464:T@"GreeWalletDepositPrefetchManager",&,V_prefetchManager
+51466:T@"GreeWalletDepositIncompleteSKPaymentTransactionQueue",&,V_incompleteTransactionQueue
+51469:T@"GreeWalletDepositPopup",&,V_popup
+51473:T@"GreeWalletDepositProductsList",&,V_productsList
+51493:T@"GreeWalletDepositIAPHistoryGateway",&,V_historyGateway
+51495:T@"GreeWalletDepositIAPHistoryPopup",&,V_historyPopup
+51497:T@"GreeWalletDepositTransactionRetransmissionQueue",&,V_retransmissionQueue
+51499:T@"GreeWalletDepositProductListManager",&,V_productListManager
+51508:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletDepositIAPHistoryGateway.m
+51510:gree.wallet/%@.sqlite
+51524:T@"GreeSqlQuery",&,N,V_insertQuery
+51526:T@"GreeSqlQuery",&,N,V_selectWithOffsetQuery
+51528:T@"GreeSqlQuery",&,N,V_selectByIdQuery
+51530:T@"GreeSqlQuery",&,N,V_selectUncompletedTransactionRecordsQuery
+51532:T@"GreeSqlQuery",&,N,V_countNoCollationRecordQuery
+51534:T@"GreeSqlQuery",&,N,V_updateTransactionStataus
+51536:T@"GreeSqlQuery",&,N,V_allRecordsCountQuery
+51538:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletDepositIAPHistoryPopup.m
+51555:Awaiting GREE purchase request
+51570:wallet.deposit.history.contactbutton.title
+51572:{"id"          :"%d","title"       :"%@","status"      :"%@","date"        :"%@","button-title":"%@"}
+51588:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletDepositIncompleteSKPaymentTransactionQueue.m
+51592:wallet.deposit.popup.title
+51594:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletDepositPopup.m
+51615:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletDepositProductsList.m
+51633:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletDepositTransactionRetransmissionQueue.m
+51643:-[GreeWalletPayment popupLaunch]
+51647:-[GreeWalletPayment verifyPayment:]
+51649:__35-[GreeWalletPayment verifyPayment:]_block_invoke_0
+51655:T@"GreeWalletPaymentPopup",&,N,V_popup
+51685:wallet.payment.popup.title
+51686:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositDownloader.m
+51697:T@"GreeAFHTTPClient",&,N,V_httpClient
+51699:Product metadata from Gree's server is not NSDictionary.
+51700:Product metadata from Gree's server is empty.
+51701:All products should have a non-empty description, check your app's configuration on GREE Dev Center.
+51703:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositMetaDataDownloader.m
+51707:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositPrefetchManager.m
+51710:T@"GreeWalletDepositResourceManager",&,V_resourceManager
+51712:T@"GreeDispatchTimer",V_cacheExpireTimer
+51714:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositPrefetchProgress.m
+51720:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositProductsListTemplateDownloader.m
+51723:-[GreeWalletDepositProductsListTemplateDownloader doTask]
+51724:/?action=once_apple_iap_menu
+51725:__57-[GreeWalletDepositProductsListTemplateDownloader doTask]_block_invoke_0
+51727:__57-[GreeWalletDepositProductsListTemplateDownloader doTask]_block_invoke_090
+51732:T@"GreeAFHTTPClient",&
+51734:-[GreeWalletDepositResourceListDownloader doTask]
+51735:-[GreeWalletDepositResourceListDownloader successWithData:]
+51736:-[GreeWalletDepositResourceListDownloader failWithError:statusCode:]
+51737:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositSKProductsDownloader.m
+51739:-[GreeWalletDepositSKProductsDownloader doTask]
+51744:All SKProducts should have a non-empty localizedTitle, check if you set it on iTunes connect, or your product is under rejected status.
+51745:Download complete but missing localizedTitles in skproducts. Retrying soon.
+51748:-[GreeWalletDepositSKProductsDownloader requestDidFinish:]
+51749:-[GreeWalletDepositSKProductsDownloader request:didFailWithError:]
+51758:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositStaticFileDownloader.m
+51763:T@"GreeAFHTTPClient",&,N
+51765:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletDepositPopupBase.m
+51773:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletPurchase.m
+51774:GreeWalletPurchase: block must not be nil
+51775:-[GreeWalletPurchase purchaseProduct:block:]
+51776:-[GreeWalletPurchase paymentQueue:updatedTransactions:]
+51783:product_title
+51788:<%@:%p, productId:%@, productTitle:%@, productDescription:%@, currencyCode:%@, price:%@, iconURL:%@ tier:%@ totalAmount:%@ points:%@ isAvailable:%d>
+51790:productTitle
+51791:T@"NSString",C,N,V_productTitle
+51804:PriceListData from Gree's server is not NSDictionary.
+51805:PriceListData from Gree's server is empty.
+51806:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositPriceListDownloader.m
+51812:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWallet+ExternalUISupport.m
+51813:+[GreeWallet loadProductsWithBlock:] block must not be nil
+51815:+[GreeWallet purchaseProduct:withBlock:] block must not be nil
+51816:+[GreeWallet purchaseProduct:withBlock:] GreeWallet has not been initialized
+51817:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/prefetch/GreeWalletDepositBaseManager.m
+51824:GreeWalletProductListManagerFinishNotification
+51826:T@"GreeWalletDepositProductsList",&,V_productList
+51828:T@"GreeWalletDepositMetaDataDownloader",&,V_metaDataDownloader
+51830:T@"GreeWalletDepositSKProductsDownloader",&,V_skProductListDownloader
+51832:T@"GreeWalletDepositPriceListDownloader",&,V_priceListDownloader
+51834:T@"GreeWalletDepositProductsListTemplateDownloader",&,V_templateDownloader
+51851:T@"GreeWalletDepositResourceListDownloader",&,V_resourceListDownloader
+51853:T@"GreeWalletDepositPrefetchProgress",&,V_progress
+51858:/Users/greenativejenkins/HOME/WORK/jobs/GreePlatformSDK-iOS-Release/workspace/sdk/source/components/wallet/GreeWalletUserStatus.m
+52069:SetTitle
+52170:title
+52283:initWithRed:green:blue:alpha:
+52352:colorWithRed:green:blue:alpha:
+52460:setTitle:forState:
+52630:Invalid cHRM green point
+52756:Invalid cHRM green point specified
+53883:This collider has some illegal parameters. Choose 'Reset' in the component popup menu to fix it.
+54766:menu
+54919:To add a level to the build settings use the menu File->Build Settings...
+56775:Volume of 2nd chorus tap. This tap is 90 degrees out of phase of the first tap.  0.0 to 1.0.  Default = 0.5.
+56776:Volume of 3rd chorus tap. This tap is 90 degrees out of phase of the second tap.  0.0 to 1.0.  Default = 0.5.
+56836:StreamTitle='
+56838:TITLE
+58127:setFalloffLinear
+61510:Login time restriction
+61511:Login wksta restriction
+61533:CSC share offline
+61539:Revocation offline
+61646:Invalid menu handle
+61681:Child window menu
+61682:No system menu
+61701:Menu item not found
+61986:Media offline
+61987:Library offline
+62023:Fill offline
+62094:Cluster network already offline
+62981:Greek (Greece)
+62982:Greek
+63199:Greenlandic (Greenland)
+63735:com.facebook.sdk:ErrorLoginFailedReason
+63736:com.facebook.sdk:ErrorLoginFailedOriginalErrorCode
+63743:NativeDialogInvalidForSession
+63846:com.facebook.sdk:InlineLoginCancelled
+63847:com.facebook.sdk:ErrorLoginNotCancelled
+63895:http://login.facebook.com
+63901:FBSessionStateClosedLoginFailed
+63904:<%@: %p, state: %@, loginHandler: %p, appID: %@, urlSchemeSuffix: %@, tokenCachingStrategy:%@, expirationDate: %@, refreshDate: %@, attemptedRefreshDate: %@, permissions:%@>
+63913:loginType
+63914:Ti,V_loginType
+63921:loginHandler
+63922:T@?,C,V_loginHandler
+63929:loginDialog
+63930:T@"FBLoginDialog",&,V_loginDialog
+63937:com.facebook.sdk:TokenInformationIsFacebookLoginKey
+63938:com.facebook.sdk:TokenInformationLoginTypeLoginKey
+64002:titleSuffix
+64003:boldTitle
+64004:Tc,N,V_boldTitle
+64005:boldTitleSuffix
+64006:Tc,N,V_boldTitleSuffix
+64007:subtitle
+64011:titleSuffixLabel
+64012:T@"UILabel",&,N,V_titleSuffixLabel
+64071:itemTitleSuffixEnabled
+64072:Tc,N,V_itemTitleSuffixEnabled
+64074:itemSubtitleEnabled
+64075:Tc,N,V_itemSubtitleEnabled
+64189:FBLoginView
+64190:FacebookSDKResources.bundle/FBLoginView/images/login-button-small.png
+64191:FacebookSDKResources.bundle/FBLoginView/images/login-button-small-pressed.png
+64192:FBLV:LogInButton
+64208:T@"<FBLoginViewDelegate>",N,V_delegate
+64237:FBUserSettingsViewResources.bundle/images/loginBackground%@%@.jpg
+64243:FBUSVC:LogIn
+64253:loginLogoutButton
+64254:T@"UIButton",&,N,V_loginLogoutButton
+64255:attemptingLogin
+64256:Tc,N,V_attemptingLogin
+64266:T@"UIBarButtonItem",&,N,V_titleLabel
+68018:Greek
+68111:Greek (Greece)
+68670:Greenland
+68677:Greece
+72318:@_AudioQueueOfflineRender
+72319:@_AudioQueueSetOfflineRenderFormat
+74744:_AudioQueueOfflineRender
+74745:_AudioQueueSetOfflineRenderFormat

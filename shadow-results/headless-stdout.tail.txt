@@ -1,0 +1,300 @@
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+failed to present renderbuffer (/Users/server/.jenkins/jobs/Avenger_iOS_Distribute_2.0.x/workspace/Avenger_iOS/Classes/../../batch_build/iOS/Classes/AppController.mm:423)
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+FAILED allocating render buffer storage from gles context
+GreeLoginCheckProcess... open login form -> True : login state -> NULL
+ 
+(Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
+
+headless exit status: 124
