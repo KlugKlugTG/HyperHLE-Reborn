@@ -7569,6 +7569,7 @@ int test_CFURLCreatePropertyFromResource(void);
 int test_stat_inode_identifies_file(void);
 int test_access_mode_bits_and_TMPDIR(void);
 int test_random_device_filesystem(void);
+int test_dev_null_filesystem(void);
 int test_NSPredicate_predicateWithBlock(void);
 int test_NSString_longLongValue(void);
 int test_munmap_partial_mapping(void);
@@ -7979,6 +7980,7 @@ struct {
     FUNC_DEF(test_stat_inode_identifies_file),
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
     FUNC_DEF(test_random_device_filesystem),
+    FUNC_DEF(test_dev_null_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),
     FUNC_DEF(test_NSString_longLongValue),
     FUNC_DEF(test_NSData_base64EncodedStringWithOptions),
@@ -8318,6 +8320,77 @@ int test_random_device_filesystem(void) {
   }
   closedir(dir);
   return found == 2 ? 0 : -9;
+}
+
+// `/dev/null` is a character device that is valid to open in *every* access
+// mode, is always empty, and accepts any number of bytes written to it.
+// Guest runtimes routinely redirect logging to it, and a missing node used to
+// make those opens fail with ENOENT (silently dropping the app's output).
+int test_dev_null_filesystem(void) {
+  struct stat by_path, by_fd;
+  if (stat("/dev/null", &by_path) != 0 || !S_ISCHR(by_path.st_mode) ||
+      by_path.st_size != 0)
+    return -1;
+
+  // Reads report end-of-file immediately instead of blocking or failing.
+  int rfd = open("/dev/null", O_RDONLY);
+  if (rfd < 0)
+    return -2;
+  if (fstat(rfd, &by_fd) != 0 || by_fd.st_mode != by_path.st_mode ||
+      by_fd.st_ino != by_path.st_ino) {
+    close(rfd);
+    return -3;
+  }
+  unsigned char byte = 0x5a;
+  if (read(rfd, &byte, 1) != 0) {
+    close(rfd);
+    return -4;
+  }
+  close(rfd);
+
+  // Writes are accepted and discarded.
+  int wfd = open("/dev/null", O_WRONLY);
+  if (wfd < 0)
+    return -5;
+  if (write(wfd, "discard me", 10) != 10) {
+    close(wfd);
+    return -6;
+  }
+  close(wfd);
+
+  // O_RDWR is the mode a redirected `freopen(path, "w", stderr)` uses, and it
+  // used to fail when the node was absent entirely.
+  int rwfd = open("/dev/null", O_RDWR);
+  if (rwfd < 0)
+    return -7;
+  if (read(rwfd, &byte, 1) != 0 || write(rwfd, "x", 1) != 1) {
+    close(rwfd);
+    return -8;
+  }
+  close(rwfd);
+
+  // It must never be created, truncated or renamed into a regular file.
+  errno = 0;
+  int excl = open("/dev/null", O_RDONLY | O_CREAT | O_EXCL, 0600);
+  if (excl >= 0) {
+    close(excl);
+    return -9;
+  }
+  if (errno != EEXIST)
+    return -10;
+
+  // The node is visible in directory listings as a character device.
+  DIR *dir = opendir("/dev");
+  if (dir == NULL)
+    return -11;
+  int found = 0;
+  struct dirent *entry;
+  while ((entry = readdir(dir)) != NULL) {
+    if (strcmp(entry->d_name, "null") == 0 && entry->d_type == DT_CHR)
+      found = 1;
+  }
+  closedir(dir);
+  return found ? 0 : -12;
 }
 
 int test_NSPredicate_predicateWithBlock(void) {

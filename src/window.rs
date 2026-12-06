@@ -3862,6 +3862,19 @@ pub fn open_url(env: &mut Environment, url: &str) -> Result<(), String> {
             return Ok(());
         }
     }
+    // Headless sessions (automated runs, TestApp) have no window, and
+    // `on_parent_stack_in_coroutine` unwraps it, so routing through it would
+    // panic the whole emulator over a URL hand-off that iOS merely performs
+    // on the user's behalf. There is no shell to hand the URL to, and Apple's
+    // `-[UIApplication openURL:]` contract still reports success for a URL
+    // the system accepted, so report success and skip the host step.
+    if env.window.is_none() {
+        log!(
+            "open_url: {:?} ignored in headless mode (no host shell)",
+            url
+        );
+        return Ok(());
+    }
     env.on_parent_stack_in_coroutine(|_, _| sdl2::url::open_url(url).map_err(|e| e.to_string()))
 }
 
@@ -4105,6 +4118,21 @@ pub fn show_alert_dialog(
     let title = title.to_string();
     let message = message.to_string();
     let buttons: Vec<String> = buttons.iter().map(|s| s.to_string()).collect();
+
+    // Headless runs have no window and no way to click a dialog (the SDL
+    // call below would panic on the absent window). An alert on a real device
+    // is asynchronous anyway, so record it and report the default button,
+    // which is what a user who simply dismissed the box would produce.
+    if env.window.is_none() {
+        log!(
+            "show_alert_dialog: {:?} / {:?} (buttons {:?}) — no window in \
+             headless mode; reporting button 0",
+            title,
+            message,
+            buttons
+        );
+        return 0;
+    }
 
     env.on_parent_stack_in_coroutine(move |window, _options| {
         use sdl2::messagebox;

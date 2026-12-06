@@ -178,15 +178,20 @@ fn inode_for_path(env: &Environment, path: &str) -> ino_t {
     hash.max(1)
 }
 
-/// Darwin encodes the driver major in the high byte of the device number.
-fn random_device_stat(minor: dev_t) -> stat {
+/// `stat` for any emulated character device, given its Darwin `rdev`
+/// (the driver major in the high byte, the minor in the low bytes).
+fn char_device_stat(rdev: dev_t) -> stat {
     stat {
         st_mode: S_IFCHR | 0o666,
         st_nlink: 1,
-        st_rdev: (1 << 24) | minor,
+        st_rdev: rdev,
         st_blksize: 4096,
         ..stat::default()
     }
+}
+
+fn random_device_stat(minor: dev_t) -> stat {
+    char_device_stat((1 << 24) | minor)
 }
 
 /// Helper for [stat()] and [fstat()] that fills the data in the stat struct
@@ -224,7 +229,8 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
         | GuestFile::IpaBundleFile(_)
         | GuestFile::ResourceFile(_)
         | GuestFile::Directory
-        | GuestFile::Random(_) => file.path.clone(),
+        | GuestFile::Random(_)
+        | GuestFile::Null => file.path.clone(),
         _ => None,
     };
 
@@ -252,6 +258,9 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
         }
         GuestFile::Random(device) => {
             stat = random_device_stat(device.minor);
+        }
+        GuestFile::Null => {
+            stat = char_device_stat(crate::fs::NULL_DEVICE_RDEV);
         }
         _ => {
             // Socket / pipe / other non-file kinds: fstat() on a socket on
@@ -311,8 +320,8 @@ pub(crate) fn stat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>)
 
     let mut st = stat::default();
 
-    if let Some(minor) = env.fs.random_device_minor(guest_path) {
-        st = random_device_stat(minor);
+    if let Some(rdev) = env.fs.char_device_rdev(guest_path) {
+        st = char_device_stat(rdev);
     } else {
         if env.fs.is_dir(guest_path) {
             st.st_mode = S_IFDIR | 0o755;

@@ -51,7 +51,17 @@ enum FileLocation {
     ResourceFilePath(String),
     /// Emulated random character device, identified by its Darwin minor number.
     RandomDevice(u32),
+    /// Emulated `/dev/null`: reads as end-of-file, discards writes.
+    NullDevice,
 }
+
+/// Darwin major number of the `dev` character-device driver. `st_rdev` is
+/// `(major << 24) | minor`, which is why the emulated devices below share it.
+const CHR_DEV_MAJOR_DEV: u32 = 1;
+/// Darwin minor number of `/dev/null` within the `dev` driver. Real devices
+/// report 2 (0 and 1 are `/dev/random` and `/dev/urandom`), and a guest that
+/// checks `st_rdev` to tell the devices apart must see the same value.
+pub(crate) const NULL_DEVICE_RDEV: u32 = (CHR_DEV_MAJOR_DEV << 24) | 2;
 
 #[derive(Debug)]
 pub enum FsError {
@@ -148,16 +158,28 @@ impl FsNode {
             location: FileLocation::RandomDevice(minor),
             writeable: true,
         };
+        // `/dev/null` accepts every open mode: it is the standard sink for
+        // a descriptor an app never wants to read back (guest log
+        // redirection, `freopen(..., "w", stderr)`, SQLite's VFS probes).
+        // Without a node for it, those opens failed with ENOENT and apps
+        // silently lost logging or fell back to refused writes.
+        let null_device = FsNode::File {
+            location: FileLocation::NullDevice,
+            writeable: true,
+        };
         Self::dir()
+            .with_child("null", null_device)
             .with_child("random", random_device(0))
             .with_child("urandom", random_device(1))
     }
 
     fn node_type(&self) -> FsNodeType {
         match self {
-            FsNode::File { location: FileLocation::RandomDevice(_), .. } => {
-                FsNodeType::CharacterDevice
-            }
+            FsNode::File {
+                location:
+                    FileLocation::RandomDevice(_) | FileLocation::NullDevice,
+                ..
+            } => FsNodeType::CharacterDevice,
             FsNode::File { .. } => FsNodeType::File,
             FsNode::Directory { .. } => FsNodeType::Directory,
         }
@@ -625,6 +647,8 @@ pub enum GuestFile {
     PipeWrite(std::rc::Rc<std::cell::RefCell<PipeBuffer>>),
     /// A `/dev/random` or `/dev/urandom` character device.
     Random(RandomFile),
+    /// `/dev/null`: always at end-of-file, discards everything written.
+    Null,
 }
 
 impl GuestFile {
@@ -644,6 +668,10 @@ impl GuestFile {
         GuestFile::Directory
     }
 
+    fn null() -> GuestFile {
+        GuestFile::Null
+    }
+
     fn random(minor: u32, readable: bool, writeable: bool) -> GuestFile {
         GuestFile::Random(RandomFile {
             minor,
@@ -661,7 +689,10 @@ impl GuestFile {
                 Ok(())
             }
             // Syncing a character device is a no-op.
-            GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Ok(()),
+            GuestFile::Random(_)
+            | GuestFile::Null
+            | GuestFile::PipeRead(_)
+            | GuestFile::PipeWrite(_) => Ok(()),
             GuestFile::Socket => Err(std::io::Error::new(
                 std::io::ErrorKind::Unsupported,
                 "Sync operation not supported on socket",
@@ -679,12 +710,13 @@ impl GuestFile {
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to resize a directory as a guest file",
             )),
-            GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => {
-                Err(std::io::Error::new(
-                    std::io::ErrorKind::Unsupported,
-                    "Attempt to resize a character device or pipe",
-                ))
-            }
+            GuestFile::Random(_)
+            | GuestFile::Null
+            | GuestFile::PipeRead(_)
+            | GuestFile::PipeWrite(_) => Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "Attempt to resize a character device or pipe",
+            )),
             GuestFile::Socket => Err(std::io::Error::new(
                 std::io::ErrorKind::Unsupported,
                 "set_len not supported on socket",
@@ -708,6 +740,7 @@ impl GuestFile {
             self,
             GuestFile::Socket
                 | GuestFile::Random(_)
+                | GuestFile::Null
                 | GuestFile::PipeRead(_)
                 | GuestFile::PipeWrite(_)
         )
@@ -738,6 +771,7 @@ impl GuestFile {
             }
             GuestFile::Directory => Ok(GuestFile::Directory),
             GuestFile::Random(device) => Ok(GuestFile::Random(*device)),
+            GuestFile::Null => Ok(GuestFile::Null),
             GuestFile::PipeRead(pipe) => {
                 pipe.borrow_mut().read_handles += 1;
                 Ok(GuestFile::PipeRead(pipe.clone()))
@@ -776,6 +810,8 @@ impl Read for GuestFile {
             GuestFile::File(file) => file.read(buf),
             GuestFile::IpaBundleFile(file) => file.read(buf),
             GuestFile::ResourceFile(file) => file.get().read(buf),
+            // `/dev/null` reads as an immediate end-of-file.
+            GuestFile::Null => Ok(0),
             GuestFile::Random(device) => {
                 if !device.readable {
                     return Err(std::io::Error::from_raw_os_error(::libc::EBADF));
@@ -832,6 +868,8 @@ impl Write for GuestFile {
                 std::io::ErrorKind::PermissionDenied,
                 "Attempt to write to a read-only file",
             )),
+            // `/dev/null` swallows any number of bytes.
+            GuestFile::Null => Ok(buf.len()),
             GuestFile::Random(device) => {
                 if !device.writeable {
                     return Err(std::io::Error::from_raw_os_error(::libc::EBADF));
@@ -874,7 +912,10 @@ impl Write for GuestFile {
                 std::io::ErrorKind::PermissionDenied,
                 "Attempt to flush a read-only file",
             )),
-            GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Ok(()),
+            GuestFile::Random(_)
+            | GuestFile::Null
+            | GuestFile::PipeRead(_)
+            | GuestFile::PipeWrite(_) => Ok(()),
             GuestFile::Directory => Err(std::io::Error::new(
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to flush a directory as a guest file",
@@ -907,7 +948,7 @@ impl Seek for GuestFile {
             }
             // Seeking a character device is a no-op: the offset is
             // meaningless, so report position 0 rather than failing.
-            GuestFile::Random(_) => Ok(0),
+            GuestFile::Random(_) | GuestFile::Null => Ok(0),
             GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::Unsupported,
                 "attempt to seek a pipe",
@@ -1444,12 +1485,18 @@ impl Fs {
         matches!(self.lookup_node(path), Some(FsNode::Directory { .. }))
     }
 
-    pub(crate) fn random_device_minor(&self, path: &GuestPath) -> Option<u32> {
+    /// The Darwin `st_rdev` of the character device at `path`, if it is one:
+    /// `/dev/{null,random,urandom}`. `None` for everything else.
+    pub(crate) fn char_device_rdev(&self, path: &GuestPath) -> Option<u32> {
         match self.lookup_node(path) {
             Some(FsNode::File {
                 location: FileLocation::RandomDevice(minor),
                 ..
-            }) => Some(*minor),
+            }) => Some((CHR_DEV_MAJOR_DEV << 24) | *minor),
+            Some(FsNode::File {
+                location: FileLocation::NullDevice,
+                ..
+            }) => Some(NULL_DEVICE_RDEV),
             _ => None,
         }
     }
@@ -1484,7 +1531,9 @@ impl Fs {
                         })
                         .map_err(|_| ())
                 }
-                FileLocation::ResourceFilePath(_) | FileLocation::RandomDevice(_) => Ok(0),
+                FileLocation::ResourceFilePath(_)
+                | FileLocation::RandomDevice(_)
+                | FileLocation::NullDevice => Ok(0),
             },
             FsNode::Directory { writeable, .. } => {
                 if let Some(host_path) = writeable {
@@ -1510,7 +1559,9 @@ impl Fs {
         let node = self.lookup_node(path).ok_or(())?;
         match node {
             FsNode::File { location, .. } => match location {
-                FileLocation::RandomDevice(_) => Ok(0),
+                FileLocation::RandomDevice(_) | FileLocation::NullDevice => {
+                    Ok(0)
+                }
                 FileLocation::IpaFileRef(ipa_file_ref) => Ok(ipa_file_ref.get_size()),
                 FileLocation::Path(path) => {
                     fs::metadata(path).map(|meta| meta.len()).map_err(|_| ())
@@ -1604,8 +1655,9 @@ impl Fs {
     pub fn read_shared<P: AsRef<GuestPath>>(&self, path: P) -> Result<Rc<Vec<u8>>, ()> {
         match self.open(path.as_ref())? {
             GuestFile::IpaBundleFile(file) => Ok(file.into_bytes()),
-            // A random device has no end of file to read to.
-            GuestFile::Random(_) => Err(()),
+            // A random device has no end of file to read to, and
+            // `/dev/null` is always empty.
+            GuestFile::Random(_) | GuestFile::Null => Err(()),
             mut file => {
                 let mut result = Vec::new();
                 file.read_to_end(&mut result).map_err(|_| ())?;
@@ -1642,6 +1694,7 @@ impl Fs {
                     Ok(GuestFile::from_host_file(host_file))
                 }
                 FileLocation::RandomDevice(minor) => Ok(GuestFile::random(*minor, true, false)),
+                FileLocation::NullDevice => Ok(GuestFile::null()),
                 FileLocation::IpaFileRef(file) => Ok(GuestFile::from_ipa_file(file)),
                 FileLocation::ResourceFilePath(name) => {
                     let resource_file = handle_open_err(paths::ResourceFile::open(name), name);
@@ -1760,6 +1813,8 @@ impl Fs {
             /// Open a resource file by name.
             OpenResource(String),
             OpenRandom(u32),
+            /// Open the `/dev/null` sink.
+            OpenNull,
             /// Open a directory.
             OpenDir,
             /// Reject the request.
@@ -1849,6 +1904,9 @@ impl Fs {
                                 FileLocation::Path(p) => OpenAction::OpenPath(p.clone()),
                                 FileLocation::IpaFileRef(_) => OpenAction::OpenIpa,
                                 FileLocation::RandomDevice(minor) => OpenAction::OpenRandom(*minor),
+                                FileLocation::NullDevice => {
+                                    OpenAction::OpenNull
+                                }
                                 FileLocation::ResourceFilePath(n) => {
                                     OpenAction::OpenResource(n.clone())
                                 }
@@ -1899,6 +1957,9 @@ impl Fs {
             }
             OpenAction::OpenRandom(minor) => {
                 return Ok(GuestFile::random(minor, read, requested_write));
+            }
+            OpenAction::OpenNull => {
+                return Ok(GuestFile::null());
             }
             OpenAction::OpenDir => {
                 return Ok(GuestFile::from_directory());
@@ -2043,7 +2104,10 @@ impl Fs {
 
                 let host_path = match location {
                     FileLocation::Path(host_path) => host_path,
-                    FileLocation::RandomDevice(_) => return Err(FsError::AccessDenied),
+                    FileLocation::RandomDevice(_)
+                    | FileLocation::NullDevice => {
+                        return Err(FsError::AccessDenied);
+                    }
                     FileLocation::IpaFileRef(_) | FileLocation::ResourceFilePath(_) => panic!(),
                 };
                 handle_open_err(std::fs::remove_file(host_path), host_path);
