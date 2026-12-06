@@ -130,11 +130,19 @@ jobs:
           # build fails with "'ALooper_pollAll' is unavailable". Fetch the
           # pinned NDK when it is not there instead of substituting another one.
           wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
-          if [ ! -d "$wanted" ]; then
+          # Checking that the directory exists is not enough: the runner image
+          # may have that exact path pointing at a much newer NDK, in which
+          # case clang still sees the newer headers and the SDL build fails.
+          pinned_revision() {
+            grep -h 'Pkg.Revision' "$1/source.properties" 2>/dev/null | cut -d= -f2 | tr -d ' ' || true
+          }
+          if [ "$(pinned_revision "$wanted")" != "25.2.9519653" ]; then
+            echo "Pinned NDK missing or wrong at $wanted (found '$(pinned_revision "$wanted" || true)')"
             echo "Fetching NDK r25c"
             curl -fsSL -o "$RUNNER_TEMP/ndk.zip" \
               "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
-            unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk"
+            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk"
+            sudo rm -rf "$wanted"
             sudo mkdir -p "$(dirname "$wanted")"
             sudo ln -sfn "$RUNNER_TEMP/ndk/android-ndk-r25c" "$wanted"
           fi

@@ -1003,6 +1003,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         let delegate_class = ObjC::read_isa(delegate, &env.mem);
         let delegate_class_name = env.objc.get_class_name(delegate_class).to_owned();
         let data = CGBitmapContextGetData(env, cg_context);
+        // CGRect is packed, so referencing its fields (as format_args does)
+        // would be an unaligned reference; copy them out first.
+        let (origin_x, origin_y) = (origin.x, origin.y);
         // Guest addresses are 32-bit, so the byte count is too; guest-side
         // multiplication wraps exactly as the guest's own would.
         let byte_count = scaled_width
@@ -1020,8 +1023,8 @@ pub const CLASSES: ClassExports = objc_classes! {
             delegate_class_name,
             int_width,
             int_height,
-            origin.x,
-            origin.y,
+            origin_x,
+            origin_y,
             non_blank,
             byte_count / 4
         );
