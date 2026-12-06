@@ -6280,6 +6280,43 @@ int test_NSRange_functions(void) {
   return 0;
 }
 
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/timegm.3.html
+extern time_t timegm(struct tm *);
+
+int test_timegm_utc_conversion(void) {
+  const time_t samples[] = {INT32_MIN, -1, 0, 951782400, INT32_MAX};
+  for (unsigned i = 0; i < sizeof(samples) / sizeof(samples[0]); i++) {
+    struct tm date;
+    if (!gmtime_r(&samples[i], &date))
+      return -1;
+    int weekday = date.tm_wday;
+    int yearday = date.tm_yday;
+    date.tm_wday = -10;
+    date.tm_yday = -10;
+    date.tm_isdst = 1;
+    errno = 0;
+    if (timegm(&date) != samples[i] || errno != 0)
+      return -2;
+    if (date.tm_wday != weekday || date.tm_yday != yearday ||
+        date.tm_isdst != 0 || date.tm_gmtoff != 0 || !date.tm_zone ||
+        strcmp(date.tm_zone, "GMT") != 0)
+      return -3;
+  }
+
+  struct tm normalized = {.tm_year = 100, .tm_mon = 14,
+                          .tm_mday = 0, .tm_hour = 24};
+  if (timegm(&normalized) != 983404800 || normalized.tm_year != 101 ||
+      normalized.tm_mon != 2 || normalized.tm_mday != 1 ||
+      normalized.tm_hour != 0)
+    return -4;
+
+  struct tm outside = {.tm_year = INT_MAX, .tm_mon = INT_MAX, .tm_mday = 1};
+  errno = 0;
+  if (timegm(&outside) != (time_t)-1 || errno != EOVERFLOW)
+    return -5;
+  return 0;
+}
+
 int test_NSMutableString_deleteCharactersInRange() {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSMutableString *str = [NSMutableString stringWithUTF8String:"abc"];
@@ -7954,6 +7991,7 @@ struct {
     FUNC_DEF(test_CFURLHasDirectoryPath),
     FUNC_DEF(test_CGImage_JPEG),
     FUNC_DEF(test_NSRange_functions),
+    FUNC_DEF(test_timegm_utc_conversion),
     FUNC_DEF(test_NSMutableString_deleteCharactersInRange),
     FUNC_DEF(test_NSString_stringByReplacingOccurrencesOfString),
     FUNC_DEF(test_NSString_stringByReplacingOccurrencesOfString_options_range),
