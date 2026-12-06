@@ -1,0 +1,112 @@
+APP DIR: Payload/app0001.app/
+FILES: 447 UNCOMPRESSED: 90721603
+EXTENSIONS: png=322, (none)=64, strings=19, dll=9, nib=9, plist=6, jpg=6, assets=5, resources=3, html=2, crc=1, config=1
+=== BUNDLE ROOT
+   Default-568h@2x.png
+   Default-Landscape.png
+   Default-Landscape@2x.png
+   Default-Portrait.png
+   Default-Portrait@2x.png
+   Default.png
+   Default@2x.png
+   Icon-144.png
+   Icon-72.png
+   Icon.png
+   Icon@2x.png
+   Info.plist
+   MainWindow.nib
+   PkgInfo
+   ResourceRules.plist
+   Widow-ICPDA
+   app0001
+   app0001.crc
+   version.plist
+=== SUBDIRECTORIES (one level)
+   Data                                     32 files
+   FBUserSettingsViewResources.bundle       20 files
+   FacebookSDKResources.bundle              31 files
+   GreePlatformCoreResources.bundle         334 files
+   GreePlatformLandscapeResources.bundle    2 files
+   GreePlatformPortraitResources.bundle     2 files
+   _CodeSignature                           3 files
+=== FRAMEWORKS / DYLIBS
+=== INFO.PLIST
+   BuildMachineOSBuild = '11G63b'
+   CFBundleDevelopmentRegion = 'en'
+   CFBundleDisplayName = 'Shadow E'
+   CFBundleExecutable = 'app0001'
+   CFBundleIconFile = 'Icon.png'
+   CFBundleIconFiles = ['Icon.png', 'Icon-72.png', 'Icon-144.png', 'Icon@2x.png']
+   CFBundleIdentifier = 'com.cyberconnect2.app0001'
+   CFBundleInfoDictionaryVersion = '6.0'
+   CFBundleLocalizations = ['en', 'ja', 'zh-Hans', 'zh-Hant', 'ko', 'pt', 'ru', 'it', 'fr', 'de', 'id', 'th', 'tr', 'ar']
+   CFBundleName = 'app0001'
+   CFBundlePackageType = 'APPL'
+   CFBundleResourceSpecification = 'ResourceRules.plist'
+   CFBundleSupportedPlatforms = ['iPhoneOS']
+   CFBundleURLTypes = [{'CFBundleURLName': 'com.cyberconnect2.app0001', 'CFBundleURLSchemes': ['fb367652553315130', 'greeapp58342']}]
+   CFBundleVersion = '2.0.0'
+   DTCompiler = ''
+   DTPlatformBuild = '10A403'
+   DTPlatformName = 'iphoneos'
+   DTPlatformVersion = '6.0'
+   DTSDKBuild = '10A403'
+   DTSDKName = 'iphoneos6.0'
+   DTXcode = '0451'
+   DTXcodeBuild = '4G1004'
+   FacebookAppID = '367652553315130'
+   LSRequiresIPhoneOS = True
+   MinimumOSVersion = '5.0'
+   UIApplicationExitsOnSuspend = False
+   UIDeviceFamily = [1, 2]
+   UIFileSharingEnabled = False
+   UIInterfaceOrientation = 'UIInterfaceOrientationPortrait'
+   UIPrerenderedIcon = True
+   UIRequiredDeviceCapabilities = ['armv7']
+   UIRequiresPersistentWiFi = False
+   UIStatusBarHidden = True
+   UIStatusBarStyle = 'UIStatusBarStyleDefault'
+   UISupportedInterfaceOrientations = ['UIInterfaceOrientationPortrait']
+=== MACH-O Payload/app0001.app/app0001 17095536 bytes
+--- slice at 0: arm (sub 9) filetype 2 ncmds 50 flags 0x208085
+    segment __PAGEZERO       vm 0x00000000+0x00001000 file 0x00000000+0x00000000 sects 0
+    segment __TEXT           vm 0x00001000+0x00f4b000 file 0x00000000+0x00f4b000 sects 10
+    segment __DATA           vm 0x00f4c000+0x000f3000 file 0x00f4b000+0x000aa000 sects 21
+    segment __LINKEDIT       vm 0x0103f000+0x0005a000 file 0x00ff5000+0x00058b70 sects 0
+    min iOS 5.0.0 sdk 6.0.0
+    encryption: off 0x2000 size 0xf49000 cryptid 0
+    dylib (cmd 0x80000018) /System/Library/Frameworks/CoreMotion.framework/CoreMotion
+    dylib (cmd 0x80000018) /usr/lib/libSystem.B.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/AssetsLibrary.framework/AssetsLibrary
+    dylib (cmd 0xc) /usr/lib/libsqlite3.dylib
+    dylib (cmd 0x80000018) /System/Library/Frameworks/AdSupport.framework/AdSupport
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreText.framework/CoreText
+    dylib (cmd 0x80000018) /System/Library/Frameworks/CoreTelephony.framework/CoreTelephony
+    dylib (cmd 0xc) /System/Library/Frameworks/ImageIO.framework/ImageIO
+    dylib (cmd 0xc) /System/Library/Frameworks/Security.framework/Security
+    dylib (cmd 0xc) /System/Library/Frameworks/StoreKit.framework/StoreKit
+    dylib (cmd 0xc) /System/Library/Frameworks/MessageUI.framework/MessageUI
+    dylib (cmd 0xc) /System/Library/Frameworks/AddressBook.framework/AddressBook
+    dylib (cmd 0xc) /System/Library/Frameworks/Foundation.framework/Foundation
+    dylib (cmd 0xc) /System/Library/Frameworks/UIKit.framework/UIKit
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenGLES.framework/OpenGLES
+    dylib (cmd 0xc) /System/Library/Frameworks/QuartzCore.framework/QuartzCore
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenAL.framework/OpenAL
+    dylib (cmd 0xc) /usr/lib/libiconv.2.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+    dylib (cmd 0xc) /System/Library/Frameworks/CFNetwork.framework/CFNetwork
+    dylib (cmd 0xc) /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreLocation.framework/CoreLocation
+    dylib (cmd 0xc) /System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration
+    dylib (cmd 0x80000018) /System/Library/Frameworks/iAd.framework/iAd
+    dylib (cmd 0x80000018) /System/Library/Frameworks/CoreMedia.framework/CoreMedia
+    dylib (cmd 0x80000018) /System/Library/Frameworks/CoreVideo.framework/CoreVideo
+    dylib (cmd 0x80000018) /System/Library/Frameworks/AVFoundation.framework/AVFoundation
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+    dylib (cmd 0x80000018) /System/Library/Frameworks/GameKit.framework/GameKit
+    dylib (cmd 0x80000018) /System/Library/Frameworks/Accounts.framework/Accounts
+    dylib (cmd 0x80000018) /System/Library/Frameworks/Social.framework/Social
+    dylib (cmd 0x80000018) /System/Library/Frameworks/Twitter.framework/Twitter
+    dylib (cmd 0xc) /usr/lib/libobjc.A.dylib
+    dylib (cmd 0xc) /usr/lib/libstdc++.6.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation

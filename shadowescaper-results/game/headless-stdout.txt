@@ -1,0 +1,120 @@
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (4de85ec)
+Built from branch "arena/1f425380-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47660908457.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Shadow E
+- Version: 2.0.0
+- Identifier: com.cyberconnect2.app0001
+- Internal name (canonical): app0001.app
+- Minimum OS version: 5.0
+- Required device capabilities: armv7
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "app0001"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
+HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpriority; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getprotobyname; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterCreateStringWithAbsoluteTime; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterSetFormat; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/app0001"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fca0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcb0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcc0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcd0 (class NSNumber); continuing anyway.
+app0001[0] -> registered mono modules 0xec0ec0
+
+HyperHLE::objc::messages: Call to faked class "Flurry" (0xf959e8) class method "startSession:". Behaving as if message was sent to nil.
+-> applicationDidFinishLaunching()
+Mono path[0] = '/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed'
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE: PANIC in thread "main" at src/environment.rs:4615: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x368d8e20	 R1: 0x00e03c51	 R2: 0x00000002	 R3: 0x00000001
+	 R4: 0x00000002	 R5: 0x00000001	 R6: 0x00e015df	 R7: 0xffeffd3c
+	 R8: 0x00e03c51	 R9: 0x00e36618	R10: 0x0100fcc0	R11: 0x368d8a40
+	R12: 0x00f4dd00	 SP: 0xffeffc80	 LR: 0x00777394	 PC: 0x3647c2b4
+Dumping registers for thread #1 (blocked by Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } }))
+	 R0: 0x36665110	 R1: 0x00000000	 R2: 0x00000034	 R3: 0x010072dc
+	 R4: 0x364aae00	 R5: 0x00000000	 R6: 0x010067c4	 R7: 0x36765f5c
+	 R8: 0x00c96090	 R9: 0x00000000	R10: 0x00000000	R11: 0x01006714
+	R12: 0x00f4d65c	 SP: 0x36765f50	 LR: 0x00d30588	 PC: 0x3647aa74
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x3647c2b4 (PC)
+ 1. 0x777394 (LR)
+ 2. 0x87d3d8
+ 3. 0x997850
+ 4. 0x87da00
+ 5. 0x778488
+ 6. 0x778638
+ 7. [host function]
+ 8. 0x3058
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x3647aa74 (PC)
+ 1. 0xd30588 (LR)
+ 2. 0xc96108
+ 3. 0xd0e2ec
+ 4. 0xd2979c
+ 5. 0xd445dc
+ 6. [host function]
+ 7. [thread exit]
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+headless exit status: 1

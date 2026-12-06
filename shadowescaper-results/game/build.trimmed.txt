@@ -1,0 +1,163 @@
+### build.log (errors, 25 lines of context each)
+### build.log (warnings)
+384:warning: unused import: `DeviceOrientation`
+392:warning: unused import: `native_backtrace_lines`
+398:warning: unused import: `SystemTime`
+404:warning: type `vDSP_Length` should have an upper camel case name
+412:warning: unused import: `CFStringCompare`
+418:warning: unused import: `SafeWrite`
+424:warning: unused import: `super::ca_layer::CALayerHostObject`
+430:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+436:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+442:warning: unused import: `crate::Environment`
+448:warning: unused import: `HashSet`
+454:warning: unused import: `todo_objc_setter`
+460:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+466:warning: unused import: `crate::Environment`
+472:warning: unused import: `crate::mem::ConstVoidPtr`
+478:warning: unused import: `crate::objc::nil`
+484:warning: unused import: `WRITE_ONLY_OES`
+490:warning: unused import: `Ordering`
+496:warning: unused import: `nil`
+502:warning: unused import: `autorelease`
+508:warning: unused import: `crate::Environment`
+514:warning: unused import: `msg_class`
+520:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+526:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+532:warning: unused import: `self`
+538:warning: unused import: `crate::frameworks::uikit::ui_application`
+544:warning: unused import: `super::gles_generic::GLES`
+550:warning: unused imports: `ConstantExports` and `HostConstant`
+556:warning: type `locale_t` should have an upper camel case name
+562:warning: unused import: `Ptr`
+568:warning: unused import: `crate::abi::GuestFunction`
+574:warning: unused import: `SafeWrite`
+580:warning: unused import: `MutVoidPtr`
+586:warning: unused import: `Category`
+592:warning: unused import: `crate::gles::gles2_raw as gles2`
+598:warning: variable does not need to be mutable
+608:warning: variable does not need to be mutable
+616:warning: variable does not need to be mutable
+624:warning: variable does not need to be mutable
+632:warning: variable does not need to be mutable
+640:warning: variable does not need to be mutable
+648:warning: variable does not need to be mutable
+656:warning: variable does not need to be mutable
+664:warning: variable does not need to be mutable
+672:warning: variable does not need to be mutable
+680:warning: variable does not need to be mutable
+688:warning: unreachable expression
+705:warning: unused import: `GLES`
+711:warning: unused variable: `env`
+719:warning: unused variable: `env`
+725:warning: unnecessary `unsafe` block
+733:warning: value assigned to `press` is never read
+744:warning: value assigned to `long_pressed_icon` is never read
+753:warning: variable does not need to be mutable
+761:warning: variable does not need to be mutable
+769:warning: unnecessary `unsafe` block
+778:warning: unnecessary `unsafe` block
+787:warning: unnecessary `unsafe` block
+796:warning: unnecessary `unsafe` block
+805:warning: variable does not need to be mutable
+### build.log (last 100 lines)
+   --> src/frameworks/foundation/ns_net_service.rs:232:9
+    |
+232 |         drop(host);
+    |         ^^^^^----^
+    |              |
+    |              argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+232 -         drop(host);
+232 +         let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:260:13
+    |
+260 |             drop(host2);
+    |             ^^^^^-----^
+    |                  |
+    |                  argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+260 -             drop(host2);
+260 +             let _ = host2;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:290:5
+    |
+290 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+290 -     drop(host);
+290 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:498:5
+    |
+498 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut NSNetServiceBrowserHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+498 -     drop(host);
+498 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+  --> src/frameworks/foundation/url_protocol.rs:87:9
+   |
+87 |         drop(state);
+   |         ^^^^^-----^
+   |              |
+   |              argument has type `&mut url_protocol::State`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+87 -         drop(state);
+87 +         let _ = state;
+   |
+
+warning: `touchHLE` (lib) generated 638 warnings (run `cargo fix --lib -p touchHLE` to apply 76 suggestions)
+warning: unused dependency `windows-sys`
+   --> Cargo.toml:122:1
+    |
+122 | / windows-sys = { version = "0.61.0", features = [
+123 | |     "Win32_Foundation",
+124 | |     "Win32_System_Memory",
+125 | |     "Win32_System_Diagnostics_Debug",
+...   |
+131 | |     "Win32_UI_WindowsAndMessaging",
+132 | | ] }
+    | |___^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `windows-sys`
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 9m 35s

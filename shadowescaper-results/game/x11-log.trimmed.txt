@@ -1,0 +1,600 @@
+### results/x11-log.txt (321 lines) - first 120 lines
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (4de85ec)
+Built from branch "arena/1f425380-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47660908457.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Shadow E
+- Version: 2.0.0
+- Identifier: com.cyberconnect2.app0001
+- Internal name (canonical): app0001.app
+- Minimum OS version: 5.0
+- Required device capabilities: armv7
+- Device family: iPhone, iPad
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Default@2x.png
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not create GL context: BadAlloc (insufficient resources for operation).
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "app0001"
+HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpriority; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getprotobyname; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterCreateStringWithAbsoluteTime; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterSetFormat; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/app0001"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fca0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcb0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcc0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcd0 (class NSNumber); continuing anyway.
+app0001[0] -> registered mono modules 0xec0ec0
+
+HyperHLE::objc::messages: Call to faked class "Flurry" (0xf959e8) class method "startSession:". Behaving as if message was sent to nil.
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Default.png" exists=true
+HyperHLE::frameworks::uikit::ui_image: [RESOURCE-TRACE] UIImage path="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Default.png" bytes=Ok(4919)
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x3647db30); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: AudioOutputUnitStart(0x368db890) callback_or_buses=true, render_thread=false [this log will only be shown once]
+HyperHLE::frameworks::core_motion: No host gyroscope sensor; reporting a stationary device (zero rotation rate).
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x368d8b30 rejected: not opaque
+HyperHLE::frameworks::core_animation::composition: COMPOSITE-GEOM screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } framebuffer=640x960 viewport=(0, 0, 320, 480) orientation=Portrait
+HyperHLE::frameworks::core_animation::composition: LAYER CAEAGLLayer (0x368d6e10) delegate=UIWindow bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x368d8a70) delegate=EAGLView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x368d8b30) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((320, 480), RgbaStats { non_black: 153600, non_transparent: 153600, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 1 current=false Thread { active: true, blocked_by: Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 2 current=false Thread { active: true, blocked_by: Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 3 current=false Thread { active: true, blocked_by: GuestSleeping(Instant { tv_sec: 684, tv_nsec: 272829945 }), return_value: None }
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
+HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
+HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
+HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
+
+### interesting lines
+16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+35:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+36:HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+37:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
+38:HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
+40:HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
+41:HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+42:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
+43:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
+44:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+46:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
+47:HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
+48:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+50:HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+51:HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+52:HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
+53:HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
+54:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+55:HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
+56:HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
+57:HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
+58:HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+59:HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+60:HyperHLE::dyld: Warning: unimplemented import _getpriority; binding existing return-0 handler
+61:HyperHLE::dyld: Warning: unimplemented import _getprotobyname; binding existing return-0 handler
+62:HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+63:HyperHLE::dyld: Warning: unimplemented import _recvmsg; binding existing return-0 handler
+64:HyperHLE::dyld: Warning: unimplemented import _sendmsg; binding existing return-0 handler
+65:HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+66:HyperHLE::dyld: Warning: unimplemented import _srandomdev; binding existing return-0 handler
+67:HyperHLE::dyld: Warning: unimplemented import _utime; binding existing return-0 handler
+68:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreate; binding existing return-0 handler
+69:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorCreateMutableCopy; binding existing return-0 handler
+70:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorGetBitAtIndex; binding existing return-0 handler
+71:HyperHLE::dyld: Warning: unimplemented import _CFBitVectorSetBitAtIndex; binding existing return-0 handler
+72:HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterCreate; binding existing return-0 handler
+73:HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterCreateStringWithAbsoluteTime; binding existing return-0 handler
+74:HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterSetFormat; binding existing return-0 handler
+75:HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+76:HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+82:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fca0 (class NSNumber); continuing anyway.
+83:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcb0 (class NSNumber); continuing anyway.
+84:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcc0 (class NSNumber); continuing anyway.
+85:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcd0 (class NSNumber); continuing anyway.
+117:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
+118:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
+119:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
+120:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
+152:19. [host function]
+162: 6. [host function]
+168: 3. [host function]
+174: 3. [host function]
+182: 5. [host function]
+214:app0001[0] Error: HTTP status code: 200
+216:HyperHLE: EAGLContext 0x368d8e20 FPS: 28.92
+218:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+219:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+220:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+221:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+222:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+223:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+224:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+225:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+227:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.39
+228:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+229:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+230:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
+231:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+232:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.24
+233:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.81
+234:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+235:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
+236:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
+238:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+239:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.39
+240:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+241:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+242:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.84
+243:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+244:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
+245:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
+246:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+247:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+248:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+249:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+250:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.24
+251:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+252:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
+253:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
+254:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
+255:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+256:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
+257:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
+259:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+260:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
+261:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+262:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.37
+263:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+264:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+265:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+266:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.84
+267:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+268:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.19
+269:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+270:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+271:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+272:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+273:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+274:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+280:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
+282:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+283:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+284:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
+286:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+287:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+288:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
+289:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+290:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+291:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+292:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+293:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
+294:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+295:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+296:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
+297:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.40
+298:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+299:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+300:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+301:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
+302:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
+303:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+304:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
+305:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+306:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+312:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+313:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+314:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+315:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+316:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
+317:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+318:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+319:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+320:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
+321:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.84
+
+### file opens that failed
+
+### file opens
+
+### layer draws
+
+### touch trace
+276:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x368d6d60 view=0x368d8a40 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+277:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x368d8a40 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+278:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+279:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+308:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x368d6d60 view=0x368d8a40 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+309:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x368d8a40 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+310:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
+311:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
+
+### most frequent lines
+     90 HyperHLE: EAGLContext NxADDR FPS: N.N
+     17  N. NxADDR
+     10 N. NxADDR
+      5  N. NxADDR (PC)
+      5  N. NxADDR (LR)
+      4 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame N reached (render loop is alive)
+      4 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key NxADDR (class NSNumber); continuing anyway.
+      4 Attempting to produce stack trace for thread #N:
+      4  N. [thread exit]
+      4  N. [host function]
+      4 
+      3 HyperHLE::frameworks::opengles::eagl: DUMP-RB wrote rb_dump_N.ppm (NxADDR)
+      2 STALL-DIAG thread #N blocked_by=Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } })
+      2 STALL-DIAG thread #N blocked_by=GuestSleeping(Instant { tv_sec: N, tv_nsec: N })
+      2 STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=NxADDR lr=NxADDR tN
+      2 STALL-DIAG   last: [GreePlatform sharedInstance] receiver=NxADDR lr=NxADDR tN
+      2 STALL-DIAG   Nx [NSAutoreleasePool addObject:]
+      2 HyperHLE::window: SDL mouse-down delivered at (N, N) -> (N.N, N.N)
+      2 HyperHLE::mem: Warning: N MiB requested by guest code returning to NxADDR; the guest heap now holds N MiB
+      2 HyperHLE::mem: Warning: N MiB released; the guest heap now holds N MiB
+      2 HyperHLE::gles: Trying: Native OpenGL ES N.N
+      2 HyperHLE::gles: Creating an OpenGL ES N.N context:
+      2 HyperHLE::gles: => Success!
+      2 HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD NxADDR EAGLView hidden=false alpha=N interactive=true frame=CGRect { origin: CGPoint { x: N.N, y: N.N }, size: CGSize { width: N.N, height: N.N } }
+      2 HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=NxADDR view=NxADDR class=EAGLView point=CGPoint { x: N.N, y: N.N }
+      2 HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #N delivered to UIKit (N touch(es))
+      2 HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #N delivered to UIKit (N touch(es))
+      2 HyperHLE::frameworks::core_animation::composition: THREAD N current=false Thread { active: true, blocked_by: Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } }), return_value: None }
+      1 appN[N] Error: HTTP status code: N
+      1 appN[N] -> registered mono modules NxADDR
+      1 Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error N)
+      1 STALL-DIAG thread #N blocked_by=NotBlocked
+      1 STALL-DIAG recent objc_msgSend: N recorded, N distinct
+      1 STALL-DIAG no frame presented for N ms; current thread #N PC=NxADDR LR=NxADDR FP=NxADDR SP=NxADDR
+      1 STALL-DIAG   last: [_touchHLE_NSString retain] receiver=NxADDR lr=NxADDR tN
+      1 STALL-DIAG   last: [GreePlatformBridgeHelper setGuid:] receiver=NxADDR lr=NxADDR tN
+      1 STALL-DIAG   last: [GreePlatform directAuthorizeWithDesiredGrade:block:] receiver=NxADDR lr=NxADDR tN
+      1 STALL-DIAG   last: [GreeAuthorization sharedInstance] receiver=NxADDR lr=NxADDR tN
+      1 STALL-DIAG   Nx [_touchHLE_NSString cStringUsingEncoding:]
+      1 STALL-DIAG   Nx [_touchHLE_NSString allocWithZone:]
+      1 STALL-DIAG   Nx [_touchHLE_NSString UTFNString]
+      1 STALL-DIAG   Nx [NSData initWithBytesNoCopy:length:freeWhenDone:]
+      1 STALL-DIAG   Nx [NSData dataWithBytesNoCopy:length:]
+      1 STALL-DIAG   Nx [NSData autorelease]
+      1 STALL-DIAG   Nx [NSData allocWithZone:]
+      1 STALL-DIAG   Nx [NSAutoreleasePool release]
+      1 STALL-DIAG   Nx [NSAutoreleasePool dealloc]
+      1 STALL-DIAG   Nx [NSAutoreleasePool allocWithZone:]
+      1 No options found for this app in touchHLE_default_options.txt
+      1 Next FP is null.
+      1 N. [host function]
+      1 HyperHLE::window: Driver info: OpenGL N.N (Compatibility Profile) Mesa N.N.N-NubuntuN.N.N.N / Mesa / llvmpipe (LLVM N.N.N, N bits)
+      1 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+      1 HyperHLE::objc::messages: Call to faked class "Flurry" (NxADDR) class method "startSession:". Behaving as if message was sent to nil.
+      1 HyperHLE::mem: Dynarmic Fastmem enabled with a N-byte guarded null segment.
+      1 HyperHLE::mach_o: Skipping unsupported ARM FAT subtype NxADDR
+      1 HyperHLE::mach_o: Loading armvN slice for "libstdc++.N.dylib"
+      1 HyperHLE::mach_o: Loading armvN slice for "libsqliteN.dylib"
+      1 HyperHLE::mach_o: Loading armvN slice for "libiconv.N.dylib"
+      1 HyperHLE::mach_o: Loading armvN slice for "libgcc_s.N.dylib"
+
+### last 250 lines
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterCreate; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterCreateStringWithAbsoluteTime; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CFDateFormatterSetFormat; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _confstr; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _fsctl; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/app0001"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fca0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcb0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcc0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcd0 (class NSNumber); continuing anyway.
+app0001[0] -> registered mono modules 0xec0ec0
+
+HyperHLE::objc::messages: Call to faked class "Flurry" (0xf959e8) class method "startSession:". Behaving as if message was sent to nil.
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_file_manager: [RESOURCE-TRACE] fileExists path="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Default.png" exists=true
+HyperHLE::frameworks::uikit::ui_image: [RESOURCE-TRACE] UIImage path="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Default.png" bytes=Ok(4919)
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5 / Mesa / llvmpipe (LLVM 20.1.2, 256 bits)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x368d8a70]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x3647db30); allocating RGBA8 storage instead.
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x368d8a70 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: AudioOutputUnitStart(0x368db890) callback_or_buses=true, render_thread=false [this log will only be shown once]
+HyperHLE::frameworks::core_motion: No host gyroscope sensor; reporting a stationary device (zero rotation rate).
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer 0x368d8b30 rejected: not opaque
+HyperHLE::frameworks::core_animation::composition: COMPOSITE-GEOM screen=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } framebuffer=640x960 viewport=(0, 0, 320, 480) orientation=Portrait
+HyperHLE::frameworks::core_animation::composition: LAYER CAEAGLLayer (0x368d6e10) delegate=UIWindow bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER   CAEAGLLayer (0x368d8a70) delegate=EAGLView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=true opacity=1 bg=None contents=false pixels=false ctx=false image=None
+HyperHLE::frameworks::core_animation::composition: LAYER     CAEAGLLayer (0x368d8b30) delegate=UIImageView bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } pos=CGPoint { x: 160.0, y: 240.0 } transform=CGAffineTransform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, tx: 0.0, ty: 0.0 } hidden=false opaque=false opacity=1 bg=None contents=true pixels=false ctx=false image=Some(((320, 480), RgbaStats { non_black: 153600, non_transparent: 153600, max: 255 }))
+HyperHLE::frameworks::core_animation::composition: THREAD 0 current=true Thread { active: true, blocked_by: NotBlocked, return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 1 current=false Thread { active: true, blocked_by: Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 2 current=false Thread { active: true, blocked_by: Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }), return_value: None }
+HyperHLE::frameworks::core_animation::composition: THREAD 3 current=false Thread { active: true, blocked_by: GuestSleeping(Instant { tv_sec: 684, tv_nsec: 272829945 }), return_value: None }
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
+HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
+HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
+HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(1024x1024, internalformat=0x8c02, image_size=524288) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+STALL-DIAG no frame presented for 3004 ms; current thread #0 PC=0xc82178 LR=0xc82180 FP=0xffeff9c4 SP=0xffeff984
+STALL-DIAG thread #0 blocked_by=NotBlocked
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 687, tv_nsec: 419064442 })
+STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 687, tv_nsec: 509071175 })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0xc82178 (PC)
+ 1. 0xc82180 (LR)
+ 2. 0xc7fbac
+ 3. 0xc7fa24
+ 4. 0xc873c4
+ 5. 0xc873f0
+ 6. 0xce2838
+ 7. 0xce2a74
+ 8. 0xce2f44
+ 9. 0xce47f4
+10. 0x9f3ed0
+11. 0x9f155c
+12. 0x9ce0d8
+13. 0x9ce608
+14. 0x9ce994
+15. 0x9d23b0
+16. 0x87d070
+17. 0x777dc0
+18. 0x7781d8
+19. [host function]
+20. 0x3058
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x3647aa74 (PC)
+ 1. 0xd30588 (LR)
+ 2. 0xc96108
+ 3. 0xd0e2ec
+ 4. 0xd2979c
+ 5. 0xd445dc
+ 6. [host function]
+ 7. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x3647aa74 (PC)
+ 1. 0xab945c (LR)
+ 2. 0xad63b0
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x3647ae74 (PC)
+ 1. 0xab9860 (LR)
+ 2. 0xad6408
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x3647a5a4 (PC)
+ 1. 0xa221a0 (LR)
+ 2. 0x9d3f38
+ 3. 0x9d3f64
+ 4. 0xa2231c
+ 5. [host function]
+ 6. [thread exit]
+STALL-DIAG recent objc_msgSend: 512 recorded, 128 distinct
+STALL-DIAG   31x [NSAutoreleasePool addObject:]
+STALL-DIAG   31x [NSAutoreleasePool addObject:]
+STALL-DIAG   13x [_touchHLE_NSString allocWithZone:]
+STALL-DIAG   12x [_touchHLE_NSString cStringUsingEncoding:]
+STALL-DIAG   12x [_touchHLE_NSString UTF8String]
+STALL-DIAG   12x [NSAutoreleasePool release]
+STALL-DIAG   12x [NSData initWithBytesNoCopy:length:freeWhenDone:]
+STALL-DIAG   12x [NSData autorelease]
+STALL-DIAG   12x [NSData dataWithBytesNoCopy:length:]
+STALL-DIAG   12x [NSData allocWithZone:]
+STALL-DIAG   12x [NSAutoreleasePool allocWithZone:]
+STALL-DIAG   12x [NSAutoreleasePool dealloc]
+STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x785c1d t0
+STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x368d8e60 lr=0x785c1d t0
+STALL-DIAG   last: [GreePlatformBridgeHelper setGuid:] receiver=0x3733b5f0 lr=0x78062d t0
+STALL-DIAG   last: [_touchHLE_NSString retain] receiver=0x3733b630 lr=0x781951 t0
+STALL-DIAG   last: [GreePlatform directAuthorizeWithDesiredGrade:block:] receiver=0xf9207c lr=0x7806cf t0
+STALL-DIAG   last: [GreePlatform sharedInstance] receiver=0xf9207c lr=0x78a9d1 t0
+STALL-DIAG   last: [GreeAuthorization sharedInstance] receiver=0xf926bc lr=0x77a9bd t0
+STALL-DIAG   last: [GreePlatform sharedInstance] receiver=0xf9207c lr=0x7bc28d t0
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x368d8a70 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: PRESENT-GEOM viewport=(0, 0, 320, 480) device_family_ipad=false orientation=Portrait needs_autorot=false layer_rotation=0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: copying from the guest's bound FBO to preserve Adreno tile contents
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
+HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
+app0001[0] Error: HTTP status code: 200
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 28.92
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.39
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.24
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.81
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.80
+HyperHLE::frameworks::opengles::eagl: DUMP-RB wrote rb_dump_600.ppm (320x480)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.39
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.84
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.24
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
+HyperHLE::frameworks::opengles::eagl: DUMP-RB wrote rb_dump_1200.ppm (320x480)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.37
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.84
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.19
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+HyperHLE::window: SDL mouse-down delivered at (160, 240) -> (160.0, 240.0)
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x368d6d60 view=0x368d8a40 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x368d8a40 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
+HyperHLE::frameworks::opengles::eagl: DUMP-RB wrote rb_dump_1700.ppm (320x480)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.21
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.40
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE::window: SDL mouse-down delivered at (160, 240) -> (160.0, 240.0)
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x368d6d60 view=0x368d8a40 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x368d8a40 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
+HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.22
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.29
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.84
