@@ -53,3 +53,4 @@ xcuserdata/
 # Actions artifact hosts can read them; they must never reach trunk.
 *-results/
 *-diag-results/
+build.log

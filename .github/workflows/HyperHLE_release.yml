@@ -109,7 +109,12 @@ jobs:
         run: cargo test --target ${{ matrix.target }}
         
       - name: Build  
-        run: cargo build --target ${{ matrix.target }} --release
+        run: |
+          set -o pipefail
+          cargo build --target ${{ matrix.target }} --release 2>&1 | tee build.log || {
+            bash dev-scripts/ci-annotate-build.sh build.log || true
+            exit 1
+          }
 
       - name: Verify macOS executable architecture
         run: lipo target/${{ matrix.target }}/release/touchHLE -verify_arch ${{ matrix.arch }}
@@ -230,7 +235,15 @@ jobs:
           cmakeVersion: "~3.29.0"
 
       - name: Build
-        run: cargo build --release
+        # Job logs are served from storage that is not reachable from every
+        # environment, so the interesting part of a failed build is also
+        # republished as annotations, which are always readable.
+        run: |
+          set -o pipefail
+          cargo build --release 2>&1 | tee build.log || {
+            bash dev-scripts/ci-annotate-build.sh build.log || true
+            exit 1
+          }
 
       - name: Create bundle
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ..
@@ -341,10 +354,36 @@ jobs:
 
     - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}  
       name: Extract Android NDK  
-      run: 7z -oandroid-ndk -snld x android-ndk-r25c-linux.zip  
+      # The download sometimes yields a truncated/HTML body, and the GitHub
+      # runners' 7z cannot read the .zip format the archive actually uses.
+      # Fall back to unzip, and say so loudly when the archive is not a zip.
+      run: |
+        set -u
+        ls -l android-ndk-r25c-linux.zip
+        file android-ndk-r25c-linux.zip || true
+        if ! 7z -oandroid-ndk -snld x android-ndk-r25c-linux.zip; then
+          echo "::warning::7z could not extract the NDK archive; trying unzip"
+          unzip -q -o android-ndk-r25c-linux.zip -d android-ndk
+        fi
+        test -d android-ndk/android-ndk-r25c || {
+          echo "::error::the NDK archive did not contain android-ndk-r25c"
+          head -c 400 android-ndk-r25c-linux.zip | tr -c '[:print:]\n' '.' || true
+          exit 1
+        }
 
     - name: Link Android NDK  
-      run: ln -s $PWD'/android-ndk/android-ndk-r25c' $ANDROID_SDK_ROOT'/ndk/25.2.9519653'  
+      # On Linux runners the SDK root's ndk directory already exists; on images
+      # that pre-install a newer NDK, relinking would point Gradle at r30,
+      # which no longer has the ALooper_pollAll SDL calls.
+      run: |
+        set -eu
+        mkdir -p "$ANDROID_SDK_ROOT/ndk"
+        if [ -e "$ANDROID_SDK_ROOT/ndk/25.2.9519653" ]; then
+          echo "pinned NDK path already present: $(readlink -f "$ANDROID_SDK_ROOT/ndk/25.2.9519653")"
+        else
+          ln -s "$PWD/android-ndk/android-ndk-r25c" "$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+        fi
+        grep Pkg.Revision "$ANDROID_SDK_ROOT/ndk/25.2.9519653/source.properties" || true
 
     - name: Generate local.properties file  
       run: echo 'sdk.dir='$ANDROID_SDK_ROOT > android/local.properties  
@@ -372,7 +411,16 @@ jobs:
         cache-read-only: false
 
     - name: Build for Android  
-      run: cd android && ../gradle/gradle-8.11.1/bin/gradle assembleRelease && mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk  
+      run: |
+        set -o pipefail
+        cd android
+        ../gradle/gradle-8.11.1/bin/gradle assembleRelease 2>&1 | tee ../build.log || {
+          cd ..
+          bash dev-scripts/ci-annotate-build.sh build.log || true
+          grep -nE 'NDK|ndk|error:|FAILED' build.log | tail -40 || true
+          exit 1
+        }
+        mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk  
       env:  
         HYPERHLE_KEYSTORE_B64: ${{ secrets.HYPERHLE_KEYSTORE_B64 }}
         HYPERHLE_KEYSTORE_PASSWORD: ${{ secrets.HYPERHLE_KEYSTORE_PASSWORD }}
@@ -533,7 +581,12 @@ jobs:
         run: sh platform/ios/scripts/build-sdl-shared.sh ${{ matrix.sdk }}
 
       - name: Build the iOS app
-        run: sh platform/ios/scripts/build-host.sh ${{ matrix.sdk }} Release
+        run: |
+          set -o pipefail
+          sh platform/ios/scripts/build-host.sh ${{ matrix.sdk }} Release 2>&1 | tee build.log || {
+            bash dev-scripts/ci-annotate-build.sh build.log || true
+            exit 1
+          }
 
       - name: Package the IPAs
         if: matrix.sdk == 'iphoneos'
@@ -654,7 +707,13 @@ jobs:
         cmakeVersion: "~3.29.0"
 
     - name: Build  
-      run: cargo build --release  
+      shell: bash
+      run: |  
+        set -o pipefail  
+        cargo build --release 2>&1 | tee build.log || {  
+          bash dev-scripts/ci-annotate-build.sh build.log || true  
+          exit 1  
+        }  
 
     - name: Create bundle  
       shell: bash  
