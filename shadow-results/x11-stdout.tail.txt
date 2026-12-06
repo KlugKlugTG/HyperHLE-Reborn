@@ -21,6 +21,7 @@ GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
 
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
 GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
@@ -45,7 +46,6 @@ GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
 
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.76
 GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
@@ -146,6 +146,7 @@ GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
 
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
 GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
@@ -166,7 +167,6 @@ GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
 
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
 GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
@@ -271,6 +271,7 @@ GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
 
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.38
 GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
@@ -291,7 +292,6 @@ GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)
 
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
 GreeLoginCheckProcess... open login form -> True : login state -> NULL
  
 (Filename: /Applications/buildAgent/work/14194e8ce88cdf47/Runtime/ExportGenerated/iPhonePlayer-armv7/UnityEngineDebug.cpp Line: 43)

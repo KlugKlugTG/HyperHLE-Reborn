@@ -1,6 +1,6 @@
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (e789915)
-Built from branch "arena/2dea974f-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47662542724.
+HyperHLE UNOFFICIAL v0.2.3 (9641b29)
+Built from branch "arena/2dea974f-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47664116182.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -32,26 +32,26 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
-HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
-HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
-HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
-HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
-HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
-HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
-HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
-HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
 HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
 HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
 HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
-HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
 HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
 HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
 HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
@@ -122,62 +122,62 @@ HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering cal
 HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
 app0001[0] Error: HTTP status code: 200
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
-HyperHLE: EAGLContext 0x368d8e20 FPS: 28.96
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.77
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.66
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.85
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.41
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.81
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.71
-HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.79
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.79
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.78
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.75
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.23
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.35
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.67
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.25
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.86
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.35
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.89
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.77
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
 HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.88
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.81
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.18
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.33
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.65
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.35
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.73
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.36
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.62
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.34
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.87
 HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.74
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.46
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.76
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.82
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.20
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.23
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.38
