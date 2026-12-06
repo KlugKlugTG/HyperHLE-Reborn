@@ -292,7 +292,10 @@ jobs:
           {
             echo "### build"
             if [[ -s "$RESULT_DIR/build.txt" ]]; then
-              head -60 "$RESULT_DIR/build.txt" | cut -c 1-400
+              grep -nE 'What went wrong|FAILURE|error:|error\[|Caused by|Execution failed|Pkg.Revision|ALooper' \
+                "$RESULT_DIR/build.txt" | head -60 | cut -c 1-400 || true
+              echo "### build tail"
+              tail -20 "$RESULT_DIR/build.txt" | cut -c 1-400
             else
               echo "(no build log was kept)"
             fi
@@ -329,8 +332,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           rm -f "$RESULT_DIR/logcat.txt" "$RESULT_DIR/emulator.log"
-          # The commit only carries small text and screenshots.
-          [[ -f "$RESULT_DIR/build.txt" ]] || cp gradle-build.log "$RESULT_DIR/build.txt" 2>/dev/null || true
+          # The commit only carries small text and screenshots. build.txt is
+          # itself committed, so it must be overwritten every run: a "copy it
+          # if it is missing" guard left the previous run's log in place and
+          # made an older failure look like the current one.
+          if [[ -f gradle-build.log ]]; then
+            cp gradle-build.log "$RESULT_DIR/build.txt"
+          fi
           # The results directory is git-ignored; force-add it so results can
           # still be committed to a working branch when a sandbox cannot reach
           # the Actions artifact hosts.
