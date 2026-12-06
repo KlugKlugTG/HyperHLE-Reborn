@@ -45,13 +45,19 @@ silently translated to GLES 2.
   constraint: the app, NDK C/C++ libraries and Java code must all support the
   older API before lowering `minSdkVersion` is safe.
 - Android ABI selection ships `arm64-v8a` by default. The Gradle project and
-  Cargo/NDK mapping now accept `armeabi-v7a` for an experimental CI build, but
+  Cargo/NDK mapping now accepts `armeabi-v7a` for an experimental CI build, but
   Dynarmic's CMake source selection has only ARM64 and x86_64 JIT backends; it
   has no ARM32 host backend. Wiring an ABI name is not the same as a runnable
-  32-bit emulator. The `android_armv7_probe` workflow-dispatch input builds
-  this experiment to capture the actual compiler failure rather than silently
-  shipping an ARMv7 APK. Probe dispatch skips unrelated platform builds and
-  annotates the Android build-log tail on failure.
+  32-bit emulator. The `android_armv7_probe` workflow-dispatch input was run
+  repeatedly and has not produced an APK. An early failure was the SDL build
+  script copying its shared library before Cargo's target `deps` directory
+  existed; creating that directory advanced the build into Dynarmic compilation.
+  The latest failure is at compile time in Dynarmic's IR emitter: it bit-casts
+  64-bit values to function pointers, which are only 32 bits on ARMv7. The
+  target-gated patches also corrected an FP helper width and pointer formatting,
+  but those do not supply the missing ARM32 JIT backend. Probe dispatch skips
+  unrelated platform builds and publishes the failure log while this experiment
+  remains active.
 - Guest ARM code is currently run by Dynarmic; there is no native ARMv7 guest
   execution mode, no import-stub/trampoline HLE ABI, and no validated fixed
   guest-address `mmap(MAP_FIXED)` layout. Running iOS guest code as Android
@@ -63,11 +69,10 @@ silently translated to GLES 2.
 
 1. **Build/runtime path audit and GLES selection:** implemented the Adreno 2xx
    pre-load ANGLE exclusion, added a host preset and unit coverage for the GPU
-   classifier/preset. The standard Android AArch64 build passed in CI; the
-   prior cross-platform workflow was canceled while its macOS x86_64 job was
-   still running. An opt-in ARMv7 APK build experiment is now wired into
-   workflow dispatch; its result is pending. This sandbox has no
-   Rust toolchain. No Desire C device or legal test game is attached, so no
+   classifier/preset. The standard Android AArch64 build passed in CI. The
+   opt-in ARMv7 build experiment has been run multiple times but remains
+   unsuccessful; its latest blocker is Dynarmic's 64-bit-only JIT assumptions
+   (see above). No Desire C device or legal test game is attached, so no
    game-launch result is claimed.
 2. **Simple 2D title on the old CPU plus native GLES:** blocked until the APK
    can target an API supported by the phone and an ARMv7 Android build can
