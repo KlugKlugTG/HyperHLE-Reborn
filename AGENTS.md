@@ -58,13 +58,21 @@ hard way. These do not override the owner's rules above.
    `gh search code` subcommand; use `gh api 'search/code?q=...'` instead.
    Upstream touchHLE for code search is `repo:touchHLE/touchHLE` — the
    `hikari-no-yume/touchHLE` path returns zero hits.
-5. **Screenshots are the proof of progress.** Drive the game with
+5. **Mobile launches go through their own workflows.** `android-emulator-launch.yml`
+   builds an x86_64 APK and drives it with `adb` in an Android emulator;
+   `ios-launch.yml` builds the simulator app, installs it in a booted simulator
+   and launches it. Both put a game in the app library and set
+   `HyperHLE_auto_launch.txt` (or `HYPERHLE_AUTO_LAUNCH`), which makes the picker
+   start that game without a tap. The Android APK is a device build, so it can
+   only run in an emulator, never on the host; `HYPERHLE_ANDROID_ABIS=x86_64`
+   *replaces* the ABI list, so that build does not also need the arm64 target.
+6. **Screenshots are the proof of progress.** Drive the game with
    `dev-scripts/ai-tap-sequence.py --step "WAIT:X,Y"` (X/Y are fractions of
    the window; `-` takes a screenshot without tapping) and read the
    `step*.png`/`final.png` frames. FPS lines and "still alive" timeouts only
    prove the emulator runs — they never prove the game reached its menu or
    gameplay. Screenshots belong in workflow artifacts, not in the repo.
-6. **Style gates.** `//` comment lines wrap at 80 columns (lines containing
+7. **Style gates.** `//` comment lines wrap at 80 columns (lines containing
    URLs are exempt), code at rustfmt's default 100.
    `dev-scripts/lint.sh` enforces the comment check plus
    `cargo clippy -- --deny warnings` and `cargo doc`.
