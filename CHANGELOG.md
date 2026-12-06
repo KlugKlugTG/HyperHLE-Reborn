@@ -267,6 +267,8 @@ Quality and performance:
   - The window framebuffer no longer requests depth/stencil buffers it never uses (everything host-drawn is a flat textured quad), saving a swap chain resolution's worth of bandwidth on tile-based mobile GPUs.
   - Per-frame/per-touch `getenv`-style debug toggle checks (`TOUCHHLE_*` env vars on the present, viewport, draw-call, hit-test and touch-remap paths) are now read once and cached; previously several of them ran an environ scan with locking and allocation on every frame or touch event.
 
+- HyperHLE can now start a game without going through the app picker: `HYPERHLE_AUTO_LAUNCH` (an app file name, bundle id, display name, or `1` for "the only app in the library") names a game to hand over to directly, and on Android the same request can be placed in `HyperHLE_auto_launch.txt` in the user data directory, since an Android app process cannot be given environment variables. Only apps the picker itself would list are accepted. This is what makes an unattended launch possible on a device whose screen cannot be tapped by a script. (@arena-agent)
+
 Usability:
 
 - Opening the app picker now plays the iOS 4-style home screen unlock animation: the app icons and their labels fly in radially from outside the screen into their grid slots, with inner icons leading and outer corners settling right after.

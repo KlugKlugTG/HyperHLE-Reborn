@@ -249,7 +249,10 @@ jobs:
             head -c 400000 "$RESULT_DIR/HyperHLE_log.txt" > "$RESULT_DIR/HyperHLE_log.trimmed.txt"
             rm -f "$RESULT_DIR/HyperHLE_log.txt"
           fi
-          git add "$RESULT_DIR" 2>/dev/null || true
+          # The results directory is git-ignored; force-add it so results can
+          # still be committed to a working branch when a sandbox cannot reach
+          # the Actions artifact hosts.
+          git add -f "$RESULT_DIR" 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0

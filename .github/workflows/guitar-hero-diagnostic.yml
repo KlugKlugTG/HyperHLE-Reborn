@@ -394,7 +394,10 @@ jobs:
           done
           du -sh "$RESULT_DIR" || true
           find "$RESULT_DIR" -type f | wc -l
-          git add "$RESULT_DIR"
+          # The results directory is git-ignored; force-add it so results can
+          # still be committed to a working branch when a sandbox cannot reach
+          # the Actions artifact hosts.
+          git add -f "$RESULT_DIR" 2>/dev/null || true
           git commit -m "ci: Guitar Hero diagnostics results [skip ci]" || echo "nothing to commit"
           for attempt in 1 2 3 4 5; do
             git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break
@@ -511,7 +514,7 @@ jobs:
               tail -150 "$log" | cut -c 1-500
             } > "$out/$log.trimmed.txt"
           done
-          git add "$RESULT_DIR"
+          git add -f "$RESULT_DIR"
           git commit -m "ci: Guitar Hero test results [skip ci]" || echo "nothing to commit"
           for attempt in 1 2 3 4 5; do
             git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break

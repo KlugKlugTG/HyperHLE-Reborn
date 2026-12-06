@@ -47,3 +47,9 @@ touchHLE_pvrtc_cache/
 /dist
 xcuserdata/
 *.xcuserstate
+
+# Scratch output from the diagnostic and mobile-launch workflows. These are
+# committed to a working branch temporarily so a sandbox without access to the
+# Actions artifact hosts can read them; they must never reach trunk.
+*-results/
+*-diag-results/

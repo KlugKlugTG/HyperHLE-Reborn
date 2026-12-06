@@ -299,7 +299,10 @@ jobs:
           rm -f "$RESULT_DIR/logcat.txt" "$RESULT_DIR/emulator.log"
           # The commit only carries small text and screenshots.
           [[ -f "$RESULT_DIR/build.txt" ]] || cp gradle-build.log "$RESULT_DIR/build.txt" 2>/dev/null || true
-          git add "$RESULT_DIR" 2>/dev/null || true
+          # The results directory is git-ignored; force-add it so results can
+          # still be committed to a working branch when a sandbox cannot reach
+          # the Actions artifact hosts.
+          git add -f "$RESULT_DIR" 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0
