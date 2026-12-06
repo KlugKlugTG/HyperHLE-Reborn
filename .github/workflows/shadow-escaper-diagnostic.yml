@@ -165,6 +165,49 @@ jobs:
             > "$GITHUB_WORKSPACE/results/managed-guest-context.txt" || true
           ls -la "$GITHUB_WORKSPACE/results/"
 
+      - name: Disassemble GREE authorization entry points
+        if: always()
+        run: |
+          set +e
+          cd "$RUNNER_TEMP/shadow"
+          app=$(find extracted/Payload -maxdepth 1 -name '*.app' | head -n 1)
+          exe="$app/$(python3 -c "
+          import plistlib,sys
+          print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleExecutable'])" "$app/Info.plist")"
+          out="$GITHUB_WORKSPACE/results/objc-disasm.txt"
+          : > "$out"
+          for sel in \
+            'directAuthorizeWithDesiredGrade:block:' \
+            'authorizeWithBlock:' \
+            'startSessionQuietly' \
+            'loginWithRequestedPermissions:urlSchemeSuffix:' \
+            'xAuthLoginWithUsername:password:' \
+            'completeLoginWithResponseData:' \
+            'authorizeDidFinishWithLogin:' \
+            'startPostLoginFlow' \
+            'isAuthorized' \
+            'shouldPresentAuthorizationView:'; do
+            echo "########## selector: $sel" >> "$out"
+            addr=$(grep -A4 -F " $sel" "$GITHUB_WORKSPACE/results/objc-metadata-full.txt" | grep -m1 -oE 'imp 0x[0-9a-f]+' | awk '{print $2}')
+            echo "imp = $addr" >> "$out"
+            if [[ -n "$addr" ]]; then
+              base=$((addr & 0xfffffffe))
+              llvm-objdump --macho --disassemble --start-address=$base --stop-address=$((base + 0x240)) "$exe" >> "$out" 2>&1
+            fi
+          done
+          echo "########## nm: gr symbols" >> "$out"
+          llvm-nm --defined-only "$exe" | grep -E 'gr(Authorization|Platform|Gree|User)_' | head -40 >> "$out"
+          echo "########## disasm: gr C wrappers" >> "$out"
+          for sym in $(llvm-nm --defined-only "$exe" | grep -oE '_grPlatform_Authorize[A-Za-z_0-9]*' | head -4); do
+            addr=$(llvm-nm --defined-only "$exe" | grep -E " T ${sym}$| t ${sym}$" | awk '{print "0x"$1}')
+            echo "########## symbol: $sym @ $addr" >> "$out"
+            if [[ -n "$addr" ]]; then
+              base=$((addr & 0xfffffffe))
+              llvm-objdump --macho --disassemble --start-address=$base --stop-address=$((base + 0x1c0)) "$exe" >> "$out" 2>&1
+            fi
+          done
+          wc -l "$out"
+
       - name: Run headless
         if: always()
         run: |
@@ -308,7 +351,8 @@ jobs:
           for f in info-plist.txt file.txt dylibs.txt unit-tests.log \
                    objc-gree.txt objc-auth.txt strings-urls.txt strings-title.txt \
                    managed-gree.txt managed-title.txt msgtrace-gree.txt msgtrace-all.txt \
-                   managed-dlls.txt managed-login-context.txt managed-guest-context.txt; do
+                   managed-dlls.txt managed-login-context.txt managed-guest-context.txt \
+                   objc-disasm.txt; do
             [[ -f "results/$f" ]] && cp "results/$f" shadow-results/ || true
           done
           for f in undefined-symbols.txt headless-stdout.txt headless-log.txt \
