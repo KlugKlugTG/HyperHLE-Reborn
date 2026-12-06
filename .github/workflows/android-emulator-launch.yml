@@ -124,72 +124,51 @@ jobs:
         run: |
           set -euo pipefail
           # Gradle pins ndkVersion 25.2.9519653, but the runner image installs
-          # whatever NDK it ships (r27/r30 at the time of writing). Using that
-          # does not work: r30 removed ALooper_pollAll, which the bundled SDL2
-          # still calls. Worse, the image's ndk/<version> directories share
-          # their toolchains, so a clang reached through the pinned path still
-          # picks up the newer sysroot. So always extract our own r25c and use
-          # it both directly and through the path Gradle looks at.
-          ndk_dir="$RUNNER_TEMP/android-ndk-r25c"
-          if [ ! -f "$ndk_dir/source.properties" ]; then
-            echo "Fetching NDK r25c"
+          # whatever NDK it ships (r27/r30 at the time of writing), and its
+          # ndk/<version> trees share toolchains, so a clang reached through
+          # the pinned path picks up the newer sysroot. r30 there no longer has
+          # ALooper_pollAll, which the bundled SDL2 still calls. So make the
+          # pinned path hold a real r25c, and decide that by compiling, not by
+          # looking at the directory listing.
+          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          printf '#include <android/looper.h>\nint main(void){return ALooper_pollAll(0,0,0,0);}\n' > "$RUNNER_TEMP/looper.c"
+          looper_compiles() {
+            ( set -e
+              "$1/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+                --target=x86_64-linux-android21 -c "$RUNNER_TEMP/looper.c" \
+                -o "$RUNNER_TEMP/looper.o" ) >/dev/null 2>&1
+          }
+
+          if ! looper_compiles "$wanted"; then
+            echo "The pinned NDK path does not provide ALooper_pollAll; installing r25c"
             curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" \
               "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
-            rm -rf "$ndk_dir"
-            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
-          fi
-          test -f "$ndk_dir/source.properties"
-          grep Pkg.Revision "$ndk_dir/source.properties"
-
-          # Check that this NDK really is the one whose headers we get: compile
-          # a call to the API the SDL build needs.
-          clang_dir="$ndk_dir/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          printf '#include <android/looper.h>\nint main(void){return ALooper_pollAll(0,0,0,0);}\n' > "$RUNNER_TEMP/looper.c"
-          if ! "$clang_dir/clang" --target=x86_64-linux-android21 -c \
-                 "$RUNNER_TEMP/looper.c" -o "$RUNNER_TEMP/looper.o"; then
-            echo "::error::the extracted NDK still lacks ALooper_pollAll"
-            readlink -f "$clang_dir/clang" || true
-            exit 1
-          fi
-          echo "NDK r25c verified: ALooper_pollAll compiles"
-
-          # Gradle/AGP tell cargo-ndk and CMake to use this path, so this is
-          # the one that has to contain r25c -- not just the directory we
-          # extracted. Verify it by compiling, not by looking at it.
-          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
-          looper_compiles() {
-            local root=$1
-            ( set -e
-              "$root/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
-                --target=x86_64-linux-android21 -c "$RUNNER_TEMP/looper.c" \
-                -o "$RUNNER_TEMP/looper-wanted.o" ) >/dev/null 2>&1
-          }
-          ok=false
-          if [ -e "$wanted" ] && looper_compiles "$wanted"; then
-            ok=true
-          fi
-          if [ "$ok" != true ]; then
-            echo "Replacing $wanted with a real copy of NDK r25c"
+            rm -rf "$RUNNER_TEMP/ndk-unpacked"
+            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk-unpacked"
             sudo rm -rf "$wanted"
             sudo mkdir -p "$(dirname "$wanted")"
-            # A copy rather than a symlink: the image's NDK trees share
-            # toolchains, and a link was still resolving to the newer headers.
-            sudo cp -a "$ndk_dir" "$wanted"
+            # Move once rather than copy: two NDK trees plus the built SDL
+            # tree filled the runner's disk, and an unrelated copy step then
+            # failed with a bare "Failed to copy SDL2 dynamic library".
+            sudo cp -a "$RUNNER_TEMP/ndk-unpacked/android-ndk-r25c" "$wanted"
+            rm -rf "$RUNNER_TEMP/ndk-unpacked" "$RUNNER_TEMP/ndk.zip"
           fi
+
+          test -f "$wanted/source.properties"
           if ! looper_compiles "$wanted"; then
             echo "::error::$wanted still cannot compile ALooper_pollAll"
             ls -la "$(dirname "$wanted")" || true
-            readlink -f "$wanted/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" || true
             exit 1
           fi
-          echo "Verified: $wanted compiles ALooper_pollAll"
           grep Pkg.Revision "$wanted/source.properties" || true
+          df -h "$RUNNER_TEMP" /home/runner || true
+
           mkdir -p "$RESULT_DIR"
           {
             echo "NDK used by Gradle: $(readlink -f "$wanted")"
             grep Pkg.Revision "$wanted/source.properties" || true
-            grep Pkg.Revision "$ndk_dir/source.properties" || true
             ls -la "$(dirname "$wanted")" || true
+            df -h /home/runner || true
           } > "$RESULT_DIR/ndk.txt" 2>&1 || true
 
           echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
