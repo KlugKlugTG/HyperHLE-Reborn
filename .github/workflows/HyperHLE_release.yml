@@ -447,6 +447,22 @@ jobs:
         CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake
         HYPERHLE_ANDROID_ABIS: ${{ inputs.android_armv7_probe && 'armeabi-v7a' || 'arm64-v8a' }}
 
+    # TEMPORARY: expose the ARMv7 build failure in the branch because this
+    # environment cannot download Actions logs from GitHub's result storage.
+    - name: Save temporary ARMv7 diagnostic log
+      if: ${{ failure() && inputs.android_armv7_probe == true }}
+      run: |
+        set -euo pipefail
+        cp build.log "$RUNNER_TEMP/armv7-build.log"
+        git fetch origin "$GITHUB_REF_NAME"
+        git checkout -B "$GITHUB_REF_NAME" "origin/$GITHUB_REF_NAME"
+        cp "$RUNNER_TEMP/armv7-build.log" armv7-build-log.txt
+        git add armv7-build-log.txt
+        git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'diagnostic: capture ARMv7 Android build failure [skip ci]'
+        git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+
     - name: Apply APK v3 key-rotation lineage (if configured)
       env:
         HYPERHLE_KEY_LINEAGE_B64: ${{ secrets.HYPERHLE_KEY_LINEAGE_B64 }}
