@@ -237,6 +237,97 @@ const STALL_DIAG_CAPACITY: usize = 512;
 static STALL_DIAG_MESSAGES: std::sync::Mutex<Vec<StallDiagMessage>> =
     std::sync::Mutex::new(Vec::new());
 
+/// Selectors whose first delivery means "the guest's engine started running":
+/// Unity's `AppController startUnity:`, and the equivalent entry points of the
+/// other engines touchHLE supports. A guest that keeps presenting frames but
+/// never reaches one of these is showing its launch image forever, which looks
+/// identical to a frozen game but has a completely different cause (a launch
+/// prerequisite the guest is waiting on, e.g. an authorization hand-off).
+static ENGINE_START_SELECTORS: &[&str] = &[
+    // Unity's own `AppController`.
+    "startUnity:",
+    "startUnity",
+    "preStartUnity",
+    // Marmalade and generic C/C++ engines with a controller object.
+    "runWithArgc:argv:",
+    "runApplication",
+    // Cocos2d's director.
+    "runWithScene:",
+    "startAnimation",
+];
+
+fn note_engine_start(env: &Environment, selector: SEL) {
+    if !crate::env_flag_cached!("TOUCHHLE_STALL_DIAG") {
+        return;
+    }
+    let name = selector.as_str(&env.mem);
+    if ENGINE_START_SELECTORS.contains(&name) {
+        let _ = ENGINE_STARTED.swap(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// True once the guest asked an engine controller to start the engine.
+static ENGINE_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// `TOUCHHLE_STALL_DIAG` report for a guest that presents frames but never
+/// starts its engine.
+///
+/// A launch image (Unity's `Default.png` in an `EAGLView`) is presented by the
+/// engine's own controller before the engine runs, and the controller keeps
+/// swapping that same frame at the display refresh rate afterwards. Frame
+/// counters, FPS traces and screenshots therefore all look healthy while the
+/// game itself has not started, which makes this failure mode very hard to
+/// recognise from a log. When the guest is in that state, say so explicitly.
+pub fn warn_if_engine_never_started() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    if ENGINE_STARTED.load(Ordering::Relaxed) {
+        return;
+    }
+    // Remember when this diagnostic first ran, so the guest gets a generous
+    // head start: engines load hundreds of assets before they draw a frame,
+    // and a false warning is worse than a late one.
+    static FIRST_CHECK_MS: AtomicU64 = AtomicU64::new(0);
+    static WARNED: std::sync::atomic::AtomicBool =
+        std::sync::atomic::AtomicBool::new(false);
+    let Ok(elapsed) = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+    else {
+        return;
+    };
+    let now = elapsed.as_millis() as u64;
+    let first = FIRST_CHECK_MS.load(Ordering::Relaxed);
+    if first == 0 {
+        let _ = FIRST_CHECK_MS.compare_exchange(
+            0,
+            now,
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+        );
+        return;
+    }
+    if now.saturating_sub(first) < 30_000 {
+        return;
+    }
+    // Frames really are being presented, or this is the ordinary stall case
+    // and the regular report already explains it.
+    match crate::gles::present::ms_since_last_present() {
+        Some(since_present) if since_present <= 2_000 => {}
+        _ => return,
+    }
+    if WARNED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    log!(
+        "STALL-DIAG the guest is presenting frames but never started its \
+         engine after {} s. What is on screen is a launch image being \
+         re-presented, not gameplay: the frame counter and screenshots will \
+         look healthy forever. Look for a prerequisite the guest is waiting \
+         on before it calls the engine start selector.",
+        now.saturating_sub(first) / 1000
+    );
+}
+
 fn record_stall_diag_message(message: StallDiagMessage) {
     let Ok(mut ring) = STALL_DIAG_MESSAGES.lock() else {
         return;
@@ -315,6 +406,7 @@ fn objc_msgSend_inner(
     // active with TOUCHHLE_STALL_DIAG=1, so normal runs pay one cached flag
     // check per send.
     if crate::env_flag_cached!("TOUCHHLE_STALL_DIAG") && receiver != nil {
+        note_engine_start(env, selector);
         let class = ObjC::read_isa(receiver, &env.mem);
         record_stall_diag_message(StallDiagMessage {
             class: class.to_bits(),

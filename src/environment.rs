@@ -1626,7 +1626,14 @@ impl Environment {
             }
             // A frame has been presented: stall = >3s since the last one.
             Some(ms) if ms >= 3000 => ms,
-            Some(_) => return,
+            Some(_) => {
+                // Frames are still arriving. That is not a stall, but it can
+                // be a launch image being re-presented forever while the
+                // guest waits for something before starting its engine, so
+                // check for that before returning.
+                crate::objc::warn_if_engine_never_started();
+                return;
+            }
             // No frame ever presented: stall = >6s since guest start.
             None => {
                 let since_start = now.saturating_sub(FIRST_SEEN_MS.load(Ordering::Relaxed));

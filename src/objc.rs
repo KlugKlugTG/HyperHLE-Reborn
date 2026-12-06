@@ -66,6 +66,7 @@ pub use exceptions::{
 pub use messages::{
     autorelease, dump_stall_diag_messages, msg, msg_class, msg_send, msg_send_no_initialize,
     msg_send_no_type_checking, msg_send_super2, msg_super, objc_super, release, retain,
+    warn_if_engine_never_started,
 };
 pub use methods::{HostIMP, IMP};
 pub use objects::{
