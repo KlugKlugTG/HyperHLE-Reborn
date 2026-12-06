@@ -15,7 +15,8 @@ use crate::frameworks::core_graphics::cg_affine_transform::{
     CGAffineTransform, CGAffineTransformIdentity,
 };
 use crate::frameworks::core_graphics::cg_bitmap_context::{
-    CGBitmapContextCreate, CGBitmapContextGetHeight, CGBitmapContextGetWidth,
+    CGBitmapContextCreate, CGBitmapContextGetData, CGBitmapContextGetHeight,
+    CGBitmapContextGetWidth,
 };
 use crate::frameworks::core_graphics::cg_color::{CGColorHostObject, CGColorRef};
 use crate::frameworks::core_graphics::cg_color_space::CGColorSpaceCreateDeviceRGB;
@@ -994,6 +995,40 @@ pub const CLASSES: ClassExports = objc_classes! {
     CGContextTranslateCTM(env, cg_context, -origin.x, -origin.y);
     CGContextClearRect(env, cg_context, CGRect { origin, size });
     () = msg![env; delegate drawLayer:this inContext:cg_context];
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_LAYER_DRAW") {
+        // "The view exists but nothing appears" is either "the layer is never
+        // displayed" or "it is displayed and draws nothing". This separates the
+        // two: a layer whose bitmap is still blank after drawLayer: painted
+        // nothing, whatever frames it reports.
+        let delegate_class = ObjC::read_isa(delegate, &env.mem);
+        let delegate_class_name = env.objc.get_class_name(delegate_class).to_owned();
+        let data = CGBitmapContextGetData(env, cg_context);
+        // CGRect is packed, so referencing its fields (as format_args does)
+        // would be an unaligned reference; copy them out first.
+        let (origin_x, origin_y) = (origin.x, origin.y);
+        // Guest addresses are 32-bit, so the byte count is too; guest-side
+        // multiplication wraps exactly as the guest's own would.
+        let byte_count = scaled_width
+            .wrapping_mul(scaled_height)
+            .wrapping_mul(4);
+        let non_blank = if data.is_null() || byte_count == 0 {
+            0
+        } else {
+            let bytes = env.mem.bytes_at(data.cast(), byte_count);
+            bytes.chunks_exact(4).filter(|p| p[3] != 0).count()
+        };
+        log!(
+            "LAYER-DRAW {:?} {} {}x{} at {:.1},{:.1} painted={}/{}",
+            this,
+            delegate_class_name,
+            int_width,
+            int_height,
+            origin_x,
+            origin_y,
+            non_blank,
+            byte_count / 4
+        );
+    }
     CGContextRestoreGState(env, cg_context);
 }
 

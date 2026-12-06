@@ -136,6 +136,41 @@ fn last_app_record_path() -> PathBuf {
     paths::user_data_base_path().join(paths::LAST_APP_FILE)
 }
 
+/// `HYPERHLE_AUTO_LAUNCH` names an app (file name, or a bundle id) inside the
+/// apps directory to start immediately, bypassing the home screen. `1` means
+/// "the only app there is". Only apps the picker itself would list are
+/// accepted, so this can't be used to run something outside the apps folder.
+fn auto_launch_app(apps_dir: &Path) -> Option<PathBuf> {
+    // Android cannot set environment variables on the app process, so the same
+    // request can also be written to a file in the user data directory.
+    let request = match std::env::var("HYPERHLE_AUTO_LAUNCH") {
+        Ok(value) => value,
+        Err(_) => std::fs::read_to_string(
+            paths::user_data_base_path().join(paths::AUTO_LAUNCH_FILE),
+        )
+        .ok()?,
+    };
+    let request = request.trim().to_string();
+    let request = request.as_str();
+    if request.is_empty() || request == "0" {
+        return None;
+    }
+    let apps = enumerate_apps(apps_dir).ok()?;
+    if request == "1" {
+        return match apps.as_slice() {
+            [only] => Some(only.path.clone()),
+            _ => None,
+        };
+    }
+    apps.iter()
+        .find(|app| {
+            app.path.file_name().is_some_and(|name| name == request)
+                || app.bundle_id == request
+                || app.display_name == request
+        })
+        .map(|app| app.path.clone())
+}
+
 fn read_last_app_path() -> Option<PathBuf> {
     let value = std::fs::read_to_string(last_app_record_path()).ok()?;
     Some(PathBuf::from(value.trim()))
@@ -147,8 +182,16 @@ fn remember_last_app_path(path: &Path) {
     }
 }
 
+/// App picker entry point. `auto_launch` names an app to start without showing
+/// the home screen, which is how CI (and the simulator) starts a game on a
+/// device where tapping the icon is not scriptable.
 pub fn app_picker(options: Options, show_lock_screen: bool) -> Result<(PathBuf, Vec<String>), String> {
     let apps_dir = paths::user_data_base_path().join(paths::APPS_DIR);
+    if let Some(app_path) = auto_launch_app(&apps_dir) {
+        echo!("Auto-launching: {}", app_path.display());
+        remember_last_app_path(&app_path);
+        return Ok((app_path, Vec::new()));
+    }
 
     let apps: Result<Vec<AppInfo>, String> = if !apps_dir.is_dir() {
         Err(format!("The {} directory couldn't be found. Check you're running HyperHLE from the right directory.", apps_dir.display()))

@@ -151,15 +151,15 @@ fn screen_trait_values(env: &mut crate::Environment) -> (NSInteger, NSInteger, N
             1.0,
         );
     }
-    let idiom = if env.window().device_family().is_ipad() {
+    let idiom = if env.device_family().is_ipad() {
         UI_USER_INTERFACE_IDIOM_PAD
     } else {
         UI_USER_INTERFACE_IDIOM_PHONE
     };
     let landscape = matches!(
-        env.window().current_rotation(),
-        crate::window::DeviceOrientation::LandscapeLeft
-            | crate::window::DeviceOrientation::LandscapeRight
+        env.window.as_ref().map(|window| window.current_rotation()),
+        Some(crate::window::DeviceOrientation::LandscapeLeft)
+            | Some(crate::window::DeviceOrientation::LandscapeRight)
     );
     let (horizontal, vertical) = if idiom == UI_USER_INTERFACE_IDIOM_PAD {
         (
@@ -181,7 +181,9 @@ fn screen_trait_values(env: &mut crate::Environment) -> (NSInteger, NSInteger, N
         idiom,
         horizontal,
         vertical,
-        env.window().screen_scale() as CGFloat,
+        env.window
+            .as_ref()
+            .map_or(1.0, |window| window.screen_scale()) as CGFloat,
     )
 }
 

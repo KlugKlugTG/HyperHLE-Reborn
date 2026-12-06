@@ -1,0 +1,560 @@
+### unit-test.log (5296 lines) - errors and warnings
+11:warning: unused import: `DeviceOrientation`
+19:warning: unused import: `native_backtrace_lines`
+25:warning: unused import: `SystemTime`
+31:warning: type `vDSP_Length` should have an upper camel case name
+39:warning: unused import: `CFStringCompare`
+45:warning: unused import: `SafeWrite`
+51:warning: unused import: `super::ca_layer::CALayerHostObject`
+57:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+63:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+69:warning: unused import: `crate::Environment`
+75:warning: unused import: `HashSet`
+81:warning: unused import: `todo_objc_setter`
+87:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+93:warning: unused import: `crate::Environment`
+99:warning: unused import: `crate::mem::ConstVoidPtr`
+105:warning: unused import: `crate::objc::nil`
+111:warning: unused import: `WRITE_ONLY_OES`
+117:warning: unused import: `Ordering`
+123:warning: unused import: `nil`
+129:warning: unused import: `autorelease`
+135:warning: unused import: `crate::Environment`
+141:warning: unused import: `msg_class`
+147:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+153:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+159:warning: unused import: `self`
+165:warning: unused import: `crate::frameworks::uikit::ui_application`
+171:warning: unused import: `super::gles_generic::GLES`
+177:warning: unused imports: `ConstantExports` and `HostConstant`
+183:warning: type `locale_t` should have an upper camel case name
+189:warning: unused import: `Ptr`
+195:warning: unused import: `crate::abi::GuestFunction`
+201:warning: unused import: `SafeWrite`
+207:warning: unused import: `MutVoidPtr`
+213:warning: unused import: `crate::gles::gles2_raw as gles2`
+219:warning: unnecessary parentheses around method argument
+232:warning: variable does not need to be mutable
+242:warning: variable does not need to be mutable
+250:warning: variable does not need to be mutable
+258:warning: variable does not need to be mutable
+266:warning: variable does not need to be mutable
+274:warning: variable does not need to be mutable
+282:warning: variable does not need to be mutable
+290:warning: variable does not need to be mutable
+298:warning: variable does not need to be mutable
+306:warning: variable does not need to be mutable
+314:warning: variable does not need to be mutable
+322:warning: unreachable expression
+339:warning: unused import: `GLES`
+345:warning: value assigned to `regs` is never read
+354:warning: unused variable: `env`
+362:warning: unused variable: `env`
+368:warning: unnecessary `unsafe` block
+376:warning: value assigned to `press` is never read
+385:warning: value assigned to `long_pressed_icon` is never read
+394:warning: variable does not need to be mutable
+402:warning: variable does not need to be mutable
+410:warning: unnecessary `unsafe` block
+419:warning: unnecessary `unsafe` block
+428:warning: unnecessary `unsafe` block
+437:warning: unnecessary `unsafe` block
+446:warning: variable does not need to be mutable
+454:warning: unused variable: `error`
+494:warning: unused variable: `matches_txt`
+500:warning: unused variable: `matches_a`
+506:warning: variable does not need to be mutable
+514:warning: variable does not need to be mutable
+522:warning: variable does not need to be mutable
+530:warning: variable does not need to be mutable
+538:warning: variable does not need to be mutable
+546:warning: unreachable pattern
+556:warning: unused variable: `buffer`
+596:warning: unused variable: `domain_name`
+636:warning: unused variable: `abs`
+642:warning: unused variable: `bounds`
+682:warning: value assigned to `settings` is never read
+690:warning: unreachable pattern
+699:warning: unused variable: `field_bg_pos_adj`
+705:warning: unused variable: `search_text_pos_adj`
+711:warning: unused variable: `state`
+751:warning: unused variable: `new_filename`
+757:warning: unnecessary `unsafe` block
+763:warning: unused variable: `idx_start`
+769:warning: unused variable: `window`
+775:warning: unused variable: `name`
+781:warning: unnecessary `unsafe` block
+787:warning: variable `text_vmaddr` is assigned to, but never used
+795:warning: value assigned to `text_vmaddr` is never read
+803:warning: unreachable pattern
+811:warning: unused variable: `EAFNOSUPPORT`
+826:warning: value assigned to `count` is never read
+835:warning: unused variable: `env`
+841:warning: unused variable: `env`
+847:warning: unused variable: `env`
+853:warning: unreachable pattern
+862:warning: unreachable pattern
+871:warning: variable does not need to be mutable
+879:warning: unused variable: `enabled`
+885:warning: unused variable: `mem`
+891:warning: variable does not need to be mutable
+899:warning: unused variable: `abs`
+905:warning: variable does not need to be mutable
+913:warning: unused variable: `vx`
+919:warning: unused variable: `vy`
+925:warning: type `GLKMatrix4` is more private than the item `GLKMatrix4Invert`
+942:warning: function `open_content_uri` is never used
+950:warning: method `magic_cookie` is never used
+959:warning: function `average_power_db` is never used
+965:warning: method `icon_path` is never used
+974:warning: type alias `SwiftFnCache` is never used
+980:warning: type alias `SwiftDataSlots` is never used
+986:warning: function `swift_force_load` is never used
+992:warning: variant `Destructive` is never constructed
+1000:warning: field `core_foundation` is never read
+1009:warning: constant `kFFTRadix2` is never used
+1015:warning: constant `kAudioFileNotOptimizedError` is never used
+1021:warning: constant `kAudioFileInvalidChunkError` is never used
+1027:warning: constant `kAudioFileInvalidFileError` is never used
+1033:warning: constant `kAudioFileEndOfFileError` is never used
+1039:warning: constant `kAudioFileWritePermission` is never used
+1045:warning: constant `kAudioFileReadWritePermission` is never used
+1051:warning: constant `kAudioServicesBadSystemSoundIDError` is never used
+1057:warning: constant `kAudioSessionCategory_AmbientSound` is never used
+1063:warning: constant `kAudioUnitScope_Group` is never used
+1069:warning: constant `kAudioUnitScope_Part` is never used
+1075:warning: constant `kAudioUnitScope_Note` is never used
+1081:warning: constant `kAudioUnitProperty_ParameterList` is never used
+1087:warning: constant `kAudioUnitProperty_ParameterInfo` is never used
+1093:warning: constant `kAudioUnitProperty_CPULoad` is never used
+1099:warning: constant `kAudioUnitProperty_SupportedNumChannels` is never used
+1105:warning: constant `kAudioUnitProperty_ParameterValueStrings` is never used
+1111:warning: constant `kAudioUnitProperty_TailTime` is never used
+1117:warning: constant `kAudioUnitProperty_FactoryPresets` is never used
+1123:warning: constant `kAudioUnitProperty_RenderQuality` is never used
+1129:warning: constant `kAudioUnitProperty_HostCallbacks` is never used
+1135:warning: constant `kAudioUnitProperty_ElementName` is never used
+1141:warning: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
+1147:warning: constant `kAudioUnitProperty_PresentPreset` is never used
+1153:warning: constant `kAudioUnitProperty_DependentParameters` is never used
+1159:warning: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
+1165:warning: constant `kAudioUnitProperty_FrequencyResponse` is never used
+1171:warning: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
+1177:warning: constant `kAudioUnitProperty_NickName` is never used
+1183:warning: constant `kAudioUnitProperty_OfflineRender` is never used
+1189:warning: constant `kAudioUnitProperty_ParameterIDName` is never used
+1195:warning: constant `kAudioOutputUnitProperty_StartTime` is never used
+1201:warning: constant `kAudioMixerProperty_Volume` is never used
+1207:warning: constant `kAudioMixerProperty_Metering` is never used
+1213:warning: constant `kAudioUnitProperty_MeteringMode` is never used
+1219:warning: function `AudioUnitComplexRender` is never used
+1225:warning: constant `kExtAudioFileError_NonPCMClientFormat` is never used
+1231:warning: constant `kExtAudioFileError_InvalidDataFormat` is never used
+1237:warning: constant `AVAudioSessionRecordPermissionUndetermined` is never used
+1243:warning: constant `AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers` is never used
+1249:warning: constant `AVAudioSessionCategoryOptionAllowBluetoothA2DP` is never used
+1255:warning: constant `AVAudioSessionCategoryOptionAllowAirPlay` is never used
+1261:warning: type alias `AVAudioSessionInterruptionType` is never used
+1267:warning: constant `AVAudioSessionInterruptionTypeBegan` is never used
+1273:warning: constant `AVAudioSessionInterruptionTypeEnded` is never used
+1279:warning: type alias `AVAudioSessionRouteChangeReason` is never used
+1285:warning: constant `AVAudioSessionRouteChangeReasonUnknown` is never used
+1291:warning: constant `AVAudioSessionRouteChangeReasonNewDeviceAvailable` is never used
+1297:warning: constant `AVAudioSessionRouteChangeReasonOldDeviceUnavailable` is never used
+1303:warning: constant `AVAudioSessionRouteChangeReasonCategoryChange` is never used
+1309:warning: constant `AVAudioSessionRouteChangeReasonOverride` is never used
+1315:warning: constant `AVAudioSessionRouteChangeReasonWakeFromSleep` is never used
+1321:warning: constant `AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory` is never used
+1327:warning: constant `AVAudioSessionRouteChangeReasonRouteConfigurationChange` is never used
+1333:warning: function `CFReadStreamOpen` is never used
+1339:warning: function `CFReadStreamHasBytesAvailable` is never used
+1345:warning: function `CFReadStreamRead` is never used
+1351:warning: function `CFReadStreamClose` is never used
+1357:warning: function `CFReadStreamSetProperty` is never used
+1363:warning: function `CFReadStreamCopyProperty` is never used
+1369:warning: function `CFReadStreamScheduleWithRunLoop` is never used
+1375:warning: function `CFReadStreamUnscheduleFromRunLoop` is never used
+1381:warning: function `CFReadStreamSetClient` is never used
+1387:warning: function `CFReadStreamGetStatus` is never used
+1393:warning: constant `errSecSuccess` is never used
+1399:warning: constant `errSecItemNotFound` is never used
+1405:warning: constant `errSecParam` is never used
+1411:warning: function `SecItemCopyMatching` is never used
+1417:warning: function `SecItemAdd` is never used
+1423:warning: function `SecItemUpdate` is never used
+1429:warning: function `SecItemDelete` is never used
+1435:warning: struct `CATransform3D` is never constructed
+1441:warning: constant `kEAGLColorFormatRGB565` is never used
+1447:warning: constant `kEAGLColorFormatSRGBA8` is never used
+1453:warning: function `is_retained_backing` is never used
+1459:warning: function `drawable_width` is never used
+1465:warning: function `drawable_height` is never used
+1471:warning: methods `get_bounds_frame`, `set_bounds_metal`, and `set_frame_metal` are never used
+1486:warning: constant `kCATransitionFade` is never used
+1492:warning: constant `kCATransitionMoveIn` is never used
+1498:warning: constant `kCATransitionPush` is never used
+1504:warning: constant `kCATransitionReveal` is never used
+1510:warning: constant `kCATransitionFromRight` is never used
+1516:warning: constant `kCATransitionFromLeft` is never used
+1522:warning: constant `kCATransitionFromTop` is never used
+1528:warning: constant `kCATransitionFromBottom` is never used
+1534:warning: field `cf_binary_heap` is never read
+1542:warning: struct `CFRange` is never constructed
+1548:warning: function `safe_index` is never used
+1554:warning: function `CFArrayGetTypeID` is never used
+1560:warning: field `callout` is never read
+1569:warning: constant `kCFNetServiceFlagIsRegistrationDomain` is never used
+1575:warning: constant `kCFNetServiceFlagRemove` is never used
+1581:warning: constant `TYPE_AAAA` is never used
+1587:warning: field `service_type` is never read
+1596:warning: constant `kCFRunLoopRunStopped` is never used
+1602:warning: constant `kCFRunLoopRunTimedOut` is never used
+1608:warning: constant `kCFRunLoopRunHandledSource` is never used
+1614:warning: constant `kCFRunLoopBeforeSources` is never used
+1620:warning: constant `kCFRunLoopBeforeWaiting` is never used
+1626:warning: constant `kCFStreamStatusOpening` is never used
+1632:warning: constant `kCFStreamEventNone` is never used
+1638:warning: constant `kCFStreamEventOpenCompleted` is never used
+1644:warning: constant `kCFStreamEventHasBytesAvailable` is never used
+1650:warning: constant `kCFStreamEventCanAcceptBytes` is never used
+1656:warning: constant `kCFStreamEventErrorOccurred` is never used
+1662:warning: constant `kCFStreamEventEndEncountered` is never used
+1668:warning: constant `kCFStreamErrorDomainPOSIX` is never used
+1674:warning: constant `kCFStreamErrorDomainMacOSStatus` is never used
+1680:warning: function `cf_network_read_stream_open` is never used
+1686:warning: function `cf_network_read_stream_has_bytes_available` is never used
+1692:warning: function `cf_network_read_stream_read` is never used
+1698:warning: function `cf_network_read_stream_close` is never used
+1704:warning: constant `kCFCompareCaseInsensitive` is never used
+1710:warning: constant `kCFCompareBackwards` is never used
+1716:warning: constant `kCFCompareAnchored` is never used
+1722:warning: constant `kCFCompareNonliteral` is never used
+1728:warning: constant `kCFCompareLocalized` is never used
+1734:warning: constant `kCFCompareNumerically` is never used
+1740:warning: function `CFStringGetTypeID` is never used
+1746:warning: constant `kCFURLComponentNetLocation` is never used
+1752:warning: constant `kCFURLComponentResourceSpecifier` is never used
+1758:warning: constant `kCFURLComponentUserInfo` is never used
+1764:warning: constant `kCFURLComponentParameterString` is never used
+1770:warning: function `CFURLGetTypeID` is never used
+1776:warning: struct `State` is never constructed
+1782:warning: fields `offset_x`, `offset_y`, `blur`, and `color` are never read
+1799:warning: constant `kCGFontPostScriptFormatType1` is never used
+1805:warning: constant `kCGFontPostScriptFormatType3` is never used
+1811:warning: constant `kCGFontIndexMax` is never used
+1817:warning: constant `kCGGlyphMax` is never used
+1823:warning: constant `kCGEncodingFontSpecific` is never used
+1829:warning: constant `kCGEncodingMacRoman` is never used
+1835:warning: fields `domain_dimension`, `range_dimension`, `domain`, `range`, and `evaluate` are never read
+1854:warning: function `evaluate` is never used
+1860:warning: constant `kCGImageStatusUnexpectedEOF` is never used
+1866:warning: constant `kCGImageStatusUnknownType` is never used
+1872:warning: constant `kCGImageStatusReadingHeader` is never used
+1878:warning: constant `kCGImageStatusIncomplete` is never used
+1884:warning: constant `kCGPatternTilingNoDistortion` is never used
+1890:warning: constant `kCGPatternTilingConstantSpacingMinimalDistortion` is never used
+1896:warning: constant `kCGPatternTilingConstantSpacing` is never used
+1902:warning: fields `bounds`, `matrix`, `x_step`, `y_step`, `tiling`, and `is_colored` are never read
+1925:warning: constant `CL_AUTHORIZATION_STATUS_NOT_DETERMINED` is never used
+1931:warning: constant `CL_AUTHORIZATION_STATUS_RESTRICTED` is never used
+1937:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED` is never used
+1943:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_ALWAYS` is never used
+1949:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_WHEN_IN_USE` is never used
+1955:warning: constant `CL_DEVICE_ORIENTATION_UNKNOWN` is never used
+1961:warning: constant `CL_ACTIVITY_TYPE_AUTOMOTIVE_NAVIGATION` is never used
+1967:warning: constant `CL_ACTIVITY_TYPE_FITNESS` is never used
+1973:warning: constant `CL_ACTIVITY_TYPE_OTHER_NAVIGATION` is never used
+1979:warning: constant `kCTLineTruncationEnd` is never used
+1985:warning: constant `K_CV_PIXEL_BUFFER_LOCK_READ_ONLY` is never used
+1991:warning: constant `K_CV_PIXEL_BUFFER_LOCK_WRITE_ONLY` is never used
+1997:warning: function `CVPixelBufferGetExtendedPixels` is never used
+2003:warning: function `ui_layout_fitting_compressed_size` is never used
+2009:warning: function `ui_layout_fitting_expanded_size` is never used
+2015:warning: type alias `ABPersonSortOrdering` is never used
+2021:warning: constant `AB_PERSON_SORT_BY_FIRST_NAME` is never used
+2027:warning: constant `AB_PERSON_SORT_BY_LAST_NAME` is never used
+2033:warning: type alias `ABPersonCompositeNameFormat` is never used
+2039:warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_FIRST_NAME_FIRST` is never used
+2045:warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_LAST_NAME_FIRST` is never used
+2051:warning: constant `ATTrackingManagerAuthorizationStatusNotDetermined` is never used
+2057:warning: constant `ATTrackingManagerAuthorizationStatusRestricted` is never used
+2063:warning: constant `ATTrackingManagerAuthorizationStatusAuthorized` is never used
+2069:warning: struct `ChipmunkSpaceHostObject` is never constructed
+2075:warning: struct `ChipmunkHastySpaceHostObject` is never constructed
+2081:warning: constant `CLASSES` is never used
+2087:warning: constant `NSEraCalendarUnit` is never used
+2093:warning: constant `NSWeekCalendarUnit` is never used
+2099:warning: constant `NSWeekdayOrdinalCalendarUnit` is never used
+2105:warning: constant `NSWeekOfMonthCalendarUnit` is never used
+2111:warning: constant `NSWeekOfYearCalendarUnit` is never used
+2117:warning: constant `NSYearForWeekOfYearCalendarUnit` is never used
+2123:warning: constant `SECS_PER_DAY` is never used
+2129:warning: constant `SECS_PER_HOUR` is never used
+2135:warning: constant `SECS_PER_MINUTE` is never used
+2141:warning: function `get_current_date` is never used
+2147:warning: function `date_from_unix_timestamp` is never used
+2153:warning: function `date_from_reference_interval` is never used
+2159:warning: function `get_time_interval` is never used
+2165:warning: function `is_date_in_past` is never used
+2171:warning: function `is_date_in_future` is never used
+2177:warning: function `days_between_dates` is never used
+2183:warning: function `hours_between_dates` is never used
+
+### unit-test.log (error context: 14 lines after each error)
+2944:warning: constant `MF_MAIL_COMPOSE_RESULT_FAILED` is never used
+2945-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:23:11
+2946-   |
+2947:23 | pub const MF_MAIL_COMPOSE_RESULT_FAILED: MFMailComposeResult = 3;
+2948-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2949-
+2950-warning: constant `MF_MESSAGE_COMPOSE_RESULT_SENT` is never used
+2951-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:31:11
+2952-   |
+2953-31 | pub const MF_MESSAGE_COMPOSE_RESULT_SENT: MFMessageComposeResult = 1;
+2954-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2955-
+2956:warning: constant `MF_MESSAGE_COMPOSE_RESULT_FAILED` is never used
+2957-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:32:11
+2958-   |
+2959:32 | pub const MF_MESSAGE_COMPOSE_RESULT_FAILED: MFMessageComposeResult = 2;
+2960-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2961-
+2962-warning: field `prepared` is never read
+2963-   --> src/frameworks/media_toolbox.rs:236:5
+2964-    |
+2965-233 | struct TapState {
+2966-    |        -------- field in this struct
+2967-...
+2968-236 |     prepared: bool,
+2969-    |     ^^^^^^^^
+2970-
+2971-warning: function `prepare_tap` is never used
+2972-   --> src/frameworks/media_toolbox.rs:302:4
+2973-    |
+--
+3016:warning: constant `ERR_SEC_ALLOC_FAILED` is never used
+3017-  --> src/frameworks/security.rs:29:11
+3018-   |
+3019:29 | pub const ERR_SEC_ALLOC_FAILED: OSStatus = -108;
+3020-   |           ^^^^^^^^^^^^^^^^^^^^
+3021-
+3022-warning: constant `ERR_SEC_DUPLICATE_ITEM` is never used
+3023-  --> src/frameworks/security.rs:32:11
+3024-   |
+3025-32 | pub const ERR_SEC_DUPLICATE_ITEM: OSStatus = -25299;
+3026-   |           ^^^^^^^^^^^^^^^^^^^^^^
+3027-
+3028-warning: constant `ERR_SEC_DECODE` is never used
+3029-  --> src/frameworks/security.rs:33:11
+3030-   |
+3031-33 | pub const ERR_SEC_DECODE: OSStatus = -26275;
+3032-   |           ^^^^^^^^^^^^^^
+3033-
+3034:warning: constant `ERR_SEC_AUTH_FAILED` is never used
+3035-  --> src/frameworks/security.rs:34:11
+3036-   |
+3037:34 | pub const ERR_SEC_AUTH_FAILED: OSStatus = -25293;
+3038-   |           ^^^^^^^^^^^^^^^^^^^
+3039-
+3040-warning: constant `ERR_SEC_INTERACTION_NOT_ALLOWED` is never used
+3041-  --> src/frameworks/security.rs:35:11
+3042-   |
+3043-35 | pub const ERR_SEC_INTERACTION_NOT_ALLOWED: OSStatus = -25308;
+3044-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3045-
+3046-warning: constant `kSecTrustResultInvalid` is never used
+3047-  --> src/frameworks/security.rs:54:11
+3048-   |
+3049-54 | pub const kSecTrustResultInvalid: SecTrustResultType = 0;
+3050-   |           ^^^^^^^^^^^^^^^^^^^^^^
+3051-
+--
+3091:warning: constant `SK_PAYMENT_TRANSACTION_STATE_FAILED` is never used
+3092-  --> src/frameworks/store_kit.rs:25:11
+3093-   |
+3094:25 | pub const SK_PAYMENT_TRANSACTION_STATE_FAILED: crate::frameworks::foundation::NSInteger = 2;
+3095-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3096-
+3097-warning: constant `UIActivityCategoryShare` is never used
+3098-  --> src/frameworks/uikit/ui_activity.rs:32:11
+3099-   |
+3100-32 | pub const UIActivityCategoryShare: UIActivityCategory = 1;
+3101-   |           ^^^^^^^^^^^^^^^^^^^^^^^
+3102-
+3103-warning: constant `UIAlertActionStyleDestructive` is never used
+3104-  --> src/frameworks/uikit/ui_alert_controller.rs:23:11
+3105-   |
+3106-23 | pub const UIAlertActionStyleDestructive: UIAlertActionStyle = 2;
+3107-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3108-
+--
+4922:test frameworks::opengles::eagl::presentation_buffer_tests::failed_readback_does_not_expose_old_or_uninitialized_pixels ... ok
+4923-test frameworks::opengles::eagl::presentation_buffer_tests::movie_overlay_prevents_game_only_swaps_and_gameplay_resumes ... ok
+4924-test frameworks::opengles::eagl::presentation_buffer_tests::multiple_drawables_require_an_explicit_binding ... ok
+4925-test frameworks::opengles::eagl::presentation_buffer_tests::readback_uses_drawable_and_preserves_separate_framebuffer_bindings ... ok
+4926-test frameworks::opengles::eagl::presenter_cache_is_invalidated_across_recreated_contexts ... ok
+4927-test frameworks::opengles::gles_guest::native_client_array_tests::buffer_offset_zero_and_valid_client_pointers_are_not_disabled ... ok
+4928-test frameworks::opengles::gles_guest::native_client_array_tests::enabled_vertex_array_without_storage_skips_draw_before_mutating_host ... ok
+4929-test frameworks::opengles::gles_guest::native_client_array_tests::null_array_guard_restores_enables_and_client_texture_unit ... ok
+4930-test frameworks::opengles::gles_guest::performance_texture_size_tests::estimates_common_texture_storage_formats ... ok
+4931-test frameworks::opengles::gles_guest::pvrtc_subimage_matching_tests::accepts_only_a_full_update_of_the_tracked_pvrtc_level ... ok
+4932-test frameworks::opengles::gles_guest::reversed_attrib_location_tests::reverses_driver_order_into_locations_below_the_count ... ok
+4933-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::does_not_misfire_on_extension_identifiers ... ok
+4934-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::hoists_late_extension_before_code ... ok
+4935-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::keeps_version_first_and_normalizes_whitespace ... ok
+4936-test frameworks::opengles::gles_guest::shader_extension_hoisting_tests::leaves_sources_without_extensions_untouched ... ok
+--
+5295:test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+5296-
+
+### unit-test.log (last 150 lines)
+test mem::allocator::memory_limit_tests::an_uncapped_heap_never_rejects_an_allocation ... ok
+test mem::allocator::memory_limit_tests::fixed_and_aligned_pages_obey_limits_and_release_their_space ... ok
+test mem::allocator::memory_limit_tests::growing_in_place_counts_the_extra_bytes ... ok
+test mem::allocator::probe_tests::alloc_never_returns_null_address_when_memory_is_available ... ok
+test mem::mem_tests::cstr_at_utf8_lossy_keeps_non_utf8_paths_usable ... ok
+test mem::mem_tests::kernel_io_accesses_untouched_guest_pages ... ok
+test mem::mem_tests::lazy_commit_far_addresses ... ok
+test libc::sys::xattr::tests::attributes_round_trip_through_the_guest ... ok
+test image::tests::pvrtc_parallel_decoding_matches_reference_output ... ok
+test mem::mem_tests::fastmem_null_guard_preserves_guest_memory_access ... ok
+test mem::mem_tests::ptr_arithmetic_wraps_modulo_2_32 ... ok
+test mem::mem_tests::memmove_handles_overlapping_and_null_page_ranges ... ok
+test mem::mem_tests::wild_host_pointer_becomes_null_instead_of_panicking ... ok
+test mem::mem_tests::null_stub_never_truncates_or_overruns_across_page_boundary ... ok
+test mem::mem_tests::null_page_writes_round_trip ... ok
+test objc::classes::class_registration_tests::copied_class_list_is_allocated_and_reports_its_count ... ok
+test objc::classes::class_registration_tests::protocol_get_name_reads_guest_metadata ... ok
+test objc::classes::class_registration_tests::class_conformance_includes_protocol_adoption_and_superclasses ... ok
+test objc::classes::class_registration_tests::reconciliation_preserves_existing_nsobject_identity ... ok
+test objc::classes::class_registration_tests::reconciliation_loads_nsobject_without_guest_class_imports ... ok
+test objc::messages::fake_class_tests::openfeint_reports_that_the_player_declined_it ... ok
+test objc::objects::allocation_tests::allocation_failure_returns_nil_without_registering_an_object ... ok
+test objc::objects::allocation_tests::deallocation_policy_preserves_cleanup_fields_but_not_ownership ... ok
+test objc::objects::allocation_tests::immortal_subclass_reserves_and_zeroes_all_guest_ivars ... ok
+test objc::properties::trainer_metadata_tests::binary_metadata_rejects_pointer_fields_even_if_named_money ... ok
+test objc::properties::trainer_metadata_tests::exact_field_requires_registered_object_offset_width_and_scalar_type ... ok
+test objc::properties::trainer_metadata_tests::ivar_lookup_walks_superclasses_and_object_get_ivar_reads_guest_storage ... ok
+test objc::classes::class_registration_tests::reconciliation_preserves_independent_roots_and_visits_their_children ... ok
+test objc::classes::class_registration_tests::binary_class_registration_reads_swift_tagged_metadata ... ok
+test objc::selectors::selector_lookup_tests::lookup_or_register_leaves_registered_selector_untouched ... ok
+test objc::type_encoding::tests::extracts_types ... ok
+test options::option_parsing_tests::bind_buttons_is_opt_in_and_can_be_disabled ... ok
+test objc::type_encoding::tests::counts_arguments ... ok
+test options::option_parsing_tests::button_names_round_trip_and_feed_marker_labels ... ok
+test options::option_parsing_tests::button_to_touch_accepts_every_documented_button_name ... ok
+test options::option_parsing_tests::fix_movie_player_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::fix_text_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::force_composition_can_be_enabled_and_disabled ... ok
+test options::option_parsing_tests::local_game_center_sign_in_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::memory_limit_parses_mib_and_off ... ok
+test options::option_parsing_tests::performance_overlay_options_parse_and_validate ... ok
+test options::option_parsing_tests::no_gles3_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::preserving_freed_memory_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::quick_menu_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::rotation_fix_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::reverse_attrib_locations_is_opt_in_and_can_be_disabled ... ok
+test options::option_parsing_tests::title_bar_mode_falls_back_when_unavailable ... ok
+test options::option_parsing_tests::xml_dom_mirror_is_not_a_user_option ... ok
+test perf_hints::tests::includes_cores_within_ten_percent_of_maximum ... ok
+test perf_hints::tests::does_not_guess_for_homogeneous_unknown_or_incomplete_cpuinfo ... ok
+test perf_hints::tests::leaves_homogeneous_or_unknown_topology_unpinned ... ok
+test perf_hints::tests::selects_cortex_a75_cores_when_frequency_limits_are_identical ... ok
+test perf_hints::tests::selects_high_capacity_cluster ... ok
+test property_list::tests::accepts_trailing_data_after_complete_xml_root ... ok
+test quick_menu::tests::edits_are_only_reported_when_the_panel_closes ... ok
+test quick_menu::tests::fps_choices_map_to_limits_and_cycle ... ok
+test property_list::tests::rejects_invalid_contents_before_end_of_xml_root ... ok
+test quick_menu::tests::ram_choices_cycle_through_every_preset ... ok
+test quick_menu::tests::the_open_panel_fits_inside_the_viewport ... ok
+test quick_menu::tests::unchanged_custom_fps_limit_is_not_replaced_by_a_preset ... ok
+test runtime_profile::tests::suspended_coroutine_does_not_own_other_threads_work ... ok
+test quick_menu::tests::the_button_sits_in_the_top_left_corner ... ok
+test trainer::classify::tests::arbitrary_addresses_and_initial_values_remain_unknown ... ok
+test trainer::classify::tests::field_names_are_stronger_than_unrelated_neighbouring_words ... ok
+test trainer::classify::tests::filter_cycle_reaches_each_category_then_all ... ok
+test trainer::classify::tests::irregular_float_changes_do_not_look_like_a_steady_timer ... ok
+test trainer::classify::tests::keywords_are_complete_case_insensitive_and_can_conflict ... ok
+test objc::selectors::selector_lookup_tests::lookup_or_register_registers_unknown_selector_on_demand ... ok
+test trainer::classify::tests::memory_inspection_is_bounded_read_only_and_does_not_cross_allocations ... ok
+test trainer::classify::tests::timer_guess_needs_repeated_fractional_float_decreases ... ok
+test trainer::classify::tests::unit_decrements_alone_are_ambiguous_but_reload_cycles_add_evidence ... ok
+test trainer::tests::activity_reports_before_after_but_not_trainer_writes_or_frozen_aliases ... ok
+test objc::messages::unregistered_selector_tests::msg_send_with_unregistered_selector_returns_nil ... ok
+test trainer::tests::cancelled_or_expired_confirmation_cannot_write ... ok
+test trainer::tests::category_bulk_only_targets_matches_in_the_selected_group ... ok
+test trainer::tests::changed_category_rejects_an_entire_pending_batch ... ok
+test trainer::tests::changed_or_freed_memory_after_preview_prevents_every_write ... ok
+test trainer::tests::changed_values_or_input_require_a_new_confirmation ... ok
+test trainer::tests::changing_ui_type_cannot_widen_a_bulk_write ... ok
+test trainer::classify::tests::large_searches_are_inspected_incrementally ... ok
+test trainer::tests::float_input_is_numeric_not_an_integer_bit_pattern ... ok
+test trainer::tests::frozen_aliases_do_not_teach_ammo_patterns ... ok
+test trainer::tests::ineligible_hits_are_filtered_and_counted ... ok
+test trainer::tests::invalid_memory_accesses_fail_without_a_panic_or_sink_write ... ok
+test trainer::tests::mark_comparison_is_read_only_and_rebases_after_filtering ... ok
+test trainer::tests::mode_change_cannot_confirm_another_modes_preview ... ok
+test stack::tests::startup_vectors_have_separate_terminators ... ok
+test trainer::tests::normal_mode_reports_actual_contents_after_overlapping_writes ... ok
+test trainer::tests::more_than_32_matches_are_previewed_and_written_without_truncation ... ok
+test trainer::tests::normal_mode_still_rejects_invalid_types_and_expired_addresses ... ok
+test trainer::tests::overlapping_results_are_all_skipped_not_arbitrarily_selected ... ok
+test trainer::tests::preview_skips_overflow_without_writing_anything ... ok
+test trainer::tests::safe_mode_filters_unaligned_hits_while_normal_mode_includes_them ... ok
+test trainer::tests::set_all_requires_an_explicit_confirmation_of_the_preview ... ok
+test trainer::tests::sixty_four_bit_values_can_be_written_and_frozen ... ok
+test trainer::tests::switching_group_cannot_confirm_another_groups_preview ... ok
+test trainer::tests::trainer_writes_reset_observations_for_overlapping_aliases ... ok
+test trainer::tests::valid_batch_preserves_types_neighbours_and_displayed_values ... ok
+test trainer::tests::values_must_fit_their_integer_type ... ok
+test trainer::tests::watch_write_rejects_overflow_type_changes_frozen_aliases_and_expiry ... ok
+test trainer::tests::watch_write_uses_explicit_concrete_target_even_after_value_changes ... ok
+test trainer::watch::tests::comparisons_use_signed_and_float_values_not_unsigned_bits ... ok
+test trainer::watch::tests::explicit_snapshot_survives_live_value_refreshes ... ok
+test trainer::watch::tests::feed_is_bounded_coalesced_and_keeps_latest_transition ... ok
+test trainer::watch::tests::freed_results_do_not_survive_a_snapshot_comparison ... ok
+test trainer_ui::tests::categories_and_paging_use_all_hits_not_just_the_first_two_hundred ... ok
+test trainer_ui::tests::category_selection_cancels_preview_and_scopes_bulk_command ... ok
+test trainer_ui::tests::desktop_pointer_tap_opens_trainer_button_and_preserves_game_touches ... ok
+test trainer_ui::tests::dump_and_set_all_dispatch_distinct_commands ... ok
+test trainer_ui::tests::gles1_overlay_does_not_sample_the_presented_game_frame ... ok
+test trainer_ui::tests::panel_has_unique_actions_and_results_header_below_keypad ... ok
+test trainer_ui::tests::safe_mode_latches_and_is_sent_with_bulk_commands ... ok
+test trainer_ui::tests::selected_result_keeps_concrete_type_and_shows_reason ... ok
+test trainer_ui::tests::speed_controls_latch_clamp_and_reset_without_memory_commands ... ok
+test trainer_ui::tests::watch_controls_pause_browse_and_select_without_writing ... ok
+test trainer_ui::tests::watch_edit_is_pinned_and_independent_of_main_selection_and_live_feed ... ok
+test trainer_ui::tests::watch_inline_editor_fits_and_both_windows_have_distinct_hit_targets ... ok
+test trainer_ui::tests::watch_window_is_independent_and_fits_portrait_and_landscape ... ok
+test window::android_angle_fallback_tests::accepts_angle_on_other_adreno ... ok
+test window::android_angle_fallback_tests::accepts_mali_g610_angle ... ok
+test window::android_angle_fallback_tests::accepts_native_adreno_610_renderer ... ok
+test window::android_angle_fallback_tests::accepts_native_power_vr_renderer_for_the_angle_check ... ok
+test window::android_angle_fallback_tests::accepts_other_angle_renderers ... ok
+test window::android_angle_fallback_tests::recognizes_power_vr_from_renderer_or_vendor ... ok
+test window::android_angle_fallback_tests::rejects_adreno_610_angle ... ok
+test window::android_angle_fallback_tests::rejects_every_other_power_vr_angle_backend_too ... ok
+test window::android_angle_fallback_tests::rejects_power_vr_bxm_8_256_vulkan_angle ... ok
+test window::device_family_tests::every_model_reports_the_ram_it_shipped_with ... ok
+test window::device_family_tests::every_selectable_model_round_trips_through_its_option_name ... ok
+test window::device_family_tests::iphone_6_is_listed_right_after_iphone_5c ... ok
+test window::device_family_tests::iphone_6_reports_iphone_6_specs ... ok
+test window::device_family_tests::selectable_tags_stay_stable ... ok
+test window::geometry::tests::empty_dimensions_produce_finite_coordinates ... ok
+test window::geometry::tests::fractional_scale_uses_current_window_dimensions ... ok
+test window::geometry::tests::iphone_3gs_fills_ultrawide_screen_height_and_centers_touches ... ok
+test window::geometry::tests::landscape_in_portrait_window_is_centered ... ok
+test window::geometry::tests::matching_sizes_preserve_coordinates ... ok
+test window::geometry::tests::mouse_accelerometer_center_is_neutral_after_letterboxing ... ok
+test window::geometry::tests::mouse_and_finger_agree_on_hidpi_viewport ... ok
+test window::geometry::tests::pillarbox_center_edges_and_bars ... ok
+test window::geometry::tests::tablet_framebuffer_keeps_its_own_aspect_ratio_and_touch_center ... ok
+test window::swap_interval_tests::auto_keeps_driver_default_on_desktop ... ok
+test window::swap_interval_tests::auto_uses_display_sync_on_android ... ok
+test window::swap_interval_tests::explicit_off_remains_available_on_android ... ok
+test trainer::tests::auto_search_does_not_find_truncated_values ... ok
+test trainer::tests::empty_refine_never_restarts_a_search ... ok
+test trainer::tests::sixty_four_bit_types_parse_format_and_scan ... ok
+
+test result: ok. 705 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+

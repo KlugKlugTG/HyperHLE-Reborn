@@ -146,7 +146,20 @@ pub const CLASSES: ClassExports = objc_classes! {
         release(env, ext_ns);
     }
     if path == nil {
-        log!("UIImage imageNamed: {:?} not found in bundle", name_str);
+        // Real UIKit answers nil for a name the bundle does not contain.
+        // <https://developer.apple.com/documentation/uikit/uiimage/imagenamed(_:)>
+        // ("If this method cannot find the specified image, it returns nil.")
+        // Returning a placeholder instead hides the missing asset from the
+        // guest, and guests legitimately use the nil answer as a loop/sentinel
+        // terminator: Guitar Hero walks numbered animations with
+        // `while ((img = [UIImage imageNamed:...]))`, so a non-nil placeholder
+        // made it allocate images forever, which froze the app on its splash
+        // screen (unbounded heap growth plus log I/O). Report nil, as iOS does.
+        log!(
+            "UIImage imageNamed: {:?} not found in bundle; returning nil",
+            name_str
+        );
+        return nil;
     }
 
     if State::get(env).cached_images.len() > CACHE_SIZE {
@@ -157,21 +170,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     if !State::get(env).cached_images.contains_key(&name_str) {
-        let mut img: id = nil;
-        if path != nil {
-            img = msg![env; this imageWithContentsOfFile:path];
-        }
-
-        let final_img = if img != nil {
-            retain(env, img);
+        let img: id = msg![env; this imageWithContentsOfFile:path];
+        // An existing but undecodable file is still a real (blank) image: iOS
+        // loads it as an image object, so keep that behaviour here rather than
+        // returning nil.
+        let img = if img != nil {
             img
         } else {
             let cg_image = get_dummy_cg_image(env);
             let new_img: id = msg![env; this alloc];
             msg![env; new_img initWithCGImage:cg_image]
         };
-
-        State::get_mut(env).cached_images.insert(name_str.clone(), final_img);
+        retain(env, img);
+        State::get_mut(env).cached_images.insert(name_str.clone(), img);
     }
     *State::get(env).cached_images.get(&name_str).unwrap()
 }

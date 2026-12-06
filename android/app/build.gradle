@@ -33,6 +33,31 @@ static def join(String prefix, String separator, String branding) {
 }
 
 
+// The ABIs to build. Release builds ship arm64 only; HYPERHLE_ANDROID_ABIS
+// replaces that list (CI asks for x86_64 so the APK can run in an emulator),
+// and the Rust targets for cargo-ndk follow it.
+def hyperHLEAbis() {
+    def requested = (System.getenv('HYPERHLE_ANDROID_ABIS') ?: '')
+            .split(',')
+            .collect { it.trim() }
+            .findAll { !it.isEmpty() }
+    // The variable is the complete list, not an addition to the default: CI
+    // asks for x86_64 alone, and building an extra ABI would need its Rust
+    // target installed.
+    return requested.isEmpty() ? ['arm64-v8a'] : requested
+}
+
+def hyperHLEAbiFilters() {
+    return hyperHLEAbis() as String[]
+}
+
+// cargo-ndk's plugin calls these "targets", the short Rust names.
+def hyperHLECargoNdkTargets() {
+    return hyperHLEAbis().collect { abi ->
+        abi == 'arm64-v8a' ? 'arm64' : abi
+    }
+}
+
 def getTouchHLEVersionCode() {
     def base = getTouchHLEVersionName().trim().replaceFirst('^v', '').split(' ')[0]
     def parts = base.tokenize('.')
@@ -110,7 +135,12 @@ android {
                 // with touchHLE, so we disable it to reduce build time and
                 // avoid shipping stuff we haven't meaningfully tested.
                 // Make sure this matches the cargoNdk targets below.
-                abiFilters 'arm64-v8a'
+                // x86_64 is included because CI runs the APK in an Android
+                // emulator (arm64 APKs cannot run there); dynarmic has an
+                // x86_64 backend, so the emulator build is a real build of
+                // the same code rather than a separate port. Release builds
+                // keep arm64 only, since that is what phones run.
+                abiFilters(*hyperHLEAbiFilters())
             }
         }
     }
@@ -168,7 +198,7 @@ android {
 
 cargoNdk {
     // Make sure this matches the android abiFilters above.
-    targets = ["arm64"]
+    targets = hyperHLECargoNdkTargets()
     module = ".."
     librariesNames = ["libtouchHLE.so", "libSDL2.so", "libc++_shared.so"]
     extraCargoEnv = ["ANDROID_NDK": android.ndkDirectory, "ANDROID_NDK_HOME": android.ndkDirectory]

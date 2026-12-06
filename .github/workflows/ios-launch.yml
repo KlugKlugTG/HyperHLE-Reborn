@@ -1,0 +1,276 @@
+name: iOS simulator launch
+
+# Builds the iOS app for the simulator, installs it in a booted iOS Simulator,
+# installs a game into its library and starts that game, then captures the
+# screen and the app's diagnostic log.
+#
+# The simulator does not enforce the device's executable-memory restrictions,
+# so dynarmic works there without a debugger or entitlement (see
+# touchhle_ios_jit_available). That is what makes an unattended launch possible:
+# on a real device the same build needs JIT enabled first.
+#
+# Results are committed to the branch: the driving sandbox cannot download
+# Actions artifacts or logs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_url:
+        description: IPA to install and launch
+        default: "https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa"
+        type: string
+      run_seconds:
+        description: How long the game may run before it is stopped
+        default: "120"
+        type: string
+      commit_results:
+        description: Commit the captured log and screenshots back to the branch
+        type: boolean
+        default: true
+  push:
+    branches: ["arena/feab9f7b-hyperhle-reborn"]
+    paths:
+      - ".github/workflows/ios-launch.yml"
+      - "platform/ios/**"
+      - "src/environment/app_picker.rs"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ios-launch-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RESULT_DIR: ios-launch-results
+  APP_ID: com.klugklug.hyperhle
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: |
+          set -eu
+          xcode=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode/Contents/Developer"; fi
+          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun simctl list runtimes | tail -5
+
+      - name: Install build tools
+        run: brew install ninja jq
+
+      - name: Install the iOS Rust target
+        run: |
+          if [ "$(uname -m)" = "x86_64" ]; then
+            rustup target add x86_64-apple-ios
+          else
+            rustup target add aarch64-apple-ios-sim
+          fi
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_macos
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/boost.tar.gz "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+          mkdir -p vendor && tar xzf /tmp/boost.tar.gz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: iphonesimulator
+          workspaces: ". -> build/rust-ios-native"
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build shared SDL2 for the simulator
+        run: sh platform/ios/scripts/build-sdl-shared.sh iphonesimulator
+
+      - name: Build the iOS app for the simulator
+        run: sh platform/ios/scripts/build-host.sh iphonesimulator Release
+
+      - name: Download the game
+        run: |
+          set -euo pipefail
+          mkdir -p game
+          curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
+            "${{ inputs.game_url || 'https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa' }}" \
+            -o game/game.ipa
+          ls -la game/game.ipa
+
+      - name: Boot the simulator and launch the game
+        run: |
+          set -euo pipefail
+          mkdir -p "$RESULT_DIR"
+          app="build/host-iphonesimulator/Build/Products/Release-iphonesimulator/HyperHLE.app"
+          test -d "$app"
+
+          runtime=$(xcrun simctl list runtimes --json | jq -r '
+            [.runtimes[] | select(.isAvailable and (.identifier | contains(".iOS-")))]
+            | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty')
+          test -n "$runtime"
+          device=$(xcrun simctl list devices available -j | jq -r --arg rt "$runtime" '
+            [.devices[$rt][] | select(.name | startswith("iPhone"))]
+            | (map(select(.name | contains("SE")))[0] // .[0]).udid // empty')
+          test -n "$device"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          echo "$runtime $device" > "$RESULT_DIR/device.txt"
+
+          xcrun simctl install "$device" "$app"
+          data=$(xcrun simctl get_app_container "$device" "$APP_ID" data)
+          mkdir -p "$data/Documents/HyperHLE_apps"
+          cp game/game.ipa "$data/Documents/HyperHLE_apps/game.ipa"
+          printf 'game.ipa' > "$data/Documents/HyperHLE_auto_launch.txt"
+
+          xcrun simctl launch "$device" "$APP_ID" > "$RESULT_DIR/launch.txt" 2>&1 || true
+
+          # The native host shows its own iOS 3-era lock screen; a game cannot
+          # start behind it, so it has to be dismissed first. simctl has no touch
+          # input, so a Maestro flow does the swipe if Maestro is available; the
+          # screenshots then show whether a game actually started.
+          sleep 6
+          xcrun simctl io "$device" screenshot "$RESULT_DIR/screenshot-locked.png" || true
+          if [ ! -x "$RUNNER_TEMP/maestro/bin/maestro" ]; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+              https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.13.0/maestro.zip
+            unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP" || true
+          fi
+          if [ -x "$RUNNER_TEMP/maestro/bin/maestro" ]; then
+            cat > "$RUNNER_TEMP/launch-flow.yaml" <<EOF
+          appId: $APP_ID
+          ---
+          - swipe:
+              start: 13%, 92%
+              end: 96%, 92%
+              duration: 750
+          - tapOn:
+              point: "50%, 30%"
+          EOF
+            # Screenshots come from simctl: Maestro refuses to write outside
+            # its own run folder.
+            MAESTRO_CLI_NO_ANALYTICS=1 "$RUNNER_TEMP/maestro/bin/maestro" \
+              --device "$device" test "$RUNNER_TEMP/launch-flow.yaml" \
+              > "$RESULT_DIR/maestro.txt" 2>&1 || true
+            sleep 15
+            xcrun simctl io "$device" screenshot "$RESULT_DIR/screenshot-game.png" || true
+          else
+            echo "Maestro was not available; the app stayed on its lock screen." \
+              > "$RESULT_DIR/maestro.txt"
+          fi
+
+          sleep "${{ inputs.run_seconds || '120' }}"
+          xcrun simctl io "$device" screenshot "$RESULT_DIR/screenshot-running.png" || true
+
+          # The core's log path depends on the platform: the iOS core reports
+          # HOME/Library/Application Support. Collect whatever exists, and list
+          # the container in the summary so a wrong guess is visible.
+          data=$(xcrun simctl get_app_container "$device" "$APP_ID" data)
+          # touchhle-host.log holds the SDL and JIT breadcrumbs, HyperHLE_log.txt
+          # the emulator's own log; both live a few levels down in the container.
+          for pattern in '*.log' '*.txt'; do
+            find "$data" -maxdepth 5 -name "$pattern" -size -8M \
+              -exec cp {} "$RESULT_DIR/" \; 2>/dev/null || true
+          done
+          find "$data" -maxdepth 1 -mindepth 1 > "$RESULT_DIR/container.txt" 2>/dev/null || true
+          xcrun simctl spawn "$device" log show --last 10m --style compact \
+            --predicate "process == \"HyperHLE\"" > "$RESULT_DIR/simulator.log" 2>&1 || true
+          xcrun simctl terminate "$device" "$APP_ID" || true
+
+      - name: Summarise the iOS run
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$RESULT_DIR"
+          mkdir -p "$out"
+          {
+            echo "### device"
+            cat "$out/device.txt" 2>/dev/null || true
+            echo
+            echo "### launch"
+            cat "$out/launch.txt" 2>/dev/null || true
+            echo
+            echo "### host diagnostics (touchhle-host.log)"
+            head -80 "$out/touchhle-host.log" 2>/dev/null | cut -c 1-500 || true
+            echo
+            echo "### HyperHLE log (first 120 lines)"
+            head -120 "$out/HyperHLE_log.txt" 2>/dev/null | cut -c 1-500 || true
+            echo
+            echo "### app container"
+            cat "$out/container.txt" 2>/dev/null || true
+            echo
+            echo "### Maestro"
+            tail -30 "$out/maestro.txt" 2>/dev/null | cut -c 1-300 || true
+            echo
+            echo "### interesting log lines"
+            grep -nEi 'auto-launch|picked:|error|warning|fatal|assert|panic|jit|FPS|unsupported' \
+              "$out/HyperHLE_log.txt" 2>/dev/null | head -300 | cut -c 1-500 || true
+            echo
+            echo "### simulator log, errors"
+            grep -nEi 'hyperhle|jit|fatal|crash|assert' "$out/simulator.log" 2>/dev/null \
+              | head -200 | cut -c 1-500 || true
+            echo
+            echo "### sizes"
+            wc -l "$out/HyperHLE_log.txt" "$out/simulator.log" 2>/dev/null || true
+          } > "$out/summary.txt"
+          head -80 "$out/summary.txt"
+
+      - name: Commit results
+        if: always() && !cancelled() && (inputs.commit_results == true || github.event_name == 'push')
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          # Keep the committed results small: screenshots plus the trimmed log.
+          rm -f "$RESULT_DIR/simulator.log" "$RESULT_DIR/maestro.txt"
+          for big in "$RESULT_DIR"/*.log "$RESULT_DIR"/*.txt; do
+            [[ -f "$big" ]] || continue
+            case "$big" in *summary.txt|*container.txt|*device.txt|*launch.txt) continue ;; esac
+            if [[ $(wc -c < "$big") -gt 400000 ]]; then
+              head -c 400000 "$big" > "$big.trim" && mv "$big.trim" "$big"
+            fi
+          done
+          if [ -f "$RESULT_DIR/HyperHLE_log.txt" ]; then
+            head -c 400000 "$RESULT_DIR/HyperHLE_log.txt" > "$RESULT_DIR/HyperHLE_log.trimmed.txt"
+            rm -f "$RESULT_DIR/HyperHLE_log.txt"
+          fi
+          # The results directory is git-ignored; force-add it so results can
+          # still be committed to a working branch when a sandbox cannot reach
+          # the Actions artifact hosts.
+          git add -f "$RESULT_DIR" 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "ci: iOS simulator launch results [skip ci]"
+          # Other workflows commit results to this branch too, so a plain push
+          # can lose a race; rebase and retry instead of failing the job.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${{ github.ref_name }}" \
+              && git push origin "HEAD:${{ github.ref_name }}" && exit 0
+            sleep 5
+          done
+          echo "Could not push the results after 5 attempts" >&2
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator-launch
+          path: ${{ env.RESULT_DIR }}
+          if-no-files-found: warn

@@ -74,7 +74,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.framework_state.uikit.ui_accelerometer.delegate = None;
     } else {
         if env.framework_state.uikit.ui_accelerometer.delegate != Some(delegate) {
-            env.window().print_accelerometer_notice(&env.options);
+            // The notice is a user-facing hint drawn by the window; there is
+            // nothing to tell when running headless.
+            if let Some(window) = env.window.as_ref() {
+                window.print_accelerometer_notice(&env.options);
+            }
         }
         env.framework_state.uikit.ui_accelerometer.delegate = Some(delegate);
     }
@@ -169,7 +173,12 @@ pub(super) fn handle_accelerometer(env: &mut Environment) -> Option<Instant> {
     // UIKit creates and drains autorelease pools when handling events.
     let pool: id = msg_class![env; NSAutoreleasePool new];
 
-    let (x, y, z) = env.window().get_acceleration(&env.options);
+    // Headless: no SDL device to read the accelerometer from, so report a
+    // device lying still rather than panicking on the missing window.
+    let (x, y, z) = match env.window.as_ref() {
+        Some(window) => window.get_acceleration(&env.options),
+        None => (0.0, 0.0, 0.0),
+    };
     let timestamp: NSTimeInterval = {
         let process_info = msg_class![env; NSProcessInfo processInfo];
         msg![env; process_info systemUptime]

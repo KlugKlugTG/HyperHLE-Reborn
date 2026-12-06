@@ -572,6 +572,7 @@ typedef enum {
 @end
 @interface UIImage : NSObject
 + (instancetype)imageWithCGImage:(CGImageRef)cgImage;
++ (instancetype)imageNamed:(NSString *)name;
 @end
 @interface UIImageView : UIView
 - (void)setImage:(UIImage *)image;
@@ -584,6 +585,36 @@ typedef enum {
 @interface UIButton : UIControl
 + (instancetype)buttonWithType:(UIButtonType)type;
 - (void)setTitle:(NSString *)title forState:(UIControlState)state;
+@end
+
+
+// Core Data. Attribute accessors on a managed object are generated from the
+// entity, so the guest-side test uses them without declaring them.
+@interface NSManagedObject : NSObject
+- (id)valueForKey:(NSString *)key;
+- (void)setValue:(id)value forKey:(NSString *)key;
+@end
+@interface NSEntityDescription : NSObject
++ (id)insertNewObjectForEntityForName:(NSString *)name
+             inManagedObjectContext:(id)context;
+@end
+@interface NSManagedObjectContext : NSObject
+- (unsigned long)countForFetchRequest:(id)request error:(id *)error;
+@end
+@interface NSFetchRequest : NSObject
++ (id)fetchRequestWithEntityName:(NSString *)name;
+@end
+@interface NSPersistentStoreCoordinator : NSObject
+- (id)addPersistentStoreWithType:(NSString *)type
+                   configuration:(NSString *)configuration
+                             URL:(id)url
+                         options:(id)options
+                           error:(id *)error;
+- (id)managedObjectModel;
+- (id)initWithManagedObjectModel:(id)model;
+@end
+@interface NSManagedObjectModel : NSObject
++ (id)mergedModelFromBundles:(id)bundles;
 @end
 
 int UIApplicationMain(int, char **, NSString *, NSString *);

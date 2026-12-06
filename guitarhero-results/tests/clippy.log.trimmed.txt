@@ -1,0 +1,605 @@
+### clippy.log (9189 lines) - errors and warnings
+12:warning: unused import: `DeviceOrientation`
+20:warning: unused import: `native_backtrace_lines`
+26:warning: unused import: `SystemTime`
+32:warning: type `vDSP_Length` should have an upper camel case name
+40:warning: unused import: `CFStringCompare`
+46:warning: unused import: `SafeWrite`
+52:warning: unused import: `super::ca_layer::CALayerHostObject`
+58:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+64:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+70:warning: unused import: `crate::Environment`
+76:warning: unused import: `HashSet`
+82:warning: unused import: `todo_objc_setter`
+88:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+94:warning: constants have by default a `'static` lifetime
+103:warning: unused import: `crate::Environment`
+109:warning: unused import: `crate::mem::ConstVoidPtr`
+115:warning: unnecessary `>= y + 1` or `x - 1 >=`
+124:warning: unused import: `crate::objc::nil`
+130:warning: unused import: `WRITE_ONLY_OES`
+136:warning: unused import: `Ordering`
+142:warning: unused import: `nil`
+148:warning: unused import: `autorelease`
+154:warning: unused import: `crate::Environment`
+160:warning: unused import: `msg_class`
+166:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+172:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+178:warning: unused import: `self`
+184:warning: empty lines after doc comment
+210:warning: unused import: `crate::frameworks::uikit::ui_application`
+216:warning: empty lines after doc comment
+229:warning: unused import: `super::gles_generic::GLES`
+235:warning: unused imports: `ConstantExports` and `HostConstant`
+241:warning: type `locale_t` should have an upper camel case name
+247:warning: unused import: `Ptr`
+253:warning: unused import: `crate::abi::GuestFunction`
+259:warning: unused import: `SafeWrite`
+265:warning: unused import: `MutVoidPtr`
+271:warning: unused import: `Category`
+277:warning: unused import: `crate::gles::gles2_raw as gles2`
+283:warning: variable does not need to be mutable
+293:warning: variable does not need to be mutable
+301:warning: variable does not need to be mutable
+309:warning: variable does not need to be mutable
+317:warning: variable does not need to be mutable
+325:warning: variable does not need to be mutable
+333:warning: variable does not need to be mutable
+341:warning: variable does not need to be mutable
+349:warning: variable does not need to be mutable
+357:warning: variable does not need to be mutable
+365:warning: variable does not need to be mutable
+373:warning: unreachable expression
+390:warning: unused import: `GLES`
+396:warning: unused variable: `env`
+404:warning: unused variable: `env`
+410:warning: unnecessary `unsafe` block
+418:warning: value assigned to `press` is never read
+429:warning: value assigned to `long_pressed_icon` is never read
+438:warning: variable does not need to be mutable
+446:warning: variable does not need to be mutable
+454:warning: unnecessary `unsafe` block
+463:warning: unnecessary `unsafe` block
+472:warning: unnecessary `unsafe` block
+481:warning: unnecessary `unsafe` block
+490:warning: variable does not need to be mutable
+498:warning: unused variable: `error`
+538:warning: unused variable: `matches_txt`
+544:warning: unused variable: `matches_a`
+550:warning: variable does not need to be mutable
+558:warning: variable does not need to be mutable
+566:warning: variable does not need to be mutable
+574:warning: variable does not need to be mutable
+582:warning: variable does not need to be mutable
+590:warning: unreachable pattern
+600:warning: unused variable: `buffer`
+640:warning: unused variable: `domain_name`
+680:warning: unused variable: `abs`
+686:warning: unused variable: `bounds`
+726:warning: unreachable pattern
+735:warning: unused variable: `field_bg_pos_adj`
+741:warning: unused variable: `search_text_pos_adj`
+747:warning: unused variable: `state`
+787:warning: unused variable: `new_filename`
+793:warning: unnecessary `unsafe` block
+799:warning: unused variable: `idx_start`
+805:warning: unused variable: `window`
+811:warning: unused variable: `name`
+817:warning: unnecessary `unsafe` block
+823:warning: variable `text_vmaddr` is assigned to, but never used
+831:warning: value assigned to `text_vmaddr` is never read
+839:warning: unreachable pattern
+847:warning: unused variable: `EAFNOSUPPORT`
+862:warning: value assigned to `count` is never read
+871:warning: unused variable: `env`
+877:warning: unused variable: `env`
+883:warning: unused variable: `env`
+889:warning: unreachable pattern
+898:warning: unreachable pattern
+907:warning: variable does not need to be mutable
+915:warning: unused variable: `enabled`
+921:warning: unused variable: `mem`
+927:warning: variable does not need to be mutable
+935:warning: unused variable: `abs`
+941:warning: variable does not need to be mutable
+949:warning: unused variable: `vx`
+955:warning: unused variable: `vy`
+961:warning: type `frameworks::gl_kit::GLKMatrix4` is more private than the item `frameworks::gl_kit::GLKMatrix4Invert`
+978:warning: function `open_content_uri` is never used
+986:warning: method `magic_cookie` is never used
+995:warning: function `average_power_db` is never used
+1001:warning: method `icon_path` is never used
+1010:warning: type alias `SwiftFnCache` is never used
+1016:warning: type alias `SwiftDataSlots` is never used
+1022:warning: function `swift_force_load` is never used
+1028:warning: variant `Destructive` is never constructed
+1036:warning: field `core_foundation` is never read
+1045:warning: constant `kFFTRadix2` is never used
+1051:warning: constant `kAudioFileNotOptimizedError` is never used
+1057:warning: constant `kAudioFileInvalidChunkError` is never used
+1063:warning: constant `kAudioFileInvalidFileError` is never used
+1069:warning: constant `kAudioFileEndOfFileError` is never used
+1075:warning: constant `kAudioFileWritePermission` is never used
+1081:warning: constant `kAudioFileReadWritePermission` is never used
+1087:warning: constant `kAudioServicesBadSystemSoundIDError` is never used
+1093:warning: constant `kAudioSessionCategory_AmbientSound` is never used
+1099:warning: constant `kAudioUnitScope_Group` is never used
+1105:warning: constant `kAudioUnitScope_Part` is never used
+1111:warning: constant `kAudioUnitScope_Note` is never used
+1117:warning: constant `kAudioUnitProperty_ParameterList` is never used
+1123:warning: constant `kAudioUnitProperty_ParameterInfo` is never used
+1129:warning: constant `kAudioUnitProperty_CPULoad` is never used
+1135:warning: constant `kAudioUnitProperty_SupportedNumChannels` is never used
+1141:warning: constant `kAudioUnitProperty_ParameterValueStrings` is never used
+1147:warning: constant `kAudioUnitProperty_TailTime` is never used
+1153:warning: constant `kAudioUnitProperty_FactoryPresets` is never used
+1159:warning: constant `kAudioUnitProperty_RenderQuality` is never used
+1165:warning: constant `kAudioUnitProperty_HostCallbacks` is never used
+1171:warning: constant `kAudioUnitProperty_ElementName` is never used
+1177:warning: constant `kAudioUnitProperty_SupportedChannelLayoutTags` is never used
+1183:warning: constant `kAudioUnitProperty_PresentPreset` is never used
+1189:warning: constant `kAudioUnitProperty_DependentParameters` is never used
+1195:warning: constant `kAudioUnitProperty_InputSamplesInOutput` is never used
+1201:warning: constant `kAudioUnitProperty_FrequencyResponse` is never used
+1207:warning: constant `kAudioUnitProperty_ParameterHistoryInfo` is never used
+1213:warning: constant `kAudioUnitProperty_NickName` is never used
+1219:warning: constant `kAudioUnitProperty_OfflineRender` is never used
+1225:warning: constant `kAudioUnitProperty_ParameterIDName` is never used
+1231:warning: constant `kAudioOutputUnitProperty_StartTime` is never used
+1237:warning: constant `kAudioMixerProperty_Volume` is never used
+1243:warning: constant `kAudioMixerProperty_Metering` is never used
+1249:warning: constant `kAudioUnitProperty_MeteringMode` is never used
+1255:warning: function `AudioUnitComplexRender` is never used
+1261:warning: constant `kExtAudioFileError_NonPCMClientFormat` is never used
+1267:warning: constant `kExtAudioFileError_InvalidDataFormat` is never used
+1273:warning: constant `AVAudioSessionRecordPermissionUndetermined` is never used
+1279:warning: constant `AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers` is never used
+1285:warning: constant `AVAudioSessionCategoryOptionAllowBluetoothA2DP` is never used
+1291:warning: constant `AVAudioSessionCategoryOptionAllowAirPlay` is never used
+1297:warning: type alias `AVAudioSessionInterruptionType` is never used
+1303:warning: constant `AVAudioSessionInterruptionTypeBegan` is never used
+1309:warning: constant `AVAudioSessionInterruptionTypeEnded` is never used
+1315:warning: type alias `AVAudioSessionRouteChangeReason` is never used
+1321:warning: constant `AVAudioSessionRouteChangeReasonUnknown` is never used
+1327:warning: constant `AVAudioSessionRouteChangeReasonNewDeviceAvailable` is never used
+1333:warning: constant `AVAudioSessionRouteChangeReasonOldDeviceUnavailable` is never used
+1339:warning: constant `AVAudioSessionRouteChangeReasonCategoryChange` is never used
+1345:warning: constant `AVAudioSessionRouteChangeReasonOverride` is never used
+1351:warning: constant `AVAudioSessionRouteChangeReasonWakeFromSleep` is never used
+1357:warning: constant `AVAudioSessionRouteChangeReasonNoSuitableRouteForCategory` is never used
+1363:warning: constant `AVAudioSessionRouteChangeReasonRouteConfigurationChange` is never used
+1369:warning: function `CFReadStreamOpen` is never used
+1375:warning: function `CFReadStreamHasBytesAvailable` is never used
+1381:warning: function `CFReadStreamRead` is never used
+1387:warning: function `CFReadStreamClose` is never used
+1393:warning: function `CFReadStreamSetProperty` is never used
+1399:warning: function `CFReadStreamCopyProperty` is never used
+1405:warning: function `CFReadStreamScheduleWithRunLoop` is never used
+1411:warning: function `CFReadStreamUnscheduleFromRunLoop` is never used
+1417:warning: function `CFReadStreamSetClient` is never used
+1423:warning: function `CFReadStreamGetStatus` is never used
+1429:warning: constant `errSecSuccess` is never used
+1435:warning: constant `errSecItemNotFound` is never used
+1441:warning: constant `errSecParam` is never used
+1447:warning: function `SecItemCopyMatching` is never used
+1453:warning: function `SecItemAdd` is never used
+1459:warning: function `SecItemUpdate` is never used
+1465:warning: function `SecItemDelete` is never used
+1471:warning: struct `CATransform3D` is never constructed
+1477:warning: constant `kEAGLColorFormatRGB565` is never used
+1483:warning: constant `kEAGLColorFormatSRGBA8` is never used
+1489:warning: function `is_retained_backing` is never used
+1495:warning: function `drawable_width` is never used
+1501:warning: function `drawable_height` is never used
+1507:warning: methods `get_bounds_frame`, `set_bounds_metal`, and `set_frame_metal` are never used
+1522:warning: constant `kCATransitionFade` is never used
+1528:warning: constant `kCATransitionMoveIn` is never used
+1534:warning: constant `kCATransitionPush` is never used
+1540:warning: constant `kCATransitionReveal` is never used
+1546:warning: constant `kCATransitionFromRight` is never used
+1552:warning: constant `kCATransitionFromLeft` is never used
+1558:warning: constant `kCATransitionFromTop` is never used
+1564:warning: constant `kCATransitionFromBottom` is never used
+1570:warning: field `cf_binary_heap` is never read
+1578:warning: struct `CFRange` is never constructed
+1584:warning: function `safe_index` is never used
+1590:warning: function `CFArrayGetTypeID` is never used
+1596:warning: field `callout` is never read
+1605:warning: constant `kCFNetServiceFlagIsRegistrationDomain` is never used
+1611:warning: constant `kCFNetServiceFlagRemove` is never used
+1617:warning: constant `TYPE_AAAA` is never used
+1623:warning: field `service_type` is never read
+1632:warning: constant `kCFRunLoopRunStopped` is never used
+1638:warning: constant `kCFRunLoopRunTimedOut` is never used
+1644:warning: constant `kCFRunLoopRunHandledSource` is never used
+1650:warning: constant `kCFRunLoopBeforeSources` is never used
+1656:warning: constant `kCFRunLoopBeforeWaiting` is never used
+1662:warning: constant `kCFStreamStatusOpening` is never used
+1668:warning: constant `kCFStreamEventNone` is never used
+1674:warning: constant `kCFStreamEventOpenCompleted` is never used
+1680:warning: constant `kCFStreamEventHasBytesAvailable` is never used
+1686:warning: constant `kCFStreamEventCanAcceptBytes` is never used
+1692:warning: constant `kCFStreamEventErrorOccurred` is never used
+1698:warning: constant `kCFStreamEventEndEncountered` is never used
+1704:warning: constant `kCFStreamErrorDomainPOSIX` is never used
+1710:warning: constant `kCFStreamErrorDomainMacOSStatus` is never used
+1716:warning: function `cf_network_read_stream_open` is never used
+1722:warning: function `cf_network_read_stream_has_bytes_available` is never used
+1728:warning: function `cf_network_read_stream_read` is never used
+1734:warning: function `cf_network_read_stream_close` is never used
+1740:warning: constant `kCFCompareCaseInsensitive` is never used
+1746:warning: constant `kCFCompareBackwards` is never used
+1752:warning: constant `kCFCompareAnchored` is never used
+1758:warning: constant `kCFCompareNonliteral` is never used
+1764:warning: constant `kCFCompareLocalized` is never used
+1770:warning: constant `kCFCompareNumerically` is never used
+1776:warning: function `CFStringGetTypeID` is never used
+1782:warning: constant `kCFURLComponentNetLocation` is never used
+1788:warning: constant `kCFURLComponentResourceSpecifier` is never used
+1794:warning: constant `kCFURLComponentUserInfo` is never used
+1800:warning: constant `kCFURLComponentParameterString` is never used
+1806:warning: function `CFURLGetTypeID` is never used
+1812:warning: struct `State` is never constructed
+1818:warning: fields `offset_x`, `offset_y`, `blur`, and `color` are never read
+1835:warning: constant `kCGFontPostScriptFormatType1` is never used
+1841:warning: constant `kCGFontPostScriptFormatType3` is never used
+1847:warning: constant `kCGFontIndexMax` is never used
+1853:warning: constant `kCGGlyphMax` is never used
+1859:warning: constant `kCGEncodingFontSpecific` is never used
+1865:warning: constant `kCGEncodingMacRoman` is never used
+1871:warning: fields `domain_dimension`, `range_dimension`, `domain`, `range`, and `evaluate` are never read
+1890:warning: function `evaluate` is never used
+1896:warning: constant `kCGImageStatusUnexpectedEOF` is never used
+1902:warning: constant `kCGImageStatusUnknownType` is never used
+1908:warning: constant `kCGImageStatusReadingHeader` is never used
+1914:warning: constant `kCGImageStatusIncomplete` is never used
+1920:warning: constant `kCGPatternTilingNoDistortion` is never used
+1926:warning: constant `kCGPatternTilingConstantSpacingMinimalDistortion` is never used
+1932:warning: constant `kCGPatternTilingConstantSpacing` is never used
+1938:warning: fields `bounds`, `matrix`, `x_step`, `y_step`, `tiling`, and `is_colored` are never read
+1961:warning: constant `CL_AUTHORIZATION_STATUS_NOT_DETERMINED` is never used
+1967:warning: constant `CL_AUTHORIZATION_STATUS_RESTRICTED` is never used
+1973:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED` is never used
+1979:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_ALWAYS` is never used
+1985:warning: constant `CL_AUTHORIZATION_STATUS_AUTHORIZED_WHEN_IN_USE` is never used
+1991:warning: constant `CL_DEVICE_ORIENTATION_UNKNOWN` is never used
+1997:warning: constant `CL_ACTIVITY_TYPE_AUTOMOTIVE_NAVIGATION` is never used
+2003:warning: constant `CL_ACTIVITY_TYPE_FITNESS` is never used
+2009:warning: constant `CL_ACTIVITY_TYPE_OTHER_NAVIGATION` is never used
+2015:warning: constant `kCTLineTruncationEnd` is never used
+2021:warning: constant `K_CV_PIXEL_BUFFER_LOCK_READ_ONLY` is never used
+2027:warning: constant `K_CV_PIXEL_BUFFER_LOCK_WRITE_ONLY` is never used
+2033:warning: function `CVPixelBufferGetExtendedPixels` is never used
+2039:warning: function `ui_layout_fitting_compressed_size` is never used
+2045:warning: function `ui_layout_fitting_expanded_size` is never used
+2051:warning: type alias `ABPersonSortOrdering` is never used
+2057:warning: constant `AB_PERSON_SORT_BY_FIRST_NAME` is never used
+2063:warning: constant `AB_PERSON_SORT_BY_LAST_NAME` is never used
+2069:warning: type alias `ABPersonCompositeNameFormat` is never used
+2075:warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_FIRST_NAME_FIRST` is never used
+2081:warning: constant `AB_PERSON_COMPOSITE_NAME_FORMAT_LAST_NAME_FIRST` is never used
+2087:warning: constant `ATTrackingManagerAuthorizationStatusNotDetermined` is never used
+2093:warning: constant `ATTrackingManagerAuthorizationStatusRestricted` is never used
+2099:warning: constant `ATTrackingManagerAuthorizationStatusAuthorized` is never used
+2105:warning: struct `ChipmunkSpaceHostObject` is never constructed
+2111:warning: struct `ChipmunkHastySpaceHostObject` is never constructed
+2117:warning: constant `CLASSES` is never used
+2123:warning: constant `NSEraCalendarUnit` is never used
+2129:warning: constant `NSWeekCalendarUnit` is never used
+2135:warning: constant `NSWeekdayOrdinalCalendarUnit` is never used
+2141:warning: constant `NSWeekOfMonthCalendarUnit` is never used
+2147:warning: constant `NSWeekOfYearCalendarUnit` is never used
+2153:warning: constant `NSYearForWeekOfYearCalendarUnit` is never used
+2159:warning: constant `SECS_PER_DAY` is never used
+2165:warning: constant `SECS_PER_HOUR` is never used
+2171:warning: constant `SECS_PER_MINUTE` is never used
+2177:warning: function `get_current_date` is never used
+2183:warning: function `date_from_unix_timestamp` is never used
+2189:warning: function `date_from_reference_interval` is never used
+2195:warning: function `get_time_interval` is never used
+2201:warning: function `is_date_in_past` is never used
+2207:warning: function `is_date_in_future` is never used
+
+### clippy.log (error context: 14 lines after each error)
+2986:warning: constant `MF_MAIL_COMPOSE_RESULT_FAILED` is never used
+2987-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:23:11
+2988-   |
+2989:23 | pub const MF_MAIL_COMPOSE_RESULT_FAILED: MFMailComposeResult = 3;
+2990-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2991-
+2992-warning: constant `MF_MESSAGE_COMPOSE_RESULT_SENT` is never used
+2993-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:31:11
+2994-   |
+2995-31 | pub const MF_MESSAGE_COMPOSE_RESULT_SENT: MFMessageComposeResult = 1;
+2996-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2997-
+2998:warning: constant `MF_MESSAGE_COMPOSE_RESULT_FAILED` is never used
+2999-  --> src/frameworks/media_player/mf_mail_compose_view_controller.rs:32:11
+3000-   |
+3001:32 | pub const MF_MESSAGE_COMPOSE_RESULT_FAILED: MFMessageComposeResult = 2;
+3002-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3003-
+3004-warning: field `prepared` is never read
+3005-   --> src/frameworks/media_toolbox.rs:236:5
+3006-    |
+3007-233 | struct TapState {
+3008-    |        -------- field in this struct
+3009-...
+3010-236 |     prepared: bool,
+3011-    |     ^^^^^^^^
+3012-
+3013-warning: function `prepare_tap` is never used
+3014-   --> src/frameworks/media_toolbox.rs:302:4
+3015-    |
+--
+3058:warning: constant `ERR_SEC_ALLOC_FAILED` is never used
+3059-  --> src/frameworks/security.rs:29:11
+3060-   |
+3061:29 | pub const ERR_SEC_ALLOC_FAILED: OSStatus = -108;
+3062-   |           ^^^^^^^^^^^^^^^^^^^^
+3063-
+3064-warning: constant `ERR_SEC_DUPLICATE_ITEM` is never used
+3065-  --> src/frameworks/security.rs:32:11
+3066-   |
+3067-32 | pub const ERR_SEC_DUPLICATE_ITEM: OSStatus = -25299;
+3068-   |           ^^^^^^^^^^^^^^^^^^^^^^
+3069-
+3070-warning: constant `ERR_SEC_DECODE` is never used
+3071-  --> src/frameworks/security.rs:33:11
+3072-   |
+3073-33 | pub const ERR_SEC_DECODE: OSStatus = -26275;
+3074-   |           ^^^^^^^^^^^^^^
+3075-
+3076:warning: constant `ERR_SEC_AUTH_FAILED` is never used
+3077-  --> src/frameworks/security.rs:34:11
+3078-   |
+3079:34 | pub const ERR_SEC_AUTH_FAILED: OSStatus = -25293;
+3080-   |           ^^^^^^^^^^^^^^^^^^^
+3081-
+3082-warning: constant `ERR_SEC_INTERACTION_NOT_ALLOWED` is never used
+3083-  --> src/frameworks/security.rs:35:11
+3084-   |
+3085-35 | pub const ERR_SEC_INTERACTION_NOT_ALLOWED: OSStatus = -25308;
+3086-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3087-
+3088-warning: constant `kSecTrustResultInvalid` is never used
+3089-  --> src/frameworks/security.rs:54:11
+3090-   |
+3091-54 | pub const kSecTrustResultInvalid: SecTrustResultType = 0;
+3092-   |           ^^^^^^^^^^^^^^^^^^^^^^
+3093-
+--
+3133:warning: constant `SK_PAYMENT_TRANSACTION_STATE_FAILED` is never used
+3134-  --> src/frameworks/store_kit.rs:25:11
+3135-   |
+3136:25 | pub const SK_PAYMENT_TRANSACTION_STATE_FAILED: crate::frameworks::foundation::NSInteger = 2;
+3137-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3138-
+3139-warning: constant `UIActivityCategoryShare` is never used
+3140-  --> src/frameworks/uikit/ui_activity.rs:32:11
+3141-   |
+3142-32 | pub const UIActivityCategoryShare: UIActivityCategory = 1;
+3143-   |           ^^^^^^^^^^^^^^^^^^^^^^^
+3144-
+3145-warning: constant `UIAlertActionStyleDestructive` is never used
+3146-  --> src/frameworks/uikit/ui_alert_controller.rs:23:11
+3147-   |
+3148-23 | pub const UIAlertActionStyleDestructive: UIAlertActionStyle = 2;
+3149-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3150-
+--
+4586:error: approximate value of `f{32, 64}::consts::FRAC_1_SQRT_2` found
+4587-   --> src/environment/app_picker/archive_store.rs:604:80
+4588-    |
+4589-604 |                     let arrow = (12.0 - y).max(((x - 13.0).abs() + y - 20.0) * 0.7071);
+4590-    |                                                                                ^^^^^^
+4591-    |
+4592-    = help: consider using the constant directly
+4593-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#approx_constant
+4594-    = note: `#[deny(clippy::approx_constant)]` on by default
+4595-
+4596-warning: this function has too many arguments (8/7)
+4597-    --> src/environment/app_picker/archive_store.rs:2341:1
+4598-     |
+4599-2341 | / fn request_catalog(
+4600-2342 | |     sender: &Sender<StoreMessage>,
+--
+4927:432 |             .ok_or_else(|| format!("Failed to find {:?} name mapping", &node.name))?;
+4928-    |                                                                        ^^^^^^^^^^ help: remove the redundant `&`: `node.name`
+4929-    |
+4930-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#useless_borrows_in_formatting
+4931-    = note: `#[warn(clippy::useless_borrows_in_formatting)]` on by default
+4932-
+4933-warning: this `if` has identical blocks
+4934-   --> src/environment.rs:675:57
+4935-    |
+4936-675 |               if override_is_ipad && bundle_supports_ipad {
+4937-    |  _________________________________________________________^
+4938-676 | |                 dfo
+4939-677 | |             } else if !override_is_ipad && bundle_supports_phone {
+4940-    | |_____________^
+4941-    |
+--
+8283:error: written amount is not handled
+8284-   --> src/libc/stdio.rs:864:11
+8285-    |
+8286-864 |     match std::io::stdout().write(std::slice::from_ref(&c)) {
+8287-    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+8288-    |
+8289-    = help: use `Write::write_all` instead, or handle partial writes
+8290-note: the result is consumed here, but the amount of I/O bytes remains unhandled
+8291-   --> src/libc/stdio.rs:865:9
+8292-    |
+8293-865 |         Ok(_) => c as i32,
+8294-    |         ^^^^^
+8295-    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unused_io_amount
+8296-    = note: `#[deny(clippy::unused_io_amount)]` on by default
+8297-
+--
+9173:error: could not compile `touchHLE` (lib) due to 2 previous errors; 1071 warnings emitted
+9174-warning: unused dependency `cmake`
+9175-   --> Cargo.toml:152:1
+9176-    |
+9177-152 | cmake = { workspace = true }
+9178-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+9179-    |
+9180-    = note: `cargo::unused_dependencies` is set to `warn` by default
+9181-help: consider removing the dependency on `cmake`
+9182-warning: unused dependency `gl_generator`
+9183-   --> Cargo.toml:153:1
+9184-    |
+9185-153 | gl_generator = { workspace = true }
+9186-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+9187-    |
+
+### clippy.log (last 150 lines)
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+247 |                     let _ = *mutex
+    |                     +++++++
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_number_formatter.rs:244:5
+    |
+244 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&frameworks::foundation::ns_number_formatter::NSNumberFormatterHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+244 -     drop(host);
+244 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_progress.rs:247:5
+    |
+247 |     drop(source);
+    |     ^^^^^------^
+    |          |
+    |          argument has type `&frameworks::foundation::ns_progress::NSProgressHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+247 -     drop(source);
+247 +     let _ = source;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:173:5
+    |
+173 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+173 -     drop(host);
+173 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:205:5
+    |
+205 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+205 -     drop(host);
+205 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:232:9
+    |
+232 |         drop(host);
+    |         ^^^^^----^
+    |              |
+    |              argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+232 -         drop(host);
+232 +         let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:260:13
+    |
+260 |             drop(host2);
+    |             ^^^^^-----^
+    |                  |
+    |                  argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+260 -             drop(host2);
+260 +             let _ = host2;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:290:5
+    |
+290 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+290 -     drop(host);
+290 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+   --> src/frameworks/foundation/ns_net_service.rs:498:5
+    |
+498 |     drop(host);
+    |     ^^^^^----^
+    |          |
+    |          argument has type `&mut frameworks::foundation::ns_net_service::NSNetServiceBrowserHostObject`
+    |
+help: use `let _ = ...` to ignore the expression or result
+    |
+498 -     drop(host);
+498 +     let _ = host;
+    |
+
+warning: calls to `std::mem::drop` with a reference instead of an owned value does nothing
+  --> src/frameworks/foundation/url_protocol.rs:87:9
+   |
+87 |         drop(state);
+   |         ^^^^^-----^
+   |              |
+   |              argument has type `&mut frameworks::foundation::url_protocol::State`
+   |
+help: use `let _ = ...` to ignore the expression or result
+   |
+87 -         drop(state);
+87 +         let _ = state;
+   |
+
+warning: `touchHLE` (lib) generated 1071 warnings
+error: could not compile `touchHLE` (lib) due to 2 previous errors; 1071 warnings emitted
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings

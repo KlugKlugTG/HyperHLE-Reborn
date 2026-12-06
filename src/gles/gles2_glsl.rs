@@ -313,6 +313,23 @@ pub fn translate_glsl_es_to_120(source: &str) -> String {
     // Emit version directive first.
     out.push_str("#version 120\n");
 
+    // GLSL 1.20 only has `texture2DLod`/`textureCubeLod` in vertex shaders; in
+    // fragment shaders they come from GL_ARB_shader_texture_lod. GLSL ES 1.00
+    // gates them behind GL_EXT_shader_texture_lod, and the PowerVR SGX driver
+    // of the era accepted them with no `#extension` line at all, so plenty of
+    // old games (Guitar Hero's material shaders among them) call
+    // `texture2DLod` in a fragment shader without enabling anything. Enable
+    // the desktop equivalent so those shaders compile instead of failing with
+    // "no function with name 'texture2DLod'" and leaving the material
+    // untextured/broken.
+    // <https://registry.khronos.org/OpenGL/extensions/ARB/ARB_shader_texture_lod.txt>
+    if body_lines
+        .iter()
+        .any(|line| line.contains("Lod") || line.contains("Grad"))
+    {
+        out.push_str("#extension GL_ARB_shader_texture_lod : enable\n");
+    }
+
     // Emit hoisted #extension lines right after version.
     for ext in &extension_lines {
         out.push_str(ext);
@@ -339,12 +356,25 @@ pub fn translate_glsl_es_to_120(source: &str) -> String {
 /// In desktop GLSL 1.20, `texture2DLod` is available as a built-in (via
 /// GL_ARB_shader_texture_lod which is part of OpenGL 2.1 core). Replace the
 /// EXT-suffixed names with the unsuffixed equivalents.
+///
+/// The same is done for the *unsuffixed* ES names: GLSL ES 1.00 only defines
+/// `texture2DLod`/`textureCubeLod` when `GL_EXT_shader_texture_lod` is
+/// enabled, and iOS games commonly use them anyway because the PowerVR SGX
+/// driver exposed the EXT entry points under those names (Guitar Hero's
+/// material shaders do exactly this, with no `#extension` line at all). A
+/// desktop GL 1.20 compiler accepts `texture2DLod` in a fragment shader, but
+/// `texture2DProjLod` and the `Grad` forms need the EXT names. Map the ES
+/// spelling to whatever the host driver actually provides.
 fn replace_texture_lod_ext_desktop_120(source: &str) -> String {
+    // Order matters: replace the longest names first so that e.g.
+    // `texture2DProjLodEXT` is not half-matched as `texture2DLodEXT`.
     source
-        .replace("texture2DLodEXT", "texture2DLod")
         .replace("texture2DProjLodEXT", "texture2DProjLod")
+        .replace("texture2DProjGradEXT", "texture2DProjGrad")
+        .replace("texture2DLodEXT", "texture2DLod")
         .replace("textureCubeLodEXT", "textureCubeLod")
         .replace("texture2DGradEXT", "texture2DGrad")
+        .replace("textureCubeGradEXT", "textureCubeGrad")
 }
 
 /// Strip occurrences of `lowp`, `mediump`, and `highp` from a line, while
@@ -570,6 +600,35 @@ mod tests {
         let foo_pos = out.find("void foo()").unwrap();
         assert!(ext_pos < foo_pos);
         assert!(ext_pos > version_pos);
+    }
+
+    #[test]
+    fn enables_arb_texture_lod_for_fragment_shaders_using_it() {
+        // GLSL 1.20 only has texture2DLod in vertex shaders, and GLSL ES puts
+        // it behind GL_EXT_shader_texture_lod, so the desktop equivalent must
+        // be enabled for a fragment shader that calls it. Old PowerVR-hosted
+        // games (Guitar Hero) call it with no `#extension` line at all.
+        let src = concat!(
+            "#version 100\nprecision highp float;\nuniform sampler2D t;\n",
+            "varying vec2 uv;\n",
+            "void main() { gl_FragColor = texture2DLod(t, uv, 0.0); }\n",
+        );
+        let out = translate_glsl_es_to_120(src);
+        assert!(out.starts_with(
+            "#version 120\n#extension GL_ARB_shader_texture_lod : enable\n"
+        ));
+        assert!(out.contains("texture2DLod(t, uv, 0.0)"));
+    }
+
+    #[test]
+    fn does_not_enable_arb_texture_lod_when_unused() {
+        let src = concat!(
+            "#version 100\nprecision highp float;\nuniform sampler2D t;\n",
+            "varying vec2 uv;\n",
+            "void main() { gl_FragColor = texture2D(t, uv); }\n",
+        );
+        let out = translate_glsl_es_to_120(src);
+        assert!(!out.contains("GL_ARB_shader_texture_lod"));
     }
 
     #[test]

@@ -771,6 +771,16 @@ fn objc_msgSend_inner(
                 return;
             }
 
+            // Core Data managed objects expose their model's attributes as
+            // ordinary accessors (`-guitarSkill`, `-setGuitarSkill:`), which
+            // iOS derives from the entity description. Guests read and write
+            // save data through them, so route them through the object's KVC
+            // storage instead of dropping the values on the floor.
+            if !is_metaclass && try_managed_object_attribute_accessor(env, receiver, &missing_selector_name)
+            {
+                return;
+            }
+
             // --- ИСПРАВЛЕНИЕ ЗДЕСЬ: заменили panic! на log! (мягкий фейл
             // форка) ---
             //
@@ -3125,4 +3135,34 @@ mod fake_class_tests {
             None
         );
     }
+}
+
+/// Core Data turns every attribute in an entity into a KVC accessor pair.
+/// Provide `-<key>`/`-set<Key>:` for `NSManagedObject` receivers, so save-data
+/// code that uses the generated accessors works the same as code that uses
+/// `-valueForKey:`; otherwise those writes were dropped and the reads returned
+/// nil, and the guest saw every attribute as unset.
+fn try_managed_object_attribute_accessor(
+    env: &mut Environment,
+    receiver: id,
+    selector_name: &str,
+) -> bool {
+    use crate::frameworks::foundation::ns_persistent_store_coordinator;
+    if !ns_persistent_store_coordinator::is_managed_object(env, receiver) {
+        return false;
+    }
+    let Some((key, is_setter)) =
+        ns_persistent_store_coordinator::attribute_key_for_accessor(selector_name)
+    else {
+        return false;
+    };
+    if is_setter {
+        let value = id::from_bits(env.cpu.regs()[2]);
+        ns_persistent_store_coordinator::set_attribute_object(env, receiver, &key, value);
+    } else {
+        let value = ns_persistent_store_coordinator::attribute_object(env, receiver, &key);
+        env.cpu.regs_mut()[0] = value.to_bits();
+        env.cpu.regs_mut()[1] = 0;
+    }
+    true
 }

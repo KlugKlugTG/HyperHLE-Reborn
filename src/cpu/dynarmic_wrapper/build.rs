@@ -88,7 +88,13 @@ fn main() {
         // Without this, CMake's architecture probe sees 32-bit `__arm__` and
         // builds dynarmic for arm instead of arm64, which breaks 64-bit FP
         // helpers (e.g. FPRecipExponent) when cross-compiling for AArch64.
-        build.define("CMAKE_ANDROID_ARCH_ABI", "arm64-v8a");
+        // Intel hosts build x86_64 instead: dynarmic has an x86_64 backend, and
+        // an x86_64 APK is the only one an Android emulator on CI can run.
+        let android_abi = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+            Ok("x86_64") => "x86_64",
+            _ => "arm64-v8a",
+        };
+        build.define("CMAKE_ANDROID_ARCH_ABI", android_abi);
     }
     // dynarmic can't be dynamically linked
     let dynarmic_out = build.build();

@@ -1,0 +1,18 @@
+### device
+
+### launch
+
+### host diagnostics (touchhle-host.log)
+
+### HyperHLE log (first 120 lines)
+
+### app container
+
+### Maestro
+
+### interesting log lines
+
+### simulator log, errors
+
+### sizes
+       0 total

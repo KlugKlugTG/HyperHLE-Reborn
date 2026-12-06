@@ -6,6 +6,7 @@
 //! `UITableView`, `UITableViewCell`.
 
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
+use crate::frameworks::foundation::ns_string;
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::frameworks::uikit::ui_view;
@@ -13,7 +14,7 @@ use crate::frameworks::uikit::ui_view::ui_scroll_view::UIScrollViewHostObject;
 use crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject;
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
-    retain, ClassExports, NSZonePtr,
+    retain, ClassExports, NSZonePtr, Class,
 };
 
 #[derive(Default)]
@@ -103,6 +104,71 @@ impl Default for UITableViewHostObject {
     }
 }
 impl_HostObject_with_superclass!(UITableViewHostObject);
+
+/// Log a view and its subviews for `TOUCHHLE_TRACE_TABLE`. Deep trees are
+/// capped so one table dump can't flood the log.
+fn dump_view_tree(env: &mut crate::Environment, view: id, depth: u32) {
+    let indent = "  ".repeat((3 - depth) as usize);
+    let class: Class = msg![env; view class];
+    let class_name = env.objc.get_class_name(class).to_owned();
+    let frame: CGRect = msg![env; view frame];
+    let bounds: CGRect = msg![env; view bounds];
+    let hidden: bool = msg![env; view isHidden];
+    let alpha: f32 = msg![env; view alpha];
+    let clips: bool = msg![env; view clipsToBounds];
+    let opaque: bool = msg![env; view isOpaque];
+    log!(
+        "TABLE-DIAG {}{:?} {} frame={:?} bounds={:?} hidden={} alpha={} clips={} opaque={}",
+        indent,
+        view,
+        class_name,
+        frame,
+        bounds,
+        hidden,
+        alpha,
+        clips,
+        opaque
+    );
+    if class_name.contains("ImageView") {
+        let image: id = msg![env; view image];
+        if image == nil {
+            log!("TABLE-DIAG {}  image=nil", indent);
+        } else {
+            let size: CGSize = msg![env; image size];
+            log!("TABLE-DIAG {}  image_size={:?}", indent, size);
+        }
+    } else if class_name.contains("Label") {
+        let text: id = msg![env; view text];
+        if text == nil {
+            log!("TABLE-DIAG {}  text=nil", indent);
+        } else {
+            let text = ns_string::to_rust_string(env, text).into_owned();
+            let font: id = msg![env; view font];
+            let font_size: f32 = if font == nil {
+                -1.0
+            } else {
+                msg![env; font pointSize]
+            };
+            let color: id = msg![env; view textColor];
+            log!(
+                "TABLE-DIAG {}  text={:?} font={} textColor={:?}",
+                indent,
+                text,
+                font_size,
+                color
+            );
+        }
+    }
+    if depth == 0 {
+        return;
+    }
+    let subviews: id = msg![env; view subviews];
+    let count: NSUInteger = msg![env; subviews count];
+    for i in 0..count.min(12) {
+        let subview: id = msg![env; subviews objectAtIndex:i];
+        dump_view_tree(env, subview, depth - 1);
+    }
+}
 
 /// Perform the implicit first `reloadData` that UIKit does during a table's
 /// first layout. Called whenever the data source or size changes; only fires
@@ -714,6 +780,44 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let content_size = CGSize { width, height: y };
     () = msg![env; this setContentSize:content_size];
+
+    let trace_table = crate::env_flag_cached!("TOUCHHLE_TRACE_TABLE");
+    let cells_for_diag: Vec<id> = if trace_table {
+        env.objc.borrow::<UITableViewHostObject>(this).cells.clone()
+    } else {
+        Vec::new()
+    };
+    if trace_table {
+        // A table that reports rows but draws nothing is usually a cell with a
+        // zero frame or a nil background, so report what the rows actually
+        // got instead of only how many there were.
+        log!(
+            "TABLE-DIAG reloadData bounds={:?} sections={} rows={} content_height={:.1}",
+            bounds,
+            num_sections,
+            cells_for_diag.len(),
+            y
+        );
+        for (index, &cell) in cells_for_diag.iter().enumerate() {
+            let frame: CGRect = msg![env; cell frame];
+            let hidden: bool = msg![env; cell isHidden];
+            let alpha: f32 = msg![env; cell alpha];
+            let bg: id = msg![env; cell backgroundColor];
+            let subviews: id = msg![env; cell subviews];
+            let subview_count: NSUInteger = msg![env; subviews count];
+            log!(
+                "TABLE-DIAG   row {} cell {:?} frame={:?} hidden={} alpha={} bg={:?} subviews={}",
+                index,
+                cell,
+                frame,
+                hidden,
+                alpha,
+                bg,
+                subview_count
+            );
+            dump_view_tree(env, cell, 3);
+        }
+    }
 }
 
 - (())reloadSections:(id)_sections withRowAnimation:(i32)_animation {

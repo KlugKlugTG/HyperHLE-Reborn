@@ -1,0 +1,204 @@
+HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
+HyperHLE UNOFFICIAL v0.2.3 (c10e50d)
+Built from branch "arena/feab9f7b-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47637660410.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Guitar Hero
+- Version: 1.0
+- Identifier: com.activision.guitarhero
+- Internal name (canonical): guitarhero.app
+- Minimum OS version: 3.0
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in touchHLE_default_options.txt
+Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv6 slice for "GHAspen"
+HyperHLE::mach_o: Warning: Unexpected segment name: __UNIXSTACK
+HyperHLE::mach_o: Warning: unexpected initial thread state in "GHAspen": Arm { __r: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], __sp: 788529152, __lr: 0, __pc: 719088, __cpsr: 0 }; falling back to extracted PC if present.
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/guitarhero.app/GHAspen"]
+Running on iPhone2,1
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: GHAspenAppDelegate (original: UICustomObject)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIRoundedRectButton 0x2f01dae0 frame=CGRect { origin: CGPoint { x: 227.0, y: 140.0 }, size: CGSize { width: 84.0, height: 37.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIRoundedRectButton 0x2f01ddf0 frame=CGRect { origin: CGPoint { x: 227.0, y: 193.0 }, size: CGSize { width: 84.0, height: 37.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UILabel 0x2f01df00 frame=CGRect { origin: CGPoint { x: 169.0, y: 111.0 }, size: CGSize { width: 142.0, height: 21.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021010 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x2f01ef00 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=4
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UINavigationBar 0x2f021130 frame=CGRect { origin: CGPoint { x: 0.0, y: -44.0 }, size: CGSize { width: 320.0, height: 44.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: StartUpViewController (original: UIViewController)
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIImageView 0x2f021ac0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=false hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIActivityIndicatorView 0x2f021b10 frame=CGRect { origin: CGPoint { x: 150.0, y: 387.0 }, size: CGSize { width: 20.0, height: 20.0 } } userInteraction=false hidden=true subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021b50 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIView 0x2f021a30 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=3
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2f01dae0 addTarget:0x2f01eea0 action:debugButton1Clicked forControlEvents:0x40]
+HyperHLE::frameworks::uikit::ui_nib: UIRuntimeEventConnection: [0x2f01ddf0 addTarget:0x2f01eea0 action:debugButton2Clicked forControlEvents:0x40]
+HyperHLE::frameworks::foundation::ns_locale: The app requested your preferred languages. No information could be retrieved, so "en" (English) will be reported.
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+GHAspen[1] Secondary Thread Launched
+HyperHLE::mem: Warning: 11 MiB requested by guest code returning to 0x0003ebe8; the guest heap now holds 16 MiB
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[_touchHLE_NSMutableDictionary_non_retaining copyWithZone:] is not implemented; returning self (no copy).
+HyperHLE: PANIC in thread "main" at src/environment.rs:4615: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+Call stack:
+   0: <touchHLE::environment::Environment>::on_parent_stack_in_coroutine::no_window_msg
+   1: <touchHLE::environment::Environment>::on_parent_stack_in_coroutine::<touchHLE::gles::create_gles1_ctx::{closure#0}, alloc::boxed::Box<dyn touchHLE::gles::gles_generic::GLESContext>>::{closure#0}
+   2: touchHLE::gles::create_gles2_ctx
+   3: <touchHLE::frameworks::opengles::eagl::CLASSES::{closure#4} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL, u32)>>::call_once
+   4: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<core::ffi::c_void, true>, true>, u32, u32) -> i32 as touchHLE::abi::CallFromGuest>::call_from_guest
+   5: touchHLE::objc::messages::objc_msgSend_inner
+   6: touchHLE::objc::objc_msgSend
+   7: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest
+   8: <touchHLE::environment::Environment>::run_inner
+   9: <touchHLE::abi::GuestFunction>::call_without_pushing_stack_frame
+  10: touchHLE::objc::messages::objc_msgSend_inner
+  11: <touchHLE::frameworks::foundation::ns_object::CLASSES::{closure#52} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>)>>::call_once
+  12: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<core::ffi::c_void, false>, touchHLE::mem::Ptr<core::ffi::c_void, true>, u32) as touchHLE::abi::CallFromGuest>::call_from_guest
+  13: touchHLE::objc::messages::objc_msgSend_inner
+  14: touchHLE::frameworks::foundation::ns_run_loop::run_run_loop
+  15: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest
+  16: touchHLE::objc::messages::objc_msgSend_inner
+  17: touchHLE::frameworks::uikit::ui_application::UIApplicationMain
+  18: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<core::ffi::c_void, false>, u32, touchHLE::mem::Ptr<core::ffi::c_void, true>, u32) as touchHLE::abi::CallFromGuest>::call_from_guest
+  19: <touchHLE::environment::Environment>::run_inner
+  20: <touchHLE::environment::Environment>::new::{closure#11}::{closure#0}
+  21: touchHLE::environment::run_guest_coroutine::<<touchHLE::environment::Environment>::new::{closure#11}::{closure#0}>
+  22: <corosensei::coroutine::Coroutine<_, _, _, _>>::with_stack_unchecked::coroutine_func::<touchHLE::environment::Environment, touchHLE::environment::Environment, touchHLE::environment::Environment, <touchHLE::environment::Environment>::new::{closure#11}>
+  23: stack_init_trampoline
+  24: <touchHLE::environment::Environment>::run
+  25: touchHLE::run_session::<alloc::vec::into_iter::IntoIter<alloc::string::String>>
+  26: touchHLE::main
+  27: std::sys::backtrace::__rust_begin_short_backtrace::<fn() -> std::process::ExitCode, std::process::ExitCode>
+  28: main
+  29: <unknown>
+  30: __libc_start_main
+  31: _start
+
+(panic is followed by unwinding; if this appears right before a FATAL SIGNAL line, the panic crossed a coroutine boundary and aborted the process)
+Register state immediately after panic:
+Dumping registers for current thread (#0)
+	 R0: 0x2f02bdb0	 R1: 0x003f4a5c	 R2: 0x00000002	 R3: 0x00000000
+	 R4: 0x3042683c	 R5: 0xffeffdd8	 R6: 0x00000000	 R7: 0xffeffdd0
+	 R8: 0x2f01cf50	 R9: 0xffeff528	R10: 0x003e15f0	R11: 0x2f01a770
+	R12: 0x00441de8	 SP: 0xffeffda4	 LR: 0x00165e88	 PC: 0x2f01c0d4
+Dumping registers for thread #1 (blocked by Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } }))
+	 R0: 0x2f01efa0	 R1: 0x00000001	 R2: 0x00467350	 R3: 0x00463b9c
+	 R4: 0x004942cc	 R5: 0x30325b0c	 R6: 0x2f08d4ac	 R7: 0x2f03bebc
+	 R8: 0x2f021180	 R9: 0x30325b04	R10: 0x00000000	R11: 0x00000000
+	R12: 0x00441ed4	 SP: 0x2f03beb0	 LR: 0x000350ec	 PC: 0x2f01c474
+Dumping registers for thread #2 (blocked by Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } }))
+	 R0: 0x2f021150	 R1: 0x00000001	 R2: 0x00000001	 R3: 0x00463b9c
+	 R4: 0x2f0c0208	 R5: 0x2f0c0254	 R6: 0x2f0c0208	 R7: 0x2f020fac
+	 R8: 0x2f020fd8	 R9: 0x00000000	R10: 0x2f020fd8	R11: 0x00000000
+	R12: 0x00441ed4	 SP: 0x2f020fa0	 LR: 0x000350ec	 PC: 0x2f01c474
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x2f01c0d4 (PC)
+ 1. 0x165e88 (LR)
+ 2. 0x2264e4
+ 3. 0x223eb4
+ 4. 0x1f4280
+ 5. [host function]
+ 6. 0xaf924
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x2224b8
+ 3. 0x1fef48
+ 4. 0x1ff63c
+ 5. 0x21d554
+ 6. 0x21d6c0
+ 7. [host function]
+ 8. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x2f01c474 (PC)
+ 1. 0x350ec (LR)
+ 2. 0x86170
+ 3. 0x86240
+ 4. [host function]
+ 5. [thread exit]
+Guest application stopped: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+Call stack:
+   0: <touchHLE::environment::Environment>::on_parent_stack_in_coroutine::no_window_msg
+   1: <touchHLE::environment::Environment>::on_parent_stack_in_coroutine::<touchHLE::gles::create_gles1_ctx::{closure#0}, alloc::boxed::Box<dyn touchHLE::gles::gles_generic::GLESContext>>::{closure#0}
+   2: touchHLE::gles::create_gles2_ctx
+   3: <touchHLE::frameworks::opengles::eagl::CLASSES::{closure#4} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL, u32)>>::call_once
+   4: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<core::ffi::c_void, true>, true>, u32, u32) -> i32 as touchHLE::abi::CallFromGuest>::call_from_guest
+   5: touchHLE::objc::messages::objc_msgSend_inner
+   6: touchHLE::objc::objc_msgSend
+   7: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest
+   8: <touchHLE::environment::Environment>::run_inner
+   9: <touchHLE::abi::GuestFunction>::call_without_pushing_stack_frame
+  10: touchHLE::objc::messages::objc_msgSend_inner
+  11: <touchHLE::frameworks::foundation::ns_object::CLASSES::{closure#52} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>)>>::call_once
+  12: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<core::ffi::c_void, false>, touchHLE::mem::Ptr<core::ffi::c_void, true>, u32) as touchHLE::abi::CallFromGuest>::call_from_guest
+  13: touchHLE::objc::messages::objc_msgSend_inner
+  14: touchHLE::frameworks::foundation::ns_run_loop::run_run_loop
+  15: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest
+  16: touchHLE::objc::messages::objc_msgSend_inner
+  17: touchHLE::frameworks::uikit::ui_application::UIApplicationMain
+  18: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<core::ffi::c_void, false>, u32, touchHLE::mem::Ptr<core::ffi::c_void, true>, u32) as touchHLE::abi::CallFromGuest>::call_from_guest
+  19: <touchHLE::environment::Environment>::run_inner
+  20: <touchHLE::environment::Environment>::new::{closure#11}::{closure#0}
+  21: touchHLE::environment::run_guest_coroutine::<<touchHLE::environment::Environment>::new::{closure#11}::{closure#0}>
+  22: <corosensei::coroutine::Coroutine<_, _, _, _>>::with_stack_unchecked::coroutine_func::<touchHLE::environment::Environment, touchHLE::environment::Environment, touchHLE::environment::Environment, <touchHLE::environment::Environment>::new::{closure#11}>
+  23: stack_init_trampoline
+  24: <touchHLE::environment::Environment>::run
+  25: touchHLE::run_session::<alloc::vec::into_iter::IntoIter<alloc::string::String>>
+  26: touchHLE::main
+  27: std::sys::backtrace::__rust_begin_short_backtrace::<fn() -> std::process::ExitCode, std::process::ExitCode>
+  28: main
+  29: <unknown>
+  30: __libc_start_main
+  31: _start
+
+HyperHLE failed: on_parent_stack_in_coroutine() was called while touchHLE is running in headless mode (no window). This function is only for code paths that need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe callers must check env.window.is_none() first and skip the window-only work instead of routing through here.
+Call stack:
+   0: <touchHLE::environment::Environment>::on_parent_stack_in_coroutine::no_window_msg
+   1: <touchHLE::environment::Environment>::on_parent_stack_in_coroutine::<touchHLE::gles::create_gles1_ctx::{closure#0}, alloc::boxed::Box<dyn touchHLE::gles::gles_generic::GLESContext>>::{closure#0}
+   2: touchHLE::gles::create_gles2_ctx
+   3: <touchHLE::frameworks::opengles::eagl::CLASSES::{closure#4} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL, u32)>>::call_once
+   4: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<core::ffi::c_void, true>, true>, u32, u32) -> i32 as touchHLE::abi::CallFromGuest>::call_from_guest
+   5: touchHLE::objc::messages::objc_msgSend_inner
+   6: touchHLE::objc::objc_msgSend
+   7: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest
+   8: <touchHLE::environment::Environment>::run_inner
+   9: <touchHLE::abi::GuestFunction>::call_without_pushing_stack_frame
+  10: touchHLE::objc::messages::objc_msgSend_inner
+  11: <touchHLE::frameworks::foundation::ns_object::CLASSES::{closure#52} as core::ops::function::FnOnce<(&mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, touchHLE::objc::selectors::SEL, touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>)>>::call_once
+  12: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<core::ffi::c_void, false>, touchHLE::mem::Ptr<core::ffi::c_void, true>, u32) as touchHLE::abi::CallFromGuest>::call_from_guest
+  13: touchHLE::objc::messages::objc_msgSend_inner
+  14: touchHLE::frameworks::foundation::ns_run_loop::run_run_loop
+  15: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>, touchHLE::mem::Ptr<touchHLE::mem::Ptr<touchHLE::objc::objects::objc_object, true>, true>) as touchHLE::abi::CallFromGuest>::call_from_guest
+  16: touchHLE::objc::messages::objc_msgSend_inner
+  17: touchHLE::frameworks::uikit::ui_application::UIApplicationMain
+  18: <for<'a> fn(&'a mut touchHLE::environment::Environment, touchHLE::mem::Ptr<core::ffi::c_void, false>, u32, touchHLE::mem::Ptr<core::ffi::c_void, true>, u32) as touchHLE::abi::CallFromGuest>::call_from_guest
+  19: <touchHLE::environment::Environment>::run_inner
+  20: <touchHLE::environment::Environment>::new::{closure#11}::{closure#0}
+  21: touchHLE::environment::run_guest_coroutine::<<touchHLE::environment::Environment>::new::{closure#11}::{closure#0}>
+  22: <corosensei::coroutine::Coroutine<_, _, _, _>>::with_stack_unchecked::coroutine_func::<touchHLE::environment::Environment, touchHLE::environment::Environment, touchHLE::environment::Environment, <touchHLE::environment::Environment>::new::{closure#11}>
+  23: stack_init_trampoline
+  24: <touchHLE::environment::Environment>::run
+  25: touchHLE::run_session::<alloc::vec::into_iter::IntoIter<alloc::string::String>>
+  26: touchHLE::main
+  27: std::sys::backtrace::__rust_begin_short_backtrace::<fn() -> std::process::ExitCode, std::process::ExitCode>
+  28: main
+  29: <unknown>
+  30: __libc_start_main
+  31: _start
+
+headless exit status: 1
