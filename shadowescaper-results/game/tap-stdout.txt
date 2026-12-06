@@ -4,6 +4,6 @@ step 2: screenshot step02.png, 1 tap(s) (0.50,0.50)
 step 3: screenshot step03.png
 step 4: screenshot step04.png, 1 tap(s) (0.50,0.50)
 step 5: screenshot step05.png
-Render FPS reports: 89, last: [30.08, 30.04, 29.99, 30.04, 30.0]
+Render FPS reports: 89, last: [30.07, 29.67, 30.01, 30.03, 30.09]
 PASS
 tap script exit status: 0

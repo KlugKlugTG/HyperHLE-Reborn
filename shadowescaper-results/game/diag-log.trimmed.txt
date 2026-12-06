@@ -1,7 +1,7 @@
-### results/diag-log.txt (3880 lines) - first 120 lines
+### results/diag-log.txt (3925 lines) - first 120 lines
 HyperHLE::paths: Migrated legacy ./touchHLE_wallpaper.png -> ./HyperHLE_wallpaper.png
-HyperHLE UNOFFICIAL v0.2.3 (0ce2911)
-Built from branch "arena/1f425380-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47662657476.
+HyperHLE UNOFFICIAL v0.2.3 (88a50b3)
+Built from branch "arena/1f425380-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47669436558.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -33,26 +33,26 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
-HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
-HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
-HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
 HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
-HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
-HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
-HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
-HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
-HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
 HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
-HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
-HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
-HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
 HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
 HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
+HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
+HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
 HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
 HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
@@ -122,26 +122,26 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
 
 ### interesting lines
 16:Warning: Could not open ./HyperHLE_options.txt: No such file or directory (os error 2)
-35:HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
-36:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
-37:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
-38:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
-39:HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
-40:HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
-41:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
-42:HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
-43:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
-44:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
-45:HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
-46:HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
-47:HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
-48:HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
-49:HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
-50:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
-51:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
-52:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
-53:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
-54:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
+35:HyperHLE::dyld: Warning: unhandled external relocation "_srandomdev" in "app0001" at 0xf4d6b0
+36:HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "app0001" at 0xf4d444
+37:HyperHLE::dyld: Warning: unhandled external relocation "_execv" in "app0001" at 0xf4d3ac
+38:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreate" in "app0001" at 0xf4de64
+39:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterCreateStringWithAbsoluteTime" in "app0001" at 0xf4de68
+40:HyperHLE::dyld: Warning: unhandled external relocation "_atexit_b" in "app0001" at 0xf4d2e0
+41:HyperHLE::dyld: Warning: unhandled external relocation "_sendmsg" in "app0001" at 0xf4d664
+42:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreate" in "app0001" at 0xf4de40
+43:HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "app0001" at 0xf4d670
+44:HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "app0001" at 0xf4d448
+45:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorCreateMutableCopy" in "app0001" at 0xf4de44
+46:HyperHLE::dyld: Warning: unhandled external relocation "_getpriority" in "app0001" at 0xf4d468
+47:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorSetBitAtIndex" in "app0001" at 0xf4de4c
+48:HyperHLE::dyld: Warning: unhandled external relocation "_recvmsg" in "app0001" at 0xf4d628
+49:HyperHLE::dyld: Warning: unhandled external relocation "_CFDateFormatterSetFormat" in "app0001" at 0xf4de6c
+50:HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "app0001" at 0xf4d470
+51:HyperHLE::dyld: Warning: unhandled external relocation "_getprotobyname" in "app0001" at 0xf4d46c
+52:HyperHLE::dyld: Warning: unhandled external relocation "_execve" in "app0001" at 0xf4d3b0
+53:HyperHLE::dyld: Warning: unhandled external relocation "_CFBitVectorGetBitAtIndex" in "app0001" at 0xf4de48
+54:HyperHLE::dyld: Warning: unhandled external relocation "_utime" in "app0001" at 0xf4d774
 55:HyperHLE::dyld: Warning: unimplemented import _atexit_b; binding existing return-0 handler
 56:HyperHLE::dyld: Warning: unimplemented import _execv; binding existing return-0 handler
 57:HyperHLE::dyld: Warning: unimplemented import _execve; binding existing return-0 handler
@@ -169,309 +169,305 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
 215:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcc0 (class NSNumber); continuing anyway.
 216:HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x3647fcd0 (class NSNumber); continuing anyway.
 277:19. [host function]
-658:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
-659:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 24 MiB
-660:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 16 MiB
-661:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
-714:40. [host function]
-724: 6. [host function]
-730: 3. [host function]
-736: 3. [host function]
-744: 5. [host function]
-769:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x62000001; returning "<unknown>".
-1081:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection initWithTimeout:]
-1129:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection requestWithBatch:timeout:]
-1187:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest requestWithURL:cachePolicy:timeoutInterval:]
-1192:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest initWithURL:cachePolicy:timeoutInterval:]
-1242:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest timeoutInterval]
-1278:HyperHLE::objc::messages: MSGTRACE t0 [NSError alloc]
-1279:HyperHLE::objc::messages: MSGTRACE t0 [NSError initialize]
-1280:HyperHLE::objc::messages: MSGTRACE t0 [NSError allocWithZone:]
-1281:HyperHLE::objc::messages: MSGTRACE t0 [NSError initWithDomain:code:userInfo:]
-1282:HyperHLE::objc::messages: MSGTRACE t0 [NSError autorelease]
-1284:HyperHLE::objc::messages: MSGTRACE t0 [FBURLConnection connection:didFailWithError:]
-1286:HyperHLE::objc::messages: MSGTRACE t0 [FBURLConnection invokeHandler:error:response:responseData:]
-1287:HyperHLE::objc::messages: MSGTRACE t0 [NSError localizedDescription]
-1289:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection completeWithResponse:data:orError:]
-1290:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection checkConnectionError:statusCode:parsedJSONResponse:]
-1291:HyperHLE::objc::messages: MSGTRACE t0 [NSError domain]
-1292:app0001[0] Error: HTTP status code: 200
-1293:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection errorWithCode:statusCode:parsedJSONResponse:innerError:message:]
-1295:HyperHLE::objc::messages: MSGTRACE t0 [NSError retain]
-1299:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection completeWithResults:orError:]
-1300:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection isInvalidSessionError:resultIndex:]
-1301:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection getCodeValueForError:resultIndex:value:]
-1302:HyperHLE::objc::messages: MSGTRACE t0 [NSError userInfo]
-1311:HyperHLE::objc::messages: MSGTRACE t0 [NSError release]
-1312:HyperHLE::objc::messages: MSGTRACE t0 [NSError dealloc]
-1324: 2. [host function]
-1334: 6. [host function]
-1340: 3. [host function]
-1346: 3. [host function]
-1354: 5. [host function]
-1377:HyperHLE: EAGLContext 0x368d8e20 FPS: 32.24
-1379:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-1389: 2. [host function]
-1399: 6. [host function]
-1405: 3. [host function]
-1411: 3. [host function]
-1419: 5. [host function]
-1442:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-1443:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-1453: 2. [host function]
-1463: 6. [host function]
-1469: 3. [host function]
-1475: 3. [host function]
-1483: 5. [host function]
-1506:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-1507:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-1517: 2. [host function]
-1527: 6. [host function]
-1533: 3. [host function]
-1539: 3. [host function]
-1547: 5. [host function]
-1570:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.93
-1571:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-1581: 2. [host function]
-1591: 6. [host function]
-1597: 3. [host function]
-1603: 3. [host function]
-1611: 5. [host function]
-1634:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.39
-1636:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.56
-1646: 2. [host function]
-1656: 6. [host function]
-1662: 3. [host function]
-1668: 3. [host function]
-1676: 5. [host function]
-1699:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.44
-1700:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-1710: 2. [host function]
-1720: 6. [host function]
-1726: 3. [host function]
-1732: 3. [host function]
-1740: 5. [host function]
-1763:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.56
-1764:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.39
-1774: 2. [host function]
-1784: 6. [host function]
-1790: 3. [host function]
-1796: 3. [host function]
-1804: 5. [host function]
-1827:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.59
-1828:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.40
-1838: 2. [host function]
-1848: 6. [host function]
-1854: 3. [host function]
-1860: 3. [host function]
-1868: 5. [host function]
-1891:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
-1892:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
-1902: 2. [host function]
-1912: 6. [host function]
-1918: 3. [host function]
-1924: 3. [host function]
-1932: 5. [host function]
-1955:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-1957:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-1967: 2. [host function]
-1977: 6. [host function]
-1983: 3. [host function]
-1989: 3. [host function]
-1997: 5. [host function]
-2020:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-2021:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-2040: 6. [host function]
-2046: 3. [host function]
-2052: 3. [host function]
-2060: 5. [host function]
-2083:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-2084:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-2094: 2. [host function]
-2104: 6. [host function]
-2110: 3. [host function]
-2116: 3. [host function]
-2124: 5. [host function]
-2147:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-2157: 2. [host function]
-2167: 6. [host function]
-2173: 3. [host function]
-2179: 3. [host function]
-2187: 5. [host function]
-2210:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-2211:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-2225: 6. [host function]
-2239: 6. [host function]
-2245: 3. [host function]
-2253: 5. [host function]
-2276:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-2277:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-2287: 2. [host function]
-2297: 6. [host function]
-2303: 3. [host function]
-2309: 3. [host function]
-2317: 5. [host function]
-2340:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.83
-2341:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
-2351: 2. [host function]
-2361: 6. [host function]
-2367: 3. [host function]
-2373: 3. [host function]
-2381: 5. [host function]
-2404:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.41
-2405:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.58
-2415: 2. [host function]
-2425: 6. [host function]
-2431: 3. [host function]
-2437: 3. [host function]
-2445: 5. [host function]
-2468:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-2469:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.43
-2479: 2. [host function]
-2489: 6. [host function]
-2495: 3. [host function]
-2501: 3. [host function]
-2509: 5. [host function]
-2532:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.57
-2533:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.97
-2543: 2. [host function]
-2553: 6. [host function]
-2559: 3. [host function]
-2565: 3. [host function]
-2573: 5. [host function]
-2596:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.43
-2598:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.91
-2608: 2. [host function]
-2618: 6. [host function]
-2624: 3. [host function]
-2630: 3. [host function]
-2638: 5. [host function]
-2661:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-2662:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.94
-2672: 2. [host function]
-2682: 6. [host function]
-2688: 3. [host function]
-2694: 3. [host function]
-2702: 5. [host function]
-2725:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
-2726:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-2736: 2. [host function]
-2746: 6. [host function]
-2752: 3. [host function]
-2758: 3. [host function]
-2766: 5. [host function]
-2789:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.67
-2790:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.39
-2800: 2. [host function]
-2810: 6. [host function]
-2816: 3. [host function]
-2822: 3. [host function]
-2830: 5. [host function]
-2853:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.90
-2854:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-2864: 2. [host function]
-2874: 6. [host function]
-2880: 3. [host function]
-2886: 3. [host function]
-2894: 5. [host function]
-2917:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
-2918:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-2928: 2. [host function]
-2938: 6. [host function]
-2944: 3. [host function]
-2950: 3. [host function]
-2958: 5. [host function]
-2981:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-2982:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-2992: 2. [host function]
-3002: 6. [host function]
-3008: 3. [host function]
-3014: 3. [host function]
-3022: 5. [host function]
-3045:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
-3046:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-3056: 2. [host function]
-3066: 6. [host function]
-3072: 3. [host function]
-3078: 3. [host function]
-3086: 5. [host function]
-3109:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-3110:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
-3121: 2. [host function]
-3131: 6. [host function]
-3137: 3. [host function]
-3143: 3. [host function]
-3151: 5. [host function]
-3174:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-3175:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
-3185: 2. [host function]
-3195: 6. [host function]
-3201: 3. [host function]
-3207: 3. [host function]
-3215: 5. [host function]
-3238:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-3240:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.95
-3250: 2. [host function]
-3260: 6. [host function]
-3266: 3. [host function]
-3272: 3. [host function]
-3280: 5. [host function]
-3303:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-3370:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-3380: 2. [host function]
-3390: 6. [host function]
-3396: 3. [host function]
-3402: 3. [host function]
-3410: 5. [host function]
-3433:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-3443: 2. [host function]
-3453: 6. [host function]
-3459: 3. [host function]
-3465: 3. [host function]
-3473: 5. [host function]
-3496:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
-3497:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
-3507: 2. [host function]
-3517: 6. [host function]
-3523: 3. [host function]
-3529: 3. [host function]
-3537: 5. [host function]
-3560:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.44
-3561:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.55
-3571: 2. [host function]
-3581: 6. [host function]
-3587: 3. [host function]
-3593: 3. [host function]
-3601: 5. [host function]
-3624:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-3625:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
-3635: 2. [host function]
-3645: 6. [host function]
-3651: 3. [host function]
-3657: 3. [host function]
-3665: 5. [host function]
-3688:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-3689:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-3699: 2. [host function]
-3709: 6. [host function]
-3715: 3. [host function]
-3721: 3. [host function]
-3729: 5. [host function]
-3752:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-3753:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-3763: 2. [host function]
-3773: 6. [host function]
-3779: 3. [host function]
-3785: 3. [host function]
-3793: 5. [host function]
-3816:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-3817:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-3827: 2. [host function]
-3837: 6. [host function]
-3843: 3. [host function]
-3849: 3. [host function]
-3857: 5. [host function]
-3880:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+659:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 16 MiB
+660:HyperHLE::mem: Warning: 8 MiB requested by guest code returning to 0x008ce690; the guest heap now holds 24 MiB
+661:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 16 MiB
+662:HyperHLE::mem: Warning: 8 MiB released; the guest heap now holds 8 MiB
+715:40. [host function]
+725: 6. [host function]
+731: 3. [host function]
+737: 3. [host function]
+745: 5. [host function]
+770:HyperHLE::objc::classes: Warning: get_class_name: no host object for class 0x62000001; returning "<unknown>".
+1082:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection initWithTimeout:]
+1130:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection requestWithBatch:timeout:]
+1188:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest requestWithURL:cachePolicy:timeoutInterval:]
+1193:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest initWithURL:cachePolicy:timeoutInterval:]
+1243:HyperHLE::objc::messages: MSGTRACE t0 [NSMutableURLRequest timeoutInterval]
+1279:HyperHLE::objc::messages: MSGTRACE t0 [NSError alloc]
+1280:HyperHLE::objc::messages: MSGTRACE t0 [NSError initialize]
+1281:HyperHLE::objc::messages: MSGTRACE t0 [NSError allocWithZone:]
+1282:HyperHLE::objc::messages: MSGTRACE t0 [NSError initWithDomain:code:userInfo:]
+1283:HyperHLE::objc::messages: MSGTRACE t0 [NSError autorelease]
+1285:HyperHLE::objc::messages: MSGTRACE t0 [FBURLConnection connection:didFailWithError:]
+1287:HyperHLE::objc::messages: MSGTRACE t0 [FBURLConnection invokeHandler:error:response:responseData:]
+1288:HyperHLE::objc::messages: MSGTRACE t0 [NSError localizedDescription]
+1290:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection completeWithResponse:data:orError:]
+1291:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection checkConnectionError:statusCode:parsedJSONResponse:]
+1292:HyperHLE::objc::messages: MSGTRACE t0 [NSError domain]
+1293:app0001[0] Error: HTTP status code: 200
+1294:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection errorWithCode:statusCode:parsedJSONResponse:innerError:message:]
+1296:HyperHLE::objc::messages: MSGTRACE t0 [NSError retain]
+1300:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection completeWithResults:orError:]
+1301:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection isInvalidSessionError:resultIndex:]
+1302:HyperHLE::objc::messages: MSGTRACE t0 [FBRequestConnection getCodeValueForError:resultIndex:value:]
+1303:HyperHLE::objc::messages: MSGTRACE t0 [NSError userInfo]
+1312:HyperHLE::objc::messages: MSGTRACE t0 [NSError release]
+1313:HyperHLE::objc::messages: MSGTRACE t0 [NSError dealloc]
+1342:19. [host function]
+1352: 6. [host function]
+1358: 3. [host function]
+1364: 3. [host function]
+1372: 5. [host function]
+1395:HyperHLE: EAGLContext 0x368d8e20 FPS: 32.34
+1397:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+1423:18. [host function]
+1433: 6. [host function]
+1439: 3. [host function]
+1445: 3. [host function]
+1453: 5. [host function]
+1476:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
+1477:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.73
+1488: 3. [host function]
+1493: 2. [host function]
+1503: 6. [host function]
+1509: 3. [host function]
+1517: 5. [host function]
+1540:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
+1541:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
+1552: 3. [host function]
+1557: 2. [host function]
+1567: 6. [host function]
+1573: 3. [host function]
+1581: 5. [host function]
+1604:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
+1605:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
+1616: 3. [host function]
+1621: 2. [host function]
+1631: 6. [host function]
+1637: 3. [host function]
+1645: 5. [host function]
+1668:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.92
+1670:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+1689:11. [host function]
+1699: 6. [host function]
+1705: 3. [host function]
+1711: 3. [host function]
+1719: 5. [host function]
+1742:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+1743:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
+1762:11. [host function]
+1772: 6. [host function]
+1778: 3. [host function]
+1784: 3. [host function]
+1792: 5. [host function]
+1815:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.66
+1816:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
+1827: 3. [host function]
+1841: 6. [host function]
+1847: 3. [host function]
+1855: 5. [host function]
+1878:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+1879:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+1890: 3. [host function]
+1904: 6. [host function]
+1910: 3. [host function]
+1918: 5. [host function]
+1941:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
+1942:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.67
+1953: 3. [host function]
+1967: 6. [host function]
+1973: 3. [host function]
+1981: 5. [host function]
+2004:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+2006:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+2025: 6. [host function]
+2031: 3. [host function]
+2037: 3. [host function]
+2045: 5. [host function]
+2068:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
+2069:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
+2080: 3. [host function]
+2094: 6. [host function]
+2100: 3. [host function]
+2108: 5. [host function]
+2131:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.66
+2132:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+2143: 3. [host function]
+2157: 6. [host function]
+2163: 3. [host function]
+2171: 5. [host function]
+2194:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
+2195:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
+2205: 2. [host function]
+2215: 6. [host function]
+2221: 3. [host function]
+2227: 3. [host function]
+2235: 5. [host function]
+2258:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
+2268: 2. [host function]
+2278: 6. [host function]
+2284: 3. [host function]
+2290: 3. [host function]
+2298: 5. [host function]
+2321:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+2322:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+2332: 2. [host function]
+2342: 6. [host function]
+2348: 3. [host function]
+2354: 3. [host function]
+2362: 5. [host function]
+2385:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.66
+2386:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.43
+2396: 2. [host function]
+2406: 6. [host function]
+2412: 3. [host function]
+2418: 3. [host function]
+2426: 5. [host function]
+2449:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
+2450:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
+2460: 2. [host function]
+2470: 6. [host function]
+2476: 3. [host function]
+2482: 3. [host function]
+2490: 5. [host function]
+2513:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
+2514:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
+2524: 2. [host function]
+2534: 6. [host function]
+2540: 3. [host function]
+2546: 3. [host function]
+2554: 5. [host function]
+2577:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
+2578:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.65
+2588: 2. [host function]
+2598: 6. [host function]
+2604: 3. [host function]
+2610: 3. [host function]
+2618: 5. [host function]
+2641:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
+2643:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.98
+2653: 2. [host function]
+2663: 6. [host function]
+2669: 3. [host function]
+2675: 3. [host function]
+2683: 5. [host function]
+2706:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.15
+2707:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.71
+2717: 2. [host function]
+2727: 6. [host function]
+2733: 3. [host function]
+2739: 3. [host function]
+2747: 5. [host function]
+2770:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
+2771:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+2781: 2. [host function]
+2791: 6. [host function]
+2797: 3. [host function]
+2803: 3. [host function]
+2811: 5. [host function]
+2834:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.14
+2835:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.72
+2845: 2. [host function]
+2855: 6. [host function]
+2861: 3. [host function]
+2867: 3. [host function]
+2875: 5. [host function]
+2898:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
+2899:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.07
+2909: 2. [host function]
+2919: 6. [host function]
+2925: 3. [host function]
+2931: 3. [host function]
+2939: 5. [host function]
+2962:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+2963:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+2973: 2. [host function]
+2983: 6. [host function]
+2989: 3. [host function]
+2995: 3. [host function]
+3003: 5. [host function]
+3026:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.72
+3027:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+3037: 2. [host function]
+3047: 6. [host function]
+3053: 3. [host function]
+3059: 3. [host function]
+3067: 5. [host function]
+3090:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+3091:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
+3101: 2. [host function]
+3111: 6. [host function]
+3117: 3. [host function]
+3123: 3. [host function]
+3131: 5. [host function]
+3154:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
+3155:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+3166: 2. [host function]
+3176: 6. [host function]
+3182: 3. [host function]
+3188: 3. [host function]
+3196: 5. [host function]
+3219:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+3220:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.69
+3230: 2. [host function]
+3240: 6. [host function]
+3246: 3. [host function]
+3252: 3. [host function]
+3260: 5. [host function]
+3283:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
+3285:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+3295: 2. [host function]
+3305: 6. [host function]
+3311: 3. [host function]
+3317: 3. [host function]
+3325: 5. [host function]
+3348:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.08
+3415:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.16
+3425: 2. [host function]
+3435: 6. [host function]
+3441: 3. [host function]
+3447: 3. [host function]
+3455: 5. [host function]
+3478:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.68
+3479:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+3489: 2. [host function]
+3499: 6. [host function]
+3505: 3. [host function]
+3511: 3. [host function]
+3519: 5. [host function]
+3542:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.11
+3552: 2. [host function]
+3562: 6. [host function]
+3568: 3. [host function]
+3574: 3. [host function]
+3582: 5. [host function]
+3605:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+3606:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+3616: 2. [host function]
+3626: 6. [host function]
+3632: 3. [host function]
+3638: 3. [host function]
+3646: 5. [host function]
+3669:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.67
+3670:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.04
+3680: 2. [host function]
+3690: 6. [host function]
+3696: 3. [host function]
+3702: 3. [host function]
+3710: 5. [host function]
+3733:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+3734:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+3744: 2. [host function]
+3754: 6. [host function]
+3760: 3. [host function]
+3766: 3. [host function]
+3774: 5. [host function]
+3797:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+3798:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+3808: 2. [host function]
+3818: 6. [host function]
+3824: 3. [host function]
+3830: 3. [host function]
+3838: 5. [host function]
+3861:HyperHLE: EAGLContext 0x368d8e20 FPS: 29.66
+3862:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+3872: 2. [host function]
+3882: 6. [host function]
+3888: 3. [host function]
+3894: 3. [host function]
+3902: 5. [host function]
+3925:HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
 
 ### file opens that failed
 
@@ -481,7 +477,7 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
 303:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/Managed/mscorlib.dll.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mscorlib.dll.config" flags=0x0 => fd=-1
 304:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/Managed/mono/assemblies/mscorlib/mscorlib.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mono/assemblies/mscorlib/mscorlib.config" flags=0x0 => fd=-1
 305:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/mscorlib/mscorlib.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/mscorlib/mscorlib.config" flags=0x0 => fd=-1
-307:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/dev/null" resolved="/dev/null" flags=0x2 => fd=-1
+307:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/dev/null" resolved="/dev/null" flags=0x2 => fd=3
 308:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/mainData" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/mainData" flags=0x0 => fd=3
 309:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/mainData" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/mainData" flags=0x0 => fd=3
 506:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/Managed/UnityEngine.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/UnityEngine.dll" flags=0x0 => fd=4
@@ -509,34 +505,38 @@ HyperHLE::objc::messages: MSGTRACE t0 [NSNotificationCenter alloc]
 528:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/Boo.Lang/Boo.Lang.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/.mono/assemblies/Boo.Lang/Boo.Lang.config" flags=0x0 => fd=-1
 529:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/Managed/P31RestKit.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/P31RestKit.dll" flags=0x0 => fd=4
 530:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/Managed/mono/gac/policy.2.0.mscorlib/0.0.0.0__b77a5c561934e089/policy.2.0.mscorlib.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mono/gac/policy.2.0.mscorlib/0.0.0.0__b77a5c561934e089/policy.2.0.mscorlib.dll" flags=0x0 => fd=-1
-654:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/unity default resources" flags=0x0 => fd=4
 655:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/unity default resources" flags=0x0 => fd=4
-656:HyperHLE::libc::posix_io: OPEN-DIAG t=4 req="Data/sharedassets0.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/sharedassets0.assets" flags=0x0 => fd=5
+656:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/unity default resources" flags=0x0 => fd=4
 657:HyperHLE::libc::posix_io: OPEN-DIAG t=4 req="Data/sharedassets0.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/sharedassets0.assets" flags=0x0 => fd=5
-663:HyperHLE::libc::posix_io: OPEN-DIAG t=4 req="Data/Managed/mono/gac/policy.3.5.System.Core/0.0.0.0__b77a5c561934e089/policy.3.5.System.Core.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mono/gac/policy.3.5.System.Core/0.0.0.0__b77a5c561934e089/policy.3.5.System.Core.dll" flags=0x0 => fd=-1
-664:HyperHLE::libc::posix_io: OPEN-DIAG t=4 req="Data/Managed/mono/gac/policy.2.0.System/0.0.0.0__b77a5c561934e089/policy.2.0.System.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mono/gac/policy.2.0.System/0.0.0.0__b77a5c561934e089/policy.2.0.System.dll" flags=0x0 => fd=-1
-665:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/resources.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/resources.assets" flags=0x0 => fd=6
+658:HyperHLE::libc::posix_io: OPEN-DIAG t=4 req="Data/sharedassets0.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/sharedassets0.assets" flags=0x0 => fd=5
+664:HyperHLE::libc::posix_io: OPEN-DIAG t=4 req="Data/Managed/mono/gac/policy.3.5.System.Core/0.0.0.0__b77a5c561934e089/policy.3.5.System.Core.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mono/gac/policy.3.5.System.Core/0.0.0.0__b77a5c561934e089/policy.3.5.System.Core.dll" flags=0x0 => fd=-1
+665:HyperHLE::libc::posix_io: OPEN-DIAG t=4 req="Data/Managed/mono/gac/policy.2.0.System/0.0.0.0__b77a5c561934e089/policy.2.0.System.dll" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mono/gac/policy.2.0.System/0.0.0.0__b77a5c561934e089/policy.2.0.System.dll" flags=0x0 => fd=-1
 666:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/resources.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/resources.assets" flags=0x0 => fd=6
-970:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/resources.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/resources.assets" flags=0x0 => fd=3
+667:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/resources.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/resources.assets" flags=0x0 => fd=6
 971:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/resources.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/resources.assets" flags=0x0 => fd=3
-972:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/unity default resources" flags=0x0 => fd=4
+972:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/resources.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/resources.assets" flags=0x0 => fd=3
 973:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/unity default resources" flags=0x0 => fd=4
-974:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/sharedassets1.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/sharedassets1.assets" flags=0x0 => fd=5
+974:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/unity default resources" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/unity default resources" flags=0x0 => fd=4
 975:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/sharedassets1.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/sharedassets1.assets" flags=0x0 => fd=5
-977:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/UnityCache/Shared/__info" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/UnityCache/Shared/__info" flags=0x0 => fd=-1
-978:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav011" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav011" flags=0x2 => fd=-1
-979:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/Managed/mono/2.0/machine.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mono/2.0/machine.config" flags=0x0 => fd=6
-980:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/dev/urandom" resolved="/dev/urandom" flags=0x0 => fd=6
-981:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav011" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav011" flags=0x602 => fd=7
-992:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav001" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav001" flags=0x2 => fd=-1
+976:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/sharedassets1.assets" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/sharedassets1.assets" flags=0x0 => fd=5
+978:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/UnityCache/Shared/__info" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Library/UnityCache/Shared/__info" flags=0x0 => fd=-1
+979:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav011" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav011" flags=0x2 => fd=-1
+980:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="Data/Managed/mono/2.0/machine.config" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/app0001.app/Data/Managed/mono/2.0/machine.config" flags=0x0 => fd=6
+981:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/dev/urandom" resolved="/dev/urandom" flags=0x0 => fd=6
+982:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav011" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav011" flags=0x602 => fd=7
+993:HyperHLE::libc::posix_io: OPEN-DIAG t=0 req="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav001" resolved="/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Documents/sav001" flags=0x2 => fd=-1
 
 ### layer draws
 
 ### touch trace
-3343:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x368d6d60 view=0x368d8a40 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
-3344:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x368d8a40 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-3362:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
-3368:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+3388:HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x368d6d60 view=0x368d8a40 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+3389:HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x368d8a40 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+3407:HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+3413:HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+
+### guest console (app + NSLog output)
+218:app0001[0] -> registered mono modules 0xec0ec0
+1293:app0001[0] Error: HTTP status code: 200
 
 ### distinct messages sent (MSGTRACE)
 HyperHLE::objc::messages: MSGTRACE t0 [ASIdentifierManager advertisingIdentifier]
@@ -1139,6 +1139,417 @@ HyperHLE::objc::messages: MSGTRACE t0 [UIApplication initialize]
 HyperHLE::objc::messages: MSGTRACE t0 [UIApplication new]
 HyperHLE::objc::messages: MSGTRACE t0 [UIApplication release]
 HyperHLE::objc::messages: MSGTRACE t0 [UIApplication retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication sendEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIApplication sharedApplication]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem addSubview:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem addTarget:action:forControlEvents:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem autoresizingMask]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem customView]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem initWithBarButtonSystemItem:target:action:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem initWithCustomView:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem layoutSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem removeFromSuperview]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem sizeThatFits:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem systemItem]
+HyperHLE::objc::messages: MSGTRACE t0 [UIBarButtonItem width]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor CGColor]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor blackColor]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor clearColor]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor colorWithRed:green:blue:alpha:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor darkGrayColor]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor initWithRed:green:blue:alpha:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIColor whiteColor]
+HyperHLE::objc::messages: MSGTRACE t0 [UIControl initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice _postOrientationChangeNotification]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice beginGeneratingDeviceOrientationNotifications]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice currentDevice]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice isGeneratingDeviceOrientationNotifications]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice respondsToSelector:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice systemVersion]
+HyperHLE::objc::messages: MSGTRACE t0 [UIDevice userInterfaceIdiom]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent allTouches]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIEvent release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIFont autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIFont dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIFont initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIFont release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIFont retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIFont systemFontOfSize:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage CGImage]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage imageNamed:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage imageWithContentsOfFile:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage initWithContentsOfFile:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImage scale]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView autoresizingMask]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView layer]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView layoutSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView removeFromSuperview]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView respondsToSelector:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setContentScaleFactor:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setImage:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIImageView setUserInteractionEnabled:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel autoresizingMask]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel class]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel frame]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel init]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel layer]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel new]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel removeFromSuperview]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setBackgroundColor:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setFont:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setNeedsDisplay]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setText:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setTextAlignment:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setTextColor:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel setUserInteractionEnabled:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel sizeThatFits:]
+HyperHLE::objc::messages: MSGTRACE t0 [UILabel sizeToFit]
+HyperHLE::objc::messages: MSGTRACE t0 [UIPasteboard allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIPasteboard alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIPasteboard init]
+HyperHLE::objc::messages: MSGTRACE t0 [UIPasteboard initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIPasteboard pasteboardWithName:create:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIPasteboard string]
+HyperHLE::objc::messages: MSGTRACE t0 [UIResponder initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen mainScreen]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen respondsToSelector:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScreen scale]
+HyperHLE::objc::messages: MSGTRACE t0 [UIScrollView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField addSubview:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField autoresizingMask]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField class]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField frame]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField layoutSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField release]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField removeFromSuperview]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField setBackgroundColor:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField setBorderStyle:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField setClearButtonMode:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField setFont:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextField setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView class]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView font]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView setDelegate:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView setFont:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView setHidden:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView setNeedsDisplay]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView setTextColor:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITextView text]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar addSubview:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar layoutSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar setBackgroundColor:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar setHidden:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar setItems:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar setItems:animated:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar setOpaque:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIToolbar sizeThatFits:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch hash]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch locationInView:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch phase]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch previousLocationInView:]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch release]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch tapCount]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch timestamp]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch view]
+HyperHLE::objc::messages: MSGTRACE t0 [UITouch window]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIView initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIViewController attemptRotationToDeviceOrientation]
+HyperHLE::objc::messages: MSGTRACE t0 [UIViewController initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow addSubview:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow autoresizesSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow bounds]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow bringSubviewToFront:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow class]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow convertPoint:fromWindow:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow frame]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow hitTest:withEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initWithFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow isHidden]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow isKindOfClass:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow layerClass]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow layer]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow layoutSubviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow makeKeyAndVisible]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow makeKeyWindow]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow pointInside:withEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow release]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow respondsToSelector:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow sendEvent:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setFrame:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setHidden:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow setRootViewController:]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow subviews]
+HyperHLE::objc::messages: MSGTRACE t0 [UIWindow superview]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 init]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 retain]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 setView:]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 setWantsFullScreenLayout:]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 viewDidAppear:]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 viewWillAppear:]
+HyperHLE::objc::messages: MSGTRACE t0 [UnityViewController_IOS6 view]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGColor autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGColor dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGColor initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGColor release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGImage initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGImage release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_CGImage retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray containsObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray count]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray indexOfObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray initWithObjects:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray objectAtIndex:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray objectEnumerator]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray_ObjectEnumerator autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray_ObjectEnumerator countByEnumeratingWithState:objects:count:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray_ObjectEnumerator dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray_ObjectEnumerator initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray_ObjectEnumerator nextObject]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSArray_ObjectEnumerator release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBlock copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBlock initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBlock release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static bundlePath]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static infoDictionary]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static objectForInfoDictionaryKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static pathForResource:ofType:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static pathForResource:ofType:inDirectory:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSBundle_Static resourcePath]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary allKeys]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary initWithContentsOfFile:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary objectForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSDictionary retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray addObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray componentsJoinedByString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray countByEnumeratingWithState:objects:count:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray count]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray initWithCapacity:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray objectAtIndex:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableArray release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary allKeys]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary initWithCapacity:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary initWithObjectsAndKeys:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary keyEnumerator]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary objectForKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary setObject:forKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableDictionary setValue:forKey:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet addObject:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet allObjects]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet anyObject]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet countByEnumeratingWithState:objects:count:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet count]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableSet retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString appendString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString init]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString length]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString setString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSMutableString stringByAppendingString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString UTF8String]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString autorelease]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString cStringUsingEncoding:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString characterAtIndex:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString compare:options:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString compare:options:range:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString dealloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString description]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString hash]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithBytes:length:encoding:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithCString:encoding:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initWithUTF8String:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString isEqual:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString isEqualToString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString isKindOfClass:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString length]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString sizeWithFont:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByAppendingPathComponent:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString stringByAppendingPathExtension:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString substringWithRange:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 UTF8String]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 characterAtIndex:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 description]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 hash]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 isEqual:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 isKindOfClass:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 length]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 stringByAppendingString:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_CFConstantString_UTF8 uppercaseString]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static class]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static copyWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static copy]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static hash]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static isEqual:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static isKindOfClass:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_NSString_Static retain]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static CGColor]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static allocWithZone:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static alloc]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static colorWithAlphaComponent:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static initWithRed:green:blue:alpha:]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static initialize]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static release]
+HyperHLE::objc::messages: MSGTRACE t0 [_touchHLE_UIColor_Static retain]
 
 ### view operations (addSubview/setHidden)
 382:HyperHLE::objc::messages: VIEWOP EAGLView 0x368d8a40 addSubview: arg=0x368d8b20(UIImageView) r3=0x0 lr=0x776cc4
@@ -1150,38 +1561,38 @@ HyperHLE::objc::messages: MSGTRACE t0 [UIApplication retain]
 404:HyperHLE::objc::messages: VIEWOP UIWindow 0x368d6d60 addSubview: arg=0x368d8a40(EAGLView) r3=0x0 lr=0x776d44
 405:HyperHLE::objc::messages: VIEWOP UIWindow 0x368d6d60 bringSubviewToFront: arg=0x368d8a40(EAGLView) r3=0x0 lr=0x776d44
 408:HyperHLE::objc::messages: VIEWOP UIWindow 0x368d6d60 bringSubviewToFront: arg=0x368d8b20(UIImageView) r3=0x0 lr=0x776d6c
-770:HyperHLE::objc::messages: VIEWOP UIImageView 0x368d8b20 removeFromSuperview arg=0x100fc6d(<unknown>) r3=0x47 lr=0x777fec
-862:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x368d8b30 addSubview: arg=0x3687cf80(UILabel) r3=0x0 lr=0x876b90
-865:HyperHLE::objc::messages: VIEWOP UILabel 0x3687cf80 removeFromSuperview arg=0x3687cf80(UILabel) r3=0x0 lr=0x876b90
-892:HyperHLE::objc::messages: VIEWOP UIToolbar 0x3687cec0 addSubview: arg=0x368d8b30(UIBarButtonItem) r3=0x0 lr=0x876c68
-894:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x368d8b30 removeFromSuperview arg=0x368d8b30(UIBarButtonItem) r3=0x0 lr=0x876c68
-920:HyperHLE::objc::messages: VIEWOP UITextField 0x3687cdf0 addSubview: arg=0x3687cdc0(UILabel) r3=0x40310000 lr=0x876cd8
-922:HyperHLE::objc::messages: VIEWOP UILabel 0x3687cdc0 removeFromSuperview arg=0x3687cdc0(UILabel) r3=0x40310000 lr=0x876cd8
-930:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x3687cb00 addSubview: arg=0x3687cdf0(UITextField) r3=0x0 lr=0x876d88
-931:HyperHLE::objc::messages: VIEWOP UITextField 0x3687cdf0 removeFromSuperview arg=0x3687cdf0(UITextField) r3=0x0 lr=0x876d88
-933:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x3687cad0 addSubview: arg=0x3687caa0(UILabel) r3=0x0 lr=0x876db4
-934:HyperHLE::objc::messages: VIEWOP UILabel 0x3687caa0 removeFromSuperview arg=0x3687caa0(UILabel) r3=0x0 lr=0x876db4
-935:HyperHLE::objc::messages: VIEWOP UIToolbar 0x3687c860 addSubview: arg=0x3687cdf0(UITextField) r3=0x0 lr=0x876e70
-936:HyperHLE::objc::messages: VIEWOP UITextField 0x3687cdf0 removeFromSuperview arg=0x3687cdf0(UITextField) r3=0x0 lr=0x876e70
-938:HyperHLE::objc::messages: VIEWOP UIToolbar 0x3687c860 addSubview: arg=0x3687cad0(UIBarButtonItem) r3=0x0 lr=0x876e70
-939:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x3687cad0 removeFromSuperview arg=0x3687cad0(UIBarButtonItem) r3=0x0 lr=0x876e70
+771:HyperHLE::objc::messages: VIEWOP UIImageView 0x368d8b20 removeFromSuperview arg=0x100fc6d(<unknown>) r3=0x47 lr=0x777fec
+863:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x368d8b30 addSubview: arg=0x3687cf80(UILabel) r3=0x0 lr=0x876b90
+866:HyperHLE::objc::messages: VIEWOP UILabel 0x3687cf80 removeFromSuperview arg=0x3687cf80(UILabel) r3=0x0 lr=0x876b90
+893:HyperHLE::objc::messages: VIEWOP UIToolbar 0x3687cec0 addSubview: arg=0x368d8b30(UIBarButtonItem) r3=0x0 lr=0x876c68
+895:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x368d8b30 removeFromSuperview arg=0x368d8b30(UIBarButtonItem) r3=0x0 lr=0x876c68
+921:HyperHLE::objc::messages: VIEWOP UITextField 0x3687cdf0 addSubview: arg=0x3687cdc0(UILabel) r3=0x40310000 lr=0x876cd8
+923:HyperHLE::objc::messages: VIEWOP UILabel 0x3687cdc0 removeFromSuperview arg=0x3687cdc0(UILabel) r3=0x40310000 lr=0x876cd8
+931:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x3687cb00 addSubview: arg=0x3687cdf0(UITextField) r3=0x0 lr=0x876d88
+932:HyperHLE::objc::messages: VIEWOP UITextField 0x3687cdf0 removeFromSuperview arg=0x3687cdf0(UITextField) r3=0x0 lr=0x876d88
+934:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x3687cad0 addSubview: arg=0x3687caa0(UILabel) r3=0x0 lr=0x876db4
+935:HyperHLE::objc::messages: VIEWOP UILabel 0x3687caa0 removeFromSuperview arg=0x3687caa0(UILabel) r3=0x0 lr=0x876db4
+936:HyperHLE::objc::messages: VIEWOP UIToolbar 0x3687c860 addSubview: arg=0x3687cdf0(UITextField) r3=0x0 lr=0x876e70
+937:HyperHLE::objc::messages: VIEWOP UITextField 0x3687cdf0 removeFromSuperview arg=0x3687cdf0(UITextField) r3=0x0 lr=0x876e70
+939:HyperHLE::objc::messages: VIEWOP UIToolbar 0x3687c860 addSubview: arg=0x3687cad0(UIBarButtonItem) r3=0x0 lr=0x876e70
+940:HyperHLE::objc::messages: VIEWOP UIBarButtonItem 0x3687cad0 removeFromSuperview arg=0x3687cad0(UIBarButtonItem) r3=0x0 lr=0x876e70
 
 ### stall diagnostics
 255:STALL-DIAG no frame presented for 0 ms; current thread #0 PC=0xd43540 LR=0xa80 FP=0xffeffb90 SP=0xffeffb88
 256:STALL-DIAG thread #0 blocked_by=NotBlocked
-280:STALL-DIAG recent objc_msgSend: 512 recorded, 92 distinct
-281:STALL-DIAG   53x [_touchHLE_NSArray objectAtIndex:]
-282:STALL-DIAG   33x [NSNumber retain]
-283:STALL-DIAG   32x [_touchHLE_NSString_CFConstantString_UTF8 isEqual:]
-284:STALL-DIAG   32x [NSString class]
-285:STALL-DIAG   31x [_touchHLE_NSString isKindOfClass:]
-286:STALL-DIAG   31x [_touchHLE_NSString class]
-287:STALL-DIAG   22x [_touchHLE_NSString_Static retain]
-288:STALL-DIAG   13x [NSNumber alloc]
+280:STALL-DIAG recent objc_msgSend: 512 recorded, 95 distinct
+281:STALL-DIAG   44x [_touchHLE_NSArray objectAtIndex:]
+282:STALL-DIAG   36x [_touchHLE_NSString retain]
+283:STALL-DIAG   33x [NSNumber retain]
+284:STALL-DIAG   23x [NSString class]
+285:STALL-DIAG   23x [_touchHLE_NSString_CFConstantString_UTF8 isEqual:]
+286:STALL-DIAG   22x [_touchHLE_NSString class]
+287:STALL-DIAG   22x [_touchHLE_NSString isKindOfClass:]
+288:STALL-DIAG   22x [_touchHLE_NSString_Static retain]
 289:STALL-DIAG   13x [_touchHLE_NSString_Static hash]
-290:STALL-DIAG   13x [NSNumber allocWithZone:]
-291:STALL-DIAG   11x [_touchHLE_NSString_Static copy]
-292:STALL-DIAG   11x [NSNumber initWithInt:]
+290:STALL-DIAG   13x [NSNumber alloc]
+291:STALL-DIAG   13x [NSNumber allocWithZone:]
+292:STALL-DIAG   11x [_touchHLE_NSString_Static copyWithZone:]
 293:STALL-DIAG   last: [NSData initialize] receiver=0x364797b0 lr=0x778484 t0
 294:STALL-DIAG   last: [NSData alloc] receiver=0x364797b0 lr=0x778484 t0
 295:STALL-DIAG   last: [NSData allocWithZone:] receiver=0x364797b0 lr=0x778484 t0
@@ -1190,237 +1601,238 @@ HyperHLE::objc::messages: MSGTRACE t0 [UIApplication retain]
 298:STALL-DIAG   last: [NSData autorelease] receiver=0x36483260 lr=0x778484 t0
 299:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x778484 t0
 300:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36483180 lr=0x778484 t0
-667:STALL-DIAG no frame presented for 2050 ms; current thread #0 PC=0xa18744 LR=0xa18d50 FP=0xffeff4e0 SP=0xffeff4a0
-668:STALL-DIAG thread #0 blocked_by=NotBlocked
-669:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-670:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-671:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 576, tv_nsec: 137407434 })
-672:STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: None } })
-746:STALL-DIAG recent objc_msgSend: 512 recorded, 207 distinct
-747:STALL-DIAG   37x [_touchHLE_NSString dealloc]
+668:STALL-DIAG no frame presented for 2005 ms; current thread #0 PC=0xa18744 LR=0xa18d50 FP=0xffeff4e0 SP=0xffeff4a0
+669:STALL-DIAG thread #0 blocked_by=NotBlocked
+670:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+671:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+672:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 702, tv_nsec: 64231555 })
+673:STALL-DIAG thread #4 blocked_by=Semaphore(SemaphoreWaiter { thread: 4, deadline: None, result: Cell { value: None } })
+747:STALL-DIAG recent objc_msgSend: 512 recorded, 195 distinct
 748:STALL-DIAG   37x [_touchHLE_NSString release]
-749:STALL-DIAG   15x [UIWindow layer]
-750:STALL-DIAG   13x [NSTimer retain]
-751:STALL-DIAG   10x [NSTimer release]
-752:STALL-DIAG   9x [_touchHLE_NSString_Static retain]
-753:STALL-DIAG   9x [NSNotificationCenter defaultCenter]
-754:STALL-DIAG   9x [CAEAGLLayer class]
-755:STALL-DIAG   8x [_touchHLE_NSString_Static hash]
-756:STALL-DIAG   7x [UIScreen bounds]
-757:STALL-DIAG   7x [UIScreen mainScreen]
-758:STALL-DIAG   6x [NSNotificationCenter postNotification:]
-759:STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x36bc24f0 lr=0x3198 t0
-760:STALL-DIAG   last: [AppController _touchHLE_timerFireMethod:] receiver=0x364831a0 lr=0x3198 t0
-761:STALL-DIAG   last: [NSTimer userInfo] receiver=0x36c67ff0 lr=0x3198 t0
-762:STALL-DIAG   last: [_touchHLE_NSDictionary objectForKey:] receiver=0x36c68ff0 lr=0x3198 t0
-763:STALL-DIAG   last: [_touchHLE_NSString_Static hash] receiver=0x36c6bff0 lr=0x3198 t0
-764:STALL-DIAG   last: [_touchHLE_NSDictionary objectForKey:] receiver=0x36c68ff0 lr=0x3198 t0
-765:STALL-DIAG   last: [_touchHLE_NSString_Static hash] receiver=0x36c69ff0 lr=0x3198 t0
-766:STALL-DIAG   last: [AppController prepareRunLoop] receiver=0x364831a0 lr=0x3198 t0
-1315:STALL-DIAG no frame presented for 4052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-1316:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 578, tv_nsec: 229866466 })
-1317:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-1318:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-1319:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 578, tv_nsec: 227274945 })
-1320:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 578, tv_nsec: 246849985 })
-1356:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
-1357:STALL-DIAG   30x [CAEAGLLayer class]
-1358:STALL-DIAG   22x [NSAutoreleasePool addObject:]
-1359:STALL-DIAG   22x [NSAutoreleasePool addObject:]
-1360:STALL-DIAG   21x [NSTimer retain]
-1361:STALL-DIAG   21x [NSTimer release]
-1362:STALL-DIAG   20x [CAEAGLLayer class]
-1363:STALL-DIAG   20x [UIWindow layer]
-1364:STALL-DIAG   20x [CAEAGLLayer isKindOfClass:]
-1365:STALL-DIAG   16x [UIWindow isHidden]
-1366:STALL-DIAG   16x [CAEAGLLayer isHidden]
-1367:STALL-DIAG   12x [GreePlatform sharedInstance]
-1368:STALL-DIAG   10x [UIScreen mainScreen]
-1369:STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-1370:STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
-1371:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-1372:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
-1373:STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-1374:STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
-1375:STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
-1376:STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-1380:STALL-DIAG no frame presented for 6052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-1381:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 580, tv_nsec: 239525339 })
-1382:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-1383:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-1384:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 580, tv_nsec: 231699180 })
-1385:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 580, tv_nsec: 248562749 })
-1421:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
-1422:STALL-DIAG   33x [CAEAGLLayer class]
-1423:STALL-DIAG   23x [NSTimer retain]
-1424:STALL-DIAG   23x [NSTimer release]
-1425:STALL-DIAG   22x [CAEAGLLayer class]
-1426:STALL-DIAG   22x [UIWindow layer]
-1427:STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
-1428:STALL-DIAG   21x [NSAutoreleasePool addObject:]
-1429:STALL-DIAG   21x [NSAutoreleasePool addObject:]
-1430:STALL-DIAG   18x [UIWindow isHidden]
-1431:STALL-DIAG   18x [CAEAGLLayer isHidden]
-1432:STALL-DIAG   12x [GreePlatform sharedInstance]
-1433:STALL-DIAG   11x [UIScreen mainScreen]
-1434:STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-1435:STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
-1436:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-1437:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
-1438:STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-1439:STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
-1440:STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
-1441:STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-1444:STALL-DIAG no frame presented for 8052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-1445:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 582, tv_nsec: 233008364 })
-1446:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-1447:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-1448:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 582, tv_nsec: 232600471 })
-1449:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 582, tv_nsec: 250459414 })
-1485:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
-1486:STALL-DIAG   33x [CAEAGLLayer class]
-1487:STALL-DIAG   23x [NSTimer retain]
-1488:STALL-DIAG   23x [NSTimer release]
-1489:STALL-DIAG   22x [CAEAGLLayer class]
-1490:STALL-DIAG   22x [UIWindow layer]
-1491:STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
-1492:STALL-DIAG   21x [NSAutoreleasePool addObject:]
-1493:STALL-DIAG   21x [NSAutoreleasePool addObject:]
-1494:STALL-DIAG   18x [UIWindow isHidden]
-1495:STALL-DIAG   18x [CAEAGLLayer isHidden]
-1496:STALL-DIAG   12x [GreePlatform sharedInstance]
-1497:STALL-DIAG   11x [UIScreen mainScreen]
-1498:STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-1499:STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
-1500:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-1501:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
-1502:STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-1503:STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
-1504:STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
-1505:STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-1508:STALL-DIAG no frame presented for 10052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-1509:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 584, tv_nsec: 228046745 })
-1510:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-1511:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-1512:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 584, tv_nsec: 230477270 })
-1513:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 584, tv_nsec: 252695752 })
-1549:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
-1550:STALL-DIAG   33x [CAEAGLLayer class]
-1551:STALL-DIAG   23x [NSTimer retain]
-1552:STALL-DIAG   23x [NSTimer release]
-1553:STALL-DIAG   22x [CAEAGLLayer class]
-1554:STALL-DIAG   22x [UIWindow layer]
-1555:STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
-1556:STALL-DIAG   21x [NSAutoreleasePool addObject:]
-1557:STALL-DIAG   21x [NSAutoreleasePool addObject:]
-1558:STALL-DIAG   18x [UIWindow isHidden]
-1559:STALL-DIAG   18x [CAEAGLLayer isHidden]
-1560:STALL-DIAG   12x [GreePlatform sharedInstance]
-1561:STALL-DIAG   11x [UIScreen bounds]
-1562:STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-1563:STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
-1564:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-1565:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
-1566:STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-1567:STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
-1568:STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
-1569:STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-1572:STALL-DIAG no frame presented for 12052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-1573:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 586, tv_nsec: 241272541 })
-1574:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-1575:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-1576:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 586, tv_nsec: 230598081 })
-1577:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 586, tv_nsec: 254773087 })
-1613:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
-1614:STALL-DIAG   35x [CAEAGLLayer class]
-1615:STALL-DIAG   24x [CAEAGLLayer class]
-1616:STALL-DIAG   23x [CAEAGLLayer isKindOfClass:]
-1617:STALL-DIAG   23x [NSTimer release]
-1618:STALL-DIAG   23x [NSTimer retain]
-1619:STALL-DIAG   22x [UIWindow layer]
-1620:STALL-DIAG   20x [NSAutoreleasePool addObject:]
-1621:STALL-DIAG   20x [NSAutoreleasePool addObject:]
-1622:STALL-DIAG   18x [CAEAGLLayer isHidden]
-1623:STALL-DIAG   18x [UIWindow isHidden]
-1624:STALL-DIAG   12x [GreePlatform sharedInstance]
-1625:STALL-DIAG   11x [UIScreen bounds]
-1626:STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-1627:STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
-1628:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-1629:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
-1630:STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-1631:STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
-1632:STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
-1633:STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-1637:STALL-DIAG no frame presented for 14052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-1638:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 588, tv_nsec: 237138499 })
-1639:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-1640:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-1641:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 588, tv_nsec: 230149539 })
-1642:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 588, tv_nsec: 256595313 })
-1678:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
-1679:STALL-DIAG   33x [CAEAGLLayer class]
-1680:STALL-DIAG   22x [CAEAGLLayer class]
-1681:STALL-DIAG   22x [UIWindow layer]
-1682:STALL-DIAG   22x [NSTimer retain]
-1683:STALL-DIAG   22x [NSTimer release]
-1684:STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
-1685:STALL-DIAG   21x [NSAutoreleasePool addObject:]
-1686:STALL-DIAG   21x [NSAutoreleasePool addObject:]
+749:STALL-DIAG   37x [_touchHLE_NSString dealloc]
+750:STALL-DIAG   20x [UIWindow layer]
+751:STALL-DIAG   15x [NSTimer retain]
+752:STALL-DIAG   12x [NSTimer release]
+753:STALL-DIAG   12x [CAEAGLLayer class]
+754:STALL-DIAG   9x [_touchHLE_NSString_Static retain]
+755:STALL-DIAG   8x [NSNotificationCenter defaultCenter]
+756:STALL-DIAG   8x [CAEAGLLayer class]
+757:STALL-DIAG   8x [UIScreen mainScreen]
+758:STALL-DIAG   8x [CAEAGLLayer isHidden]
+759:STALL-DIAG   8x [UIWindow isHidden]
+760:STALL-DIAG   last: [NSAutoreleasePool init] receiver=0x36bc24f0 lr=0x3198 t0
+761:STALL-DIAG   last: [AppController _touchHLE_timerFireMethod:] receiver=0x364831a0 lr=0x3198 t0
+762:STALL-DIAG   last: [NSTimer userInfo] receiver=0x36c67ff0 lr=0x3198 t0
+763:STALL-DIAG   last: [_touchHLE_NSDictionary objectForKey:] receiver=0x36c68ff0 lr=0x3198 t0
+764:STALL-DIAG   last: [_touchHLE_NSString_Static hash] receiver=0x36c6bff0 lr=0x3198 t0
+765:STALL-DIAG   last: [_touchHLE_NSDictionary objectForKey:] receiver=0x36c68ff0 lr=0x3198 t0
+766:STALL-DIAG   last: [_touchHLE_NSString_Static hash] receiver=0x36c69ff0 lr=0x3198 t0
+767:STALL-DIAG   last: [AppController prepareRunLoop] receiver=0x364831a0 lr=0x3198 t0
+1316:STALL-DIAG no frame presented for 4006 ms; current thread #0 PC=0x8abe10 LR=0x9a7c10 FP=0xffeff99c SP=0xffeff994
+1317:STALL-DIAG thread #0 blocked_by=NotBlocked
+1318:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+1319:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+1320:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 704, tv_nsec: 151317862 })
+1321:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 704, tv_nsec: 170338270 })
+1374:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
+1375:STALL-DIAG   33x [CAEAGLLayer class]
+1376:STALL-DIAG   23x [CAEAGLLayer isKindOfClass:]
+1377:STALL-DIAG   23x [CAEAGLLayer class]
+1378:STALL-DIAG   22x [UIWindow layer]
+1379:STALL-DIAG   22x [NSTimer release]
+1380:STALL-DIAG   22x [NSTimer retain]
+1381:STALL-DIAG   20x [NSAutoreleasePool addObject:]
+1382:STALL-DIAG   20x [NSAutoreleasePool addObject:]
+1383:STALL-DIAG   18x [CAEAGLLayer isHidden]
+1384:STALL-DIAG   18x [UIWindow isHidden]
+1385:STALL-DIAG   15x [GreePlatform sharedInstance]
+1386:STALL-DIAG   11x [UIScreen bounds]
+1387:STALL-DIAG   last: [CAEAGLLayer class] receiver=0x364793c0 lr=0x7762e0 t0
+1388:STALL-DIAG   last: [CAEAGLLayer isKindOfClass:] receiver=0x368d8a70 lr=0x7762e0 t0
+1389:STALL-DIAG   last: [CAEAGLLayer class] receiver=0x368d8a70 lr=0x7762e0 t0
+1390:STALL-DIAG   last: [GreeAuthorization sharedInstance] receiver=0xf926bc lr=0x77a92d t0
+1391:STALL-DIAG   last: [GreePlatform sharedInstance] receiver=0xf9207c lr=0x7bc28d t0
+1392:STALL-DIAG   last: [GreeAuthorization sharedInstance] receiver=0xf926bc lr=0x77a975 t0
+1393:STALL-DIAG   last: [GreePlatform sharedInstance] receiver=0xf9207c lr=0x7bc28d t0
+1394:STALL-DIAG   last: [GreePlatform sharedInstance] receiver=0xf9207c lr=0x77f259 t0
+1398:STALL-DIAG no frame presented for 6008 ms; current thread #0 PC=0xd39f3c LR=0xc FP=0xffeffad8 SP=0xffeffabc
+1399:STALL-DIAG thread #0 blocked_by=NotBlocked
+1400:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+1401:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+1402:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 706, tv_nsec: 150273709 })
+1403:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 706, tv_nsec: 172115540 })
+1455:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
+1456:STALL-DIAG   33x [CAEAGLLayer class]
+1457:STALL-DIAG   23x [CAEAGLLayer class]
+1458:STALL-DIAG   23x [CAEAGLLayer isKindOfClass:]
+1459:STALL-DIAG   22x [NSTimer release]
+1460:STALL-DIAG   22x [UIWindow layer]
+1461:STALL-DIAG   22x [NSTimer retain]
+1462:STALL-DIAG   20x [NSAutoreleasePool addObject:]
+1463:STALL-DIAG   20x [NSAutoreleasePool addObject:]
+1464:STALL-DIAG   18x [UIWindow isHidden]
+1465:STALL-DIAG   18x [CAEAGLLayer isHidden]
+1466:STALL-DIAG   15x [GreePlatform sharedInstance]
+1467:STALL-DIAG   11x [UIScreen bounds]
+1468:STALL-DIAG   last: [CAEAGLLayer class] receiver=0x364793c0 lr=0x7762e0 t0
+1469:STALL-DIAG   last: [CAEAGLLayer isKindOfClass:] receiver=0x368d8a70 lr=0x7762e0 t0
+1470:STALL-DIAG   last: [CAEAGLLayer class] receiver=0x368d8a70 lr=0x7762e0 t0
+1471:STALL-DIAG   last: [GreeAuthorization sharedInstance] receiver=0xf926bc lr=0x77a92d t0
+1472:STALL-DIAG   last: [GreePlatform sharedInstance] receiver=0xf9207c lr=0x7bc28d t0
+1473:STALL-DIAG   last: [GreeAuthorization sharedInstance] receiver=0xf926bc lr=0x77a975 t0
+1474:STALL-DIAG   last: [GreePlatform sharedInstance] receiver=0xf9207c lr=0x7bc28d t0
+1475:STALL-DIAG   last: [GreePlatform sharedInstance] receiver=0xf9207c lr=0x77f259 t0
+1478:STALL-DIAG no frame presented for 8008 ms; current thread #3 PC=0x3647ae74 LR=0xab9860 FP=0x36985fe0 SP=0x36985fe0
+1479:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 708, tv_nsec: 153682592 })
+1480:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+1481:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+1482:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 708, tv_nsec: 159893646 })
+1483:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 708, tv_nsec: 174190560 })
+1519:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
+1520:STALL-DIAG   33x [CAEAGLLayer class]
+1521:STALL-DIAG   23x [NSTimer retain]
+1522:STALL-DIAG   23x [NSTimer release]
+1523:STALL-DIAG   22x [UIWindow layer]
+1524:STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
+1525:STALL-DIAG   22x [CAEAGLLayer class]
+1526:STALL-DIAG   21x [NSAutoreleasePool addObject:]
+1527:STALL-DIAG   21x [NSAutoreleasePool addObject:]
+1528:STALL-DIAG   18x [CAEAGLLayer isHidden]
+1529:STALL-DIAG   18x [UIWindow isHidden]
+1530:STALL-DIAG   12x [GreePlatform sharedInstance]
+1531:STALL-DIAG   11x [UIScreen mainScreen]
+1532:STALL-DIAG   last: [NSDate init] receiver=0x372cd500 lr=0x777cec t0
+1533:STALL-DIAG   last: [NSDate autorelease] receiver=0x372cd500 lr=0x777cec t0
+1534:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
+1535:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x373793a0 lr=0x777cec t0
+1536:STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
+1537:STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x372cd500 lr=0x777cec t0
+1538:STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
+1539:STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
+1542:STALL-DIAG no frame presented for 10008 ms; current thread #3 PC=0x3647ae74 LR=0xab9860 FP=0x36985fe0 SP=0x36985fe0
+1543:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 710, tv_nsec: 158927543 })
+1544:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+1545:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+1546:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 710, tv_nsec: 159717655 })
+1547:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 710, tv_nsec: 175987968 })
+1583:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
+1584:STALL-DIAG   36x [CAEAGLLayer class]
+1585:STALL-DIAG   24x [NSTimer release]
+1586:STALL-DIAG   24x [UIWindow layer]
+1587:STALL-DIAG   24x [CAEAGLLayer isKindOfClass:]
+1588:STALL-DIAG   24x [CAEAGLLayer class]
+1589:STALL-DIAG   24x [NSTimer retain]
+1590:STALL-DIAG   20x [UIWindow isHidden]
+1591:STALL-DIAG   20x [CAEAGLLayer isHidden]
+1592:STALL-DIAG   19x [NSAutoreleasePool addObject:]
+1593:STALL-DIAG   19x [NSAutoreleasePool addObject:]
+1594:STALL-DIAG   12x [UIScreen mainScreen]
+1595:STALL-DIAG   12x [UIScreen bounds]
+1596:STALL-DIAG   last: [NSDate init] receiver=0x372cd500 lr=0x777cec t0
+1597:STALL-DIAG   last: [NSDate autorelease] receiver=0x372cd500 lr=0x777cec t0
+1598:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
+1599:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x373793a0 lr=0x777cec t0
+1600:STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
+1601:STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x372cd500 lr=0x777cec t0
+1602:STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
+1603:STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
+1606:STALL-DIAG no frame presented for 12012 ms; current thread #3 PC=0x3647ae74 LR=0xab9860 FP=0x36985fe0 SP=0x36985fe0
+1607:STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 712, tv_nsec: 157781573 })
+1608:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+1609:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+1610:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 712, tv_nsec: 163794746 })
+1611:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 712, tv_nsec: 177462185 })
+1647:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
+1648:STALL-DIAG   36x [CAEAGLLayer class]
+1649:STALL-DIAG   24x [CAEAGLLayer isKindOfClass:]
+1650:STALL-DIAG   24x [NSTimer retain]
+1651:STALL-DIAG   24x [CAEAGLLayer class]
+1652:STALL-DIAG   24x [NSTimer release]
+1653:STALL-DIAG   24x [UIWindow layer]
+1654:STALL-DIAG   20x [UIWindow isHidden]
+1655:STALL-DIAG   20x [CAEAGLLayer isHidden]
+1656:STALL-DIAG   19x [NSAutoreleasePool addObject:]
+1657:STALL-DIAG   19x [NSAutoreleasePool addObject:]
+1658:STALL-DIAG   12x [UIScreen mainScreen]
+1659:STALL-DIAG   12x [GreePlatform sharedInstance]
+1660:STALL-DIAG   last: [NSDate init] receiver=0x372cd500 lr=0x777cec t0
+1661:STALL-DIAG   last: [NSDate autorelease] receiver=0x372cd500 lr=0x777cec t0
+1662:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
+1663:STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x373793a0 lr=0x777cec t0
+1664:STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
+1665:STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x372cd500 lr=0x777cec t0
+1666:STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
+1667:STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
+1671:STALL-DIAG no frame presented for 14012 ms; current thread #0 PC=0x9291ac LR=0x926ab8 FP=0xffeffb8c SP=0xffeffb00
+1672:STALL-DIAG thread #0 blocked_by=NotBlocked
+1673:STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+1674:STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
+1675:STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 714, tv_nsec: 156726657 })
+1676:STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 714, tv_nsec: 180359795 })
+1721:STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
+1722:STALL-DIAG   33x [CAEAGLLayer class]
+1723:STALL-DIAG   23x [CAEAGLLayer class]
+1724:STALL-DIAG   23x [CAEAGLLayer isKindOfClass:]
+1725:STALL-DIAG   22x [UIWindow layer]
+1726:STALL-DIAG   22x [NSTimer release]
+1727:STALL-DIAG   22x [NSTimer retain]
+1728:STALL-DIAG   20x [NSAutoreleasePool addObject:]
+1729:STALL-DIAG   20x [NSAutoreleasePool addObject:]
 
 ### most frequent lines
-    418  N. NxADDR
+    443  N. NxADDR
     201  N. NxADDR (PC)
     201  N. NxADDR (LR)
-    197  N. [host function]
+    189  N. [host function]
     160 Attempting to produce stack trace for thread #N:
     160  N. [thread exit]
+     80 STALL-DIAG   Nx [CAEAGLLayer class]
      79 STALL-DIAG thread #N blocked_by=GuestSleeping(Instant { tv_sec: N, tv_nsec: N })
-     79 STALL-DIAG   Nx [CAEAGLLayer class]
      78 STALL-DIAG   Nx [NSAutoreleasePool addObject:]
      76 STALL-DIAG thread #N blocked_by=Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: None } })
-     76 STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=NxADDR lr=NxADDR tN
      75 HyperHLE: EAGLContext NxADDR FPS: N.N
+     64 N. NxADDR
+     60 STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=NxADDR lr=NxADDR tN
      41 STALL-DIAG recent objc_msgSend: N recorded, N distinct
      41 STALL-DIAG no frame presented for N ms; current thread #N PC=NxADDR LR=NxADDR FP=NxADDR SP=NxADDR
-     41 STALL-DIAG   last: [NSTimer retain] receiver=NxADDR lr=NxADDR tN
-     41 STALL-DIAG   last: [NSTimer release] receiver=NxADDR lr=NxADDR tN
      41 Next FP is null.
-     41 N. NxADDR
      41 Attempting to produce stack trace for current thread (#N):
      40 STALL-DIAG   Nx [UIWindow layer]
+     40 STALL-DIAG   Nx [UIWindow isHidden]
      40 STALL-DIAG   Nx [NSTimer retain]
      40 STALL-DIAG   Nx [NSTimer release]
-     39 STALL-DIAG thread #N blocked_by=Sleeping(Instant { tv_sec: N, tv_nsec: N })
-     39 STALL-DIAG   Nx [UIWindow isHidden]
-     39 STALL-DIAG   Nx [GreePlatform sharedInstance]
+     40 STALL-DIAG   Nx [CAEAGLLayer isHidden]
      39 STALL-DIAG   Nx [CAEAGLLayer isKindOfClass:]
-     39 STALL-DIAG   Nx [CAEAGLLayer isHidden]
-     37 STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=NxADDR lr=NxADDR tN
-     37 STALL-DIAG   last: [NSDate timeIntervalSinceN] receiver=NxADDR lr=NxADDR tN
-     37 STALL-DIAG   last: [NSDate init] receiver=NxADDR lr=NxADDR tN
-     37 STALL-DIAG   last: [NSDate autorelease] receiver=NxADDR lr=NxADDR tN
-     22 STALL-DIAG   Nx [UIScreen bounds]
-     19 STALL-DIAG   Nx [UIScreen mainScreen]
-      6 STALL-DIAG   last: [CAEAGLLayer class] receiver=NxADDR lr=NxADDR tN
-      4 STALL-DIAG thread #N blocked_by=Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: Some(Acquired) } })
+     37 STALL-DIAG   Nx [GreePlatform sharedInstance]
+     36 STALL-DIAG   last: [NSTimer retain] receiver=NxADDR lr=NxADDR tN
+     36 STALL-DIAG   last: [NSTimer release] receiver=NxADDR lr=NxADDR tN
+     35 STALL-DIAG thread #N blocked_by=Sleeping(Instant { tv_sec: N, tv_nsec: N })
+     31 STALL-DIAG   last: [CAEAGLLayer class] receiver=NxADDR lr=NxADDR tN
+     29 STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=NxADDR lr=NxADDR tN
+     29 STALL-DIAG   last: [NSDate timeIntervalSinceN] receiver=NxADDR lr=NxADDR tN
+     29 STALL-DIAG   last: [NSDate init] receiver=NxADDR lr=NxADDR tN
+     29 STALL-DIAG   last: [NSDate autorelease] receiver=NxADDR lr=NxADDR tN
+     21 STALL-DIAG   Nx [UIScreen mainScreen]
+     21 STALL-DIAG   Nx [UIScreen bounds]
+     15 STALL-DIAG   last: [CAEAGLLayer isKindOfClass:] receiver=NxADDR lr=NxADDR tN
+     12 STALL-DIAG   last: [GreePlatform sharedInstance] receiver=NxADDR lr=NxADDR tN
+      8 STALL-DIAG   last: [GreeAuthorization sharedInstance] receiver=NxADDR lr=NxADDR tN
+      6 STALL-DIAG thread #N blocked_by=NotBlocked
+      6 N. [host function]
+      5 STALL-DIAG thread #N blocked_by=Semaphore(SemaphoreWaiter { thread: N, deadline: None, result: Cell { value: Some(Acquired) } })
       4 HyperHLE::objc::messages: VIEWOP UIWindow NxADDR addSubview: arg=NxADDR(EAGLView) rN=NxADDR lr=NxADDR
       4 HyperHLE::libc::posix_io: OPEN-DIAG t=N req="/var/mobile/Applications/N-N-N-N-N/appN.app/Data/unity default resources" resolved="/var/mobile/Applications/N-N-N-N-N/appN.app/Data/unity default resources" flags=NxADDR => fd=N
       4 HyperHLE::libc::posix_io: OPEN-DIAG t=N req="/var/mobile/Applications/N-N-N-N-N/appN.app/Data/sharedassetsN.assets" resolved="/var/mobile/Applications/N-N-N-N-N/appN.app/Data/sharedassetsN.assets" flags=NxADDR => fd=N
       4 HyperHLE::libc::posix_io: OPEN-DIAG t=N req="/var/mobile/Applications/N-N-N-N-N/appN.app/Data/resources.assets" resolved="/var/mobile/Applications/N-N-N-N-N/appN.app/Data/resources.assets" flags=NxADDR => fd=N
       4 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame N reached (render loop is alive)
       4 HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key NxADDR (class NSNumber); continuing anyway.
+      4 HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer NxADDR rejected: not opaque
       4 
-      3 STALL-DIAG thread #N blocked_by=NotBlocked
       3 HyperHLE::objc::messages: VIEWOP UILabel NxADDR removeFromSuperview arg=NxADDR(UILabel) rN=NxADDR lr=NxADDR
       3 HyperHLE::frameworks::opengles::eagl: DUMP-RB wrote rb_dump_N.ppm (NxADDR)
-      3 HyperHLE::frameworks::core_animation::ca_eagl_layer: FULLSCREEN-DIAG layer NxADDR rejected: not opaque
       2 STALL-DIAG   last: [_touchHLE_NSString_Static hash] receiver=NxADDR lr=NxADDR tN
       2 STALL-DIAG   last: [_touchHLE_NSDictionary objectForKey:] receiver=NxADDR lr=NxADDR tN
-      2 STALL-DIAG   last: [CAEAGLLayer isKindOfClass:] receiver=NxADDR lr=NxADDR tN
       2 STALL-DIAG   Nx [_touchHLE_NSString_Static retain]
-      2 STALL-DIAG   Nx [_touchHLE_NSString_Static hash]
-      2 N. [host function]
       2 HyperHLE::objc::messages: VIEWOP UIToolbar NxADDR addSubview: arg=NxADDR(UIBarButtonItem) rN=NxADDR lr=NxADDR
       2 HyperHLE::objc::messages: VIEWOP UITextField NxADDR removeFromSuperview arg=NxADDR(UITextField) rN=NxADDR lr=NxADDR
       2 HyperHLE::objc::messages: VIEWOP UIBarButtonItem NxADDR removeFromSuperview arg=NxADDR(UIBarButtonItem) rN=NxADDR lr=NxADDR
@@ -1428,10 +1840,9 @@ HyperHLE::objc::messages: MSGTRACE t0 [UIApplication retain]
       2 HyperHLE::objc::messages: MSGTRACE tN [NSNumber methodForSelector:]
       2 HyperHLE::objc::messages: MSGTRACE tN [NSNumber class]
       2 HyperHLE::objc::messages: MSGTRACE tN [NSAutoreleasePool addObject:]
-      2 HyperHLE::objc::messages: MSGTRACE tN [CAEAGLLayer class]
 
 ### last 250 lines
-STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 648, tv_nsec: 232145625 })
+STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 774, tv_nsec: 253670849 })
 Attempting to produce stack trace for current thread (#0):
  0. 0x3647c4f4 (PC)
  1. 0x777cec (LR)
@@ -1471,95 +1882,95 @@ STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
 STALL-DIAG   33x [CAEAGLLayer class]
 STALL-DIAG   23x [NSTimer retain]
 STALL-DIAG   23x [NSTimer release]
-STALL-DIAG   22x [UIWindow layer]
 STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
 STALL-DIAG   22x [CAEAGLLayer class]
-STALL-DIAG   21x [NSAutoreleasePool addObject:]
-STALL-DIAG   21x [NSAutoreleasePool addObject:]
-STALL-DIAG   18x [CAEAGLLayer isHidden]
-STALL-DIAG   18x [UIWindow isHidden]
-STALL-DIAG   12x [GreePlatform sharedInstance]
-STALL-DIAG   11x [UIScreen bounds]
-STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
-STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
-STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
-STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
-STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.96
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-STALL-DIAG no frame presented for 76052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 650, tv_nsec: 232070757 })
-STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 650, tv_nsec: 235028045 })
-STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 650, tv_nsec: 234783105 })
-Attempting to produce stack trace for current thread (#0):
- 0. 0x3647c4f4 (PC)
- 1. 0x777cec (LR)
- 2. [host function]
- 3. 0x3058
-Next FP is null.
-Attempting to produce stack trace for thread #1:
- 0. 0x3647aa74 (PC)
- 1. 0xd30588 (LR)
- 2. 0xc96108
- 3. 0xd0e2ec
- 4. 0xd2979c
- 5. 0xd445dc
- 6. [host function]
- 7. [thread exit]
-Attempting to produce stack trace for thread #2:
- 0. 0x3647aa74 (PC)
- 1. 0xab945c (LR)
- 2. 0xad63b0
- 3. [host function]
- 4. [thread exit]
-Attempting to produce stack trace for thread #3:
- 0. 0x3647ae74 (PC)
- 1. 0xab9860 (LR)
- 2. 0xad6408
- 3. [host function]
- 4. [thread exit]
-Attempting to produce stack trace for thread #4:
- 0. 0x3647a5a4 (PC)
- 1. 0xa221a0 (LR)
- 2. 0x9d3f38
- 3. 0x9d3f64
- 4. 0xa2231c
- 5. [host function]
- 6. [thread exit]
-STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
-STALL-DIAG   33x [CAEAGLLayer class]
-STALL-DIAG   23x [NSTimer release]
-STALL-DIAG   23x [NSTimer retain]
 STALL-DIAG   22x [UIWindow layer]
-STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
-STALL-DIAG   22x [CAEAGLLayer class]
 STALL-DIAG   21x [NSAutoreleasePool addObject:]
 STALL-DIAG   21x [NSAutoreleasePool addObject:]
 STALL-DIAG   18x [UIWindow isHidden]
 STALL-DIAG   18x [CAEAGLLayer isHidden]
 STALL-DIAG   12x [GreePlatform sharedInstance]
 STALL-DIAG   11x [UIScreen bounds]
-STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate init] receiver=0x373793a0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate autorelease] receiver=0x373793a0 lr=0x777cec t0
 STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
+STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x3737db00 lr=0x777cec t0
 STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x373793a0 lr=0x777cec t0
 STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
 STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-HyperHLE: EAGLContext 0x368d8e20 FPS: 29.99
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.03
-STALL-DIAG no frame presented for 78052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 652, tv_nsec: 239759563 })
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.06
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.00
+STALL-DIAG no frame presented for 76035 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
+STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 776, tv_nsec: 190099827 })
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 652, tv_nsec: 235562416 })
-STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 652, tv_nsec: 237027787 })
+STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 776, tv_nsec: 180693459 })
+STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 776, tv_nsec: 257763742 })
+Attempting to produce stack trace for current thread (#0):
+ 0. 0x3647c4f4 (PC)
+ 1. 0x777cec (LR)
+ 2. [host function]
+ 3. 0x3058
+Next FP is null.
+Attempting to produce stack trace for thread #1:
+ 0. 0x3647aa74 (PC)
+ 1. 0xd30588 (LR)
+ 2. 0xc96108
+ 3. 0xd0e2ec
+ 4. 0xd2979c
+ 5. 0xd445dc
+ 6. [host function]
+ 7. [thread exit]
+Attempting to produce stack trace for thread #2:
+ 0. 0x3647aa74 (PC)
+ 1. 0xab945c (LR)
+ 2. 0xad63b0
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #3:
+ 0. 0x3647ae74 (PC)
+ 1. 0xab9860 (LR)
+ 2. 0xad6408
+ 3. [host function]
+ 4. [thread exit]
+Attempting to produce stack trace for thread #4:
+ 0. 0x3647a5a4 (PC)
+ 1. 0xa221a0 (LR)
+ 2. 0x9d3f38
+ 3. 0x9d3f64
+ 4. 0xa2231c
+ 5. [host function]
+ 6. [thread exit]
+STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
+STALL-DIAG   36x [CAEAGLLayer class]
+STALL-DIAG   24x [NSTimer retain]
+STALL-DIAG   24x [CAEAGLLayer isKindOfClass:]
+STALL-DIAG   24x [NSTimer release]
+STALL-DIAG   24x [UIWindow layer]
+STALL-DIAG   24x [CAEAGLLayer class]
+STALL-DIAG   20x [CAEAGLLayer isHidden]
+STALL-DIAG   20x [UIWindow isHidden]
+STALL-DIAG   19x [NSAutoreleasePool addObject:]
+STALL-DIAG   19x [NSAutoreleasePool addObject:]
+STALL-DIAG   12x [UIScreen bounds]
+STALL-DIAG   12x [UIScreen mainScreen]
+STALL-DIAG   last: [NSDate init] receiver=0x373793a0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate autorelease] receiver=0x373793a0 lr=0x777cec t0
+STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
+STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x3737db00 lr=0x777cec t0
+STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
+STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x373793a0 lr=0x777cec t0
+STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
+STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.10
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.13
+STALL-DIAG no frame presented for 78035 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
+STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 778, tv_nsec: 177013249 })
+STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
+STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: Some(Acquired) } })
+STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 778, tv_nsec: 179815666 })
+STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 778, tv_nsec: 261545319 })
 Attempting to produce stack trace for current thread (#0):
  0. 0x3647c4f4 (PC)
  1. 0x777cec (LR)
@@ -1597,33 +2008,33 @@ Attempting to produce stack trace for thread #4:
  6. [thread exit]
 STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
 STALL-DIAG   33x [CAEAGLLayer class]
-STALL-DIAG   23x [NSTimer retain]
 STALL-DIAG   23x [NSTimer release]
-STALL-DIAG   22x [UIWindow layer]
+STALL-DIAG   23x [NSTimer retain]
 STALL-DIAG   22x [CAEAGLLayer class]
+STALL-DIAG   22x [UIWindow layer]
 STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
 STALL-DIAG   21x [NSAutoreleasePool addObject:]
 STALL-DIAG   21x [NSAutoreleasePool addObject:]
 STALL-DIAG   18x [UIWindow isHidden]
 STALL-DIAG   18x [CAEAGLLayer isHidden]
 STALL-DIAG   12x [GreePlatform sharedInstance]
-STALL-DIAG   11x [UIScreen mainScreen]
-STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
+STALL-DIAG   11x [UIScreen bounds]
+STALL-DIAG   last: [NSDate init] receiver=0x373793a0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate autorelease] receiver=0x373793a0 lr=0x777cec t0
 STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
+STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x3737db00 lr=0x777cec t0
 STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x373793a0 lr=0x777cec t0
 STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
 STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.02
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.01
-STALL-DIAG no frame presented for 80052 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
-STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 654, tv_nsec: 229353287 })
+HyperHLE: EAGLContext 0x368d8e20 FPS: 29.66
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
+STALL-DIAG no frame presented for 80035 ms; current thread #0 PC=0x3647c4f4 LR=0x777cec FP=0xffeffe7c SP=0xffeffe6c
+STALL-DIAG thread #0 blocked_by=Sleeping(Instant { tv_sec: 780, tv_nsec: 181858414 })
 STALL-DIAG thread #1 blocked_by=Semaphore(SemaphoreWaiter { thread: 1, deadline: None, result: Cell { value: None } })
 STALL-DIAG thread #2 blocked_by=Semaphore(SemaphoreWaiter { thread: 2, deadline: None, result: Cell { value: None } })
-STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 654, tv_nsec: 231708201 })
-STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 654, tv_nsec: 239280816 })
+STALL-DIAG thread #3 blocked_by=GuestSleeping(Instant { tv_sec: 780, tv_nsec: 178925120 })
+STALL-DIAG thread #4 blocked_by=GuestSleeping(Instant { tv_sec: 780, tv_nsec: 263457291 })
 Attempting to produce stack trace for current thread (#0):
  0. 0x3647c4f4 (PC)
  1. 0x777cec (LR)
@@ -1661,10 +2072,10 @@ Attempting to produce stack trace for thread #4:
  6. [thread exit]
 STALL-DIAG recent objc_msgSend: 512 recorded, 67 distinct
 STALL-DIAG   33x [CAEAGLLayer class]
-STALL-DIAG   23x [NSTimer retain]
-STALL-DIAG   23x [NSTimer release]
-STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
+STALL-DIAG   22x [NSTimer release]
+STALL-DIAG   22x [NSTimer retain]
 STALL-DIAG   22x [CAEAGLLayer class]
+STALL-DIAG   22x [CAEAGLLayer isKindOfClass:]
 STALL-DIAG   22x [UIWindow layer]
 STALL-DIAG   21x [NSAutoreleasePool addObject:]
 STALL-DIAG   21x [NSAutoreleasePool addObject:]
@@ -1672,12 +2083,12 @@ STALL-DIAG   18x [UIWindow isHidden]
 STALL-DIAG   18x [CAEAGLLayer isHidden]
 STALL-DIAG   12x [GreePlatform sharedInstance]
 STALL-DIAG   11x [UIScreen mainScreen]
-STALL-DIAG   last: [NSDate init] receiver=0x36bc24f0 lr=0x777cec t0
-STALL-DIAG   last: [NSDate autorelease] receiver=0x36bc24f0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate init] receiver=0x373793a0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate autorelease] receiver=0x373793a0 lr=0x777cec t0
 STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x36478820 lr=0x777cec t0
-STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x37385640 lr=0x777cec t0
+STALL-DIAG   last: [NSAutoreleasePool addObject:] receiver=0x3737db00 lr=0x777cec t0
 STALL-DIAG   last: [NSRunLoop runUntilDate:] receiver=0x36928550 lr=0x777cec t0
-STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x36bc24f0 lr=0x777cec t0
+STALL-DIAG   last: [NSDate timeIntervalSince1970] receiver=0x373793a0 lr=0x777cec t0
 STALL-DIAG   last: [NSTimer retain] receiver=0x3702ace0 lr=0x777cec t0
 STALL-DIAG   last: [NSTimer release] receiver=0x3702ace0 lr=0x777cec t0
-HyperHLE: EAGLContext 0x368d8e20 FPS: 30.05
+HyperHLE: EAGLContext 0x368d8e20 FPS: 30.09
