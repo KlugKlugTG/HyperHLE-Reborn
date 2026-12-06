@@ -20,7 +20,6 @@ or from Android Studio, click: `Refactor` > `Migrate BuildConfig to Gradle Build
 > Task :app:generateDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
-> Task :app:mergeDebugResources
 
 > Task :app:processDebugMainManifest
 /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/app/src/main/AndroidManifest.xml:84:5-85 Warning:
@@ -30,11 +29,14 @@ or from Android Studio, click: `Refactor` > `Migrate BuildConfig to Gradle Build
 /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/app/src/main/AndroidManifest.xml:86:5-89 Warning:
 	Element uses-feature#android.hardware.microphone at AndroidManifest.xml:86:5-89 duplicated with element declared at AndroidManifest.xml:53:5-55:36
 
+> Task :app:mergeDebugResources
 > Task :app:processDebugManifest
 > Task :app:javaPreCompileDebug
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
+> Task :app:processDebugManifestForPackage
 > Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:processDebugResources
 > Task :app:configureNdkBuildDebug[x86_64]
 > Task :app:buildNdkBuildDebug[x86_64]
 > Task :app:externalNativeBuildDebug
@@ -43,216 +45,224 @@ or from Android Studio, click: `Refactor` > `Migrate BuildConfig to Gradle Build
 > Task :app:checkDebugDuplicateClasses
 > Task :app:compressDebugAssets
 > Task :app:desugarDebugFileDependencies
-> Task :app:processDebugManifestForPackage
-> Task :app:mergeLibDexDebug
-> Task :app:processDebugResources
+> Task :app:compileDebugKotlin
 > Task :app:mergeExtDexDebug
 
+> Task :app:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:processDebugJavaRes
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+
 > Task :app:buildCargoNdkDebug
-warning: Environment variable `ANDROID_NDK_HOME = "/usr/local/lib/android/sdk/ndk/25.2.9519653"` doesn't match `ANDROID_NDK_ROOT = "/usr/local/lib/android/sdk/ndk/27.3.13750724"`
+warning: Environment variable `ANDROID_NDK_HOME = "/usr/local/lib/android/sdk/ndk/25.2.9519653"` doesn't match `ANDROID_NDK_ROOT = "/home/runner/work/_temp/android-ndk-r25c"`
     Building x86_64 (x86_64-linux-android)
  Downloading crates ...
   Downloaded adler2 v2.0.1
   Downloaded ab_glyph_rasterizer v0.1.10
-  Downloaded allocator-api2 v0.2.21
-  Downloaded ahash v0.8.12
-  Downloaded aho-corasick v1.1.4
   Downloaded ansi_term v0.12.1
-  Downloaded cfg-if v1.0.4
+  Downloaded allocator-api2 v0.2.21
+  Downloaded anyhow v1.0.102
+  Downloaded hashlink v0.8.4
+  Downloaded ahash v0.8.12
+  Downloaded cargo-license v0.5.1
   Downloaded cpufeatures v0.2.17
-  Downloaded crypto-common v0.1.7
-  Downloaded form_urlencoded v1.2.2
-  Downloaded generic-array v0.14.7
-  Downloaded nasm-rs v0.3.2
-  Downloaded equivalent v1.0.2
-  Downloaded fallible-streaming-iterator v0.1.9
-  Downloaded cargo_metadata v0.15.4
-  Downloaded clap_lex v0.2.4
-  Downloaded heck v0.4.1
-  Downloaded lazy_static v1.5.0
-  Downloaded md-5 v0.10.6
-  Downloaded nibarchive v0.1.0
-  Downloaded num-conv v0.2.1
-  Downloaded percent-encoding v2.3.2
-  Downloaded powerfmt v0.2.0
-  Downloaded cargo-platform v0.1.9
-  Downloaded displaydoc v0.2.6
-  Downloaded extended v0.1.0
-  Downloaded find-msvc-tools v0.1.9
-  Downloaded hound v3.5.1
-  Downloaded idna_adapter v1.2.2
-  Downloaded itoa v1.0.18
-  Downloaded proc-macro-error-attr v1.0.4
   Downloaded atty v0.2.14
   Downloaded caf v0.1.0
-  Downloaded cargo-license v0.5.1
-  Downloaded cmake v0.1.58
-  Downloaded digest v0.10.7
-  Downloaded fallible-iterator v0.2.0
-  Downloaded gl_generator v0.14.0
-  Downloaded hashlink v0.8.4
-  Downloaded litemap v0.8.2
-  Downloaded mimalloc v0.1.52
-  Downloaded num-complex v0.4.6
-  Downloaded num-traits v0.2.19
-  Downloaded os_str_bytes v6.6.1
-  Downloaded potential_utf v0.1.5
-  Downloaded proc-macro-error v1.0.4
-  Downloaded quote v1.0.45
-  Downloaded rustls-pki-types v1.15.1
-  Downloaded scopeguard v1.2.0
-  Downloaded termcolor v1.4.1
-  Downloaded untrusted v0.9.0
-  Downloaded windows-link v0.2.1
-  Downloaded anyhow v1.0.102
-  Downloaded autocfg v1.5.0
-  Downloaded bitflags v1.3.2
-  Downloaded bitflags v2.11.1
+  Downloaded clap_lex v0.2.4
+  Downloaded form_urlencoded v1.2.2
+  Downloaded generic-array v0.14.7
+  Downloaded heck v0.4.1
+  Downloaded aho-corasick v1.1.4
   Downloaded block-buffer v0.10.4
-  Downloaded byteorder v1.5.0
-  Downloaded bzip2 v0.4.4
-  Downloaded camino v1.2.2
+  Downloaded crypto-common v0.1.7
+  Downloaded cargo-platform v0.1.9
+  Downloaded cfg-if v1.0.4
+  Downloaded extended v0.1.0
+  Downloaded idna_adapter v1.2.2
+  Downloaded equivalent v1.0.2
+  Downloaded nasm-rs v0.3.2
+  Downloaded percent-encoding v2.3.2
+  Downloaded mimalloc v0.1.52
+  Downloaded num-conv v0.2.1
+  Downloaded potential_utf v0.1.5
+  Downloaded itoa v1.0.18
+  Downloaded lazy_static v1.5.0
+  Downloaded powerfmt v0.2.0
+  Downloaded bitflags v1.3.2
+  Downloaded fallible-streaming-iterator v0.1.9
+  Downloaded md-5 v0.10.6
+  Downloaded nibarchive v0.1.0
+  Downloaded proc-macro-error-attr v1.0.4
+  Downloaded same-file v1.0.6
+  Downloaded cargo_metadata v0.15.4
   Downloaded clap_derive v3.2.25
-  Downloaded crc32fast v1.5.0
   Downloaded csv-core v0.1.13
   Downloaded deranged v0.5.8
-  Downloaded getopts v0.2.24
-  Downloaded getrandom v0.2.17
-  Downloaded jobserver v0.1.35
-  Downloaded once_cell v1.21.4
+  Downloaded digest v0.10.7
+  Downloaded fallible-iterator v0.2.0
+  Downloaded autocfg v1.5.0
+  Downloaded byteorder v1.5.0
+  Downloaded cmake v0.1.58
+  Downloaded num-complex v0.4.6
+  Downloaded os_str_bytes v6.6.1
   Downloaded pkg-config v0.3.33
-  Downloaded proc-macro2 v1.0.106
-  Downloaded corosensei v0.3.3
+  Downloaded scopeguard v1.2.0
+  Downloaded shlex v1.3.0
+  Downloaded symphonia v0.6.0
+  Downloaded bitflags v2.11.1
+  Downloaded camino v1.2.2
+  Downloaded crc32fast v1.5.0
+  Downloaded displaydoc v0.2.6
+  Downloaded find-msvc-tools v0.1.9
+  Downloaded getrandom v0.2.17
+  Downloaded gl_generator v0.14.0
+  Downloaded hound v3.5.1
+  Downloaded jobserver v0.1.35
+  Downloaded litemap v0.8.2
+  Downloaded once_cell v1.21.4
+  Downloaded proc-macro-error v1.0.4
+  Downloaded semver v1.0.28
+  Downloaded bytemuck v1.25.0
+  Downloaded bzip2 v0.4.4
+  Downloaded getopts v0.2.24
   Downloaded icu_properties v2.2.0
   Downloaded icu_provider v2.2.0
   Downloaded indexmap v1.9.3
-  Downloaded log v0.4.29
+  Downloaded num-traits v0.2.19
   Downloaded openh264 v0.9.8
-  Downloaded rustls-webpki v0.103.13
-  Downloaded symphonia-codec-pcm v0.6.0
-  Downloaded thiserror-impl v1.0.69
-  Downloaded unicode-linebreak v0.1.5
-  Downloaded utf8_iter v1.0.4
-  Downloaded yoke-derive v0.8.2
   Downloaded base64 v0.22.1
-  Downloaded bytemuck v1.25.0
-  Downloaded icu_collections v2.2.0
+  Downloaded corosensei v0.3.3
   Downloaded icu_locale_core v2.2.0
-  Downloaded icu_normalizer_data v2.2.0
-  Downloaded plist v1.9.0
-  Downloaded cc v1.2.62
-  Downloaded flate2 v1.1.9
   Downloaded icu_normalizer v2.2.0
+  Downloaded icu_normalizer_data v2.2.0
+  Downloaded log v0.4.29
   Downloaded memchr v2.8.0
   Downloaded miniz_oxide v0.8.9
-  Downloaded rusttype v0.9.3
-  Downloaded indexmap v2.14.0
+  Downloaded plist v1.9.0
+  Downloaded proc-macro2 v1.0.106
+  Downloaded rustls-pki-types v1.15.1
+  Downloaded rustls-webpki v0.103.13
+  Downloaded symphonia-bundle-mp3 v0.6.0
+  Downloaded symphonia-format-riff v0.6.0
+  Downloaded flate2 v1.1.9
   Downloaded hashbrown v0.12.3
-  Downloaded stable_deref_trait v1.2.1
-  Downloaded strsim v0.10.0
-  Downloaded symphonia-codec-adpcm v0.6.0
-  Downloaded tinystr v0.8.3
-  Downloaded version-compare v0.1.1
-  Downloaded version_check v0.9.5
-  Downloaded webpki-roots v0.26.11
-  Downloaded zerofrom v0.1.8
-  Downloaded zerofrom-derive v0.1.7
-  Downloaded zeroize v1.9.0
-  Downloaded zerovec-derive v0.11.3
+  Downloaded icu_collections v2.2.0
+  Downloaded indexmap v2.14.0
+  Downloaded cc v1.2.62
+  Downloaded regex-lite v0.1.9
   Downloaded hashbrown v0.14.5
-  Downloaded hashbrown v0.17.1
-  Downloaded icu_properties_data v2.2.0
-  Downloaded idna v1.1.0
   Downloaded owned_ttf_parser v0.15.2
-  Downloaded sha1 v0.10.6
-  Downloaded shlex v1.3.0
-  Downloaded subtle v2.6.1
-  Downloaded synstructure v0.13.2
-  Downloaded thiserror v1.0.69
-  Downloaded time-core v0.1.8
-  Downloaded time-macros v0.2.27
+  Downloaded quote v1.0.45
+  Downloaded hashbrown v0.17.1
+  Downloaded idna v1.1.0
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded icu_properties_data v2.2.0
   Downloaded mach_object v0.1.17
   Downloaded regex v1.12.3
+  Downloaded symphonia-metadata v0.6.0
+  Downloaded synstructure v0.13.2
+  Downloaded rusqlite v0.29.0
   Downloaded quick-xml v0.38.4
-  Downloaded sha2 v0.10.9
-  Downloaded symphonia-codec-alac v0.6.0
-  Downloaded writeable v0.6.3
+  Downloaded quick-xml v0.39.4
   Downloaded clap v3.2.25
-  Downloaded symphonia v0.6.0
+  Downloaded version_check v0.9.5
+  Downloaded yoke-derive v0.8.2
+  Downloaded zerofrom-derive v0.1.7
+  Downloaded unicode-linebreak v0.1.5
+  Downloaded webpki-roots v0.26.11
+  Downloaded time-core v0.1.8
+  Downloaded utf8_iter v1.0.4
+  Downloaded regex-syntax v0.8.10
+  Downloaded rustls v0.23.42
+  Downloaded zerofrom v0.1.8
+  Downloaded untrusted v0.9.0
+  Downloaded windows-link v0.2.1
+  Downloaded sha1 v0.10.6
+  Downloaded termcolor v1.4.1
+  Downloaded strsim v0.10.0
+  Downloaded subtle v2.6.1
+  Downloaded symphonia-codec-adpcm v0.6.0
+  Downloaded symphonia-codec-alac v0.6.0
+  Downloaded libmimalloc-sys v0.1.49
+  Downloaded symphonia-codec-pcm v0.6.0
+  Downloaded time-macros v0.2.27
+  Downloaded tinystr v0.8.3
+  Downloaded version-compare v0.1.1
+  Downloaded zmij v1.0.21
+  Downloaded simd-adler32 v0.3.9
+  Downloaded thiserror v1.0.69
+  Downloaded thiserror-impl v1.0.69
+  Downloaded walkdir v2.5.0
+  Downloaded writeable v0.6.3
+  Downloaded yoke v0.8.3
+  Downloaded zeroize v1.9.0
+  Downloaded zerovec-derive v0.11.3
+  Downloaded rusttype v0.9.3
+  Downloaded smallvec v1.15.1
   Downloaded symphonia-common v0.6.0
   Downloaded symphonia-format-caf v0.6.0
-  Downloaded symphonia-format-riff v0.6.0
-  Downloaded walkdir v2.5.0
-  Downloaded yoke v0.8.3
-  Downloaded zmij v1.0.21
-  Downloaded quick-xml v0.39.4
-  Downloaded same-file v1.0.6
-  Downloaded semver v1.0.28
-  Downloaded simd-adler32 v0.3.9
-  Downloaded smallvec v1.15.1
-  Downloaded symphonia-metadata v0.6.0
-  Downloaded textwrap v0.16.2
-  Downloaded toml v0.5.11
+  Downloaded khronos_api v3.1.0
+  Downloaded bzip2-sys v0.1.13+1.0.8
+  Downloaded sha2 v0.10.9
+  Downloaded uuid v1.23.1
+  Downloaded regex-automata v0.4.14
   Downloaded unicode-ident v1.0.24
+  Downloaded serde_core v1.0.228
+  Downloaded textwrap v0.16.2
   Downloaded xml-rs v0.8.28
   Downloaded zip v0.6.6
-  Downloaded rusqlite v0.29.0
+  Downloaded libc v0.2.186
   Downloaded ryu v1.0.23
   Downloaded serde_derive v1.0.228
   Downloaded symphonia-format-isomp4 v0.6.0
-  Downloaded uuid v1.23.1
-  Downloaded serde_core v1.0.228
-  Downloaded unicode-segmentation v1.12.0
-  Downloaded url v2.5.8
+  Downloaded toml v0.5.11
   Downloaded zerotrie v0.2.4
-  Downloaded regex-lite v0.1.9
-  Downloaded serde v1.0.228
-  Downloaded symphonia-bundle-mp3 v0.6.0
-  Downloaded typenum v1.20.0
   Downloaded safe_arch v1.2.0
+  Downloaded serde v1.0.228
+  Downloaded url v2.5.8
+  Downloaded typenum v1.20.0
+  Downloaded unicode-segmentation v1.12.0
   Downloaded ureq v2.12.1
-  Downloaded zerovec v0.11.6
+  Downloaded openh264-sys2 v0.9.8
+  Downloaded csv v1.4.0
   Downloaded ttf-parser v0.15.2
+  Downloaded zerovec v0.11.6
   Downloaded symphonia-core v0.6.0
   Downloaded serde_json v1.0.149
+  Downloaded syn v2.0.117
   Downloaded wide v1.7.1
   Downloaded webpki-roots v1.0.9
   Downloaded time v0.3.47
-  Downloaded vcpkg v0.2.15
-  Downloaded rustls v0.23.42
   Downloaded unicode-width v0.2.2
-  Downloaded libmimalloc-sys v0.1.49
-  Downloaded syn v2.0.117
+  Downloaded vcpkg v0.2.15
   Downloaded zerocopy v0.8.48
-  Downloaded bzip2-sys v0.1.13+1.0.8
-  Downloaded regex-syntax v0.8.10
-  Downloaded khronos_api v3.1.0
-  Downloaded regex-automata v0.4.14
-  Downloaded libc v0.2.186
-  Downloaded csv v1.4.0
-  Downloaded openh264-sys2 v0.9.8
   Downloaded encoding_rs v0.8.35
   Downloaded ring v0.17.14
   Downloaded windows-sys v0.61.2
   Downloaded libsqlite3-sys v0.26.0
    Compiling libc v0.2.186
-   Compiling find-msvc-tools v0.1.9
    Compiling shlex v1.3.0
+   Compiling find-msvc-tools v0.1.9
    Compiling proc-macro2 v1.0.106
-   Compiling unicode-ident v1.0.24
    Compiling quote v1.0.45
+   Compiling unicode-ident v1.0.24
    Compiling version_check v0.9.5
    Compiling autocfg v1.5.0
    Compiling smallvec v1.15.1
    Compiling cfg-if v1.0.4
    Compiling num-traits v0.2.19
    Compiling syn v2.0.117
-   Compiling bytemuck v1.25.0
    Compiling log v0.4.29
+   Compiling bytemuck v1.25.0
+   Compiling jobserver v0.1.35
    Compiling lazy_static v1.5.0
    Compiling stable_deref_trait v1.2.1
    Compiling serde_core v1.0.228
-   Compiling jobserver v0.1.35
    Compiling cc v1.2.62
    Compiling bitflags v2.11.1
    Compiling num-complex v0.4.6
@@ -265,56 +275,56 @@ warning: Environment variable `ANDROID_NDK_HOME = "/usr/local/lib/android/sdk/nd
    Compiling zerofrom-derive v0.1.7
    Compiling yoke-derive v0.8.2
    Compiling zerovec-derive v0.11.3
-   Compiling zerofrom v0.1.8
-   Compiling yoke v0.8.3
    Compiling displaydoc v0.2.6
+   Compiling zerofrom v0.1.8
    Compiling serde_derive v1.0.228
-   Compiling generic-array v0.14.7
+   Compiling yoke v0.8.3
    Compiling proc-macro-error-attr v1.0.4
    Compiling zerovec v0.11.6
+   Compiling generic-array v0.14.7
+   Compiling pkg-config v0.3.33
+   Compiling tinystr v0.8.3
+   Compiling khronos_api v3.1.0
    Compiling syn v1.0.109
    Compiling regex-lite v0.1.9
    Compiling litemap v0.8.2
-   Compiling tinystr v0.8.3
    Compiling writeable v0.6.3
-   Compiling pkg-config v0.3.33
-   Compiling khronos_api v3.1.0
-   Compiling symphonia-metadata v0.6.0
-   Compiling icu_locale_core v2.2.0
-   Compiling potential_utf v0.1.5
    Compiling zerotrie v0.2.4
+   Compiling icu_locale_core v2.2.0
+   Compiling symphonia-metadata v0.6.0
+   Compiling potential_utf v0.1.5
    Compiling thiserror-impl v1.0.69
    Compiling proc-macro-error v1.0.4
-   Compiling utf8_iter v1.0.4
    Compiling icu_properties_data v2.2.0
    Compiling memchr v2.8.0
    Compiling icu_normalizer_data v2.2.0
    Compiling typenum v1.20.0
+   Compiling utf8_iter v1.0.4
    Compiling icu_collections v2.2.0
    Compiling icu_provider v2.2.0
    Compiling ring v0.17.14
    Compiling indexmap v1.9.3
-   Compiling once_cell v1.21.4
-   Compiling itoa v1.0.18
    Compiling zeroize v1.9.0
    Compiling xml-rs v0.8.28
    Compiling zerocopy v0.8.48
+   Compiling version-compare v0.1.1
    Compiling serde_json v1.0.149
    Compiling camino v1.2.2
-   Compiling version-compare v0.1.1
-   Compiling gl_generator v0.14.0
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.18
    Compiling sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
+   Compiling gl_generator v0.14.0
    Compiling rustls-pki-types v1.15.1
    Compiling symphonia-common v0.6.0
    Compiling ahash v0.8.12
+   Compiling heck v0.4.1
+   Compiling os_str_bytes v6.6.1
    Compiling anyhow v1.0.102
    Compiling same-file v1.0.6
    Compiling crc32fast v1.5.0
    Compiling hashbrown v0.12.3
-   Compiling heck v0.4.1
-   Compiling os_str_bytes v6.6.1
-   Compiling clap_lex v0.2.4
    Compiling walkdir v2.5.0
+   Compiling clap_lex v0.2.4
    Compiling icu_normalizer v2.2.0
    Compiling icu_properties v2.2.0
    Compiling clap_derive v3.2.25
@@ -326,73 +336,79 @@ warning: Environment variable `ANDROID_NDK_HOME = "/usr/local/lib/android/sdk/nd
    Compiling nasm-rs v0.3.2
    Compiling semver v1.0.28
    Compiling atty v0.2.14
-   Compiling vcpkg v0.2.15
-   Compiling bitflags v1.3.2
-   Compiling ryu v1.0.23
-   Compiling unicode-width v0.2.2
-   Compiling num-conv v0.2.1
    Compiling strsim v0.10.0
-   Compiling time-core v0.1.8
    Compiling termcolor v1.4.1
    Compiling textwrap v0.16.2
+   Compiling num-conv v0.2.1
    Compiling adler2 v2.0.1
+   Compiling vcpkg v0.2.15
    Compiling untrusted v0.9.0
-   Compiling powerfmt v0.2.0
    Compiling simd-adler32 v0.3.9
-   Compiling deranged v0.5.8
-   Compiling miniz_oxide v0.8.9
-   Compiling clap v3.2.25
-   Compiling time-macros v0.2.27
-   Compiling libsqlite3-sys v0.26.0
+   Compiling bitflags v1.3.2
+   Compiling time-core v0.1.8
+   Compiling ryu v1.0.23
+   Compiling unicode-width v0.2.2
+   Compiling powerfmt v0.2.0
    Compiling getopts v0.2.24
+   Compiling deranged v0.5.8
+   Compiling clap v3.2.25
+   Compiling libsqlite3-sys v0.26.0
    Compiling csv v1.4.0
-   Compiling cargo_metadata v0.15.4
+   Compiling time-macros v0.2.27
+   Compiling miniz_oxide v0.8.9
    Compiling openh264-sys2 v0.9.8
+   Compiling cargo_metadata v0.15.4
    Compiling digest v0.10.7
    Compiling idna_adapter v1.2.2
    Compiling toml v0.5.11
    Compiling bzip2-sys v0.1.13+1.0.8
    Compiling libmimalloc-sys v0.1.49
-   Compiling byteorder v1.5.0
    Compiling rustls v0.23.42
    Compiling percent-encoding v2.3.2
-   Compiling allocator-api2 v0.2.21
    Compiling ansi_term v0.12.1
-   Compiling cargo-license v0.5.1
-   Compiling time v0.3.47
+   Compiling allocator-api2 v0.2.21
+   Compiling byteorder v1.5.0
    Compiling hashbrown v0.14.5
+   Compiling time v0.3.47
+   Compiling cargo-license v0.5.1
    Compiling form_urlencoded v1.2.2
    Compiling flate2 v1.1.9
    Compiling idna v1.1.0
    Compiling rustls-webpki v0.103.13
-   Compiling webpki-roots v1.0.9
    Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+   Compiling webpki-roots v1.0.9
    Compiling aho-corasick v1.1.4
-   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
    Compiling touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
    Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
    Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
    Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
    Compiling safe_arch v1.2.0
    Compiling corosensei v0.3.3
+   Compiling hashbrown v0.17.1
+   Compiling base64 v0.22.1
+   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+   Compiling cpufeatures v0.2.17
    Compiling extended v0.1.0
    Compiling sdl2 v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
-   Compiling subtle v2.6.1
    Compiling regex-syntax v0.8.10
-   Compiling ttf-parser v0.15.2
+   Compiling subtle v2.6.1
    Compiling equivalent v1.0.2
-   Compiling hashbrown v0.17.1
-   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
-   Compiling base64 v0.22.1
-   Compiling cpufeatures v0.2.17
-   Compiling indexmap v2.14.0
+   Compiling ttf-parser v0.15.2
    Compiling regex-automata v0.4.14
    Compiling owned_ttf_parser v0.15.2
-   Compiling wide v1.7.1
+   Compiling indexmap v2.14.0
    Compiling symphonia-format-riff v0.6.0
+   Compiling wide v1.7.1
    Compiling webpki-roots v0.26.11
    Compiling url v2.5.8
+   Compiling touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
    Compiling hashlink v0.8.4
+   Compiling symphonia-codec-alac v0.6.0
+   Compiling symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
+   Compiling symphonia-format-isomp4 v0.6.0
+   Compiling symphonia-format-caf v0.6.0
+   Compiling quick-xml v0.39.4
 error: failed to run custom build command for `sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)`
 
 Caused by:
@@ -416,8 +432,8 @@ Caused by:
   CMAKE = None
   -- Android: Targeting API '21' with architecture 'x86_64', ABI 'x86_64', and processor 'x86_64'
   -- Android: Selected unified Clang toolchain
-  -- The C compiler identification is Clang 21.0.0
-  -- The CXX compiler identification is Clang 21.0.0
+  -- The C compiler identification is Clang 14.0.7
+  -- The CXX compiler identification is Clang 14.0.7
   -- Detecting C compiler ABI info
   -- Detecting C compiler ABI info - done
   -- Check for working C compiler: /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
@@ -450,7 +466,7 @@ Caused by:
   -- Performing Test HAVE_MMX
   -- Performing Test HAVE_MMX - Success
   -- Performing Test HAVE_3DNOW
-  -- Performing Test HAVE_3DNOW - Failed
+  -- Performing Test HAVE_3DNOW - Success
   -- Performing Test HAVE_SSE
   -- Performing Test HAVE_SSE - Success
   -- Performing Test HAVE_SSE2
@@ -500,7 +516,7 @@ Caused by:
   -- Looking for wchar.h
   -- Looking for wchar.h - found
   -- Looking for libunwind.h
-  -- Looking for libunwind.h - found
+  -- Looking for libunwind.h - not found
   -- Looking for linux/input.h
   -- Looking for linux/input.h - found
   -- Looking for 7 include files stddef.h, ..., float.h
@@ -764,7 +780,7 @@ Caused by:
   -- Performing Test HAVE_O_CLOEXEC
   -- Performing Test HAVE_O_CLOEXEC - Success
   -- Performing Test HAVE_ARM_MODE
-  -- Performing Test HAVE_ARM_MODE - Failed
+  -- Performing Test HAVE_ARM_MODE - Success
   -- Performing Test VULKAN_PASSED_ANDROID_CHECKS
   -- Performing Test VULKAN_PASSED_ANDROID_CHECKS - Success
   -- Performing Test HAVE_PTHREADS
@@ -814,7 +830,7 @@ Caused by:
   --   SDL2_DISABLE_INSTALL        (Wanted: OFF): OFF
   --   SDL2_DISABLE_SDL2MAIN       (Wanted: OFF): OFF
   --   SDL2_DISABLE_UNINSTALL      (Wanted: OFF): OFF
-  --   SDL_3DNOW                   (Wanted: ON): OFF
+  --   SDL_3DNOW                   (Wanted: ON): ON
   --   SDL_ALSA                    (Wanted: OFF): OFF
   --   SDL_ALSA_SHARED             (Wanted: OFF): OFF
   --   SDL_ALTIVEC                 (Wanted: ON): OFF
@@ -903,7 +919,7 @@ Caused by:
   --   SDL_XINPUT                  (Wanted: OFF): OFF
   -- 
   --  CFLAGS:         -fcommon -DANDROID -ffunction-sections -fdata-sections -fPIC -m64 --target=x86_64-linux-android -w --target=x86_64-linux-android21 -std=gnu17 -idirafter "/home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL/src/video/khronos"
-  --  EXTRA_CFLAGS:   -Wall -fno-strict-aliasing -Wdeclaration-after-statement -fvisibility=hidden -Wshadow -fcolor-diagnostics -mmmx -msse -msse2 -msse3
+  --  EXTRA_CFLAGS:   -Wall -fno-strict-aliasing -Wdeclaration-after-statement -fvisibility=hidden -Wshadow -fcolor-diagnostics -mmmx -m3dnow -msse -msse2 -msse3
   --  EXTRA_LDFLAGS:  -Wl,--no-undefined
   --  EXTRA_LIBS:    m;OpenSLES;dl;log;android;GLESv1_CM;GLESv2
   -- 
@@ -914,8 +930,8 @@ Caused by:
   -- were installed, then make sure you have set the
   -- CFLAGS and LDFLAGS environment variables correctly.
   -- 
-  -- Configuring done (23.4s)
-  -- Generating done (0.1s)
+  -- Configuring done (12.6s)
+  -- Generating done (0.0s)
   -- Build files have been written to: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build
   [  0%] Generating include/SDL.h
   [  1%] Generating include/SDL_assert.h
@@ -1164,6 +1180,145 @@ Caused by:
   [ 87%] Building C object CMakeFiles/SDL2.dir/src/locale/android/SDL_syslocale.c.o
   [ 88%] Building C object CMakeFiles/SDL2.dir/src/timer/unix/SDL_systimer.c.o
   [ 88%] Building C object CMakeFiles/SDL2.dir/src/sensor/android/SDL_androidsensor.c.o
+  [ 89%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidclipboard.c.o
+  [ 89%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidevents.c.o
+  [ 89%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidgl.c.o
+  [ 90%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidkeyboard.c.o
+  [ 90%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidmessagebox.c.o
+  [ 90%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidmouse.c.o
+  [ 91%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidtouch.c.o
+  [ 91%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidvideo.c.o
+  [ 91%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidvulkan.c.o
+  [ 92%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidwindow.c.o
+  [ 92%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_systhread.c.o
+  [ 93%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_sysmutex.c.o
+  [ 93%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_syscond.c.o
+  [ 93%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_systls.c.o
+  [ 94%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_syssem.c.o
+  [ 94%] Linking CXX shared library libSDL2.so
+  [ 94%] Built target SDL2
+  [ 94%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_assert.c.o
+  [ 95%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_common.c.o
+  [ 95%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_compare.c.o
+  [ 95%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_crc32.c.o
+  [ 96%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_font.c.o
+  [ 96%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_fuzzer.c.o
+  [ 96%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_harness.c.o
+  [ 97%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imageBlit.c.o
+  [ 97%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imageBlitBlend.c.o
+  [ 98%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imageFace.c.o
+  [ 98%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imagePrimitives.c.o
+  [ 98%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imagePrimitivesBlend.c.o
+  [ 99%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_log.c.o
+  [ 99%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_md5.c.o
+  [ 99%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_memory.c.o
+  [100%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_random.c.o
+  [100%] Linking C static library libSDL2_test.a
+  [100%] Built target SDL2_test
+  Install the project...
+  -- Install configuration: "Release"
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2.so
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2main.a
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2_test.a
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2Targets.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2Targets-release.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/ndk-modules/SDL2/Android.mk
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2mainTargets.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2mainTargets-release.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/ndk-modules/SDL2main/Android.mk
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2testTargets.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2testTargets-release.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/ndk-modules/SDL2test/Android.mk
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2Config.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2ConfigVersion.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_assert.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_atomic.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_audio.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_bits.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_blendmode.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_clipboard.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_copying.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_cpuinfo.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_egl.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_endian.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_error.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_events.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_filesystem.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_gamecontroller.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_gesture.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_guid.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_haptic.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_hidapi.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_hints.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_joystick.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_keyboard.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_keycode.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_loadso.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_locale.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_log.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_main.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_messagebox.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_metal.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_misc.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_mouse.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_mutex.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_name.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengl.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengl_glext.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2_gl2.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2_gl2ext.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2_gl2platform.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2_khrplatform.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_pixels.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_platform.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_power.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_quit.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_rect.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_render.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_rwops.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_scancode.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_sensor.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_shape.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_stdinc.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_surface.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_system.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_syswm.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_assert.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_common.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_compare.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_crc32.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_font.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_fuzzer.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_harness.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_images.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_log.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_md5.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_memory.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_random.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_thread.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_timer.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_touch.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_types.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_version.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_video.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_vulkan.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/begin_code.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/close_code.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_revision.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_config.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/licenses/SDL2/LICENSE.txt
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/pkgconfig/sdl2.pc
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/bin/sdl2-config
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/aclocal/sdl2.m4
+  cargo:root=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out
+  cargo:rustc-link-search=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib64
+  cargo:rustc-link-search=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib
+  cargo:include=/home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL/include
+  cargo:rustc-flags=-l SDL2
 
   --- stderr
   running: cd "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" && CMAKE_PREFIX_PATH="" LC_ALL="C" "cmake" "/home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL" "-B" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" "-DCMAKE_CONFIGURATION_TYPES=Release" "-DANDROID_NDK=/usr/local/lib/android/sdk/ndk/25.2.9519653" "-DSDL_SHARED=ON" "-DSDL_STATIC=OFF" "-DCMAKE_SYSTEM_NAME=Android" "-DCMAKE_SYSTEM_PROCESSOR=x86_64" "-DCMAKE_INSTALL_PREFIX=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out" "-DCMAKE_C_FLAGS= -fcommon -DANDROID -ffunction-sections -fdata-sections -fPIC -m64 --target=x86_64-linux-android -w --target=x86_64-linux-android21 -std=gnu17" "-DCMAKE_C_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "-DCMAKE_CXX_FLAGS= -DANDROID -ffunction-sections -fdata-sections -fPIC -m64 --target=x86_64-linux-android -w --target=x86_64-linux-android21" "-DCMAKE_CXX_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" "-DCMAKE_ASM_FLAGS= -DANDROID -ffunction-sections -fdata-sections -fPIC -m64 --target=x86_64-linux-android -w --target=x86_64-linux-android21 -std=gnu17" "-DCMAKE_ASM_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "-DCMAKE_BUILD_TYPE=Release"
@@ -1192,24 +1347,27 @@ Caused by:
 
 
   running: cd "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" && LC_ALL="C" MAKEFLAGS="-j --jobserver-fds=3,9 --jobserver-auth=3,9" "cmake" "--build" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" "--target" "install" "--config" "Release"
-  /home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL/src/sensor/android/SDL_androidsensor.c:174:9: error: 'ALooper_pollAll' is unavailable: obsoleted in Android 1 - ALooper_pollAll may ignore wakes. Use ALooper_pollOnce instead. See The API documentation for more information
-    174 |     if (ALooper_pollAll(0, NULL, &events, (void**)&source) == LOOPER_ID_USER) {
-        |         ^
-  /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/android/looper.h:234:5: note: 'ALooper_pollAll' has been explicitly marked unavailable here
-    234 | int ALooper_pollAll(int timeoutMillis, int* outFd, int* outEvents, void** outData)
-        |     ^
-  1 error generated.
-  gmake[2]: *** [CMakeFiles/SDL2.dir/build.make:2386: CMakeFiles/SDL2.dir/src/sensor/android/SDL_androidsensor.c.o] Error 1
-  gmake[1]: *** [CMakeFiles/Makefile2:141: CMakeFiles/SDL2.dir/all] Error 2
-  gmake: *** [Makefile:136: all] Error 2
 
-  thread 'main' (7633) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cmake-0.1.58/src/lib.rs:1132:5:
-
-  command did not execute successfully, got: exit status: 2
-
-  build script failed, must exit now
+  thread 'main' (7596) panicked at /home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/build.rs:475:13:
+  Failed to copy SDL2 dynamic library from /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2main.a to /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/deps/libSDL2main.a
   note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 warning: build failed, waiting for other jobs to finish...
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
 note: If the build failed due to a missing target, you can run this command:
 note: 
 note:     rustup target install x86_64-linux-android
@@ -1235,5 +1393,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 42s
-24 actionable tasks: 24 executed
+BUILD FAILED in 2m 42s
+30 actionable tasks: 30 executed
