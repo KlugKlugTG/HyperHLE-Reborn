@@ -342,6 +342,11 @@ fn perform_http_request(request: HttpRequest) -> HttpResult {
     let timeout = request
         .timeout
         .clamp(Duration::from_millis(100), MAX_TIMEOUT);
+    log!(
+        "HyperHLE::frameworks::foundation::url_loading: HTTP request: {} {}",
+        request.method,
+        request.url
+    );
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(timeout)
         .timeout_read(timeout)
@@ -357,6 +362,18 @@ fn perform_http_request(request: HttpRequest) -> HttpResult {
     } else {
         outgoing.send_bytes(&request.body)
     };
+    match &result {
+        Ok(response) => log!(
+            "HyperHLE::frameworks::foundation::url_loading: HTTP response: {} from {}",
+            response.status(),
+            response.get_url()
+        ),
+        Err(error) => log!(
+            "HyperHLE::frameworks::foundation::url_loading: HTTP transport error for {}: {}",
+            request.url,
+            error
+        ),
+    }
     let response = match result {
         Ok(response) => response,
         // ureq treats non-2xx HTTP responses as errors by default. The URL

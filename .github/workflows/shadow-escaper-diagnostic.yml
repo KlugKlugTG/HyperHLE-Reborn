@@ -155,6 +155,14 @@ jobs:
             > "$GITHUB_WORKSPACE/results/managed-gree.txt" || true
           grep -nEi 'title|logo|splash|start|menu|scene' "$GITHUB_WORKSPACE/results/managed-strings-full.txt" \
             > "$GITHUB_WORKSPACE/results/managed-title.txt" || true
+          grep -nE '^=== ' "$GITHUB_WORKSPACE/results/managed-strings-full.txt" \
+            > "$GITHUB_WORKSPACE/results/managed-dlls.txt" || true
+          grep -n -B25 -A10 -Eai 'GreeLoginPhase|LoginCheckProcess|GreeLoginCheckProcess|GreeLoginStartProcess|OnGreeLogin|GreeLoginSuccess|DirectLogin|GreeLoginCheck|GotoLoginErrorUI|greeLoginCheck' \
+            "$GITHUB_WORKSPACE/results/managed-strings-full.txt" \
+            > "$GITHUB_WORKSPACE/results/managed-login-context.txt" || true
+          grep -n -B10 -A10 -Eai 'grGreeLogin|grGuest|guest_login|GreeGuest|LoginState|isLoggedIn|isLogin' \
+            "$GITHUB_WORKSPACE/results/managed-strings-full.txt" \
+            > "$GITHUB_WORKSPACE/results/managed-guest-context.txt" || true
           ls -la "$GITHUB_WORKSPACE/results/"
 
       - name: Run headless
@@ -299,7 +307,8 @@ jobs:
           mkdir -p shadow-results
           for f in info-plist.txt file.txt dylibs.txt unit-tests.log \
                    objc-gree.txt objc-auth.txt strings-urls.txt strings-title.txt \
-                   managed-gree.txt managed-title.txt msgtrace-gree.txt msgtrace-all.txt; do
+                   managed-gree.txt managed-title.txt msgtrace-gree.txt msgtrace-all.txt \
+                   managed-dlls.txt managed-login-context.txt managed-guest-context.txt; do
             [[ -f "results/$f" ]] && cp "results/$f" shadow-results/ || true
           done
           for f in undefined-symbols.txt headless-stdout.txt headless-log.txt \
