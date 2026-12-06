@@ -50,7 +50,8 @@ silently translated to GLES 2.
   has no ARM32 host backend. Wiring an ABI name is not the same as a runnable
   32-bit emulator. The `android_armv7_probe` workflow-dispatch input builds
   this experiment to capture the actual compiler failure rather than silently
-  shipping an ARMv7 APK.
+  shipping an ARMv7 APK. Probe dispatch skips unrelated platform builds and
+  annotates the Android build-log tail on failure.
 - Guest ARM code is currently run by Dynarmic; there is no native ARMv7 guest
   execution mode, no import-stub/trampoline HLE ABI, and no validated fixed
   guest-address `mmap(MAP_FIXED)` layout. Running iOS guest code as Android

@@ -34,6 +34,7 @@ concurrency:
 
 jobs:
   build-osx:
+    if: ${{ inputs.android_armv7_probe != true }}
     strategy:
       fail-fast: false
       matrix:
@@ -174,6 +175,7 @@ jobs:
           path: touchHLE_${{ matrix.target }}.dmg
 
   build-linux:
+    if: ${{ inputs.android_armv7_probe != true }}
     runs-on: ubuntu-latest
     env:
       # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
@@ -429,6 +431,11 @@ jobs:
           cd ..
           bash dev-scripts/ci-annotate-build.sh build.log || true
           grep -nE 'NDK|ndk|error:|FAILED' build.log | tail -40 || true
+          if [ "${{ inputs.android_armv7_probe || false }}" = "true" ]; then
+            while IFS= read -r line; do
+              echo "::error title=ARMv7 Android build log::$line"
+            done < <(tail -n 60 build.log)
+          fi
           exit 1
         }
         mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk  
@@ -503,6 +510,7 @@ jobs:
         fi
 
   build-ios:
+    if: ${{ inputs.android_armv7_probe != true }}
     # The iOS app (platform/ios) and its packaging come from Applesauce
     # (https://github.com/johnny901901901/Applesauce). This builds the three
     # unsigned/fakesigned IPAs it ships and uploads each one on its own.
@@ -680,6 +688,7 @@ jobs:
           if-no-files-found: error
 
   build-win:
+    if: ${{ inputs.android_armv7_probe != true }}
     # Like build-ios, this waits for check-hyperhle-release only to learn the
     # version a release build will be tagged with (for the installer), and
     # runs regardless.
