@@ -350,7 +350,9 @@ jobs:
 
     - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}  
       name: Download Android NDK  
-      run: curl -L -o android-ndk-r25c-linux.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"  
+      # -f so an HTTP error is an error instead of a saved error page, and
+      # --retry for the transient reset dl.google.com sometimes serves.
+      run: curl -fL --retry 3 --retry-delay 5 -o android-ndk-r25c-linux.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"  
 
     - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}  
       name: Extract Android NDK  
