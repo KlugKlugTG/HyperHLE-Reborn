@@ -290,10 +290,34 @@ jobs:
           cp run-x11/shader_dump_*.glsl results/ 2>/dev/null || true
           ls -la results/shots | head -40
 
+      - name: Message and view trace (GREE login hand-off)
+        continue-on-error: true
+        run: |
+          mkdir -p results/shots-diag
+          rm -rf run-diag && cp -r emulator run-diag
+          export TOUCHHLE_STALL_DIAG=1 TOUCHHLE_TRACE_MSGS=1 \
+            TOUCHHLE_TRACE_TOUCHES=1 TOUCHHLE_DUMP_LAYER_TREE=1 \
+            TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_TRACE_OPEN=1 \
+            TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_TRACE_LAYER_DRAW=1 \
+            TOUCHHLE_TRACE_FRAME_CALLS=1
+          set +e
+          timeout 200s xvfb-run -a -s '-screen 0 1280x960x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$GAME_DIR/game.ipa" \
+              --exe "$GITHUB_WORKSPACE/run-diag/touchHLE" \
+              --cwd "$GITHUB_WORKSPACE/run-diag" \
+              --out "$GITHUB_WORKSPACE/results/shots-diag" \
+              --step "20:-" --step "20:-" --step "10:0.5,0.5" --step "10:-" --final-wait 5 \
+              -- --no-error-popup --overlay=off \
+            > results/tap-diag-stdout.txt 2>&1
+          echo "diag tap exit status: $?" >> results/tap-diag-stdout.txt
+          set -e
+          cp run-diag/HyperHLE_log.txt results/diag-log.txt 2>/dev/null || true
+          ls -la results/shots-diag | head -20
+
       - name: Summarize the logs
         if: always()
         run: |
-          for log in results/headless-log.txt results/x11-log.txt; do
+          for log in results/headless-log.txt results/x11-log.txt results/diag-log.txt; do
             [[ -f "$log" ]] || continue
             echo "=================== $log ($(wc -l < "$log") lines)"
             grep -nEi 'panic|unrecognized selector|does not respond|not implemented|unimplemented|fatal|assertion|backtrace|called exit|abort\(|dyld:.*not found|Invalid memory|NULL-PAGE|recursion limit|error|compile failed' "$log" \
@@ -326,7 +350,7 @@ jobs:
           # Nothing was captured (the emulator or the tap run never started), so
           # leave the previous results in place rather than replacing them with
           # an empty directory.
-          if [[ ! -s results/x11-log.txt && ! -s results/headless-log.txt ]]; then
+          if [[ ! -s results/x11-log.txt && ! -s results/headless-log.txt && ! -s results/diag-log.txt ]]; then
             # A build failure is the interesting outcome then, so keep the
             # compile errors instead of discarding the whole run.
             if grep -qE '^error(\[|:)' build.log 2>/dev/null; then
@@ -358,11 +382,12 @@ jobs:
             } > "$out/build.trimmed.txt"
           fi
           for f in results/ipa-summary.txt results/linking-summary.txt results/tap-stdout.txt \
-                   results/metrics.json results/headless-stdout.txt results/dump-stdout.txt; do
+                   results/tap-diag-stdout.txt results/metrics.json results/headless-stdout.txt \
+                   results/dump-stdout.txt; do
             [[ -s "$f" ]] || continue
             head -c 60000 "$f" > "$out/$(basename "$f")"
           done
-          for log in results/headless-log.txt results/x11-log.txt; do
+          for log in results/headless-log.txt results/x11-log.txt results/diag-log.txt; do
             [[ -s "$log" ]] || continue
             {
               echo "### $log ($(wc -l < "$log") lines) - first 120 lines"
@@ -384,6 +409,15 @@ jobs:
               echo "### touch trace"
               grep -nE 'TOUCH' "$log" | head -150 | cut -c 1-400 || true
               echo
+              echo "### distinct messages sent (MSGTRACE)"
+              grep -nE 'MSGTRACE' "$log" | sed -E 's/^[0-9]+://' | sort -u | head -600 | cut -c 1-300 || true
+              echo
+              echo "### view operations (addSubview/setHidden)"
+              grep -nE 'VIEWOP|BTN ' "$log" | head -300 | cut -c 1-300 || true
+              echo
+              echo "### stall diagnostics"
+              grep -nE 'STALL-DIAG' "$log" | head -200 | cut -c 1-400 || true
+              echo
               echo "### most frequent lines"
               sed -E 's/0x[0-9a-f]+/0xADDR/g; s/[0-9]+/N/g' "$log" | sort | uniq -c | sort -rn | head -60 | cut -c 1-400 || true
               echo
@@ -393,9 +427,10 @@ jobs:
           done
           if [[ -d results/shots ]]; then
             mkdir -p "$out/shots"
-            for png in results/shots/*.png; do
+            for png in results/shots/*.png results/shots-diag/*.png; do
               [[ -f "$png" ]] || continue
-              convert "$png" -resize 520x -quality 80 "$out/shots/$(basename "${png%.png}").jpg" || true
+              name="$(basename "$(dirname "$png")")-$(basename "${png%.png}")"
+              convert "$png" -resize 520x -quality 80 "$out/shots/$name.jpg" || true
             done
           fi
           for glsl in results/shader_dump_*.glsl; do
