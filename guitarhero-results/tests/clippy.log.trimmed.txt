@@ -1,0 +1,297 @@
+### clippy.log (997 lines) - errors and warnings
+12:warning: unused import: `DeviceOrientation`
+20:warning: unused import: `native_backtrace_lines`
+26:warning: unused import: `SystemTime`
+32:warning: type `vDSP_Length` should have an upper camel case name
+40:warning: unused import: `CFStringCompare`
+46:warning: unused import: `SafeWrite`
+52:warning: unused import: `super::ca_layer::CALayerHostObject`
+58:warning: unused imports: `CGRect`, `CGSize`, and `cg_affine_transform::CGAffineTransformIdentity`
+64:warning: unused imports: `ca_layer::kCAGravityResize` and `ca_transform3d::CATransform3DIdentity`
+70:warning: unused import: `crate::Environment`
+76:warning: unused import: `HashSet`
+82:warning: unused import: `todo_objc_setter`
+88:warning: unused import: `crate::frameworks::foundation::ns_json_serialization`
+94:warning: constants have by default a `'static` lifetime
+103:warning: unused import: `crate::Environment`
+109:warning: unused import: `crate::mem::ConstVoidPtr`
+115:warning: unnecessary `>= y + 1` or `x - 1 >=`
+124:warning: unused import: `crate::objc::nil`
+130:warning: unused import: `WRITE_ONLY_OES`
+136:warning: unused import: `Ordering`
+142:warning: unused import: `nil`
+148:warning: unused import: `autorelease`
+154:warning: unused import: `crate::Environment`
+160:warning: unused import: `msg_class`
+166:warning: unused import: `crate::frameworks::core_graphics::cg_geometry::CGSize`
+172:warning: unused import: `crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform`
+178:warning: unused import: `self`
+184:warning: empty lines after doc comment
+210:warning: unused import: `crate::frameworks::uikit::ui_application`
+216:warning: empty lines after doc comment
+229:warning: unused import: `super::gles_generic::GLES`
+235:warning: unused imports: `ConstantExports` and `HostConstant`
+241:warning: type `locale_t` should have an upper camel case name
+247:warning: unused import: `Ptr`
+253:warning: unused import: `crate::abi::GuestFunction`
+259:warning: unused import: `SafeWrite`
+265:warning: unused import: `MutVoidPtr`
+271:warning: unused import: `Category`
+277:warning: unused import: `crate::gles::gles2_raw as gles2`
+283:error[E0308]: mismatched types
+301:warning: variable does not need to be mutable
+311:warning: variable does not need to be mutable
+319:warning: variable does not need to be mutable
+327:warning: variable does not need to be mutable
+335:warning: variable does not need to be mutable
+343:warning: variable does not need to be mutable
+351:warning: variable does not need to be mutable
+359:warning: variable does not need to be mutable
+367:warning: variable does not need to be mutable
+375:warning: variable does not need to be mutable
+383:warning: variable does not need to be mutable
+391:warning: unreachable expression
+408:warning: unused import: `GLES`
+414:warning: unused variable: `env`
+422:warning: unused variable: `env`
+428:warning: unnecessary `unsafe` block
+436:warning: value assigned to `press` is never read
+447:warning: value assigned to `long_pressed_icon` is never read
+456:warning: variable does not need to be mutable
+464:warning: variable does not need to be mutable
+472:warning: unnecessary `unsafe` block
+481:warning: unnecessary `unsafe` block
+490:warning: unnecessary `unsafe` block
+499:warning: unnecessary `unsafe` block
+508:warning: variable does not need to be mutable
+516:warning: unused variable: `error`
+556:warning: unused variable: `matches_txt`
+562:warning: unused variable: `matches_a`
+568:warning: variable does not need to be mutable
+576:warning: variable does not need to be mutable
+584:warning: variable does not need to be mutable
+592:warning: variable does not need to be mutable
+600:warning: variable does not need to be mutable
+608:warning: unreachable pattern
+618:warning: unused variable: `buffer`
+658:warning: unused variable: `domain_name`
+698:warning: unused variable: `abs`
+704:warning: unused variable: `bounds`
+744:warning: unreachable pattern
+753:warning: unused variable: `field_bg_pos_adj`
+759:warning: unused variable: `search_text_pos_adj`
+765:warning: unused variable: `state`
+805:warning: unused variable: `new_filename`
+811:warning: unnecessary `unsafe` block
+817:warning: unused variable: `idx_start`
+823:warning: unused variable: `window`
+829:warning: unused variable: `name`
+835:warning: unnecessary `unsafe` block
+841:warning: variable `text_vmaddr` is assigned to, but never used
+849:warning: value assigned to `text_vmaddr` is never read
+857:warning: unreachable pattern
+865:warning: unused variable: `EAFNOSUPPORT`
+880:warning: value assigned to `count` is never read
+889:warning: unused variable: `env`
+895:warning: unused variable: `env`
+901:warning: unused variable: `env`
+907:warning: unreachable pattern
+916:warning: unreachable pattern
+925:warning: variable does not need to be mutable
+933:warning: unused variable: `enabled`
+939:warning: unused variable: `mem`
+945:warning: variable does not need to be mutable
+953:warning: unused variable: `abs`
+959:warning: variable does not need to be mutable
+967:warning: unused variable: `vx`
+973:warning: unused variable: `vy`
+980:warning: `touchHLE` (lib) generated 105 warnings
+981:error: could not compile `touchHLE` (lib) due to 1 previous error; 105 warnings emitted
+982:warning: unused dependency `cmake`
+990:warning: unused dependency `gl_generator`
+997:warning: `touchHLE` (manifest) generated 2 warnings
+
+### clippy.log (error context: 14 lines after each error)
+283:error[E0308]: mismatched types
+284-    --> src/frameworks/core_animation/ca_layer.rs:1010:55
+285-     |
+286-1010 |             let bytes = env.mem.bytes_at(data.cast(), pixel_count * 4);
+287-     |                                 --------              ^^^^^^^^^^^^^^^ expected `u32`, found `usize`
+288-     |                                 |
+289-     |                                 arguments to this method are incorrect
+290-     |
+291-note: method defined here
+292-    --> src/mem.rs:1049:12
+293-     |
+294-1049 |     pub fn bytes_at<const MUT: bool>(&self, ptr: Ptr<u8, MUT>, count: GuestUSize) -> &[u8] {
+295-     |            ^^^^^^^^                                            -----------------
+296-help: you can convert a `usize` to a `u32` and panic if the converted value doesn't fit
+297-     |
+--
+981:error: could not compile `touchHLE` (lib) due to 1 previous error; 105 warnings emitted
+982-warning: unused dependency `cmake`
+983-   --> Cargo.toml:152:1
+984-    |
+985-152 | cmake = { workspace = true }
+986-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+987-    |
+988-    = note: `cargo::unused_dependencies` is set to `warn` by default
+989-help: consider removing the dependency on `cmake`
+990-warning: unused dependency `gl_generator`
+991-   --> Cargo.toml:153:1
+992-    |
+993-153 | gl_generator = { workspace = true }
+994-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+995-    |
+
+### clippy.log (last 150 lines)
+
+warning: value assigned to `text_vmaddr` is never read
+   --> src/libc/mach_o.rs:926:17
+    |
+926 |                 text_vmaddr = vmaddr;
+    |                 ^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unreachable pattern
+   --> src/libc/netdb.rs:804:9
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |         ----------------- matches all the relevant values
+804 |         Err(_) => return EAI_FAIL,
+    |         ^^^^^^ no value can reach this
+
+warning: unused variable: `EAFNOSUPPORT`
+   --> src/libc/netdb.rs:803:13
+    |
+803 |         Err(EAFNOSUPPORT) => return EAI_FAMILY,
+    |             ^^^^^^^^^^^^
+    |
+help: you might have meant to pattern match on the similarly named constant `EAFNOSUPPORT`
+    |
+803 |         Err(libc::errno::EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +++++++++++++
+help: if this is intentional, prefix it with an underscore
+    |
+803 |         Err(_EAFNOSUPPORT) => return EAI_FAMILY,
+    |             +
+
+warning: value assigned to `count` is never read
+    --> src/libc/posix_io.rs:1759:21
+     |
+1759 |     let mut count = 0i32;
+     |                     ^^^^ this value is reassigned later and never used
+...
+1770 |         count = ready;
+     |         ------------- `count` is overwritten here before the previous value is read
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:18:16
+   |
+18 | fn res_9_ninit(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:24:19
+   |
+24 | fn res_9_ndestroy(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                   ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+  --> src/libc/resolv.rs:29:17
+   |
+29 | fn res_9_nclose(env: &mut Environment, _state: MutVoidPtr) -> i32 {
+   |                 ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unreachable pattern
+   --> src/libc/time.rs:916:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+916 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/libc/time.rs:947:13
+    |
+845 |             b'z' => {
+    |             ---- matches all the relevant values
+...
+947 |             b'z' => {
+    |             ^^^^ no value can reach this
+
+warning: variable does not need to be mutable
+    --> src/libc/time.rs:1129:9
+     |
+1129 |     let mut usage = rusage {
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `enabled`
+   --> src/trainer.rs:323:17
+    |
+323 |             let enabled = self.enabled;
+    |                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_enabled`
+
+warning: unused variable: `mem`
+   --> src/trainer.rs:656:9
+    |
+656 |         mem: &Mem,
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_mem`
+
+warning: variable does not need to be mutable
+   --> src/trainer_ui.rs:424:13
+    |
+424 |         let mut push_widget = |id: u16, wx: f32, wy: f32, ww: f32, wh: f32, widgets: &mut Vec<(u16, Rect)>| {
+    |             ----^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `abs`
+   --> src/trainer_ui.rs:601:21
+    |
+601 | pub fn touch_motion(abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
+    |                     ^^^ help: if this is intentional, prefix it with an underscore: `_abs`
+
+warning: variable does not need to be mutable
+    --> src/trainer_ui.rs:1340:9
+     |
+1340 |     let mut ui_state = UI.lock().unwrap();
+     |         ----^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `vx`
+    --> src/trainer_ui.rs:1678:10
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |          ^^ help: if this is intentional, prefix it with an underscore: `_vx`
+
+warning: unused variable: `vy`
+    --> src/trainer_ui.rs:1678:14
+     |
+1678 |     let (vx, vy, vw, vh) = (0.0_f32, 0.0_f32, vw as f32, vh as f32);
+     |              ^^ help: if this is intentional, prefix it with an underscore: `_vy`
+
+For more information about this error, try `rustc --explain E0308`.
+warning: `touchHLE` (lib) generated 105 warnings
+error: could not compile `touchHLE` (lib) due to 1 previous error; 105 warnings emitted
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
