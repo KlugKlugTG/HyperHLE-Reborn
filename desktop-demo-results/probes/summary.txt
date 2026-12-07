@@ -1,0 +1,7 @@
+=== lldb batch run (expect the startup crash) ===
+picker alive=yes windows=1
+gd-drive-args alive=no windows=0
+gd-plain alive=yes windows=1
+gd-fix-tex alive=no windows=0
+gd-headless alive=no windows=0
+gd-no-alsft alive=no windows=0

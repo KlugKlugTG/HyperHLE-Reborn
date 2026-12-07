@@ -1,72 +1,70 @@
-[   0.57] HyperHLE UNOFFICIAL v0.2.3 (652a759)
-[   0.57] Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47931761189.
-[   0.57] 
-[   0.57] HyperHLE: Base path for HyperHLE files: .
-[   0.58] HyperHLE::paths: Created default wallpaper
-[   0.58] HyperHLE::paths: Created: ./HyperHLE_sqlite
-[   0.60] App bundle info:
-[   0.60] - Display name: Geometry
-[   0.60] - Version: 1.81
-[   0.60] - Identifier: com.robtop.geometryjump
-[   0.60] - Internal name (canonical): GeometryJump.app
-[   0.60] - Minimum OS version: 4.3
-[   0.60] - Required device capabilities: accelerometer, opengles-1
-[   0.60] - Device family: iPhone, iPad
-[   0.60] 
-[   0.60] No options found for this app in HyperHLE_default_options.txt
-[   0.60] No options found for this app in ./HyperHLE_options.txt
-[   0.60] 
-[   0.60] HyperHLE::environment: iPhone3GS device family is chosen.
-[   0.65] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/Default@2x.png
-[   1.06] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
-[   1.06] HyperHLE::gles: Trying: Native OpenGL ES 1.1
-[   1.06] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
-[   1.06] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
-[   1.17] HyperHLE::gles: => Success!
-[   1.17] HyperHLE::window: Driver info: OpenGL 2.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
-[   1.39] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-[   1.39] HyperHLE::environment: Applying game-specific hack for Geometry Dash: zeroing memory on alloc instead of free.
-[   1.39] HyperHLE::mach_o: Loading armv7 slice for "GeometryJump"
-[   1.41] HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
-[   1.42] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-[   1.44] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-[   1.44] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-[   1.44] HyperHLE::dyld: Guest C++ SjLj runtime available: true
-[   1.44] HyperHLE::dyld: Guest C++ ABI implementations: 553 symbols will bypass host stubs
-[   1.45] HyperHLE::dyld: Warning: unhandled external relocation "_CVOpenGLESTextureGetTarget" in "GeometryJump" at 0x38c318
-[   1.45] HyperHLE::dyld: Warning: unhandled external relocation "_CMSampleBufferCreateCopyWithNewTiming" in "GeometryJump" at 0x38c2c4
-[   1.45] HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
-[   1.46] HyperHLE::dyld: Warning: unimplemented import _CMSampleBufferCreateCopyWithNewTiming; binding existing return-0 handler
-[   1.46] HyperHLE::dyld: Warning: unimplemented import _CVOpenGLESTextureGetTarget; binding existing return-0 handler
-[   1.46] HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
-[   1.46] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-[   1.46] HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-[   1.51] CPU emulation begins now.
-[   1.60] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/GeometryJump"]
-[   1.69] HyperHLE::objc::messages: Call to faked class "EveryplayAudioManager" (0x3da9d8) class method "initWithDelegate:". Behaving as if message was sent to nil.
-[   1.69] HyperHLE::frameworks::foundation::ns_locale: The app requested your current locale. No country information could be retrieved, so "US" will be reported.
-[   1.70] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-[   1.70] HyperHLE::gles: Trying: Native OpenGL ES 2.0
-[   1.70] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
-[   1.70] HyperHLE::gles: Trying: OpenGL ES 2.0 on OpenGL 3.3 Core (used for OpenGL ES 2.0)
-[   1.70] HyperHLE::gles: => Success!
-[   1.71] HyperHLE::frameworks::opengles::eagl: Driver info: 4.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
-[   1.71] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-[   1.73] Unhandled EXC_BAD_ACCESS at rip 0x007ff80815691d
-[   1.73] HyperHLE: FATAL: native host crash: SIGSEGV at address 0x118c12000 — the signal alone does not identify the root cause. Check preceding panic, loader and guest-fault messages. The process will now terminate.
-[   1.73] last guest PC: 0x3000a004, LR: 0x3000a000
-[   1.73] aborting thread: name="main" tid=140704364986752
-[   1.73] last host call: _objc_msgSend (guest thread 0): r0=0x30026540 r1=0x36ec44 r2=0x30026e40 r3=0x40 r4=0x3fb060 r5=0x30026540 r6=0x4 r7=0xffeffe6c
-[   1.73] native backtrace (11 frames):
-[   1.73]   #0: 0x109b09f41
-[   1.73]   #1: 0x7ff80815631d
-[   1.73]   #2: 0x0
-[   1.73]   #3: 0x7ffb0c73e58d
-[   1.73]   #4: 0x7ffb0c7364e7
-[   1.73]   #5: 0x7ffb0c73882b
-[   1.73]   #6: 0x7ffb0c5e1a48
-[   1.73]   #7: 0x10926780f
-[   1.73]   #8: 0x109267350
-[   1.73]   #9: 0x10926609f
-[   1.73]   #10: 0x108e1e409
-[   1.73] recent guest PCs: 0x300239a4 0x300239a4 0x300239b4 0x300239a4 0x300239a4 0x300239a4 0x30023494 0x300234a4 0x30023214 0x30023224 0x30023464 0x300234e4 0x300239a4 0x300234e4 0x300239c4 0x300239a4 0x30023a54 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x3000a004
+[   0.10] HyperHLE UNOFFICIAL v0.2.3 (d34fb9d)
+[   0.10] Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47937972375.
+[   0.10] 
+[   0.10] HyperHLE: Base path for HyperHLE files: .
+[   0.12] App bundle info:
+[   0.12] - Display name: Geometry
+[   0.12] - Version: 1.81
+[   0.12] - Identifier: com.robtop.geometryjump
+[   0.12] - Internal name (canonical): GeometryJump.app
+[   0.12] - Minimum OS version: 4.3
+[   0.12] - Required device capabilities: accelerometer, opengles-1
+[   0.12] - Device family: iPhone, iPad
+[   0.12] 
+[   0.12] No options found for this app in HyperHLE_default_options.txt
+[   0.12] No options found for this app in ./HyperHLE_options.txt
+[   0.12] 
+[   0.12] HyperHLE::environment: iPhone3GS device family is chosen.
+[   0.17] HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/Default@2x.png
+[   0.66] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+[   0.66] HyperHLE::gles: Trying: Native OpenGL ES 1.1
+[   0.66] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
+[   0.66] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+[   0.70] HyperHLE::gles: => Success!
+[   0.70] HyperHLE::window: Driver info: OpenGL 2.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
+[   0.74] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+[   0.74] HyperHLE::environment: Applying game-specific hack for Geometry Dash: zeroing memory on alloc instead of free.
+[   0.74] HyperHLE::mach_o: Loading armv7 slice for "GeometryJump"
+[   0.75] HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+[   0.76] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+[   0.77] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   0.77] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+[   0.77] HyperHLE::dyld: Guest C++ SjLj runtime available: true
+[   0.77] HyperHLE::dyld: Guest C++ ABI implementations: 553 symbols will bypass host stubs
+[   0.78] HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
+[   0.78] HyperHLE::dyld: Warning: unhandled external relocation "_CVOpenGLESTextureGetTarget" in "GeometryJump" at 0x38c318
+[   0.78] HyperHLE::dyld: Warning: unhandled external relocation "_CMSampleBufferCreateCopyWithNewTiming" in "GeometryJump" at 0x38c2c4
+[   0.78] HyperHLE::dyld: Warning: unimplemented import _CMSampleBufferCreateCopyWithNewTiming; binding existing return-0 handler
+[   0.78] HyperHLE::dyld: Warning: unimplemented import _CVOpenGLESTextureGetTarget; binding existing return-0 handler
+[   0.78] HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+[   0.79] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+[   0.79] HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+[   0.83] CPU emulation begins now.
+[   0.90] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/GeometryJump"]
+[   0.96] HyperHLE::objc::messages: Call to faked class "EveryplayAudioManager" (0x3da9d8) class method "initWithDelegate:". Behaving as if message was sent to nil.
+[   0.96] HyperHLE::frameworks::foundation::ns_locale: The app requested your current locale. No country information could be retrieved, so "US" will be reported.
+[   0.97] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   0.97] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   0.97] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
+[   0.97] HyperHLE::gles: Trying: OpenGL ES 2.0 on OpenGL 3.3 Core (used for OpenGL ES 2.0)
+[   0.97] HyperHLE::gles: => Success!
+[   0.98] HyperHLE::frameworks::opengles::eagl: Driver info: 4.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
+[   0.98] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+[   0.99] Unhandled EXC_BAD_ACCESS at rip 0x007ff801fab91d
+[   0.99] HyperHLE: FATAL: native host crash: SIGSEGV at address 0x11109d000 — the signal alone does not identify the root cause. Check preceding panic, loader and guest-fault messages. The process will now terminate.
+[   0.99] last guest PC: 0x3000a004, LR: 0x3000a000
+[   0.99] aborting thread: name="main" tid=140704262574464
+[   0.99] last host call: _objc_msgSend (guest thread 0): r0=0x30026540 r1=0x36ec44 r2=0x30026e40 r3=0x40 r4=0x3fb060 r5=0x30026540 r6=0x4 r7=0xffeffe6c
+[   0.99] native backtrace (11 frames):
+[   0.99]   #0: 0x101f96f41
+[   0.99]   #1: 0x7ff801fab31d
+[   0.99]   #2: 0x0
+[   0.99]   #3: 0x7ffb0659358d
+[   0.99]   #4: 0x7ffb0658b4e7
+[   0.99]   #5: 0x7ffb0658d82b
+[   0.99]   #6: 0x7ffb06436a48
+[   0.99]   #7: 0x1016f480f
+[   0.99]   #8: 0x1016f4350
+[   0.99]   #9: 0x1016f309f
+[   0.99]   #10: 0x1012ab409
+[   0.99] recent guest PCs: 0x300239a4 0x300239a4 0x300239b4 0x300239a4 0x300239a4 0x300239a4 0x30023494 0x300234a4 0x30023214 0x30023224 0x30023464 0x300234e4 0x300239a4 0x300234e4 0x300239c4 0x300239a4 0x30023a54 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x3000a004

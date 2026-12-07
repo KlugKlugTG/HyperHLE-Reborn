@@ -1,1 +1,1 @@
-desktop-final.png 1920x1080 stddev=121.3 mean=110.5
+desktop-final.png 1920x1080 stddev=121.3 mean=109.5
