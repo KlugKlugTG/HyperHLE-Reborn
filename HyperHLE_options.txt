@@ -1,6 +1,6 @@
 # This file lets you specify the options you want to use for various apps.
 #
-# Options in this file take precedence over ones in touchHLE_default_options.txt
+# Options in this file take precedence over ones in HyperHLE_default_options.txt
 #
 # Tip: "Rotation fix" is a switch in the app picker's Settings > Display
 # screen and "Movie player fix", "Fix text" and "No GLES 3" are ones in

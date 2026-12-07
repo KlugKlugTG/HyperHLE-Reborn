@@ -171,7 +171,7 @@ fn run_test_app(
         sources.iter().chain(cpp_objects.iter()),
         extra_compile_args,
     )?;
-    let binary_path = env!("CARGO_BIN_EXE_touchHLE");
+    let binary_path = env!("CARGO_BIN_EXE_HyperHLE");
     let mut cmd = Command::new(binary_path);
     let output = cmd
         .arg(test_app_path)
@@ -183,7 +183,7 @@ fn run_test_app(
         .arg("--args")
         .arg("--cli-tests")
         .output()
-        .expect("failed to execute touchHLE process");
+        .expect("failed to execute HyperHLE process");
     std::io::stdout().write_all(&output.stdout).unwrap();
     std::io::stderr().write_all(&output.stderr).unwrap();
     assert!(output.status.success());
@@ -280,7 +280,7 @@ fn test_app() -> Result<(), Box<dyn Error>> {
     std::fs::create_dir(&stubs_dir).unwrap();
 
     let bundled_libs_search_arg =
-        "-L".to_owned() + current_dir()?.join("touchHLE_dylibs").to_str().unwrap();
+        "-L".to_owned() + current_dir()?.join("HyperHLE_dylibs").to_str().unwrap();
     let stubs_lib_search_arg = "-L".to_owned() + stubs_lib_dir.to_str().unwrap();
     let stubs_frameworks_search_arg = "-F".to_owned() + stubs_frameworks_dir.to_str().unwrap();
     let mut extra_linker_args = Vec::<String>::new();
@@ -310,12 +310,12 @@ fn test_app() -> Result<(), Box<dyn Error>> {
     let symbols_path = stubs_dir.join("SYMBOLS.txt");
     let dump_file_option = format!("--dump-file={}", symbols_path.to_str().unwrap());
     let dump_run_args = ["--dump=symbols", dump_file_option.as_str(), "--headless"];
-    let binary_path = env!("CARGO_BIN_EXE_touchHLE");
+    let binary_path = env!("CARGO_BIN_EXE_HyperHLE");
     let mut cmd = Command::new(binary_path);
     let output = cmd
         .args(dump_run_args)
         .output()
-        .expect("failed to execute touchHLE process");
+        .expect("failed to execute HyperHLE process");
     assert!(output.status.success());
 
     // Split SYMBOLS.txt into individual source files.

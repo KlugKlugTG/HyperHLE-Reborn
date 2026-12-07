@@ -77,7 +77,7 @@ jobs:
       - name: Configure the Android ANGLE revision and record hardware
         run: |
           mkdir -p results
-          chmod +x emulator/touchHLE
+          chmod +x emulator/HyperHLE
           echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/angle" >> "$GITHUB_ENV"
           echo "SDL_VIDEO_EGL_DRIVER=$GITHUB_WORKSPACE/angle/libEGL.so" >> "$GITHUB_ENV"
           echo "SDL_VIDEO_GL_DRIVER=$GITHUB_WORKSPACE/angle/libGLESv1_CM.so" >> "$GITHUB_ENV"
@@ -89,24 +89,24 @@ jobs:
           Xvfb :99 -screen 0 1280x960x24 -ac > results/xvfb.log 2>&1 &
           sleep 2
           for game in zenonia spiderman bowmasters; do cp -a emulator "$game-runtime"; done
-          pidstat -h -r -u -w -t -C touchHLE 1 > results/pidstat.txt &
+          pidstat -h -r -u -w -t -C HyperHLE 1 > results/pidstat.txt &
       - name: ZENONIA 2 native GLES1 title and input
         env:
           PRESENT_MODE: ${{ matrix.present }}
         run: |
-          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/zenonia.ipa" --exe "$GITHUB_WORKSPACE/emulator/touchHLE" --cwd "$GITHUB_WORKSPACE/zenonia-runtime" --out results/zenonia --step '1:-' --step '40:-' --step '25:0.5,0.5' --final-wait 15 --require-frame-content --require-frame-change --require-eagl-frames --require-touch-delivery -- --gles1=gles1_native --present-mode="$PRESENT_MODE" --overlay=off
+          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/zenonia.ipa" --exe "$GITHUB_WORKSPACE/emulator/HyperHLE" --cwd "$GITHUB_WORKSPACE/zenonia-runtime" --out results/zenonia --step '1:-' --step '40:-' --step '25:0.5,0.5' --final-wait 15 --require-frame-content --require-frame-change --require-eagl-frames --require-touch-delivery -- --gles1=gles1_native --present-mode="$PRESENT_MODE" --overlay=off
       - name: Spider-Man native GLES1 videos to menu
         if: success() || failure()
         env:
           PRESENT_MODE: ${{ matrix.present }}
         run: |
-          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/spiderman.ipa" --exe "$GITHUB_WORKSPACE/emulator/touchHLE" --cwd "$GITHUB_WORKSPACE/spiderman-runtime" --out results/spiderman --step '1:-' --step '60:-' --step '20:0.5,0.5' --final-wait 25 --require-frame-content --require-frame-change --require-eagl-frames --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-4s --present-mode="$PRESENT_MODE" --overlay=off
+          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/spiderman.ipa" --exe "$GITHUB_WORKSPACE/emulator/HyperHLE" --cwd "$GITHUB_WORKSPACE/spiderman-runtime" --out results/spiderman --step '1:-' --step '60:-' --step '20:0.5,0.5' --final-wait 25 --require-frame-content --require-frame-change --require-eagl-frames --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-4s --present-mode="$PRESENT_MODE" --overlay=off
       - name: Bowmasters ANGLE startup and tutorial
         if: success() || failure()
         env:
           PRESENT_MODE: ${{ matrix.present }}
         run: |
-          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/Bowmasters.1.0.ipa" --exe "$GITHUB_WORKSPACE/emulator/touchHLE" --cwd "$GITHUB_WORKSPACE/bowmasters-runtime" --out results/bowmasters --step '1:-' --step '12:0.5,0.5' --step '10:0.5,0.9' --step '4:0.5,0.87' --step '4:0.5,0.5>0.15,0.75@0.7' --step '15:-' --final-wait 10 --require-frame-content --require-frame-change --require-eagl-frames --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-4s --present-mode="$PRESENT_MODE" --overlay=off
+          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/Bowmasters.1.0.ipa" --exe "$GITHUB_WORKSPACE/emulator/HyperHLE" --cwd "$GITHUB_WORKSPACE/bowmasters-runtime" --out results/bowmasters --step '1:-' --step '12:0.5,0.5' --step '10:0.5,0.9' --step '4:0.5,0.87' --step '4:0.5,0.5>0.15,0.75@0.7' --step '15:-' --final-wait 10 --require-frame-content --require-frame-change --require-eagl-frames --require-touch-delivery -- --gles1=gles1_native --device-family=iphone-4s --present-mode="$PRESENT_MODE" --overlay=off
       - name: Preserve logs
         if: always()
         run: |

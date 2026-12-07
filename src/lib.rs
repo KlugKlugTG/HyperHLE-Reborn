@@ -314,6 +314,10 @@ fn run_session<T: Iterator<Item = String>>(
     // renamed paths. Safe to call on every launch: it does nothing (or only
     // logs) when the legacy paths don't exist.
     paths::migrate_legacy_user_data();
+    // Drop the legacy touchHLE executable next to this HyperHLE one, if any,
+    // so a ZIP extraction over an old install cannot leave the outdated
+    // binary behind to be launched by mistake.
+    paths::remove_legacy_executable();
     // Headless CI boxes have no sound devices; when asked, point OpenAL
     // Soft's wave writer at a capture file before any OpenAL call happens.
     if std::env::var_os("TOUCHHLE_CAPTURE_AUDIO").is_some()

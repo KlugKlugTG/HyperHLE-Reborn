@@ -4,10 +4,10 @@
 ; the release zip ships. Build it with Inno Setup 6.3 or newer, e.g.:
 ;
 ;   cd dev-scripts
-;   ./make-windows-bundle.sh ../target/release/touchHLE.exe
+;   ./make-windows-bundle.sh ../target/release/HyperHLE.exe
 ;   ISCC.exe /DAppVersion=v1.2.3 /DAppNumericVersion=1.2.3 hyperhle-installer.iss
 ;
-; touchHLE reads its resources from, and writes user data (sandbox, options,
+; HyperHLE reads its resources from, and writes user data (sandbox, options,
 ; picker settings) to, the current directory. Shortcuts therefore start it
 ; from the install directory, which has to be writable: by default HyperHLE is
 ; installed per-user, and an all-users install grants users write access.
@@ -20,14 +20,14 @@
 #endif
 ; Relative paths are resolved against this script's directory.
 #ifndef BundleDir
-  #define BundleDir "touchHLE_windows_bundle"
+  #define BundleDir "HyperHLE_windows_bundle"
 #endif
 #ifndef OutputDir
   #define OutputDir "."
 #endif
 
 #define AppName "HyperHLE"
-#define AppExeName "touchHLE.exe"
+#define AppExeName "HyperHLE.exe"
 
 [Setup]
 ; Never change AppId: it is how upgrades find an existing install.
@@ -58,6 +58,16 @@ WizardStyle=modern
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+; Remove files from the old 'touchHLE_' layout on upgrade, so an install
+; that was created by an older HyperHLE (or the original touchHLE) does not
+; keep stale copies of the emulator and its bundled resources around.
+[InstallDelete]
+Type: files; Name: "{app}\touchHLE.exe"
+Type: files; Name: "{app}\touchHLE_default_options.txt"
+Type: files; Name: "{app}\touchHLE_wallpaper.png"
+Type: filesandordirs; Name: "{app}\touchHLE_dylibs"
+Type: filesandordirs; Name: "{app}\touchHLE_fonts"
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
@@ -67,12 +77,13 @@ Name: "{app}\HyperHLE_apps"
 
 [Files]
 Source: "{#BundleDir}\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#BundleDir}\touchHLE_dylibs\*"; DestDir: "{app}\touchHLE_dylibs"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#BundleDir}\touchHLE_fonts\*"; DestDir: "{app}\touchHLE_fonts"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#BundleDir}\touchHLE_default_options.txt"; DestDir: "{app}"; Flags: ignoreversion
-; The user is expected to edit or replace these, so keep their copies.
-Source: "{#BundleDir}\touchHLE_wallpaper.png"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "..\HyperHLE_options.txt"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "{#BundleDir}\HyperHLE_dylibs\*"; DestDir: "{app}\HyperHLE_dylibs"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#BundleDir}\HyperHLE_fonts\*"; DestDir: "{app}\HyperHLE_fonts"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#BundleDir}\HyperHLE_default_options.txt"; DestDir: "{app}"; Flags: ignoreversion
+; The bundled default wallpaper is an overwritable asset of the app; the
+; user's own wallpaper (HyperHLE_wallpaper.png) is created on first launch
+; and never ships with the installer.
+Source: "{#BundleDir}\HyperHLE_default_wallpaper.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\HyperHLE_apps\README.txt"; DestDir: "{app}\HyperHLE_apps"; Flags: ignoreversion
 Source: "..\OPTIONS_HELP.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
