@@ -83,6 +83,8 @@ pub struct MachO {
     pub mapped_segments: Vec<std::ops::Range<u32>>,
     /// The image links against an iPhone OS SDK predating Retina support.
     pub linked_before_ios_4: bool,
+    /// Major iOS SDK version from the Mach-O load commands, when recorded.
+    pub ios_sdk_major: Option<u32>,
 }
 
 #[derive(Debug)]
@@ -411,24 +413,31 @@ fn validate_segment_ranges(commands: &[MachCommand], file_len: usize) -> Result<
 /// iOS 4 introduced Retina-aware UIKit layout. Older linkers omitted the SDK
 /// command. Apple's dyld dates those binaries by the linked Foundation version.
 /// https://github.com/apple-oss-distributions/dyld/blob/dyld-360.22/src/dyldAPIsInLibSystem.cpp
-fn linked_before_ios_4(commands: &[MachCommand]) -> bool {
-    let mut foundation_version = None;
-    for command in commands {
+fn ios_sdk_major(commands: &[MachCommand]) -> Option<u32> {
+    commands.iter().find_map(|command| {
         let sdk = match command.command() {
             LoadCommand::VersionMin { target: mach_object::BuildTarget::IPhoneOs, sdk, .. } => *sdk,
             LoadCommand::BuildVersion(build) if build.platform == mach_object::PLATFORM_IOS => build.sdk,
+            _ => return None,
+        };
+        (u32::from(sdk) != 0).then(|| u32::from(sdk) >> 16)
+    })
+}
+
+fn linked_before_ios_4(commands: &[MachCommand]) -> bool {
+    if let Some(major) = ios_sdk_major(commands) {
+        return major < 4;
+    }
+    let foundation_version = commands.iter().rev().find_map(|command| {
+        match command.command() {
             LoadCommand::LoadDyLib(lib) | LoadCommand::LoadWeakDyLib(lib)
                 | LoadCommand::LoadUpwardDylib(lib)
                 if lib.name.1 == "/System/Library/Frameworks/Foundation.framework/Foundation" => {
-                    foundation_version = Some(u32::from(lib.current_version));
-                    continue;
+                    Some(u32::from(lib.current_version))
                 }
-            _ => continue,
-        };
-        if u32::from(sdk) != 0 {
-            return sdk.major() < 4;
+            _ => None,
         }
-    }
+    });
     // Foundation 678.24 shipped with the iOS 2.0 SDK, 751.32 with iOS 4.0.
     foundation_version.is_some_and(|v| ((678 << 16 | 24 << 8)..(751 << 16 | 32 << 8)).contains(&v))
 }
@@ -621,6 +630,7 @@ impl MachO {
         let mut mapped_segments = Vec::new();
 
         let linked_before_ios_4 = linked_before_ios_4(&commands);
+        let ios_sdk_major = ios_sdk_major(&commands);
         for MachCommand(command, _size) in commands {
             match command {
                 LoadCommand::Segment {
@@ -1335,6 +1345,7 @@ impl MachO {
             text_base: text_segment_base.unwrap_or(first_segment_base.unwrap_or(0)),
             mapped_segments,
             linked_before_ios_4,
+            ios_sdk_major,
         })
     }
 

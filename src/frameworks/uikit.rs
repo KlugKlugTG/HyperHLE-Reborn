@@ -12,6 +12,9 @@
 use crate::{msg, msg_class, Environment};
 use std::time::Instant;
 
+mod orientation_diagnostics;
+mod ui_orientation;
+
 use crate::dyld::{export_c_func, FunctionExports, HostConstant};
 use crate::frameworks::core_graphics::cg_geometry::CGSize;
 use crate::mem::{ConstVoidPtr, MutPtr};
@@ -1056,6 +1059,8 @@ pub struct State {
     pub ui_view: ui_view::State,
     ui_responder: ui_responder::State,
     pub autorotation_transform_applied: bool,
+    orientation_diagnostics: orientation_diagnostics::State,
+    orientation: ui_orientation::State,
 }
 
 /// For use by `NSRunLoop`: handles any events that have queued up.
@@ -1066,12 +1071,15 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
     use crate::window::Event;
     use crate::window::TextInputEvent;
 
+    let next_rotation = orientation_diagnostics::handle_events(env)
+        .into_iter().chain(ui_device::sample_hardware_orientation(env)).min();
+    ui_device::publish_initial_orientation(env);
     // In headless mode there is no window to pull events from. This used to be
     // assumed unreachable without a window, but an app that fully finishes
     // launching enters the main run loop, which calls this unconditionally —
     // so guard explicitly instead of unwrapping the absent window and panicking.
     if env.window.is_none() {
-        return None;
+        return next_rotation;
     }
 
     loop {
@@ -1080,6 +1088,7 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
         };
 
         match event {
+            Event::RotateDevice => ui_device::rotate_virtual_device(env),
             Event::Quit => {
                 echo!("User requested quit, exiting.");
                 ui_application::exit(env);
@@ -1212,7 +1221,7 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
         }
     }
 
-    ui_accelerometer::handle_accelerometer(env)
+    next_rotation.into_iter().chain(ui_accelerometer::handle_accelerometer(env)).min()
 }
 
 #[cfg(test)]

@@ -182,13 +182,34 @@ impl Bundle {
         &self,
         fs: &Fs,
         device_family: DeviceFamily,
-    ) -> Option<GuestPathBuf> {
+        orientation: DeviceOrientation,
+    ) -> Option<(GuestPathBuf, bool)> {
         // Check if there's a custom base name in plist
         let base_name = self
             .plist
             .get("UILaunchImageFile")
-            .map(|v| v.as_string().unwrap())
+            .and_then(Value::as_string)
             .unwrap_or("Default");
+
+        if device_family.is_ipad() {
+            let sides = match orientation {
+                DeviceOrientation::Portrait => ["Portrait", "Portrait"],
+                DeviceOrientation::PortraitUpsideDown => ["PortraitUpsideDown", "Portrait"],
+                DeviceOrientation::LandscapeLeft => ["LandscapeRight", "Landscape"],
+                DeviceOrientation::LandscapeRight => ["LandscapeLeft", "Landscape"],
+            };
+            let scales = if device_family.is_retina() { ["@2x", ""] } else { ["", "@2x"] };
+            let names: Vec<_> = sides.into_iter().flat_map(|side| {
+                scales.into_iter().flat_map(move |scale| {
+                    [format!("{base_name}-{side}{scale}~ipad.png"),
+                     format!("{base_name}-{side}{scale}.png")]
+                })
+            }).collect();
+            if let Some(path) = self.first_existing_file(fs, names.iter().map(String::as_str)) {
+                log!("Using launch image: {}", path.as_str());
+                return Some((path, true));
+            }
+        }
 
         // Try device-specific variants first, then fallback to base name
         let candidates = if device_family.is_ipad() {
@@ -233,14 +254,14 @@ impl Bundle {
 
         if let Some(path) = self.first_existing_file(fs, candidates.iter().map(String::as_str)) {
             log!("Using launch image: {}", path.as_str());
-            return Some(path);
+            return Some((path, false));
         }
 
         // Final fallback: a plain `Default.png` in the bundle, whatever the
         // plist said.
         if let Some(path) = self.first_existing_file(fs, ["Default.png"].into_iter()) {
             log!("Using launch image: {}", path.as_str());
-            return Some(path);
+            return Some((path, false));
         }
 
         log!("Warning: No launch image found");
@@ -504,57 +525,22 @@ impl Bundle {
             .map(|v| v.as_string().unwrap())
     }
 
-    pub fn supported_interface_orientations(&self) -> Vec<&str> {
-        // Apple's Bundle Resources documentation
-        // (https://developer.apple.com/documentation/bundleresources/information-property-list/uisupportedinterfaceorientations)
-        // says UISupportedInterfaceOrientations (iOS 3.2+) is an Array of
-        // Strings, and UIInterfaceOrientation (iPhone OS 2.0+) is a single
-        // String. UISupportedInterfaceOrientations takes precedence.
-        //
-        // In practice some pre-3.2 apps (e.g. Tiny Zoo Friends, plist
-        // observed in the wild) store UISupportedInterfaceOrientations as
-        // a single String — sometimes even a comma-separated list — which
-        // is technically malformed but iOS accepts it. We mirror that
-        // tolerance instead of crashing the host emulator.
-        if let Some(v) = self.plist.get("UISupportedInterfaceOrientations") {
-            if let Some(arr) = v.as_array() {
-                return arr.iter().filter_map(|o| o.as_string()).collect();
-            }
-            if let Some(s) = v.as_string() {
-                if s.contains(',') {
-                    log!(
-                        "UISupportedInterfaceOrientations is a comma-separated string ({}); splitting.",
-                        s
-                    );
-                }
-                return s
-                    .split(',')
-                    .map(|p| p.trim())
-                    .filter(|p| !p.is_empty())
-                    .collect();
-            }
-            log!(
-                "UISupportedInterfaceOrientations has unexpected plist type {:?}; ignoring.",
-                v
-            );
-        }
+    /// Returns the physical poses corresponding to the interface orientations.
+    pub fn supported_interface_orientations(&self, family: DeviceFamily) -> Vec<DeviceOrientation> {
+        orientations_for_key(&self.plist, "UISupportedInterfaceOrientations", family)
+    }
 
-        if let Some(v) = self.plist.get("UIInterfaceOrientation") {
-            let str = v.as_string().unwrap_or("UIInterfaceOrientationPortrait");
-            if str.contains(',') {
-                log!(
-                    "UIInterfaceOrientation is a comma separated list of strings ({}), splitting!",
-                    str
-                );
-            }
-            return str
-                .split(',')
-                .map(|p| p.trim())
-                .filter(|p| !p.is_empty())
-                .collect();
-        }
-
-        vec!["UIInterfaceOrientationPortrait"]
+    pub fn initial_interface_orientation(&self, family: DeviceFamily) -> DeviceOrientation {
+        let supported = self.supported_interface_orientations(family);
+        let legacy = orientations_for_key(&self.plist, "UIInterfaceOrientation", family);
+        // Pose of the virtual device at launch. A landscape-only app can
+        // launch from the default landscape pose when it supports that side.
+        let default_pose = if !supported.is_empty() && supported.iter().all(|pose| pose.is_landscape()) {
+            DeviceOrientation::LandscapeRight
+        } else {
+            DeviceOrientation::Portrait
+        };
+        select_initial_orientation(&supported, &legacy, default_pose)
     }
 
     pub fn device_family_array(&self) -> Vec<DeviceFamily> {
@@ -599,5 +585,74 @@ impl Bundle {
         } else {
             families
         }
+    }
+}
+fn orientations_for_key(plist: &Dictionary, key: &str, family: DeviceFamily) -> Vec<DeviceOrientation> {
+    use DeviceOrientation::*;
+
+    let idiom = if family.is_ipad() { "ipad" } else { "iphone" };
+    for key in [format!("{key}~{idiom}"), key.to_owned()] {
+        let Some(value) = plist.get(&key) else { continue };
+        // Accept the comma-separated strings found in some older bundles.
+        let entries: Vec<_> = match value {
+            Value::Array(array) => array.iter().filter_map(Value::as_string).collect(),
+            Value::String(string) => string.split(',').collect(),
+            _ => continue,
+        };
+        let orientations: Vec<_> = entries
+            .into_iter()
+            .filter_map(|entry| match entry.trim() {
+                "UIInterfaceOrientationPortrait" => Some(Portrait),
+                "UIInterfaceOrientationPortraitUpsideDown" => Some(PortraitUpsideDown),
+                "UIInterfaceOrientationLandscapeLeft" => Some(LandscapeRight),
+                "UIInterfaceOrientationLandscapeRight" | "UIInterfaceOrientationLandscape" => {
+                    Some(LandscapeLeft)
+                }
+                _ => None,
+            })
+            .collect();
+        if !orientations.is_empty() {
+            return orientations;
+        }
+    }
+    Vec::new()
+}
+
+fn select_initial_orientation(
+    supported: &[DeviceOrientation],
+    legacy: &[DeviceOrientation],
+    device: DeviceOrientation,
+) -> DeviceOrientation {
+    // Use the current pose if supported, otherwise use the first declared
+    // orientation. The pre-3.2 key only supplies an initial orientation.
+    if supported.contains(&device) {
+        device
+    } else {
+        supported.first().or_else(|| legacy.first()).copied().unwrap_or(DeviceOrientation::Portrait)
+    }
+}
+
+#[cfg(test)]
+mod orientation_tests {
+    use super::*;
+    use DeviceOrientation::*;
+
+    #[test]
+    fn reads_device_specific_orientation_and_legacy_initial_pose() {
+        let mut plist = Dictionary::new();
+        plist.insert("UISupportedInterfaceOrientations".into(), Value::Array(vec![
+            Value::String("invalid".into()),
+            Value::String("UIInterfaceOrientationPortrait".into()),
+        ]));
+        plist.insert("UISupportedInterfaceOrientations~ipad".into(), Value::String(
+            "UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight".into(),
+        ));
+        let key = "UISupportedInterfaceOrientations";
+        assert_eq!(orientations_for_key(&plist, key, DeviceFamily::iPhone3GS), [Portrait]);
+        let ipad = orientations_for_key(&plist, key, DeviceFamily::iPad2);
+        assert_eq!(ipad, [LandscapeRight, LandscapeLeft]);
+        assert_eq!(select_initial_orientation(&ipad, &[], Portrait), LandscapeRight);
+        assert_eq!(select_initial_orientation(&ipad, &[], LandscapeLeft), LandscapeLeft);
+        assert_eq!(select_initial_orientation(&[], &[PortraitUpsideDown], Portrait), PortraitUpsideDown);
     }
 }

@@ -260,9 +260,8 @@ fn classify_fullscreen_layer_transform(
         // handedness, so an app that autorotates its root view for
         // `UIInterfaceOrientationLandscapeRight` produces a +90 degree matrix
         // while the device reports `LandscapeLeft`, and vice versa. Both are
-        // just quarter turns of an otherwise full-screen layer, and the
-        // presenter ignores the transform (it applies its own orientation
-        // compensation), so accept either direction.
+        // just quarter turns of an otherwise full-screen layer. The direct
+        // presenter combines the layer's actual rotation with the window's.
         crate::window::DeviceOrientation::LandscapeLeft
         | crate::window::DeviceOrientation::LandscapeRight => std::f32::consts::FRAC_PI_2,
     };

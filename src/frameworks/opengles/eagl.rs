@@ -3505,54 +3505,12 @@ unsafe fn present_renderbuffer(
 
     // Save these for when we need to draw the frame
     let viewport = env.window.as_mut().unwrap().viewport();
-    let device_family = env.window.as_mut().unwrap().device_family();
-    let device_orientation = env.window.as_mut().unwrap().current_rotation();
-    // For iPad apps in a non-portrait orientation, the UIKit auto-rotation
-    // path (`UIWindow addSubview:` in ui_window.rs) applies a rotation
-    // transform to the rootViewController's view so that the app, which
-    // typically draws content "upright" inside the EAGL layer's portrait
-    // bounds, ends up rotated for landscape display when Core Animation
-    // composites it. touchHLE bypasses CA composition for EAGL apps that
-    // call `presentRenderbuffer:` directly, so we have to replicate that
-    // additional rotation here. Without it, iPad landscape games (e.g.
-    // Plants vs. Zombies HD) render upside-down. iPhone-only landscape
-    // games (e.g. Plants vs. Zombies, the iPhone version) typically rotate
-    // their drawing themselves, so we must NOT apply the extra rotation
-    // for them.
-    // By default, retain the legacy iPad/non-portrait heuristic. The opt-in
-    // `--rotation-fix` path instead checks whether UIKit actually applied the
-    // autorotation transform, avoiding an extra 180-degree turn for apps that
-    // do not rotate their root view.
-    //
-    // This is only a fallback: `layer_rotation` is the rotation Core Animation
-    // itself would apply, measured from the layer tree. An extra 180 degrees
-    // cannot stand in for it, because the tree can be rotated by a quarter turn
-    // (and the two answers differ by 90 degrees, not 0 or 180).
-    let rotation_compensation_trigger = if env.options.rotation_fix {
-        env.framework_state.uikit.autorotation_transform_applied
-    } else {
-        device_family.is_ipad()
-    };
-    let needs_autorotation_compensation = rotation_compensation_trigger
-        && !matches!(
-            device_orientation,
-            crate::window::DeviceOrientation::Portrait
-        )
-        && options.layer_rotation == 0.0;
-    // PERF: cached read-once flag; present_renderbuffer runs every frame.
+    let device_orientation = env.window().current_rotation();
     let rotation_matrix = if crate::env_flag_cached!("TOUCHHLE_DISABLE_PRESENT_ROTATION") {
-        log_once!(
-            "TOUCHHLE_DISABLE_PRESENT_ROTATION=1: presenting EAGL renderbuffer without texture rotation"
-        );
+        log_once!("TOUCHHLE_DISABLE_PRESENT_ROTATION=1: disabling EAGL window rotation");
         crate::matrix::Matrix::<2>::identity()
-    } else if needs_autorotation_compensation {
-        env.window
-            .as_mut()
-            .unwrap()
-            .rotation_matrix()
-            .multiply(&crate::matrix::Matrix::z_rotation(std::f32::consts::PI))
     } else {
-        env.window.as_mut().unwrap().rotation_matrix()
+        env.window().rotation_matrix()
     };
     // Fixed present-rotation override: the `--present-rotate=N` option (per-app
     // via the default options file) takes precedence, then the live
@@ -3587,11 +3545,7 @@ unsafe fn present_renderbuffer(
         static GEOM_LOGGED: std::sync::Once = std::sync::Once::new();
         GEOM_LOGGED.call_once(|| {
             log!(
-                "PRESENT-GEOM viewport={:?} device_family_ipad={} orientation={:?} needs_autorot={} layer_rotation={}",
-                viewport,
-                device_family.is_ipad(),
-                device_orientation,
-                needs_autorotation_compensation,
+                "PRESENT-GEOM viewport={viewport:?} orientation={device_orientation:?} layer_rotation={}",
                 options.layer_rotation
             );
         });

@@ -14,6 +14,7 @@ use crate::frameworks::foundation::ns_objc_runtime::NSStringFromClass;
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::frameworks::foundation::NSUInteger;
 use crate::frameworks::uikit::ui_application::{UIInterfaceOrientation, UIInterfaceOrientationPortrait};
+use super::ui_orientation;
 use crate::frameworks::uikit::ui_view::set_view_controller;
 use crate::objc::{
     autorelease, id, msg, msg_class, msg_super, nil, objc_classes, release, retain, Class,
@@ -107,6 +108,42 @@ pub(crate) struct UIViewControllerHostObject {
 }
 impl HostObject for UIViewControllerHostObject {}
 
+pub(super) fn loaded_view(env: &Environment, controller: id) -> id {
+    env.objc.borrow::<UIViewControllerHostObject>(controller).view
+}
+
+pub(super) fn is_presenting(env: &Environment, controller: id) -> bool {
+    env.objc.borrow::<UIViewControllerHostObject>(controller).is_being_presented
+}
+
+pub(super) fn is_legacy_root(env: &Environment, controller: id) -> bool {
+    let host = env.objc.borrow::<UIViewControllerHostObject>(controller);
+    host.parent_view_controller == nil && host.presenting_view_controller == nil
+}
+
+fn is_full_screen(style: UIModalPresentationStyle) -> bool {
+    matches!(style, 0 | 5) // FullScreen and OverFullScreen.
+}
+
+pub(super) fn top_full_screen_controller(env: &Environment, window: id, root: id) -> id {
+    let mut top = root;
+    let mut presenter = root;
+    while presenter != nil {
+        let presented = env.objc.borrow::<UIViewControllerHostObject>(presenter).presented_view_controller;
+        if presented == nil || presented == presenter {
+            break;
+        }
+        let host = env.objc.borrow::<UIViewControllerHostObject>(presented);
+        if is_full_screen(host.modal_presentation_style) && host.view != nil
+            && env.objc.borrow::<super::ui_view::UIViewHostObject>(host.view).superview == window
+        {
+            top = presented;
+        }
+        presenter = presented;
+    }
+    top
+}
+
 // Apple's UIRectEdgeAll = UIRectEdgeTop|UIRectEdgeLeft|UIRectEdgeBottom|UIRectEdgeRight = 15
 const UI_RECT_EDGE_ALL: NSUInteger = 15;
 
@@ -136,24 +173,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (())attemptRotationToDeviceOrientation {
-    // Apple docs (UIViewController Class Reference):
-    //   "Attempts to rotate all windows to the orientation of the device.
-    //    Some view controllers may want to use app-specific conditions to
-    //    determine what interface orientations are supported. If your view
-    //    controller does this, when those conditions change your app should
-    //    call this class method. The system immediately attempts to rotate
-    //    to the new orientation."
-    //
-    // touchHLE does not currently perform live device-orientation
-    // rotations — the window is pinned to the orientation the app launched
-    // in. Re-querying supported orientations would therefore not result in
-    // any change, so the documented behavior reduces to a no-op for our
-    // host. We still log the call so app authors can see that their hook
-    // ran in case they wire up rotation handling later.
-    log_dbg!(
-        "+[UIViewController attemptRotationToDeviceOrientation]: no live \
-         rotation system; treating as a no-op."
-    );
+    ui_orientation::rotate_to_device(env);
 }
 
 - (id)navigationController {
@@ -545,17 +565,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interface_orientation {
-    // An old portrait application can rotate its own content after moving
-    // the status bar. Rotating its controller as well clips and turns the UI.
-    // An explicit launch orientation or supported landscape declaration still
-    // allows UIKit to lay out the root view in landscape.
-    if env.bins.first().is_some_and(|app| app.linked_before_ios_4)
-        && env.options.initial_orientation == crate::window::DeviceOrientation::Portrait
-        && env.bundle.supported_interface_orientations() == ["UIInterfaceOrientationPortrait"]
-    {
-        return interface_orientation == UIInterfaceOrientationPortrait;
-    }
-    interface_orientation != 2
+    interface_orientation == UIInterfaceOrientationPortrait
 }
 
 - (id)nextResponder {
@@ -777,16 +787,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     // the design-time frame in its nib. UIWindow applies orientation below.
     // https://developer.apple.com/library/archive/featuredarticles/ViewControllerPGforiPhoneOS/PresentingaViewController.html
     let style: UIModalPresentationStyle = msg![env; modal_vc modalPresentationStyle];
-    if style == 0 {
+    if is_full_screen(style) {
         let bounds: CGRect = msg![env; window bounds];
         () = msg![env; modal_view setFrame:bounds];
     }
     () = msg![env; modal_vc viewWillAppear:animated];
-    // UIWindow's -addSubview: applies the auto-rotation transform when the
-    // view has an associated UIViewController and posts the appropriate
-    // appearance hooks for the new view, so we route through the window
-    // directly instead of adding the view to the presenter's view.
     () = msg![env; window addSubview:modal_view];
+    if is_full_screen(style) {
+        ui_orientation::full_screen_presented(env, window, animated);
+    }
     () = msg![env; modal_vc viewWillLayoutSubviews];
     () = msg![env; modal_view layoutSubviews];
     () = msg![env; modal_vc viewDidLayoutSubviews];
@@ -856,6 +865,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; presented viewWillDisappear:animated];
 
     let presented_view: id = msg![env; presented view];
+    let window: id = msg![env; presented_view window];
     if presented_view != nil {
         () = msg![env; presented_view removeFromSuperview];
     }
@@ -869,6 +879,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         .borrow_mut::<UIViewControllerHostObject>(this)
         .presented_view_controller = nil;
     release(env, presented);
+    ui_orientation::controller_attached(env, window);
     invoke_void_block(env, completion);
 }
 
@@ -958,20 +969,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (UIInterfaceOrientation)interfaceOrientation {
-    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
-        static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-        let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if n < 20 {
-            log!("ROTATION-DIAG UIViewController interfaceOrientation getter (call #{})", n);
-        }
-    }
-    // UIKit reports the view controller's current interface orientation,
-    // which tracks the app-wide interface orientation. Returning 0
-    // (UIInterfaceOrientationUnknown) made landscape apps that query this
-    // during layout fall back to portrait, so mirror the shared
-    // application's status bar orientation instead.
-    let app: id = msg_class![env; UIApplication sharedApplication];
-    msg![env; app statusBarOrientation]
+    ui_orientation::current(env)
 }
 
 - (id)navigationItem {
@@ -1007,12 +1005,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (NSUInteger)supportedInterfaceOrientations {
-    // UIInterfaceOrientationMaskAll = 0xFF
-    0xFF
+    ui_orientation::default_controller_mask(env)
 }
 
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation {
-    3
+    ui_orientation::current(env)
 }
 
 // Rotation notifications. The defaults do nothing, but they must exist:
@@ -1020,6 +1017,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 // overrides is already there, so a missing one ends the app at launch.
 - (())willRotateToInterfaceOrientation:(UIInterfaceOrientation)_orientation
                               duration:(f64)_duration {
+}
+
+- (())willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)_orientation
+                                     duration:(f64)_duration {
 }
 
 - (())didRotateFromInterfaceOrientation:(UIInterfaceOrientation)_orientation {

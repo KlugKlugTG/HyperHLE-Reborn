@@ -7664,6 +7664,8 @@ int test_pthread_static_tls(void);
 int test_pthread_dynamic_tls(void);
 int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
+int test_UIDevice_orientation_notifications(void);
+int test_UIWindow_manual_orientation_lock(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 int test_NSManagedObject_attribute_accessors(void);
 // clang-format on
@@ -8079,6 +8081,8 @@ struct {
     FUNC_DEF(test_libxml_xpath_document_and_namespace_nodes),
     FUNC_DEF(test_UIView_animation_default_delegate_selectors),
     FUNC_DEF(test_UIApplication_headless_orientation_and_idle_timer),
+    FUNC_DEF(test_UIDevice_orientation_notifications),
+    FUNC_DEF(test_UIWindow_manual_orientation_lock),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
 };
 
@@ -8699,6 +8703,17 @@ int test_UIView_animation_default_delegate_selectors(void) {
 - (void)setIdleTimerDisabled:(BOOL)disabled;
 @end
 
+@interface UIDevice : NSObject
++ (instancetype)currentDevice;
+- (NSInteger)orientation;
+- (void)setOrientation:(NSInteger)orientation;
+- (void)beginGeneratingDeviceOrientationNotifications;
+- (void)endGeneratingDeviceOrientationNotifications;
+- (BOOL)isGeneratingDeviceOrientationNotifications;
+@end
+
+extern NSString *const UIDeviceOrientationDidChangeNotification;
+
 int test_UIApplication_headless_orientation_and_idle_timer(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
   UIApplication *application = [UIApplication sharedApplication];
@@ -8732,6 +8747,70 @@ int test_UIApplication_headless_orientation_and_idle_timer(void) {
   }
   [pool drain];
   return 0;
+}
+
+// https://web.archive.org/web/20130521091733/http://developer.apple.com/library/ios/documentation/uikit/reference/UIDevice_Class/Reference/UIDevice.html
+int test_UIDevice_orientation_notifications(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIDevice *device = [UIDevice currentDevice];
+  UIApplication *app = [UIApplication sharedApplication];
+  NSInteger previousStatus = [app statusBarOrientation];
+  NotificationObserver *observer = [NotificationObserver new];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  [center addObserver:observer selector:@selector(handleNotification:)
+                name:UIDeviceOrientationDidChangeNotification object:device];
+  int result = [device orientation] == 0 ? 0 : -1;
+  [device beginGeneratingDeviceOrientationNotifications];
+  [device beginGeneratingDeviceOrientationNotifications];
+  NSInteger previousPose = [device orientation];
+  NSInteger target = previousPose == 3 ? 4 : 3;
+  [device endGeneratingDeviceOrientationNotifications];
+  [device setOrientation:target];
+  [device setOrientation:target];
+  if (![device isGeneratingDeviceOrientationNotifications] ||
+      [device orientation] != target || observer->receivedCount != 1 ||
+      [app statusBarOrientation] != previousStatus)
+    result = -2;
+  [app setStatusBarOrientation:2];
+  if ([device orientation] != target || observer->receivedCount != 1)
+    result = -3;
+  [device endGeneratingDeviceOrientationNotifications];
+  [device setOrientation:previousPose];
+  if ([device isGeneratingDeviceOrientationNotifications] ||
+      [device orientation] != 0 || observer->receivedCount != 1)
+    result = -4;
+  [app setStatusBarOrientation:previousStatus];
+  [center removeObserver:observer];
+  [observer release];
+  [pool drain];
+  return result;
+}
+
+int test_UIWindow_manual_orientation_lock(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIApplication *app = [UIApplication sharedApplication];
+  UIDevice *device = [UIDevice currentDevice];
+  [device beginGeneratingDeviceOrientationNotifications];
+  NSInteger originalPose = [device orientation];
+  NSInteger originalStatus = [app statusBarOrientation];
+  UIWindow *originalWindow = [[app keyWindow] retain];
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  UIViewController *controller = [[UIViewController alloc] initWithNibName:nil bundle:nil];
+  [window addSubview:[controller view]];
+  [window makeKeyAndVisible];
+  [device setOrientation:3];
+  [app setStatusBarOrientation:3];
+  [device setOrientation:1];
+  int result = [device orientation] == 1 && [app statusBarOrientation] == 3 ? 0 : -1;
+  [window release];
+  [controller release];
+  [device endGeneratingDeviceOrientationNotifications];
+  [device setOrientation:originalPose];
+  [app setStatusBarOrientation:originalStatus];
+  [originalWindow makeKeyAndVisible];
+  [originalWindow release];
+  [pool drain];
+  return result;
 }
 
 typedef void *TestAudioFileStreamID;

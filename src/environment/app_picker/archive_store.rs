@@ -601,7 +601,9 @@ fn tab_glyph(env: &mut Environment, glyph: StoreGlyph, selected: bool) -> id {
                 StoreGlyph::Catalog => box_at(3.0, 3.0, 9.0, 9.0).min(box_at(14.0, 3.0, 9.0, 9.0))
                     .min(box_at(3.0, 14.0, 9.0, 9.0)).min(box_at(14.0, 14.0, 9.0, 9.0)),
                 StoreGlyph::Downloads => {
-                    let arrow = (12.0 - y).max(((x - 13.0).abs() + y - 20.0) * 0.7071);
+                    let arrow = (12.0 - y).max(
+                        ((x - 13.0).abs() + y - 20.0) * std::f32::consts::FRAC_1_SQRT_2,
+                    );
                     box_at(10.0, 2.0, 6.0, 12.0).min(arrow).min(box_at(3.0, 21.0, 20.0, 3.0))
                 }
             };
