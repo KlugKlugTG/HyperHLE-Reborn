@@ -182,8 +182,8 @@ fn access(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> i32 {
         // reject unknown mode bits with EINVAL.
         if !access_mode_is_valid(mode) {
             // Unknown mode bits: real access() returns -1 with EINVAL.
-            log!(
-                "Warning: access(): unknown mode {:#x}; returning EINVAL.",
+            log_dbg!(
+                "access(): unknown mode {:#x}; returning EINVAL.",
                 mode
             );
             set_errno(env, EINVAL);

@@ -15,6 +15,9 @@ use crate::{export_c_func, Environment};
 const PT_DENY_ATTACH: i32 = 31;
 /// `PT_TRACE_ME`, from Apple's `<sys/ptrace.h>`.
 const PT_TRACE_ME: i32 = 0;
+/// `PT_SIGEXC`: enable Mach exception delivery for signals. HyperHLE's
+/// exception/signal integration is already handled by its own thread state.
+const PT_SIGEXC: i32 = 12;
 
 pub(crate) fn ptrace(
     env: &mut Environment,
@@ -46,6 +49,10 @@ pub(crate) fn ptrace(
         // before installing their own signal setup believe the trace failed.
         PT_TRACE_ME => {
             log_dbg!("ptrace(PT_TRACE_ME) accepted");
+            0
+        }
+        PT_SIGEXC => {
+            log_dbg!("ptrace(PT_SIGEXC) accepted");
             0
         }
         _ => {

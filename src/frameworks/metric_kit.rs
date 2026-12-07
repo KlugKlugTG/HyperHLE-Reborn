@@ -3,22 +3,32 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! `MetricKit.framework` — the iOS 13 metric/telemetry framework.
-//!
-//! Apps built with a newer SDK list it in their load commands and touch it
-//! from code that is guarded by an availability check. The framework is not
-//! part of the iPhone OS versions this emulator models, so the app's
-//! `NSClassFromString(@"MXMetricManager")` probe answering nil is the
-//! behaviour of a real device from that era — but the *dylib* still has to
-//! exist, otherwise the loader reports the dependency as missing at startup.
-//! An empty host dylib satisfies the dependency without exporting anything.
+//! Minimal MetricKit compatibility. HyperHLE does not collect device metrics,
+//! but the manager's singleton and subscription methods are safe no-ops.
 
 use crate::dyld::HostDylib;
+use crate::objc::{id, msg, msg_class, objc_classes, ClassExports, NSZonePtr};
+
+pub const CLASSES: ClassExports = objc_classes! {
+(env, this, _cmd);
+
+@implementation MXMetricManager: NSObject
++ (id)allocWithZone:(NSZonePtr)_zone {
+    env.objc.alloc_object(this, Box::new(crate::objc::TrivialHostObject), &mut env.mem)
+}
++ (id)sharedManager {
+    let manager: id = msg_class![env; MXMetricManager alloc];
+    msg![env; manager init]
+}
+- (())addSubscriber:(id)_subscriber {}
+- (())removeSubscriber:(id)_subscriber {}
+@end
+};
 
 pub const DYLIB: HostDylib = HostDylib {
     path: "/System/Library/Frameworks/MetricKit.framework/MetricKit",
     aliases: &[],
-    class_exports: &[],
+    class_exports: &[CLASSES],
     constant_exports: &[],
     function_exports: &[],
 };

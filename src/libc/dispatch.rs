@@ -150,6 +150,8 @@ pub struct State {
     /// one is still running: the main queue is serial.
     draining_main_queue: bool,
     worker_queues: HashMap<u32, queues::WorkerQueue>,
+    /// Immutable byte storage backing dispatch_data_t values.
+    data_objects: HashMap<u32, Vec<u8>>,
     pending_worker_queues: std::collections::HashSet<u32>,
     worker_entry: Option<GuestFunction>,
     delayed: std::collections::BTreeMap<std::time::Instant, Vec<(dispatch_queue_t, MainQueueTask)>>,
@@ -724,6 +726,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 @implementation OS_dispatch_source: OS_dispatch_object
 @end
+@implementation OS_dispatch_data: OS_dispatch_object
+@end
 
 @implementation _touchHLE_DispatchAfter: NSObject
 
@@ -1274,6 +1278,105 @@ pub(crate) fn call_void_block(env: &mut Environment, block: dispatch_block_t) {
     let _: () = invoke.call_from_host(env, (block,));
 }
 
+/// Copies an immutable byte range into a dispatch_data object. The destructor
+/// is intentionally not invoked: the input is copied synchronously, matching
+/// the ownership guarantee dispatch_data_create provides.
+fn dispatch_data_create(
+    env: &mut Environment,
+    buffer: crate::mem::ConstPtr<u8>,
+    size: u32,
+    _queue: dispatch_queue_t,
+    _destructor: dispatch_block_t,
+) -> dispatch_data_t {
+    let data = if buffer.is_null() || size == 0 {
+        Vec::new()
+    } else {
+        env.mem.bytes_at(buffer.cast(), size).to_vec()
+    };
+    let handle = alloc_dispatch_object(env, "OS_dispatch_data");
+    get_state(env).data_objects.insert(handle.to_bits(), data);
+    handle
+}
+
+fn dispatch_data_get_size(env: &mut Environment, data: dispatch_data_t) -> u32 {
+    get_state(env)
+        .data_objects
+        .get(&data.to_bits())
+        .map_or(0, |bytes| bytes.len() as u32)
+}
+
+/// Applies a single contiguous region to the supplied block, which is the
+/// normal representation for our copied dispatch_data objects.
+fn dispatch_data_apply(
+    env: &mut Environment,
+    data: dispatch_data_t,
+    block: dispatch_block_t,
+) -> bool {
+    if block.is_null() {
+        return false;
+    }
+    let bytes = get_state(env)
+        .data_objects
+        .get(&data.to_bits())
+        .cloned()
+        .unwrap_or_default();
+    // Keep the copied region alive as a guest allocation for the callback.
+    let buffer = if bytes.is_empty() {
+        crate::mem::MutPtr::<u8>::null()
+    } else {
+        let p = env.mem.alloc(bytes.len() as u32).cast::<u8>();
+        env.mem
+            .bytes_at_mut(p, bytes.len() as u32)
+            .copy_from_slice(&bytes);
+        p
+    };
+    let invoke_ptr = env.mem.read(block.cast::<u32>() + 3u32);
+    if invoke_ptr == 0 {
+        return false;
+    }
+    let invoke = GuestFunction::from_addr_with_thumb_bit(invoke_ptr);
+    invoke.call_from_host(env, (block, data, 0u32, buffer.cast_const(), bytes.len() as u32))
+}
+
+// These asynchronous file APIs are not backed by a dispatch I/O engine yet.
+// Complete their handlers deterministically with ENOTSUP rather than binding
+// them to the generic return-zero import trampoline.
+fn dispatch_read(
+    env: &mut Environment,
+    _fd: i32,
+    _length: u32,
+    _queue: dispatch_queue_t,
+    handler: dispatch_block_t,
+) {
+    call_io_handler(env, handler, MutVoidPtr::null(), 45);
+}
+
+fn dispatch_write(
+    env: &mut Environment,
+    _fd: i32,
+    _data: dispatch_data_t,
+    _queue: dispatch_queue_t,
+    handler: dispatch_block_t,
+) {
+    call_io_handler(env, handler, MutVoidPtr::null(), 45);
+}
+
+fn call_io_handler(
+    env: &mut Environment,
+    handler: dispatch_block_t,
+    data: dispatch_data_t,
+    error: i32,
+) {
+    if handler.is_null() {
+        return;
+    }
+    let invoke_ptr = env.mem.read(handler.cast::<u32>() + 3u32);
+    if invoke_ptr != 0 {
+        let invoke = GuestFunction::from_addr_with_thumb_bit(invoke_ptr);
+        let _: () = invoke.call_from_host(env, (handler, true, data, error));
+    }
+}
+
 pub const FUNCTIONS: FunctionExports = &[
     // once
     export_c_func!(dispatch_once(_, _)),
@@ -1348,6 +1451,12 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(dispatch_set_target_queue(_, _)),
     // main
     export_c_func!(dispatch_main()),
+    // immutable data and asynchronous file I/O
+    export_c_func!(dispatch_data_create(_, _, _, _)),
+    export_c_func!(dispatch_data_apply(_, _)),
+    export_c_func!(dispatch_data_get_size(_)),
+    export_c_func!(dispatch_read(_, _, _, _)),
+    export_c_func!(dispatch_write(_, _, _, _)),
     // debug
     export_c_func!(dispatch_debug(_, _)),
 ];

@@ -19,13 +19,108 @@
 //! dylib …` at startup, which can spook users into reporting otherwise-fine
 //! apps as broken (e.g. HyperHLE appdb report #23, Mutant Fridge).
 //!
-//! This stub exists so the dependency is recognized and the warning is
-//! suppressed. Real UTType handling is not implemented; functions that
-//! actually need to consult UTType data should be added here as they come up.
+//! This compatibility layer covers the common tag/identifier conversions and
+//! exports frequently referenced constants. Less common UTType mappings can be
+//! added here as apps exercise them.
 
 use crate::dyld::{ConstantExports, FunctionExports, HostConstant};
+use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
+use crate::objc::id;
+use crate::Environment;
+use crate::export_c_func;
 
-pub const FUNCTIONS: FunctionExports = &[];
+fn uti_for_tag(tag_class: &str, tag: &str) -> Option<&'static str> {
+    let tag = tag.to_ascii_lowercase();
+    if tag_class.contains("filename-extension") {
+        Some(match tag.as_str() {
+            "jpg" | "jpeg" => "public.jpeg",
+            "png" => "public.png",
+            "gif" => "com.compuserve.gif",
+            "tif" | "tiff" => "public.tiff",
+            "bmp" => "com.microsoft.bmp",
+            "pdf" => "com.adobe.pdf",
+            "txt" => "public.plain-text",
+            "html" | "htm" => "public.html",
+            "json" => "public.json",
+            "xml" => "public.xml",
+            "mp3" => "public.mp3",
+            "mp4" => "public.mpeg-4",
+            "mov" => "com.apple.quicktime-movie",
+            "wav" => "com.microsoft.waveform-audio",
+            "zip" => "public.zip-archive",
+            _ => return None,
+        })
+    } else if tag_class.contains("mime-type") {
+        Some(match tag.as_str() {
+            "image/jpeg" => "public.jpeg",
+            "image/png" => "public.png",
+            "image/gif" => "com.compuserve.gif",
+            "application/pdf" => "com.adobe.pdf",
+            "text/plain" => "public.plain-text",
+            "text/html" => "public.html",
+            "application/json" => "public.json",
+            "video/mp4" => "public.mpeg-4",
+            "audio/mpeg" => "public.mp3",
+            _ => return None,
+        })
+    } else {
+        None
+    }
+}
+
+fn UTTypeCreatePreferredIdentifierForTag(
+    env: &mut Environment,
+    tag_class: id,
+    tag: id,
+    _conforming_to: id,
+) -> id {
+    let tag_class = to_rust_string(env, tag_class).into_owned();
+    let tag = to_rust_string(env, tag).into_owned();
+    uti_for_tag(&tag_class, &tag).map_or(crate::objc::nil, |uti| {
+        from_rust_string(env, uti.to_string())
+    })
+}
+
+fn UTTypeCopyPreferredTagWithClass(env: &mut Environment, uti: id, tag_class: id) -> id {
+    let uti = to_rust_string(env, uti).into_owned();
+    let tag_class = to_rust_string(env, tag_class).into_owned();
+    let tag = if tag_class.contains("filename-extension") {
+        match uti.as_str() {
+            "public.jpeg" => "jpg",
+            "public.png" => "png",
+            "com.compuserve.gif" => "gif",
+            "public.tiff" => "tiff",
+            "com.adobe.pdf" => "pdf",
+            "public.plain-text" => "txt",
+            "public.html" => "html",
+            "public.json" => "json",
+            "public.mpeg-4" => "mp4",
+            "public.mp3" => "mp3",
+            _ => return crate::objc::nil,
+        }
+    } else if tag_class.contains("mime-type") {
+        match uti.as_str() {
+            "public.jpeg" => "image/jpeg",
+            "public.png" => "image/png",
+            "com.compuserve.gif" => "image/gif",
+            "com.adobe.pdf" => "application/pdf",
+            "public.plain-text" => "text/plain",
+            "public.html" => "text/html",
+            "public.json" => "application/json",
+            "public.mpeg-4" => "video/mp4",
+            "public.mp3" => "audio/mpeg",
+            _ => return crate::objc::nil,
+        }
+    } else {
+        return crate::objc::nil;
+    };
+    from_rust_string(env, tag.to_string())
+}
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(UTTypeCreatePreferredIdentifierForTag(_, _, _)),
+    export_c_func!(UTTypeCopyPreferredTagWithClass(_, _)),
+];
 
 // kUTTagClass* / kUTType* are CFStringRef constants exported by
 // MobileCoreServices. Apps reference them in `__nl_symbol_ptr` via the

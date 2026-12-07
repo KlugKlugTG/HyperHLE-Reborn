@@ -971,6 +971,31 @@ fn CFNetServiceGetName(env: &mut Environment, service: CFNetServiceRef) -> id {
         .unwrap_or(nil)
 }
 
+/// Returns the SRV target host populated by a successful resolve.
+/// `targetHost` is optional, as on Apple platforms.
+fn CFNetServiceGetTargetHost(
+    env: &mut Environment,
+    service: CFNetServiceRef,
+    target_host: MutPtr<id>,
+) -> bool {
+    if service == nil {
+        return false;
+    }
+    let host_name = env
+        .objc
+        .borrow::<CFNetServiceHostObject>(service)
+        .resolved_host
+        .clone();
+    let Some(host_name) = host_name else {
+        return false;
+    };
+    if !target_host.is_null() {
+        let value = crate::frameworks::foundation::ns_string::from_rust_string(env, host_name);
+        env.mem.write(target_host, value);
+    }
+    true
+}
+
 fn CFNetServiceGetPortNumber(env: &mut Environment, service: CFNetServiceRef) -> i32 {
     if service == nil {
         return 0;
@@ -1900,6 +1925,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFNetServiceGetType(_)),
     export_c_func!(CFNetServiceGetName(_)),
     export_c_func!(CFNetServiceGetPortNumber(_)),
+    export_c_func!(CFNetServiceGetTargetHost(_, _)),
     export_c_func!(CFNetServiceSetTXTRecords(_, _)),
     export_c_func!(CFNetServiceGetTXTRecords(_)),
     export_c_func!(CFNetServiceRegister(_, _)),
