@@ -67,8 +67,9 @@ def download(game, temp, log):
         if source is None:
             source = truckers_url()
         ipa = temp / "game.ipa"
-        cmd = ["curl", "-fLsS", "--retry", "2", "--retry-max-time", "360",
-               "--connect-timeout", "15", "--max-time", "360", "--output", str(ipa),
+        download_seconds = str(game.get("download_seconds", 360))
+        cmd = ["curl", "-fLsS", "--retry", "2", "--retry-max-time", download_seconds,
+               "--connect-timeout", "15", "--max-time", download_seconds, "--output", str(ipa),
                "--write-out", "HTTP %{http_code}, %{size_download} bytes\n", source]
         result = subprocess.run(cmd, stdout=log, stderr=log)
         if result.returncode:

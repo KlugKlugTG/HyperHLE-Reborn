@@ -639,6 +639,21 @@ pub enum DeviceOrientation {
     LandscapeLeft,
     LandscapeRight,
 }
+
+impl DeviceOrientation {
+    pub(crate) fn is_landscape(self) -> bool {
+        matches!(self, Self::LandscapeLeft | Self::LandscapeRight)
+    }
+
+    pub(crate) fn rotation_angle(self) -> f32 {
+        match self {
+            Self::Portrait => 0.0,
+            Self::PortraitUpsideDown => PI,
+            Self::LandscapeLeft => -FRAC_PI_2,
+            Self::LandscapeRight => FRAC_PI_2,
+        }
+    }
+}
 fn normalize_portrait_size(size: (u32, u32)) -> (u32, u32) {
     if size.0 <= size.1 {
         size
@@ -797,6 +812,8 @@ pub enum TextInputEvent {
 
 #[derive(Debug)]
 pub enum Event {
+    /// Rotate the virtual device clockwise on a desktop host.
+    RotateDevice,
     /// User requested quit.
     Quit,
     /// User closed the SDL window.
@@ -2748,6 +2765,11 @@ impl Window {
                     continue;
                 }
                 E::KeyDown {
+                    keycode: Some(sdl2::keyboard::Keycode::F3),
+                    repeat: false,
+                    ..
+                } if !crate::gles::perf_overlay::is_app_picker() => Event::RotateDevice,
+                E::KeyDown {
                     keycode: Some(sdl2::keyboard::Keycode::F12),
                     ..
                 } => {
@@ -3055,32 +3077,26 @@ impl Window {
         }
     }
 
+    pub(crate) fn has_accelerometer(&self) -> bool {
+        self.accelerometer.is_some()
+    }
+
+    pub(crate) fn hardware_acceleration(&self) -> Option<(f32, f32, f32)> {
+        let data = self.accelerometer.as_ref()?.get_data().ok()?;
+        let sdl2::sensor::SensorData::Accel([x, y, z]) = data else {
+            return None;
+        };
+        // SDL reports acceleration away from gravity in m/s². UIKit
+        // reports acceleration towards gravity in units of g.
+        let gravity = 9.80665;
+        Some((-x / gravity, -y / gravity, -z / gravity))
+    }
+
     /// Get the real or simulated accelerometer output.
     /// See also [crate::frameworks::uikit::ui_accelerometer].
     pub fn get_acceleration(&self, options: &Options) -> (f32, f32, f32) {
         if self.controllers.is_empty() || !options.analog_stick_tilt_controls {
-            if let Some(ref accelerometer) = self.accelerometer {
-                let data = accelerometer.get_data().unwrap();
-                let sdl2::sensor::SensorData::Accel(data) = data else {
-                    // We asked SDL for the accelerometer sensor explicitly
-                    // earlier; if SDL handed us a different sensor variant
-                    // (driver bug, future SDL version, etc.), keep the host
-                    // running by reporting the device flat-on-its-back
-                    // (UIAcceleration neutral position).
-                    log!(
-                        "Warning: accelerometer sensor returned non-Accel data ({:?}); reporting neutral acceleration.",
-                        data
-                    );
-                    return (0.0, 0.0, -1.0);
-                };
-                let [x, y, z] = data;
-                // UIAcceleration reports acceleration towards gravity, but SDL2
-                // reports acceleration away from gravity.
-                let (x, y, z) = (-x, -y, -z);
-                // UIAcceleration reports acceleration in units of g-force, but
-                // SDL2 reports acceleration in units of m/s^2.
-                let gravity: f32 = 9.80665; // SDL_STANDARD_GRAVITY
-                let (x, y, z) = (x / gravity, y / gravity, z / gravity);
+            if let Some((x, y, z)) = self.hardware_acceleration() {
                 return accelerometer_compat_remap(x, y, z);
             }
         }
@@ -3511,12 +3527,9 @@ impl Window {
         }
 
         if !self.fullscreen && !Self::rotatable_fullscreen() {
-            let (width, height) = if Self::rotatable_fullscreen() {
-                set_sdl2_orientation(new_orientation);
-                rotate_fullscreen_size(new_orientation, self.window.size())
-            } else {
-                size_for_orientation(self.device_family, new_orientation, self.scale_hack)
-            };
+            let (width, height) = size_for_orientation_from_size(
+                self.screen_size(), new_orientation, self.scale_hack,
+            );
 
             // macOS quirk: when resizing the window, the new framebuffer's size
             // is apparently max(new_size, old_size) in each dimension, but the
@@ -3752,12 +3765,7 @@ impl Window {
     /// rotating texture co-ordinates to display the image in the window; when
     /// rotating input co-ordinates, invert the matrix.
     pub fn rotation_matrix(&self) -> Matrix<2> {
-        match self.device_orientation {
-            DeviceOrientation::Portrait => Matrix::identity(),
-            DeviceOrientation::PortraitUpsideDown => Matrix::z_rotation(PI),
-            DeviceOrientation::LandscapeLeft => Matrix::z_rotation(-FRAC_PI_2),
-            DeviceOrientation::LandscapeRight => Matrix::z_rotation(FRAC_PI_2),
-        }
+        Matrix::z_rotation(self.device_orientation.rotation_angle())
     }
 
     pub fn is_screen_saver_enabled(&self) -> bool {

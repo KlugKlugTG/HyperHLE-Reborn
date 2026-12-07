@@ -391,6 +391,7 @@ mod tests {
             last_segment_end: base + 0x1000,
             text_base: base,
             linked_before_ios_4: false,
+            ios_sdk_major: None,
             mapped_segments: vec![base..base + 0x1000],
         };
         let mut main = image("/app/Main", 0x1000);

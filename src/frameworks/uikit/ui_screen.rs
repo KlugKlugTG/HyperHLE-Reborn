@@ -85,7 +85,7 @@ fn screen_size_for_current_orientation(env: &mut crate::Environment) -> (u32, u3
                     .unwrap_or(crate::window::DeviceFamily::iPhone)
                     .portrait_size()
             });
-        (size, env.options.initial_orientation)
+        (size, super::ui_orientation::display_pose(env))
     };
     let landscape_bounds = crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS");
     screen_size_for_orientation(portrait_size, orientation, landscape_bounds)

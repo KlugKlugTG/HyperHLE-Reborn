@@ -3534,10 +3534,7 @@ unsafe fn present_renderbuffer(
         device_family.is_ipad()
     };
     let needs_autorotation_compensation = rotation_compensation_trigger
-        && !matches!(
-            device_orientation,
-            crate::window::DeviceOrientation::Portrait
-        )
+        && device_orientation.is_landscape()
         && options.layer_rotation == 0.0;
     // PERF: cached read-once flag; present_renderbuffer runs every frame.
     let rotation_matrix = if crate::env_flag_cached!("TOUCHHLE_DISABLE_PRESENT_ROTATION") {

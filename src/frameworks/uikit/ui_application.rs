@@ -7,7 +7,7 @@
 
 use crate::abi::{CallFromHost, GuestFunction};
 
-use super::ui_device::*;
+use super::{ui_device::*, ui_orientation};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::core_graphics::CGRect;
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str};
@@ -17,7 +17,6 @@ use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr, SEL,
 };
-use crate::window::DeviceOrientation;
 use crate::Environment;
 use std::collections::HashMap;
 
@@ -46,8 +45,6 @@ struct UIApplicationHostObject {
     user_notification_settings: id,
     background_tasks: HashMap<NSUInteger, BackgroundTask>,
     next_background_task_id: NSUInteger,
-    /// Fallback orientation and idle-timer state in headless mode (no window).
-    headless_status_bar_orientation: Option<UIInterfaceOrientation>,
     idle_timer_disabled: bool,
 }
 
@@ -125,6 +122,7 @@ pub const UIInterfaceOrientationLandscapeLeft: UIInterfaceOrientation =
     UIDeviceOrientationLandscapeRight;
 pub const UIInterfaceOrientationLandscapeRight: UIInterfaceOrientation =
     UIDeviceOrientationLandscapeLeft;
+pub(super) const STATUS_BAR_ROTATION_DURATION: f64 = 0.3;
 type UIRemoteNotificationType = NSUInteger;
 type UIStatusBarAnimation = NSInteger;
 type UIStatusBarStyle = NSInteger;
@@ -149,7 +147,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         user_notification_settings: nil,
         background_tasks: HashMap::new(),
         next_background_task_id: 1,
-        headless_status_bar_orientation: None,
         idle_timer_disabled: false,
     });
     env.objc.alloc_static_object(this, host_object, &mut env.mem)
@@ -227,120 +224,24 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (UIInterfaceOrientation)statusBarOrientation {
-    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
-        static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-        let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        if n < 20 {
-            log!(
-                "ROTATION-DIAG statusBarOrientation getter (call #{}) host={:?}",
-                n,
-                env.window.as_ref().map(|window| window.current_rotation())
-            );
-        }
-    }
-    // ULTRAHLE_MINIONJUMP_STATUSBAR_BEGIN
-    if matches!(
-        env.bundle.bundle_identifier(),
-        "com.apprisetec9.minionjump" | "com.risinghighapps.kingdomprincepro"
-    ) {
-        return 4 as UIInterfaceOrientation;
-    }
-    // ULTRAHLE_MINIONJUMP_STATUSBAR_END
-
-    if env.window.is_none() {
-        return env
-            .objc
-            .borrow::<UIApplicationHostObject>(this)
-            .headless_status_bar_orientation
-            .unwrap_or(UIDeviceOrientationPortrait);
-    }
-
-    match env.window().current_rotation() {
-        DeviceOrientation::Portrait => UIDeviceOrientationPortrait,
-        DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
-        DeviceOrientation::LandscapeLeft => UIDeviceOrientationLandscapeLeft,
-        DeviceOrientation::LandscapeRight => UIDeviceOrientationLandscapeRight
-    }
+    ui_orientation::current(env)
 }
 
 - (f64)statusBarOrientationAnimationDuration {
-    0.3
+    STATUS_BAR_ROTATION_DURATION
 }
 
 - (())setStatusBarOrientation:(UIInterfaceOrientation)orientation {
-    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
-        log!(
-            "ROTATION-DIAG setStatusBarOrientation:{} host_before={:?} autorotated={}",
-            orientation,
-            env.window.as_ref().map(|window| window.current_rotation()),
-            env.framework_state.uikit.autorotation_transform_applied
-        );
-    }
-    // touchHLE rotates the simulated device here, because many old games call
-    // this to pick their orientation and then rotate their drawing to match.
-    // Once a root view controller has been autorotated to landscape, though,
-    // its view has landscape bounds and the app draws for that, so going back
-    // to portrait would show its landscape frame cropped inside a portrait
-    // screen. On a real device the status bar call doesn't rotate the device
-    // either. cocos2d's UIViewController autorotation template does exactly
-    // this, calling [director setDeviceOrientation:kCCDeviceOrientationPortrait]
-    // after the view controller rotated (Gravity Guy).
-    if env.framework_state.uikit.autorotation_transform_applied
-        && matches!(orientation, UIDeviceOrientationPortrait | UIDeviceOrientationPortraitUpsideDown)
-        && env.window.as_ref().is_some_and(|window| {
-            matches!(
-                window.current_rotation(),
-                DeviceOrientation::LandscapeLeft | DeviceOrientation::LandscapeRight
-            )
-        })
-    {
-        log_dbg!(
-            "setStatusBarOrientation:{} ignored: root view controller is autorotated to landscape",
-            orientation
-        );
-        return;
-    }
-    if env.window.is_none() {
-        if matches!(
-            orientation,
-            UIDeviceOrientationPortrait
-                | UIDeviceOrientationPortraitUpsideDown
-                | UIDeviceOrientationLandscapeLeft
-                | UIDeviceOrientationLandscapeRight
-        ) {
-            env.objc
-                .borrow_mut::<UIApplicationHostObject>(this)
-                .headless_status_bar_orientation = Some(orientation);
-        }
-        return;
-    }
-    match orientation {
-        UIDeviceOrientationUnknown => {
-            // Per Apple docs UIDeviceOrientationUnknown (0) means the
-            // orientation cannot be determined.  Ignore it.
-        }
-        UIDeviceOrientationPortrait => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::Portrait));
-        }
-        UIDeviceOrientationPortraitUpsideDown => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::PortraitUpsideDown));
-        }
-        UIDeviceOrientationLandscapeLeft => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::LandscapeLeft));
-        }
-        UIDeviceOrientationLandscapeRight => {
-            env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(DeviceOrientation::LandscapeRight));
-        }
-        _ => {
-            log!("Warning: Orientation {} not handled yet (ignoring to prevent panic)", orientation);
-        }
-    }
+    msg![env; this setStatusBarOrientation:orientation animated:false]
 }
 
 - (())setStatusBarOrientation:(UIInterfaceOrientation)orientation
-                     animated:(bool)_animated {
-    // TODO: animation
-    msg![env; this setStatusBarOrientation:orientation]
+                     animated:(bool)animated {
+    ui_orientation::set_status_bar(env, orientation, animated)
+}
+
+- (NSUInteger)supportedInterfaceOrientationsForWindow:(id)_window {
+    ui_orientation::default_app_mask(env)
 }
 
 - (bool)isIdleTimerDisabled {
@@ -1171,31 +1072,8 @@ pub(super) fn UIApplicationMain(
         let _: () = msg![env; pool drain];
     }
 
-    // Apple docs: after `beginGeneratingDeviceOrientationNotifications` the
-    // device begins generating `UIDeviceOrientationDidChangeNotification`s.
-    // On a real iPhone the accelerometer wakes the moment the user picks up
-    // the device, so the very first orientation event practically always
-    // arrives during launch. Some games (e.g. Dead Space) gate the start of
-    // their C++ engine on this first notification — if it never fires they
-    // sit forever in the run loop waiting for it. Post an initial
-    // notification here so the app can transition out of its idle splash
-    // state. See `UIDevice` documentation:
-    //   https://developer.apple.com/documentation/uikit/uidevice/1620018-beginGeneratingdeviceorientationn
-    {
-        let pool: id = msg_class![env; NSAutoreleasePool new];
-        let current_device: id = msg_class![env; UIDevice currentDevice];
-        let is_generating: bool =
-            msg![env; current_device isGeneratingDeviceOrientationNotifications];
-        if is_generating {
-            log_dbg!(
-                "Posting initial UIDeviceOrientationDidChangeNotification \
-                 so apps observing device orientation can finish initializing."
-            );
-            let _: () = msg![env; current_device _postOrientationChangeNotification];
-        }
-        let _: () = msg![env; pool drain];
-    }
-
+    // Publish the first sensor reading after launch observers can subscribe.
+    super::ui_device::publish_initial_orientation(env);
     super::orientation_diagnostics::did_finish_launching(env);
     let run_loop: id = msg_class![env; NSRunLoop mainRunLoop];
     let _: () = msg![env; run_loop run];
@@ -1396,12 +1274,12 @@ const UIApplicationDidChangeStatusBarFrameNotification: &str =
     "UIApplicationDidChangeStatusBarFrameNotification";
 const UIApplicationWillChangeStatusBarFrameNotification: &str =
     "UIApplicationWillChangeStatusBarFrameNotification";
-const UIApplicationDidChangeStatusBarOrientationNotification: &str =
+pub(super) const UIApplicationDidChangeStatusBarOrientationNotification: &str =
     "UIApplicationDidChangeStatusBarOrientationNotification";
-const UIApplicationWillChangeStatusBarOrientationNotification: &str =
+pub(super) const UIApplicationWillChangeStatusBarOrientationNotification: &str =
     "UIApplicationWillChangeStatusBarOrientationNotification";
 const UIApplicationStatusBarFrameUserInfoKey: &str = "UIApplicationStatusBarFrameUserInfoKey";
-const UIApplicationStatusBarOrientationUserInfoKey: &str =
+pub(super) const UIApplicationStatusBarOrientationUserInfoKey: &str =
     "UIApplicationStatusBarOrientationUserInfoKey";
 const UIApplicationBackgroundFetchIntervalMinimum: &str =
     "UIApplicationBackgroundFetchIntervalMinimum";

@@ -140,6 +140,7 @@ pub(crate) struct UIViewHostObject {
     pub(crate) subviews: Vec<id>,
     pub(crate) superview: id,
     view_controller: id,
+    interface_rotation: Option<crate::window::DeviceOrientation>,
     /// Only used by UIWindow. Strong reference for the iOS 4
     /// rootViewController property.
     root_view_controller: id,
@@ -197,6 +198,7 @@ impl Default for UIViewHostObject {
             subviews: Vec::new(),
             superview: nil,
             view_controller: nil,
+            interface_rotation: None,
             root_view_controller: nil,
             tag: 0,
             content_mode: 0,      // UIViewContentModeScaleToFill

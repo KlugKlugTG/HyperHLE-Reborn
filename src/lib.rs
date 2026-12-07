@@ -187,13 +187,23 @@ pub fn inspect_host_app(path: &std::path::Path) -> Result<HostAppMetadata, Strin
     }
     .to_owned();
     let bundle_identifier = bundle.bundle_identifier().to_owned();
-    let supported_orientations = bundle.supported_interface_orientations();
+    let supported_orientations: Vec<_> = bundle
+        .device_family_array()
+        .into_iter()
+        .flat_map(|family| {
+            let mut supported = bundle.supported_interface_orientations(family);
+            if supported.is_empty() {
+                supported.push(bundle.initial_interface_orientation(family));
+            }
+            supported
+        })
+        .collect();
     let supports_portrait = supported_orientations
         .iter()
-        .any(|orientation| orientation.contains("Portrait"));
+        .any(|orientation| !orientation.is_landscape());
     let supports_landscape = supported_orientations
         .iter()
-        .any(|orientation| orientation.contains("Landscape"));
+        .any(|orientation| orientation.is_landscape());
     let orientation_capabilities =
         u32::from(supports_portrait) | (u32::from(supports_landscape) << 1);
     let (icon_rgba, icon_width, icon_height) = match bundle.load_icon(&fs) {
@@ -661,6 +671,7 @@ fn run_session<T: Iterator<Item = String>>(
     let user_options_path = paths::user_data_base_path().join(paths::USER_OPTIONS_FILE);
     match std::fs::File::open(&user_options_path) {
         Ok(file) => apply_options(file, user_options_path.display(), &mut options, app_id)?,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
         Err(err) => echo!(
             "Warning: Could not open {}: {}",
             user_options_path.display(),

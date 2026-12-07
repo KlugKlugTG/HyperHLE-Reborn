@@ -24,6 +24,7 @@ View options:
         --landscape-left means rotate 90° counterclockwise from portrait.
         --landscape-right means rotate 90° clockwise from portrait.
         --upside-down means rotate 180° from portrait (portrait upside-down).
+        Press F3 to rotate the virtual device clockwise during play on desktop.
 
         Usually apps that require landscape mode will tell HyperHLE about this,
         and it will automatically rotate the window, but some apps neglect to
