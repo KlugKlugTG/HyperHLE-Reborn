@@ -803,20 +803,9 @@ Other options:
         was enabled by an app-specific options file.
 
     --rotation-fix
-        Use UIKit's actual autorotation state to decide whether EAGL needs an
-        extra 180-degree presentation compensation. This fixes iPad games that
-        should only get the compensation when UIKit really rotated their root
-        view. Without this flag, HyperHLE keeps the legacy iPad/non-portrait
-        heuristic. Disabled globally; the bundled default-options file enables
-        this together with --fix-movie-player for GTA III. Also available as
-        "Rotation fix" in Settings > Graphics. The switch is off on a fresh
-        install: leaving it alone keeps the app-specific defaults, flipping
-        it (on or off) overrides them.
-
     --no-rotation-fix
-        Explicitly use the legacy iPad/non-portrait rotation heuristic, even if
-        the fix was enabled by an app-specific options file. Turning the
-        "Rotation fix" Settings switch off passes this flag.
+        Accepted for existing configurations. The EAGL presenter derives
+        orientation from the layer transform and the virtual display.
 
     --manual-ui-rotation
         Keep the root view in portrait coordinates for engines that rotate

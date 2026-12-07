@@ -215,6 +215,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
+    ui_orientation::window_removed(env, this);
     if let Some(key_window) = env.framework_state.uikit.ui_view.ui_window.key_window {
         if key_window == this {
             env.framework_state.uikit.ui_view.ui_window.key_window = None;

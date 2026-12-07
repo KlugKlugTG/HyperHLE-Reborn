@@ -6000,14 +6000,14 @@ fn rewrite_global_declaration(
         let mut function = false;
         for (j, &c) in p.as_bytes().iter().enumerate() {
             match c {
+                b'(' if depth == 0 => {
+                    function = true;
+                    break;
+                }
                 b'(' | b'[' => depth += 1,
                 b')' | b']' => depth -= 1,
                 b'=' if depth == 0 => {
                     eq = Some(j);
-                    break;
-                }
-                b'(' if depth == 0 => {
-                    function = true;
                     break;
                 }
                 _ => {}

@@ -26,7 +26,7 @@ const PLACEMENTS: [UIInterfaceOrientation; 4] = [
 #[derive(Default)]
 pub(super) struct State {
     interface: Option<UIInterfaceOrientation>,
-    active_controller: Option<(id, id)>,
+    active_controller: Option<(id, id, id)>,
     app_mask: Option<NSUInteger>,
     manually_set: bool,
     changing: bool,
@@ -128,6 +128,14 @@ pub(super) fn full_screen_presented(env: &mut Environment, window: id, animated:
     reconsider(env, window, Reason::Present, animated);
 }
 
+pub(super) fn window_removed(env: &mut Environment, window: id) {
+    let state = &mut env.framework_state.uikit.orientation;
+    if state.active_controller.is_some_and(|(active, _, _)| active == window) {
+        state.active_controller = None;
+        env.framework_state.uikit.autorotation_transform_applied = false;
+    }
+}
+
 fn reconsider(env: &mut Environment, window: id, reason: Reason, animated: bool) {
     if window == nil || env.options.manual_ui_rotation
         || env.framework_state.uikit.orientation.changing
@@ -141,7 +149,8 @@ fn reconsider(env: &mut Environment, window: id, reason: Reason, animated: bool)
 
     let modern = uses_modern_rotation(env);
     let controller = ui_window::orientation_controller(env, window, modern);
-    let active = (window, controller);
+    let view = if controller == nil { nil } else { super::ui_view_controller::loaded_view(env, controller) };
+    let active = (window, controller, view);
     if reason == Reason::Attach && env.framework_state.uikit.orientation.active_controller == Some(active) {
         return;
     }
@@ -181,7 +190,13 @@ fn choose_orientation(
         }
         let target = if reason == Reason::Device { physical? } else { previous };
         let supported: bool = msg![env; controller shouldAutorotateToInterfaceOrientation:target];
-        return supported.then_some(target);
+        if supported || reason == Reason::Device {
+            return supported.then_some(target);
+        }
+        let declared = env.bundle.supported_interface_orientations(env.device_family());
+        return declared.into_iter().map(for_device).filter(|&pose| pose != target).find(|&pose| {
+            msg![env; controller shouldAutorotateToInterfaceOrientation:pose]
+        });
     }
 
     if reason == Reason::Device && controller != nil {
@@ -222,6 +237,9 @@ fn choose_orientation(
 pub(super) fn set_status_bar(env: &mut Environment, target: UIInterfaceOrientation, animated: bool) {
     if device_for(target).is_none() || env.framework_state.uikit.orientation.changing {
         return;
+    }
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        log!("ROTATION-DIAG application requested status bar orientation {target}");
     }
     let window = ui_window::key_or_visible_window(env);
     if window != nil && !env.options.manual_ui_rotation {
@@ -270,7 +288,11 @@ fn transition(env: &mut Environment, window: id, controller: id, target: UIInter
     }
 }
 
-fn status_bar_notification(env: &mut Environment, name: &str, orientation: UIInterfaceOrientation) {
+fn status_bar_notification(
+    env: &mut Environment,
+    name: &'static str,
+    orientation: UIInterfaceOrientation,
+) {
     let app: id = msg_class![env; UIApplication sharedApplication];
     if app == nil {
         return;

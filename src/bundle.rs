@@ -533,7 +533,14 @@ impl Bundle {
     pub fn initial_interface_orientation(&self, family: DeviceFamily) -> DeviceOrientation {
         let supported = self.supported_interface_orientations(family);
         let legacy = orientations_for_key(&self.plist, "UIInterfaceOrientation", family);
-        select_initial_orientation(&supported, &legacy, DeviceOrientation::Portrait)
+        // Pose of the virtual device at launch. A landscape-only app can
+        // launch from the default landscape pose when it supports that side.
+        let default_pose = if !supported.is_empty() && supported.iter().all(|pose| pose.is_landscape()) {
+            DeviceOrientation::LandscapeRight
+        } else {
+            DeviceOrientation::Portrait
+        };
+        select_initial_orientation(&supported, &legacy, default_pose)
     }
 
     pub fn device_family_array(&self) -> Vec<DeviceFamily> {
