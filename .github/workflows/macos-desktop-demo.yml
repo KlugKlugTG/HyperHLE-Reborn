@@ -234,8 +234,19 @@ jobs:
           open -a "System Information" || true
           # Extra/fallback: a Terminal running sw_vers + system_profiler so
           # the macOS version and hardware are readable even if the other
-          # window fails to open.
-          osascript -e 'tell application "Terminal" to do script "sw_vers; echo; system_profiler SPHardwareDataType; echo; uname -a"' || true
+          # window fails to open. Written to a script file and opened with
+          # `open` (LaunchServices) — Apple Events `do script` produced only
+          # a blank login shell on the runner.
+          cat > "$OUT/show-system-info.command" <<'EOSI'
+          #!/bin/bash
+          sw_vers
+          echo
+          system_profiler SPHardwareDataType
+          echo
+          uname -a
+          EOSI
+          chmod +x "$OUT/show-system-info.command"
+          open -a Terminal "$OUT/show-system-info.command" || true
           osascript -e 'tell application "Terminal" to activate' || true
 
           for _ in $(seq 1 60); do
@@ -264,8 +275,10 @@ jobs:
           # No --scale-hack: on this runner's Apple Software Renderer,
           # --scale-hack=2 SIGSEGVs ~1.7s in (memset into bad memory; found
           # with an lldb probe — plain runs are stable). The window is scaled
-          # up by the Accessibility resize instead.
-          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs)
+          # up by the Accessibility resize instead. --skip-launch-image avoids
+          # the launch-image overlay (the upside-down Default@2x splash that
+          # stayed on screen for the whole run behind the live render loop).
+          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image)
           echo "Launching: ${tap_cmd[*]}"
           "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
           TAP_PID=$!
@@ -393,6 +406,43 @@ jobs:
 
           exit "$TAP_RC"
 
+      # TEMPORARY: launch-image/orientation probes, run AFTER the drive
+      # attempt (if: always() so a drive failure does not skip them) to show
+      # which flag combination makes the game visible.
+      - name: Probe launch-image and orientation variants
+        if: always() && !cancelled()
+        run: |
+          set -uo pipefail
+          OUT="$RUNNER_TEMP/desktop-demo"
+          PROBES="$OUT/probes"
+          mkdir -p "$PROBES"
+          BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
+          IPA="$RUNNER_TEMP/game.ipa"
+
+          probe() { # name wait_seconds emulator-args...
+            local name="$1" wait_s="$2"
+            shift 2
+            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
+            sleep 1
+            echo "=== probe: $name ==="
+            "$BIN" "$@" >"$PROBES/$name.log" 2>&1 &
+            local pid=$!
+            sleep "$wait_s"
+            local alive=no
+            if kill -0 "$pid" 2>/dev/null; then alive=yes; fi
+            screencapture -C -x "$PROBES/$name.png" 2>/dev/null || true
+            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
+            kill -9 "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
+          }
+
+          echo "probe results" > "$PROBES/summary.txt"
+          probe gd-skip-ll 22 "$IPA" --no-fullscreen --no-error-popup --skip-launch-image --landscape-left
+          probe gd-skip-lr 22 "$IPA" --no-fullscreen --no-error-popup --skip-launch-image --landscape-right
+          probe gd-plain-ll 22 "$IPA" --no-fullscreen --no-error-popup --landscape-left
+          cat "$PROBES/summary.txt"
+
       - name: Summarise the capture
         if: always()
         run: |
@@ -479,7 +529,13 @@ jobs:
           mkdir -p "$DEST"
           cp -R "$OUT/desktop-shots" "$DEST/desktop-shots" 2>/dev/null || true
           cp -R "$OUT/tap" "$DEST/tap" 2>/dev/null || true
+          cp -R "$OUT/probes" "$DEST/probes" 2>/dev/null || true
           rm -f "$DEST"/tap/*.mov "$DEST"/*.mov 2>/dev/null || true
+          for big in "$DEST/probes"/*.log; do
+            if [ -f "$big" ] && [ "$(wc -c < "$big")" -gt 400000 ]; then
+              head -c 400000 "$big" > "$big.trim" && mv "$big.trim" "$big"
+            fi
+          done
           for f in system-info.txt window-layout.txt screen-size.txt \
                    capture-stats.txt video-info.txt tap-run.txt tap-rc.txt ax.log \
                    screencapture-video.log screencapture-still.log ffmpeg.log; do
