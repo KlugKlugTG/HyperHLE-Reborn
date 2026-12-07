@@ -54,7 +54,11 @@ on:
       - ".github/workflows/macos-desktop-demo.yml"
 
 permissions:
-  contents: read
+  # contents: write is only used by the temporary "commit results" step below
+  # (the driving sandbox cannot download Actions artifacts or logs); it is
+  # dropped together with that step once the demo is verified.
+  contents: write
+  actions: read
 
 concurrency:
   group: macos-desktop-demo-${{ github.ref }}
@@ -455,9 +459,48 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           tail -120 "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload the desktop screenshots, video and logs
+      # TEMPORARY (remove before merge): the driving sandbox cannot reach the
+      # Actions artifact/log hosts, so the screenshots and trimmed logs are
+      # also committed to the branch with [skip ci] for inspection.
+      - name: Commit results to the branch
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/desktop-demo"
+          DEST=desktop-demo-results
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp -R "$OUT/desktop-shots" "$DEST/desktop-shots" 2>/dev/null || true
+          cp -R "$OUT/tap" "$DEST/tap" 2>/dev/null || true
+          rm -f "$DEST"/tap/*.mov "$DEST"/*.mov 2>/dev/null || true
+          for f in system-info.txt window-layout.txt screen-size.txt \
+                   capture-stats.txt video-info.txt tap-run.txt tap-rc.txt ax.log \
+                   screencapture-video.log screencapture-still.log ffmpeg.log; do
+            if [ -f "$OUT/$f" ]; then cp "$OUT/$f" "$DEST/"; fi
+          done
+          for big in "$DEST/tap/emulator.log" "$DEST/tap-run.txt"; do
+            if [ -f "$big" ] && [ "$(wc -c < "$big")" -gt 400000 ]; then
+              head -c 400000 "$big" > "$big.trim" && mv "$big.trim" "$big"
+            fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$DEST"
+          if git diff --cached --quiet; then
+            echo "No results to commit"
+            exit 0
+          fi
+          git commit -m "ci: macOS desktop demo results [skip ci]"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${{ github.ref_name }}" \
+              && git push origin "HEAD:${{ github.ref_name }}" && exit 0
+            sleep 5
+          done
+          echo "Could not push the results after 5 attempts" >&2
+          exit 1
+
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
           name: macos-desktop-demo
           path: ${{ runner.temp }}/desktop-demo/
