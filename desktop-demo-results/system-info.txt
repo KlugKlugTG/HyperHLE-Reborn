@@ -1,0 +1,25 @@
+ProductName:		macOS
+ProductVersion:		15.7.9
+BuildVersion:		24G830
+
+Hardware:
+
+    Hardware Overview:
+
+      Model Name: Mac mini
+      Model Identifier: Macmini6,2
+      Processor Name: Unknown
+      Processor Speed: 3.19 GHz
+      Number of Processors: 1
+      Total Number of Cores: 4
+      L2 Cache (per Core): 256 KB
+      L3 Cache: 12 MB
+      Memory: 14 GB
+      System Firmware Version: 1.00
+      OS Loader Version: 583~2317
+      Serial Number (system): C02J82FEG1HW
+      Hardware UUID: 4203018E-580F-C1B5-9525-B745CECA79EB
+      Provisioning UDID: 4203018E-580F-C1B5-9525-B745CECA79EB
+
+
+Darwin iad01-dz253-4fcae875-3cd8-42fc-acb3-2089aa75d431-CA2B6B3E02E1.local 24.6.0 Darwin Kernel Version 24.6.0: Tue Jul 21 20:50:07 PDT 2026; root:xnu-11417.140.69.711.44~1/RELEASE_X86_64 x86_64
