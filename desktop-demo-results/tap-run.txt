@@ -1,26 +1,14 @@
-FAIL: emulator window never appeared (exit code -11); log: /Users/runner/work/_temp/desktop-demo/tap/emulator.log
-[   0.97] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-[   0.97] HyperHLE::gles: Trying: Native OpenGL ES 2.0
-[   0.97] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
-[   0.97] HyperHLE::gles: Trying: OpenGL ES 2.0 on OpenGL 3.3 Core (used for OpenGL ES 2.0)
-[   0.97] HyperHLE::gles: => Success!
-[   0.98] HyperHLE::frameworks::opengles::eagl: Driver info: 4.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
-[   0.98] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
-[   0.99] Unhandled EXC_BAD_ACCESS at rip 0x007ff801fab91d
-[   0.99] HyperHLE: FATAL: native host crash: SIGSEGV at address 0x11109d000 — the signal alone does not identify the root cause. Check preceding panic, loader and guest-fault messages. The process will now terminate.
-[   0.99] last guest PC: 0x3000a004, LR: 0x3000a000
-[   0.99] aborting thread: name="main" tid=140704262574464
-[   0.99] last host call: _objc_msgSend (guest thread 0): r0=0x30026540 r1=0x36ec44 r2=0x30026e40 r3=0x40 r4=0x3fb060 r5=0x30026540 r6=0x4 r7=0xffeffe6c
-[   0.99] native backtrace (11 frames):
-[   0.99]   #0: 0x101f96f41
-[   0.99]   #1: 0x7ff801fab31d
-[   0.99]   #2: 0x0
-[   0.99]   #3: 0x7ffb0659358d
-[   0.99]   #4: 0x7ffb0658b4e7
-[   0.99]   #5: 0x7ffb0658d82b
-[   0.99]   #6: 0x7ffb06436a48
-[   0.99]   #7: 0x1016f480f
-[   0.99]   #8: 0x1016f4350
-[   0.99]   #9: 0x1016f309f
-[   0.99]   #10: 0x1012ab409
-[   0.99] recent guest PCs: 0x300239a4 0x300239a4 0x300239b4 0x300239a4 0x300239a4 0x300239a4 0x30023494 0x300234a4 0x30023214 0x30023224 0x30023464 0x300234e4 0x300239a4 0x300234e4 0x300239c4 0x300239a4 0x30023a54 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x300239a4 0x3000a004
+step 0: screenshot step00.png
+step 1: screenshot step01.png, 1 tap(s) (0.50,0.50)
+step 2: screenshot step02.png
+step 3: screenshot step03.png, 1 tap(s) (0.50,0.50)
+step 4: screenshot step04.png, 1 tap(s) (0.50,0.50)
+step 5: screenshot step05.png
+step 6: screenshot step06.png, 1 tap(s) (0.50,0.50)
+step 7: screenshot step07.png, 1 tap(s) (0.50,0.50)
+step 8: screenshot step08.png, 1 tap(s) (0.50,0.50)
+step 9: screenshot step09.png
+Render FPS reports: 74, last: [55.69, 53.7, 52.03, 45.91, 47.43]
+FAIL: final frame is unchanged from the first screenshot
+Touch delivery: 6 begin(s), 6 end(s)
+FAIL

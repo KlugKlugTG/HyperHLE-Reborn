@@ -1,4 +1,4 @@
-emulator:   {20, 41} size {1075 x 744}
-sysinfo:    {1111, 41} size {789 x 466}
-terminal:   {1111, 523} size {789 x 533}
-Emulator window placed: 0
+emulator:   {20, 41} size {820 x 574}
+sysinfo:    {856, 41} size {1044 x 466}
+terminal:   {856, 523} size {1044 x 533}
+Emulator window placed: 1
