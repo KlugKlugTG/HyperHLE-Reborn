@@ -1,0 +1,110 @@
+name: Game orientation diagnostics
+
+on:
+  push:
+    branches: [fix/uikit-interface-orientation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: -C link-arg=-latomic
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.games.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: games
+        run: |
+          echo "matrix=$(jq -c '{include: map({game: .id, draft: has("release")})}' dev-scripts/compatibility/games.json)" >> "$GITHUB_OUTPUT"
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: cargo build --release --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle ../emulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orientation-emulator
+          path: emulator/
+
+  games:
+    needs: [build, fixtures]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write # The existing draft-release game fixtures require write access to read.
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: ${{ fromJSON(needs.fixtures.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: orientation-emulator
+          path: emulator
+      - name: Install virtual display tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/touchHLE
+      - name: Record orientation and rendering
+        env:
+          GAME: ${{ matrix.game }}
+          GH_TOKEN: ${{ matrix.draft && github.token || '' }}
+        run: python3 dev-scripts/compatibility/run-orientation.py "$GAME"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orientation-${{ matrix.game }}
+          path: results/${{ matrix.game }}/
+          if-no-files-found: error
+
+  summary:
+    if: always() && needs.build.result == 'success'
+    needs: [build, games]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: orientation-*
+          path: collected
+      - name: Summarize launch and device rotations
+        run: |
+          python3 dev-scripts/compatibility/run-orientation.py --summary collected | tee orientation-results.md
+          cat orientation-results.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orientation-results-table
+          path: orientation-results.md
