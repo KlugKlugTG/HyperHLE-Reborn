@@ -7,7 +7,7 @@
 
 use crate::dyld::FunctionExports;
 use crate::export_c_func;
-use crate::mem::{ConstPtr, ConstVoidPtr, MutVoidPtr};
+use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr};
 use crate::Environment;
 
 type DNSServiceErrorType = i32;
@@ -34,7 +34,34 @@ fn DNSServiceRefSockFD(_env: &mut Environment, _sdRef: MutVoidPtr) -> DNSService
     kDNSServiceErr_Unsupported
 }
 
+fn DNSServiceNATPortMappingCreate(
+    env: &mut Environment,
+    sd_ref: MutPtr<MutVoidPtr>,
+    _flags: u32,
+    _interface_index: u32,
+    _protocol: u32,
+    _internal_port: u16,
+    _external_port: u16,
+    _ttl: u32,
+    _callback: ConstVoidPtr,
+    _context: MutVoidPtr,
+) -> DNSServiceErrorType {
+    if !sd_ref.is_null() {
+        env.mem.write(sd_ref, MutVoidPtr::null());
+    }
+    kDNSServiceErr_Unsupported
+}
+
+fn DNSServiceProcessResult(_env: &mut Environment, _sd_ref: MutVoidPtr) -> DNSServiceErrorType {
+    kDNSServiceErr_Unsupported
+}
+
+fn DNSServiceRefDeallocate(_env: &mut Environment, _sd_ref: MutVoidPtr) {}
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(DNSServiceBrowse(_, _, _, _, _, _, _)),
     export_c_func!(DNSServiceRefSockFD(_)),
+    export_c_func!(DNSServiceNATPortMappingCreate(_, _, _, _, _, _, _, _, _)),
+    export_c_func!(DNSServiceProcessResult(_)),
+    export_c_func!(DNSServiceRefDeallocate(_)),
 ];

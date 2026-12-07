@@ -226,8 +226,22 @@ fn exc_server(
     0 // FALSE
 }
 
+/// `mach_msg_server` is the convenience receive/demux loop from libSystem.
+/// The emulator has no guest server-loop scheduler yet, so fail explicitly
+/// rather than leaving a NULL return trampoline at the import site.
+fn mach_msg_server(
+    _env: &mut Environment,
+    _demux: MutVoidPtr,
+    _max_size: u32,
+    _receive_port: u32,
+    _options: i32,
+) -> i32 {
+    MACH_RCV_INVALID_NAME
+}
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(mach_msg(_, _, _, _, _, _, _)),
+    export_c_func!(mach_msg_server(_, _, _, _)),
     export_c_func!(exc_server(_, _)),
 ];
 

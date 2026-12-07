@@ -55,6 +55,46 @@ fn CFRunLoopTimerCreate(
     callout: CFRunLoopTimerCallBack,
     context_ptr: MutPtr<CFRunLoopTimerContext>,
 ) -> CFRunLoopTimerRef {
+    create_timer(
+        env,
+        allocator,
+        fire_date,
+        interval,
+        callout,
+        context_ptr,
+        MutVoidPtr::null(),
+    )
+}
+
+fn CFRunLoopTimerCreateWithHandler(
+    env: &mut Environment,
+    allocator: CFAllocatorRef,
+    fire_date: CFAbsoluteTime,
+    interval: CFTimeInterval,
+    _flags: CFOptionFlags,
+    _order: CFIndex,
+    handler: MutVoidPtr,
+) -> CFRunLoopTimerRef {
+    create_timer(
+        env,
+        allocator,
+        fire_date,
+        interval,
+        GuestFunction::null_ptr(),
+        MutPtr::null(),
+        handler,
+    )
+}
+
+fn create_timer(
+    env: &mut Environment,
+    allocator: CFAllocatorRef,
+    fire_date: CFAbsoluteTime,
+    interval: CFTimeInterval,
+    callout: CFRunLoopTimerCallBack,
+    context_ptr: MutPtr<CFRunLoopTimerContext>,
+    handler: MutVoidPtr,
+) -> CFRunLoopTimerRef {
     // Apple's documentation says flags and order are currently ignored.
     assert!(allocator == kCFAllocatorDefault || env.mem.read(allocator).is_system_default()); // unimplemented
 
@@ -72,7 +112,7 @@ fn CFRunLoopTimerCreate(
     };
 
     let target: id = msg_class![env; _touchHLE_CFTimerTarget alloc];
-    let target: id = msg![env; target initWithCallout:callout info:info];
+    let target: id = msg![env; target initWithCallout:callout info:info handler:handler];
 
     let selector = env.objc.lookup_selector_or_register("timerFireMethod:", &mut env.mem);
 
@@ -91,13 +131,17 @@ fn CFRunLoopTimerCreate(
     retain(env, timer)
 }
 
-pub const FUNCTIONS: FunctionExports = &[export_c_func!(CFRunLoopTimerCreate(_, _, _, _, _, _, _))];
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFRunLoopTimerCreate(_, _, _, _, _, _, _)),
+    export_c_func!(CFRunLoopTimerCreateWithHandler(_, _, _, _, _, _)),
+];
 
 /// Belongs to _touchHLE_CFTimerTarget
 #[derive(Default)]
 struct CFTimerTargetHostObject {
     callout: GuestFunction,
     info: MutVoidPtr,
+    handler: MutVoidPtr,
 }
 impl HostObject for CFTimerTargetHostObject {}
 
@@ -112,24 +156,35 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::new(CFTimerTargetHostObject {
         callout: GuestFunction::null_ptr(),
-        info: MutVoidPtr::null()
+        info: MutVoidPtr::null(),
+        handler: MutVoidPtr::null()
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
-- (id)initWithCallout:(GuestFunction)callout info:(MutVoidPtr)info {
+- (id)initWithCallout:(GuestFunction)callout info:(MutVoidPtr)info handler:(MutVoidPtr)handler {
     let host_object: &mut CFTimerTargetHostObject = env.objc.borrow_mut(this);
     host_object.callout = callout;
     host_object.info = info;
+    host_object.handler = handler;
     this
 }
 
 - (())timerFireMethod:(id)timer { // NSTimer *
     let &CFTimerTargetHostObject {
         callout,
-        info
+        info,
+        handler,
     } = env.objc.borrow(this);
-    () = callout.call_from_host(env, (timer, info));
+    if !handler.is_null() {
+        let invoke_ptr = env.mem.read(handler.cast::<u32>() + 3u32);
+        if invoke_ptr != 0 {
+            let invoke = GuestFunction::from_addr_with_thumb_bit(invoke_ptr);
+            let _: () = invoke.call_from_host(env, (handler, timer));
+        }
+    } else {
+        () = callout.call_from_host(env, (timer, info));
+    }
 }
 
 @end

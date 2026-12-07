@@ -67,6 +67,7 @@ pub mod ui_custom_object;
 pub mod ui_device;
 pub mod ui_document;
 pub mod ui_event;
+pub mod ui_feedback_generator;
 pub mod ui_bezier_path;
 pub mod ui_font;
 pub mod ui_geometry;
@@ -961,6 +962,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ui_device::CLASSES,
         ui_document::CLASSES,
         ui_event::CLASSES,
+        ui_feedback_generator::CLASSES,
         ui_font::CLASSES,
         ui_gesture_recognizer::CLASSES,
         ui_image::CLASSES,
