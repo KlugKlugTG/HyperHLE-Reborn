@@ -96,7 +96,7 @@ jobs:
           Xvfb :99 -screen 0 1280x960x24 -ac > results/xvfb.log 2>&1 &
           sleep 2
           glxinfo -B > results/renderer.txt
-          chmod +x emulator/touchHLE
+          chmod +x emulator/HyperHLE
           cat > results/crash.gdb <<'GDB'
           set pagination off
           set confirm off
@@ -130,7 +130,7 @@ jobs:
           GDB
           cat > results/debug-emulator <<'SH'
           #!/bin/bash
-          gdb -q -nx -batch -return-child-result -x "$GITHUB_WORKSPACE/results/crash.gdb" --args "$GITHUB_WORKSPACE/emulator/touchHLE" "$@" &
+          gdb -q -nx -batch -return-child-result -x "$GITHUB_WORKSPACE/results/crash.gdb" --args "$GITHUB_WORKSPACE/emulator/HyperHLE" "$@" &
           debugger=$!
           echo "$debugger" > "$GITHUB_WORKSPACE/results/gdb.pid"
           wrapper=$$

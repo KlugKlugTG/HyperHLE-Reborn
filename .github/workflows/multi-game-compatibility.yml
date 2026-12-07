@@ -52,7 +52,7 @@ jobs:
         with:
           cmakeVersion: "~3.29.0"
       - run: cargo build --release --locked
-      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle ../emulator
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
       - uses: actions/upload-artifact@v4
         with:
           name: compatibility-emulator
@@ -76,7 +76,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 pulseaudio pulseaudio-utils
-          chmod +x emulator/touchHLE
+          chmod +x emulator/HyperHLE
       - name: Download and run game
         env:
           GAME: ${{ matrix.game }}

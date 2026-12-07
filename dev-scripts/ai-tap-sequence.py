@@ -55,7 +55,7 @@ FPS_RE = re.compile(r"(?:EAGLContext .*|Core Animation compositor) FPS: ([0-9.]+
 FRAME_TIMES_RE = re.compile(r"FRAME-TIMES context=(\S+) ms=([0-9.,]+)")
 
 
-def find_window(process_id=None, pid_hint_title="touchHLE"):
+def find_window(process_id=None, pid_hint_title="HyperHLE"):
     if sys.platform == "win32":
         found = []
         fallback = []
@@ -349,12 +349,12 @@ def main():
     p.add_argument("app")
     repo_root = Path(__file__).resolve().parent.parent
     default_exe = repo_root / "target" / "release" / (
-        "touchHLE.exe" if sys.platform == "win32" else "touchHLE"
+        "HyperHLE.exe" if sys.platform == "win32" else "HyperHLE"
     )
     p.add_argument("--exe", default=str(default_exe))
     p.add_argument("--cwd", default=str(repo_root))
     p.add_argument("--out", default="tap-test-out")
-    p.add_argument("--window-title", default="touchHLE",
+    p.add_argument("--window-title", default="HyperHLE",
                    help="Fallback window title when --exe launches an emulator child")
     p.add_argument("--step", action="append", default=[])
     p.add_argument("--final-wait", type=float, default=10.0)

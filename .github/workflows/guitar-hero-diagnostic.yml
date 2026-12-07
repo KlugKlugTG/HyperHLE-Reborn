@@ -100,13 +100,13 @@ jobs:
         run: |
           set -o pipefail
           cargo build --release --locked 2>&1 | tee build.log
-          ls -la target/release/touchHLE
+          ls -la target/release/HyperHLE
 
       - name: Create the Linux bundle
         run: |
           cd dev-scripts
-          ./make-linux-bundle.sh ../target/release/touchHLE
-          mv touchHLE_linux_bundle ../emulator
+          ./make-linux-bundle.sh ../target/release/HyperHLE
+          mv HyperHLE_linux_bundle ../emulator
           ls -la ../emulator/
 
       - name: Download the game on the runner
@@ -209,7 +209,7 @@ jobs:
           rm -rf run-headless && cp -r emulator run-headless
           set +e
           ( cd run-headless && TOUCHHLE_TRACE_HEADLESS_CALLERS=1 \
-            timeout "${{ inputs.run_seconds || '90' }}s" ./touchHLE \
+            timeout "${{ inputs.run_seconds || '90' }}s" ./HyperHLE \
               "$GAME_DIR/game.ipa" --headless --no-error-popup --print-fps \
             > "$GITHUB_WORKSPACE/results/headless-stdout.txt" 2>&1 )
           echo "headless exit status: $?" >> results/headless-stdout.txt
@@ -221,7 +221,7 @@ jobs:
           mkdir -p results
           rm -rf run-dump && cp -r emulator run-dump
           set +e
-          ( cd run-dump && timeout 90s ./touchHLE "$GAME_DIR/game.ipa" --headless --no-error-popup \
+          ( cd run-dump && timeout 90s ./HyperHLE "$GAME_DIR/game.ipa" --headless --no-error-popup \
               --dump=linking-info --dump-file="$GITHUB_WORKSPACE/results/linking-info.json" \
             > "$GITHUB_WORKSPACE/results/dump-stdout.txt" 2>&1 )
           echo "dump exit status: $?" >> results/dump-stdout.txt
@@ -278,7 +278,7 @@ jobs:
           set +e
           timeout 420s xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py "$GAME_DIR/game.ipa" \
-              --exe "$GITHUB_WORKSPACE/run-x11/touchHLE" \
+              --exe "$GITHUB_WORKSPACE/run-x11/HyperHLE" \
               --cwd "$GITHUB_WORKSPACE/run-x11" \
               --out "$GITHUB_WORKSPACE/results/shots" \
               "${tap_args[@]}" --final-wait 5 --require-nonblack-frame \

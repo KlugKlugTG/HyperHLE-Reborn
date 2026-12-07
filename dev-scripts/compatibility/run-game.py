@@ -150,7 +150,7 @@ def describe_frames(out):
 
 def observe(game, ipa, out, temp, result):
     emulator = ROOT / "emulator"
-    exe = str(emulator / "touchHLE")
+    exe = str(emulator / "HyperHLE")
     headless = temp / "headless"
     shutil.copytree(emulator, headless)
     env = dict(os.environ, ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
@@ -160,7 +160,7 @@ def observe(game, ipa, out, temp, result):
     env.pop("GH_TOKEN", None)
     display = ["xvfb-run", "-a", "-s", "-screen 0 1280x960x24"]
     result["headless_exit"] = run_logged(
-        [*display, "timeout", "--kill-after=5s", "30s", str(headless / "touchHLE"),
+        [*display, "timeout", "--kill-after=5s", "30s", str(headless / "HyperHLE"),
          str(ipa), "--headless", "--no-error-popup", "--print-fps"],
         out / "headless.log", cwd=headless, env=env,
     )
