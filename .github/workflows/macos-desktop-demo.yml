@@ -156,84 +156,6 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY (remove once the startup crash is understood): the windowed
-      # emulator SIGSEGVs ~1.7s in on this runner (all existing macOS tests run
-      # --headless, so this path has no CI coverage). Run the same launch under
-      # lldb for a symbolicated backtrace, then quick control probes.
-      - name: Probe the windowed startup crash
-        env:
-          DRIVE_ARGS: --no-fullscreen --no-error-popup --device-family=iphone-3gs --scale-hack=2
-        run: |
-          set -uo pipefail
-          OUT="$RUNNER_TEMP/desktop-demo"
-          PROBES="$OUT/probes"
-          mkdir -p "$PROBES"
-          BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
-          IPA="$RUNNER_TEMP/game.ipa"
-
-          kill_emulator() {
-            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
-            sleep 1
-            pkill -9 -f 'target/release/HyperHLE' 2>/dev/null || true
-          }
-
-          probe() { # name wait_seconds emulator-args...
-            local name="$1" wait_s="$2"
-            shift 2
-            echo "=== probe: $name ==="
-            "$BIN" "$@" >"$PROBES/$name.log" 2>&1 &
-            local pid=$!
-            sleep "$wait_s"
-            local alive=no
-            if kill -0 "$pid" 2>/dev/null; then alive=yes; fi
-            local wins=0
-            wins="$(osascript -e 'tell application "System Events" to tell process "HyperHLE" to count of windows' 2>/dev/null || echo 0)"
-            screencapture -C -x "$PROBES/$name.png" 2>/dev/null || true
-            echo "$name: alive=$alive windows=$wins"
-            echo "$name alive=$alive windows=$wins" >>"$PROBES/summary.txt"
-            kill "$pid" 2>/dev/null || true
-            sleep 1
-            kill -9 "$pid" 2>/dev/null || true
-            wait "$pid" 2>/dev/null || true
-            kill_emulator
-          }
-
-          # 0. Symbolicated backtrace: the crash lands ~1.7s in, so lldb's
-          # `run` stops on EXC_BAD_ACCESS and `bt all` names the frames.
-          echo "=== lldb batch run (expect the startup crash) ===" | tee "$PROBES/summary.txt"
-          if command -v lldb >/dev/null 2>&1; then
-            lldb --batch -o run -o 'bt all' -o quit -- "$BIN" "$IPA" $DRIVE_ARGS \
-              >"$PROBES/lldb-bt.txt" 2>&1 &
-            LLDB_PID=$!
-            for _ in $(seq 1 45); do
-              kill -0 "$LLDB_PID" 2>/dev/null || break
-              sleep 1
-            done
-            kill "$LLDB_PID" 2>/dev/null || true
-            sleep 1
-            kill_emulator
-            grep -E 'stop reason|frame #|error:' "$PROBES/lldb-bt.txt" | head -60 || true
-          else
-            echo "lldb not found" | tee -a "$PROBES/summary.txt"
-          fi
-
-          # 1. Control probes: does ANY windowed run survive, and which
-          #    flags change GD's behaviour?
-          probe picker 12                                   # windowed UI, no game
-          probe gd-drive-args 12 "$IPA" $DRIVE_ARGS         # sanity: expect crash
-          probe gd-plain 12 "$IPA" --no-fullscreen --no-error-popup
-          probe gd-fix-tex 12 "$IPA" $DRIVE_ARGS --fix-texture-min-filter
-          probe gd-headless 12 "$IPA" $DRIVE_ARGS --headless
-          ( unset ALSOFT_DRIVERS
-            probe gd-no-alsft 12 "$IPA" $DRIVE_ARGS )
-
-          echo "=== probe summary ==="
-          cat "$PROBES/summary.txt"
-          for f in "$PROBES"/*.log; do
-            echo "--- $f (tail) ---"
-            tail -6 "$f"
-          done
-
       - name: Open the system info windows and drive the game
         env:
           TAP_STEPS: ${{ inputs.tap_steps || '30:- 4:0.5,0.5 6:- 4:0.5,0.5 3:0.5,0.5 6:- 3:0.5,0.5 3:0.5,0.5 3:0.5,0.5 5:-' }}
@@ -286,6 +208,9 @@ jobs:
           EMU_Y=$((MENU_H + 16))
           EMU_W=$((SW * 56 / 100))
           if [ "$EMU_W" -lt 360 ]; then EMU_W=360; fi
+          # The guest renders at 480x320 (no scale-hack, see below); keep the
+          # upscale to ~1.7x max so the picture stays reasonably crisp.
+          if [ "$EMU_W" -gt 820 ]; then EMU_W=820; fi
           # 3:2 landscape game content plus a ~28pt title bar.
           EMU_FRAME_H=$((EMU_W * 2 / 3 + 28))
           MAX_H=$((SH - EMU_Y - 16))
@@ -336,7 +261,11 @@ jobs:
           for step in "${STEPS[@]}"; do
             tap_cmd+=(--step "$step")
           done
-          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --scale-hack=2)
+          # No --scale-hack: on this runner's Apple Software Renderer,
+          # --scale-hack=2 SIGSEGVs ~1.7s in (memset into bad memory; found
+          # with an lldb probe — plain runs are stable). The window is scaled
+          # up by the Accessibility resize instead.
+          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs)
           echo "Launching: ${tap_cmd[*]}"
           "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
           TAP_PID=$!
@@ -550,13 +479,7 @@ jobs:
           mkdir -p "$DEST"
           cp -R "$OUT/desktop-shots" "$DEST/desktop-shots" 2>/dev/null || true
           cp -R "$OUT/tap" "$DEST/tap" 2>/dev/null || true
-          cp -R "$OUT/probes" "$DEST/probes" 2>/dev/null || true
           rm -f "$DEST"/tap/*.mov "$DEST"/*.mov 2>/dev/null || true
-          for big in "$DEST/probes"/*.log "$DEST/probes"/*.txt; do
-            if [ -f "$big" ] && [ "$(wc -c < "$big")" -gt 400000 ]; then
-              head -c 400000 "$big" > "$big.trim" && mv "$big.trim" "$big"
-            fi
-          done
           for f in system-info.txt window-layout.txt screen-size.txt \
                    capture-stats.txt video-info.txt tap-run.txt tap-rc.txt ax.log \
                    screencapture-video.log screencapture-still.log ffmpeg.log; do
