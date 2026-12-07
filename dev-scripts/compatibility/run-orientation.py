@@ -85,7 +85,7 @@ def observe(ipa, temp, out, result):
     executable = str(runtime / "touchHLE")
     env = dict(os.environ, ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
                RUST_BACKTRACE="full", TOUCHHLE_TRACE_HEADLESS_CALLERS="1",
-               TOUCHHLE_FRAME_TIMES="1", TOUCHHLE_STALL_DIAG="1",
+               TOUCHHLE_FRAME_TIMES="1", TOUCHHLE_STALL_DIAG="1", TOUCHHLE_TRACE_OPEN_FAILED="1",
                TOUCHHLE_DIAG_ORIENTATION_SEQUENCE="1", TOUCHHLE_TRACE_PRESENT_ROUTE="1")
     env.pop("GH_TOKEN", None)
     # The old trace queried legacy controllers twice. Keep the baseline

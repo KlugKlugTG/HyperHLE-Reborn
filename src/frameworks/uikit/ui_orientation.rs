@@ -184,6 +184,13 @@ fn choose_orientation(
     if reason == Reason::Device && (physical.is_none() || physical == Some(previous)) {
         return None;
     }
+    // The legacy status-bar setter locks manual orientation until UIKit
+    // takes over layout. The app can still respond to the device notification.
+    if env.framework_state.uikit.orientation.manually_set
+        && (controller == nil || (!modern && reason == Reason::Device))
+    {
+        return None;
+    }
     if !modern {
         if controller == nil {
             return None;
@@ -204,9 +211,6 @@ fn choose_orientation(
         if !should {
             return None;
         }
-    }
-    if controller == nil && env.framework_state.uikit.orientation.manually_set {
-        return None;
     }
     let mut mask = app_mask(env, window);
     if controller != nil {
@@ -274,6 +278,9 @@ fn transition(env: &mut Environment, window: id, controller: id, target: UIInter
     let pose = display_pose(env);
     if controller != nil {
         ui_window::layout_oriented_view(env, window, controller, pose, changed.then_some(duration));
+        if env.framework_state.uikit.autorotation_transform_applied {
+            env.framework_state.uikit.orientation.manually_set = false;
+        }
     } else {
         env.framework_state.uikit.autorotation_transform_applied = false;
     }

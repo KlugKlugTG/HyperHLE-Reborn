@@ -96,7 +96,7 @@ jobs:
       - name: Install virtual display tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
           chmod +x emulator/touchHLE
       - name: Record orientation and rendering
         env:
