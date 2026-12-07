@@ -6,7 +6,7 @@
 //! UIKit feedback-generator classes. HyperHLE has no haptic device, but these
 //! generators are routinely created by UI code; make them safe no-op objects.
 
-use crate::objc::{objc_classes, ClassExports, NSZonePtr};
+use crate::objc::{id, objc_classes, ClassExports, NSZonePtr};
 
 pub const CLASSES: ClassExports = objc_classes! {
 (env, this, _cmd);

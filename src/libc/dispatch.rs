@@ -1324,7 +1324,7 @@ fn dispatch_data_apply(
     let buffer = if bytes.is_empty() {
         crate::mem::MutPtr::<u8>::null()
     } else {
-        let p = env.mem.alloc(bytes.len() as u32);
+        let p = env.mem.alloc(bytes.len() as u32).cast::<u8>();
         env.mem
             .bytes_at_mut(p, bytes.len() as u32)
             .copy_from_slice(&bytes);
