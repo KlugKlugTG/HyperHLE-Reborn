@@ -68,7 +68,13 @@ env:
 
 jobs:
   desktop-demo:
-    runs-on: macos-15
+    # macos-15-intel, not macos-15: the hosted macOS arm64 pool kept failing
+    # to acquire a runner ("The job was not acquired by Runner of type hosted
+    # even after multiple attempts - capacity constraints, macOS arm64"), while
+    # the release workflow's macos-15-intel jobs acquire and pass normally.
+    # Everything here (screencapture, System Events, CGEvent taps, ffmpeg)
+    # works the same on the Intel image.
+    runs-on: macos-15-intel
     timeout-minutes: 150
     steps:
       - name: Checkout HyperHLE
