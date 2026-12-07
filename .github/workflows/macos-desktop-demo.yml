@@ -1,0 +1,458 @@
+name: macOS desktop demo
+
+# Build the emulator on a macOS runner and run Geometry Dash v1.81 in a
+# WINDOW on the runner's real desktop (not headless, not fullscreen), with
+# the Mac's own information visible next to it:
+#
+#   * "System Information" (open -a "System Information") top-right, showing
+#     the hardware overview - model, chip/CPU, memory - exactly as the
+#     runner VM reports it;
+#   * a Terminal window bottom-right running `sw_vers` and
+#     `system_profiler SPHardwareDataType` as a fallback/extra, so the macOS
+#     version and hardware are readable even if one of the two windows is
+#     missing;
+#
+# dev-scripts/ai-tap-sequence.py starts the emulator, walks the game from
+# boot to its menu and into gameplay (centre taps: menu play button, level
+# card, then jump taps), while the workflow takes FULL-DESKTOP screenshots
+# (screencapture -C -x) after every step and records the whole desktop for
+# 60 seconds (screencapture -C -k -V 60, which shows the cursor and click
+# ripples). Everything - screenshots, video, per-step window captures, the
+# emulator log and the system info - is uploaded as a workflow artifact.
+#
+# Evidence that this works on hosted macOS runners (found with
+# `gh search code` via `gh api 'search/code?...'`, this gh build has no
+# `gh search code` subcommand):
+#   * DietPi/utm.yml records full-desktop `screencapture -x` screenshots
+#     of a running VM on every macos runner;
+#   * crmne/zapfast ci.yml captures its app window with `screencapture -x`;
+#   * shamil-mubarakshin/tests-repository macos-screencapture.yml records
+#     `.mov` video with `screencapture -T0 -V 10` on macos-11/12/13;
+#   * Joeey1116/simdeck-sim-companion mac-review-recording.yml positions
+#     app windows with System Events (osascript), records with ffmpeg
+#     avfoundation and drives UI with cliclick - all on a hosted runner;
+#   * j92580498-max/MinecraftPE-macOS macos-build.yml launches an app and
+#     screenshots the desktop with `screencapture -x -t png`.
+# If the screencapture video comes out missing/too small (Screen Recording
+# TCC), the workflow falls back to ffmpeg + avfoundation; if that also
+# fails, the per-step window captures from ai-tap-sequence.py still prove
+# the game is running.
+#
+# The game IPA is downloaded ONLY inside the CI runner; nothing is
+# compiled or executed outside GitHub Actions.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tap_steps:
+        description: Space-separated WAIT:X,Y steps for dev-scripts/ai-tap-sequence.py (- = screenshot only)
+        type: string
+        default: "30:- 4:0.5,0.5 6:- 4:0.5,0.5 3:0.5,0.5 6:- 3:0.5,0.5 3:0.5,0.5 3:0.5,0.5 5:-"
+  push:
+    branches: ["arena/59b3e90d-hyperhle-reborn"]
+    paths:
+      - ".github/workflows/macos-desktop-demo.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-desktop-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IPA_URL: "https://archive.org/download/woodys-ipa/RobTop/Geometry%20Dash%20v1.81.ipa"
+  # The runner is a virtual machine; keep OpenAL quiet instead of waiting
+  # for an audio device that may not exist.
+  ALSOFT_DRIVERS: "null"
+
+jobs:
+  desktop-demo:
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - name: Checkout HyperHLE
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@v4
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_macos
+
+      - if: steps.cache-boost.outputs.cache-hit != 'true'
+        name: Download Boost
+        run: curl -fsSL -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+
+      - if: steps.cache-boost.outputs.cache-hit != 'true'
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build the emulator
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/desktop-demo"
+          cargo build --release --locked 2>&1 | tee "$RUNNER_TEMP/desktop-demo/build.log" || {
+            bash dev-scripts/ci-annotate-build.sh "$RUNNER_TEMP/desktop-demo/build.log" || true
+            exit 1
+          }
+          ls -la target/release/HyperHLE
+
+      - name: Install the tap-sequence Python dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/tapvenv"
+          "$RUNNER_TEMP/tapvenv/bin/pip" install --quiet Pillow pyobjc-framework-Quartz
+          "$RUNNER_TEMP/tapvenv/bin/python" -c 'import AppKit, Quartz, PIL; print("tap-script dependencies ok")'
+
+      - name: Download the game on the runner
+        run: |
+          set -euo pipefail
+          curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
+            "$IPA_URL" -o "$RUNNER_TEMP/game.ipa" \
+            --write-out 'HTTP %{http_code}, bytes %{size_download}, %{time_total}s\n'
+          ls -la "$RUNNER_TEMP/game.ipa"
+          unzip -Z -1 "$RUNNER_TEMP/game.ipa" | head -20
+
+      - name: Record the host system information
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/desktop-demo"
+          {
+            sw_vers
+            echo
+            system_profiler SPHardwareDataType
+            echo
+            uname -a
+          } | tee "$OUT/system-info.txt"
+          {
+            echo "### Runner (macOS VM) system information"
+            echo
+            echo '```'
+            cat "$OUT/system-info.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the system info windows and drive the game
+        env:
+          TAP_STEPS: ${{ inputs.tap_steps || '30:- 4:0.5,0.5 6:- 4:0.5,0.5 3:0.5,0.5 6:- 3:0.5,0.5 3:0.5,0.5 3:0.5,0.5 5:-' }}
+        run: |
+          # No `set -e`: every capture command is best-effort so the summary
+          # and the artifact always happen; the step's exit code is the tap
+          # script's result.
+          set -uo pipefail
+          OUT="$RUNNER_TEMP/desktop-demo"
+          SHOTS="$OUT/desktop-shots"
+          TAP_OUT="$OUT/tap"
+          PY="$RUNNER_TEMP/tapvenv/bin/python"
+          mkdir -p "$SHOTS" "$TAP_OUT"
+          TAP_RC=1
+
+          place_window() {
+            # place_window PROCESS X Y W H - move and resize a window with
+            # Accessibility (System Events), the same way other CI demos do.
+            osascript \
+              -e 'on run {pname, px, py, pw, ph}' \
+              -e 'tell application "System Events"' \
+              -e 'tell process pname' \
+              -e 'set position of window 1 to {px as integer, py as integer}' \
+              -e 'set size of window 1 to {pw as integer, ph as integer}' \
+              -e 'end tell' \
+              -e 'end tell' \
+              -e 'end run' "$1" "$2" "$3" "$4" "$5" 2>>"$OUT/ax.log"
+          }
+
+          window_count() {
+            osascript -e "tell application \"System Events\" to tell process \"$1\" to count of windows" \
+              2>/dev/null || echo 0
+          }
+
+          # --- Screen geometry (Finder reports points, same space as AX) -----
+          BOUNDS="$(osascript -e 'tell application "Finder" to get bounds of window of desktop' 2>/dev/null || true)"
+          SW="$(printf '%s' "$BOUNDS" | awk -F', *' '{print $3}')"
+          SH="$(printf '%s' "$BOUNDS" | awk -F', *' '{print $4}')"
+          if ! printf '%s' "$SW" | grep -Eq '^[0-9]{3,5}$' || \
+             ! printf '%s' "$SH" | grep -Eq '^[0-9]{3,5}$'; then
+            SW=1440
+            SH=900
+          fi
+          echo "Screen bounds: '$BOUNDS' -> ${SW}x${SH}" | tee "$OUT/screen-size.txt"
+
+          # --- Layout: emulator left, System Information top-right, ---------
+          # --- Terminal (sw_vers + system_profiler) bottom-right. -----------
+          MENU_H=25
+          EMU_X=20
+          EMU_Y=$((MENU_H + 16))
+          EMU_W=$((SW * 56 / 100))
+          if [ "$EMU_W" -lt 360 ]; then EMU_W=360; fi
+          # 3:2 landscape game content plus a ~28pt title bar.
+          EMU_FRAME_H=$((EMU_W * 2 / 3 + 28))
+          MAX_H=$((SH - EMU_Y - 16))
+          if [ "$EMU_FRAME_H" -gt "$MAX_H" ]; then EMU_FRAME_H=$MAX_H; fi
+          RIGHT_X=$((EMU_X + EMU_W + 16))
+          RIGHT_W=$((SW - RIGHT_X - 20))
+          if [ "$RIGHT_W" -lt 240 ]; then RIGHT_W=240; fi
+          BODY_H=$((SH - EMU_Y - 24))
+          SI_H=$((BODY_H * 46 / 100))
+          TERM_Y=$((EMU_Y + SI_H + 16))
+          TERM_H=$((SH - TERM_Y - 24))
+          {
+            echo "emulator:   {$EMU_X, $EMU_Y} size {$EMU_W x $EMU_FRAME_H}"
+            echo "sysinfo:    {$RIGHT_X, $EMU_Y} size {$RIGHT_W x $SI_H}"
+            echo "terminal:   {$RIGHT_X, $TERM_Y} size {$RIGHT_W x $TERM_H}"
+          } | tee "$OUT/window-layout.txt"
+
+          # --- The Mac's own information, on screen -------------------------
+          # Primary: the System Information app (hardware overview: model,
+          # chip, memory ... whatever this VM reports).
+          open -a "System Information" || true
+          # Extra/fallback: a Terminal running sw_vers + system_profiler so
+          # the macOS version and hardware are readable even if the other
+          # window fails to open.
+          osascript -e 'tell application "Terminal" to do script "sw_vers; echo; system_profiler SPHardwareDataType; echo; uname -a"' || true
+          osascript -e 'tell application "Terminal" to activate' || true
+
+          for _ in $(seq 1 60); do
+            si="$(window_count 'System Information')"
+            tc="$(window_count 'Terminal')"
+            if printf '%s' "$si" | grep -Eq '^[0-9]+$' && [ "$si" -ge 1 ] && \
+               printf '%s' "$tc" | grep -Eq '^[0-9]+$' && [ "$tc" -ge 1 ]; then
+              break
+            fi
+            sleep 0.5
+          done
+          place_window 'System Information' "$RIGHT_X" "$EMU_Y" "$RIGHT_W" "$SI_H" || true
+          place_window 'Terminal' "$RIGHT_X" "$TERM_Y" "$RIGHT_W" "$TERM_H" || true
+
+          # --- Start the tap sequence: WINDOWED emulator (not headless, -----
+          # --- not fullscreen) --------------------------------------------
+          read -r -a STEPS <<< "$TAP_STEPS"
+          tap_cmd=("$PY" dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa"
+            --exe target/release/HyperHLE --cwd "$GITHUB_WORKSPACE" --out "$TAP_OUT"
+            --final-wait 8
+            --require-touch-delivery --require-nonblack-frame --require-frame-change
+            --require-frame-content --require-eagl-frames)
+          for step in "${STEPS[@]}"; do
+            tap_cmd+=(--step "$step")
+          done
+          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --scale-hack=2)
+          echo "Launching: ${tap_cmd[*]}"
+          "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
+          TAP_PID=$!
+
+          # --- Put the emulator window on the left as soon as it exists -----
+          EMU_PLACED=0
+          for _ in $(seq 1 120); do
+            n="$(window_count 'HyperHLE')"
+            if printf '%s' "$n" | grep -Eq '^[0-9]+$' && [ "$n" -ge 1 ]; then
+              if place_window 'HyperHLE' "$EMU_X" "$EMU_Y" "$EMU_W" "$EMU_FRAME_H"; then
+                EMU_PLACED=1
+              fi
+              osascript -e 'tell application "System Events" to tell process "HyperHLE" to set frontmost to true' || true
+              break
+            fi
+            kill -0 "$TAP_PID" 2>/dev/null || break
+            sleep 0.5
+          done
+          echo "Emulator window placed: $EMU_PLACED" | tee -a "$OUT/window-layout.txt"
+
+          # --- Record the whole desktop for 60 s (cursor + click ripples) ---
+          screencapture -C -k -x -V 60 "$OUT/desktop-recording.mov" \
+            >"$OUT/screencapture-video.log" 2>&1 &
+          VID_PID=$!
+
+          # --- Full-desktop screenshot after every tap step ------------------
+          for i in $(seq 0 $((${#STEPS[@]} - 1))); do
+            step_file="$(printf '%s/step%02d.png' "$TAP_OUT" "$i")"
+            for _ in $(seq 1 400); do
+              [ -f "$step_file" ] && break
+              kill -0 "$TAP_PID" 2>/dev/null || break
+              sleep 0.5
+            done
+            [ -f "$step_file" ] || break
+            # Let the tap that follows the step's own screenshot land and
+            # the screen update before capturing the whole desktop.
+            sleep 1.2
+            screencapture -C -x "$(printf '%s/desktop-step%02d.png' "$SHOTS" "$i")" \
+              >>"$OUT/screencapture-still.log" 2>&1 || true
+            # The game may rotate/resize its window; keep the layout tidy.
+            place_window 'HyperHLE' "$EMU_X" "$EMU_Y" "$EMU_W" "$EMU_FRAME_H" || true
+          done
+
+          # --- Wait for the tap script --------------------------------------
+          for _ in $(seq 1 600); do
+            kill -0 "$TAP_PID" 2>/dev/null || break
+            sleep 0.5
+          done
+          if kill -0 "$TAP_PID" 2>/dev/null; then
+            echo "tap script still running after 300 s; killing it"
+            kill "$TAP_PID" 2>/dev/null || true
+            sleep 2
+            kill -9 "$TAP_PID" 2>/dev/null || true
+            TAP_RC=124
+          elif wait "$TAP_PID"; then
+            TAP_RC=0
+          else
+            TAP_RC=$?
+          fi
+          echo "tap script exit code: $TAP_RC" | tee "$OUT/tap-rc.txt"
+
+          # --- Wait for the 60 s recording to finish ------------------------
+          for _ in $(seq 1 240); do
+            kill -0 "$VID_PID" 2>/dev/null || break
+            sleep 0.5
+          done
+          if kill -0 "$VID_PID" 2>/dev/null; then
+            echo "screencapture video still running after 120 s; killing it"
+            kill "$VID_PID" 2>/dev/null || true
+            sleep 1
+          fi
+          wait "$VID_PID" 2>/dev/null || true
+
+          # --- Validate the video; fall back to ffmpeg/avfoundation ---------
+          VIDEO="$OUT/desktop-recording.mov"
+          video_bytes=0
+          if [ -f "$VIDEO" ]; then
+            video_bytes="$(stat -f%z "$VIDEO" 2>/dev/null || echo 0)"
+          fi
+          echo "screencapture video: $video_bytes bytes" | tee "$OUT/video-info.txt"
+          if [ -f "$VIDEO" ]; then
+            mdls -name kMDItemDurationSeconds -raw "$VIDEO" 2>/dev/null \
+              | sed 's/^/duration seconds: /' >>"$OUT/video-info.txt" || true
+          fi
+          if [ "$video_bytes" -lt 300000 ]; then
+            echo "screencapture video missing or too small; trying ffmpeg avfoundation" \
+              | tee -a "$OUT/video-info.txt"
+            if ! command -v ffmpeg >/dev/null 2>&1; then
+              brew install ffmpeg >>"$OUT/video-info.txt" 2>&1 || true
+            fi
+            if command -v ffmpeg >/dev/null 2>&1; then
+              screen_dev="$(ffmpeg -f avfoundation -list_devices true -i '' 2>&1 \
+                | sed -n 's/.*\[\([0-9][0-9]*\)\] Capture screen.*/\1/p' | head -1)"
+              echo "avfoundation screen device: '$screen_dev'" >>"$OUT/video-info.txt"
+              if [ -n "$screen_dev" ]; then
+                ffmpeg -y -f avfoundation -framerate 25 -capture_cursor 1 \
+                  -i "${screen_dev}:none" -t 45 -c:v libx264 -pix_fmt yuv420p \
+                  "$OUT/desktop-recording-ffmpeg.mp4" >>"$OUT/ffmpeg.log" 2>&1 || true
+              fi
+            fi
+          fi
+
+          # --- Closing full-desktop screenshot ------------------------------
+          screencapture -C -x "$SHOTS/desktop-final.png" \
+            >>"$OUT/screencapture-still.log" 2>&1 || true
+
+          # --- Statistics for every full-desktop screenshot ------------------
+          # A black/blocked capture has stddev ~0; real desktop content does
+          # not. This is how a Screen-Recording-permission problem shows up.
+          "$PY" - "$SHOTS" >"$OUT/capture-stats.txt" 2>&1 <<'PYCODE' || true
+          import glob
+          import os
+          import sys
+
+          from PIL import Image, ImageStat
+
+          for path in sorted(glob.glob(os.path.join(sys.argv[1], "*.png"))):
+              with Image.open(path) as im:
+                  rgb = im.convert("RGB")
+                  st = ImageStat.Stat(rgb)
+                  print("%s %dx%d stddev=%.1f mean=%.1f" % (
+                      os.path.basename(path), rgb.width, rgb.height,
+                      max(st.stddev), sum(st.mean) / 3))
+          PYCODE
+
+          exit "$TAP_RC"
+
+      - name: Summarise the capture
+        if: always()
+        run: |
+          set -uo pipefail
+          OUT="$RUNNER_TEMP/desktop-demo"
+          mkdir -p "$OUT"
+          cat > "$OUT/README.txt" <<'EOF'
+          macOS desktop demo artifacts
+          ============================
+          desktop-stepNN.png   full-desktop screenshot taken after tap step NN
+                               (emulator window + System Information + Terminal)
+          desktop-final.png    full-desktop screenshot after the run
+          desktop-recording.mov  ~60s full-desktop screen recording
+                                (screencapture -V; cursor + click ripples)
+          desktop-recording-ffmpeg.mp4  fallback recording (only if the
+                                screencapture video failed; ffmpeg/avfoundation)
+          tap/                 dev-scripts/ai-tap-sequence.py output:
+                               stepNN.png/final.png are emulator-window
+                               captures, emulator.log is the full log
+          system-info.txt      sw_vers + system_profiler + uname
+          window-layout.txt, screen-size.txt, capture-stats.txt,
+          video-info.txt, ax.log, tap-run.txt, build.log
+          EOF
+          {
+            echo "### macOS desktop demo capture"
+            echo
+            if [ -f "$OUT/tap-rc.txt" ]; then
+              echo "- Tap script: $(cat "$OUT/tap-rc.txt")"
+            else
+              echo "- Tap script: did not finish"
+            fi
+            echo
+            echo "### Artifact files"
+            echo '```'
+            find "$OUT" -type f | sort | while IFS= read -r f; do
+              printf '%10d  %s\n' "$(stat -f%z "$f" 2>/dev/null || echo 0)" \
+                "${f#"$OUT"/}"
+            done
+            echo '```'
+            echo
+            if [ -f "$OUT/video-info.txt" ]; then
+              echo "### Video"
+              echo '```'
+              cat "$OUT/video-info.txt"
+              echo '```'
+              echo
+            fi
+            if [ -f "$OUT/capture-stats.txt" ]; then
+              echo "### Full-desktop screenshot statistics"
+              echo '```'
+              cat "$OUT/capture-stats.txt"
+              echo '```'
+              echo
+            fi
+            if [ -f "$OUT/window-layout.txt" ]; then
+              echo "### Window layout"
+              echo '```'
+              cat "$OUT/window-layout.txt"
+              echo '```'
+              echo
+            fi
+            echo "### Tap script output (tail)"
+            echo '```'
+            tail -60 "$OUT/tap-run.txt" 2>/dev/null
+            echo '```'
+            echo
+            echo "### Emulator log (tail)"
+            echo '```'
+            tail -40 "$OUT/tap/emulator.log" 2>/dev/null
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          tail -120 "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the desktop screenshots, video and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-desktop-demo
+          path: ${{ runner.temp }}/desktop-demo/
+          if-no-files-found: warn
