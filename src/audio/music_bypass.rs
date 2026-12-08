@@ -231,6 +231,10 @@ fn player_thread(receiver: Receiver<PlayerCommand>) {
     const AL_BUFFERS_PROCESSED: altypes::ALenum = 0x1016;
     const CHUNK_BYTES: usize = 1024 * 1024;
 
+    if crate::audio::openal::host_audio_unavailable() {
+        return;
+    }
+
     unsafe {
         let device = al::alcOpenDevice(std::ptr::null());
         if device.is_null() {

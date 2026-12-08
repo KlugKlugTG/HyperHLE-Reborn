@@ -155,6 +155,17 @@ fn alcOpenDevice(env: &mut Environment, devicename: ConstPtr<u8>) -> MutPtr<Gues
         log!("web: audio disabled by the page (?noaudio=1); returning a NULL alc device");
         return Ptr::null();
     }
+
+    // The browser build has no host OpenAL at all (see
+    // `crate::audio::openal::host_audio_unavailable`), so hand out a device
+    // object that maps to the host's NULL device instead of opening one.
+    #[cfg(target_os = "emscripten")]
+    {
+        let guest_res = env.mem.alloc_and_write(GuestALCdevice { _filler: 0 });
+        State::get(env).devices.insert(guest_res, std::ptr::null_mut());
+        log_once!("Guest OpenAL: alcOpenDevice => {:?} (silent)", guest_res);
+        return guest_res;
+    }
     if !devicename.is_null() {
         // ObjectAL and some other audio libraries pass a non-NULL
         // device specifier obtained from `alcGetString`. If it doesn't
@@ -200,6 +211,13 @@ fn alcCloseDevice(env: &mut Environment, device: MutPtr<GuestALCdevice>) -> bool
         );
         return false;
     };
+
+    // The browser build maps every guest device to NULL; there is nothing to
+    // close on the host side.
+    if host_device.is_null() {
+        env.mem.free(device.cast());
+        return true;
+    }
 
     // Drop the zombie context (if any) before closing the device,
     // otherwise OpenAL Soft may complain about dangling contexts.

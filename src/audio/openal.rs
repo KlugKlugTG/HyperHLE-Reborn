@@ -145,8 +145,30 @@ pub struct OpenALContext {
     owns_device: bool,
 }
 
+/// The browser build has no OpenAL backend: OpenAL Soft starts its mixer on a
+/// real thread when a context is created, and in a wasm build without pthreads
+/// that is an uncaught C++ exception that kills the whole module. Audio is
+/// silent in the demo anyway, so every audio entry point gets a "silent"
+/// context instead: AL calls then fail harmlessly with AL_INVALID_OPERATION.
+pub(crate) fn host_audio_unavailable() -> bool {
+    cfg!(target_os = "emscripten")
+}
+
 impl OpenALContext {
+    fn silent() -> Self {
+        Self {
+            context: std::ptr::null_mut(),
+            device: std::ptr::null_mut(),
+            owns_device: false,
+        }
+    }
+
     pub fn new(_manager: &mut OpenALManager) -> Result<Self, String> {
+        if host_audio_unavailable() {
+            // See `host_audio_unavailable`: the browser build reports a silent
+            // context instead of asking OpenAL Soft for one.
+            return Ok(Self::silent());
+        }
         // Try the host's default audio device first.
         let mut device = unsafe { al_sys::alcOpenDevice(std::ptr::null()) };
         if device.is_null() {
@@ -220,6 +242,9 @@ impl OpenALContext {
         device: *mut ALCdevice,
         attrlist: *const ALCint,
     ) -> Result<Self, String> {
+        if host_audio_unavailable() {
+            return Ok(Self::silent());
+        }
         let context = unsafe { al_sys::alcCreateContext(device, attrlist) };
         if context.is_null() {
             return Err("Could not open OpenAL context".to_string());
@@ -253,18 +278,26 @@ impl OpenALContext {
     ) -> OpenAL<'al_ctx> {
         // OpenALsoft already caches the current context, no need to
         // check ourselves.
-        let ret = unsafe { al_sys::alcMakeContextCurrent(self.context) };
-        assert!(ret == ALC_TRUE);
+        if !host_audio_unavailable() {
+            let ret = unsafe { al_sys::alcMakeContextCurrent(self.context) };
+            assert!(ret == ALC_TRUE);
+        }
         OpenAL {
             _al_lifetime: PhantomData,
         }
     }
 
     pub fn SuspendContext(&mut self) {
+        if host_audio_unavailable() {
+            return;
+        }
         unsafe { al_sys::alcSuspendContext(self.context) };
     }
 
     pub fn ProcessContext(&mut self) {
+        if host_audio_unavailable() {
+            return;
+        }
         unsafe { al_sys::alcProcessContext(self.context) };
     }
 
@@ -281,6 +314,9 @@ impl OpenALContext {
 
 impl Drop for OpenALContext {
     fn drop(&mut self) {
+        if host_audio_unavailable() {
+            return;
+        }
         // Release a current context before destruction (OpenAL 1.1, 6.2.6).
         if unsafe { al_sys::alcGetCurrentContext() } == self.context {
             unsafe { al_sys::alcMakeContextCurrent(std::ptr::null_mut()) };
