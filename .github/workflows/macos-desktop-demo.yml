@@ -156,17 +156,17 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY: probes isolating the last remaining difference between
-      # the driven run (window black from step00) and the earlier probes
-      # (menu visible): everything else was exonerated - video recording,
-      # time (t=45s), tap flags/env all showed game content.
-      #   P5 info-open - System Information + Terminal open beside a
-      #                  NATURAL (untouched) emulator window, as the drive
-      #                  does, but with ZERO AX writes on HyperHLE.
-      #   P6 moved     - emulator window AX-moved to {20,41} + frontmost
-      #                  at first sight (exactly what the old placement
-      #                  loop did), no info windows.
-      - name: Probe AX/position isolation
+      # TEMPORARY: probes for the leading hypothesis - opening System
+      # Information/Terminal (or any System Events Accessibility use) in the
+      # session breaks the emulator's presentation. Bare sessions always
+      # show the menu; every black run had info windows/AX first.
+      #   PA late-open - establish content, then run the drive's exact info
+      #                  sequence (open, .command, activate, place, GET).
+      #   PB ax-only   - establish content, then AX reads+place on Finder
+      #                  only (no new apps): is Accessibility itself poison?
+      #   PC early-apps - open both info apps with NO AX before spawning
+      #                  the emulator: is app presence alone the poison?
+      - name: Probe info-window/AX isolation
         if: always() && !cancelled()
         run: |
           set -uo pipefail
@@ -190,17 +190,30 @@ jobs:
               -e 'set size of window 1 to {pw as integer, ph as integer}' \
               -e 'end tell' -e 'end run' "$1" "$2" "$3" "$4" "$5" 2>>"$PROBES/ax.log"
           }
-          move_window() { # process x y
-            osascript \
-              -e 'on run {pname, px, py}' \
-              -e 'tell application "System Events" to tell process pname to set position of window 1 to {px as integer, py as integer}' \
-              -e 'end run' "$1" "$2" "$3" 2>>"$PROBES/ax.log"
-          }
           desktop_shot() { screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true; }
           kill_emu() { pkill -f 'target/release/HyperHLE' 2>/dev/null || true; sleep 1; }
+          spawn_emu() { # logfile
+            "$BIN" "$IPA" --no-fullscreen --no-error-popup \
+              --skip-launch-image --landscape-right >"$PROBES/$1.log" 2>&1 &
+            echo $!
+          }
+          summarize() { # name pid shot wait_after
+            local name="$1" pid="$2" shot="$3" extra="$4"
+            sleep "$extra"
+            desktop_shot "$shot"
+            local alive=no
+            kill -0 "$pid" 2>/dev/null && alive=yes
+            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
+            kill -9 "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            kill_emu
+          }
 
-          # P5: info windows open first, emulator untouched afterwards.
-          echo "=== P5 info-open ===" | tee -a "$PROBES/summary.txt"
+          # PA: content first, then the drive's full info sequence.
+          echo "=== PA late-open ===" | tee -a "$PROBES/summary.txt"
+          P_PID=$(spawn_emu PA)
+          sleep 15
+          desktop_shot PA-before
           open -a "System Information" 2>>"$PROBES/ax.log" || true
           cat > "$PROBES/show-system-info.command" <<'EOSI'
           #!/bin/bash
@@ -212,46 +225,30 @@ jobs:
           EOSI
           chmod +x "$PROBES/show-system-info.command"
           open -a Terminal "$PROBES/show-system-info.command" 2>>"$PROBES/ax.log" || true
-          sleep 4
+          osascript -e 'tell application "Terminal" to activate' 2>>"$PROBES/ax.log" || true
+          sleep 3
           place_window 'System Information' 20 41 740 470 || true
           place_window 'Terminal' 20 530 740 460 || true
-          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
-            --skip-launch-image --landscape-right >"$PROBES/P5.log" 2>&1 &
-          P5_PID=$!
-          sleep 22
-          desktop_shot P5-info-open
-          alive=no; kill -0 "$P5_PID" 2>/dev/null && alive=yes
-          echo "P5 alive=$alive" | tee -a "$PROBES/summary.txt"
-          kill -9 "$P5_PID" 2>/dev/null || true
-          wait "$P5_PID" 2>/dev/null || true
-          kill_emu
-          osascript -e 'tell application "System Events" to set visible of process "System Information" to false' 2>/dev/null || true
-          osascript -e 'tell application "System Events" to set visible of process "Terminal" to false' 2>/dev/null || true
-          sleep 1
+          window_count 'HyperHLE' >/dev/null 2>&1 || true
+          summarize PA-late "$P_PID" PA-after 12
 
-          # P6: AX move to {20,41} + frontmost at first sight, no info windows.
-          echo "=== P6 moved ===" | tee -a "$PROBES/summary.txt"
-          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
-            --skip-launch-image --landscape-right >"$PROBES/P6.log" 2>&1 &
-          P6_PID=$!
-          for _ in $(seq 1 60); do
-            n="$(window_count 'HyperHLE')"
-            echo "P6 placement: n=[$n]" >> "$PROBES/ax.log"
-            if printf '%s' "$n" | grep -Eq '^[0-9]+$' && [ "$n" -ge 1 ]; then
-              move_window 'HyperHLE' 20 41 || true
-              osascript -e 'tell application "System Events" to tell process "HyperHLE" to set frontmost to true' 2>/dev/null || true
-              break
-            fi
-            kill -0 "$P6_PID" 2>/dev/null || break
-            sleep 0.5
-          done
-          sleep 20
-          desktop_shot P6-moved
-          alive=no; kill -0 "$P6_PID" 2>/dev/null && alive=yes
-          echo "P6 alive=$alive" | tee -a "$PROBES/summary.txt"
-          kill -9 "$P6_PID" 2>/dev/null || true
-          wait "$P6_PID" 2>/dev/null || true
-          kill_emu
+          # PB: content first, then AX only on Finder (no new apps).
+          echo "=== PB ax-only ===" | tee -a "$PROBES/summary.txt"
+          P_PID=$(spawn_emu PB)
+          sleep 15
+          desktop_shot PB-before
+          window_count 'Finder' || true
+          place_window 'Finder' 300 300 700 500 || true
+          window_count 'Finder' || true
+          summarize PB-ax "$P_PID" PB-after 8
+
+          # PC: both info apps open with NO AX, then spawn the emulator.
+          echo "=== PC early-apps ===" | tee -a "$PROBES/summary.txt"
+          open -a "System Information" 2>>"$PROBES/ax.log" || true
+          open -a Terminal "$PROBES/show-system-info.command" 2>>"$PROBES/ax.log" || true
+          sleep 4
+          P_PID=$(spawn_emu PC)
+          summarize PC-early "$P_PID" PC-after 20
 
           cat "$PROBES/summary.txt"
 
@@ -352,92 +349,13 @@ jobs:
           "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
           TAP_PID=$!
 
-          # --- Wait for the emulator window; READ its frame only ------------
-          # (no position/size/frontmost writes on HyperHLE - see above).
-          EMU_SEEN=0
-          EMU_FRAME=""
-          for _ in $(seq 1 120); do
-            n="$(window_count 'HyperHLE')"
-            echo "emu-wait: n=[$n]" >> "$OUT/ax.log"
-            if printf '%s' "$n" | grep -Eq '^[0-9]+$' && [ "$n" -ge 1 ]; then
-              EMU_FRAME="$(osascript -e 'tell application "System Events" to tell process "HyperHLE" to get {position, size} of window 1' 2>>"$OUT/ax.log" || true)"
-              EMU_SEEN=1
-              break
-            fi
-            kill -0 "$TAP_PID" 2>/dev/null || break
-            sleep 0.5
-          done
-          echo "Emulator window seen: $EMU_SEEN frame: $EMU_FRAME" | tee -a "$OUT/window-layout.txt"
+          # The info windows are opened LATER (after the first tap step);
+          # opening them earlier breaks the emulator's presentation on this
+          # runner (see the info-window/AX probe step).
 
-          # --- The Mac's own information, beside the emulator ---------------
-          # Primary: the System Information app (hardware overview: model,
-          # chip, memory ... whatever this VM reports).
-          open -a "System Information" || true
-          # Extra/fallback: a Terminal running sw_vers + system_profiler so
-          # the macOS version and hardware are readable even if the other
-          # window fails to open. Written to a script file and opened with
-          # `open` (LaunchServices) — Apple Events `do script` produced only
-          # a blank login shell on the runner.
-          cat > "$OUT/show-system-info.command" <<'EOSI'
-          #!/bin/bash
-          sw_vers
-          echo
-          system_profiler SPHardwareDataType
-          echo
-          uname -a
-          EOSI
-          chmod +x "$OUT/show-system-info.command"
-          open -a Terminal "$OUT/show-system-info.command" || true
-          osascript -e 'tell application "Terminal" to activate' || true
-
-          for _ in $(seq 1 60); do
-            si="$(window_count 'System Information')"
-            tc="$(window_count 'Terminal')"
-            if printf '%s' "$si" | grep -Eq '^[0-9]+$' && [ "$si" -ge 1 ] && \
-               printf '%s' "$tc" | grep -Eq '^[0-9]+$' && [ "$tc" -ge 1 ]; then
-              break
-            fi
-            sleep 0.5
-          done
-
-          # Parse the emulator frame (osascript prints "x, y, w, h").
-          EMU_X=797
-          EMU_Y=226
-          EMU_W=480
-          if [ -n "$EMU_FRAME" ]; then
-            parsed="$(printf '%s' "$EMU_FRAME" | tr -d '{} ' | tr ',' ' ' | tr '\n' ' ')"
-            set -- $parsed
-            if [ "$#" -ge 4 ]; then
-              # Truncate AX floats like "797.0" to integers and bail to the
-              # fallback if anything is not a plain number (`set -u` safety).
-              EMU_X="${1%%.*}"; EMU_Y="${2%%.*}"; EMU_W="${3%%.*}"; EMU_H="${4%%.*}"
-              case "$EMU_X$EMU_Y$EMU_W" in
-                ''|*[!0-9]*) EMU_X=797; EMU_Y=226; EMU_W=480; EMU_H=348 ;;
-              esac
-            fi
-          fi
-          if [ "$EMU_X" -ge 640 ]; then
-            COL_X=20
-            COL_W=$((EMU_X - 40))
-          else
-            COL_X=$((EMU_X + EMU_W + 16))
-            COL_W=$((SW - COL_X - 20))
-          fi
-          if [ "$COL_W" -lt 300 ]; then COL_W=300; fi
-          {
-            echo "emulator:   {$EMU_X, $EMU_Y} size {$EMU_W x ${EMU_H:-348}} (natural, untouched)"
-            echo "sysinfo:    {$COL_X, $SI_Y} size {$COL_W x $SI_H}"
-            echo "terminal:   {$COL_X, $TERM_Y} size {$COL_W x $TERM_H}"
-          } | tee -a "$OUT/window-layout.txt"
-          place_window 'System Information' "$COL_X" "$SI_Y" "$COL_W" "$SI_H" || true
-          place_window 'Terminal' "$COL_X" "$TERM_Y" "$COL_W" "$TERM_H" || true
-
-          # --- Record the whole desktop for 60 s (cursor + click ripples) ---
-          screencapture -C -k -x -V 60 "$OUT/desktop-recording.mov" \
-            >"$OUT/screencapture-video.log" 2>&1 &
-          VID_PID=$!
 
           # --- Full-desktop screenshot after every tap step ------------------
+          INFO_OPENED=0
           for i in $(seq 0 $((${#STEPS[@]} - 1))); do
             step_file="$(printf '%s/step%02d.png' "$TAP_OUT" "$i")"
             for _ in $(seq 1 400); do
@@ -446,6 +364,64 @@ jobs:
               sleep 0.5
             done
             [ -f "$step_file" ] || break
+            # After the first step the game has established its picture;
+            # only now open the Mac's information windows beside it (opening
+            # them earlier breaks presentation - probed).
+            if [ "$INFO_OPENED" = 0 ]; then
+              INFO_OPENED=1
+              EMU_FRAME="$(osascript -e 'tell application "System Events" to tell process "HyperHLE" to get {position, size} of window 1' 2>>"$OUT/ax.log" || true)"
+              open -a "System Information" || true
+              cat > "$OUT/show-system-info.command" <<'EOSI'
+          #!/bin/bash
+          sw_vers
+          echo
+          system_profiler SPHardwareDataType
+          echo
+          uname -a
+          EOSI
+              chmod +x "$OUT/show-system-info.command"
+              open -a Terminal "$OUT/show-system-info.command" || true
+              osascript -e 'tell application "Terminal" to activate' || true
+              for _ in $(seq 1 60); do
+                si="$(window_count 'System Information')"
+                tc="$(window_count 'Terminal')"
+                if printf '%s' "$si" | grep -Eq '^[0-9]+$' && [ "$si" -ge 1 ] && \
+                   printf '%s' "$tc" | grep -Eq '^[0-9]+$' && [ "$tc" -ge 1 ]; then
+                  break
+                fi
+                sleep 0.5
+              done
+              EMU_X=797; EMU_Y=226; EMU_W=480; EMU_H=348
+              if [ -n "$EMU_FRAME" ]; then
+                parsed="$(printf '%s' "$EMU_FRAME" | tr -d '{} ' | tr ',' ' ' | tr '\n' ' ')"
+                set -- $parsed
+                if [ "$#" -ge 4 ]; then
+                  EMU_X="${1%%.*}"; EMU_Y="${2%%.*}"; EMU_W="${3%%.*}"; EMU_H="${4%%.*}"
+                  case "$EMU_X$EMU_Y$EMU_W" in
+                    ''|*[!0-9]*) EMU_X=797; EMU_Y=226; EMU_W=480; EMU_H=348 ;;
+                  esac
+                fi
+              fi
+              if [ "$EMU_X" -ge 640 ]; then
+                COL_X=20
+                COL_W=$((EMU_X - 40))
+              else
+                COL_X=$((EMU_X + EMU_W + 16))
+                COL_W=$((SW - COL_X - 20))
+              fi
+              if [ "$COL_W" -lt 300 ]; then COL_W=300; fi
+              {
+                echo "emulator:   {$EMU_X, $EMU_Y} size {$EMU_W x $EMU_H} (natural, untouched)"
+                echo "sysinfo:    {$COL_X, $SI_Y} size {$COL_W x $SI_H}"
+                echo "terminal:   {$COL_X, $TERM_Y} size {$COL_W x $TERM_H}"
+              } | tee -a "$OUT/window-layout.txt"
+              place_window 'System Information' "$COL_X" "$SI_Y" "$COL_W" "$SI_H" || true
+              place_window 'Terminal' "$COL_X" "$TERM_Y" "$COL_W" "$TERM_H" || true
+              # --- Record the whole desktop for 60 s (cursor + click ripples) ---
+              screencapture -C -k -x -V 60 "$OUT/desktop-recording.mov" \
+                >"$OUT/screencapture-video.log" 2>&1 &
+              VID_PID=$!
+            fi
             # Let the tap that follows the step's own screenshot land and
             # the screen update before capturing the whole desktop.
             sleep 1.2
