@@ -1,5 +1,5 @@
-HyperHLE UNOFFICIAL v0.2.3 (a368dd3)
-Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47977275500.
+HyperHLE UNOFFICIAL v0.2.3 (ee60503)
+Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47981549883.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -596,8 +596,8 @@ HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [th
 HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
 HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c6a0) — unknown Method handle(s); ignoring.
 HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c700) — unknown Method handle(s); ignoring.
-HyperHLE::objc::messages: Warning: Object 0x3002df00 (class "_touchHLE_NSDictionary", 0x30027fa0) does not respond to selector "descriptionWithLocale:"! Returning 0.
-HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e9f0 initWithContentsOfURL:0x3002ea00 /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/menuLoop.mp3 outError:0xffeff92c]
+HyperHLE::objc::messages: Warning: Object 0x3002e0d0 (class "_touchHLE_NSDictionary", 0x30027fa0) does not respond to selector "descriptionWithLocale:"! Returning 0.
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e890 initWithContentsOfURL:0x3002e8a0 /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/menuLoop.mp3 outError:0xffeff92c]
 HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
 HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
 HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 42534 bytes of packet data from CAF
@@ -651,7 +651,7 @@ HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fr
 HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
 GeometryJump[0] cocos2d: surface size: 480x320
 HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=186, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=162, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
 HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30026630 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
@@ -662,11 +662,45 @@ HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching ev
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE: EAGLContext 0x30026e00 FPS: 3.85
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
-HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e9f0 play]
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e890 play]
 GeometryJump[0] GameCenter available = YES
 HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
 HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "isSupported". Behaving as if message was sent to nil.
 HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
+HyperHLE: EAGLContext 0x30026e00 FPS: 30.05
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30026e00 FPS: 38.95
+HyperHLE: EAGLContext 0x30026e00 FPS: 31.78
+HyperHLE: EAGLContext 0x30026e00 FPS: 37.46
+HyperHLE: EAGLContext 0x30026e00 FPS: 30.91
+HyperHLE: EAGLContext 0x30026e00 FPS: 27.17
+HyperHLE: EAGLContext 0x30026e00 FPS: 31.46
+HyperHLE: EAGLContext 0x30026e00 FPS: 31.94
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE: EAGLContext 0x30026e00 FPS: 40.69
+HyperHLE: EAGLContext 0x30026e00 FPS: 37.71
+HyperHLE: EAGLContext 0x30026e00 FPS: 39.47
+HyperHLE: EAGLContext 0x30026e00 FPS: 26.65
+HyperHLE: EAGLContext 0x30026e00 FPS: 34.00
+HyperHLE: EAGLContext 0x30026e00 FPS: 37.02
+HyperHLE: EAGLContext 0x30026e00 FPS: 28.47
+HyperHLE: EAGLContext 0x30026e00 FPS: 24.45
+HyperHLE: EAGLContext 0x30026e00 FPS: 28.86
+HyperHLE: EAGLContext 0x30026e00 FPS: 38.55
+HyperHLE: EAGLContext 0x30026e00 FPS: 33.57
+HyperHLE: EAGLContext 0x30026e00 FPS: 21.40
+HyperHLE: EAGLContext 0x30026e00 FPS: 36.93
+HyperHLE: EAGLContext 0x30026e00 FPS: 27.23
+HyperHLE: EAGLContext 0x30026e00 FPS: 30.90
+HyperHLE: EAGLContext 0x30026e00 FPS: 25.89
+HyperHLE: EAGLContext 0x30026e00 FPS: 32.86
+HyperHLE: EAGLContext 0x30026e00 FPS: 26.79
+HyperHLE: EAGLContext 0x30026e00 FPS: 37.96
+HyperHLE: EAGLContext 0x30026e00 FPS: 31.77
+HyperHLE: EAGLContext 0x30026e00 FPS: 25.59
+HyperHLE: EAGLContext 0x30026e00 FPS: 32.37
+HyperHLE: EAGLContext 0x30026e00 FPS: 35.71
+HyperHLE: EAGLContext 0x30026e00 FPS: 29.00
+User requested quit, exiting.

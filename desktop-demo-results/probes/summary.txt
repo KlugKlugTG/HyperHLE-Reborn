@@ -1,6 +1,9 @@
-=== PA late-open ===
-PA-late alive=yes
-=== PB ax-only ===
-PB-ax alive=yes
-=== PC early-apps ===
-PC-early alive=yes
+=== Q1 direct ===
+Q1 alive=yes
+=== Q2 tapenv ===
+Q2 alive=yes
+=== Q3 tapscri ===
+Q3 alive=yes
+--- Q3 run ---
+=== Q4 info ===
+Q4 alive=yes
