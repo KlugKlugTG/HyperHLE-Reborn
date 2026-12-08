@@ -1,0 +1,46 @@
+name: Display geometry diagnostics
+
+on:
+  push:
+    branches: [ci/display-geometry]
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  BASELINE_BUILD_RUN: "48068920886"
+
+jobs:
+  games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [thor, wispin, angry-birds-hd, floe]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+          run-id: ${{ env.BASELINE_BUILD_RUN }}
+          github-token: ${{ github.token }}
+      - name: Install virtual display tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
+          chmod +x emulator/HyperHLE
+      - name: Download fixture and capture the game
+        env:
+          GAME: ${{ matrix.game }}
+        run: python3 dev-scripts/compatibility/run-display-geometry.py "$GAME"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: display-${{ matrix.game }}
+          path: results/${{ matrix.game }}/
+          if-no-files-found: error

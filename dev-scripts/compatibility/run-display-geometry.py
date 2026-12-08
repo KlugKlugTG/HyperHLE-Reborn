@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Capture SDL windows, EAGL geometry, and taps for the display fix."""
+
+import importlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+compatibility = importlib.import_module("run-game")
+ROOT = compatibility.ROOT
+DISPLAY = ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24"]
+THOR_STEPS = ["3:-", "7:-", "6:-", "8:-", "12:-"]
+
+
+def capture(out, temp, ipa, mode, steps, options=(), flags=None, checks=()):
+    runtime = temp / mode
+    shutil.copytree(ROOT / "emulator", runtime)
+    shots = out / mode
+    shots.mkdir()
+    env = dict(os.environ, ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
+               TOUCHHLE_TRACE_ROTATION="1", TOUCHHLE_TRACE_PRESENT="1",
+               TOUCHHLE_TRACE_PRESENT_ROUTE="1", TOUCHHLE_TRACE_FBO="1",
+               TOUCHHLE_TRACE_DISPLAY_GEOMETRY="1", TOUCHHLE_TRACE_TOUCHES="1",
+               TOUCHHLE_FRAME_TIMES="1")
+    env.update(flags or {})
+    command = [
+        *DISPLAY, "timeout", "--kill-after=5s", "165s", sys.executable,
+        str(ROOT / "dev-scripts/ai-tap-sequence.py"), str(ipa),
+        "--exe", str(runtime / "HyperHLE"), "--cwd", str(runtime),
+        "--out", str(shots), "--final-wait", "7", *checks,
+    ]
+    for step in steps:
+        command.extend(["--step", step])
+    command.extend(["--", "--no-error-popup", "--overlay=off", *options])
+    code = compatibility.run_logged(command, shots / "driver.log", env=env)
+    print(f"{mode}: tap sequence exited {code}", flush=True)
+    for path in runtime.glob("rb_dump_*.ppm"):
+        convert = shutil.which("magick") or shutil.which("convert")
+        subprocess.run([convert, str(path), "-flip", str(shots / (path.stem + ".png"))],
+                       check=True)
+    log = shots / "emulator.log"
+    if log.exists():
+        markers = re.compile(
+            r"device family is chosen|UIScreen|GEOMETRY|PRESENT-GEOM|RBSIZE-DIAG|"
+            r"(?:First |ROTATION-DIAG )glViewport|FBO-TRACE|renderbufferStorage:fromDrawable: "
+            r"|first call \(app reached first frame\)|First present_renderbuffer|"
+            r"delivered to UIKit|mouse.*drawable|adapter|panicked|Abort"
+        )
+        unique = set()
+        with log.open(errors="replace") as stream, (shots / "geometry.log").open("w") as summary:
+            for line in stream:
+                if markers.search(line):
+                    key = line.partition("] ")[2]
+                    if key not in unique:
+                        unique.add(key)
+                        summary.write(line)
+    print((shots / "driver.log").read_text(errors="replace")[-2500:], flush=True)
+    return code
+
+
+def main(game_id):
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise SystemExit("Game probes require GitHub Actions.")
+    game = next(game for game in json.loads((ROOT / "dev-scripts/compatibility/games.json")
+                                           .read_text()) if game["id"] == game_id)
+    out = ROOT / "results" / game_id
+    out.mkdir(parents=True)
+    with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as temp_dir:
+        temp = Path(temp_dir)
+        with (out / "download.log").open("w") as stream:
+            ipa, url, digest = compatibility.download(game, temp, stream)
+        with zipfile.ZipFile(ipa) as archive:
+            info = next(name for name in archive.namelist()
+                        if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", name))
+            plist = plistlib.loads(archive.read(info))
+        keys = ("CFBundleIdentifier", "CFBundleVersion", "UIDeviceFamily", "DTSDKName",
+                "MinimumOSVersion", "UIInterfaceOrientation", "UISupportedInterfaceOrientations",
+                "UISupportedInterfaceOrientations~ipad")
+        metadata = {"url": url, "sha256": digest,
+                    "plist": {key: plist[key] for key in keys if key in plist}}
+        (out / "fixture.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        print(json.dumps(metadata, indent=2), flush=True)
+        if game_id == "thor":
+            results = [
+                capture(out, temp, ipa, "windowed", THOR_STEPS),
+                capture(out, temp, ipa, "composited", THOR_STEPS, ["--force-composition"]),
+                capture(out, temp, ipa, "ipad", THOR_STEPS, ["--device-family=ipad-2"]),
+            ]
+        else:
+            steps = game.get("steps", ["3:-", "12:-", "15:-"])
+            results = [capture(out, temp, ipa, "windowed", steps)]
+    (out / "exit-codes.json").write_text(json.dumps(results) + "\n")
+    if any(results):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
