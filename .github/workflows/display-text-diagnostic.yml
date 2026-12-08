@@ -1,0 +1,35 @@
+name: Game text diagnostics
+on:
+  push:
+    branches: [ci/display-text]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: display-emulator
+          path: emulator
+          run-id: "48109583426"
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq llvm aria2 xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - run: python3 dev-scripts/compatibility/probe-text.py inspect
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: thor-text-inspection
+          path: results/inspect/
+      - run: python3 dev-scripts/compatibility/probe-text.py display
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: thor-text-display
+          path: results/display/
