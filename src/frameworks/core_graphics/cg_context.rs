@@ -794,6 +794,50 @@ pub fn CGContextGetClipBoundingBox(env: &mut Environment, context: CGContextRef)
     }
 }
 
+/// `void CGContextEOClip(CGContextRef c)` — intersects the clip region with
+/// the current path using the even-odd rule. HyperHLE's context does not
+/// track a clip region (see `CGContextClip()`), so this is the same no-op.
+/// <https://developer.apple.com/documentation/coregraphics/1456173-cgcontexteoclip>
+fn CGContextEOClip(_env: &mut Environment, _context: CGContextRef) {
+    log_dbg!("CGContextEOClip: arbitrary path clipping is not implemented; ignoring.");
+}
+
+/// `void CGContextBeginTransparencyLayer(CGContextRef c, CFDictionaryRef auxInfo)`
+/// — starts a compositing group. The drawing target here is already an
+/// alpha-capable surface, so the layer is implemented as a saved graphics
+/// state: everything drawn between begin and end lands on the surface
+/// directly, and `CGContextEndTransparencyLayer()` restores the state.
+/// <https://developer.apple.com/documentation/coregraphics/1455124-cgcontextbegintransparencylayer>
+fn CGContextBeginTransparencyLayer(
+    env: &mut Environment,
+    context: CGContextRef,
+    _aux_info: crate::mem::ConstVoidPtr,
+) {
+    CGContextSaveGState(env, context);
+}
+
+/// `void CGContextBeginTransparencyLayerWithRect(CGContextRef c, CGRect rect,
+/// CFDictionaryRef auxInfo)` — identical to
+/// `CGContextBeginTransparencyLayer()` but with a clip rectangle hint, which
+/// the software renderer does not need.
+/// <https://developer.apple.com/documentation/coregraphics/1454415-cgcontextbegintransparencylayer}
+fn CGContextBeginTransparencyLayerWithRect(
+    env: &mut Environment,
+    context: CGContextRef,
+    _rect: CGRect,
+    _aux_info: crate::mem::ConstVoidPtr,
+) {
+    CGContextSaveGState(env, context);
+}
+
+/// `void CGContextEndTransparencyLayer(CGContextRef c)` — ends the group
+/// started by `CGContextBeginTransparencyLayer()` and restores the graphics
+/// state that was current before it began.
+/// <https://developer.apple.com/documentation/coregraphics/1455202-cgcontextendtransparencylayer>
+fn CGContextEndTransparencyLayer(env: &mut Environment, context: CGContextRef) {
+    CGContextRestoreGState(env, context);
+}
+
 /// `void CGContextClip(CGContextRef c)` — intersects the clip with the
 /// current path. HyperHLE's bitmap contexts do not maintain a path for
 /// clipping, so this is a no-op like `CGContextClipToRect`'s sub-rect case.
@@ -1586,6 +1630,10 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGContextDrawPath(_, _)),
     export_c_func!(CGContextFillPath(_)),
     export_c_func!(CGContextEOFillPath(_)),
+    export_c_func!(CGContextEOClip(_)),
+    export_c_func!(CGContextBeginTransparencyLayer(_, _)),
+    export_c_func!(CGContextBeginTransparencyLayerWithRect(_, _, _)),
+    export_c_func!(CGContextEndTransparencyLayer(_)),
     export_c_func!(CGContextStrokePath(_)),
     export_c_func!(CGContextSetShouldAntialias(_, _)),
     export_c_func!(CGContextSetAllowsAntialiasing(_, _)),

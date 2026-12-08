@@ -32,6 +32,7 @@ pub(crate) use time::FUNCTIONS as TIME_FUNCTIONS;
 use crate::abi::{GuestArg, GuestFunction};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::media_toolbox::CMTime;
+use crate::frameworks::core_graphics::{CGFloat, CGSize};
 use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr};
 use crate::Environment;
 
@@ -285,6 +286,9 @@ const SAMPLE_TIMING_MAX_ENTRIES: i32 = 2;
 const SAMPLE_BUFFER_BLOCK_SIZE: u32 =
     SAMPLE_TIMING_OFF + SAMPLE_TIMING_MAX_ENTRIES as u32 * CM_TIME_SIZE;
 const kCMSampleBufferError_RequiredParameterMissing: i32 = -12743;
+/// `OSStatus` returned by the `CMBlockBuffer` API for a valid call with a
+/// NULL required out-parameter (`CMBlockBuffer.h`).
+const kCMBlockBufferBadPointerParameterErr: i32 = -12705;
 
 fn CMSampleBufferCreate(
     env: &mut Environment,
@@ -530,6 +534,168 @@ fn CMSampleBufferGetSampleTimingInfo(
     0
 }
 
+/// `FourCharCode CMFormatDescriptionGetMediaSubType(CMFormatDescriptionRef desc)`
+/// — the media subtype (codec) FourCC of a format description. HyperHLE's
+/// format descriptions only record the media *type* (`vide`/`soun`), so the
+/// subtype is unknown and reported as 0, which callers treat as "no
+/// preference" the same way they treat a NULL description.
+/// <https://developer.apple.com/documentation/coremedia/cmformatdescriptiongetmediasubtype(_:)>
+fn CMFormatDescriptionGetMediaSubType(_env: &mut Environment, _desc: MutPtr<u8>) -> u32 {
+    0
+}
+
+/// `CFDictionaryRef CMFormatDescriptionGetExtensions(CMFormatDescriptionRef desc)`
+/// — the format description's extensions dictionary. HyperHLE builds format
+/// descriptions from the guest's audio stream description only, so there are
+/// no extensions to report.
+/// <https://developer.apple.com/documentation/coremedia/cmformatdescriptiongetextensions(_:)>
+fn CMFormatDescriptionGetExtensions(_env: &mut Environment, _desc: MutPtr<u8>) -> MutVoidPtr {
+    MutVoidPtr::null()
+}
+
+/// `CFPropertyListRef CMFormatDescriptionGetExtension(CMFormatDescriptionRef desc,
+///     CFStringRef extensionKey)` — one extension value, always `NULL` since
+/// our descriptions carry no extensions (see above).
+/// <https://developer.apple.com/documentation/coremedia/cmformatdescriptiongetextension(_:_:)>
+fn CMFormatDescriptionGetExtension(
+    _env: &mut Environment,
+    _desc: MutPtr<u8>,
+    _extension_key: MutVoidPtr,
+) -> MutVoidPtr {
+    MutVoidPtr::null()
+}
+
+/// `Boolean CMFormatDescriptionEqual(CMFormatDescriptionRef desc1,
+///     CMFormatDescriptionRef desc2)` — format descriptions are opaque guest
+/// handles in HyperHLE, so identity is the best available answer (two NULL
+/// descriptions are equal, as documented).
+/// <https://developer.apple.com/documentation/coremedia/cmformatdescriptionequal(_:_:)>
+fn CMFormatDescriptionEqual(_env: &mut Environment, lhs: MutPtr<u8>, rhs: MutPtr<u8>) -> bool {
+    lhs.to_bits() == rhs.to_bits()
+}
+
+/// `const CMAudioFormatDescriptionRef CMAudioFormatDescriptionGetRichestDecodableFormat(
+///     CMAudioFormatDescriptionRef desc)` — returns the richest decodable
+/// format of an audio description. The description HyperHLE stores *is* the
+/// richest decodable format (it is built from the stream's own ASBD), so the
+/// input is returned unchanged.
+/// <https://developer.apple.com/documentation/coremedia/cmaudioformatdescriptiongetrichestdecodableformat(_:)>
+fn CMAudioFormatDescriptionGetRichestDecodableFormat(
+    _env: &mut Environment,
+    desc: MutPtr<u8>,
+) -> MutPtr<u8> {
+    desc
+}
+
+/// `CGSize CMVideoFormatDescriptionGetPresentationDimensions(
+///     CMVideoFormatDescriptionRef videoDesc, Boolean usePixelAspectRatio,
+///     Boolean useCleanAperture)` — the display size of a video description.
+/// Our descriptions carry no dimensions (see
+/// `CMVideoFormatDescriptionGetDimensions()`), so the presentation size is
+/// 0x0 as well.
+/// <https://developer.apple.com/documentation/coremedia/cmvideoformatdescriptiongetpresentationdimensions(_:_:_:)>
+fn CMVideoFormatDescriptionGetPresentationDimensions(
+    env: &mut Environment,
+    desc: MutPtr<u8>,
+    _use_pixel_aspect_ratio: bool,
+    _use_clean_aperture: bool,
+) -> CGSize {
+    let dimensions = CMVideoFormatDescriptionGetDimensions(env, desc);
+    CGSize {
+        width: dimensions.width as CGFloat,
+        height: dimensions.height as CGFloat,
+    }
+}
+
+/// Guest layout of the mini block buffer handed out by
+/// `CMBlockBufferCreateWithMemoryBlock()`:
+///
+/// * `+0`:  magic (`CM_BLOCK_BUFFER_MAGIC`)
+/// * `+4`:  caller-supplied memory block (0 when the block owns its storage)
+/// * `+8`:  total block length
+/// * `+12`: offset of the data inside the block
+/// * `+16`: length of the data
+/// * `+20`: flags
+const CM_BLOCK_BUFFER_MAGIC: u32 = 0x424C_434B; // 'BLCK'
+const CM_BLOCK_BUFFER_SIZE: u32 = 24;
+
+/// `OSStatus CMBlockBufferCreateWithMemoryBlock(CFAllocatorRef structureAllocator,
+///     void *memoryBlock, size_t blockLength, CFAllocatorRef blockAllocator,
+///     const CMBlockBufferCustomBlockSource *customBlockSource,
+///     size_t offsetToData, size_t dataLength, CMBlockBufferFlags flags,
+///     CMBlockBufferRef *blockBufferOut)` — creates a block buffer around
+/// caller-supplied memory. HyperHLE hands out a small guest-memory record so
+/// the handle is stable and the documented parameters can be read back; no
+/// copy of the data is made, matching the `NULL` `blockAllocator` case where
+/// the caller keeps ownership of `memoryBlock`.
+/// <https://developer.apple.com/documentation/coremedia/cmblockbuffercreatewithmemoryblock(_:_:_:_:_:_:_:_:_:)>
+fn CMBlockBufferCreateWithMemoryBlock(
+    env: &mut Environment,
+    _structure_allocator: MutVoidPtr,
+    memory_block: MutVoidPtr,
+    block_length: u32,
+    _block_allocator: MutVoidPtr,
+    _custom_block_source: ConstVoidPtr,
+    offset_to_data: u32,
+    data_length: u32,
+    flags: u32,
+    block_buffer_out: MutPtr<u32>,
+) -> i32 {
+    if block_buffer_out.is_null() {
+        return kCMBlockBufferBadPointerParameterErr;
+    }
+    let handle: MutPtr<u8> = env.mem.alloc(CM_BLOCK_BUFFER_SIZE).cast();
+    env.mem
+        .write(handle.cast::<u32>(), CM_BLOCK_BUFFER_MAGIC);
+    env.mem
+        .write((handle + 4u32).cast::<u32>(), memory_block.to_bits());
+    env.mem.write((handle + 8u32).cast::<u32>(), block_length);
+    env.mem.write((handle + 12u32).cast::<u32>(), offset_to_data);
+    env.mem.write((handle + 16u32).cast::<u32>(), data_length);
+    env.mem.write((handle + 20u32).cast::<u32>(), flags);
+    env.mem.write(block_buffer_out, handle.to_bits());
+    0
+}
+
+/// `OSStatus CMSampleBufferCreateCopyWithNewTiming(CFAllocatorRef allocator,
+///     CMSampleBufferRef sampleBuffer, CMItemCount numSampleTimingEntries,
+///     const CMSampleTimingInfo *sampleTimingArray,
+///     CMSampleBufferRef *newSampleBufferOut)` — copies a sample buffer with
+/// new sample timing. HyperHLE sample buffers are fixed-size guest records
+/// (see `CMSampleBufferCreate()`), so the copy is a byte copy of the record
+/// followed by the new timing entries, exactly like the original stores them.
+/// <https://developer.apple.com/documentation/coremedia/cmsamplebuffercreatecopywithnewtiming(_:_:_:_:_:)>
+fn CMSampleBufferCreateCopyWithNewTiming(
+    env: &mut Environment,
+    sample_buffer: MutVoidPtr,
+    num_sample_timing_entries: i32,
+    sample_timing_array: ConstVoidPtr,
+    new_sample_buffer_out: MutPtr<u32>,
+) -> i32 {
+    if new_sample_buffer_out.is_null() || sample_buffer.is_null() {
+        return kCMSampleBufferError_RequiredParameterMissing;
+    }
+    let handle: MutPtr<u8> = env.mem.alloc(SAMPLE_BUFFER_BLOCK_SIZE).cast();
+    env.mem.memmove(
+        handle.cast_void(),
+        sample_buffer.cast_const(),
+        SAMPLE_BUFFER_BLOCK_SIZE,
+    );
+    let entries = if sample_timing_array.is_null() {
+        0
+    } else {
+        num_sample_timing_entries.clamp(0, SAMPLE_TIMING_MAX_ENTRIES)
+    };
+    env.mem.write(handle.cast::<i32>() + 1u32, entries);
+    for i in 0..entries {
+        let src = sample_timing_array.cast::<u8>() + (i as u32) * CM_TIME_SIZE;
+        let dst = handle + SAMPLE_TIMING_OFF + (i as u32) * CM_TIME_SIZE;
+        env.mem.memmove(dst.cast_void(), src.cast_void(), CM_TIME_SIZE);
+    }
+    env.mem.write(new_sample_buffer_out, handle.to_bits());
+    0
+}
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CMTimeMake(_, _, _)),
     export_c_func!(CMTimeAdd(_, _, _)),
@@ -556,6 +722,18 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CMVideoFormatDescriptionGetDimensions(_)),
     export_c_func!(CMSampleBufferGetFormatDescription(_)),
     export_c_func!(CMSampleBufferGetSampleTimingInfo(_, _, _)),
+    export_c_func!(CMSampleBufferCreateCopyWithNewTiming(_, _, _, _, _)),
+    export_c_func!(CMBlockBufferCreateWithMemoryBlock(
+        _, _, _, _, _, _, _, _, _
+    )),
+    export_c_func!(CMFormatDescriptionGetMediaSubType(_)),
+    export_c_func!(CMFormatDescriptionGetExtensions(_)),
+    export_c_func!(CMFormatDescriptionGetExtension(_, _, _)),
+    export_c_func!(CMFormatDescriptionEqual(_, _)),
+    export_c_func!(CMAudioFormatDescriptionGetRichestDecodableFormat(_)),
+    export_c_func!(CMVideoFormatDescriptionGetPresentationDimensions(
+        _, _, _
+    )),
 ];
 
 /// `CMMediaType CMFormatDescriptionGetMediaType(CMFormatDescriptionRef desc)`

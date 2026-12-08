@@ -1003,6 +1003,37 @@ fn xmlNodeAddContent(env: &mut Environment, node: u32, content: u32) {
     unsafe { xml::xmlNodeAddContent(h2node(node), cstr_xml(&c)) };
 }
 
+/// `int xmlNodeDump(xmlBufferPtr buf, xmlDocPtr doc, xmlNodePtr cur,
+///                 int level, int format)`
+///
+/// Serializes `cur` (and its subtree) into the guest's `xmlBuffer`, indenting
+/// from `level`. Returns the number of bytes written, or -1 on a bad handle,
+/// which is what libxml2 reports for a NULL buffer or node.
+#[allow(non_snake_case)]
+fn xmlNodeDump(
+    _env: &mut Environment,
+    buf: u32,
+    doc: u32,
+    node: u32,
+    level: i32,
+    format: i32,
+) -> i32 {
+    let buffer = h2buffer(buf);
+    if buffer.is_null() {
+        return -1;
+    }
+    let node_ptr = h2node(node);
+    if node_ptr.is_null() {
+        return -1;
+    }
+    let doc_ptr: *mut xml::xmlDoc = if doc == 0 {
+        std::ptr::null_mut()
+    } else {
+        h2doc(doc)
+    };
+    unsafe { xml::xmlNodeDump(buffer, doc_ptr, node_ptr, level, format) }
+}
+
 #[allow(non_snake_case)]
 fn xmlNodeGetContent(env: &mut Environment, node: u32) -> u32 {
     let p = unsafe { xml::xmlNodeGetContent(h2node(node)) };
@@ -3187,6 +3218,7 @@ const FUNCTIONS: FunctionExports = &[
     export_c_func!(xmlNodeSetContent(_, _)),
     export_c_func!(xmlNodeAddContent(_, _)),
     export_c_func!(xmlNodeGetContent(_)),
+    export_c_func!(xmlNodeDump(_, _, _, _, _)),
     export_c_func!(xmlNodeListGetString(_, _, _)),
     export_c_func!(xmlGetLastChild(_)),
     export_c_func!(xmlChildElementCount(_)),

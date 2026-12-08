@@ -23,6 +23,7 @@ use crate::dyld::{
     export_c_func, export_c_func_aliased, ConstantExports, FunctionExports, HostConstant, HostDylib,
 };
 use crate::fastmap::{FxHashMap, FxHashSet};
+use crate::mem::{ConstPtr, MutVoidPtr};
 use crate::MutexId;
 
 mod classes;
@@ -72,9 +73,9 @@ pub use objects::{
     id, impl_HostObject_with_superclass, nil, AnyHostObject, HostObject, TrivialHostObject,
 };
 pub use properties::{
-    class_getInstanceVariable, ivar_getName, ivar_getOffset, object_getInstanceVariable,
-    object_getIvar, object_setInstanceVariable, object_setIvar, property_copyAttributeList,
-    todo_objc_setter,
+    class_getInstanceVariable, ivar_getName, ivar_getOffset, ivar_getTypeEncoding,
+    object_getInstanceVariable, object_getIvar, object_setInstanceVariable, object_setIvar,
+    property_copyAttributeList, property_copyAttributeValue, todo_objc_setter,
 };
 pub use selectors::{selector, SEL};
 
@@ -422,6 +423,44 @@ const CONSTANTS: ConstantExports = &[
     ("_NSKeyValueChangeNewKey", HostConstant::NSString("new")),
 ];
 
+/// `Class objc_loadClassref(objc_classref *classref)` — materialises a
+/// lazily-bound class reference.
+///
+/// HyperHLE resolves class references eagerly in the dyld relocation pass, so
+/// the slot already holds the class in the common case. When it is still
+/// `NULL`, the reference carries the class name (`objc_classref` is a
+/// `{ Class cls; const char *name; }` pair), which is looked up here and
+/// cached back into the slot. An unknown name leaves the reference unbound so
+/// the caller sees `nil`, which is also what Apple's runtime does for a class
+/// that no longer exists.
+fn objc_loadClassref(env: &mut Environment, classref: MutVoidPtr) -> u32 {
+    if classref.is_null() {
+        return 0;
+    }
+    let class_bits: u32 = env.mem.read(classref.cast::<u32>());
+    if class_bits != 0 {
+        return class_bits;
+    }
+    let name_bits: u32 = env.mem.read((classref + 4u32).cast::<u32>());
+    if name_bits == 0 {
+        return 0;
+    }
+    let name = env
+        .mem
+        .cstr_at_utf8_lossy(ConstPtr::<u8>::from_bits(name_bits))
+        .into_owned();
+    if name.is_empty() {
+        return 0;
+    }
+    let Some(class) = env.objc.try_get_known_class(&name, &mut env.mem) else {
+        log_dbg!("objc_loadClassref: unknown class {:?}", name);
+        return 0;
+    };
+    let class_bits = class.to_bits();
+    env.mem.write(classref.cast::<u32>(), class_bits);
+    class_bits
+}
+
 const FUNCTIONS: FunctionExports = &[
     export_c_func!(objc_msgSend(_, _)),
     export_c_func!(objc_msgSend_stret(_, _, _)),
@@ -488,16 +527,19 @@ const FUNCTIONS: FunctionExports = &[
     export_c_func!(class_addProperty(_, _, _, _)),
     export_c_func!(class_getIvarLayout(_)),
     export_c_func!(ivar_getName(_)),
+    export_c_func!(ivar_getTypeEncoding(_)),
     export_c_func!(property_copyAttributeList(_, _)),
     export_c_func!(protocol_copyMethodDescriptionList(_, _, _, _)),
     export_c_func!(protocol_copyProtocolList(_, _)),
     export_c_func!(objc_constructInstance(_, _)),
+    export_c_func!(objc_loadClassref(_)),
     export_c_func!(objc_initializeClassPair(_, _, _, _)),
     export_c_func!(objc_terminate()),
     export_c_func!(class_addIvar(_, _, _, _, _)),
     export_c_func!(class_getProperty(_, _)),
     export_c_func!(property_getName(_)),
     export_c_func!(property_getAttributes(_)),
+    export_c_func!(property_copyAttributeValue(_, _)),
     export_c_func!(class_copyPropertyList(_, _)),
     export_c_func!(class_copyMethodList(_, _)),
     export_c_func!(class_copyIvarList(_, _)),

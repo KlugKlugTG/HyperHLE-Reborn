@@ -836,6 +836,66 @@ fn scalbln(env: &mut Environment, arg: f64, n: i32) -> f64 {
 fn scalblnf(env: &mut Environment, arg: f32, n: i32) -> f32 {
     ldexpf(env, arg, n)
 }
+// `long double` has the same representation as `double` on 32-bit iOS
+// (armv7 and i386), so the `l`-suffixed variants are plain aliases.
+fn scalbnl(env: &mut Environment, arg: f64, n: i32) -> f64 {
+    ldexp(env, arg, n)
+}
+fn scalblnl(env: &mut Environment, arg: f64, n: i32) -> f64 {
+    ldexp(env, arg, n)
+}
+
+/// `double nextafter(double from, double to)` — returns the next
+/// representable `double` after `from` in the direction of `to`. Implemented
+/// on the raw bit pattern, which also gives the documented behaviour around
+/// ±0 and the subnormals.
+fn nextafter(_env: &mut Environment, from: f64, to: f64) -> f64 {
+    if from.is_nan() || to.is_nan() {
+        return f64::NAN;
+    }
+    if from == to {
+        return to;
+    }
+    if from == 0.0 {
+        return if to > 0.0 {
+            f64::from_bits(1)
+        } else {
+            -f64::from_bits(1)
+        };
+    }
+    let bits = from.to_bits();
+    // Away from zero means a larger magnitude, which is a larger bit pattern
+    // for positive values and a smaller one for negative values.
+    let step_away_from_zero = (to > from) == (from > 0.0);
+    f64::from_bits(if step_away_from_zero {
+        bits + 1
+    } else {
+        bits - 1
+    })
+}
+
+fn nextafterf(_env: &mut Environment, from: f32, to: f32) -> f32 {
+    if from.is_nan() || to.is_nan() {
+        return f32::NAN;
+    }
+    if from == to {
+        return to;
+    }
+    if from == 0.0 {
+        return if to > 0.0 {
+            f32::from_bits(1)
+        } else {
+            -f32::from_bits(1)
+        };
+    }
+    let bits = from.to_bits();
+    let step_away_from_zero = (to > from) == (from > 0.0);
+    f32::from_bits(if step_away_from_zero {
+        bits + 1
+    } else {
+        bits - 1
+    })
+}
 
 fn ldexp(_env: &mut Environment, arg: f64, n: i32) -> f64 {
     // ldexp(x, 0) must return x unchanged, including ±0.0, ±inf and NaN.
@@ -1815,6 +1875,10 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(scalbnf(_, _)),
     export_c_func!(scalbln(_, _)),
     export_c_func!(scalblnf(_, _)),
+    export_c_func!(scalbnl(_, _)),
+    export_c_func!(scalblnl(_, _)),
+    export_c_func!(nextafter(_, _)),
+    export_c_func!(nextafterf(_, _)),
     export_c_func!(ldexp(_, _)),
     export_c_func!(ldexpf(_, _)),
     export_c_func!(frexpf(_, _)),

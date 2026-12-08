@@ -14,7 +14,7 @@ use super::{
     _nib_archive_decoder, ns_array, ns_keyed_archiver, ns_keyed_unarchiver, ns_string, ns_url,
     NSComparisonResult, NSUInteger,
 };
-use crate::abi::{CallFromHost, GuestFunction, VaList};
+use crate::abi::{CallFromHost, DotDotDot, GuestFunction, VaList};
 use crate::frameworks::core_foundation::{CFHashCode, CFIndex};
 use crate::frameworks::foundation::ns_enumerator::{
     fast_enumeration_helper, NSFastEnumerationState,
@@ -22,6 +22,7 @@ use crate::frameworks::foundation::ns_enumerator::{
 use crate::frameworks::foundation::ns_file_manager::{
     NSFileModificationDate, NSFileSize, NSFileType,
 };
+use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::GuestPath;
 use crate::libc::stdlib::qsort::qsort_generic;
 use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, Ptr, SafeRead};
@@ -1923,3 +1924,19 @@ fn build_description(env: &mut Environment, dict: id) -> id {
     release(env, desc);
     autorelease(env, desc_imm)
 }
+
+/// `NSDictionary *NSDictionaryOfVariableBindings(id firstObject, ...)`
+///
+/// On Apple platforms this is a *macro*: it expands at compile time into
+/// `[NSDictionary dictionaryWithObjectsAndKeys: &name1, @"name1", ..., nil]`,
+/// pairing every variable with a string literal holding its own name. A
+/// symbol of this name only reaches the runtime from binaries built against
+/// SDKs that shipped an out-of-line implementation, and the variable names are
+/// not recoverable at run time, so HyperHLE returns an empty (but valid)
+/// dictionary rather than pairs with meaningless keys.
+fn NSDictionaryOfVariableBindings(env: &mut Environment, _args: DotDotDot) -> id {
+    log_dbg!("NSDictionaryOfVariableBindings: variable names are unavailable at run time; returning an empty dictionary");
+    msg_class![env; NSDictionary dictionary]
+}
+
+pub const FUNCTIONS: FunctionExports = &[export_c_func!(NSDictionaryOfVariableBindings(_))];

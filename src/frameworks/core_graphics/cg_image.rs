@@ -15,6 +15,7 @@ use crate::frameworks::core_foundation::{CFRelease, CFRetain, CFTypeRef};
 use crate::frameworks::foundation::ns_string;
 use crate::image::Image;
 use crate::mem::{ConstPtr, GuestUSize};
+use std::sync::Mutex;
 use crate::objc::{autorelease, id, nil, objc_classes, ClassExports, HostObject, ObjC};
 use crate::Environment;
 
@@ -1031,6 +1032,63 @@ fn CGImageCreateUnpremultiplied(env: &mut Environment, image: CGImageRef) -> CGI
     from_image(env, Image::from_pixels(w, h, pixels))
 }
 
+/// Uniform type identifier reported for each image source created through
+/// `CGImageSourceCreateWithData()`/`CGImageSourceCreateWithURL()`.
+///
+/// ImageIO derives the type from the source data, but HyperHLE folds the
+/// source down to a single `CGImageRef`, so the type is sniffed once at
+/// creation and recorded here for `CGImageSourceGetType()`.
+static IMAGE_SOURCE_TYPES: Mutex<Vec<(u32, &'static str)>> = Mutex::new(Vec::new());
+
+/// UTI of the image format at the start of `bytes`, or `"public.image"` when
+/// the signature is not one of the formats the decoder handles.
+fn uti_for_image_bytes(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
+        "public.png"
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        "public.jpeg"
+    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        "com.compuserve.gif"
+    } else if bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*") {
+        "public.tiff"
+    } else if bytes.starts_with(b"BM") {
+        "com.microsoft.bmp"
+    } else {
+        "public.image"
+    }
+}
+
+fn record_image_source_type(source: CGImageSourceRef, uti: &'static str) {
+    let mut registry = IMAGE_SOURCE_TYPES.lock().unwrap();
+    registry.retain(|(bits, _)| *bits != source.to_bits());
+    registry.push((source.to_bits(), uti));
+    // The registry only exists to answer `CGImageSourceGetType()`; keep it
+    // bounded for apps that keep decoding images for minutes on end.
+    if registry.len() > 64 {
+        let excess = registry.len() - 64;
+        registry.drain(..excess);
+    }
+}
+
+/// `CFStringRef CGImageSourceGetType(CGImageSourceRef source)` — the UTI of
+/// the image source's data format, sniffed from the bytes the source was
+/// created from. Autoreleased, per the CoreFoundation copy/get rules.
+/// <https://developer.apple.com/documentation/imageio/1465339-cgimagesourcegettype>
+fn CGImageSourceGetType(env: &mut Environment, source: CGImageSourceRef) -> CFTypeRef {
+    if source.is_null() {
+        return nil;
+    }
+    let uti = IMAGE_SOURCE_TYPES
+        .lock()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|(bits, _)| *bits == source.to_bits())
+        .map(|(_, uti)| *uti)
+        .unwrap_or("public.image");
+    ns_string::from_rust_string(env, uti.to_string())
+}
+
 fn CGImageSourceCreateWithData(
     env: &mut Environment,
     data: CFTypeRef,
@@ -1049,9 +1107,11 @@ fn CGImageSourceCreateWithData(
         return nil;
     }
     let bytes = env.mem.bytes_at(bytes_ptr, length);
+    let uti = uti_for_image_bytes(bytes);
     match crate::image::Image::from_bytes(bytes) {
         Ok(image) => {
             let img_ref = from_image(env, image);
+            record_image_source_type(img_ref, uti);
             // Retain to match "Create" rule.
             crate::frameworks::core_foundation::CFRetain(env, img_ref)
         }
@@ -1197,6 +1257,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGImageSourceCreateImageAtIndex(_, _, _)),
     export_c_func!(CGImageSourceCopyPropertiesAtIndex(_, _, _)),
     export_c_func!(CGImageSourceCopyProperties(_, _)),
+    export_c_func!(CGImageSourceGetType(_)),
     export_c_func!(CGImageSourceCreateThumbnailAtIndex(_, _, _)),
 ];
 

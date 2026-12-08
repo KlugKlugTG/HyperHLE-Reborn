@@ -493,7 +493,7 @@ pub const FUNCTIONS: FunctionExports = &[
 ];
 
 /// Name of `signum` for logging, matching `_sys_siglist` below.
-fn signal_name(signum: i32) -> &'static str {
+pub(crate) fn signal_name(signum: i32) -> &'static str {
     if signum >= 0 && (signum as usize) < SIG_NAMES.len() {
         SIG_NAMES[signum as usize]
     } else {

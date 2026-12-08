@@ -588,6 +588,26 @@ fn dispatch_sync_f(
     }
 }
 
+/// `dispatch_block_t dispatch_block_create(dispatch_block_flags_t flags,
+/// dispatch_block_t block)` — creates a block that mirrors `block` and can be
+/// submitted to a queue. HyperHLE runs blocks synchronously and has no
+/// separate block object, so the already-copied block itself is the handle;
+/// invoking it runs the original body with its captured context.
+/// <https://developer.apple.com/documentation/dispatch/1431058-dispatch_block_create>
+fn dispatch_block_create(
+    _env: &mut Environment,
+    _flags: u32,
+    block: dispatch_block_t,
+) -> dispatch_block_t {
+    block
+}
+
+/// `void dispatch_block_cancel(dispatch_block_t block)` — prevents a
+/// not-yet-started block from running. Blocks execute synchronously here (see
+/// `dispatch_block_create()`), so there is never a pending one to cancel.
+/// <https://developer.apple.com/documentation/dispatch/1431069-dispatch_block_cancel>
+fn dispatch_block_cancel(_env: &mut Environment, _block: dispatch_block_t) {}
+
 // MARK: - dispatch_apply
 
 fn dispatch_apply(
@@ -1449,6 +1469,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(dispatch_get_specific(_)),
     export_c_func!(dispatch_set_finalizer_f(_, _)),
     export_c_func!(dispatch_set_target_queue(_, _)),
+    // blocks
+    export_c_func!(dispatch_block_create(_, _)),
+    export_c_func!(dispatch_block_cancel(_)),
     // main
     export_c_func!(dispatch_main()),
     // immutable data and asynchronous file I/O

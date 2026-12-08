@@ -560,6 +560,38 @@ fn CFStreamCreatePairWithSocketToHost(
     }
 }
 
+/// `void CFStreamCreateBoundPair(CFAllocatorRef alloc,
+///     CFReadStreamRef *readStream, CFWriteStreamRef *writeStream,
+///     CFIndex transferBufferSize)` — creates a read/write stream pair that
+/// transfers bytes between two parts of an app in memory.
+///
+/// HyperHLE has no in-memory stream buffer to connect the two ends to, so the
+/// pair is stubbed with two valid but non-functional streams: the read stream
+/// reports end-of-stream and the write stream accepts and discards bytes. That
+/// keeps callers that never nil-check the result (the common case) working,
+/// matching `CFStreamCreatePairWithSocketToHost()`.
+/// <https://developer.apple.com/documentation/corefoundation/1536949-cfstreamcreateboundpair>
+fn CFStreamCreateBoundPair(
+    env: &mut Environment,
+    _allocator: CFAllocatorRef,
+    read_stream: MutPtr<CFReadStreamRef>,
+    write_stream: MutPtr<CFWriteStreamRef>,
+    transfer_buffer_size: i32,
+) {
+    log_dbg!(
+        "CFStreamCreateBoundPair({}) — stubbed, returning dummy streams",
+        transfer_buffer_size
+    );
+    if !read_stream.is_null() {
+        let rs = alloc_read_stream(env);
+        env.mem.write(read_stream, rs);
+    }
+    if !write_stream.is_null() {
+        let ws = alloc_write_stream(env);
+        env.mem.write(write_stream, ws);
+    }
+}
+
 // MARK: - Open / Close
 
 fn CFReadStreamOpen(env: &mut Environment, stream: CFReadStreamRef) -> bool {
@@ -940,6 +972,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFWriteStreamCreateWithFile(_, _)),
     export_c_func!(CFWriteStreamCreateWithAllocatedBuffers(_, _)),
     export_c_func!(CFStreamCreatePairWithSocket(_, _, _, _)),
+    export_c_func!(CFStreamCreateBoundPair(_, _, _, _)),
     export_c_func!(CFStreamCreatePairWithPeerSocketSignature(_, _, _, _)),
     export_c_func!(CFStreamCreatePairWithSocketToHost(_, _, _, _, _)),
     // Open / Close

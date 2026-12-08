@@ -307,6 +307,25 @@ pub fn sqlite3_prepare_v2(
     SQLITE_OK
 }
 
+/// `int sqlite3_prepare_v3(sqlite3*, const char *zSql, int nByte,
+/// sqlite3_stmt **ppStmt, const char **pzTail, unsigned int prepFlags)` —
+/// the statement-cache-aware variant of `sqlite3_prepare_v2()`. The flags are
+/// hints for SQLite's own statement cache (`SQLITE_PREPARE_PERSISTENT`,
+/// `SQLITE_PREPARE_NO_VTAB`); HyperHLE prepares through rusqlite and never
+/// keeps prepared statements alive across calls, so the flags have no effect
+/// and the call is exactly a `sqlite3_prepare_v2()`.
+pub fn sqlite3_prepare_v3(
+    env: &mut Environment,
+    p_db: u32,
+    sql_ptr: u32,
+    n_byte: i32,
+    pp_stmt: u32,
+    pp_tail: u32,
+    _prep_flags: u32,
+) -> u32 {
+    sqlite3_prepare_v2(env, p_db, sql_ptr, n_byte, pp_stmt, pp_tail)
+}
+
 // ---------- sqlite3_bind_int ----------
 pub fn sqlite3_bind_int(_env: &mut Environment, stmt: u32, index: i32, value: i32) -> u32 {
     let mut stmts = SQLITE_STATEMENTS.lock().unwrap();
@@ -883,6 +902,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(sqlite3_exec(_, _, _, _, _)),
     export_c_func!(sqlite3_prepare(_, _, _, _, _)),
     export_c_func!(sqlite3_prepare_v2(_, _, _, _, _)),
+    export_c_func!(sqlite3_prepare_v3(_, _, _, _, _, _)),
     export_c_func!(sqlite3_bind_int(_, _, _)),
     export_c_func!(sqlite3_bind_int64(_, _, _)),
     export_c_func!(sqlite3_bind_double(_, _, _)),

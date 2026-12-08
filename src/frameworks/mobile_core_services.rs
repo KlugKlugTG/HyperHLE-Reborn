@@ -117,9 +117,56 @@ fn UTTypeCopyPreferredTagWithClass(env: &mut Environment, uti: id, tag_class: id
     from_rust_string(env, tag.to_string())
 }
 
+/// Direct supertypes of the UTIs this framework knows about, mirroring the
+/// public type hierarchy declared in Apple's `UTType.h`
+/// (`public.image` conforms to `public.data`, `public.movie` and
+/// `public.audio` to `public.audiovisual-content`, and so on).
+fn uti_supertypes(uti: &str) -> &'static [&'static str] {
+    match uti {
+        "public.png" | "public.jpeg" | "com.compuserve.gif" | "public.tiff"
+        | "com.microsoft.bmp" => &["public.image"],
+        "public.image" | "public.movie" | "public.audio" => &["public.audiovisual-content"],
+        "public.audiovisual-content" => &["public.data"],
+        "com.apple.quicktime-movie" => &["public.movie"],
+        "public.mpeg-4" => &["public.movie", "public.data"],
+        "public.mp3" | "com.microsoft.waveform-audio" => &["public.audio"],
+        "public.html" | "public.json" | "public.xml" | "public.plain-text" => &["public.text"],
+        "public.text" | "public.zip-archive" | "com.adobe.pdf" => &["public.data"],
+        "public.c-source" | "public.objective-c-source" => &["public.source-code"],
+        "public.source-code" => &["public.plain-text"],
+        _ => &[],
+    }
+}
+
+fn uti_conforms_to(uti: &str, target: &str, depth: u32) -> bool {
+    if uti == target {
+        return true;
+    }
+    if depth > 16 {
+        return false;
+    }
+    uti_supertypes(uti)
+        .iter()
+        .any(|supertype| uti_conforms_to(supertype, target, depth + 1))
+}
+
+/// `Boolean UTTypeConformsTo(CFStringRef inUTI, CFStringRef inConformsToUTI)`
+/// — whether a UTI conforms to another UTI, directly or through the type
+/// hierarchy. Used by apps to ask e.g. "is this file a `public.image`?".
+/// <https://developer.apple.com/documentation/coreservices/1444079-uttypeconformsto>
+fn UTTypeConformsTo(env: &mut Environment, uti: id, conforms_to: id) -> bool {
+    if uti.is_null() || conforms_to.is_null() {
+        return false;
+    }
+    let uti = to_rust_string(env, uti).into_owned();
+    let conforms_to = to_rust_string(env, conforms_to).into_owned();
+    uti_conforms_to(&uti, &conforms_to, 0)
+}
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(UTTypeCreatePreferredIdentifierForTag(_, _, _)),
     export_c_func!(UTTypeCopyPreferredTagWithClass(_, _)),
+    export_c_func!(UTTypeConformsTo(_, _)),
 ];
 
 // kUTTagClass* / kUTType* are CFStringRef constants exported by

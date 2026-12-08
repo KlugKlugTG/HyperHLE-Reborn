@@ -535,6 +535,44 @@ fn kill(_env: &mut Environment, _pid: i32, _sig: i32) -> i32 {
     0
 }
 
+/// `size_t confstr(int name, char *buf, size_t len)` — returns a
+/// configuration-defined string for `name`. As documented, the return value
+/// is the buffer size needed (including the terminating NUL) regardless of
+/// whether a buffer was supplied, and the string is truncated to `len - 1`
+/// bytes plus NUL when the buffer is too small.
+fn confstr(env: &mut Environment, name: i32, buf: MutPtr<u8>, len: GuestUSize) -> GuestUSize {
+    set_errno(env, 0);
+    // Values from Apple's `<unistd.h>`.
+    const CS_PATH: i32 = 1;
+    const CS_DARWIN_USER_TEMP_DIR: i32 = 65537;
+    const CS_DARWIN_USER_CACHE_DIR: i32 = 65538;
+
+    let value = match name {
+        CS_PATH => "/usr/bin:/bin:/usr/sbin:/sbin".to_string(),
+        // Both Darwin user directories are per-user and always reported with
+        // a trailing slash (Apple's `confstr(3)` manpage).
+        CS_DARWIN_USER_TEMP_DIR => format!("{}/", env.fs.home_directory().join("tmp").as_str()),
+        CS_DARWIN_USER_CACHE_DIR => format!(
+            "{}/",
+            env.fs.home_directory().join("Library/Caches").as_str()
+        ),
+        _ => {
+            set_errno(env, EINVAL);
+            return 0;
+        }
+    };
+
+    let bytes = value.as_bytes();
+    if !buf.is_null() && len > 0 {
+        let copy_len = (bytes.len() as GuestUSize).min(len - 1);
+        for i in 0..copy_len {
+            env.mem.write(buf + i, bytes[i as usize]);
+        }
+        env.mem.write(buf + copy_len, 0u8);
+    }
+    bytes.len() as GuestUSize + 1
+}
+
 /// `int utimes(const char *path, const struct timeval times[2])` — the guest
 /// filesystem is virtual and timestamps are not persisted.
 fn utimes(env: &mut Environment, path: ConstPtr<u8>, _times: ConstVoidPtr) -> i32 {
@@ -893,6 +931,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(execl(_, _, _)),
     export_c_func!(kill(_, _)),
     export_c_func!(utimes(_, _)),
+    export_c_func!(confstr(_, _, _)),
     export_c_func!(fork()),
     export_c_func!(sbrk(_)),
     export_c_func!(chmod(_, _)),

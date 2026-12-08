@@ -482,6 +482,16 @@ fn srandom(env: &mut Environment, seed: u32) {
     env.libc_state.stdlib.random = seed;
 }
 
+/// `void srandomdev(void)` — seeds `random()` from the kernel entropy pool,
+/// i.e. an equivalent of `srandom(arc4random())` on a host that has no
+/// `/dev/urandom` handle to keep open.
+fn srandomdev(env: &mut Environment) {
+    set_errno(env, 0);
+    let seed = arc4random(env);
+    env.libc_state.stdlib.random = seed;
+    log_dbg!("srandomdev(): seeded random() from arc4random ({})", seed);
+}
+
 fn random(env: &mut Environment) -> i32 {
     set_errno(env, 0);
     env.libc_state.stdlib.random = prng(env.libc_state.stdlib.random);
@@ -1866,6 +1876,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(rand()),
     export_c_func!(rand_r(_)),
     export_c_func!(srandom(_)),
+    export_c_func!(srandomdev()),
     export_c_func!(random()),
     export_c_func!(arc4random()),
     export_c_func!(arc4random_buf(_, _)),
