@@ -156,14 +156,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY: confirm --fix-texture-min-filter before the next full
-      # drive. Symptoms across runs: GD menu intermittently renders as
-      # flat/opaque black on this strict desktop GL while the render loop
-      # runs at 50+ FPS - exactly what the flag's help text describes.
-      #   F1 fix    - direct spawn WITH the fix, shots at t=20 and t=35.
-      #   F2 control- direct spawn WITHOUT the fix (expect black on a bad
-      #              draw), shot at t=20.
-      - name: Probe texture-min-filter fix
+      # TEMPORARY: present-path probes (the texture-fix probe was black
+      # too, so the failure is the window present, not texturing).
+      #   R1 readback - --present-mode=readback (also in the drive now).
+      #   R2 force    - --force-composition.
+      #   R3 finish   - --present-finish.
+      - name: Probe present-path flags
         if: always() && !cancelled()
         run: |
           set -uo pipefail
@@ -177,29 +175,26 @@ jobs:
 
           desktop_shot() { screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true; }
           kill_emu() { pkill -f 'target/release/HyperHLE' 2>/dev/null || true; sleep 1; }
+          probe() { # name extra-flag
+            local name="$1" flag="$2"
+            echo "=== $name ===" | tee -a "$PROBES/summary.txt"
+            "$BIN" "$IPA" --no-fullscreen --no-error-popup \
+              --skip-launch-image --landscape-right --fix-texture-min-filter \
+              $flag >"$PROBES/$name.log" 2>&1 &
+            local pid=$!
+            sleep 20
+            desktop_shot "$name-t20"
+            local alive=no
+            kill -0 "$pid" 2>/dev/null && alive=yes
+            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
+            kill -9 "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            kill_emu
+          }
 
-          echo "=== F1 fix ===" | tee -a "$PROBES/summary.txt"
-          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
-            --skip-launch-image --landscape-right --fix-texture-min-filter \
-            >"$PROBES/F1.log" 2>&1 &
-          F1=$!
-          sleep 20; desktop_shot F1-t20
-          sleep 15; desktop_shot F1-t35
-          alive=no; kill -0 "$F1" 2>/dev/null && alive=yes
-          echo "F1 alive=$alive" | tee -a "$PROBES/summary.txt"
-          kill -9 "$F1" 2>/dev/null || true; wait "$F1" 2>/dev/null || true
-          kill_emu
-
-          echo "=== F2 control ===" | tee -a "$PROBES/summary.txt"
-          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
-            --skip-launch-image --landscape-right \
-            >"$PROBES/F2.log" 2>&1 &
-          F2=$!
-          sleep 20; desktop_shot F2-t20
-          alive=no; kill -0 "$F2" 2>/dev/null && alive=yes
-          echo "F2 alive=$alive" | tee -a "$PROBES/summary.txt"
-          kill -9 "$F2" 2>/dev/null || true; wait "$F2" 2>/dev/null || true
-          kill_emu
+          probe R1-readback "--present-mode=readback"
+          probe R2-force "--force-composition"
+          probe R3-finish "--present-finish"
 
           cat "$PROBES/summary.txt"
 
@@ -300,7 +295,11 @@ jobs:
           # NEAREST_MIPMAP_LINEAR min filter sample as OPAQUE BLACK (the
           # flag's own warning says so), which intermittently blacked out
           # the whole GD menu across runs.
-          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right --fix-texture-min-filter)
+          # --present-mode=readback: on some runner hosts the GPU-copy
+          # present path leaves the window black while the renderbuffer
+          # clearly has content (auto's fallback never kicked in); readback
+          # pushes frames through the compositor instead.
+          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right --fix-texture-min-filter --present-mode=readback)
           echo "Launching: ${tap_cmd[*]}"
           "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
           TAP_PID=$!
