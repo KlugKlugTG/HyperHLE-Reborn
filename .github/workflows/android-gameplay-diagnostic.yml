@@ -14,20 +14,17 @@ jobs:
     - name: Checkout HyperHLE
       uses: actions/checkout@main
       with:
-        ref: 54f549ba54063b7cfb225a77be19888db24edffa
+        ref: b5760445db5a4bea10df748f24a78fe29b31261e
         submodules: recursive
         fetch-depth: 0
 
-    - name: Cache Rust build artifacts
+    - name: Cache Rust dependencies
       uses: actions/cache@main
       with:
         path: |
           ~/.cargo/registry
           ~/.cargo/git
-          target
-        key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-cargo-
+        key: android-x86-dependencies-${{ hashFiles('**/Cargo.lock') }}
 
     - name: Try to get cached copy of Boost
       id: cache-boost
@@ -114,6 +111,7 @@ jobs:
           head -c 400 android-ndk-r25c-linux.zip | tr -c '[:print:]\n' '.' || true
           exit 1
         }
+        rm -f android-ndk-r25c-linux.zip
 
     - name: Link Android NDK
       # On Linux runners the SDK root's ndk directory already exists; on images
@@ -157,16 +155,18 @@ jobs:
     - name: Build for Android
       run: |
         set -o pipefail
+        df -h "$PWD"
         cd android
         ../gradle/gradle-8.11.1/bin/gradle assembleRelease 2>&1 | tee ../build.log || {
           cd ..
+          df -h "$PWD"
           bash dev-scripts/ci-annotate-build.sh build.log || true
           grep -nE 'NDK|ndk|error:|FAILED' build.log | tail -40 || true
           exit 1
         }
         mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk
       env:
-        HYPERHLE_KEY_ALIAS: ${{ secrets.HYPERHLE_KEY_ALIAS }}
+        CFLAGS: -std=gnu17
         HYPERHLE_ANDROID_ABIS: x86_64
         ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
         CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake
@@ -176,3 +176,73 @@ jobs:
         name: gameplay-android-x86_64
         path: HyperHLE-Reborn.apk
         if-no-files-found: error
+
+  android-first-level:
+    needs: build-android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: gameplay-android-x86_64
+      - name: Install Android emulator tooling and fixture
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aria2 imagemagick
+          aria2c --max-connection-per-server=6 --split=6 --min-split-size=16M \
+            --timeout=30 --max-tries=4 --out=thor.ipa \
+            'https://archive.org/download/THOR__Son_of_Asgard_1.0.2_ios_4.0/THOR__Son_of_Asgard_1.0.2_ios_4.0.ipa'
+      - name: Capture the first level on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: |
+            mkdir -p results
+            adb install HyperHLE-Reborn.apk
+            adb shell wm size 640x960
+            adb shell wm density 160
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 1
+            adb shell settings put global policy_control 'immersive.full=*'
+            adb shell input keyevent 82
+            adb shell mkdir -p /sdcard/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_apps
+            adb push thor.ipa /sdcard/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_apps/thor.ipa
+            echo 'thor.ipa' > auto-launch.txt
+            adb push auto-launch.txt /sdcard/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_auto_launch.txt
+            echo 'com.marvel.ThorAsgard: --device-family=iphone-3gs --no-error-popup --overlay=off --print-fps' > options.txt
+            adb push options.txt /sdcard/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_options.txt
+            adb logcat -c
+            adb shell am start -W -n org.hyperhle.reborn.unofficial/org.touchhle.android.MainActivity
+            sleep 30
+            adb exec-out screencap -p > results/menu.png
+            adb shell input tap 480 203
+            sleep 7
+            adb exec-out screencap -p > results/story-cutscene.png
+            adb shell input tap 926 32
+            sleep 25
+            adb exec-out screencap -p > results/level-cutscene.png
+            adb shell input tap 914 45
+            sleep 8
+            adb exec-out screencap -p > results/before-input.png
+            adb shell input swipe 144 493 230 416 1200
+            sleep 5
+            adb exec-out screencap -p > results/after-input.png
+            adb logcat -d > results/logcat.txt
+            grep -F 'Movie finished callback' results/logcat.txt
+            adb shell pidof org.hyperhle.reborn.unofficial
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: thor-first-level-android
+          path: results/
