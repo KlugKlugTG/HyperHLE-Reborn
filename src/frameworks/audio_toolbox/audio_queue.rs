@@ -360,6 +360,10 @@ pub fn AudioQueueNewOutput(
         device_epoch_sample_time: 0.0,
     };
 
+    log!(
+        "AudioQueueNewOutput: host object built, heap {} KB",
+        crate::web::heap_size() / 1024
+    );
     let aq_ref = env.mem.alloc_and_write(OpaqueAudioQueue { _filler: 0 });
     State::get(&mut env.framework_state)
         .audio_queues
@@ -367,7 +371,14 @@ pub fn AudioQueueNewOutput(
 
     env.mem.write(out_aq, aq_ref);
 
+    log_once!("AudioQueueNewOutput: queue {:?} allocated, run loop {:?}", aq_ref, in_callback_run_loop);
+    log!(
+        "AudioQueueNewOutput: before add_audio_queue, heap {} KB",
+        crate::web::heap_size() / 1024
+    );
     ns_run_loop::add_audio_queue(env, in_callback_run_loop, aq_ref);
+    log!("AudioQueueNewOutput: add_audio_queue returned");
+    log_once!("AudioQueueNewOutput: run loop now owns the queue");
 
     log_if_broken_audio_format(&format);
 

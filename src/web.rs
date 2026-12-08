@@ -58,6 +58,20 @@ pub fn sleep(duration: Duration) {
     mark_yielded();
 }
 
+/// Current size of the wasm heap, in bytes. Used by diagnostics that need to
+/// tell a plain panic apart from running out of memory.
+pub fn heap_size() -> usize {
+    #[cfg(target_os = "emscripten")]
+    unsafe {
+        extern "C" {
+            fn emscripten_get_heap_size() -> usize;
+        }
+        emscripten_get_heap_size()
+    }
+    #[cfg(not(target_os = "emscripten"))]
+    0
+}
+
 /// Yield to the browser if the emulator has been busy for too long.
 pub fn maybe_yield() {
     let due = LAST_YIELD.with(|c| c.get().is_none_or(|t| t.elapsed() >= MAX_BUSY_TIME));

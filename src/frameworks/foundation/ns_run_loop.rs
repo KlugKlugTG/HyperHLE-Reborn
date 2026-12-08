@@ -389,6 +389,10 @@ pub(crate) fn drain_blocks(env: &mut Environment, run_loop: id) {
         }
     }
     state.blocks = pending;
+    // Release the run loop before running guest code: a block that schedules a
+    // timer or starts an AudioQueue needs its own mutable borrow of this very
+    // object, and holding it here aborted the emulator with BorrowMutError.
+    drop(state);
     for block in ready {
         crate::libc::dispatch::call_void_block(env, block);
         crate::libc::blocks::_Block_release(env, block.cast_const());
