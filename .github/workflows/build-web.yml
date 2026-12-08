@@ -71,7 +71,14 @@ jobs:
           cp -r web/webdemo/. site/
           cp "$out/HyperHLE.js" site/dist/
           cp "$out/HyperHLE.wasm" site/dist/
-          cp "$out/HyperHLE.data" site/dist/ || true
+          # emcc writes the packaged preload data next to its own linker
+          # output, not where rustc copies the .js/.wasm to, so find it.
+          find target/wasm32-unknown-emscripten/web -name '*.data' -printf '%p %s\n' || true
+          if grep -q 'HyperHLE.data' site/dist/HyperHLE.js; then
+            data=$(find target/wasm32-unknown-emscripten/web -name '*.data' | head -1)
+            test -n "$data" || { echo "loader wants HyperHLE.data but emcc produced none"; exit 1; }
+            cp "$data" site/dist/HyperHLE.data
+          fi
           du -sh site/dist/*
 
       - name: Publish to gh-pages
