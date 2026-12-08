@@ -15,7 +15,7 @@ defaults:
 
 jobs:
   compare:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
@@ -53,6 +53,7 @@ jobs:
           TOUCHHLE_TRACE_DISPLAY_GEOMETRY: '1'
           TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
           TOUCHHLE_FRAME_TIMES: '1'
+          TOUCHHLE_DUMP_SHADER_SOURCE: '1'
         run: |
           status=0
           for build in before-display-fix reported-build; do
@@ -64,6 +65,8 @@ jobs:
               --final-wait 5 --require-eagl-frames \
               -- --device-family=iphone-3gs --no-error-popup --overlay=off --trace-gl-errors \
               2>&1 | tee "results/$build/driver.log" || status=1
+            rg -n --max-count 8 -C 2 'varying.*\bvAlpha\b' "$build" \
+              -g 'shader_dump_*.glsl' > "results/$build/alpha-declarations.txt" || true
           done
           exit "$status"
       - uses: actions/upload-artifact@v7
@@ -72,3 +75,52 @@ jobs:
           name: gangstar-vegas-baseline
           path: results/
           if-no-files-found: error
+
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CFLAGS: -std=gnu17
+      RUSTFLAGS: -C link-arg=-latomic
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: cee88b0292a7f3173667e16b7be04977321c200b
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build and TestApp dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: '~3.29.0'
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: xvfb-run -a env ALSOFT_DRIVERS=null cargo test --locked 2>&1 | tee test-app.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gangstar-vegas-test-app
+          path: test-app.log
