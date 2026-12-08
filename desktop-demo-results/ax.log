@@ -1,2 +1,2 @@
-placement: n=[0]
-placement: n=[1]
+emu-wait: n=[0]
+emu-wait: n=[1]

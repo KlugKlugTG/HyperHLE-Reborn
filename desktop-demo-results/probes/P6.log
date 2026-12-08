@@ -1,0 +1,672 @@
+HyperHLE UNOFFICIAL v0.2.3 (0e304bd)
+Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47971347794.
+
+HyperHLE: Base path for HyperHLE files: .
+App bundle info:
+- Display name: Geometry
+- Version: 1.81
+- Identifier: com.robtop.geometryjump
+- Internal name (canonical): GeometryJump.app
+- Minimum OS version: 4.3
+- Required device capabilities: accelerometer, opengles-1
+- Device family: iPhone, iPad
+
+No options found for this app in HyperHLE_default_options.txt
+No options found for this app in ./HyperHLE_options.txt
+
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
+HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: OpenGL 2.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::environment: Applying game-specific hack for Geometry Dash: zeroing memory on alloc instead of free.
+HyperHLE::mach_o: Loading armv7 slice for "GeometryJump"
+HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 553 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_CMSampleBufferCreateCopyWithNewTiming" in "GeometryJump" at 0x38c2c4
+HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
+HyperHLE::dyld: Warning: unhandled external relocation "_CVOpenGLESTextureGetTarget" in "GeometryJump" at 0x38c318
+HyperHLE::dyld: Warning: unimplemented import _CMSampleBufferCreateCopyWithNewTiming; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _CVOpenGLESTextureGetTarget; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/GeometryJump"]
+HyperHLE::objc::messages: Call to faked class "EveryplayAudioManager" (0x3da9d8) class method "initWithDelegate:". Behaving as if message was sent to nil.
+HyperHLE::frameworks::foundation::ns_locale: The app requested your current locale. No country information could be retrieved, so "US" will be reported.
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
+HyperHLE::gles: Trying: OpenGL ES 2.0 on OpenGL 3.3 Core (used for OpenGL ES 2.0)
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: 4.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: OFF. If textured geometry renders as flat black or white shapes on this device, enable the fix-up with --fix-texture-min-filter (or remove --no-fix-texture-min-filter from your options).
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30026630]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
+GeometryJump[0] cocos2d: surface size: 480x320
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "setClientId:clientSecret:redirectURI:". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "initWithDelegate:andParentViewController:". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::frameworks::openal: Guest OpenAL: alcOpenDevice => 0x30028e30 [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
+HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c6a0) — unknown Method handle(s); ignoring.
+HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c700) — unknown Method handle(s); ignoring.
+HyperHLE::objc::messages: Warning: Object 0x3002e0d0 (class "_touchHLE_NSDictionary", 0x30027fa0) does not respond to selector "descriptionWithLocale:"! Returning 0.
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e890 initWithContentsOfURL:0x3002e8a0 /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/menuLoop.mp3 outError:0xffeff92c]
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 42534 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 160128 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 30022 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 113024 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 27302 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 102784 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 43282 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 162944 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 101626 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 382592 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 35768 bytes of packet data from CAF
+HyperHLE::audio::caf_decoder: caf_decoder: produced 134656 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(106x428, internalformat=0x1908, format=0x1908, type=0x8033) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30026630]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
+GeometryJump[0] cocos2d: surface size: 480x320
+HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=132, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30026630 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: copying from the guest's bound FBO to preserve Adreno tile contents
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e890 play]
+GeometryJump[0] GameCenter available = YES
+HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "isSupported". Behaving as if message was sent to nil.
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)

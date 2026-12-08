@@ -1,11 +1,4 @@
-=== P1 tapmini ===
-=== gd-tapenv ===
-gd-tapenv alive=yes
-=== gd-video ===
-gd-video alive=yes
-=== gd-late ===
-gd-late alive=yes
---- tapmini run ---
-step 0: screenshot step00.png
-Render FPS reports: 16, last: [37.12, 29.83, 33.69, 30.99, 28.68]
-PASS
+=== P5 info-open ===
+P5 alive=yes
+=== P6 moved ===
+P6 alive=yes
