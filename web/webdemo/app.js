@@ -85,6 +85,8 @@ async function bootModule() {
     // Old MPEG-4 Part 2 movies can't be decoded by browsers; resolving with
     // nothing makes the emulator skip them after a moment.
     touchhleMovieUrl: () => Promise.resolve(null),
+    // emcc reports its own progress ("Downloading data... 12.3 MB") here.
+    setStatus: (text) => { if (text) setStatus(text); },
     onAbort: (reason) => {
       setStatus(`The emulator stopped: ${reason}. Reload the page to restart.`);
       log("ABORT: " + reason);

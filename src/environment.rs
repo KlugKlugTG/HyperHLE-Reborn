@@ -2233,7 +2233,17 @@ impl Environment {
             // Let the browser render and handle input. This must happen here,
             // on the main stack, rather than inside a thread's coroutine.
             #[cfg(target_os = "emscripten")]
-            crate::web::maybe_yield();
+            {
+                use std::sync::atomic::{AtomicU64, Ordering};
+                static LOOP_TICKS: AtomicU64 = AtomicU64::new(0);
+                let n = LOOP_TICKS.fetch_add(1, Ordering::Relaxed) + 1;
+                if n % 300 == 0 {
+                    let pc = self.cpu.regs()[15];
+                    let blocked = &self.threads[self.current_thread].blocked_by;
+                    log!("web: loop tick {} pc=0x{:08x} thread={} {:?}", n, pc, self.current_thread, blocked);
+                }
+                crate::web::maybe_yield();
+            }
             let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 curr_host_context.resume(self)
             }));

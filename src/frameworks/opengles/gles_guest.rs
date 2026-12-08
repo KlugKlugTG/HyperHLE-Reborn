@@ -3860,6 +3860,14 @@ fn glTexImage2D(
     // 512x1140850688 texture). On a device that is just GL_INVALID_VALUE, so
     // skip the upload instead of taking the emulator down with it.
     let Some(px_count) = pixel_count_checked("glTexImage2D", width, height) else {
+        log!(
+            "glTexImage2D bogus dims from LR=0x{:08x} r0..r3=0x{:08x},0x{:08x},0x{:08x},0x{:08x}",
+            env.cpu.regs()[crate::cpu::Cpu::LR],
+            env.cpu.regs()[0],
+            env.cpu.regs()[1],
+            env.cpu.regs()[2],
+            env.cpu.regs()[3]
+        );
         return;
     };
     let guest_pixels = pixels;
