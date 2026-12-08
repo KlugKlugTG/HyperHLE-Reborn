@@ -2237,10 +2237,17 @@ impl Environment {
                 use std::sync::atomic::{AtomicU64, Ordering};
                 static LOOP_TICKS: AtomicU64 = AtomicU64::new(0);
                 let n = LOOP_TICKS.fetch_add(1, Ordering::Relaxed) + 1;
-                if n % 300 == 0 {
+                if n % 30 == 0 {
                     let pc = self.cpu.regs()[15];
                     let blocked = &self.threads[self.current_thread].blocked_by;
-                    log!("web: loop tick {} pc=0x{:08x} thread={} {:?}", n, pc, self.current_thread, blocked);
+                    log!(
+                        "web: loop tick {} pc=0x{:08x} thread={}/{} blocked={:?}",
+                        n,
+                        pc,
+                        self.current_thread,
+                        self.threads.len(),
+                        blocked
+                    );
                 }
                 crate::web::maybe_yield();
             }
@@ -4231,6 +4238,23 @@ impl Environment {
             self.current_thread,
             thread_block
         );
+        // A stalled emulator looks identical to a busy one from the outside,
+        // so record where each guest thread stops running. Bounded so a busy
+        // app can't flood the console.
+        #[cfg(target_os = "emscripten")]
+        {
+            use std::sync::atomic::{AtomicU32, Ordering};
+            static SUSPENDS_SEEN: AtomicU32 = AtomicU32::new(0);
+            if SUSPENDS_SEEN.fetch_add(1, Ordering::Relaxed) < 40 {
+                log!(
+                    "web: thread {}/{} suspends on {:?} (pc=0x{:08x})",
+                    self.current_thread,
+                    self.threads.len(),
+                    thread_block,
+                    self.cpu.regs()[15]
+                );
+            }
+        }
         unsafe {
             self.threads[self.current_thread].blocked_by = thread_block;
             // The yielder is set up by `with_yielder` when a coroutine starts
@@ -4488,7 +4512,7 @@ impl Environment {
             if let Some(next_awakening) = next_awakening {
                 let duration = next_awakening.duration_since(Instant::now());
                 log_dbg!("All threads blocked/asleep, sleeping for {:?}.", duration);
-                std::thread::sleep(duration);
+                host_sleep(self, duration);
                 // Try again, there should be some thread awake now (or
                 // there will be soon, since timing is approximate).
                 continue;
@@ -4509,7 +4533,7 @@ impl Environment {
                          Sleeping 10ms before retrying…",
                         count + 1
                     );
-                    std::thread::sleep(Duration::from_millis(10));
+                    host_sleep(self, Duration::from_millis(10));
                     continue;
                 }
                 DEADLOCK_GRACE_COUNT.store(0, std::sync::atomic::Ordering::Relaxed);
@@ -4618,6 +4642,39 @@ impl Environment {
         }
     }
 }
+
+/// Sleep on the host without stalling the page, logging the call when the
+/// emulator is about to go quiet for a while.
+///
+/// On the web a plain `std::thread::sleep` never returns control to the
+/// browser, so the emulator's threads would stop being resumed; everything
+/// has to go through Asyncify (`crate::web::sleep`). The native builds keep
+/// the real thread sleep.
+fn host_sleep(env: &Environment, duration: Duration) {
+    #[cfg(target_os = "emscripten")]
+    {
+        if duration >= Duration::from_millis(200) {
+            use std::sync::atomic::{AtomicU32, Ordering};
+            static LONG_IDLE: AtomicU32 = AtomicU32::new(0);
+            if LONG_IDLE.fetch_add(1, Ordering::Relaxed) < 40 {
+                log!(
+                    "web: scheduler idle {:?} pc=0x{:08x} thread={} blocked={:?}",
+                    duration,
+                    env.cpu.regs()[15],
+                    env.current_thread,
+                    env.threads[env.current_thread].blocked_by
+                );
+            }
+        }
+        crate::web::sleep(duration);
+    }
+    #[cfg(not(target_os = "emscripten"))]
+    {
+        let _ = env;
+        std::thread::sleep(duration);
+    }
+}
+
 
 impl Drop for Environment {
     // Clean up all the remaining HostContexts. This isn't strictly required,

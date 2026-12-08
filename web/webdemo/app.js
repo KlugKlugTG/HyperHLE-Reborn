@@ -160,8 +160,12 @@ function runApp(name, data, auto) {
   // Slight delay lets the canvas resize before the app grabs the window.
   setTimeout(() => {
     // Emscripten's callMain() makes argv[0] the program name itself, so the
-    // list below is main()'s argv[1..] -- just the bundle to run.
-    module.callMain([fsPath]);
+    // list below is main()'s argv[1..] -- just the bundle to run. Extra
+    // emulator options can be added for debugging with ?args=--print-fps.
+    const params = new URLSearchParams(location.search);
+    const extra = (params.get("args") || "").split(/\s+/).filter(Boolean);
+    if (params.get("fps")) extra.push("--print-fps");
+    module.callMain([fsPath, ...extra]);
     setStatus("");
   }, 50);
   restartBtn.hidden = false;

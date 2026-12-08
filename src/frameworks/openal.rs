@@ -394,12 +394,18 @@ fn alcCreateContext(
 
     let guest_res = env.mem.alloc_and_write(GuestALCcontext { _filler: 0 });
 
-    log_dbg!(
-        "alcCreateContext({:?}, ...) => {:?} (хост: {:?})",
-        device,
-        guest_res,
-        ctx,
-    );
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static SEEN: AtomicU32 = AtomicU32::new(0);
+        if SEEN.fetch_add(1, Ordering::Relaxed) < 6 {
+            log!(
+                "alcCreateContext({:?}, ...) => {:?} (хост: {:?})",
+                device,
+                guest_res,
+                ctx,
+            );
+        }
+    }
 
     State::get(env).contexts.insert(guest_res, ctx);
     guest_res
@@ -500,7 +506,13 @@ fn alcMakeContextCurrent(env: &mut Environment, context: MutPtr<GuestALCcontext>
     } else {
         false
     };
-    log_dbg!("alcMakeContextCurrent({:?}) => {}", context, res);
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static SEEN: AtomicU32 = AtomicU32::new(0);
+        if SEEN.fetch_add(1, Ordering::Relaxed) < 6 {
+            log!("alcMakeContextCurrent({:?}) => {}", context, res);
+        }
+    }
     res
 }
 

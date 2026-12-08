@@ -3689,6 +3689,56 @@ fn image_size_estimate(pixel_count: GuestUSize, format: GLenum, type_: GLenum) -
         GuestUSize::MAX
     })
 }
+/// Some apps keep texture sizes in floats and then call GL through a
+/// declaration that doesn't match, so the raw float bit pattern arrives where
+/// an integer size belongs. Touch & Go is one: it asks for a 512x1140850688
+/// texture, and 1140850688 is exactly the bit pattern of 512.0f.
+///
+/// Real texture dimensions never come near that range, so a value that can't
+/// be a size is worth re-reading as an f32 before the upload is dropped.
+fn plausible_texture_dim(value: GLsizei) -> Option<GLsizei> {
+    /// Largest dimension a guest app could plausibly ask for.
+    const MAX_DIM: i32 = 8192;
+    if value > 0 && value <= MAX_DIM {
+        return Some(value);
+    }
+    let as_float = f32::from_bits(value as u32);
+    if as_float >= 1.0 && as_float <= MAX_DIM as f32 {
+        Some(as_float.round() as GLsizei)
+    } else {
+        None
+    }
+}
+
+/// Texture dimensions, with float bit patterns recovered (see
+/// [plausible_texture_dim]). `None` means the call had no usable size.
+fn texture_dims_from_guest(
+    func: &str,
+    width: GLsizei,
+    height: GLsizei,
+) -> Option<(GLsizei, GLsizei)> {
+    let recovered = (
+        plausible_texture_dim(width)?,
+        plausible_texture_dim(height)?,
+    );
+    if recovered != (width, height) {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static SEEN: AtomicBool = AtomicBool::new(false);
+        if !SEEN.swap(true, Ordering::Relaxed) {
+            log!(
+                "{}: sizes {}x{} are float bit patterns, using {}x{} instead",
+                func,
+                width,
+                height,
+                recovered.0,
+                recovered.1
+            );
+        }
+    }
+    Some(recovered)
+}
+
+
 /// Guest pixel count for an upload, or `None` when the app passed dimensions
 /// that could never describe a real image. Callers skip the call in that case;
 /// real hardware would just raise GL_INVALID_VALUE.
@@ -3856,10 +3906,10 @@ fn glTexImage2D(
             }
         }
     }
-    // Some apps hand us garbage dimensions (Touch & Go, for one, asks for a
-    // 512x1140850688 texture). On a device that is just GL_INVALID_VALUE, so
-    // skip the upload instead of taking the emulator down with it.
-    let Some(px_count) = pixel_count_checked("glTexImage2D", width, height) else {
+    // Sizes that arrive as float bit patterns are recovered here; anything
+    // that still can't describe a real texture is dropped, because on a device
+    // it would just be GL_INVALID_VALUE.
+    let Some((width, height)) = texture_dims_from_guest("glTexImage2D", width, height) else {
         log!(
             "glTexImage2D bogus dims from LR=0x{:08x} r0..r3=0x{:08x},0x{:08x},0x{:08x},0x{:08x}",
             env.cpu.regs()[crate::cpu::Cpu::LR],
@@ -3868,6 +3918,9 @@ fn glTexImage2D(
             env.cpu.regs()[2],
             env.cpu.regs()[3]
         );
+        return;
+    };
+    let Some(px_count) = pixel_count_checked("glTexImage2D", width, height) else {
         return;
     };
     let guest_pixels = pixels;
@@ -3959,6 +4012,9 @@ fn glTexSubImage2D(
     type_: GLenum,
     pixels: ConstVoidPtr,
 ) {
+    let Some((width, height)) = texture_dims_from_guest("glTexSubImage2D", width, height) else {
+        return;
+    };
     let Some(px_count) = pixel_count_checked("glTexSubImage2D", width, height) else {
         return;
     };

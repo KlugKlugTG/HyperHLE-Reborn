@@ -39,8 +39,14 @@ fn mark_yielded() {
 /// Sleep without blocking the browser.
 pub fn sleep(duration: Duration) {
     let ms = duration.as_millis().min(u32::MAX as u128) as u32;
-    if ms >= 1000 {
-        log!("web: sleeping {} ms", ms);
+    // Log enough of the first calls to reconstruct a stalled main loop.
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static CALLS: AtomicU32 = AtomicU32::new(0);
+        let n = CALLS.fetch_add(1, Ordering::Relaxed) + 1;
+        if n <= 40 || ms >= 1000 {
+            log!("web: sleeping {} ms (#{})", ms, n);
+        }
     }
     unsafe {
         if ms == 0 {
