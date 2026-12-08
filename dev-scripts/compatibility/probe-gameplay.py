@@ -16,7 +16,8 @@ ROOT = compatibility.ROOT
 
 
 def inspect_symbols(ipa, temp, out):
-    addresses = (0x4D5E0, 0x41C80, 0x20B78, 0x22611C, 0x224880, 0x12E1D8, 0x129F0, 0x1DE28)
+    addresses = (0x2A97C, 0x2AAFC, 0x21368, 0x22530, 0xC9210, 0x12E1D8, 0x179310,
+                 0x4D5E0, 0x41C80, 0x20B78, 0x129F0, 0x1DE28)
     with zipfile.ZipFile(ipa) as archive:
         exe = temp / "Thor"
         exe.write_bytes(archive.read("Payload/Thor.app/Thor"))
@@ -31,7 +32,7 @@ def inspect_symbols(ipa, temp, out):
             if candidates:
                 start, name = candidates[-1]
                 print(f"{addr:#x} {name}+{addr - start:#x}", file=report)
-            before, after = (320, 440) if addr == 0x12E1D8 else (96, 40)
+            before, after = (256, 256) if addr in (0x2A97C, 0x2AAFC, 0x4D5E0) else (96, 96)
             code = subprocess.run(
                 ["llvm-objdump", "--disassemble", "--mattr=+v6,+vfp2", "--symbolize-operands",
                  f"--start-address={addr - before:#x}", f"--stop-address={addr + after:#x}", str(exe)],
@@ -61,8 +62,9 @@ def trace_cutscene(out, temp, ipa, mode, device, debug):
             "gdb-multiarch", "-nx", "-batch", "-ex", "set architecture arm",
             "-ex", "set endian little", "-ex", "set tcp auto-retry on", "-ex",
             "set tcp connect-timeout 40", "-ex", "target remote 127.0.0.1:1234",
-            "-ex", "continue", "-ex", "info registers", "-ex", "x/24wx $sp",
-            "-ex", "x/12i $lr-32", "-ex", "x/16wx $r4", "-ex", "x/16wx $r5",
+            "-ex", "break *0x2a978 if $r1 == 0", "-ex", "continue", "-ex", "info registers",
+            "-ex", "x/24wx $sp", "-ex", "x/60i $pc-156", "-ex", "x/16wx $r4",
+            "-ex", "x/16wx $r6", "-ex", "x/20wx $r7", "-ex", "x/16wx $r9",
         ], stdout=log, stderr=subprocess.STDOUT)
         try:
             return display.capture(out, temp, ipa, mode, steps, options + ["--gdb=127.0.0.1:1234"],

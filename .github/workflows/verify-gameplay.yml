@@ -19,12 +19,6 @@ jobs:
           - mode: thor-4s-debug
             artifact: display-emulator
             run: "48117032216"
-          - mode: wispin-before
-            artifact: HyperHLE_Linux_x86_64
-            run: "48068920886"
-          - mode: wispin-after
-            artifact: display-emulator
-            run: "48117032216"
     steps:
       - uses: actions/checkout@v7
         with:
