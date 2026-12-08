@@ -1,0 +1,74 @@
+name: Gangstar Vegas verification
+
+on:
+  push:
+    branches: [ci/gangstar-vegas]
+    paths: [.github/workflows/gangstar-vegas-verification.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48068920886
+          name: HyperHLE_Linux_x86_64
+          path: before-display-fix
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48144873524
+          name: HyperHLE_Linux_x86_64
+          path: reported-build
+      - name: Set up the game and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aria2 xvfb xauth xdotool x11-utils imagemagick libsndio7.0 libegl1 libegl-mesa0 libgles1 libgles2
+          chmod +x before-display-fix/HyperHLE reported-build/HyperHLE
+          mkdir -p results
+          game_url='https://archive.org/download/iOSObscura/iOS%205/com.gameloft.gangstar4/gangstar4-%28com.gameloft.gangstar4%29-1.0.0-%28iOS_5.0%29-4487b3ee852a3bd071064020040a05df.ipa'
+          aria2c --continue=true --max-connection-per-server=8 --split=8 --min-split-size=16M \
+            --timeout=45 --max-tries=6 --retry-wait=5 --summary-interval=30 \
+            --dir="$RUNNER_TEMP" --out=gangstar.ipa "$game_url" 2>&1 | tee results/download.log
+          sha256sum "$RUNNER_TEMP/gangstar.ipa" > results/fixture-sha256.txt
+      - name: Capture both builds on the iPhone 3GS profile
+        env:
+          ALSOFT_DRIVERS: 'null'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_VIDEO_X11_FORCE_EGL: '1'
+          SDL_VIDEO_EGL_DRIVER: libEGL.so.1
+          TOUCHHLE_TRACE_DISPLAY_GEOMETRY: '1'
+          TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
+          TOUCHHLE_FRAME_TIMES: '1'
+        run: |
+          status=0
+          for build in before-display-fix reported-build; do
+            mkdir -p "results/$build"
+            xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=5s 210s \
+              python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/gangstar.ipa" \
+              --exe "$PWD/$build/HyperHLE" --cwd "$PWD/$build" --out "$PWD/results/$build" \
+              --step '3:-' --step '12:-' --step '15:-' --step '30:-' --step '40:-' \
+              --final-wait 5 --require-eagl-frames \
+              -- --device-family=iphone-3gs --no-error-popup --overlay=off --trace-gl-errors \
+              2>&1 | tee "results/$build/driver.log" || status=1
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gangstar-vegas-baseline
+          path: results/
+          if-no-files-found: error
