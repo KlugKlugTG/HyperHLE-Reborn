@@ -79,6 +79,17 @@ setInterval(() => {
   }
 }, 2000);
 
+// A failure inside the emulator used to leave the screen silently frozen;
+// surface it instead.
+addEventListener("error", (event) => {
+  const detail = (event.error && event.error.stack) || event.message || String(event);
+  log("ERROR: " + detail);
+  setStatus("The emulator stopped: " + (event.message || "unknown error"));
+});
+addEventListener("unhandledrejection", (event) => {
+  log("ERROR: " + ((event.reason && event.reason.stack) || event.reason));
+});
+
 // --- module boot ---------------------------------------------------------
 let module = null;
 let booted = false;
@@ -92,7 +103,9 @@ async function bootModule() {
   setStatus("Loading engine…");
   module = await createHyperHLE({
     canvas,
-    locateFile: (file) => `dist/${file}`,
+    // __BUILD__ is replaced with a timestamp at deploy time, so a cached
+    // wasm/data pair can never outlive the page that asked for it.
+    locateFile: (file) => `dist/${file}?v=__BUILD__`,
     print: log,
     printErr: log,
     // Old MPEG-4 Part 2 movies can't be decoded by browsers; resolving with

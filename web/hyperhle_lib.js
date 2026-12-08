@@ -1,16 +1,22 @@
 // JavaScript functions imported by touchHLE's emscripten build (see
 // touchHLE/src/web.rs). Linked with --js-library.
-const touchhleYield = { count: 0 };
 addToLibrary({
   // Return to the browser event loop and resume as soon as possible.
   // MessageChannel avoids the 4ms minimum of nested setTimeout calls.
+  $touchhleYieldState: { count: 0 },
   touchhle_yield__async: true,
+  touchhle_yield__deps: ["$touchhleYieldState"],
   touchhle_yield: () => {
     // Heartbeat: if this stops, the emulator is no longer handing control
     // back to the page, which is what a "frozen" demo looks like.
-    touchhleYield.count++;
-    if (touchhleYield.count % 60 === 1) {
-      console.log(`[web] yield #${touchhleYield.count}`);
+    const state = touchhleYieldState;
+    state.count++;
+    if (state.count % 60 === 1) {
+      console.log(`[web] yield #${state.count} (asyncify state ${Asyncify.state})`);
+    } else if (Asyncify.state !== 0) {
+      // 0 = Normal. Anything else means a previous yield hasn't finished
+      // rewinding yet, and starting another one would throw.
+      console.log(`[web] yield #${state.count} while asyncify state ${Asyncify.state}`);
     }
     return Asyncify.handleSleep((wakeUp) => {
       const channel = new MessageChannel();

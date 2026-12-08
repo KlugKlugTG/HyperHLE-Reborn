@@ -75,6 +75,7 @@ jobs:
           mkdir -p site/dist
           touch site/.nojekyll
           cp -r web/webdemo/. site/
+          sed -i "s/__BUILD__/$(date +%s)/" site/app.js
           cp "$out/HyperHLE.js" site/dist/
           cp "$out/HyperHLE.wasm" site/dist/
           # emcc writes the packaged preload data next to its own linker
