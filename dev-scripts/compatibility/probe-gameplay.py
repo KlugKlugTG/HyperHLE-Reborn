@@ -52,14 +52,17 @@ def inspect_symbols(ipa, temp, out):
                 print(f"{address:#x} {name}", file=report)
 
 
-def trace_cutscene(out, temp, ipa, mode, device, debug):
+def trace_cutscene(out, temp, ipa, mode, device, variant):
     options = ["--device-family=iphone-" + device]
     steps = ["3:-", "23:0.50,0.318", "4:-", "3:0.965,0.05", "3:-", "8:-", "10:-"]
     flags = {"TOUCHHLE_TRACE_OPEN": "1", "TOUCHHLE_STALL_DIAG": "1",
              "TOUCHHLE_TRACE_DYNAMIC_CAST": "1", "TOUCHHLE_TRACE_UDF_REGS": "1"}
     checks = ["--require-touch-delivery", "--require-frame-content"]
-    if not debug:
+    if variant == "runtime":
+        flags.update(TOUCHHLE_TRACE_NULL_READS="1", TOUCHHLE_TRACE_FILE_IO="/scenes/level01e.scn")
+    if variant == "no-direct-memory":
         options.append("--disable-direct-memory-access")
+    if variant != "debug":
         return display.capture(out, temp, ipa, mode, steps, options, flags=flags, checks=checks)
 
     with (out / "debugger.log").open("w") as log:
@@ -80,6 +83,26 @@ def trace_cutscene(out, temp, ipa, mode, device, debug):
             debugger.wait()
 
 
+def verify_scene_reads(out, ipa, mode):
+    with zipfile.ZipFile(ipa) as archive:
+        scene = archive.read("Payload/Thor.app/scenes/level01e.scn")
+    matched = mismatched = 0
+    for line in (out / mode / "emulator.log").open():
+        match = re.search(r"FILE-IO offset=Some\((\d+)\).*?actual=Ok\((\d+)\) fnv1a=Some\((\d+)\)", line)
+        if match is None:
+            continue
+        offset, length, checksum = map(int, match.groups())
+        expected = 2166136261
+        for byte in scene[offset:offset + length]:
+            expected = ((expected ^ byte) * 16777619) & 0xffffffff
+        if offset + length <= len(scene) and expected == checksum:
+            matched += 1
+        else:
+            mismatched += 1
+    (out / "scene-reads.json").write_text(json.dumps({"scene_bytes": len(scene), "matching": matched,
+                                                      "mismatched": mismatched}) + "\n")
+
+
 def main(mode):
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise SystemExit("Game probes require GitHub Actions.")
@@ -98,7 +121,9 @@ def main(mode):
         if title == "thor":
             inspect_symbols(ipa, temp, out)
             device, variant = profile.split("-", 1)
-            result = trace_cutscene(out, temp, ipa, mode, device, variant == "debug")
+            result = trace_cutscene(out, temp, ipa, mode, device, variant)
+            if variant == "runtime":
+                verify_scene_reads(out, ipa, mode)
         else:
             result = display.capture(
                 out, temp, ipa, "resized", game["steps"],

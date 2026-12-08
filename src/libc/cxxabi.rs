@@ -774,10 +774,11 @@ fn __dynamic_cast(
     static TRACE_COUNTER: std::sync::atomic::AtomicUsize =
         std::sync::atomic::AtomicUsize::new(0);
     let trace = std::env::var_os("TOUCHHLE_TRACE_DYNAMIC_CAST").is_some()
-        && TRACE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 64;
+        && TRACE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 50_000;
     if trace {
         log!(
-            "__dynamic_cast input: src={:#010x} src_type={:#010x} ({:?}) dst_type={:#010x} ({:?}) hint={}",
+            "__dynamic_cast input: LR={:#010x} src={:#010x} src_type={:#010x} ({:?}) dst_type={:#010x} ({:?}) hint={}",
+            env.cpu.regs()[crate::cpu::Cpu::LR],
             src.to_bits(),
             src_type.to_bits(),
             rtti_type_name(env, src_type.to_bits()),
@@ -828,8 +829,11 @@ fn __dynamic_cast(
     }
 
     if rtti_types_equal(env, dynamic_type, dst_type) && src2dst_offset >= 0 {
-        return exact_dynamic_type_cast(dynamic_object, offset_to_top, src2dst_offset)
-            .map_or(Ptr::null(), ConstVoidPtr::from_bits);
+        let result = exact_dynamic_type_cast(dynamic_object, offset_to_top, src2dst_offset);
+        if trace {
+            log!("__dynamic_cast exact result={result:#x?}");
+        }
+        return result.map_or(Ptr::null(), ConstVoidPtr::from_bits);
     }
 
     let Some(nodes) = rtti_subobjects(env, dynamic_type, dynamic_object, trace) else {

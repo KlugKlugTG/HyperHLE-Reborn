@@ -767,11 +767,26 @@ pub fn read(
         // A zero-length first read of Unity's mandatory archive means that a
         // ZIP entry was registered but could not be decompressed. Do not treat
         // a normal EOF after valid data as a mount failure.
-        let starts_at_beginning = file.file.stream_position().ok() == Some(0);
+        let position = file.file.stream_position().ok();
+        let starts_at_beginning = position == Some(0);
         let archive_path = file.path.clone();
         let read_result = {
             let buffer_slice = env.mem.bytes_at_mut_for_io(buffer.cast(), size);
-            file.file.read(buffer_slice)
+            let result = file.file.read(buffer_slice);
+            if let (Some(path), Ok(suffix)) =
+                (&archive_path, std::env::var("TOUCHHLE_TRACE_FILE_IO"))
+            {
+                if path.ends_with(&suffix) {
+                    let data = result.as_ref().ok().map(|&n| &buffer_slice[..n]);
+                    let checksum = data.map(|bytes| {
+                        bytes.iter().fold(2166136261u32, |hash, &byte| {
+                            (hash ^ u32::from(byte)).wrapping_mul(16777619)
+                        })
+                    });
+                    log!("FILE-IO offset={position:?} requested={size} actual={result:?} fnv1a={checksum:?}");
+                }
+            }
+            result
         };
         if let Ok(bytes_read) = &read_result {
             if *bytes_read == 0 && size != 0 {

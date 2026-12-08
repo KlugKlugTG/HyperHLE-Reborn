@@ -2281,6 +2281,7 @@ fn is_gles_function_symbol(symbol: &str) -> bool {
 /// On ARM32 the return value is placed in `r0`, which matches the C ABI for
 /// `int`/`uid_t`/`pid_t`/pointer return types.
 fn unimplemented_function_stub(_env: &mut Environment) -> i32 {
+    log_once!("guest entered return-0 fallback, LR={:#x}", _env.cpu.regs()[Cpu::LR]);
     0
 }
 

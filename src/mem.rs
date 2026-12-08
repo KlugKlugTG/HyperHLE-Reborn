@@ -881,7 +881,7 @@ impl Mem {
             set.len(),
             MAX_UNIQUE_LOGS
         );
-        if !is_write {
+        if !is_write && !crate::env_flag_cached!("TOUCHHLE_TRACE_NULL_READS") {
             return;
         }
         // For writes, the useful question is *who* dereferenced the nil
