@@ -660,9 +660,11 @@ impl Environment {
         // this lets us reuse the bytes instead of reading the file twice.
         let executable_path = bundle.executable_path();
         let executable_name = executable_path.file_name().unwrap().to_string();
+        let t_exec_read = Instant::now();
         let executable_bytes = fs
             .read_shared(&executable_path)
             .map_err(|_| "Could not load executable: Could not read executable file".to_string())?;
+        crate::runtime_profile::log_phase("executable_read", t_exec_read);
 
         let window = if options.headless {
             None
@@ -799,6 +801,7 @@ impl Environment {
             // start much more likely but not certain yet.)
             log!("Applying game-specific hack for Gravity Guy: zeroing memory on alloc instead of free.");
         }
+        let t_macho_load = Instant::now();
         let mut executable = mach_o::MachO::load_from_bytes(
             &executable_bytes,
             &mut mem,
@@ -806,6 +809,7 @@ impl Environment {
             /* slide: */ 0,
         )
         .map_err(|e| format!("Could not load executable: {e}"))?;
+        crate::runtime_profile::log_phase("macho_load_executable", t_macho_load);
         executable.loaded_path = executable_path.as_str().to_owned();
         drop(executable_bytes);
 
@@ -924,6 +928,7 @@ impl Environment {
 
         let mut objc = objc::ObjC::new();
 
+        let t_dyld_initial = Instant::now();
         let mut dyld = dyld::Dyld::new();
         dyld.do_initial_linking(
             &bundle,
@@ -932,6 +937,7 @@ impl Environment {
             &mut objc,
             options.preserve_dyld_stubs,
         );
+        crate::runtime_profile::log_phase("dyld_initial_linking", t_dyld_initial);
 
         let cpu = cpu::Cpu::new(match options.direct_memory_access {
             true => Some(&mut mem),
@@ -1179,7 +1185,9 @@ impl Environment {
         }
 
         env.set_up_initial_env_vars();
+        let t_dyld_late = Instant::now();
         dyld::Dyld::do_late_linking(&mut env);
+        crate::runtime_profile::log_phase("dyld_late_linking", t_dyld_late);
 
         if env.bundle.bundle_identifier() == "com.coffeestainstudios.goatsimulator" {
             const REPLAYKIT_SINGLETON: &str =

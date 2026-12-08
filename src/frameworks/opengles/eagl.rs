@@ -1820,6 +1820,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Report the runtime profile from every presentation route, not only the
     // direct one: a game that renders through the readback/compositor path
     // is exactly the kind of run where the profile is needed.
+    crate::runtime_profile::record_frame_presented();
     crate::runtime_profile::report();
 
     if let Some(frame_due) = frame_due {

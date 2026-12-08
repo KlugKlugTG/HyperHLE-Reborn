@@ -1,0 +1,199 @@
+name: Performance Benchmark & Profiling
+
+on:
+  push:
+    branches: ["perf/**"]
+  workflow_dispatch:
+    inputs:
+      run_seconds:
+        description: Seconds to run each game
+        default: "75"
+        type: string
+      games:
+        description: Comma-separated game keys (talkingtom,fargoal,greenlantern)
+        default: "talkingtom,fargoal"
+        type: string
+      build_android:
+        description: Also build Android AArch64 APK artifact
+        default: "false"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+
+jobs:
+  profile-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build and profiling dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick python3
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Run Rust unit tests
+        run: cargo test --lib --locked
+
+      - name: Build release binary with debug symbols for profiling
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: "1"
+        run: |
+          cargo build --release --locked
+          ls -lh target/release/HyperHLE
+
+      - name: Create Linux bundle
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/HyperHLE
+          mv HyperHLE_linux_bundle ../emulator
+          cd ..
+
+      - name: Profile games
+        env:
+          RUN_SECONDS: ${{ inputs.run_seconds || '75' }}
+          GAMES_LIST: ${{ inputs.games || 'talkingtom,fargoal' }}
+        run: |
+          set -uo pipefail
+          mkdir -p results "$RUNNER_TEMP/games"
+
+          run_game() {
+            local key="$1"
+            local url="$2"
+            local ipa="$RUNNER_TEMP/games/${key}.ipa"
+            local out="results/${key}"
+            mkdir -p "$out"
+
+            echo "=== Downloading ${key} ==="
+            curl -fLSs --retry 3 --connect-timeout 30 --max-time 600 \
+              "$url" -o "$ipa" \
+              --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+            ls -lh "$ipa"
+
+            echo "=== Running ${key} for ${RUN_SECONDS}s ==="
+            export TOUCHHLE_PROFILE_RUNTIME=1
+            export LIBGL_ALWAYS_SOFTWARE=1
+            export SDL_VIDEODRIVER=x11
+            export SDL_AUDIODRIVER=dummy
+
+            xvfb-run -a -s "-screen 0 1280x800x24" \
+              timeout -s INT "${RUN_SECONDS}s" \
+              ./emulator/HyperHLE "$ipa" --print-fps --no-fps-limit \
+              > "$out/run.log" 2>&1 || true
+
+            echo "=== Summary for ${key} ==="
+            python3 - "$key" "$out/run.log" "$out/summary.txt" <<'PY'
+          import re, sys
+
+          key, log_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
+          text = open(log_path, errors="replace").read()
+          lines = text.splitlines()
+
+          phases = [l for l in lines if "STARTUP-PHASE " in l]
+          hists = [l for l in lines if "FRAME-HISTOGRAM " in l]
+          worsts = [l for l in lines if "FRAME-WORST " in l]
+          freezes = [l for l in lines if "FRAME-FREEZE " in l]
+          fps_lines = [l for l in lines if "FPS:" in l]
+
+          # Aggregate RUNTIME-PROFILE across the whole run
+          totals = {}
+          calls = {}
+          for l in lines:
+              m = re.search(r"RUNTIME-PROFILE category=(\S+) calls=(\d+) self_ms=([0-9.]+)", l)
+              if m:
+                  cat, c, ms = m.group(1), int(m.group(2)), float(m.group(3))
+                  totals[cat] = totals.get(cat, 0.0) + ms
+                  calls[cat] = calls.get(cat, 0) + c
+
+          total_ms = sum(totals.values()) or 1.0
+          top = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)[:25]
+
+          out = []
+          out.append(f"=== GAME: {key} ===")
+          out.append(f"Total log lines: {len(lines)}")
+          out.append("\n--- Startup phases ---")
+          out.extend(phases or ["(none logged)"])
+          out.append("\n--- Final frame histogram ---")
+          out.append(hists[-1] if hists else "(no frames presented)")
+          if worsts:
+              out.append(worsts[-1])
+          out.append(f"Total freeze events (>=50ms): {len(freezes)}")
+          if freezes:
+              out.append("First 10 freezes:")
+              out.extend(freezes[:10])
+          out.append(f"\n--- FPS samples ({len(fps_lines)} total, last 10) ---")
+          out.extend(fps_lines[-10:] or ["(none)"])
+          out.append("\n--- Top 25 runtime profile categories (total self_ms) ---")
+          for cat, ms in top:
+              pct = 100.0 * ms / total_ms
+              out.append(f"  {pct:5.1f}%  {ms:10.1f} ms  calls={calls[cat]:9d}  {cat}")
+
+          # Also show last 30 lines of log for crash/hang diagnosis
+          out.append("\n--- Last 30 log lines ---")
+          out.extend(lines[-30:])
+
+          report = "\n".join(out) + "\n"
+          open(out_path, "w").write(report)
+          print(report)
+          PY
+          }
+
+          IFS=',' read -ra SELECTED <<< "$GAMES_LIST"
+          for g in "${SELECTED[@]}"; do
+            case "$g" in
+              talkingtom)
+                run_game "talkingtom" "https://archive.org/download/iklassika_archive/com.outfit7.talkingtomgoldrun-iOS7.0-(Clutch-2.0+RC8).ipa"
+                ;;
+              fargoal)
+                run_game "fargoal" "https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa"
+                ;;
+              greenlantern)
+                run_game "greenlantern" "https://archive.org/download/Green_Lantern_1.3_ios_4.1/Green_Lantern_1.3_ios_4.1.ipa"
+                ;;
+              *)
+                echo "Unknown game key: $g"
+                ;;
+            esac
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-profile-results
+          path: results/

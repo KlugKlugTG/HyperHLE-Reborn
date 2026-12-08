@@ -458,8 +458,12 @@ fn run_session<T: Iterator<Item = String>>(
         log!("Warning: The bundle path has a trailing quotation mark! This often happens accidentally on Windows when tab-completing, because '\\\"' gets interpreted by Rust in the wrong way. Did you meant to write {:?}?", fixed);
     }
 
+    runtime_profile::mark_launch_start();
+    let t_bundle_open = std::time::Instant::now();
     let bundle_data = fs::BundleData::open_any(&bundle_path)
         .map_err(|e| format!("Could not open app bundle: {e}"))?;
+    runtime_profile::log_phase("ipa_open", t_bundle_open);
+    let t_bundle_fs = std::time::Instant::now();
     let (bundle, fs) = match bundle::Bundle::new_bundle_and_fs_from_host_path(
         bundle_data,
         /* read_only_mode: */ false,
@@ -470,6 +474,7 @@ fn run_session<T: Iterator<Item = String>>(
         }
     };
 
+    runtime_profile::log_phase("bundle_and_fs_init", t_bundle_fs);
     let app_id = bundle.bundle_identifier();
 
     // Gangstar Rio is landscape-only. Keep UIScreen's point and pixel axes
