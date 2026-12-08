@@ -16,8 +16,8 @@ ROOT = compatibility.ROOT
 
 
 def inspect_symbols(ipa, temp, out):
-    addresses = (0x2A97C, 0x2AAFC, 0x21368, 0x22530, 0xC9210, 0x12E1D8, 0x179310,
-                 0x4D5E0, 0x41C80, 0x20B78, 0x129F0, 0x1DE28)
+    addresses = (0x2A75C, 0x2A97C, 0x2AAFC, 0x21368, 0x16A84, 0x4D480, 0x4D5E0,
+                 0x4D990, 0x41C80, 0x410B8, 0x4D024)
     with zipfile.ZipFile(ipa) as archive:
         exe = temp / "Thor"
         exe.write_bytes(archive.read("Payload/Thor.app/Thor"))
@@ -32,7 +32,7 @@ def inspect_symbols(ipa, temp, out):
             if candidates:
                 start, name = candidates[-1]
                 print(f"{addr:#x} {name}+{addr - start:#x}", file=report)
-            before, after = (256, 256) if addr in (0x2A97C, 0x2AAFC, 0x4D5E0) else (96, 96)
+            before, after = (96, 384)
             code = subprocess.run(
                 ["llvm-objdump", "--disassemble", "--mattr=+v6,+vfp2", "--symbolize-operands",
                  f"--start-address={addr - before:#x}", f"--stop-address={addr + after:#x}", str(exe)],
@@ -46,6 +46,10 @@ def inspect_symbols(ipa, temp, out):
                         ["llvm-nm", "--undefined-only", str(exe)]):
             data = subprocess.check_output(command, text=True, stderr=subprocess.STDOUT)
             print(data, file=report)
+        for address, name in symbols:
+            if any(key in name for key in ("CharacterManager::", "TriggerManager::", "Trigger::",
+                                           "Character::Init", "EntityFactory::", "SceneManager::")):
+                print(f"{address:#x} {name}", file=report)
 
 
 def trace_cutscene(out, temp, ipa, mode, device, debug):
@@ -55,6 +59,7 @@ def trace_cutscene(out, temp, ipa, mode, device, debug):
              "TOUCHHLE_TRACE_DYNAMIC_CAST": "1", "TOUCHHLE_TRACE_UDF_REGS": "1"}
     checks = ["--require-touch-delivery", "--require-frame-content"]
     if not debug:
+        options.append("--disable-direct-memory-access")
         return display.capture(out, temp, ipa, mode, steps, options, flags=flags, checks=checks)
 
     with (out / "debugger.log").open("w") as log:
@@ -62,9 +67,9 @@ def trace_cutscene(out, temp, ipa, mode, device, debug):
             "gdb-multiarch", "-nx", "-batch", "-ex", "set architecture arm",
             "-ex", "set endian little", "-ex", "set tcp auto-retry on", "-ex",
             "set tcp connect-timeout 40", "-ex", "target remote 127.0.0.1:1234",
-            "-ex", "break *0x2a978 if $r1 == 0", "-ex", "continue", "-ex", "info registers",
-            "-ex", "x/24wx $sp", "-ex", "x/60i $pc-156", "-ex", "x/16wx $r4",
-            "-ex", "x/16wx $r6", "-ex", "x/20wx $r7", "-ex", "x/16wx $r9",
+            "-ex", "continue", "-ex", "info registers", "-ex", "set $pc = $lr",
+            "-ex", "break *0x4d5d0 if $r2 == 0", "-ex", "continue", "-ex", "info registers",
+            "-ex", "x/40wx $sp", "-ex", "x/10wx $r7", "-ex", "x/10wx $r4", "-ex", "x/10wx $r5",
         ], stdout=log, stderr=subprocess.STDOUT)
         try:
             return display.capture(out, temp, ipa, mode, steps, options + ["--gdb=127.0.0.1:1234"],
