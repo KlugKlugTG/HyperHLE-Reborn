@@ -728,7 +728,7 @@ pub const FUNCTIONS: FunctionExports = &[
     )),
     export_c_func!(CMFormatDescriptionGetMediaSubType(_)),
     export_c_func!(CMFormatDescriptionGetExtensions(_)),
-    export_c_func!(CMFormatDescriptionGetExtension(_, _, _)),
+    export_c_func!(CMFormatDescriptionGetExtension(_, _)),
     export_c_func!(CMFormatDescriptionEqual(_, _)),
     export_c_func!(CMAudioFormatDescriptionGetRichestDecodableFormat(_)),
     export_c_func!(CMVideoFormatDescriptionGetPresentationDimensions(
