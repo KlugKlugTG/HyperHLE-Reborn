@@ -1876,7 +1876,7 @@ impl Window {
         // black. The app renders through its own EAGL context, so
         // `--prefer-gles2-context` applies to that one alone (see
         // `effective_eagl_api`).
-        let mut gl_ins = create_gles1_ctx_no_parent_stack(&mut window, options)
+        let mut gl_ins = create_gles1_ctx_no_parent_stack(&mut window, options, false)
             .or_else(|err| {
                 log!(
                     "Warning: could not create an OpenGL ES 1.1 context for the \

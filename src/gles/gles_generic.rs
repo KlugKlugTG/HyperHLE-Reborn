@@ -839,6 +839,11 @@ pub trait GLES {
     }
 
     /// `GL_OES_matrix_palette` / `GL_ARB_matrix_palette`.
+    fn supports_matrix_palette(&self) -> bool {
+        false
+    }
+
+    /// Select a matrix in the OpenGL ES matrix palette.
     /// Backends may override this to keep track of the current palette matrix
     /// index; the default just accepts the call.
     unsafe fn CurrentPaletteMatrixOES(&mut self, _matrixpaletteindex: GLuint) {

@@ -1248,6 +1248,10 @@ fn weight_stride_or(stride: GLint) -> usize {
 }
 
 impl GLES for GLES1OnGL2<'_> {
+    fn supports_matrix_palette(&self) -> bool {
+        true
+    }
+
     fn is_gles1_on_gl2(&self) -> bool {
         true
     }

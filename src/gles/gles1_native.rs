@@ -12,9 +12,8 @@ use super::gles_generic::GLES;
 use super::util::{try_decode_pvrtc, PalettedTextureFormat};
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
-use std::ffi::{CStr, CString};
+use std::ffi::CStr;
 use std::marker::PhantomData;
-use std::sync::OnceLock;
 
 /// Hardcoded GPU identity strings matching the iPhone (2007) PowerVR MBX
 /// driver. The guest must never see the host desktop GPU, because games
@@ -59,6 +58,7 @@ pub struct GLES1NativeContext {
     /// system RAM at the end of a frame.
     discard_ext: bool,
     discard_ext_checked: bool,
+    matrix_palette: bool,
 }
 
 /// Texture parameters that only exist in OpenGL ES 2.0+ (or are otherwise
@@ -185,6 +185,7 @@ impl GLESContext for GLES1NativeContext {
             pvrtc_native_checked: false,
             discard_ext: false,
             discard_ext_checked: false,
+            matrix_palette: false,
         })
     }
 
@@ -198,6 +199,7 @@ impl GLESContext for GLES1NativeContext {
                 pending_synthetic_error: std::cell::Cell::new(gles11::NO_ERROR),
                 pvrtc_native: self.pvrtc_native,
                 discard_ext: self.discard_ext,
+                matrix_palette: self.matrix_palette,
             });
         }
 
@@ -210,6 +212,7 @@ impl GLESContext for GLES1NativeContext {
             self.pvrtc_native = unsafe { detect_pvrtc_support() };
             self.discard_ext =
                 unsafe { host_extension_present("GL_EXT_discard_framebuffer") };
+            self.matrix_palette = unsafe { detect_matrix_palette_support() };
             self.discard_ext_checked = true;
             self.pvrtc_native_checked = true;
             log!(
@@ -232,6 +235,7 @@ impl GLESContext for GLES1NativeContext {
             pending_synthetic_error: std::cell::Cell::new(gles11::NO_ERROR),
             pvrtc_native: self.pvrtc_native,
             discard_ext: self.discard_ext,
+            matrix_palette: self.matrix_palette,
         })
     }
 
@@ -246,6 +250,7 @@ impl GLESContext for GLES1NativeContext {
                 pending_synthetic_error: std::cell::Cell::new(gles11::NO_ERROR),
                 pvrtc_native: self.pvrtc_native,
                 discard_ext: self.discard_ext,
+                matrix_palette: self.matrix_palette,
             });
         }
 
@@ -255,6 +260,7 @@ impl GLESContext for GLES1NativeContext {
         if !self.pvrtc_native_checked {
             self.pvrtc_native = detect_pvrtc_support();
             self.discard_ext = host_extension_present("GL_EXT_discard_framebuffer");
+            self.matrix_palette = detect_matrix_palette_support();
             self.discard_ext_checked = true;
             self.pvrtc_native_checked = true;
         }
@@ -263,6 +269,7 @@ impl GLESContext for GLES1NativeContext {
             pending_synthetic_error: std::cell::Cell::new(gles11::NO_ERROR),
             pvrtc_native: self.pvrtc_native,
             discard_ext: self.discard_ext,
+            matrix_palette: self.matrix_palette,
         })
     }
 }
@@ -301,6 +308,14 @@ unsafe fn host_extension_present(name: &str) -> bool {
     s.split(' ').any(|ext| ext == name)
 }
 
+unsafe fn detect_matrix_palette_support() -> bool {
+    host_extension_present("GL_OES_matrix_palette")
+        && gles11::CurrentPaletteMatrixOES::is_loaded()
+        && gles11::LoadPaletteFromModelViewMatrixOES::is_loaded()
+        && gles11::MatrixIndexPointerOES::is_loaded()
+        && gles11::WeightPointerOES::is_loaded()
+}
+
 pub struct GLES1Native<'gl_ctx> {
     _gl_lifetime: PhantomData<&'gl_ctx ()>,
     /// Synthetic error queue for OpenGL ES 2.0 entry points that are not
@@ -322,6 +337,7 @@ pub struct GLES1Native<'gl_ctx> {
     /// Mirror of [`GLES1NativeContext::discard_ext`]; copied at make_current
     /// time so the per-call discard path doesn't have to re-query anything.
     discard_ext: bool,
+    matrix_palette: bool,
 }
 
 impl GLES for GLES1Native<'_> {
@@ -460,28 +476,43 @@ impl GLES for GLES1Native<'_> {
             gles11::VERSION => return POWERVR_VERSION.as_ptr() as *const GLubyte,
             _ => {}
         }
-        if name != gles11::EXTENSIONS {
-            return gles11::GetString(name);
-        }
+        gles11::GetString(name)
+    }
 
-        static FILTERED_EXTS: OnceLock<Option<CString>> = OnceLock::new();
-        FILTERED_EXTS
-            .get_or_init(|| {
-                let original = c_string_from_gl(gles11::GetString(name));
-                if original.is_empty() {
-                    return None;
-                }
-                let filtered = original
-                    .split_whitespace()
-                    .filter(|extension| *extension != "GL_OES_matrix_palette")
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                CString::new(filtered).ok()
-            })
-            .as_ref()
-            .map_or(std::ptr::null(), |extensions| {
-                extensions.as_ptr() as *const GLubyte
-            })
+    fn supports_matrix_palette(&self) -> bool {
+        self.matrix_palette
+    }
+    unsafe fn CurrentPaletteMatrixOES(&mut self, index: GLuint) {
+        if self.matrix_palette {
+            gles11::CurrentPaletteMatrixOES(index);
+        }
+    }
+    unsafe fn LoadPaletteFromModelViewMatrixOES(&mut self) {
+        if self.matrix_palette {
+            gles11::LoadPaletteFromModelViewMatrixOES();
+        }
+    }
+    unsafe fn MatrixIndexPointerOES(
+        &mut self,
+        size: GLint,
+        type_: GLenum,
+        stride: GLsizei,
+        pointer: *const GLvoid,
+    ) {
+        if self.matrix_palette {
+            gles11::MatrixIndexPointerOES(size, type_, stride, pointer);
+        }
+    }
+    unsafe fn WeightPointerOES(
+        &mut self,
+        size: GLint,
+        type_: GLenum,
+        stride: GLsizei,
+        pointer: *const GLvoid,
+    ) {
+        if self.matrix_palette {
+            gles11::WeightPointerOES(size, type_, stride, pointer);
+        }
     }
 
     // Other state manipulation

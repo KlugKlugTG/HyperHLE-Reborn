@@ -266,10 +266,13 @@ Graphics driver options:
         This may be useful for troubleshooting graphics driver issues.
 
         --gles1=gles1_on_gl2 will use HyperHLE's GLES1-on-GL2 layer.
+        --gles1=gles1_on_gles2 will use HyperHLE's GLES1-on-GLES2 translator.
         --gles1=gles1_native will use native OpenGL ES 1.1.
 
         When this option isn't in use, HyperHLE will try each in order and use
-        the first one that works.
+        the first compatible implementation. Apps that import the matrix
+        palette entry points can use a translator when the native driver
+        lacks the extension.
 
 Debugging options:
     --zero-memory-on-alloc / --zero-memory-on-free
