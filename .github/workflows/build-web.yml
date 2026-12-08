@@ -1,16 +1,15 @@
 name: Web port
 
-# Builds the WebAssembly core and publishes the demo page to GitHub Pages.
+# Builds the WebAssembly core and publishes the demo page to GitHub Pages
+# (served from the gh-pages branch).
 
 on:
   push:
-    branches: [main]
+    branches: [web-port]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
@@ -19,6 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
       - name: Free disk space
         run: |
@@ -26,11 +26,18 @@ jobs:
           sudo docker image prune -af || true
 
       - uses: actions/checkout@v4
+        with:
+          submodules: false
 
       - name: Fetch vendored sources
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git submodule update --init --depth 1 vendor/stb vendor/libxml2 vendor/openal-soft
+          # These are gitlinks pinned to the commits trunk builds against, so
+          # the vendored C sources match the Rust bindings exactly.
+          for path in vendor/stb vendor/libxml2 vendor/openal-soft; do
+            git submodule update --init --depth 1 "$path" ||
+              git submodule update --init "$path"
+          done
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -38,43 +45,41 @@ jobs:
 
       - name: Install emsdk
         run: |
-          git clone --depth 1 --branch 6.0.10 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
-          "$HOME/emsdk/emsdk" install 6.0.10
-          "$HOME/emsdk/emsdk" activate 6.0.10
-          echo "$HOME/emsdk" > "$HOME/.emsdk-path"
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          cd "$HOME/emsdk"
+          git fetch --depth 1 origin tag 3.1.68
+          ./emsdk install 3.1.68
+          ./emsdk activate 3.1.68
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
             . -> target
             src/cpu/arm_interp -> target
-          key: emsdk-6.0.10
+          key: emsdk-3.1.68
 
       - name: Build
         run: |
           source "$HOME/emsdk/emsdk_env.sh"
           export CMAKE_POLICY_VERSION_MINIMUM=3.5
-          cargo build --release --target wasm32-unknown-emscripten
+          cargo build --profile web --target wasm32-unknown-emscripten
 
       - name: Assemble site
         run: |
+          out=target/wasm32-unknown-emscripten/web
           mkdir -p site/dist
           cp -r web/webdemo/. site/
-          cp target/wasm32-unknown-emscripten/release/HyperHLE.js site/dist/
-          cp target/wasm32-unknown-emscripten/release/HyperHLE.wasm site/dist/
-          cp target/wasm32-unknown-emscripten/release/HyperHLE.data site/dist/
-          ls -la site/dist
+          cp "$out/HyperHLE.js" site/dist/
+          cp "$out/HyperHLE.wasm" site/dist/
+          cp "$out/HyperHLE.data" site/dist/ || true
+          du -sh site/dist/*
 
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish to gh-pages
+        run: |
+          cd site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish web build"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

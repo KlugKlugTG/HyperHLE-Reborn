@@ -179,6 +179,7 @@ opt-level = 1
 [profile.web]
 inherits = "release"
 lto = "thin"
+codegen-units = 4
 
 [profile.release]
 opt-level = 3
