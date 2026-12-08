@@ -115,6 +115,14 @@ pub struct PosixFileHostObject {
     flock_state: Option<i16>,
 }
 
+impl PosixFileHostObject {
+    /// Guest path this descriptor was opened with (diagnostics and
+    /// `F_GETPATH`).
+    pub fn path(&self) -> Option<&str> {
+        self.path.as_deref()
+    }
+}
+
 // TODO: stdin/stdout/stderr handling somehow
 fn file_idx_to_fd(idx: usize) -> FileDescriptor {
     FileDescriptor::try_from(idx)

@@ -1,0 +1,81 @@
+name: File IO trace
+
+on:
+  push:
+    branches: [ci/file-trace]
+
+permissions:
+  actions: read
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: -C link-arg=-latomic
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Build the candidate
+        run: |
+          cargo build --release --locked 2>&1 | tee build.log || {
+            bash dev-scripts/ci-annotate-build.sh build.log || true
+            exit 1
+          }
+      - name: Create the runtime bundle
+        run: |
+          git rev-parse HEAD > REVISION
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/HyperHLE
+          mv HyperHLE_linux_bundle ../emulator
+          mv ../REVISION ../emulator/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: display-emulator
+          path: emulator/
+
+  trace:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: display-emulator
+          path: emulator
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq llvm aria2 xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - run: python3 dev-scripts/compatibility/trace-file-io.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: thor-fileio
+          path: results/fileio/

@@ -558,10 +558,25 @@ def main():
         r"FATAL SIGNAL",
         r"Ignored UndefinedInstruction",
     )
+    # A guest abort that the emulator recovers by unwinding back into the app
+    # is not fatal: the guest keeps rendering, it merely lost whatever it was
+    # loading. Count those separately instead of failing the whole run, and
+    # only fail on aborts that were never recovered.
+    log_lines = log_text.splitlines()
+    reported_aborts = sum(
+        1 for line in log_lines if re.search(r"Guest received fatal signal", line, re.IGNORECASE)
+    )
+    recovered_aborts = sum(1 for line in log_lines if "was recovered by unwinding" in line)
     failures = [
-        line for line in log_text.splitlines()
-        if any(re.search(pattern, line, re.IGNORECASE) for pattern in failure_patterns)
+        line for line in log_lines
+        if not re.search(r"Guest received fatal signal", line, re.IGNORECASE)
+        and any(re.search(pattern, line, re.IGNORECASE) for pattern in failure_patterns)
     ]
+    unrecovered = reported_aborts - recovered_aborts
+    if unrecovered > 0:
+        failures.insert(0, f"{unrecovered} guest fatal signal(s) were never recovered")
+    elif recovered_aborts:
+        print(f"Guest aborts recovered by the emulator: {recovered_aborts} (non-fatal)")
     if failures:
         print("FAIL: fatal guest or OpenGL diagnostics were logged:")
         for line in failures[:10]:

@@ -19,13 +19,103 @@ use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Pt
 use crate::Environment;
 
 use std::collections::HashMap;
-use std::io::Write;
+use std::io::{Seek, Write};
 
 // Standard C functions
 
 pub mod printf;
 
 const EOF: i32 = -1;
+
+/// Diagnostics for a single file: `TOUCHHLE_TRACE_FILE_IO=<path substring>`
+/// logs every stdio call the guest makes on a matching file together with the
+/// stream position, so a loader that stops early can be traced to the exact
+/// offset it gave up at.
+fn trace_pattern() -> Option<&'static str> {
+    static PATTERN: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    PATTERN
+        .get_or_init(|| {
+            std::env::var("TOUCHHLE_TRACE_FILE_IO")
+                .ok()
+                .filter(|pattern| !pattern.is_empty())
+        })
+        .as_deref()
+}
+
+fn trace_matches(env: &mut Environment, fd: posix_io::FileDescriptor) -> bool {
+    let Some(pattern) = trace_pattern() else {
+        return false;
+    };
+    match env.libc_state.posix_io.file_for_fd(fd) {
+        Some(file) => match file.path() {
+            Some(path) => path.contains(pattern),
+            None => false,
+        },
+        None => false,
+    }
+}
+
+fn trace_position(env: &mut Environment, fd: posix_io::FileDescriptor) -> u64 {
+    match env.libc_state.posix_io.file_for_fd(fd) {
+        Some(file) => file.file.stream_position().unwrap_or(u64::MAX),
+        None => u64::MAX,
+    }
+}
+
+fn trace_length(env: &mut Environment, fd: posix_io::FileDescriptor) -> u64 {
+    match env.libc_state.posix_io.file_for_fd(fd) {
+        Some(file) => file.file.stream_len().unwrap_or(u64::MAX),
+        None => u64::MAX,
+    }
+}
+
+/// Returns the descriptor and its position, or `None` when this stream is not/// Owned copy of the guest path behind a descriptor, for log lines.
+fn trace_path(env: &mut Environment, fd: posix_io::FileDescriptor) -> String {
+    match env.libc_state.posix_io.file_for_fd(fd) {
+        Some(file) => file.path().unwrap_or("?").to_string(),
+        None => "?".to_string(),
+    }
+}
+
+
+/// the one being traced.
+fn trace_before(
+    env: &mut Environment,
+    file_ptr: MutPtr<FILE>,
+) -> Option<(posix_io::FileDescriptor, u64)> {
+    if file_ptr.is_null() || trace_pattern().is_none() {
+        return None;
+    }
+    let FILE { fd } = env.mem.read(file_ptr);
+    if !trace_matches(env, fd) {
+        return None;
+    }
+    let position = trace_position(env, fd);
+    Some((fd, position))
+}
+
+fn trace_call(
+    env: &mut Environment,
+    fd: posix_io::FileDescriptor,
+    operation: &str,
+    arguments: &str,
+    result: &str,
+    position_before: u64,
+) {
+    let position_after = trace_position(env, fd);
+    let length = trace_length(env, fd);
+    log!(
+        "FILEIO {} fd={:?} {} => {} pos {}->{} of {} path={:?}",
+        operation,
+        fd,
+        arguments,
+        result,
+        position_before,
+        position_after,
+        length,
+        trace_path(env, fd)
+    );
+}
 
 struct FILEHostObject {
     /// `ungetc()` implementation
@@ -297,6 +387,22 @@ fn freopen(
 
 fn fread(
     env: &mut Environment,
+    buffer: MutVoidPtr,
+    item_size: GuestUSize,
+    n_items: GuestUSize,
+    file_ptr: MutPtr<FILE>,
+) -> GuestUSize {
+    let tracked = trace_before(env, file_ptr);
+    let result = fread_impl(env, buffer, item_size, n_items, file_ptr);
+    if let Some((fd, position_before)) = tracked {
+        let arguments = format!("item_size={item_size} n_items={n_items}");
+        trace_call(env, fd, "fread", &arguments, &result.to_string(), position_before);
+    }
+    result
+}
+
+fn fread_impl(
+    env: &mut Environment,
     mut buffer: MutVoidPtr,
     item_size: GuestUSize,
     n_items: GuestUSize,
@@ -397,6 +503,19 @@ fn fread(
 }
 
 fn fgetc(env: &mut Environment, file_ptr: MutPtr<FILE>) -> i32 {
+    // A text loader may consume its file one byte at a time, so this logs the
+    // descriptor only when it crosses a 4 KiB boundary instead of per byte.
+    if let Some((fd, position_before)) = trace_before(env, file_ptr) {
+        let result = fgetc_impl(env, file_ptr);
+        if result == EOF || position_before / 4096 != (position_before + 1) / 4096 {
+            trace_call(env, fd, "fgetc", "", &result.to_string(), position_before);
+        }
+        return result;
+    }
+    fgetc_impl(env, file_ptr)
+}
+
+fn fgetc_impl(env: &mut Environment, file_ptr: MutPtr<FILE>) -> i32 {
     // errno is cleared at entry; posix_io (and explicit error paths)
     // set the real errno when an operation fails.
     set_errno(env, 0);
@@ -478,6 +597,21 @@ fn ungetc(env: &mut Environment, c: i32, file_ptr: MutPtr<FILE>) -> i32 {
 }
 
 fn fgets(
+    env: &mut Environment,
+    str: MutPtr<u8>,
+    size: GuestUSize,
+    stream: MutPtr<FILE>,
+) -> MutPtr<u8> {
+    let tracked = trace_before(env, stream);
+    let result = fgets_impl(env, str, size, stream);
+    if let Some((fd, position_before)) = tracked {
+        let arguments = format!("size={size}");
+        trace_call(env, fd, "fgets", &arguments, &format!("{result:?}"), position_before);
+    }
+    result
+}
+
+fn fgets_impl(
     env: &mut Environment,
     str: MutPtr<u8>,
     size: GuestUSize,
@@ -631,6 +765,16 @@ fn fseek(env: &mut Environment, file_ptr: MutPtr<FILE>, offset: i32, whence: i32
     fseeko(env, file_ptr, offset.into(), whence)
 }
 fn fseeko(env: &mut Environment, file_ptr: MutPtr<FILE>, offset: off_t, whence: i32) -> i32 {
+    let tracked = trace_before(env, file_ptr);
+    let result = fseeko_impl(env, file_ptr, offset, whence);
+    if let Some((fd, position_before)) = tracked {
+        let arguments = format!("offset={offset} whence={whence}");
+        trace_call(env, fd, "fseek", &arguments, &result.to_string(), position_before);
+    }
+    result
+}
+
+fn fseeko_impl(env: &mut Environment, file_ptr: MutPtr<FILE>, offset: off_t, whence: i32) -> i32 {
     // errno is cleared at entry; posix_io (and explicit error paths)
     // set the real errno when an operation fails.
     set_errno(env, 0);
