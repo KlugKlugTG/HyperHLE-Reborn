@@ -61,6 +61,7 @@ class Debugger:
     def __init__(self, sock):
         self.sock = sock
         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        sock.sendall(b"+")
         self.stream = sock.makefile("rb")
         self.breakpoints = {}
 
