@@ -156,18 +156,17 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY: isolation probes for why the driven run's window shows
-      # black frames while an undriven probe window shows the GD menu.
-      #   P1 tapmini   - the real tap pipeline but one early screenshot-only
-      #                  step (capture at ~t=15s): early tap-env state.
-      #   P4 gd-tapenv - direct window + the tap script's extras
-      #                  (TOUCHHLE_TRACE_TOUCHES=1, --print-fps,
-      #                  --device-family=iphone-3gs) at t=16s, no video.
-      #   P3 gd-video  - plain window while screencapture -V video records,
-      #                  desktop shot at t=30s: does video black the window?
-      #   P2 gd-late   - plain window observed at t=45s, no load: does the
-      #                  window black out over time?
-      - name: Probe black-frame isolation matrix
+      # TEMPORARY: probes isolating the last remaining difference between
+      # the driven run (window black from step00) and the earlier probes
+      # (menu visible): everything else was exonerated - video recording,
+      # time (t=45s), tap flags/env all showed game content.
+      #   P5 info-open - System Information + Terminal open beside a
+      #                  NATURAL (untouched) emulator window, as the drive
+      #                  does, but with ZERO AX writes on HyperHLE.
+      #   P6 moved     - emulator window AX-moved to {20,41} + frontmost
+      #                  at first sight (exactly what the old placement
+      #                  loop did), no info windows.
+      - name: Probe AX/position isolation
         if: always() && !cancelled()
         run: |
           set -uo pipefail
@@ -176,67 +175,84 @@ jobs:
           mkdir -p "$PROBES"
           BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
           IPA="$RUNNER_TEMP/game.ipa"
-          PY="$RUNNER_TEMP/tapvenv/bin/python"
           pkill -f 'target/release/HyperHLE' 2>/dev/null || true
           sleep 1
 
-          desktop_shot() { # shot-name
-            screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true
+          window_count() {
+            osascript -e "tell application \"System Events\" to tell process \"$1\" to count of windows" \
+              2>/dev/null || echo 0
           }
-          kill_emu() {
-            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
-            sleep 1
+          place_window() { # process x y w h
+            osascript \
+              -e 'on run {pname, px, py, pw, ph}' \
+              -e 'tell application "System Events" to tell process pname' \
+              -e 'set position of window 1 to {px as integer, py as integer}' \
+              -e 'set size of window 1 to {pw as integer, ph as integer}' \
+              -e 'end tell' -e 'end run' "$1" "$2" "$3" "$4" "$5" 2>>"$PROBES/ax.log"
           }
-          probe() { # name wait_seconds shot_name emulator-args...
-            local name="$1" wait_s="$2" shot="$3"
-            shift 3
-            echo "=== $name ===" | tee -a "$PROBES/summary.txt"
-            "$BIN" "$@" >"$PROBES/$name.log" 2>&1 &
-            local pid=$!
-            sleep "$wait_s"
-            desktop_shot "$shot"
-            local alive=no
-            kill -0 "$pid" 2>/dev/null && alive=yes
-            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
-            kill -9 "$pid" 2>/dev/null || true
-            wait "$pid" 2>/dev/null || true
-            kill_emu
+          move_window() { # process x y
+            osascript \
+              -e 'on run {pname, px, py}' \
+              -e 'tell application "System Events" to tell process pname to set position of window 1 to {px as integer, py as integer}' \
+              -e 'end run' "$1" "$2" "$3" 2>>"$PROBES/ax.log"
           }
+          desktop_shot() { screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true; }
+          kill_emu() { pkill -f 'target/release/HyperHLE' 2>/dev/null || true; sleep 1; }
 
-          # P1: full tap pipeline, early screenshot-only step.
-          echo "=== P1 tapmini ===" | tee -a "$PROBES/summary.txt"
-          "$PY" dev-scripts/ai-tap-sequence.py "$IPA" \
-            --exe "$BIN" --cwd "$GITHUB_WORKSPACE" --out "$PROBES/tapmini" \
-            --final-wait 2 --step "15:-" \
-            >"$PROBES/tapmini-run.txt" 2>&1 &
-          P1_PID=$!
-          sleep 17
-          desktop_shot P1-tapmini-desktop
-          wait "$P1_PID" 2>/dev/null || true
+          # P5: info windows open first, emulator untouched afterwards.
+          echo "=== P5 info-open ===" | tee -a "$PROBES/summary.txt"
+          open -a "System Information" 2>>"$PROBES/ax.log" || true
+          cat > "$PROBES/show-system-info.command" <<'EOSI'
+          #!/bin/bash
+          sw_vers
+          echo
+          system_profiler SPHardwareDataType
+          echo
+          uname -a
+          EOSI
+          chmod +x "$PROBES/show-system-info.command"
+          open -a Terminal "$PROBES/show-system-info.command" 2>>"$PROBES/ax.log" || true
+          sleep 4
+          place_window 'System Information' 20 41 740 470 || true
+          place_window 'Terminal' 20 530 740 460 || true
+          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
+            --skip-launch-image --landscape-right >"$PROBES/P5.log" 2>&1 &
+          P5_PID=$!
+          sleep 22
+          desktop_shot P5-info-open
+          alive=no; kill -0 "$P5_PID" 2>/dev/null && alive=yes
+          echo "P5 alive=$alive" | tee -a "$PROBES/summary.txt"
+          kill -9 "$P5_PID" 2>/dev/null || true
+          wait "$P5_PID" 2>/dev/null || true
+          kill_emu
+          osascript -e 'tell application "System Events" to set visible of process "System Information" to false' 2>/dev/null || true
+          osascript -e 'tell application "System Events" to set visible of process "Terminal" to false' 2>/dev/null || true
+          sleep 1
+
+          # P6: AX move to {20,41} + frontmost at first sight, no info windows.
+          echo "=== P6 moved ===" | tee -a "$PROBES/summary.txt"
+          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
+            --skip-launch-image --landscape-right >"$PROBES/P6.log" 2>&1 &
+          P6_PID=$!
+          for _ in $(seq 1 60); do
+            n="$(window_count 'HyperHLE')"
+            echo "P6 placement: n=[$n]" >> "$PROBES/ax.log"
+            if printf '%s' "$n" | grep -Eq '^[0-9]+$' && [ "$n" -ge 1 ]; then
+              move_window 'HyperHLE' 20 41 || true
+              osascript -e 'tell application "System Events" to tell process "HyperHLE" to set frontmost to true' 2>/dev/null || true
+              break
+            fi
+            kill -0 "$P6_PID" 2>/dev/null || break
+            sleep 0.5
+          done
+          sleep 20
+          desktop_shot P6-moved
+          alive=no; kill -0 "$P6_PID" 2>/dev/null && alive=yes
+          echo "P6 alive=$alive" | tee -a "$PROBES/summary.txt"
+          kill -9 "$P6_PID" 2>/dev/null || true
+          wait "$P6_PID" 2>/dev/null || true
           kill_emu
 
-          # P4: tap-script flags/env without video.
-          export TOUCHHLE_TRACE_TOUCHES=1
-          probe gd-tapenv 16 P4-tapenv-desktop \
-            --no-fullscreen --no-error-popup --skip-launch-image --landscape-right \
-            --device-family=iphone-3gs --print-fps
-          unset TOUCHHLE_TRACE_TOUCHES
-
-          # P3: plain window while a full-desktop video records.
-          screencapture -C -k -x -V 55 "$PROBES/P3-video.mov" \
-            >"$PROBES/P3-video.log" 2>&1 &
-          P3_VID=$!
-          probe gd-video 30 P3-video-desktop \
-            --no-fullscreen --no-error-popup --skip-launch-image --landscape-right
-          kill "$P3_VID" 2>/dev/null || true
-          wait "$P3_VID" 2>/dev/null || true
-
-          # P2: plain window, late observation, no load.
-          probe gd-late 45 P2-late-desktop \
-            --no-fullscreen --no-error-popup --skip-launch-image --landscape-right
-
-          echo "--- tapmini run ---" >> "$PROBES/summary.txt"
-          tail -5 "$PROBES/tapmini-run.txt" >> "$PROBES/summary.txt" 2>/dev/null || true
           cat "$PROBES/summary.txt"
 
       - name: Open the system info windows and drive the game
@@ -269,11 +285,11 @@ jobs:
           }
 
           move_window() {
-            # move_window PROCESS X Y - position only. The emulator window is
-            # deliberately NOT resized: Accessibility-driven resizes break the
-            # EAGL presenter on this runner's Apple Software Renderer (the
-            # window then shows only stale/black frames, while an unresized
-            # window presents the game fine). System Information and Terminal
+            # move_window PROCESS X Y - position only. NEVER used on
+            # HyperHLE: any Accessibility write (move or resize) on the
+            # emulator window breaks the EAGL presenter on this runner's
+            # Apple Software Renderer (window shows only black frames; found
+            # with the AX/position probes). System Information and Terminal
             # are normal AppKit apps and resize safely with place_window.
             osascript \
               -e 'on run {pname, px, py}' \
@@ -297,33 +313,63 @@ jobs:
           fi
           echo "Screen bounds: '$BOUNDS' -> ${SW}x${SH}" | tee "$OUT/screen-size.txt"
 
-          # --- Layout: emulator left, System Information top-right, ---------
-          # --- Terminal (sw_vers + system_profiler) bottom-right. -----------
+          # --- Layout plan ---------------------------------------------------
+          # The emulator window must NEVER be touched with Accessibility:
+          # moving/resizing it makes the EAGL presenter show only black
+          # frames on this runner (AX/position probes), so it keeps its
+          # natural SDL position and the info windows are placed in the
+          # column BESIDE it - left when the emulator sits centred, right
+          # when it lands top-left.
           MENU_H=25
-          EMU_X=20
-          EMU_Y=$((MENU_H + 16))
-          # The emulator window keeps its SDL-created size (480x320 guest
-          # content; it must not be resized, see move_window) and is only
-          # positioned, so the right-hand column starts just after it.
-          EMU_W=480
-          # 3:2 landscape game content plus a ~28pt title bar.
-          EMU_FRAME_H=$((EMU_W * 2 / 3 + 28))
-          MAX_H=$((SH - EMU_Y - 16))
-          if [ "$EMU_FRAME_H" -gt "$MAX_H" ]; then EMU_FRAME_H=$MAX_H; fi
-          RIGHT_X=$((EMU_X + EMU_W + 16))
-          RIGHT_W=$((SW - RIGHT_X - 20))
-          if [ "$RIGHT_W" -lt 240 ]; then RIGHT_W=240; fi
-          BODY_H=$((SH - EMU_Y - 24))
+          SI_Y=$((MENU_H + 16))
+          BODY_H=$((SH - SI_Y - 24))
           SI_H=$((BODY_H * 46 / 100))
-          TERM_Y=$((EMU_Y + SI_H + 16))
+          TERM_Y=$((SI_Y + SI_H + 16))
           TERM_H=$((SH - TERM_Y - 24))
-          {
-            echo "emulator:   {$EMU_X, $EMU_Y} size {$EMU_W x $EMU_FRAME_H}"
-            echo "sysinfo:    {$RIGHT_X, $EMU_Y} size {$RIGHT_W x $SI_H}"
-            echo "terminal:   {$RIGHT_X, $TERM_Y} size {$RIGHT_W x $TERM_H}"
-          } | tee "$OUT/window-layout.txt"
 
-          # --- The Mac's own information, on screen -------------------------
+          # --- Start the tap sequence: WINDOWED emulator (not headless, -----
+          # --- not fullscreen) --------------------------------------------
+          read -r -a STEPS <<< "$TAP_STEPS"
+          tap_cmd=("$PY" dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa"
+            --exe target/release/HyperHLE --cwd "$GITHUB_WORKSPACE" --out "$TAP_OUT"
+            --final-wait 8
+            --require-touch-delivery --require-nonblack-frame --require-frame-change
+            --require-frame-content --require-eagl-frames)
+          for step in "${STEPS[@]}"; do
+            tap_cmd+=(--step "$step")
+          done
+          # No --scale-hack: on this runner's Apple Software Renderer,
+          # --scale-hack=2 SIGSEGVs ~1.7s in (memset into bad memory; found
+          # with an lldb probe — plain runs are stable). --skip-launch-image
+          # avoids the launch-image overlay (the upside-down Default@2x
+          # splash that stayed on screen for the whole run behind the live
+          # render loop), and --landscape-right is the pose in which Geometry
+          # Dash actually shows its menu on this runner (landscape-left hid
+          # the window, the plist-deduced pose rendered black; found with
+          # the probe step).
+          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right)
+          echo "Launching: ${tap_cmd[*]}"
+          "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
+          TAP_PID=$!
+
+          # --- Wait for the emulator window; READ its frame only ------------
+          # (no position/size/frontmost writes on HyperHLE - see above).
+          EMU_SEEN=0
+          EMU_FRAME=""
+          for _ in $(seq 1 120); do
+            n="$(window_count 'HyperHLE')"
+            echo "emu-wait: n=[$n]" >> "$OUT/ax.log"
+            if printf '%s' "$n" | grep -Eq '^[0-9]+$' && [ "$n" -ge 1 ]; then
+              EMU_FRAME="$(osascript -e 'tell application "System Events" to tell process "HyperHLE" to get {position, size} of window 1' 2>>"$OUT/ax.log" || true)"
+              EMU_SEEN=1
+              break
+            fi
+            kill -0 "$TAP_PID" 2>/dev/null || break
+            sleep 0.5
+          done
+          echo "Emulator window seen: $EMU_SEEN frame: $EMU_FRAME" | tee -a "$OUT/window-layout.txt"
+
+          # --- The Mac's own information, beside the emulator ---------------
           # Primary: the System Information app (hardware overview: model,
           # chip, memory ... whatever this VM reports).
           open -a "System Information" || true
@@ -353,50 +399,38 @@ jobs:
             fi
             sleep 0.5
           done
-          place_window 'System Information' "$RIGHT_X" "$EMU_Y" "$RIGHT_W" "$SI_H" || true
-          place_window 'Terminal' "$RIGHT_X" "$TERM_Y" "$RIGHT_W" "$TERM_H" || true
 
-          # --- Start the tap sequence: WINDOWED emulator (not headless, -----
-          # --- not fullscreen) --------------------------------------------
-          read -r -a STEPS <<< "$TAP_STEPS"
-          tap_cmd=("$PY" dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa"
-            --exe target/release/HyperHLE --cwd "$GITHUB_WORKSPACE" --out "$TAP_OUT"
-            --final-wait 8
-            --require-touch-delivery --require-nonblack-frame --require-frame-change
-            --require-frame-content --require-eagl-frames)
-          for step in "${STEPS[@]}"; do
-            tap_cmd+=(--step "$step")
-          done
-          # No --scale-hack: on this runner's Apple Software Renderer,
-          # --scale-hack=2 SIGSEGVs ~1.7s in (memset into bad memory; found
-          # with an lldb probe — plain runs are stable). The window is scaled
-          # up by the Accessibility resize instead. --skip-launch-image avoids
-          # the launch-image overlay (the upside-down Default@2x splash that
-          # stayed on screen for the whole run behind the live render loop),
-          # and --landscape-right is the pose in which Geometry Dash actually
-          # shows its menu on this runner (landscape-left hid the window, the
-          # plist-deduced pose rendered black; found with the probe step).
-          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right)
-          echo "Launching: ${tap_cmd[*]}"
-          "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
-          TAP_PID=$!
-
-          # --- Put the emulator window on the left as soon as it exists -----
-          EMU_PLACED=0
-          for _ in $(seq 1 120); do
-            n="$(window_count 'HyperHLE')"
-            echo "placement: n=[$n]" >> "$OUT/ax.log"
-            if printf '%s' "$n" | grep -Eq '^[0-9]+$' && [ "$n" -ge 1 ]; then
-              if move_window 'HyperHLE' "$EMU_X" "$EMU_Y"; then
-                EMU_PLACED=1
-              fi
-              osascript -e 'tell application "System Events" to tell process "HyperHLE" to set frontmost to true' || true
-              break
+          # Parse the emulator frame (osascript prints "x, y, w, h").
+          EMU_X=797
+          EMU_Y=226
+          EMU_W=480
+          if [ -n "$EMU_FRAME" ]; then
+            parsed="$(printf '%s' "$EMU_FRAME" | tr -d '{} ' | tr ',' ' ' | tr '\n' ' ')"
+            set -- $parsed
+            if [ "$#" -ge 4 ]; then
+              # Truncate AX floats like "797.0" to integers and bail to the
+              # fallback if anything is not a plain number (`set -u` safety).
+              EMU_X="${1%%.*}"; EMU_Y="${2%%.*}"; EMU_W="${3%%.*}"; EMU_H="${4%%.*}"
+              case "$EMU_X$EMU_Y$EMU_W" in
+                ''|*[!0-9]*) EMU_X=797; EMU_Y=226; EMU_W=480; EMU_H=348 ;;
+              esac
             fi
-            kill -0 "$TAP_PID" 2>/dev/null || break
-            sleep 0.5
-          done
-          echo "Emulator window placed: $EMU_PLACED" | tee -a "$OUT/window-layout.txt"
+          fi
+          if [ "$EMU_X" -ge 640 ]; then
+            COL_X=20
+            COL_W=$((EMU_X - 40))
+          else
+            COL_X=$((EMU_X + EMU_W + 16))
+            COL_W=$((SW - COL_X - 20))
+          fi
+          if [ "$COL_W" -lt 300 ]; then COL_W=300; fi
+          {
+            echo "emulator:   {$EMU_X, $EMU_Y} size {$EMU_W x ${EMU_H:-348}} (natural, untouched)"
+            echo "sysinfo:    {$COL_X, $SI_Y} size {$COL_W x $SI_H}"
+            echo "terminal:   {$COL_X, $TERM_Y} size {$COL_W x $TERM_H}"
+          } | tee -a "$OUT/window-layout.txt"
+          place_window 'System Information' "$COL_X" "$SI_Y" "$COL_W" "$SI_H" || true
+          place_window 'Terminal' "$COL_X" "$TERM_Y" "$COL_W" "$TERM_H" || true
 
           # --- Record the whole desktop for 60 s (cursor + click ripples) ---
           screencapture -C -k -x -V 60 "$OUT/desktop-recording.mov" \
@@ -417,8 +451,6 @@ jobs:
             sleep 1.2
             screencapture -C -x "$(printf '%s/desktop-step%02d.png' "$SHOTS" "$i")" \
               >>"$OUT/screencapture-still.log" 2>&1 || true
-            # The game may move its window; keep the layout tidy.
-            move_window 'HyperHLE' "$EMU_X" "$EMU_Y" || true
           done
 
           # --- Wait for the tap script --------------------------------------
