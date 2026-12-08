@@ -17,9 +17,9 @@ Hardware:
       Memory: 14 GB
       System Firmware Version: 1.00
       OS Loader Version: 583~2317
-      Serial Number (system): C02J6E45G1HW
+      Serial Number (system): C02J3F4CG1HW
       Hardware UUID: 4203018E-580F-C1B5-9525-B745CECA79EB
       Provisioning UDID: 4203018E-580F-C1B5-9525-B745CECA79EB
 
 
-Darwin sjc20-bb658-7e2e6f15-5e6f-4702-9263-542283a9110f-AE1900A1156C.local 24.6.0 Darwin Kernel Version 24.6.0: Tue Jul 21 20:50:07 PDT 2026; root:xnu-11417.140.69.711.44~1/RELEASE_X86_64 x86_64
+Darwin sjc20-cw759-c423369c-8764-4b40-8080-9ace3a5fa717-DACEDA5B5970.local 24.6.0 Darwin Kernel Version 24.6.0: Tue Jul 21 20:50:07 PDT 2026; root:xnu-11417.140.69.711.44~1/RELEASE_X86_64 x86_64
