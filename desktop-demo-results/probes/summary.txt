@@ -1,3 +1,11 @@
-probe results
-gd-ss-1024x768 alive=yes
-gd-ss-960x640 alive=yes
+=== P1 tapmini ===
+=== gd-tapenv ===
+gd-tapenv alive=yes
+=== gd-video ===
+gd-video alive=yes
+=== gd-late ===
+gd-late alive=yes
+--- tapmini run ---
+step 0: screenshot step00.png
+Render FPS reports: 16, last: [37.12, 29.83, 33.69, 30.99, 28.68]
+PASS
