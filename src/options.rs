@@ -539,7 +539,7 @@ impl Default for Options {
     fn default() -> Self {
         Options {
             fullscreen: false,
-            preserve_aspect_ratio: false,
+            preserve_aspect_ratio: true,
             trainer_disabled: true,
             quick_menu: false,
             bind_buttons: false,
