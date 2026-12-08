@@ -722,7 +722,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CMVideoFormatDescriptionGetDimensions(_)),
     export_c_func!(CMSampleBufferGetFormatDescription(_)),
     export_c_func!(CMSampleBufferGetSampleTimingInfo(_, _, _)),
-    export_c_func!(CMSampleBufferCreateCopyWithNewTiming(_, _, _, _, _)),
+    export_c_func!(CMSampleBufferCreateCopyWithNewTiming(_, _, _, _)),
     export_c_func!(CMBlockBufferCreateWithMemoryBlock(
         _, _, _, _, _, _, _, _, _
     )),
