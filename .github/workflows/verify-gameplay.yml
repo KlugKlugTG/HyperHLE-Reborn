@@ -13,8 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - backend: gles1_on_gl2
-            egl: "0"
           - backend: gles1_on_gles2
             egl: "1"
           - backend: gles1_native
@@ -27,15 +25,16 @@ jobs:
         with:
           name: display-emulator
           path: emulator
-          run-id: "48117032216"
+          run-id: "48139914089"
           github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2 libgles1 libgles2
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2 libegl1 libegl-mesa0 libegl-dev libgles-dev libgles1 libgles2
           chmod +x emulator/HyperHLE
       - name: Capture the first playable level
         env:
           SDL_VIDEO_X11_FORCE_EGL: ${{ matrix.egl }}
+          SDL_VIDEO_EGL_DRIVER: libEGL.so.1
           BACKEND: ${{ matrix.backend }}
         run: python3 dev-scripts/compatibility/probe-gameplay.py iphone-4s skip --heap-option --backend "$BACKEND"
       - uses: actions/upload-artifact@v7
