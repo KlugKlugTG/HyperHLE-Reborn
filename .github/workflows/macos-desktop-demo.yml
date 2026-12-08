@@ -156,12 +156,11 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY: present-path probes (the texture-fix probe was black
-      # too, so the failure is the window present, not texturing).
-      #   R1 readback - --present-mode=readback (also in the drive now).
-      #   R2 force    - --force-composition.
-      #   R3 finish   - --present-finish.
-      - name: Probe present-path flags
+      # TEMPORARY: --force-composition was the first flag that produced
+      # non-black game frames on this host (R2 in the previous run).
+      #   R4 tapforce - the real tap script with --force-composition.
+      #   R5 combo    - direct + force-composition + present-finish.
+      - name: Probe force-composition in tap context
         if: always() && !cancelled()
         run: |
           set -uo pipefail
@@ -170,31 +169,39 @@ jobs:
           mkdir -p "$PROBES"
           BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
           IPA="$RUNNER_TEMP/game.ipa"
+          PY="$RUNNER_TEMP/tapvenv/bin/python"
           pkill -f 'target/release/HyperHLE' 2>/dev/null || true
           sleep 1
 
           desktop_shot() { screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true; }
           kill_emu() { pkill -f 'target/release/HyperHLE' 2>/dev/null || true; sleep 1; }
-          probe() { # name extra-flag
-            local name="$1" flag="$2"
-            echo "=== $name ===" | tee -a "$PROBES/summary.txt"
-            "$BIN" "$IPA" --no-fullscreen --no-error-popup \
-              --skip-launch-image --landscape-right --fix-texture-min-filter \
-              $flag >"$PROBES/$name.log" 2>&1 &
-            local pid=$!
-            sleep 20
-            desktop_shot "$name-t20"
-            local alive=no
-            kill -0 "$pid" 2>/dev/null && alive=yes
-            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
-            kill -9 "$pid" 2>/dev/null || true
-            wait "$pid" 2>/dev/null || true
-            kill_emu
-          }
 
-          probe R1-readback "--present-mode=readback"
-          probe R2-force "--force-composition"
-          probe R3-finish "--present-finish"
+          echo "=== R4 tapforce ===" | tee -a "$PROBES/summary.txt"
+          "$PY" dev-scripts/ai-tap-sequence.py "$IPA" \
+            --exe "$BIN" --cwd "$GITHUB_WORKSPACE" --out "$PROBES/tapr4" \
+            --final-wait 3 --step "20:-" \
+            -- --no-fullscreen --no-error-popup --skip-launch-image \
+               --landscape-right --fix-texture-min-filter --force-composition \
+            >"$PROBES/R4-run.txt" 2>&1 &
+          R4=$!
+          sleep 24; desktop_shot R4-t24
+          alive=no; kill -0 "$R4" 2>/dev/null && alive=yes
+          echo "R4 alive=$alive" | tee -a "$PROBES/summary.txt"
+          kill -9 "$R4" 2>/dev/null || true; wait "$R4" 2>/dev/null || true
+          kill_emu
+          echo "--- R4 run ---" >> "$PROBES/summary.txt"
+          tail -4 "$PROBES/R4-run.txt" >> "$PROBES/summary.txt" 2>/dev/null || true
+
+          echo "=== R5 combo ===" | tee -a "$PROBES/summary.txt"
+          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
+            --skip-launch-image --landscape-right --fix-texture-min-filter \
+            --force-composition --present-finish >"$PROBES/R5.log" 2>&1 &
+          R5=$!
+          sleep 20; desktop_shot R5-t20
+          alive=no; kill -0 "$R5" 2>/dev/null && alive=yes
+          echo "R5 alive=$alive" | tee -a "$PROBES/summary.txt"
+          kill -9 "$R5" 2>/dev/null || true; wait "$R5" 2>/dev/null || true
+          kill_emu
 
           cat "$PROBES/summary.txt"
 
@@ -295,11 +302,12 @@ jobs:
           # NEAREST_MIPMAP_LINEAR min filter sample as OPAQUE BLACK (the
           # flag's own warning says so), which intermittently blacked out
           # the whole GD menu across runs.
-          # --present-mode=readback: on some runner hosts the GPU-copy
+          # --force-composition: on some runner hosts the default GPU-copy
           # present path leaves the window black while the renderbuffer
-          # clearly has content (auto's fallback never kicked in); readback
-          # pushes frames through the compositor instead.
-          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right --fix-texture-min-filter --present-mode=readback)
+          # clearly has content (readback mode is unavailable on this ES2
+          # backend; auto's fallback never kicked in). Forced composition
+          # pushed real frames to the window in the present-path probe.
+          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right --fix-texture-min-filter --force-composition)
           echo "Launching: ${tap_cmd[*]}"
           "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
           TAP_PID=$!
