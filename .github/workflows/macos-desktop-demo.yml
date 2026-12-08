@@ -156,17 +156,14 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY: late-time isolation probes. Established facts: bare
-      # direct spawns show the menu at t=16..45s, but the driven run's
-      # tap-script spawn is pure black already at t=30s, and info apps
-      # present during boot correlate with black windows.
-      #   Q1 direct  - plain spawn, shots at t=18 and t=35 (control).
-      #   Q2 tapenv  - tap-script environment (print-fps, trace, stdout
-      #                PIPE drained by cat), shots at t=18 and t=35.
-      #   Q3 tapscri - the real tap script with a single late step (35:-).
-      #   Q4 info        - plain spawn, content at t=18, then open both info
-      #                apps (no AX), shot at t=35.
-      - name: Probe late-black isolation
+      # TEMPORARY: confirm --fix-texture-min-filter before the next full
+      # drive. Symptoms across runs: GD menu intermittently renders as
+      # flat/opaque black on this strict desktop GL while the render loop
+      # runs at 50+ FPS - exactly what the flag's help text describes.
+      #   F1 fix    - direct spawn WITH the fix, shots at t=20 and t=35.
+      #   F2 control- direct spawn WITHOUT the fix (expect black on a bad
+      #              draw), shot at t=20.
+      - name: Probe texture-min-filter fix
         if: always() && !cancelled()
         run: |
           set -uo pipefail
@@ -175,64 +172,34 @@ jobs:
           mkdir -p "$PROBES"
           BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
           IPA="$RUNNER_TEMP/game.ipa"
-          PY="$RUNNER_TEMP/tapvenv/bin/python"
           pkill -f 'target/release/HyperHLE' 2>/dev/null || true
           sleep 1
 
           desktop_shot() { screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true; }
           kill_emu() { pkill -f 'target/release/HyperHLE' 2>/dev/null || true; sleep 1; }
-          report() { # name pid
-            local alive=no
-            kill -0 "$2" 2>/dev/null && alive=yes
-            echo "$1 alive=$alive" | tee -a "$PROBES/summary.txt"
-            kill -9 "$2" 2>/dev/null || true
-            wait "$2" 2>/dev/null || true
-            kill_emu
-          }
 
-          # Q1: direct plain, two shots.
-          echo "=== Q1 direct ===" | tee -a "$PROBES/summary.txt"
+          echo "=== F1 fix ===" | tee -a "$PROBES/summary.txt"
           "$BIN" "$IPA" --no-fullscreen --no-error-popup \
-            --skip-launch-image --landscape-right >"$PROBES/Q1.log" 2>&1 &
-          Q1=$!
-          sleep 18; desktop_shot Q1-t18
-          sleep 17; desktop_shot Q1-t35
-          report Q1 "$Q1"
+            --skip-launch-image --landscape-right --fix-texture-min-filter \
+            >"$PROBES/F1.log" 2>&1 &
+          F1=$!
+          sleep 20; desktop_shot F1-t20
+          sleep 15; desktop_shot F1-t35
+          alive=no; kill -0 "$F1" 2>/dev/null && alive=yes
+          echo "F1 alive=$alive" | tee -a "$PROBES/summary.txt"
+          kill -9 "$F1" 2>/dev/null || true; wait "$F1" 2>/dev/null || true
+          kill_emu
 
-          # Q2: tap-script env (trace + print-fps, stdout piped like the
-          # script's PIPE), two shots.
-          echo "=== Q2 tapenv ===" | tee -a "$PROBES/summary.txt"
-          export TOUCHHLE_TRACE_TOUCHES=1
-          ( "$BIN" "$IPA" --print-fps --no-fullscreen --no-error-popup \
-              --skip-launch-image --landscape-right 2>&1 | cat >"$PROBES/Q2.log" ) &
-          Q2=$!
-          sleep 18; desktop_shot Q2-t18
-          sleep 17; desktop_shot Q2-t35
-          report Q2 "$Q2"
-          unset TOUCHHLE_TRACE_TOUCHES
-
-          # Q3: full tap script, single late screenshot-only step.
-          echo "=== Q3 tapscri ===" | tee -a "$PROBES/summary.txt"
-          "$PY" dev-scripts/ai-tap-sequence.py "$IPA" \
-            --exe "$BIN" --cwd "$GITHUB_WORKSPACE" --out "$PROBES/tapq3" \
-            --final-wait 3 --step "35:-" \
-            >"$PROBES/Q3-run.txt" 2>&1 &
-          Q3=$!
-          sleep 37; desktop_shot Q3-t37
-          report Q3 "$Q3"
-          echo "--- Q3 run ---" >> "$PROBES/summary.txt"
-          tail -4 "$PROBES/Q3-run.txt" >> "$PROBES/summary.txt" 2>/dev/null || true
-
-          # Q4: plain spawn, content first, then info apps (no AX).
-          echo "=== Q4 info ===" | tee -a "$PROBES/summary.txt"
+          echo "=== F2 control ===" | tee -a "$PROBES/summary.txt"
           "$BIN" "$IPA" --no-fullscreen --no-error-popup \
-            --skip-launch-image --landscape-right >"$PROBES/Q4.log" 2>&1 &
-          Q4=$!
-          sleep 18; desktop_shot Q4-t18
-          open -a "System Information" 2>>"$PROBES/ax.log" || true
-          open -a Terminal "$PROBES/show-system-info.command" 2>>"$PROBES/ax.log" || true
-          sleep 15; desktop_shot Q4-t35
-          report Q4 "$Q4"
+            --skip-launch-image --landscape-right \
+            >"$PROBES/F2.log" 2>&1 &
+          F2=$!
+          sleep 20; desktop_shot F2-t20
+          alive=no; kill -0 "$F2" 2>/dev/null && alive=yes
+          echo "F2 alive=$alive" | tee -a "$PROBES/summary.txt"
+          kill -9 "$F2" 2>/dev/null || true; wait "$F2" 2>/dev/null || true
+          kill_emu
 
           cat "$PROBES/summary.txt"
 
@@ -328,7 +295,12 @@ jobs:
           # Dash actually shows its menu on this runner (landscape-left hid
           # the window, the plist-deduced pose rendered black; found with
           # the probe step).
-          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right)
+          # --fix-texture-min-filter: the Apple Software Renderer is a
+          # strict GL: level-0-only textures with the default
+          # NEAREST_MIPMAP_LINEAR min filter sample as OPAQUE BLACK (the
+          # flag's own warning says so), which intermittently blacked out
+          # the whole GD menu across runs.
+          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right --fix-texture-min-filter)
           echo "Launching: ${tap_cmd[*]}"
           "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
           TAP_PID=$!
