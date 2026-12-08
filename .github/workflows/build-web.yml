@@ -47,9 +47,9 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
           cd "$HOME/emsdk"
-          git fetch --depth 1 origin tag 3.1.68
-          ./emsdk install 3.1.68
-          ./emsdk activate 3.1.68
+          git fetch --depth 1 origin tag 6.0.9
+          ./emsdk install 6.0.9
+          ./emsdk activate 6.0.9
 
       - uses: Swatinem/rust-cache@v2
         with:
