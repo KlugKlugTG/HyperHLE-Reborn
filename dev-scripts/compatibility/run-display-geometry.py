@@ -106,11 +106,16 @@ def main(game_id, probe):
         elif game_id == "thor":
             results = [
                 capture(out, temp, ipa, "windowed",
-                        ["3:-", "10:-", "9:-", "16:0.07,0.10", "5:-"],
+                        ["3:-", "8:-", "5:-", "5:-", "16:0.07,0.10", "5:-"],
                         flags={"TOUCHHLE_TRACE_OPEN": "1"},
                         checks=[*visible, "--require-touch-delivery"]),
                 capture(out, temp, ipa, "composited", THOR_STEPS, ["--force-composition"]),
                 capture(out, temp, ipa, "ipad", THOR_STEPS, ["--device-family=ipad-2"]),
+                capture(out, temp, ipa, "iphone-4s",
+                        ["4:-", "8:-", "7:-", "16:0.041,0.055", "4:-"],
+                        ["--device-family=iphone-4s"],
+                        flags={"TOUCHHLE_TRACE_OPEN": "1"},
+                        checks=[*visible, "--require-touch-delivery"]),
             ]
         else:
             steps = game.get("steps", ["3:-", "12:-", "15:-"])

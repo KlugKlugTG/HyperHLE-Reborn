@@ -23,7 +23,7 @@ jobs:
       source: ${{ steps.source.outputs.ref }}
     steps:
       - id: source
-        run: echo "ref=f4e4edf2669acd560e74150ba9bfa4cd8de0d383" >> "$GITHUB_OUTPUT"
+        run: echo "ref=54f549ba54063b7cfb225a77be19888db24edffa" >> "$GITHUB_OUTPUT"
 
   build:
     needs: revision
