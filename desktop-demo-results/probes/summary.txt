@@ -1,9 +1,4 @@
-=== Q1 direct ===
-Q1 alive=yes
-=== Q2 tapenv ===
-Q2 alive=yes
-=== Q3 tapscri ===
-Q3 alive=yes
---- Q3 run ---
-=== Q4 info ===
-Q4 alive=yes
+=== F1 fix ===
+F1 alive=yes
+=== F2 control ===
+F2 alive=yes

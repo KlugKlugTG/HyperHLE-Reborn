@@ -1,9 +1,7 @@
-HyperHLE UNOFFICIAL v0.2.3 (ee60503)
-Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47981549883.
+HyperHLE UNOFFICIAL v0.2.3 (58ae142)
+Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47984961717.
 
 HyperHLE: Base path for HyperHLE files: .
-HyperHLE::paths: Created default wallpaper
-HyperHLE::paths: Created: ./HyperHLE_sqlite
 App bundle info:
 - Display name: Geometry
 - Version: 1.81
@@ -33,8 +31,8 @@ HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 553 symbols will bypass host stubs
 HyperHLE::dyld: Warning: unhandled external relocation "_CVOpenGLESTextureGetTarget" in "GeometryJump" at 0x38c318
-HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
 HyperHLE::dyld: Warning: unhandled external relocation "_CMSampleBufferCreateCopyWithNewTiming" in "GeometryJump" at 0x38c2c4
+HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
 HyperHLE::dyld: Warning: unimplemented import _CMSampleBufferCreateCopyWithNewTiming; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CVOpenGLESTextureGetTarget; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
@@ -598,8 +596,8 @@ HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [th
 HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
 HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c6a0) — unknown Method handle(s); ignoring.
 HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c700) — unknown Method handle(s); ignoring.
-HyperHLE::objc::messages: Warning: Object 0x3002dad0 (class "_touchHLE_NSDictionary", 0x30027fa0) does not respond to selector "descriptionWithLocale:"! Returning 0.
-HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x300ae290 initWithContentsOfURL:0x300ae2a0 /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/menuLoop.mp3 outError:0xffeff92c]
+HyperHLE::objc::messages: Warning: Object 0x3002e0d0 (class "_touchHLE_NSDictionary", 0x30027fa0) does not respond to selector "descriptionWithLocale:"! Returning 0.
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e890 initWithContentsOfURL:0x3002e8a0 /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/menuLoop.mp3 outError:0xffeff92c]
 HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
 HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
 HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 42534 bytes of packet data from CAF
@@ -653,7 +651,7 @@ HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fr
 HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
 GeometryJump[0] cocos2d: surface size: 480x320
 HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=132, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=186, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
 HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30026630 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
@@ -662,11 +660,10 @@ HyperHLE::frameworks::opengles::eagl: GLES2 presenter: copying from the guest's 
 HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
 HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-HyperHLE::frameworks::foundation::ns_dictionary: Warning: [NSMutableDictionary setObject:forKey:] attempt to insert nil object for key iRateLastReminded — ignoring
 HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
 HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
-HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x300ae290 play]
+HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e890 play]
 GeometryJump[0] GameCenter available = YES
 HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
 HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "isSupported". Behaving as if message was sent to nil.
