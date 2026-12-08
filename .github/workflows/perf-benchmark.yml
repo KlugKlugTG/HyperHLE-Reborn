@@ -114,7 +114,7 @@ jobs:
 
             xvfb-run -a -s "-screen 0 1280x800x24" \
               timeout -s INT "${RUN_SECONDS}s" \
-              ./emulator/HyperHLE "$ipa" --print-fps --no-fps-limit \
+              ./emulator/HyperHLE "$ipa" --print-fps --fps-limit=0 \
               > "$out/run.log" 2>&1 || true
 
             echo "=== Summary for ${key} ==="
