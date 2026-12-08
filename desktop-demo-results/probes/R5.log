@@ -1,5 +1,5 @@
-HyperHLE UNOFFICIAL v0.2.3 (c090079)
-Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47988199483.
+HyperHLE UNOFFICIAL v0.2.3 (e8de512)
+Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47992895896.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -652,7 +652,7 @@ HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fr
 HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
 GeometryJump[0] cocos2d: surface size: 480x320
 HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=186, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=162, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
 HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30026630 via RAM readback (slow path). [this log will only be shown once]

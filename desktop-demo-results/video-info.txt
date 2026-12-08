@@ -1,2 +1,2 @@
-screencapture video: 10414296 bytes
-duration seconds: 59.6
+screencapture video: 11854742 bytes
+duration seconds: (null)
