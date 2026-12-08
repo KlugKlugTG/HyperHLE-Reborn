@@ -6,8 +6,11 @@
  */
 //! Built-in H.264 video decoding for `MPMoviePlayerController`.
 
+#[cfg(not(target_os = "emscripten"))]
 use openh264::decoder::{Decoder, DecoderConfig, Flush};
+#[cfg(not(target_os = "emscripten"))]
 use openh264::formats::YUVSource;
+#[cfg(not(target_os = "emscripten"))]
 use openh264::OpenH264API;
 use std::collections::VecDeque;
 use std::io::Cursor;
@@ -278,6 +281,7 @@ fn next_pts(pending: &mut Vec<f64>, fallback: f64) -> f64 {
     pending.remove(index)
 }
 
+#[cfg(not(target_os = "emscripten"))]
 fn make_frame(yuv: openh264::decoder::DecodedYUV<'_>, pts: f64) -> Result<MovieFrame, String> {
     let (width, height) = yuv.dimensions();
     let pixel_count = width
@@ -333,6 +337,13 @@ fn decode_movie(
     looping: bool,
     info: VideoTrackInfo,
 ) {
+    #[cfg(target_os = "emscripten")]
+    {
+        let _ = (movie_bytes, shared, looping, info);
+        log!("MPMoviePlayerController video: H.264 decoding is not available in the web build");
+        return;
+    }
+    #[cfg(not(target_os = "emscripten"))]
     loop {
         if is_stopped(&shared) {
             return;

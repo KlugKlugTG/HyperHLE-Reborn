@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 [workspace]
-members = ["platform/ios/rust-entry"]
+members = ["platform/ios/rust-entry", "ureq_compat"]
 
 [workspace.package]
 version = "0.2.3"
@@ -52,7 +52,6 @@ gl_generator = "0.14.0"
 [dependencies]
 caf = "0.1.0" # ИСПРАВЛЕНИЕ: Добавлен недостающий крейт
 hound = "3.5.0"
-openh264 = { version = "0.9.8", default-features = false, features = ["source"] }
 mach_object = "0.1.17"
 getrandom = "0.2.17"
 plist = "1.8.0"
@@ -98,7 +97,6 @@ quick-xml = "0.38.4"
 # reclaimed; fixed only in the still-churning 3.4/3.5 line). The symbolicated
 # Real Racing 3 Android crash lands in exactly that path. Stay on the
 # maintained v2 branch (v2.3.2) until v3 is proven stable.
-mimalloc = { version = "0.1", default-features = false, features = ["v2"] }
 digest = "0.10.7"
 md-5 = "0.10.6"
 sha1 = "0.10.6"
@@ -112,13 +110,48 @@ encoding_rs = "0.8.35"
 # SDL2 that rust-sdl2 uses, so that the Android JNI interface matches.
 sdl2 = { git = "https://github.com/touchHLE/rust-sdl2", tag = "touchHLE-3", features = ["hidapi"] }
 sdl2-sys = { git = "https://github.com/touchHLE/rust-sdl2", tag = "touchHLE-3" }
-touchHLE_dynarmic_wrapper = { path = "src/cpu/dynarmic_wrapper" }
 touchHLE_gl_bindings = { path = "src/gles/gl_bindings" }
 touchHLE_libxml2_wrapper = { path = "src/frameworks/libxml2_wrapper" }
 touchHLE_openal_soft_wrapper = { path = "src/audio/openal_soft_wrapper" }
 touchHLE_pvrt_decompress_wrapper = { path = "src/image/pvrt_decompress_wrapper" }
 touchHLE_stb_image_wrapper = { path = "src/image/stb_image_wrapper" }
 touchHLE_version = { path = "src/version" }
+nibarchive = "0.1.0"
+libc = "0.2.180"
+rusqlite = { version = "0.29.0", features = ["bundled"] }
+lazy_static = "1.4.0"
+regex = "1.10.0"
+unicode-segmentation = "=1.12.0"
+unicode-linebreak = "=0.1.5"
+# Internet Archive catalog and metadata responses in the built-in IPA store.
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+touchHLE_dynarmic_wrapper = { path = "src/cpu/dynarmic_wrapper" }
+corosensei = "0.3.2"
+# PERF: mimalloc as the global allocator (see src/lib.rs). The `v2` feature is
+# required: without it libmimalloc-sys builds mimalloc v3, which has an
+# upstream multithreading crash class (microsoft/mimalloc #1287, #1288). Stay
+# on the maintained v2 branch until v3 is proven stable.
+mimalloc = { version = "0.1", default-features = false, features = ["v2"] }
+openh264 = { version = "0.9.8", default-features = false, features = ["source"] }
+bzip2 = "0.4"
+# Blocking HTTP client used to give NSURLConnection / NSURLSession real
+# networking (pure-Rust TLS via rustls, so no system OpenSSL dependency).
+ureq = { package = "ureq_compat", path = "ureq_compat", features = ["tls", "gzip"] }
+
+[target.'cfg(target_os = "emscripten")'.dependencies]
+# The portable interpreter replaces dynarmic where a JIT can't run.
+touchHLE_arm_interp = { path = "src/cpu/arm_interp" }
+# No system libbz2 in a browser.
+bzip2 = { version = "0.4", features = ["static"] }
+# ring's TLS stack has no SecureRandom on emscripten, so real ureq can't be
+# built there; without the tls/gzip features the same compat crate rejects
+# every request as a transport error.
+ureq = { package = "ureq_compat", path = "ureq_compat" }
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.0", features = [
     "Win32_Foundation",
     "Win32_System_Memory",
@@ -130,21 +163,6 @@ windows-sys = { version = "0.61.0", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
-nibarchive = "0.1.0"
-libc = "0.2.180"
-corosensei = "0.3.2"
-rusqlite = { version = "0.29.0", features = ["bundled"] }
-lazy_static = "1.4.0"
-regex = "1.10.0"
-unicode-segmentation = "=1.12.0"
-unicode-linebreak = "=0.1.5"
-bzip2 = "0.4"
-# Internet Archive catalog and metadata responses in the built-in IPA store.
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-# Blocking HTTP client used to give NSURLConnection / NSURLSession real
-# networking (pure-Rust TLS via rustls, so no system OpenSSL dependency).
-ureq = { version = "2.9", features = ["tls", "gzip"] }
 
 [build-dependencies]
 cargo-license = "0.5.1"
@@ -155,6 +173,12 @@ gl_generator = { workspace = true }
 # Game startup is CPU-bound, so optimize Dynarmic in debug runs without optimizing all Rust code.
 [profile.dev.package.touchHLE_dynarmic_wrapper]
 opt-level = 1
+
+# The web build is linked with LTO anyway (emcc -O3 + wasm-opt), so fat Rust
+# LTO only adds CI minutes.
+[profile.web]
+inherits = "release"
+lto = "thin"
 
 [profile.release]
 opt-level = 3

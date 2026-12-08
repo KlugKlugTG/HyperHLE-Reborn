@@ -17,7 +17,7 @@ pub fn get_log_file() -> &'static Mutex<File> {
     static LOG_FILE: LazyLock<Mutex<File>> = LazyLock::new(|| {
         let file =
             File::create(crate::paths::user_data_base_path().join(crate::paths::LOG_FILE)).unwrap();
-        #[cfg(unix)]
+        #[cfg(not(target_os = "emscripten"))]
         crate::crash_handler::set_log_fd(std::os::fd::AsRawFd::as_raw_fd(&file));
         Mutex::new(file)
     });

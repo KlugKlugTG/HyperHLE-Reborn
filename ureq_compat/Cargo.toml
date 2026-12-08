@@ -1,0 +1,14 @@
+[package]
+name = "ureq_compat"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+# Real HTTP through ureq (desktop builds). The web build compiles this crate
+# without these features and every request fails as a transport error.
+tls = ["dep:ureq"]
+gzip = ["dep:ureq", "ureq/gzip"]
+
+[dependencies]
+ureq = { version = "2.9", optional = true }

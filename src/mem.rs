@@ -302,9 +302,16 @@ impl<T: SafeRead> SafeWrite for T {}
 // 4 GiB boundary so that off-by-one/OOB guest addresses (e.g. computations
 // yielding 0x1_0000_0000..0x1_0000_0fff) stay addressable instead of tripping
 // range assertions in the memory accessors.
-const GUEST_ADDRESS_SPACE_SIZE: usize = 1_usize << 32;
+// The full 4 GiB guest address space can't be mapped inside a wasm32
+// module, which is itself limited to 4 GiB of linear memory. The web build
+// gives the guest 1 GiB and puts the main thread stack at the top of it (see
+// MAIN_THREAD_STACK_LOW_END).
+#[cfg(not(target_os = "emscripten"))]
+pub(crate) const GUEST_ADDRESS_SPACE_SIZE: usize = 1_usize << 32;
+#[cfg(target_os = "emscripten")]
+pub(crate) const GUEST_ADDRESS_SPACE_SIZE: usize = 1_usize << 30;
 const GUEST_MEMORY_TAIL_SIZE: usize = 4096;
-const GUEST_MEMORY_SIZE: usize = GUEST_ADDRESS_SPACE_SIZE + GUEST_MEMORY_TAIL_SIZE;
+pub(crate) const GUEST_MEMORY_SIZE: usize = GUEST_ADDRESS_SPACE_SIZE + GUEST_MEMORY_TAIL_SIZE;
 type Bytes = [u8; GUEST_MEMORY_SIZE];
 pub const PAGE_SIZE: GuestUSize = 4096;
 pub const PAGE_SIZE_ALIGN_MASK: GuestUSize = 0xfff;
@@ -657,9 +664,18 @@ impl Mem {
     /// space (see also: stack.rs), I have no idea if this matches iPhone OS,
     /// but it is kept [Self::MAIN_THREAD_STACK_GUARD] below the very top so
     /// that stack objects cannot wrap around the address space.
+    #[cfg(not(target_os = "emscripten"))]
     pub const MAIN_THREAD_STACK_LOW_END: VAddr = 0u32
         .wrapping_sub(Self::MAIN_THREAD_STACK_GUARD)
         .wrapping_sub(Self::MAIN_THREAD_STACK_SIZE);
+
+    /// WebAssembly's linear memory is capped at 4 GiB, so the guest address
+    /// space is only 1 GiB there; the stack sits at the top of that range
+    /// rather than at the top of the full 32-bit space.
+    #[cfg(target_os = "emscripten")]
+    pub const MAIN_THREAD_STACK_LOW_END: VAddr = (GUEST_ADDRESS_SPACE_SIZE
+        - Self::MAIN_THREAD_STACK_GUARD as usize
+        - Self::MAIN_THREAD_STACK_SIZE as usize) as VAddr;
 
     /// Address of the highest byte of the main thread's usable stack.
     pub const MAIN_THREAD_STACK_HIGH_END: VAddr =
@@ -752,6 +768,12 @@ impl Mem {
     }
 
     pub(crate) fn enable_fastmem(&mut self) -> bool {
+        // No mmap in a wasm module: the interpreter always accesses guest
+        // memory through the byte array.
+        #[cfg(target_os = "emscripten")]
+        {
+            false
+        }
         #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios"))]
         {
             if self.null_segment_size == 0 {

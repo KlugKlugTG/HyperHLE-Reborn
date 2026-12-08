@@ -34,7 +34,9 @@ mod android_media;
 mod android_web_view;
 mod audio;
 mod bundle;
+mod coroutine;
 mod cpu;
+#[cfg(not(target_os = "emscripten"))]
 mod crash_handler;
 mod debug;
 mod dyld;
@@ -61,6 +63,8 @@ mod trainer;
 mod trainer_ui;
 mod button_bind;
 mod quick_menu;
+#[cfg(target_os = "emscripten")]
+mod web;
 mod window;
 
 // Environment is used very frequently used and used to be in this module, so
@@ -71,7 +75,17 @@ mod window;
 pub use environment::GuestTermination;
 use environment::{Environment, MutexId, MutexType, ThreadId, PTHREAD_MUTEX_DEFAULT};
 
-use std::alloc::{GlobalAlloc, Layout};
+use std::alloc::{GlobalAlloc, Layout, System};
+
+/// mimalloc has no emscripten support; the web build uses std's allocator.
+#[cfg(not(target_os = "emscripten"))]
+fn alloc_backend() -> &'static mimalloc::MiMalloc {
+    &mimalloc::MiMalloc
+}
+#[cfg(target_os = "emscripten")]
+fn alloc_backend() -> &'static System {
+    &System
+}
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 #[cfg(target_os = "ios")]
@@ -91,7 +105,7 @@ fn record_allocation(bytes: usize) {
 
 unsafe impl GlobalAlloc for CountingMiMalloc {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let pointer = unsafe { mimalloc::MiMalloc.alloc(layout) };
+        let pointer = unsafe { alloc_backend().alloc(layout) };
         if !pointer.is_null() {
             record_allocation(layout.size());
         }
@@ -99,7 +113,7 @@ unsafe impl GlobalAlloc for CountingMiMalloc {
     }
 
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        let pointer = unsafe { mimalloc::MiMalloc.alloc_zeroed(layout) };
+        let pointer = unsafe { alloc_backend().alloc_zeroed(layout) };
         if !pointer.is_null() {
             record_allocation(layout.size());
         }
@@ -107,11 +121,11 @@ unsafe impl GlobalAlloc for CountingMiMalloc {
     }
 
     unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
-        unsafe { mimalloc::MiMalloc.dealloc(pointer, layout) };
+        unsafe { alloc_backend().dealloc(pointer, layout) };
     }
 
     unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        let new_pointer = unsafe { mimalloc::MiMalloc.realloc(pointer, layout, new_size) };
+        let new_pointer = unsafe { alloc_backend().realloc(pointer, layout, new_size) };
         if !new_pointer.is_null() {
             let allocated = if new_pointer == pointer {
                 new_size.saturating_sub(layout.size())
@@ -285,8 +299,12 @@ Special options:
 /// Run a guest session, keeping its termination separate from emulator errors.
 /// `None` denotes a host-only operation or a return without guest termination.
 pub fn main<T: Iterator<Item = String>>(args: T) -> Result<Option<GuestTermination>, String> {
-    crash_handler::install();
-    crash_handler::install_panic_hook();
+    // No signals or stack unwinding to hook on the web.
+    #[cfg(not(target_os = "emscripten"))]
+    {
+        crash_handler::install();
+        crash_handler::install_panic_hook();
+    }
     // Diagnostics: `TOUCHHLE_TRACE_HOST_CALLS=N` logs the next N guest→host
     // calls with their guest return addresses, which is what makes "the app
     // quit on its own during launch" diagnosable without a guest debugger.

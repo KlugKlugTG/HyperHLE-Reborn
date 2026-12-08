@@ -1,0 +1,80 @@
+name: Web port
+
+# Builds the WebAssembly core and publishes the demo page to GitHub Pages.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af || true
+
+      - uses: actions/checkout@v4
+
+      - name: Fetch vendored sources
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git submodule update --init --depth 1 vendor/stb vendor/libxml2 vendor/openal-soft
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-emscripten
+
+      - name: Install emsdk
+        run: |
+          git clone --depth 1 --branch 6.0.10 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          "$HOME/emsdk/emsdk" install 6.0.10
+          "$HOME/emsdk/emsdk" activate 6.0.10
+          echo "$HOME/emsdk" > "$HOME/.emsdk-path"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            src/cpu/arm_interp -> target
+          key: emsdk-6.0.10
+
+      - name: Build
+        run: |
+          source "$HOME/emsdk/emsdk_env.sh"
+          export CMAKE_POLICY_VERSION_MINIMUM=3.5
+          cargo build --release --target wasm32-unknown-emscripten
+
+      - name: Assemble site
+        run: |
+          mkdir -p site/dist
+          cp -r web/webdemo/. site/
+          cp target/wasm32-unknown-emscripten/release/HyperHLE.js site/dist/
+          cp target/wasm32-unknown-emscripten/release/HyperHLE.wasm site/dist/
+          cp target/wasm32-unknown-emscripten/release/HyperHLE.data site/dist/
+          ls -la site/dist
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

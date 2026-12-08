@@ -94,6 +94,12 @@ fn main() {
         build.define("ALSOFT_NO_CONFIG_UTIL", "ON");
         build.define("ALSOFT_EXAMPLES", "OFF");
 
+        // Emscripten has no pthread scheduling API; helpers.cpp probes for it
+        // at configure time and fails without this.
+        if os.eq_ignore_ascii_case("emscripten") {
+            build.define("HAVE_PTHREAD_SETSCHEDPARAM", "0");
+        }
+
         if os.eq_ignore_ascii_case("linux") {
             // Make Linux release builds actually include normal desktop audio.
             // Without these, OpenAL Soft can silently build with only sndio/oss/null/wave,

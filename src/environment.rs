@@ -29,8 +29,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use crate::libc::pthread::cond::pthread_cond_t;
 use crate::window::DeviceFamily;
-use corosensei::stack::DefaultStack;
-use corosensei::{Coroutine, Yielder};
+use crate::coroutine::DefaultStack;
+use crate::coroutine::{Coroutine, Yielder};
 pub use mutex::{MutexId, MutexType, PTHREAD_MUTEX_DEFAULT};
 use nullable_box::NullableBox;
 
@@ -952,7 +952,14 @@ impl Environment {
                     // While properly behaving apps should be fine, some app
                     // will try to poke the top of the stack, so we'll give
                     // it some room.
-                    env.cpu.regs_mut()[Cpu::SP] = 0xFFFFF000;
+                    // The stack grows down from the top of the guest address
+                    // space, which is 4 GiB natively but only 1 GiB on
+                    // WebAssembly (see mem::GUEST_ADDRESS_SPACE_SIZE).
+                    env.cpu.regs_mut()[Cpu::SP] = if cfg!(target_os = "emscripten") {
+                        crate::mem::GUEST_ADDRESS_SPACE_SIZE as u32 - 0x1000
+                    } else {
+                        0xFFFFF000
+                    };
 
                     // Call `+load` method on classes where it's defined.
                     // TODO: `+load` methods from our image should take priority
@@ -2000,8 +2007,8 @@ impl Environment {
             }));
             self = match res {
                 Ok(ret) => match ret {
-                    corosensei::CoroutineResult::Yield(env) => env,
-                    corosensei::CoroutineResult::Return((ret_val, _env)) => {
+                    crate::coroutine::CoroutineResult::Yield(env) => env,
+                    crate::coroutine::CoroutineResult::Return((ret_val, _env)) => {
                         return ret_val;
                     }
                 },
@@ -2026,11 +2033,18 @@ impl Environment {
                 ThreadBlock::NotBlocked => {}
                 ThreadBlock::Sleeping(until) => {
                     let duration = until.duration_since(Instant::now());
+                    #[cfg(not(target_os = "emscripten"))]
                     std::thread::sleep(duration);
+                    #[cfg(target_os = "emscripten")]
+                    crate::web::sleep(duration);
                 }
                 ThreadBlock::GuestSleeping(until) => {
                     let due = self.guest_clock.host_deadline(until);
-                    std::thread::sleep(due.saturating_duration_since(Instant::now()));
+                    let duration = due.saturating_duration_since(Instant::now());
+                    #[cfg(not(target_os = "emscripten"))]
+                    std::thread::sleep(duration);
+                    #[cfg(target_os = "emscripten")]
+                    crate::web::sleep(duration);
                 }
                 ref other => {
                     log!(
@@ -2178,10 +2192,14 @@ impl Environment {
                     };
                     deadline.is_some_and(|due| due < scan_deadline)
                 });
+                // On the web the browser only gets to render between
+                // batches, so keep them short: the interpreter is slower than
+                // the JIT and a yield every few ms keeps input responsive.
+                const EMS: bool = cfg!(target_os = "emscripten");
                 self.remaining_ticks = Some(if imminent_wakeup {
-                    100_000
+                    if EMS { 25_000 } else { 100_000 }
                 } else {
-                    1_000_000
+                    if EMS { 100_000 } else { 1_000_000 }
                 });
             }
             // Game trainer (Cheat Engine-style memory search/patch + on-screen
@@ -2212,13 +2230,17 @@ impl Environment {
             if let Some(w) = self.window.as_mut() {
                 w.on_main_stack = false;
             }
+            // Let the browser render and handle input. This must happen here,
+            // on the main stack, rather than inside a thread's coroutine.
+            #[cfg(target_os = "emscripten")]
+            crate::web::maybe_yield();
             let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 curr_host_context.resume(self)
             }));
             self = match res {
                 Ok(ret) => match ret {
-                    corosensei::CoroutineResult::Yield(env) => env,
-                    corosensei::CoroutineResult::Return(env) => {
+                    crate::coroutine::CoroutineResult::Yield(env) => env,
+                    crate::coroutine::CoroutineResult::Return(env) => {
                         kill_current_thread = true;
                         env
                     }
@@ -4865,8 +4887,8 @@ mod shutdown_tests {
                 })
             });
         env = match original.resume(env) {
-            corosensei::CoroutineResult::Yield(env) => env,
-            corosensei::CoroutineResult::Return(_) => panic!("guest did not suspend"),
+            crate::coroutine::CoroutineResult::Yield(env) => env,
+            crate::coroutine::CoroutineResult::Return(_) => panic!("guest did not suspend"),
         };
         assert!(env.begin_return_to_picker(&mut original));
         env.threads[0].host_context = Some(original);

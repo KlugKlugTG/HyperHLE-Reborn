@@ -1664,6 +1664,10 @@ pub enum GLESImplementation {
     GLES1OnGL2,
     /// [gles1_on_gles2::GLES1OnGLES2].
     GLES1OnGLES2,
+    /// [gles1_on_gles2::GLES1OnGLES2] (the Android-style OpenGL ES 1.1
+    /// translator) running on a native OpenGL ES 3.0 context. On the web this
+    /// is WebGL 2, the only context the browser offers.
+    GLES1OnGLES2OverGLES30,
 }
 impl GLESImplementation {
     /// List of OpenGL ES 1.1 implementations in order of preference.
@@ -1674,6 +1678,7 @@ impl GLESImplementation {
         match name {
             "gles1_on_gl2" => Ok(Self::GLES1OnGL2),
             "gles1_on_gles2" => Ok(Self::GLES1OnGLES2),
+            "gles1_on_gles2x30" => Ok(Self::GLES1OnGLES2OverGLES30),
             "gles1_native" => Ok(Self::GLES1Native),
             _ => Err(()),
         }
@@ -1684,6 +1689,7 @@ impl GLESImplementation {
             Self::GLES1Native => GLES1NativeContext::description(),
             Self::GLES1OnGL2 => GLES1OnGL2Context::description(),
             Self::GLES1OnGLES2 => GLES1OnGLES2Context::description(),
+            Self::GLES1OnGLES2OverGLES30 => GLES1OnGLES2Context::description(),
         }
     }
     /// See [GLESContext::new].
@@ -1698,6 +1704,9 @@ impl GLESImplementation {
             Self::GLES1Native => GLES1NativeContext::new(window).map(boxer),
             Self::GLES1OnGL2 => GLES1OnGL2Context::new(window).map(boxer),
             Self::GLES1OnGLES2 => GLES1OnGLES2Context::new(window).map(boxer),
+            Self::GLES1OnGLES2OverGLES30 => {
+                GLES1OnGLES2Context::new_with_gl_version(window, GLVersion::GLES30).map(boxer)
+            }
         }
     }
 }
@@ -1972,7 +1981,17 @@ pub fn internal_context_implementations(
     let using_angle = std::env::var("SDL_VIDEO_EGL_DRIVER")
         .map(|driver| driver.contains("angle"))
         .unwrap_or(false);
-    if using_angle {
+    if cfg!(target_os = "emscripten") {
+        // A browser only offers WebGL 2 (OpenGL ES 3.0 feature level) unless
+        // the app asks for WebGL 1, so run the same backend Android uses: our
+        // own OpenGL ES 1.1 translator over a native ES 3.0 context. There is
+        // no ES 1.1 driver and no desktop GL to fall back on.
+        if options.no_gles3 {
+            vec![GLESImplementation::GLES1OnGLES2]
+        } else {
+            vec![GLESImplementation::GLES1OnGLES2OverGLES30]
+        }
+    } else if using_angle {
         vec![
             GLESImplementation::GLES1Native,
             GLESImplementation::GLES1OnGL2,
@@ -2034,6 +2053,7 @@ mod tests {
                     GLESImplementation::GLES1Native
                         | GLESImplementation::GLES1OnGL2
                         | GLESImplementation::GLES1OnGLES2
+                        | GLESImplementation::GLES1OnGLES2OverGLES30
                 ));
             }
         }

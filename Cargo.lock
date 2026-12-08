@@ -1573,6 +1573,7 @@ dependencies = [
  "sha1",
  "sha2",
  "symphonia",
+ "touchHLE_arm_interp",
  "touchHLE_dynarmic_wrapper",
  "touchHLE_gl_bindings",
  "touchHLE_libxml2_wrapper",
@@ -1582,10 +1583,14 @@ dependencies = [
  "touchHLE_version",
  "unicode-linebreak",
  "unicode-segmentation",
- "ureq",
+ "ureq_compat",
  "windows-sys 0.61.2",
  "zip",
 ]
+
+[[package]]
+name = "touchHLE_arm_interp"
+version = "0.1.0"
 
 [[package]]
 name = "touchHLE_dynarmic_wrapper"
@@ -1698,6 +1703,13 @@ dependencies = [
  "rustls-pki-types",
  "url",
  "webpki-roots 0.26.11",
+]
+
+[[package]]
+name = "ureq_compat"
+version = "0.1.0"
+dependencies = [
+ "ureq",
 ]
 
 [[package]]

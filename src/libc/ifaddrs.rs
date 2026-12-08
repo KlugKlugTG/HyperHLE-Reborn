@@ -44,9 +44,9 @@ unsafe fn host_interfaces() -> Option<Vec<(String, Option<u32>, Option<u32>, Opt
                 }
                 // The dstaddr/broadaddr field: a plain `ifa_dstaddr` on
                 // BSD/macOS, a `ifu` union on Linux (aliases broadaddr).
-                #[cfg(any(target_os = "linux", target_os = "android"))]
+                #[cfg(any(target_os = "linux", target_os = "android", target_os = "emscripten"))]
                 let dst = ia.ifa_ifu;
-                #[cfg(not(any(target_os = "linux", target_os = "android")))]
+                #[cfg(not(any(target_os = "linux", target_os = "android", target_os = "emscripten")))]
                 let dst = ia.ifa_dstaddr;
                 if !dst.is_null() {
                     let bc = dst.cast::<::libc::sockaddr_in>();
@@ -183,9 +183,9 @@ pub fn real_ipv4_interfaces() -> Vec<HostInterface> {
                     std::net::Ipv4Addr::new(255, 255, 255, 0)
                 };
                 let broadcast = {
-                    #[cfg(any(target_os = "linux", target_os = "android"))]
+                    #[cfg(any(target_os = "linux", target_os = "android", target_os = "emscripten"))]
                     let dst = ia.ifa_ifu;
-                    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+                    #[cfg(not(any(target_os = "linux", target_os = "android", target_os = "emscripten")))]
                     let dst = ia.ifa_dstaddr;
                     if !dst.is_null()
                         && unsafe { (*dst).sa_family as i32 } == ::libc::AF_INET
