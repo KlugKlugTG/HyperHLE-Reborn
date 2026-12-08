@@ -1,5 +1,1 @@
-=== R4 tapforce ===
-R4 alive=yes
---- R4 run ---
-=== R5 combo ===
-R5 alive=yes
+G1 alive=yes

@@ -8,7 +8,7 @@ step 6: screenshot step06.png, 1 tap(s) (0.50,0.50)
 step 7: screenshot step07.png, 1 tap(s) (0.50,0.50)
 step 8: screenshot step08.png, 1 tap(s) (0.50,0.50)
 step 9: screenshot step09.png
-Render FPS reports: 154, last: [12.02, 12.78, 12.78, 15.58, 15.58]
-Visual progress: final frame differs from the first screenshot
+Render FPS reports: 152, last: [21.95, 21.14, 21.15, 21.89, 21.79]
+FAIL: final frame is unchanged from the first screenshot
 FAIL: requested 6 tap(s); UIKit saw 5 begin(s) and 5 end(s) (required 6)
 FAIL

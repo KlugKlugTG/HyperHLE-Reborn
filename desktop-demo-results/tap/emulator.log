@@ -1,68 +1,184 @@
-[   0.06] HyperHLE UNOFFICIAL v0.2.3 (e8de512)
-[   0.06] Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47992895896.
+[   0.05] HyperHLE UNOFFICIAL v0.2.3 (3bd8642)
+[   0.05] Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47997215031.
+[   0.05] 
+[   0.05] HyperHLE: Base path for HyperHLE files: .
+[   0.06] App bundle info:
+[   0.06] - Display name: Geometry
+[   0.06] - Version: 1.81
+[   0.06] - Identifier: com.robtop.geometryjump
+[   0.06] - Internal name (canonical): GeometryJump.app
+[   0.06] - Minimum OS version: 4.3
+[   0.06] - Required device capabilities: accelerometer, opengles-1
+[   0.06] - Device family: iPhone, iPad
 [   0.06] 
-[   0.06] HyperHLE: Base path for HyperHLE files: .
-[   0.07] App bundle info:
-[   0.07] - Display name: Geometry
-[   0.07] - Version: 1.81
-[   0.07] - Identifier: com.robtop.geometryjump
-[   0.07] - Internal name (canonical): GeometryJump.app
-[   0.07] - Minimum OS version: 4.3
-[   0.07] - Required device capabilities: accelerometer, opengles-1
-[   0.07] - Device family: iPhone, iPad
-[   0.07] 
-[   0.07] No options found for this app in HyperHLE_default_options.txt
-[   0.07] No options found for this app in ./HyperHLE_options.txt
-[   0.07] 
-[   0.07] HyperHLE::environment: iPhone3GS device family is chosen.
-[   0.30] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
-[   0.30] HyperHLE::gles: Trying: Native OpenGL ES 1.1
-[   0.30] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
-[   0.30] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
-[   0.31] HyperHLE::gles: => Success!
-[   0.32] HyperHLE::window: Driver info: OpenGL 2.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
-[   0.32] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-[   0.32] HyperHLE::environment: Applying game-specific hack for Geometry Dash: zeroing memory on alloc instead of free.
-[   0.32] HyperHLE::mach_o: Loading armv7 slice for "GeometryJump"
-[   0.32] HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
-[   0.32] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-[   0.33] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-[   0.33] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-[   0.33] HyperHLE::dyld: Guest C++ SjLj runtime available: true
-[   0.33] HyperHLE::dyld: Guest C++ ABI implementations: 553 symbols will bypass host stubs
-[   0.34] HyperHLE::dyld: Warning: unhandled external relocation "_CMSampleBufferCreateCopyWithNewTiming" in "GeometryJump" at 0x38c2c4
-[   0.34] HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
-[   0.34] HyperHLE::dyld: Warning: unhandled external relocation "_CVOpenGLESTextureGetTarget" in "GeometryJump" at 0x38c318
-[   0.34] HyperHLE::dyld: Warning: unimplemented import _CMSampleBufferCreateCopyWithNewTiming; binding existing return-0 handler
-[   0.34] HyperHLE::dyld: Warning: unimplemented import _CVOpenGLESTextureGetTarget; binding existing return-0 handler
-[   0.34] HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
-[   0.34] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-[   0.34] HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
-[   0.36] CPU emulation begins now.
-[   0.44] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/GeometryJump"]
-[   0.51] HyperHLE::objc::messages: Call to faked class "EveryplayAudioManager" (0x3da9d8) class method "initWithDelegate:". Behaving as if message was sent to nil.
-[   0.51] HyperHLE::frameworks::foundation::ns_locale: The app requested your current locale. No country information could be retrieved, so "US" will be reported.
-[   0.51] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
-[   0.51] HyperHLE::gles: Trying: Native OpenGL ES 2.0
-[   0.51] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
-[   0.52] HyperHLE::gles: Trying: OpenGL ES 2.0 on OpenGL 3.3 Core (used for OpenGL ES 2.0)
-[   0.52] HyperHLE::gles: => Success!
-[   0.53] HyperHLE::frameworks::opengles::eagl: Driver info: 4.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
-[   0.53] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: ON (after every level-0 texture upload, GL_TEXTURE_MIN_FILTER will be forced to GL_LINEAR if the guest never set it). This avoids flat-black/white-textured geometry on strict drivers (Mali, Adreno) for iOS games that don't ship mipmaps. Disable with --no-fix-texture-min-filter if a game genuinely needs mipmap minification.
-[   0.53] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30026630]
-[   0.53] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
-[   0.53] GeometryJump[0] cocos2d: surface size: 480x320
-[   0.55] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
-[   0.56] HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "setClientId:clientSecret:redirectURI:". Behaving as if message was sent to nil.
-[   0.56] HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "initWithDelegate:andParentViewController:". Behaving as if message was sent to nil.
+[   0.06] No options found for this app in HyperHLE_default_options.txt
+[   0.06] No options found for this app in ./HyperHLE_options.txt
+[   0.06] 
+[   0.06] HyperHLE::environment: iPhone3GS device family is chosen.
+[   0.27] HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+[   0.27] HyperHLE::gles: Trying: Native OpenGL ES 1.1
+[   0.27] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
+[   0.27] HyperHLE::gles: Trying: OpenGL ES 1.1 via touchHLE GLES1-on-GL2 layer
+[   0.29] HyperHLE::gles: => Success!
+[   0.29] HyperHLE::window: Driver info: OpenGL 2.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
+[   0.29] HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+[   0.29] HyperHLE::environment: Applying game-specific hack for Geometry Dash: zeroing memory on alloc instead of free.
+[   0.29] HyperHLE::mach_o: Loading armv7 slice for "GeometryJump"
+[   0.29] HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+[   0.29] HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+[   0.30] HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+[   0.30] HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+[   0.30] HyperHLE::dyld: Guest C++ SjLj runtime available: true
+[   0.30] HyperHLE::dyld: Guest C++ ABI implementations: 553 symbols will bypass host stubs
+[   0.31] HyperHLE::dyld: Warning: unhandled external relocation "_CVOpenGLESTextureGetTarget" in "GeometryJump" at 0x38c318
+[   0.31] HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
+[   0.31] HyperHLE::dyld: Warning: unhandled external relocation "_CMSampleBufferCreateCopyWithNewTiming" in "GeometryJump" at 0x38c2c4
+[   0.31] HyperHLE::dyld: Warning: unimplemented import _CMSampleBufferCreateCopyWithNewTiming; binding existing return-0 handler
+[   0.31] HyperHLE::dyld: Warning: unimplemented import _CVOpenGLESTextureGetTarget; binding existing return-0 handler
+[   0.31] HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
+[   0.32] HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+[   0.32] HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+[   0.34] CPU emulation begins now.
+[   0.43] HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/GeometryJump"]
+[   0.50] HyperHLE::objc::messages: Call to faked class "EveryplayAudioManager" (0x3da9d8) class method "initWithDelegate:". Behaving as if message was sent to nil.
+[   0.50] HyperHLE::frameworks::foundation::ns_locale: The app requested your current locale. No country information could be retrieved, so "US" will be reported.
+[   0.50] HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+[   0.50] HyperHLE::gles: Trying: Native OpenGL ES 2.0
+[   0.50] HyperHLE::gles: => Failed: Could not initialize OpenGL / GLES library.
+[   0.50] HyperHLE::gles: Trying: OpenGL ES 2.0 on OpenGL 3.3 Core (used for OpenGL ES 2.0)
+[   0.51] HyperHLE::gles: => Success!
+[   0.52] HyperHLE::frameworks::opengles::eagl: Driver info: 4.1 APPLE-21.1.1 / Apple Inc. / Apple Software Renderer
+[   0.52] HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: ON (after every level-0 texture upload, GL_TEXTURE_MIN_FILTER will be forced to GL_LINEAR if the guest never set it). This avoids flat-black/white-textured geometry on strict drivers (Mali, Adreno) for iOS games that don't ship mipmaps. Disable with --no-fix-texture-min-filter if a game genuinely needs mipmap minification.
+[   0.52] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30026630]
+[   0.52] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
+[   0.52] GeometryJump[0] cocos2d: surface size: 480x320
+[   0.54] HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+[   0.55] HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "setClientId:clientSecret:redirectURI:". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "initWithDelegate:andParentViewController:". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::frameworks::openal: Guest OpenAL: alcOpenDevice => 0x30028e30 [this log will only be shown once]
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.55] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.56] HyperHLE::frameworks::openal: Приложение хочет установить частоту дискретизации микшера на 44100 Гц
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.56] HyperHLE::frameworks::openal: Guest OpenAL: alcOpenDevice => 0x30028e30 [this log will only be shown once]
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.56] HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
@@ -288,301 +404,187 @@
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   0.56] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
@@ -590,260 +592,256 @@
 [   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
 [   0.57] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.58] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.58] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   0.59] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
+[   0.58] HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 480, 320) [this log will only be shown once]
 [   0.59] HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 1) [this log will only be shown once]
-[   1.11] HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c6a0) — unknown Method handle(s); ignoring.
-[   1.11] HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c700) — unknown Method handle(s); ignoring.
-[   1.14] HyperHLE::objc::messages: Warning: Object 0x3002df00 (class "_touchHLE_NSDictionary", 0x30027fa0) does not respond to selector "descriptionWithLocale:"! Returning 0.
-[   1.16] HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e9f0 initWithContentsOfURL:0x3002ea00 /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/menuLoop.mp3 outError:0xffeff92c]
-[   1.20] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 42534 bytes of packet data from CAF
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: produced 160128 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 30022 bytes of packet data from CAF
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: produced 113024 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 27302 bytes of packet data from CAF
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: produced 102784 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
-[   1.20] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 43282 bytes of packet data from CAF
-[   1.21] HyperHLE::audio::caf_decoder: caf_decoder: produced 162944 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
-[   1.21] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 101626 bytes of packet data from CAF
-[   1.21] HyperHLE::audio::caf_decoder: caf_decoder: produced 382592 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
-[   1.21] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 35768 bytes of packet data from CAF
-[   1.21] HyperHLE::audio::caf_decoder: caf_decoder: produced 134656 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.21] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.22] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.22] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
-[   1.26] HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
-[   1.26] HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(106x428, internalformat=0x1908, format=0x1908, type=0x8033) (app uploading texture data) [this log will only be shown once]
-[   1.26] HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: forcing GL_TEXTURE_MIN_FILTER=GL_LINEAR after glTexImage2D(level=0) [this log will only be shown once]
-[   1.49] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30026630]
-[   1.49] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
-[   1.49] GeometryJump[0] cocos2d: surface size: 480x320
-[   1.50] HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
-[   1.50] HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=186, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
-[   1.51] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
-[   1.51] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
-[   1.51] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30026630 via RAM readback (slow path). [this log will only be shown once]
-[   1.54] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-[   1.54] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-[   1.54] HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
-[   1.54] HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-[   2.62] HyperHLE: EAGLContext 0x30026e00 FPS: 2.70
-[   2.62] HyperHLE: Core Animation compositor FPS: 2.70
-[   3.03] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
-[   3.20] HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e9f0 play]
-[   3.20] GeometryJump[0] GameCenter available = YES
-[   3.20] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
-[   3.30] HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "isSupported". Behaving as if message was sent to nil.
-[   3.63] HyperHLE: EAGLContext 0x30026e00 FPS: 25.66
-[   3.63] HyperHLE: Core Animation compositor FPS: 25.66
-[   4.41] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
-[   4.64] HyperHLE: EAGLContext 0x30026e00 FPS: 41.74
-[   4.64] HyperHLE: Core Animation compositor FPS: 41.73
-[   5.64] HyperHLE: EAGLContext 0x30026e00 FPS: 49.64
-[   5.64] HyperHLE: Core Animation compositor FPS: 49.65
-[   6.65] HyperHLE: EAGLContext 0x30026e00 FPS: 43.68
-[   6.65] HyperHLE: Core Animation compositor FPS: 43.68
-[   7.66] HyperHLE: EAGLContext 0x30026e00 FPS: 47.41
-[   7.66] HyperHLE: Core Animation compositor FPS: 47.41
-[   8.66] HyperHLE: EAGLContext 0x30026e00 FPS: 46.92
-[   8.66] HyperHLE: Core Animation compositor FPS: 46.92
-[   9.45] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
-[   9.67] HyperHLE: EAGLContext 0x30026e00 FPS: 50.75
-[   9.67] HyperHLE: Core Animation compositor FPS: 50.75
-[  10.68] HyperHLE: EAGLContext 0x30026e00 FPS: 52.52
-[  10.68] HyperHLE: Core Animation compositor FPS: 52.52
-[  11.68] HyperHLE: EAGLContext 0x30026e00 FPS: 50.88
-[  11.68] HyperHLE: Core Animation compositor FPS: 50.88
-[  12.70] HyperHLE: EAGLContext 0x30026e00 FPS: 48.17
-[  12.70] HyperHLE: Core Animation compositor FPS: 48.17
-[  13.70] HyperHLE: EAGLContext 0x30026e00 FPS: 52.81
-[  13.70] HyperHLE: Core Animation compositor FPS: 52.82
-[  14.73] HyperHLE: EAGLContext 0x30026e00 FPS: 38.90
-[  14.73] HyperHLE: Core Animation compositor FPS: 38.90
-[  15.74] HyperHLE: EAGLContext 0x30026e00 FPS: 42.55
-[  15.74] HyperHLE: Core Animation compositor FPS: 42.56
-[  16.78] HyperHLE: EAGLContext 0x30026e00 FPS: 43.13
-[  16.78] HyperHLE: Core Animation compositor FPS: 43.11
-[  17.85] HyperHLE: EAGLContext 0x30026e00 FPS: 39.31
-[  17.85] HyperHLE: Core Animation compositor FPS: 39.32
-[  18.88] HyperHLE: EAGLContext 0x30026e00 FPS: 38.33
-[  18.88] HyperHLE: Core Animation compositor FPS: 38.33
-[  19.88] HyperHLE: EAGLContext 0x30026e00 FPS: 34.57
-[  19.88] HyperHLE: Core Animation compositor FPS: 34.57
-[  20.88] HyperHLE: EAGLContext 0x30026e00 FPS: 49.85
-[  20.88] HyperHLE: Core Animation compositor FPS: 49.84
-[  21.89] HyperHLE: EAGLContext 0x30026e00 FPS: 49.92
-[  21.89] HyperHLE: Core Animation compositor FPS: 49.94
-[  22.89] HyperHLE: EAGLContext 0x30026e00 FPS: 48.71
-[  22.89] HyperHLE: Core Animation compositor FPS: 48.70
-[  23.90] HyperHLE: EAGLContext 0x30026e00 FPS: 47.80
-[  23.90] HyperHLE: Core Animation compositor FPS: 47.80
-[  24.90] HyperHLE: EAGLContext 0x30026e00 FPS: 47.83
-[  24.90] HyperHLE: Core Animation compositor FPS: 47.83
-[  25.92] HyperHLE: EAGLContext 0x30026e00 FPS: 48.04
-[  25.92] HyperHLE: Core Animation compositor FPS: 48.05
-[  26.93] HyperHLE: EAGLContext 0x30026e00 FPS: 49.73
-[  26.93] HyperHLE: Core Animation compositor FPS: 49.73
-[  27.93] HyperHLE: EAGLContext 0x30026e00 FPS: 47.81
-[  27.93] HyperHLE: Core Animation compositor FPS: 47.80
-[  28.93] HyperHLE: EAGLContext 0x30026e00 FPS: 46.83
-[  28.93] HyperHLE: Core Animation compositor FPS: 46.83
-[  29.95] HyperHLE: EAGLContext 0x30026e00 FPS: 44.18
-[  29.95] HyperHLE: Core Animation compositor FPS: 44.18
-[  30.97] HyperHLE: EAGLContext 0x30026e00 FPS: 43.26
-[  30.97] HyperHLE: Core Animation compositor FPS: 43.26
-[  31.97] HyperHLE: EAGLContext 0x30026e00 FPS: 37.95
-[  31.97] HyperHLE: Core Animation compositor FPS: 37.95
-[  33.03] HyperHLE: EAGLContext 0x30026e00 FPS: 30.17
-[  33.03] HyperHLE: Core Animation compositor FPS: 30.17
-[  34.08] HyperHLE: EAGLContext 0x30026e00 FPS: 22.83
-[  34.08] HyperHLE: Core Animation compositor FPS: 22.84
-[  36.27] HyperHLE: EAGLContext 0x30026e00 FPS: 14.20
-[  36.27] HyperHLE: Core Animation compositor FPS: 14.20
-[  37.31] HyperHLE: EAGLContext 0x30026e00 FPS: 0.96
-[  37.31] HyperHLE: Core Animation compositor FPS: 0.96
-[  38.97] HyperHLE: EAGLContext 0x30026e00 FPS: 4.21
-[  38.97] HyperHLE: Core Animation compositor FPS: 4.21
-[  39.99] HyperHLE: EAGLContext 0x30026e00 FPS: 28.39
-[  39.99] HyperHLE: Core Animation compositor FPS: 28.42
-[  41.08] HyperHLE: EAGLContext 0x30026e00 FPS: 20.22
-[  41.08] HyperHLE: Core Animation compositor FPS: 20.22
-[  42.20] HyperHLE: EAGLContext 0x30026e00 FPS: 7.14
-[  42.20] HyperHLE: Core Animation compositor FPS: 7.14
-[  43.21] HyperHLE: EAGLContext 0x30026e00 FPS: 6.98
-[  43.21] HyperHLE: Core Animation compositor FPS: 6.93
-[  44.24] HyperHLE: EAGLContext 0x30026e00 FPS: 7.69
-[  44.24] HyperHLE: Core Animation compositor FPS: 7.74
-[  46.08] HyperHLE: EAGLContext 0x30026e00 FPS: 7.08
-[  46.08] HyperHLE: Core Animation compositor FPS: 7.08
-[  47.23] HyperHLE: EAGLContext 0x30026e00 FPS: 2.62
-[  47.23] HyperHLE: Core Animation compositor FPS: 2.62
-[  48.44] HyperHLE: EAGLContext 0x30026e00 FPS: 9.90
-[  48.44] HyperHLE: Core Animation compositor FPS: 9.90
-[  49.47] HyperHLE: EAGLContext 0x30026e00 FPS: 12.60
-[  49.47] HyperHLE: Core Animation compositor FPS: 12.60
-[  50.47] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
-[  50.47] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
-[  50.47] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-[  50.54] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
-[  50.54] HyperHLE: EAGLContext 0x30026e00 FPS: 5.63
-[  50.54] HyperHLE: Core Animation compositor FPS: 5.60
-[  50.59] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
-[  51.56] HyperHLE: EAGLContext 0x30026e00 FPS: 11.74
-[  51.56] HyperHLE: Core Animation compositor FPS: 12.78
-[  52.61] HyperHLE: EAGLContext 0x30026e00 FPS: 7.64
-[  52.61] HyperHLE: Core Animation compositor FPS: 7.63
-[  53.94] HyperHLE: EAGLContext 0x30026e00 FPS: 2.25
-[  53.94] HyperHLE: Core Animation compositor FPS: 2.25
-[  54.12] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
-[  54.12] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
-[  54.12] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-[  54.14] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
-[  54.14] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
-[  55.02] HyperHLE: EAGLContext 0x30026e00 FPS: 3.69
-[  55.02] HyperHLE: Core Animation compositor FPS: 4.62
-[  56.06] HyperHLE: EAGLContext 0x30026e00 FPS: 3.86
-[  56.07] HyperHLE: Core Animation compositor FPS: 3.86
-[  57.07] HyperHLE: EAGLContext 0x30026e00 FPS: 8.85
-[  57.08] HyperHLE: Core Animation compositor FPS: 8.87
-[  58.08] HyperHLE: EAGLContext 0x30026e00 FPS: 7.99
-[  58.09] HyperHLE: Core Animation compositor FPS: 7.98
-[  59.15] HyperHLE: EAGLContext 0x30026e00 FPS: 9.30
-[  59.15] HyperHLE: Core Animation compositor FPS: 9.31
-[  60.25] HyperHLE: EAGLContext 0x30026e00 FPS: 10.95
-[  60.25] HyperHLE: Core Animation compositor FPS: 10.95
-[  61.26] HyperHLE: EAGLContext 0x30026e00 FPS: 10.87
-[  61.26] HyperHLE: Core Animation compositor FPS: 10.87
-[  62.28] HyperHLE: EAGLContext 0x30026e00 FPS: 13.66
-[  62.28] HyperHLE: Core Animation compositor FPS: 13.66
-[  63.31] HyperHLE: EAGLContext 0x30026e00 FPS: 12.66
-[  63.31] HyperHLE: Core Animation compositor FPS: 12.66
-[  64.21] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
-[  64.21] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
-[  64.21] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-[  64.21] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #3 delivered to UIKit (1 touch(es))
-[  64.29] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #3 delivered to UIKit (1 touch(es))
-[  64.35] HyperHLE: EAGLContext 0x30026e00 FPS: 13.43
-[  64.35] HyperHLE: Core Animation compositor FPS: 14.38
-[  65.37] HyperHLE: EAGLContext 0x30026e00 FPS: 13.79
-[  65.37] HyperHLE: Core Animation compositor FPS: 13.80
-[  66.45] HyperHLE: EAGLContext 0x30026e00 FPS: 13.00
-[  66.45] HyperHLE: Core Animation compositor FPS: 12.99
-[  67.60] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
-[  67.60] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
-[  67.60] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-[  67.60] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #4 delivered to UIKit (1 touch(es))
-[  67.60] HyperHLE: EAGLContext 0x30026e00 FPS: 6.08
-[  67.60] HyperHLE: Core Animation compositor FPS: 6.07
-[  67.70] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #4 delivered to UIKit (1 touch(es))
-[  68.63] HyperHLE: EAGLContext 0x30026e00 FPS: 8.73
-[  68.63] HyperHLE: Core Animation compositor FPS: 8.74
-[  69.68] HyperHLE: EAGLContext 0x30026e00 FPS: 8.58
-[  69.68] HyperHLE: Core Animation compositor FPS: 8.58
-[  70.74] HyperHLE: EAGLContext 0x30026e00 FPS: 16.89
-[  70.74] HyperHLE: Core Animation compositor FPS: 16.89
-[  71.00] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
-[  71.00] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
-[  71.00] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
-[  71.00] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #5 delivered to UIKit (1 touch(es))
-[  71.10] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #5 delivered to UIKit (1 touch(es))
-[  71.80] HyperHLE: EAGLContext 0x30026e00 FPS: 19.92
-[  71.80] HyperHLE: Core Animation compositor FPS: 19.92
-[  72.82] HyperHLE: EAGLContext 0x30026e00 FPS: 18.63
-[  72.82] HyperHLE: Core Animation compositor FPS: 18.63
-[  73.86] HyperHLE: EAGLContext 0x30026e00 FPS: 15.38
-[  73.86] HyperHLE: Core Animation compositor FPS: 15.38
-[  74.48] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
-[  74.92] HyperHLE: EAGLContext 0x30026e00 FPS: 14.08
-[  74.92] HyperHLE: Core Animation compositor FPS: 14.08
-[  75.97] HyperHLE: EAGLContext 0x30026e00 FPS: 15.26
-[  75.97] HyperHLE: Core Animation compositor FPS: 15.26
-[  77.04] HyperHLE: EAGLContext 0x30026e00 FPS: 14.09
-[  77.04] HyperHLE: Core Animation compositor FPS: 14.09
-[  78.05] HyperHLE: EAGLContext 0x30026e00 FPS: 20.60
-[  78.06] HyperHLE: Core Animation compositor FPS: 20.59
-[  79.09] HyperHLE: EAGLContext 0x30026e00 FPS: 18.44
-[  79.09] HyperHLE: Core Animation compositor FPS: 18.44
-[  80.12] HyperHLE: EAGLContext 0x30026e00 FPS: 16.44
-[  80.12] HyperHLE: Core Animation compositor FPS: 16.44
-[  81.18] HyperHLE: EAGLContext 0x30026e00 FPS: 14.10
-[  81.18] HyperHLE: Core Animation compositor FPS: 14.10
-[  82.26] HyperHLE: EAGLContext 0x30026e00 FPS: 12.02
-[  82.26] HyperHLE: Core Animation compositor FPS: 12.02
-[  83.28] HyperHLE: EAGLContext 0x30026e00 FPS: 12.78
-[  83.28] HyperHLE: Core Animation compositor FPS: 12.78
-[  84.31] HyperHLE: EAGLContext 0x30026e00 FPS: 15.58
-[  84.31] HyperHLE: Core Animation compositor FPS: 15.58
+[   1.03] HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c6a0) — unknown Method handle(s); ignoring.
+[   1.03] HyperHLE::objc::classes: Warning: method_exchangeImplementations((null), 0x3002c700) — unknown Method handle(s); ignoring.
+[   1.07] HyperHLE::objc::messages: Warning: Object 0x3002e0d0 (class "_touchHLE_NSDictionary", 0x30027fa0) does not respond to selector "descriptionWithLocale:"! Returning 0.
+[   1.08] HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e890 initWithContentsOfURL:0x3002e8a0 /var/mobile/Applications/00000000-0000-0000-0000-000000000000/GeometryJump.app/menuLoop.mp3 outError:0xffeff92c]
+[   1.13] HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'lpcm'", format_flags: ["kAudioFormatFlagIsSignedInteger", "kAudioFormatFlagIsPacked"], bytes_per_packet: 4, frames_per_packet: 1, bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 16 })
+[   1.13] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   1.13] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 42534 bytes of packet data from CAF
+[   1.13] HyperHLE::audio::caf_decoder: caf_decoder: produced 160128 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 30022 bytes of packet data from CAF
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: produced 113024 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 27302 bytes of packet data from CAF
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: produced 102784 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 43282 bytes of packet data from CAF
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: produced 162944 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 101626 bytes of packet data from CAF
+[   1.14] HyperHLE::audio::caf_decoder: caf_decoder: produced 382592 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+[   1.14] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::audio::caf_decoder: caf_decoder: format_id=AppleIma4, sample_rate=44100, channels=1, bytes_per_packet=34, frames_per_packet=64, bits_per_channel=0, format_flags=0x0
+[   1.15] HyperHLE::audio::caf_decoder: caf_decoder: IMA4 collected 35768 bytes of packet data from CAF
+[   1.15] HyperHLE::audio::caf_decoder: caf_decoder: produced 134656 bytes of 16-bit LE PCM (44100 Hz, 1 ch)
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.15] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.16] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.16] HyperHLE::objc::messages: Call to faked class "EveryplayFeatures" (0x3da834) class method "supportsOpenAL". Behaving as if message was sent to nil.
+[   1.20] HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2801, param=0x2601) [this log will only be shown once]
+[   1.20] HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(106x428, internalformat=0x1908, format=0x1908, type=0x8033) (app uploading texture data) [this log will only be shown once]
+[   1.20] HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: forcing GL_TEXTURE_MIN_FILTER=GL_LINEAR after glTexImage2D(level=0) [this log will only be shown once]
+[   1.47] HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x30026630]
+[   1.47] HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
+[   1.47] GeometryJump[0] cocos2d: surface size: 480x320
+[   1.47] HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
+[   1.48] HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=132, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+[   1.48] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+[   1.48] HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+[   1.48] HyperHLE::frameworks::opengles::eagl: EAGL presenter: no fullscreen layer found; presenting renderbuffer 0x1 to layer 0x30026630 via RAM readback (slow path). [this log will only be shown once]
+[   1.66] HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+[   1.66] HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+[   1.66] HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+[   1.66] HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+[   2.71] HyperHLE: EAGLContext 0x30026e00 FPS: 2.44
+[   2.71] HyperHLE: Core Animation compositor FPS: 2.44
+[   3.11] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+[   3.21] HyperHLE::frameworks::avfoundation::av_audio_player: [(AVAudioPlayer*)0x3002e890 play]
+[   3.22] GeometryJump[0] GameCenter available = YES
+[   3.22] HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+[   3.33] HyperHLE::objc::messages: Call to faked class "Everyplay" (0x3da870) class method "isSupported". Behaving as if message was sent to nil.
+[   3.73] HyperHLE: EAGLContext 0x30026e00 FPS: 28.47
+[   3.73] HyperHLE: Core Animation compositor FPS: 28.47
+[   4.31] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+[   4.74] HyperHLE: EAGLContext 0x30026e00 FPS: 48.36
+[   4.74] HyperHLE: Core Animation compositor FPS: 48.36
+[   5.76] HyperHLE: EAGLContext 0x30026e00 FPS: 47.21
+[   5.76] HyperHLE: Core Animation compositor FPS: 47.21
+[   6.76] HyperHLE: EAGLContext 0x30026e00 FPS: 44.89
+[   6.76] HyperHLE: Core Animation compositor FPS: 44.89
+[   7.76] HyperHLE: EAGLContext 0x30026e00 FPS: 43.96
+[   7.76] HyperHLE: Core Animation compositor FPS: 43.97
+[   8.76] HyperHLE: EAGLContext 0x30026e00 FPS: 44.95
+[   8.76] HyperHLE: Core Animation compositor FPS: 44.95
+[   9.59] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+[   9.77] HyperHLE: EAGLContext 0x30026e00 FPS: 44.80
+[   9.77] HyperHLE: Core Animation compositor FPS: 44.80
+[  10.78] HyperHLE: EAGLContext 0x30026e00 FPS: 45.51
+[  10.78] HyperHLE: Core Animation compositor FPS: 45.51
+[  11.79] HyperHLE: EAGLContext 0x30026e00 FPS: 47.60
+[  11.79] HyperHLE: Core Animation compositor FPS: 47.61
+[  12.79] HyperHLE: EAGLContext 0x30026e00 FPS: 47.97
+[  12.79] HyperHLE: Core Animation compositor FPS: 47.97
+[  13.79] HyperHLE: EAGLContext 0x30026e00 FPS: 48.86
+[  13.79] HyperHLE: Core Animation compositor FPS: 48.86
+[  14.79] HyperHLE: EAGLContext 0x30026e00 FPS: 47.86
+[  14.79] HyperHLE: Core Animation compositor FPS: 47.85
+[  15.80] HyperHLE: EAGLContext 0x30026e00 FPS: 48.76
+[  15.80] HyperHLE: Core Animation compositor FPS: 48.76
+[  16.80] HyperHLE: EAGLContext 0x30026e00 FPS: 46.72
+[  16.81] HyperHLE: Core Animation compositor FPS: 46.72
+[  17.82] HyperHLE: EAGLContext 0x30026e00 FPS: 43.53
+[  17.82] HyperHLE: Core Animation compositor FPS: 43.54
+[  18.82] HyperHLE: EAGLContext 0x30026e00 FPS: 47.63
+[  18.82] HyperHLE: Core Animation compositor FPS: 47.63
+[  19.84] HyperHLE: EAGLContext 0x30026e00 FPS: 47.20
+[  19.84] HyperHLE: Core Animation compositor FPS: 47.20
+[  20.85] HyperHLE: EAGLContext 0x30026e00 FPS: 46.48
+[  20.85] HyperHLE: Core Animation compositor FPS: 46.49
+[  21.87] HyperHLE: EAGLContext 0x30026e00 FPS: 46.31
+[  21.87] HyperHLE: Core Animation compositor FPS: 46.31
+[  22.88] HyperHLE: EAGLContext 0x30026e00 FPS: 47.36
+[  22.88] HyperHLE: Core Animation compositor FPS: 47.36
+[  23.89] HyperHLE: EAGLContext 0x30026e00 FPS: 48.33
+[  23.89] HyperHLE: Core Animation compositor FPS: 48.33
+[  24.90] HyperHLE: EAGLContext 0x30026e00 FPS: 48.49
+[  24.90] HyperHLE: Core Animation compositor FPS: 48.49
+[  25.92] HyperHLE: EAGLContext 0x30026e00 FPS: 48.35
+[  25.92] HyperHLE: Core Animation compositor FPS: 48.35
+[  26.93] HyperHLE: EAGLContext 0x30026e00 FPS: 44.54
+[  26.93] HyperHLE: Core Animation compositor FPS: 44.54
+[  27.93] HyperHLE: EAGLContext 0x30026e00 FPS: 41.91
+[  27.93] HyperHLE: Core Animation compositor FPS: 41.91
+[  28.95] HyperHLE: EAGLContext 0x30026e00 FPS: 42.34
+[  28.95] HyperHLE: Core Animation compositor FPS: 42.34
+[  29.95] HyperHLE: EAGLContext 0x30026e00 FPS: 42.65
+[  29.95] HyperHLE: Core Animation compositor FPS: 42.65
+[  30.97] HyperHLE: EAGLContext 0x30026e00 FPS: 45.25
+[  30.97] HyperHLE: Core Animation compositor FPS: 45.25
+[  31.99] HyperHLE: EAGLContext 0x30026e00 FPS: 39.34
+[  31.99] HyperHLE: Core Animation compositor FPS: 39.34
+[  33.04] HyperHLE: EAGLContext 0x30026e00 FPS: 36.03
+[  33.04] HyperHLE: Core Animation compositor FPS: 36.97
+[  34.06] HyperHLE: EAGLContext 0x30026e00 FPS: 32.42
+[  34.06] HyperHLE: Core Animation compositor FPS: 32.43
+[  35.31] HyperHLE: EAGLContext 0x30026e00 FPS: 9.59
+[  35.31] HyperHLE: Core Animation compositor FPS: 9.59
+[  36.33] HyperHLE: EAGLContext 0x30026e00 FPS: 17.64
+[  36.33] HyperHLE: Core Animation compositor FPS: 17.64
+[  37.37] HyperHLE: EAGLContext 0x30026e00 FPS: 24.14
+[  37.37] HyperHLE: Core Animation compositor FPS: 24.14
+[  38.55] HyperHLE: EAGLContext 0x30026e00 FPS: 16.05
+[  38.55] HyperHLE: Core Animation compositor FPS: 16.05
+[  39.58] HyperHLE: EAGLContext 0x30026e00 FPS: 8.79
+[  39.58] HyperHLE: Core Animation compositor FPS: 8.78
+[  40.74] HyperHLE: EAGLContext 0x30026e00 FPS: 8.62
+[  40.74] HyperHLE: Core Animation compositor FPS: 8.62
+[  41.79] HyperHLE: EAGLContext 0x30026e00 FPS: 14.27
+[  41.79] HyperHLE: Core Animation compositor FPS: 14.28
+[  42.79] HyperHLE: EAGLContext 0x30026e00 FPS: 15.95
+[  42.79] HyperHLE: Core Animation compositor FPS: 15.95
+[  43.83] HyperHLE: EAGLContext 0x30026e00 FPS: 18.22
+[  43.84] HyperHLE: Core Animation compositor FPS: 18.12
+[  45.12] HyperHLE: EAGLContext 0x30026e00 FPS: 13.19
+[  45.12] HyperHLE: Core Animation compositor FPS: 13.25
+[  46.12] HyperHLE: EAGLContext 0x30026e00 FPS: 15.99
+[  46.12] HyperHLE: Core Animation compositor FPS: 16.00
+[  46.75] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
+[  46.75] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+[  46.75] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+[  46.78] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #1 delivered to UIKit (1 touch(es))
+[  46.88] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #1 delivered to UIKit (1 touch(es))
+[  47.12] HyperHLE: EAGLContext 0x30026e00 FPS: 16.00
+[  47.12] HyperHLE: Core Animation compositor FPS: 17.00
+[  48.13] HyperHLE: EAGLContext 0x30026e00 FPS: 15.95
+[  48.13] HyperHLE: Core Animation compositor FPS: 15.95
+[  49.17] HyperHLE: EAGLContext 0x30026e00 FPS: 19.21
+[  49.17] HyperHLE: Core Animation compositor FPS: 19.21
+[  50.21] HyperHLE: EAGLContext 0x30026e00 FPS: 18.29
+[  50.21] HyperHLE: Core Animation compositor FPS: 18.29
+[  50.23] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
+[  50.23] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+[  50.23] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+[  50.23] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #2 delivered to UIKit (1 touch(es))
+[  50.35] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #2 delivered to UIKit (1 touch(es))
+[  51.28] HyperHLE: EAGLContext 0x30026e00 FPS: 13.01
+[  51.28] HyperHLE: Core Animation compositor FPS: 13.00
+[  52.31] HyperHLE: EAGLContext 0x30026e00 FPS: 7.75
+[  52.31] HyperHLE: Core Animation compositor FPS: 7.75
+[  53.34] HyperHLE: EAGLContext 0x30026e00 FPS: 19.53
+[  53.34] HyperHLE: Core Animation compositor FPS: 19.53
+[  54.35] HyperHLE: EAGLContext 0x30026e00 FPS: 21.74
+[  54.35] HyperHLE: Core Animation compositor FPS: 21.74
+[  55.38] HyperHLE: EAGLContext 0x30026e00 FPS: 22.44
+[  55.38] HyperHLE: Core Animation compositor FPS: 22.44
+[  56.41] HyperHLE: EAGLContext 0x30026e00 FPS: 21.32
+[  56.41] HyperHLE: Core Animation compositor FPS: 21.32
+[  57.45] HyperHLE: EAGLContext 0x30026e00 FPS: 22.16
+[  57.45] HyperHLE: Core Animation compositor FPS: 22.16
+[  58.48] HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 1800 reached (render loop is alive)
+[  58.48] HyperHLE: EAGLContext 0x30026e00 FPS: 18.42
+[  58.48] HyperHLE: Core Animation compositor FPS: 18.42
+[  59.48] HyperHLE: EAGLContext 0x30026e00 FPS: 21.98
+[  59.48] HyperHLE: Core Animation compositor FPS: 21.98
+[  59.93] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
+[  59.93] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+[  59.93] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+[  59.93] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #3 delivered to UIKit (1 touch(es))
+[  60.05] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #3 delivered to UIKit (1 touch(es))
+[  60.48] HyperHLE: EAGLContext 0x30026e00 FPS: 20.87
+[  60.48] HyperHLE: Core Animation compositor FPS: 20.87
+[  61.49] HyperHLE: EAGLContext 0x30026e00 FPS: 19.92
+[  61.49] HyperHLE: Core Animation compositor FPS: 19.92
+[  62.49] HyperHLE: EAGLContext 0x30026e00 FPS: 19.96
+[  62.49] HyperHLE: Core Animation compositor FPS: 19.96
+[  63.49] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
+[  63.49] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+[  63.49] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+[  63.49] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #4 delivered to UIKit (1 touch(es))
+[  63.54] HyperHLE: EAGLContext 0x30026e00 FPS: 16.21
+[  63.54] HyperHLE: Core Animation compositor FPS: 16.21
+[  63.59] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #4 delivered to UIKit (1 touch(es))
+[  64.56] HyperHLE: EAGLContext 0x30026e00 FPS: 16.59
+[  64.56] HyperHLE: Core Animation compositor FPS: 17.57
+[  65.62] HyperHLE: EAGLContext 0x30026e00 FPS: 17.02
+[  65.62] HyperHLE: Core Animation compositor FPS: 17.02
+[  66.66] HyperHLE: EAGLContext 0x30026e00 FPS: 20.23
+[  66.66] HyperHLE: Core Animation compositor FPS: 20.23
+[  66.88] HyperHLE::window: SDL mouse-down delivered at (240, 160) -> (160.0, 240.0)
+[  66.88] HyperHLE::frameworks::uikit::ui_touch: TOUCH-TARGET window=0x30026540 view=0x30026d00 class=EAGLView point=CGPoint { x: 160.0, y: 240.0 }
+[  66.88] HyperHLE::frameworks::uikit::ui_touch: TOUCH-WINDOW-CHILD 0x30026d00 EAGLView hidden=false alpha=1 interactive=true frame=CGRect { origin: CGPoint { x: -5.722677e-6, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } }
+[  66.89] HyperHLE::frameworks::uikit::ui_touch: TOUCH-DIAG #5 delivered to UIKit (1 touch(es))
+[  67.02] HyperHLE::frameworks::uikit::ui_touch: TOUCH-END #5 delivered to UIKit (1 touch(es))
+[  67.70] HyperHLE: EAGLContext 0x30026e00 FPS: 21.11
+[  67.71] HyperHLE: Core Animation compositor FPS: 20.99
+[  68.72] HyperHLE: EAGLContext 0x30026e00 FPS: 19.60
+[  68.72] HyperHLE: Core Animation compositor FPS: 19.71
+[  69.75] HyperHLE: EAGLContext 0x30026e00 FPS: 21.46
+[  69.75] HyperHLE: Core Animation compositor FPS: 21.46
+[  70.79] HyperHLE: EAGLContext 0x30026e00 FPS: 21.98
+[  70.79] HyperHLE: Core Animation compositor FPS: 21.98
+[  71.83] HyperHLE: EAGLContext 0x30026e00 FPS: 17.43
+[  71.83] HyperHLE: Core Animation compositor FPS: 17.43
+[  72.87] HyperHLE: EAGLContext 0x30026e00 FPS: 22.12
+[  72.87] HyperHLE: Core Animation compositor FPS: 22.12
+[  73.87] HyperHLE: EAGLContext 0x30026e00 FPS: 21.95
+[  73.87] HyperHLE: Core Animation compositor FPS: 21.95
+[  74.88] HyperHLE: EAGLContext 0x30026e00 FPS: 20.64
+[  74.89] HyperHLE: Core Animation compositor FPS: 20.64
+[  75.93] HyperHLE: EAGLContext 0x30026e00 FPS: 19.06
+[  75.93] HyperHLE: Core Animation compositor FPS: 19.06
+[  76.97] HyperHLE: EAGLContext 0x30026e00 FPS: 17.40
+[  76.97] HyperHLE: Core Animation compositor FPS: 17.40
+[  77.97] HyperHLE: EAGLContext 0x30026e00 FPS: 21.96
+[  77.97] HyperHLE: Core Animation compositor FPS: 21.95
+[  79.01] HyperHLE: EAGLContext 0x30026e00 FPS: 21.14
+[  79.01] HyperHLE: Core Animation compositor FPS: 21.15
+[  80.02] HyperHLE: EAGLContext 0x30026e00 FPS: 21.89
+[  80.02] HyperHLE: Core Animation compositor FPS: 21.79
