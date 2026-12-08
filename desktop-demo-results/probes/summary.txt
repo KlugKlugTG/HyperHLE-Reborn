@@ -1,4 +1,6 @@
-=== F1 fix ===
-F1 alive=yes
-=== F2 control ===
-F2 alive=yes
+=== R1-readback ===
+R1-readback alive=yes
+=== R2-force ===
+R2-force alive=yes
+=== R3-finish ===
+R3-finish alive=yes
