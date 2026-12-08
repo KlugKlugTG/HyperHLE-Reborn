@@ -52,14 +52,18 @@ def inspect_symbols(ipa, temp, out):
                 print(f"{address:#x} {name}", file=report)
 
 
-def trace_cutscene(out, temp, ipa, mode, device, debug):
+def trace_cutscene(out, temp, ipa, mode, device, variant):
     options = ["--device-family=iphone-" + device]
     steps = ["3:-", "23:0.50,0.318", "4:-", "3:0.965,0.05", "3:-", "8:-", "10:-"]
     flags = {"TOUCHHLE_TRACE_OPEN": "1", "TOUCHHLE_STALL_DIAG": "1",
              "TOUCHHLE_TRACE_DYNAMIC_CAST": "1", "TOUCHHLE_TRACE_UDF_REGS": "1"}
     checks = ["--require-touch-delivery", "--require-frame-content"]
-    if not debug:
+    if variant == "no-direct-memory":
         options.append("--disable-direct-memory-access")
+    if variant == "zero-on-alloc":
+        options.append("--zero-memory-on-alloc")
+        steps += ["8:-", "4:0.13,0.79>0.13,0.62@0.8", "4:-"]
+    if variant != "debug":
         return display.capture(out, temp, ipa, mode, steps, options, flags=flags, checks=checks)
 
     with (out / "debugger.log").open("w") as log:
@@ -98,7 +102,7 @@ def main(mode):
         if title == "thor":
             inspect_symbols(ipa, temp, out)
             device, variant = profile.split("-", 1)
-            result = trace_cutscene(out, temp, ipa, mode, device, variant == "debug")
+            result = trace_cutscene(out, temp, ipa, mode, device, variant)
         else:
             result = display.capture(
                 out, temp, ipa, "resized", game["steps"],

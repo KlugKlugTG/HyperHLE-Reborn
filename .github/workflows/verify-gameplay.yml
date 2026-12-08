@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - mode: thor-3gs-no-direct-memory
+          - mode: thor-3gs-zero-on-alloc
             artifact: display-emulator
             run: "48117032216"
-          - mode: thor-4s-debug
+          - mode: thor-4s-zero-on-alloc
             artifact: display-emulator
             run: "48117032216"
     steps:
