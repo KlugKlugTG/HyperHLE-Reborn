@@ -11,9 +11,10 @@
 #![allow(clippy::zero_ptr)] // alas, as you know, opengl
 
 use super::ca_eagl_layer::find_fullscreen_eagl_layer;
-use super::ca_layer::CALayerHostObject;
+use super::ca_layer::{contents_rect_for_gravity, kCAGravityResize, CALayerHostObject};
 use crate::frameworks::core_animation::animation;
 use crate::frameworks::core_graphics::cg_color::CGColorHostObject;
+use crate::frameworks::core_graphics::cg_geometry::{rect_intersection, CGRectNull};
 use crate::frameworks::core_graphics::{cg_bitmap_context, cg_image, CGFloat, CGRect, CGSize};
 use crate::frameworks::core_surface;
 use crate::gles::gles11_raw as gles11; // constants only
@@ -120,7 +121,7 @@ fn snapshot_scene(env: &mut Environment) -> Option<CompositedScene> {
     let window = env.window.as_ref()?;
     Some(CompositedScene {
         layers,
-        viewport: window.viewport(),
+        viewport: window.gl_viewport(),
         rotation: window.rotation_matrix(),
         cursor: window.virtual_cursor_visible_at(),
         scale: (env.options.scale_hack.get(), env.options.ui_scale.get()),
@@ -499,7 +500,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     let fb_width = screen_bounds.size.width as u32 * scale_hack * ui_scale;
     let fb_height = screen_bounds.size.height as u32 * scale_hack * ui_scale;
     let present_frame_args = (
-        env.window().viewport(),
+        env.window().gl_viewport(),
         env.window().rotation_matrix(),
         env.window().virtual_cursor_visible_at(),
         env.window().perf_context_token(),
@@ -839,7 +840,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                 screen_bounds,
                 fb_width,
                 fb_height,
-                env.window().viewport(),
+                present_frame_args.0,
                 env.window().current_rotation()
             );
             fn dump(env: &Environment, layer: id, depth: usize) {
@@ -1384,10 +1385,11 @@ unsafe fn composite_layer_recursive(
             .as_ref()
             .unwrap();
 
-        // Position `contents` images by `contentsGravity`; the unit quad is
-        // otherwise scaled to the whole bounds (kCAGravityResize).
-        if host_obj.contents != nil
-            && host_obj.contents_gravity != super::ca_layer::kCAGravityResize
+        let mut cropped_tex_coords = None;
+        // Apply gravity in local points before applying the layer transform.
+        // Video and EAGL frames use the same geometry as assigned images.
+        if (host_obj.contents != nil || host_obj.presented_pixels.is_some())
+            && host_obj.contents_gravity != kCAGravityResize
         {
             let (width, height) = dimensions;
             let scale = host_obj.contents_scale;
@@ -1395,11 +1397,16 @@ unsafe fn composite_layer_recursive(
                 width: width as CGFloat / scale,
                 height: height as CGFloat / scale,
             };
-            let rect = super::ca_layer::contents_rect_for_gravity(
+            let mut rect = contents_rect_for_gravity(
                 &host_obj.contents_gravity,
                 host_obj.bounds,
                 size,
             );
+            if host_obj.contents == nil {
+                let (clipped, crop) = clip_presented_contents(rect, host_obj.bounds);
+                rect = clipped;
+                cropped_tex_coords = crop;
+            }
             gles.MatrixMode(gles11::MODELVIEW);
             load_matrix(
                 gles.as_mut(),
@@ -1429,15 +1436,18 @@ unsafe fn composite_layer_recursive(
         gles.EnableClientState(gles11::TEXTURE_COORD_ARRAY);
         // Normal images will have top-to-bottom row order, but OpenGL ES
         // expects bottom-to-top, so flip the UVs in that case.
-        gles.BindBuffer(
-            gles11::ARRAY_BUFFER,
-            if host_obj.contents != nil {
+        if let Some(coords) = &cropped_tex_coords {
+            gles.BindBuffer(gles11::ARRAY_BUFFER, 0);
+            gles.TexCoordPointer(2, gles11::FLOAT, 0, coords.as_ptr().cast());
+        } else {
+            let tex_coord_buffer = if host_obj.contents != nil {
                 misc.basic_square_buffer
             } else {
                 misc.flipped_square_buffer
-            },
-        );
-        gles.TexCoordPointer(2, gles11::FLOAT, 0, 0 as *const GLvoid);
+            };
+            gles.BindBuffer(gles11::ARRAY_BUFFER, tex_coord_buffer);
+            gles.TexCoordPointer(2, gles11::FLOAT, 0, 0 as *const GLvoid);
+        }
         gles.Enable(gles11::TEXTURE_2D);
         gles.DrawElements(
             gles11::TRIANGLES,
@@ -1480,6 +1490,71 @@ const FLOATS_PER_POINT: usize = 2;
 const BASIC_SQUARE_POINTS: [f32; 4 * FLOATS_PER_POINT] = [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0];
 const SQUARE_INDICES: [u8; 6] = [0, 1, 2, 2, 1, 3];
 const FLIPPED_SQUARE_POINTS: [f32; 4 * FLOATS_PER_POINT] = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0];
+/// Clip an oversized frame in layer coordinates and sample the same region
+/// of the texture. Descendants and hit testing keep the real layer bounds.
+fn clip_presented_contents(rect: CGRect, bounds: CGRect) -> (CGRect, Option<[f32; 8]>) {
+    let clipped = rect_intersection(rect, bounds);
+    if clipped == CGRectNull {
+        return (CGRect::default(), None);
+    }
+    if clipped == rect {
+        return (rect, None);
+    }
+    let left = (clipped.origin.x - rect.origin.x) / rect.size.width;
+    let top = (clipped.origin.y - rect.origin.y) / rect.size.height;
+    let right = left + clipped.size.width / rect.size.width;
+    let bottom = top + clipped.size.height / rect.size.height;
+    // The first vertex is the lower-left corner in layer coordinates. Frame
+    // pixels from the decoder or glReadPixels are stored bottom-up.
+    (
+        clipped,
+        Some([
+            left,
+            1.0 - bottom,
+            left,
+            1.0 - top,
+            right,
+            1.0 - bottom,
+            right,
+            1.0 - top,
+        ]),
+    )
+}
+
+#[cfg(test)]
+mod presented_contents_tests {
+    use super::*;
+    use crate::frameworks::core_animation::ca_layer::{
+        kCAGravityResizeAspect, kCAGravityResizeAspectFill,
+    };
+    use crate::frameworks::core_graphics::CGPoint;
+
+    #[test]
+    fn fits_and_crops_video_in_local_layer_coordinates() {
+        let bounds = CGRect {
+            origin: CGPoint { x: 10.0, y: 20.0 },
+            size: CGSize { width: 480.0, height: 320.0 },
+        };
+        let video_size = CGSize { width: 640.0, height: 320.0 };
+        let fit = contents_rect_for_gravity(kCAGravityResizeAspect, bounds, video_size);
+        assert_eq!(
+            clip_presented_contents(fit, bounds),
+            (
+                CGRect {
+                    origin: CGPoint { x: 10.0, y: 60.0 },
+                    size: CGSize { width: 480.0, height: 240.0 },
+                },
+                None,
+            )
+        );
+        let fill = contents_rect_for_gravity(kCAGravityResizeAspectFill, bounds, video_size);
+        assert_eq!(
+            clip_presented_contents(fill, bounds),
+            (bounds, Some([0.125, 0.0, 0.125, 1.0, 0.875, 0.0, 0.875, 1.0]))
+        );
+    }
+}
+
 const FLOATS_PER_9PATCH: usize = BASIC_SQUARE_POINTS.len() * 3 * 3;
 const INDICES_PER_9PATCH: usize = SQUARE_INDICES.len() * 3 * 3;
 

@@ -12,8 +12,9 @@ View options:
 
     --preserve-aspect-ratio / --no-preserve-aspect-ratio
         On desktop systems, choose whether resizing a window preserves the
-        emulated display's aspect ratio. By default, the display stretches to
-        fill the window. The app picker also exposes this in Graphics settings.
+        emulated display's aspect ratio. By default, the display fits the
+        window with black bars where needed. Disable this option to stretch
+        the picture. The app picker also exposes this in Graphics settings.
 
     --landscape-left
     --landscape-right

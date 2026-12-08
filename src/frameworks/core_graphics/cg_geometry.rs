@@ -620,6 +620,10 @@ fn CGRectInset(_env: &mut Environment, rect: CGRect, dx: CGFloat, dy: CGFloat) -
 }
 
 fn CGRectIntersection(_env: &mut Environment, r1: CGRect, r2: CGRect) -> CGRect {
+    rect_intersection(r1, r2)
+}
+
+pub(crate) fn rect_intersection(r1: CGRect, r2: CGRect) -> CGRect {
     if r1 == CGRectNull || r2 == CGRectNull {
         return CGRectNull;
     }

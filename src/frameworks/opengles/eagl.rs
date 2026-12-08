@@ -3504,7 +3504,7 @@ unsafe fn present_renderbuffer(
     let trace_gl_errors = options.trace_gl_errors;
 
     // Save these for when we need to draw the frame
-    let viewport = env.window.as_mut().unwrap().viewport();
+    let viewport = env.window().gl_viewport();
     let device_orientation = env.window().current_rotation();
     let rotation_matrix = if crate::env_flag_cached!("TOUCHHLE_DISABLE_PRESENT_ROTATION") {
         log_once!("TOUCHHLE_DISABLE_PRESENT_ROTATION=1: disabling EAGL window rotation");
