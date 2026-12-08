@@ -29,6 +29,22 @@ pub extern "C" fn main(
     argc: std::ffi::c_int,
     argv: *const *const std::ffi::c_char,
 ) -> std::ffi::c_int {
+    // A panic that crosses the wasm boundary reaches JavaScript as an opaque
+    // WebAssembly.Exception, so put the message and location in the console
+    // first: that is the only trace a browser user or a test run would get.
+    std::panic::set_hook(Box::new(|info| {
+        let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
+            *s
+        } else if let Some(s) = info.payload().downcast_ref::<String>() {
+            s.as_str()
+        } else {
+            "(non-string payload)"
+        };
+        match info.location() {
+            Some(location) => eprintln!("Panic at {location}: {payload}"),
+            None => eprintln!("Panic: {payload}"),
+        }
+    }));
     let args = (0..argc as usize).map(|i| unsafe {
         std::ffi::CStr::from_ptr(*argv.add(i))
             .to_string_lossy()

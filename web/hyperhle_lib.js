@@ -26,6 +26,12 @@ addToLibrary({
   },
 });
 
+// The page can silence the emulator for diagnosis (?noaudio=1); see
+// src/frameworks/openal.rs. Module.noAudio is set before callMain().
+addToLibrary({
+  touchhle_no_audio: () => (Module.noAudio ? 1 : 0),
+});
+
 // Movie playback for MPMoviePlayerController (see
 // touchHLE/src/frameworks/media_player/movie_player.rs). The movie plays in
 // the page's <video id="video"> element; a click or tap skips it.

@@ -82,12 +82,25 @@ setInterval(() => {
 // A failure inside the emulator used to leave the screen silently frozen;
 // surface it instead.
 addEventListener("error", (event) => {
-  const detail = (event.error && event.error.stack) || event.message || String(event);
-  log("ERROR: " + detail);
+  log("ERROR: " + describeThrowable(event.error, event.message));
   setStatus("The emulator stopped: " + (event.message || "unknown error"));
 });
+
+// A Rust panic in the wasm build arrives as a WebAssembly.Exception, whose
+// default string form is just "[object WebAssembly.Exception]".
+function describeThrowable(error, fallback) {
+  if (!error) return fallback || "unknown error";
+  if (typeof WebAssembly !== "undefined" && error instanceof WebAssembly.Exception) {
+    let detail = "wasm exception";
+    try {
+      if (error.stack) detail += "\n" + error.stack;
+    } catch (_) {}
+    return detail;
+  }
+  return error.stack || error.message || String(error);
+}
 addEventListener("unhandledrejection", (event) => {
-  log("ERROR: " + ((event.reason && event.reason.stack) || event.reason));
+  log("ERROR: " + describeThrowable(event.reason));
 });
 
 // --- module boot ---------------------------------------------------------
@@ -118,6 +131,10 @@ async function bootModule() {
       log("ABORT: " + reason);
     },
   });
+  // ?noaudio=1 asks the emulator for no audio device. Some apps block or
+  // crash in their own audio setup on the web; this shows whether the rest
+  // of the app runs without it.
+  if (new URLSearchParams(location.search).get("noaudio")) module.noAudio = true;
   module.FS.mkdir(SAVE_DIR);
   module.FS.mount(module.IDBFS, {}, SAVE_DIR);
   await syncfs(module, true);

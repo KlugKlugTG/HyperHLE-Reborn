@@ -24,6 +24,12 @@ use crate::Environment;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 
+#[cfg(target_os = "emscripten")]
+extern "C" {
+    /// Nonzero when the page asked for a silent run (`?noaudio=1`).
+    fn touchhle_no_audio() -> i32;
+}
+
 pub const DYLIB: HostDylib = HostDylib {
     path: "/System/Library/Frameworks/OpenAL.framework/OpenAL",
     aliases: &[],
@@ -140,6 +146,15 @@ macro_rules! try_get_context {
 // === alc.h ===
 
 fn alcOpenDevice(env: &mut Environment, devicename: ConstPtr<u8>) -> MutPtr<GuestALCdevice> {
+    // The page can ask for a silent run (?noaudio=1) while debugging: some
+    // apps wedge or throw inside their own audio setup on the web, and a NULL
+    // device at least lets the rest of the app be tested. See
+    // web/webdemo/app.js.
+    #[cfg(target_os = "emscripten")]
+    if unsafe { touchhle_no_audio() } != 0 {
+        log!("web: audio disabled by the page (?noaudio=1); returning a NULL alc device");
+        return Ptr::null();
+    }
     if !devicename.is_null() {
         // ObjectAL and some other audio libraries pass a non-NULL
         // device specifier obtained from `alcGetString`. If it doesn't
@@ -328,6 +343,17 @@ fn alcCreateContext(
     device: MutPtr<GuestALCdevice>,
     attr_list: ConstPtr<i32>,
 ) -> MutPtr<GuestALCcontext> {
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static ENTRIES: AtomicU32 = AtomicU32::new(0);
+        if ENTRIES.fetch_add(1, Ordering::Relaxed) < 8 {
+            log!(
+                "alcCreateContext(device={:?}, attr_list={:?}) called",
+                device,
+                attr_list
+            );
+        }
+    }
     // Вектор для хранения очищенного списка атрибутов, который безопасно передадим в OpenAL Soft
     let mut clean_attrs: Vec<ALCint> = Vec::new();
 
@@ -343,7 +369,13 @@ fn alcCreateContext(
             // ИСПРАВЛЕНИЕ: Мягко фильтруем атрибуты вместо жесткого краша (assert убран).
             // Неизвестные/специфичные для iOS атрибуты просто игнорируем.
             if ALLOWED_CONTEXT_ATTRIBUTES.contains(&attr) {
-                log_dbg!("Атрибут alcCreateContext {:#x} => {} (разрешен)", attr, val);
+                {
+                    use std::sync::atomic::{AtomicU32, Ordering};
+                    static ATTR_LOGS: AtomicU32 = AtomicU32::new(0);
+                    if ATTR_LOGS.fetch_add(1, Ordering::Relaxed) < 8 {
+                        log!("alcCreateContext attr {:#x} => {}", attr, val);
+                    }
+                }
                 clean_attrs.push(attr);
                 clean_attrs.push(val);
             } else {
@@ -376,6 +408,10 @@ fn alcCreateContext(
         return Ptr::null();
     };
 
+    log!(
+        "alcCreateContext: asking the host for a context with {} attribute(s)",
+        clean_attrs.len() / 2
+    );
     let res = unsafe {
         OpenALContext::new_with_device_and_attrlist(
             env.openal_manager.as_mut(),
