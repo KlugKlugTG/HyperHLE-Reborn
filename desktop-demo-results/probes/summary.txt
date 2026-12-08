@@ -1,0 +1,3 @@
+probe results
+gd-ss-1024x768 alive=yes
+gd-ss-960x640 alive=yes
