@@ -22,7 +22,10 @@ const fullscreenBtn = document.getElementById("fullscreenBtn");
 
 // --- logging -------------------------------------------------------------
 const logLines = (window.touchhleLog = []);
+let lastEngineActivity = 0;
+
 function log(text) {
+  lastEngineActivity = Date.now();
   logLines.push(text);
   if (logLines.length > 4000) logLines.splice(0, 1000);
   console.log(text);
@@ -65,6 +68,16 @@ const getIpaData = (name) => withStore("readonly", (s) => s.get(name));
 const putIpa = (name, data) => withStore("readwrite", (s) => s.put({ data, size: data.length, added: Date.now() }, name));
 const deleteIpa = (name) => withStore("readwrite", (s) => s.delete(name));
 const clearIpas = () => withStore("readwrite", (s) => s.clear());
+
+// If the emulator stops producing output while an app is running, say so
+// instead of leaving the screen silently frozen.
+setInterval(() => {
+  if (!lastEngineActivity || !runningName) return;
+  const idle = Date.now() - lastEngineActivity;
+  if (idle > 8000 && idle < 10000) {
+    console.log(`[demo] no emulator output for ${Math.round(idle / 1000)}s`);
+  }
+}, 2000);
 
 // --- module boot ---------------------------------------------------------
 let module = null;

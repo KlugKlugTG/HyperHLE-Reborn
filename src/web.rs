@@ -39,6 +39,9 @@ fn mark_yielded() {
 /// Sleep without blocking the browser.
 pub fn sleep(duration: Duration) {
     let ms = duration.as_millis().min(u32::MAX as u128) as u32;
+    if ms >= 1000 {
+        log!("web: sleeping {} ms", ms);
+    }
     unsafe {
         if ms == 0 {
             touchhle_yield();
