@@ -27,6 +27,12 @@ jobs:
         with:
           name: thor-text-inspection
           path: results/inspect/
+      - run: python3 dev-scripts/compatibility/probe-text.py stream
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: thor-text-stream
+          path: results/stream/
       - run: python3 dev-scripts/compatibility/probe-text.py display
       - uses: actions/upload-artifact@v7
         if: always()
