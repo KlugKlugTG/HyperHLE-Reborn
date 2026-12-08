@@ -1,4 +1,6 @@
-=== P5 info-open ===
-P5 alive=yes
-=== P6 moved ===
-P6 alive=yes
+=== PA late-open ===
+PA-late alive=yes
+=== PB ax-only ===
+PB-ax alive=yes
+=== PC early-apps ===
+PC-early alive=yes

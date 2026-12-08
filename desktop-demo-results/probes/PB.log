@@ -1,5 +1,5 @@
-HyperHLE UNOFFICIAL v0.2.3 (0e304bd)
-Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47971347794.
+HyperHLE UNOFFICIAL v0.2.3 (a368dd3)
+Built from branch "arena/59b3e90d-hyperhle-reborn" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/47977275500.
 
 HyperHLE: Base path for HyperHLE files: .
 App bundle info:
@@ -30,9 +30,9 @@ HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
 HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
 HyperHLE::dyld: Guest C++ SjLj runtime available: true
 HyperHLE::dyld: Guest C++ ABI implementations: 553 symbols will bypass host stubs
-HyperHLE::dyld: Warning: unhandled external relocation "_CMSampleBufferCreateCopyWithNewTiming" in "GeometryJump" at 0x38c2c4
-HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
 HyperHLE::dyld: Warning: unhandled external relocation "_CVOpenGLESTextureGetTarget" in "GeometryJump" at 0x38c318
+HyperHLE::dyld: Warning: unhandled external relocation "_getattrlist" in "GeometryJump" at 0x38c90c
+HyperHLE::dyld: Warning: unhandled external relocation "_CMSampleBufferCreateCopyWithNewTiming" in "GeometryJump" at 0x38c2c4
 HyperHLE::dyld: Warning: unimplemented import _CMSampleBufferCreateCopyWithNewTiming; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _CVOpenGLESTextureGetTarget; binding existing return-0 handler
 HyperHLE::dyld: Warning: unimplemented import _getattrlist; binding existing return-0 handler
@@ -651,7 +651,7 @@ HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fr
 HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x30026630 -> 480x320 (contents_scale=1, scale_hack=1)
 GeometryJump[0] cocos2d: surface size: 480x320
 HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
-HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=132, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=192, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
 HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
 HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x30026630 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]

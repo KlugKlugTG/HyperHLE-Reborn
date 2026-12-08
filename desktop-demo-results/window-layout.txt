@@ -1,4 +1,3 @@
-Emulator window seen: 1 frame: 720, 352, 480, 348
 emulator:   {720, 352} size {480 x 348} (natural, untouched)
 sysinfo:    {20, 41} size {680 x 466}
 terminal:   {20, 523} size {680 x 533}

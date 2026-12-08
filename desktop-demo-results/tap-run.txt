@@ -8,7 +8,7 @@ step 6: screenshot step06.png, 1 tap(s) (0.50,0.50)
 step 7: screenshot step07.png, 1 tap(s) (0.50,0.50)
 step 8: screenshot step08.png, 1 tap(s) (0.50,0.50)
 step 9: screenshot step09.png
-Render FPS reports: 76, last: [45.42, 46.9, 42.78, 42.09, 54.83]
+Render FPS reports: 77, last: [42.89, 43.89, 37.84, 48.51, 45.0]
 FAIL: final frame is black despite compositor activity
 FAIL: final frame is uniform (gray/black/white), with no game content
 FAIL: final frame is unchanged from the first screenshot
