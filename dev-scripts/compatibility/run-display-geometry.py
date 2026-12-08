@@ -28,7 +28,7 @@ def capture(out, temp, ipa, mode, steps, options=(), flags=None, checks=()):
                TOUCHHLE_TRACE_ROTATION="1", TOUCHHLE_TRACE_PRESENT="1",
                TOUCHHLE_TRACE_PRESENT_ROUTE="1", TOUCHHLE_TRACE_FBO="1",
                TOUCHHLE_TRACE_DISPLAY_GEOMETRY="1", TOUCHHLE_TRACE_TOUCHES="1",
-               TOUCHHLE_FRAME_TIMES="1")
+               TOUCHHLE_DUMP_LAYER_TREE="1", TOUCHHLE_FRAME_TIMES="1")
     env.update(flags or {})
     command = [
         *DISPLAY, "timeout", "--kill-after=5s", "165s", sys.executable,
@@ -51,7 +51,7 @@ def capture(out, temp, ipa, mode, steps, options=(), flags=None, checks=()):
             r"device family is chosen|UIScreen|GEOMETRY|PRESENT-GEOM|RBSIZE-DIAG|"
             r"(?:First |ROTATION-DIAG )glViewport|FBO-TRACE|renderbufferStorage:fromDrawable: "
             r"|first call \(app reached first frame\)|First present_renderbuffer|"
-            r"delivered to UIKit|mouse.*drawable|adapter|panicked|Abort"
+            r"delivered to UIKit|SDL mouse-down|H\.264 video|FULLSCREEN-DIAG|panicked|Abort"
         )
         unique = set()
         with log.open(errors="replace") as stream, (shots / "geometry.log").open("w") as summary:
@@ -65,11 +65,13 @@ def capture(out, temp, ipa, mode, steps, options=(), flags=None, checks=()):
     return code
 
 
-def main(game_id):
+def main(game_id, probe):
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise SystemExit("Game probes require GitHub Actions.")
     game = next(game for game in json.loads((ROOT / "dev-scripts/compatibility/games.json")
                                            .read_text()) if game["id"] == game_id)
+    if game_id == "thor":
+        game["parallel_download"] = True
     out = ROOT / "results" / game_id
     out.mkdir(parents=True)
     with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as temp_dir:
@@ -80,26 +82,43 @@ def main(game_id):
             info = next(name for name in archive.namelist()
                         if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", name))
             plist = plistlib.loads(archive.read(info))
+            launch_images = [name for name in archive.namelist()
+                             if re.search(r"/Default[^/]*\.(png|jpg)$", name)]
         keys = ("CFBundleIdentifier", "CFBundleVersion", "UIDeviceFamily", "DTSDKName",
                 "MinimumOSVersion", "UIInterfaceOrientation", "UISupportedInterfaceOrientations",
-                "UISupportedInterfaceOrientations~ipad")
-        metadata = {"url": url, "sha256": digest,
+                "UISupportedInterfaceOrientations~ipad", "UIRequiredDeviceCapabilities",
+                "UIRequiredDeviceCapabilities~iphone")
+        metadata = {"url": url, "sha256": digest, "launch_images": launch_images,
                     "plist": {key: plist[key] for key in keys if key in plist}}
+        revision = ROOT / "emulator" / "REVISION"
+        if revision.exists():
+            metadata["emulator_revision"] = revision.read_text().strip()
         (out / "fixture.json").write_text(json.dumps(metadata, indent=2) + "\n")
         print(json.dumps(metadata, indent=2), flush=True)
-        if game_id == "thor":
+        visible = ["--require-nonblack-frame"]
+        if probe:
             results = [
-                capture(out, temp, ipa, "windowed", THOR_STEPS),
+                capture(out, temp, ipa, "retina", THOR_STEPS, ["--device-family=iphone-4s"]),
+                capture(out, temp, ipa, "scale-hack-2", THOR_STEPS, ["--scale-hack=2"]),
+                capture(out, temp, ipa, "wide-retina", THOR_STEPS, ["--device-family=iphone-5"]),
+            ]
+        elif game_id == "thor":
+            results = [
+                capture(out, temp, ipa, "windowed",
+                        ["3:-", "10:-", "9:-", "16:0.07,0.10", "5:-"],
+                        checks=[*visible, "--require-touch-delivery"]),
                 capture(out, temp, ipa, "composited", THOR_STEPS, ["--force-composition"]),
                 capture(out, temp, ipa, "ipad", THOR_STEPS, ["--device-family=ipad-2"]),
             ]
         else:
             steps = game.get("steps", ["3:-", "12:-", "15:-"])
-            results = [capture(out, temp, ipa, "windowed", steps)]
+            if any(not step.endswith(":-") for step in steps):
+                visible.append("--require-touch-delivery")
+            results = [capture(out, temp, ipa, "windowed", steps, checks=visible)]
     (out / "exit-codes.json").write_text(json.dumps(results) + "\n")
     if any(results):
         raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], "--probe" in sys.argv[2:])
