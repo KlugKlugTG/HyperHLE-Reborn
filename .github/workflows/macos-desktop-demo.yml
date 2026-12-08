@@ -156,17 +156,17 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY: probes for the leading hypothesis - opening System
-      # Information/Terminal (or any System Events Accessibility use) in the
-      # session breaks the emulator's presentation. Bare sessions always
-      # show the menu; every black run had info windows/AX first.
-      #   PA late-open - establish content, then run the drive's exact info
-      #                  sequence (open, .command, activate, place, GET).
-      #   PB ax-only   - establish content, then AX reads+place on Finder
-      #                  only (no new apps): is Accessibility itself poison?
-      #   PC early-apps - open both info apps with NO AX before spawning
-      #                  the emulator: is app presence alone the poison?
-      - name: Probe info-window/AX isolation
+      # TEMPORARY: late-time isolation probes. Established facts: bare
+      # direct spawns show the menu at t=16..45s, but the driven run's
+      # tap-script spawn is pure black already at t=30s, and info apps
+      # present during boot correlate with black windows.
+      #   Q1 direct  - plain spawn, shots at t=18 and t=35 (control).
+      #   Q2 tapenv  - tap-script environment (print-fps, trace, stdout
+      #                PIPE drained by cat), shots at t=18 and t=35.
+      #   Q3 tapscri - the real tap script with a single late step (35:-).
+      #   Q4 info        - plain spawn, content at t=18, then open both info
+      #                apps (no AX), shot at t=35.
+      - name: Probe late-black isolation
         if: always() && !cancelled()
         run: |
           set -uo pipefail
@@ -175,80 +175,64 @@ jobs:
           mkdir -p "$PROBES"
           BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
           IPA="$RUNNER_TEMP/game.ipa"
+          PY="$RUNNER_TEMP/tapvenv/bin/python"
           pkill -f 'target/release/HyperHLE' 2>/dev/null || true
           sleep 1
 
-          window_count() {
-            osascript -e "tell application \"System Events\" to tell process \"$1\" to count of windows" \
-              2>/dev/null || echo 0
-          }
-          place_window() { # process x y w h
-            osascript \
-              -e 'on run {pname, px, py, pw, ph}' \
-              -e 'tell application "System Events" to tell process pname' \
-              -e 'set position of window 1 to {px as integer, py as integer}' \
-              -e 'set size of window 1 to {pw as integer, ph as integer}' \
-              -e 'end tell' -e 'end run' "$1" "$2" "$3" "$4" "$5" 2>>"$PROBES/ax.log"
-          }
           desktop_shot() { screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true; }
           kill_emu() { pkill -f 'target/release/HyperHLE' 2>/dev/null || true; sleep 1; }
-          spawn_emu() { # logfile
-            "$BIN" "$IPA" --no-fullscreen --no-error-popup \
-              --skip-launch-image --landscape-right >"$PROBES/$1.log" 2>&1 &
-            echo $!
-          }
-          summarize() { # name pid shot wait_after
-            local name="$1" pid="$2" shot="$3" extra="$4"
-            sleep "$extra"
-            desktop_shot "$shot"
+          report() { # name pid
             local alive=no
-            kill -0 "$pid" 2>/dev/null && alive=yes
-            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
-            kill -9 "$pid" 2>/dev/null || true
-            wait "$pid" 2>/dev/null || true
+            kill -0 "$2" 2>/dev/null && alive=yes
+            echo "$1 alive=$alive" | tee -a "$PROBES/summary.txt"
+            kill -9 "$2" 2>/dev/null || true
+            wait "$2" 2>/dev/null || true
             kill_emu
           }
 
-          # PA: content first, then the drive's full info sequence.
-          echo "=== PA late-open ===" | tee -a "$PROBES/summary.txt"
-          P_PID=$(spawn_emu PA)
-          sleep 15
-          desktop_shot PA-before
-          open -a "System Information" 2>>"$PROBES/ax.log" || true
-          cat > "$PROBES/show-system-info.command" <<'EOSI'
-          #!/bin/bash
-          sw_vers
-          echo
-          system_profiler SPHardwareDataType
-          echo
-          uname -a
-          EOSI
-          chmod +x "$PROBES/show-system-info.command"
-          open -a Terminal "$PROBES/show-system-info.command" 2>>"$PROBES/ax.log" || true
-          osascript -e 'tell application "Terminal" to activate' 2>>"$PROBES/ax.log" || true
-          sleep 3
-          place_window 'System Information' 20 41 740 470 || true
-          place_window 'Terminal' 20 530 740 460 || true
-          window_count 'HyperHLE' >/dev/null 2>&1 || true
-          summarize PA-late "$P_PID" PA-after 12
+          # Q1: direct plain, two shots.
+          echo "=== Q1 direct ===" | tee -a "$PROBES/summary.txt"
+          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
+            --skip-launch-image --landscape-right >"$PROBES/Q1.log" 2>&1 &
+          Q1=$!
+          sleep 18; desktop_shot Q1-t18
+          sleep 17; desktop_shot Q1-t35
+          report Q1 "$Q1"
 
-          # PB: content first, then AX only on Finder (no new apps).
-          echo "=== PB ax-only ===" | tee -a "$PROBES/summary.txt"
-          P_PID=$(spawn_emu PB)
-          sleep 15
-          desktop_shot PB-before
-          window_count 'Finder' || true
-          place_window 'Finder' 300 300 700 500 || true
-          window_count 'Finder' || true
-          summarize PB-ax "$P_PID" PB-after 8
+          # Q2: tap-script env (trace + print-fps, stdout piped like the
+          # script's PIPE), two shots.
+          echo "=== Q2 tapenv ===" | tee -a "$PROBES/summary.txt"
+          export TOUCHHLE_TRACE_TOUCHES=1
+          ( "$BIN" "$IPA" --print-fps --no-fullscreen --no-error-popup \
+              --skip-launch-image --landscape-right 2>&1 | cat >"$PROBES/Q2.log" ) &
+          Q2=$!
+          sleep 18; desktop_shot Q2-t18
+          sleep 17; desktop_shot Q2-t35
+          report Q2 "$Q2"
+          unset TOUCHHLE_TRACE_TOUCHES
 
-          # PC: both info apps open with NO AX, then spawn the emulator.
-          echo "=== PC early-apps ===" | tee -a "$PROBES/summary.txt"
+          # Q3: full tap script, single late screenshot-only step.
+          echo "=== Q3 tapscri ===" | tee -a "$PROBES/summary.txt"
+          "$PY" dev-scripts/ai-tap-sequence.py "$IPA" \
+            --exe "$BIN" --cwd "$GITHUB_WORKSPACE" --out "$PROBES/tapq3" \
+            --final-wait 3 --step "35:-" \
+            >"$PROBES/Q3-run.txt" 2>&1 &
+          Q3=$!
+          sleep 37; desktop_shot Q3-t37
+          report Q3 "$Q3"
+          echo "--- Q3 run ---" >> "$PROBES/summary.txt"
+          tail -4 "$PROBES/Q3-run.txt" >> "$PROBES/summary.txt" 2>/dev/null || true
+
+          # Q4: plain spawn, content first, then info apps (no AX).
+          echo "=== Q4 info ===" | tee -a "$PROBES/summary.txt"
+          "$BIN" "$IPA" --no-fullscreen --no-error-popup \
+            --skip-launch-image --landscape-right >"$PROBES/Q4.log" 2>&1 &
+          Q4=$!
+          sleep 18; desktop_shot Q4-t18
           open -a "System Information" 2>>"$PROBES/ax.log" || true
           open -a Terminal "$PROBES/show-system-info.command" 2>>"$PROBES/ax.log" || true
-          sleep 4
-          P_PID=$(spawn_emu PC)
-          summarize PC-early "$P_PID" PC-after 20
+          sleep 15; desktop_shot Q4-t35
+          report Q4 "$Q4"
 
           cat "$PROBES/summary.txt"
 
