@@ -1,4 +1,4 @@
-name: Gangstar Vegas Android baseline
+name: Gangstar Vegas Android runtime
 
 on:
   push:
