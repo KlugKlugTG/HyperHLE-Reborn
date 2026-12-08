@@ -1,192 +1,24 @@
-name: Display and first-level verification
-
+name: OpenGL ES animation diagnostics
 on:
   push:
-    branches: [ci/display-geometry]
-
+    branches: [ci/thor-skinning]
 permissions:
-  actions: read
   contents: read
-
-defaults:
-  run:
-    shell: bash
-
-env:
-  CFLAGS: -std=gnu17
-  RUSTFLAGS: -C link-arg=-latomic
-
+  actions: read
 jobs:
-  revision:
+  renderers:
     runs-on: ubuntu-latest
-    outputs:
-      source: ${{ steps.source.outputs.ref }}
-    steps:
-      - id: source
-        run: echo "ref=b5760445db5a4bea10df748f24a78fe29b31261e" >> "$GITHUB_OUTPUT"
-
-  build:
-    needs: revision
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.revision.outputs.source }}
-          submodules: recursive
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/cache@v6
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - name: Build the candidate
-        run: |
-          cargo build --release --locked 2>&1 | tee build.log || {
-            bash dev-scripts/ci-annotate-build.sh build.log || true
-            exit 1
-          }
-      - name: Create the runtime bundle
-        run: |
-          git rev-parse HEAD > REVISION
-          cd dev-scripts
-          ./make-linux-bundle.sh ../target/release/HyperHLE
-          mv HyperHLE_linux_bundle ../emulator
-          mv ../REVISION ../emulator/
-      - uses: actions/upload-artifact@v7
-        with:
-          name: display-emulator
-          path: emulator/
-
-  games:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        game: [thor, wispin, angry-birds-hd, floe]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: display-emulator
-          path: emulator
-      - name: Install virtual display tools
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
-          chmod +x emulator/HyperHLE
-      - name: Download fixture and capture the game
-        env:
-          GAME: ${{ matrix.game }}
-        run: python3 dev-scripts/compatibility/run-display-geometry.py "$GAME"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: display-${{ matrix.game }}
-          path: results/${{ matrix.game }}/
-          if-no-files-found: error
-
-  test-app:
-    needs: revision
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.revision.outputs.source }}
-          submodules: recursive
-      - name: Install build and TestApp dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: orientation-test-app
-      - uses: actions/cache@v6
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - uses: actions/cache@v6
-        id: llvm
-        with:
-          path: tests/llvm
-          key: llvm_12_0_0_linux_x64
-      - if: steps.llvm.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p tests/llvm
-          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
-      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
-      - name: Full test suite including TestApp
-        run: xvfb-run -a env ALSOFT_DRIVERS=null cargo test --locked 2>&1 | tee test-app.log
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: display-test-app
-          path: test-app.log
-
-  first-level:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
         include:
-          - profile: iphone-3gs
-            video: skip
-          - profile: iphone-4s
-            video: watch
-          - profile: ipad-2
-            video: skip
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: display-emulator
-          path: emulator
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
-          chmod +x emulator/HyperHLE
-      - env:
-          PROFILE: ${{ matrix.profile }}
-          VIDEO: ${{ matrix.video }}
-        run: python3 dev-scripts/compatibility/probe-gameplay.py "$PROFILE" "$VIDEO"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: first-level-${{ matrix.profile }}
-          path: results/
-          if-no-files-found: error
-
-  explore-first-level:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+          - backend: gles1_on_gl2
+            egl: "0"
+          - backend: gles1_on_gles2
+            egl: "1"
+          - backend: gles1_native
+            egl: "1"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -199,12 +31,16 @@ jobs:
           github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2 libgles1 libgles2
           chmod +x emulator/HyperHLE
-      - run: python3 dev-scripts/compatibility/probe-gameplay.py iphone-4s skip --heap-option
+      - name: Capture the first playable level
+        env:
+          SDL_VIDEO_X11_FORCE_EGL: ${{ matrix.egl }}
+          BACKEND: ${{ matrix.backend }}
+        run: python3 dev-scripts/compatibility/probe-gameplay.py iphone-4s skip --heap-option --backend "$BACKEND"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: explore-first-level
+          name: animation-${{ matrix.backend }}
           path: results/
           if-no-files-found: error

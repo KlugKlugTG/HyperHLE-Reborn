@@ -1,5 +1,6 @@
 """Capture the cutscenes and first interactive level on a GitHub runner."""
 
+import argparse
 import importlib
 import json
 import os
@@ -12,7 +13,7 @@ display = importlib.import_module("run-display-geometry")
 ROOT = compatibility.ROOT
 
 
-def main(profile, video, use_heap_option):
+def main(profile, video, use_heap_option, backend):
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise SystemExit("Game probes require GitHub Actions.")
     games = json.loads((ROOT / "dev-scripts/compatibility/games.json").read_text())
@@ -41,6 +42,8 @@ def main(profile, video, use_heap_option):
         opts = ["--device-family=" + profile]
         if use_heap_option:
             opts.append("--zero-memory-on-alloc")
+        if backend:
+            opts.append("--gles1=" + backend)
         result = display.capture(
             out, temp, ipa, profile, steps, opts,
             flags={"TOUCHHLE_TRACE_OPEN": "1"},
@@ -50,4 +53,10 @@ def main(profile, video, use_heap_option):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], "--heap-option" in sys.argv[3:])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("profile")
+    parser.add_argument("video", choices=("skip", "watch"))
+    parser.add_argument("--heap-option", action="store_true")
+    parser.add_argument("--backend")
+    args = parser.parse_args()
+    main(args.profile, args.video, args.heap_option, args.backend)
