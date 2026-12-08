@@ -185,6 +185,19 @@ jobs:
               -e 'end run' "$1" "$2" "$3" "$4" "$5" 2>>"$OUT/ax.log"
           }
 
+          move_window() {
+            # move_window PROCESS X Y - position only. The emulator window is
+            # deliberately NOT resized: Accessibility-driven resizes break the
+            # EAGL presenter on this runner's Apple Software Renderer (the
+            # window then shows only stale/black frames, while an unresized
+            # window presents the game fine). System Information and Terminal
+            # are normal AppKit apps and resize safely with place_window.
+            osascript \
+              -e 'on run {pname, px, py}' \
+              -e 'tell application "System Events" to tell process pname to set position of window 1 to {px as integer, py as integer}' \
+              -e 'end run' "$1" "$2" "$3" 2>>"$OUT/ax.log"
+          }
+
           window_count() {
             osascript -e "tell application \"System Events\" to tell process \"$1\" to count of windows" \
               2>/dev/null || echo 0
@@ -206,11 +219,10 @@ jobs:
           MENU_H=25
           EMU_X=20
           EMU_Y=$((MENU_H + 16))
-          EMU_W=$((SW * 56 / 100))
-          if [ "$EMU_W" -lt 360 ]; then EMU_W=360; fi
-          # The guest renders at 480x320 (no scale-hack, see below); keep the
-          # upscale to ~1.7x max so the picture stays reasonably crisp.
-          if [ "$EMU_W" -gt 820 ]; then EMU_W=820; fi
+          # The emulator window keeps its SDL-created size (480x320 guest
+          # content; it must not be resized, see move_window) and is only
+          # positioned, so the right-hand column starts just after it.
+          EMU_W=480
           # 3:2 landscape game content plus a ~28pt title bar.
           EMU_FRAME_H=$((EMU_W * 2 / 3 + 28))
           MAX_H=$((SH - EMU_Y - 16))
@@ -291,7 +303,7 @@ jobs:
           for _ in $(seq 1 120); do
             n="$(window_count 'HyperHLE')"
             if printf '%s' "$n" | grep -Eq '^[0-9]+$' && [ "$n" -ge 1 ]; then
-              if place_window 'HyperHLE' "$EMU_X" "$EMU_Y" "$EMU_W" "$EMU_FRAME_H"; then
+              if move_window 'HyperHLE' "$EMU_X" "$EMU_Y"; then
                 EMU_PLACED=1
               fi
               osascript -e 'tell application "System Events" to tell process "HyperHLE" to set frontmost to true' || true
@@ -321,8 +333,8 @@ jobs:
             sleep 1.2
             screencapture -C -x "$(printf '%s/desktop-step%02d.png' "$SHOTS" "$i")" \
               >>"$OUT/screencapture-still.log" 2>&1 || true
-            # The game may rotate/resize its window; keep the layout tidy.
-            place_window 'HyperHLE' "$EMU_X" "$EMU_Y" "$EMU_W" "$EMU_FRAME_H" || true
+            # The game may move its window; keep the layout tidy.
+            move_window 'HyperHLE' "$EMU_X" "$EMU_Y" || true
           done
 
           # --- Wait for the tap script --------------------------------------
@@ -408,6 +420,45 @@ jobs:
           PYCODE
 
           exit "$TAP_RC"
+
+      # TEMPORARY: bigger-native-window candidates. The drive run positions
+      # the default 480x320 window without resizing it (resizes break the
+      # presenter); these probes check whether --screen-size can give the demo
+      # a larger window without an Accessibility resize.
+      - name: Probe bigger window sizes
+        if: always() && !cancelled()
+        run: |
+          set -uo pipefail
+          OUT="$RUNNER_TEMP/desktop-demo"
+          PROBES="$OUT/probes"
+          mkdir -p "$PROBES"
+          BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
+          IPA="$RUNNER_TEMP/game.ipa"
+
+          probe() { # name wait_seconds emulator-args...
+            local name="$1" wait_s="$2"
+            shift 2
+            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
+            sleep 1
+            echo "=== probe: $name ==="
+            "$BIN" "$@" >"$PROBES/$name.log" 2>&1 &
+            local pid=$!
+            sleep "$wait_s"
+            local alive=no
+            if kill -0 "$pid" 2>/dev/null; then alive=yes; fi
+            screencapture -C -x "$PROBES/$name.png" 2>/dev/null || true
+            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
+            kill -9 "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
+          }
+
+          echo "probe results" > "$PROBES/summary.txt"
+          probe gd-ss-1024x768 24 "$IPA" --no-fullscreen --no-error-popup \
+            --skip-launch-image --landscape-right --screen-size=768x1024
+          probe gd-ss-960x640 24 "$IPA" --no-fullscreen --no-error-popup \
+            --skip-launch-image --landscape-right --screen-size=640x960
+          cat "$PROBES/summary.txt"
 
       - name: Summarise the capture
         if: always()
@@ -495,7 +546,13 @@ jobs:
           mkdir -p "$DEST"
           cp -R "$OUT/desktop-shots" "$DEST/desktop-shots" 2>/dev/null || true
           cp -R "$OUT/tap" "$DEST/tap" 2>/dev/null || true
+          cp -R "$OUT/probes" "$DEST/probes" 2>/dev/null || true
           rm -f "$DEST"/tap/*.mov "$DEST"/*.mov 2>/dev/null || true
+          for big in "$DEST/probes"/*.log; do
+            if [ -f "$big" ] && [ "$(wc -c < "$big")" -gt 400000 ]; then
+              head -c 400000 "$big" > "$big.trim" && mv "$big.trim" "$big"
+            fi
+          done
           for big in "$DEST/probes"/*.log; do
             if [ -f "$big" ] && [ "$(wc -c < "$big")" -gt 400000 ]; then
               head -c 400000 "$big" > "$big.trim" && mv "$big.trim" "$big"
