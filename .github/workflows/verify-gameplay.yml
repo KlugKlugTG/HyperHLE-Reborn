@@ -23,7 +23,7 @@ jobs:
       source: ${{ steps.source.outputs.ref }}
     steps:
       - id: source
-        run: echo "ref=3d22953c57d7a0b5f727e235c8f8cb0bc1c9a4b1" >> "$GITHUB_OUTPUT"
+        run: echo "ref=973f01ab412727ff93a19c7d8e7eea99acfe9f38" >> "$GITHUB_OUTPUT"
 
   build:
     needs: revision
@@ -184,7 +184,8 @@ jobs:
           path: results/
           if-no-files-found: error
 
-  explore-first-level:
+  shader-first-level:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -195,16 +196,17 @@ jobs:
         with:
           name: display-emulator
           path: emulator
-          run-id: "48117032216"
-          github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2 libegl1 libegl-mesa0 libegl-dev libgles-dev
           chmod +x emulator/HyperHLE
-      - run: python3 dev-scripts/compatibility/probe-gameplay.py iphone-4s skip --heap-option
+      - env:
+          SDL_VIDEO_X11_FORCE_EGL: "1"
+          SDL_VIDEO_EGL_DRIVER: libEGL.so.1
+        run: python3 dev-scripts/compatibility/probe-gameplay.py iphone-4s skip --shader
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: explore-first-level
+          name: first-level-iphone-4s-gles2
           path: results/
           if-no-files-found: error
