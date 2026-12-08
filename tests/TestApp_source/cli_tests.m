@@ -3470,6 +3470,8 @@ int test_ungetc() {
   char buf[4];
   memset(buf, '\0', 4);
   size_t read = fread(buf, 1, 3, file);
+  long position = ftell(file);
+  int next = fgetc(file);
   fclose(file);
   if (read != 3) {
     return -4;
@@ -3477,6 +3479,32 @@ int test_ungetc() {
   if (strcmp(buf, "baa") != 0) {
     return -5;
   }
+  if (position != 3 || next != EOF) {
+    return -6;
+  }
+  return 0;
+}
+
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/fread.3.html
+int test_fread_consumes_pushback_as_items(void) {
+  FILE *file = fopen("test_ungetc", "rb");
+  if (file == NULL)
+    return -1;
+  if (fgetc(file) != 'a' || fgetc(file) != 'a' ||
+      ungetc('b', file) != 'b' || ungetc('c', file) != 'c') {
+    fclose(file);
+    return -2;
+  }
+  char buf[2] = {0};
+  size_t items = fread(buf, sizeof(buf), 1, file);
+  long position = ftell(file);
+  int next = fgetc(file);
+  int end = fgetc(file);
+  fclose(file);
+  if (items != 1 || buf[0] != 'c' || buf[1] != 'b')
+    return -3;
+  if (position != 2 || next != 'a' || end != EOF)
+    return -4;
   return 0;
 }
 
@@ -7954,6 +7982,7 @@ struct {
     FUNC_DEF(test_swprintf),
     FUNC_DEF(test_realpath),
     FUNC_DEF(test_ungetc),
+    FUNC_DEF(test_fread_consumes_pushback_as_items),
     FUNC_DEF(test_fscanf),
     XFUNC_DEF(test_fscanf_new),
     FUNC_DEF(test_CFStringFind),
