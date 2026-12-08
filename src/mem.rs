@@ -589,12 +589,8 @@ pub struct Mem {
 
     allocator: allocator::Allocator,
 
-    /// The flag to control if memory is zeroed out on free (`true`, default)
-    /// or on alloc (`false`).
-    ///
-    /// Selected legacy apps and `--zero-memory-on-alloc` set this to `false`.
-    /// Allocations are still reclaimed immediately; only scrubbing moves.
-    /// See [crate::Environment] for more info.
+    /// Clear heap bytes on free for debugging. By default they are cleared
+    /// when allocated again, and the allocator reclaims them immediately.
     pub(super) zero_memory_on_free: bool,
 
     /// HACK: 64 KiB backing region for null-page / OOB stub accesses, shared
@@ -708,7 +704,7 @@ impl Mem {
             bytes,
             null_segment_size: 0,
             allocator,
-            zero_memory_on_free: true,
+            zero_memory_on_free: false,
             null_page,
             oversize_null_reads: std::sync::Mutex::new(Vec::new()),
             oversize_null_write: Vec::new(),
@@ -1524,11 +1520,7 @@ impl Mem {
             .allocator
             .grow_in_place(old_ptr.to_bits(), old_size, size)
         {
-            // Mirror `alloc`: memory is only pre-zeroed when the allocator
-            // is configured to hand out zeroed memory; zero just the tail.
-            if self.zero_memory_on_free {
-                self.bytes_at_mut(old_ptr.cast(), grown_size)[old_size as usize..].fill(0);
-            }
+            self.bytes_at_mut(old_ptr.cast(), grown_size)[old_size as usize..].fill(0);
             log_dbg!(
                 "Reallocated in place {:?} ({:#x} -> {:#x} bytes)",
                 old_ptr,
@@ -1805,6 +1797,28 @@ mod mem_tests {
         let wild = &local as *const u64 as *const std::ffi::c_void;
         assert!(!mem.is_host_ptr_in_guest_mem(wild));
         assert_eq!(mem.host_ptr_to_guest_ptr(wild).to_bits(), 0);
+    }
+
+    #[test]
+    fn freed_heap_is_cleared_when_reused() {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(super::PAGE_SIZE);
+        let first: MutPtr<u8> = mem.alloc(32).cast();
+        let second: MutPtr<u8> = mem.alloc(32).cast();
+        mem.write(first, 0x12);
+        mem.bytes_at_mut(second, 32).fill(0xa5);
+        mem.free(second.cast());
+
+        assert!(!mem.is_known_allocation(second.to_bits()));
+        assert_eq!(mem.bytes_at(second, 32), &[0xa5; 32]);
+        assert_eq!(mem.alloc(32), second.cast());
+        assert_eq!(mem.bytes_at(second, 32), &[0; 32]);
+
+        mem.bytes_at_mut(second, 32).fill(0xa5);
+        mem.free(second.cast());
+        assert_eq!(mem.realloc(first.cast(), 64), first.cast());
+        assert_eq!(mem.read(first), 0x12);
+        assert_eq!(mem.bytes_at(second, 32), &[0; 32]);
     }
 
     #[test]

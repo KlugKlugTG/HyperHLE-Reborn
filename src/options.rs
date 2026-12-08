@@ -349,8 +349,7 @@ pub struct Options {
     /// `crate::mem::Mem::set_memory_limit`.
     pub memory_limit_mb: Option<u32>,
     /// Preserve freed heap bytes until reuse, zeroing on allocation instead.
-    /// Opt in for legacy apps that read freed objects during their cleanup.
-    /// This does not retain objects or prevent their storage from being reused.
+    /// Disable to clear freed memory immediately for debugging.
     pub zero_memory_on_alloc: bool,
     pub force_composition: bool,
     /// See [PresentMode]. Can also be set with the `TOUCHHLE_PRESENT_MODE`
@@ -581,7 +580,7 @@ impl Default for Options {
             performance_overlay_corner: PerformanceOverlayCorner::TopRight,
             fps_limit: Some(60.0),
             memory_limit_mb: None,
-            zero_memory_on_alloc: false,
+            zero_memory_on_alloc: true,
             force_composition: false,
             present_mode: std::env::var("TOUCHHLE_PRESENT_MODE")
                 .ok()
@@ -1124,13 +1123,13 @@ mod option_parsing_tests {
     use super::*;
 
     #[test]
-    fn preserving_freed_memory_is_opt_in_and_can_be_disabled() {
+    fn preserving_freed_memory_is_default_and_can_be_disabled() {
         let mut options = Options::default();
-        assert!(!options.zero_memory_on_alloc);
-        assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
         assert!(options.zero_memory_on_alloc);
         assert!(options.parse_argument("--zero-memory-on-free").unwrap());
         assert!(!options.zero_memory_on_alloc);
+        assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
+        assert!(options.zero_memory_on_alloc);
     }
 
     #[test]
