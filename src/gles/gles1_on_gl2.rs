@@ -921,24 +921,28 @@ impl GLES1OnGL2<'_> {
         }
     }
 
-    /// Resolve a client array's element-0 host pointer, mapping the bound
-    /// `GL_ARRAY_BUFFER` if `buffer_binding` is non-zero. Returns the raw host
-    /// pointer and, when a buffer was mapped, `true` so the caller can unmap.
+    /// Resolve a client array pointer or a byte offset into a mapped VBO.
+    /// Interleaved arrays share one mapping for their buffer object.
     unsafe fn resolve_array_base(
         pointer: *const GLvoid,
         buffer_binding: GLuint,
-    ) -> (*const u8, bool) {
-        if buffer_binding != 0 {
+        mappings: &mut [(GLuint, *const u8)],
+    ) -> *const u8 {
+        if buffer_binding == 0 {
+            return pointer.cast();
+        }
+        let base = if let Some((_, base)) = mappings.iter().find(|(id, _)| *id == buffer_binding) {
+            *base
+        } else {
             gl21::BindBuffer(gl21::ARRAY_BUFFER, buffer_binding);
             let mapped = gl21::MapBuffer(gl21::ARRAY_BUFFER, gl21::READ_ONLY) as *const u8;
             if mapped.is_null() {
-                gl21::BindBuffer(gl21::ARRAY_BUFFER, 0);
-                return (std::ptr::null(), false);
+                return std::ptr::null();
             }
-            (mapped.add(pointer as usize), true)
-        } else {
-            (pointer as *const u8, false)
-        }
+            *mappings.iter_mut().find(|(id, _)| *id == 0).unwrap() = (buffer_binding, mapped);
+            mapped
+        };
+        base.wrapping_add(pointer as usize)
     }
 
     /// Perform `GL_OES_matrix_palette` skinning on the CPU for vertex indices
@@ -1001,22 +1005,22 @@ impl GLES1OnGL2<'_> {
             return None;
         }
 
-        // Resolve all three source arrays to host pointers.
-        let (vertex_base, vertex_mapped) =
-            Self::resolve_array_base(vertex_pointer.cast_const(), vertex_buffer_binding as GLuint);
-        if vertex_base.is_null() {
-            return None;
-        }
-        let (weight_base, weight_mapped) =
-            Self::resolve_array_base(weight.pointer, weight.buffer_binding);
-        let (index_base, index_mapped) =
-            Self::resolve_array_base(index.pointer, index.buffer_binding);
-        if weight_base.is_null() || index_base.is_null() {
-            if vertex_mapped {
-                gl21::BindBuffer(gl21::ARRAY_BUFFER, vertex_buffer_binding as GLuint);
+        let mut mappings = [(0, std::ptr::null()); 3];
+        let [vertex_base, weight_base, index_base] = [
+            (vertex_pointer.cast_const(), vertex_buffer_binding as GLuint),
+            (weight.pointer, weight.buffer_binding),
+            (index.pointer, index.buffer_binding),
+        ]
+        .map(|(pointer, buffer)| Self::resolve_array_base(pointer, buffer, &mut mappings));
+        let unmap_buffers = || {
+            for (buffer, _) in mappings.into_iter().filter(|(buffer, _)| *buffer != 0) {
+                gl21::BindBuffer(gl21::ARRAY_BUFFER, buffer);
                 gl21::UnmapBuffer(gl21::ARRAY_BUFFER);
             }
             gl21::BindBuffer(gl21::ARRAY_BUFFER, old_array_buffer as GLuint);
+        };
+        if vertex_base.is_null() || weight_base.is_null() || index_base.is_null() {
+            unmap_buffers();
             return None;
         }
 
@@ -1078,19 +1082,7 @@ impl GLES1OnGL2<'_> {
             }
         }
 
-        if vertex_mapped {
-            gl21::BindBuffer(gl21::ARRAY_BUFFER, vertex_buffer_binding as GLuint);
-            gl21::UnmapBuffer(gl21::ARRAY_BUFFER);
-        }
-        if weight_mapped {
-            gl21::BindBuffer(gl21::ARRAY_BUFFER, weight.buffer_binding);
-            gl21::UnmapBuffer(gl21::ARRAY_BUFFER);
-        }
-        if index_mapped {
-            gl21::BindBuffer(gl21::ARRAY_BUFFER, index.buffer_binding);
-            gl21::UnmapBuffer(gl21::ARRAY_BUFFER);
-        }
-        gl21::BindBuffer(gl21::ARRAY_BUFFER, old_array_buffer as GLuint);
+        unmap_buffers();
 
         Some(out)
     }
