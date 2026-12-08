@@ -31,15 +31,46 @@ def inspect_symbols(ipa, temp, out):
             if candidates:
                 start, name = candidates[-1]
                 print(f"{addr:#x} {name}+{addr - start:#x}", file=report)
+            before, after = (320, 440) if addr == 0x12E1D8 else (96, 40)
             code = subprocess.run(
-                ["llvm-objdump", "--disassemble", "--symbolize-operands",
-                 f"--start-address={addr - 96:#x}", f"--stop-address={addr + 40:#x}", str(exe)],
+                ["llvm-objdump", "--disassemble", "--mattr=+v6,+vfp2", "--symbolize-operands",
+                 f"--start-address={addr - before:#x}", f"--stop-address={addr + after:#x}", str(exe)],
                 text=True, capture_output=True, check=False,
             )
             for line in code.stdout.splitlines():
                 match = re.match(r"\s*([0-9a-f]+):", line)
-                if match and addr - 96 <= int(match[1], 16) <= addr + 40:
+                if match and addr - before <= int(match[1], 16) <= addr + after:
                     print(line, file=report)
+        for command in (["llvm-objdump", "--macho", "--indirect-symbols", str(exe)],
+                        ["llvm-nm", "--undefined-only", str(exe)]):
+            data = subprocess.check_output(command, text=True, stderr=subprocess.STDOUT)
+            print(data, file=report)
+
+
+def trace_cutscene(out, temp, ipa, mode, device, debug):
+    options = ["--device-family=iphone-" + device]
+    steps = ["3:-", "23:0.50,0.318", "4:-", "3:0.965,0.05", "3:-", "8:-", "10:-"]
+    flags = {"TOUCHHLE_TRACE_OPEN": "1", "TOUCHHLE_STALL_DIAG": "1",
+             "TOUCHHLE_TRACE_DYNAMIC_CAST": "1", "TOUCHHLE_TRACE_UDF_REGS": "1"}
+    checks = ["--require-touch-delivery", "--require-frame-content"]
+    if not debug:
+        return display.capture(out, temp, ipa, mode, steps, options, flags=flags, checks=checks)
+
+    with (out / "debugger.log").open("w") as log:
+        debugger = subprocess.Popen([
+            "gdb-multiarch", "-nx", "-batch", "-ex", "set architecture arm",
+            "-ex", "set endian little", "-ex", "set tcp auto-retry on", "-ex",
+            "set tcp connect-timeout 40", "-ex", "target remote 127.0.0.1:1234",
+            "-ex", "continue", "-ex", "info registers", "-ex", "x/24wx $sp",
+            "-ex", "x/12i $lr-32", "-ex", "x/16wx $r4", "-ex", "x/16wx $r5",
+        ], stdout=log, stderr=subprocess.STDOUT)
+        try:
+            return display.capture(out, temp, ipa, mode, steps, options + ["--gdb=127.0.0.1:1234"],
+                                   flags=flags, checks=checks)
+        finally:
+            if debugger.poll() is None:
+                debugger.kill()
+            debugger.wait()
 
 
 def main(mode):
@@ -59,13 +90,8 @@ def main(mode):
         (out / "fixture.json").write_text(json.dumps({"url": url, "sha256": sha}) + "\n")
         if title == "thor":
             inspect_symbols(ipa, temp, out)
-            result = display.capture(
-                out, temp, ipa, mode,
-                ["3:-", "23:0.50,0.318", "4:-", "9:-", "25:-", "38:-", "14:-"],
-                ["--device-family=iphone-" + profile],
-                flags={"TOUCHHLE_TRACE_OPEN": "1", "TOUCHHLE_STALL_DIAG": "1"},
-                checks=["--require-touch-delivery", "--require-frame-content"],
-            )
+            device, variant = profile.split("-", 1)
+            result = trace_cutscene(out, temp, ipa, mode, device, variant == "debug")
         else:
             result = display.capture(
                 out, temp, ipa, "resized", game["steps"],

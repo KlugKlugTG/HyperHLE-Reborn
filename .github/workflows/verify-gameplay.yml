@@ -13,10 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - mode: thor-3gs
+          - mode: thor-3gs-skip
             artifact: display-emulator
             run: "48117032216"
-          - mode: thor-4s
+          - mode: thor-4s-debug
             artifact: display-emulator
             run: "48117032216"
           - mode: wispin-before
@@ -37,7 +37,7 @@ jobs:
           github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq llvm aria2 xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          sudo apt-get install -y -qq llvm gdb-multiarch aria2 xvfb xauth xdotool x11-utils imagemagick libsndio7.0
           chmod +x emulator/HyperHLE
       - env:
           MODE: ${{ matrix.mode }}

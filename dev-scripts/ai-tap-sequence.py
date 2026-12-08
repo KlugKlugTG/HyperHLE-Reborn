@@ -466,12 +466,6 @@ def main():
             print(line)
         return 1
 
-    if args.x11_resize:
-        subprocess.run(["xdotool", "windowmove", "--sync", str(hwnd), "0", "0"],
-                       check=True, timeout=10)
-        subprocess.run(["xdotool", "windowsize", "--sync", str(hwnd), *args.x11_resize],
-                       check=True, timeout=10)
-
     ok = True
     first_shot = None
     for n, step in enumerate(args.step):
@@ -485,6 +479,12 @@ def main():
             print(f"FAIL: emulator exited (code {proc.returncode}) before step {n}")
             ok = False
             break
+        if n == 0 and args.x11_resize:
+            subprocess.run(["xdotool", "windowmove", "--sync", str(hwnd), "0", "0"],
+                           check=True, timeout=10)
+            subprocess.run(["xdotool", "windowsize", "--sync", str(hwnd), *args.x11_resize],
+                           check=True, timeout=10)
+            time.sleep(0.5)
         shot = out / f"step{n:02d}.png"
         screenshot(hwnd, shot)
         if first_shot is None:
