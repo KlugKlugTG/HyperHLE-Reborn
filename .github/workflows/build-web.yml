@@ -59,6 +59,11 @@ jobs:
           key: emsdk-6.0.9
 
       - name: Build
+        env:
+          # Without an -O level emcc leaves the module unoptimised, which is
+          # both slow and huge (38 MB). -O2 runs wasm-opt and keeps the memory
+          # use within what the runner has.
+          TOUCHHLE_EMCC_FLAGS: "-O2 --strip-debug"
         run: |
           source "$HOME/emsdk/emsdk_env.sh"
           export CMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -68,6 +73,7 @@ jobs:
         run: |
           out=target/wasm32-unknown-emscripten/web
           mkdir -p site/dist
+          touch site/.nojekyll
           cp -r web/webdemo/. site/
           cp "$out/HyperHLE.js" site/dist/
           cp "$out/HyperHLE.wasm" site/dist/

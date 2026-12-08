@@ -3370,10 +3370,12 @@ fn glReadPixels(
     type_: GLenum,
     pixels: MutVoidPtr,
 ) {
+    let Some(px_count) = pixel_count_checked("glReadPixels", width, height) else {
+        return;
+    };
     with_ctx_and_mem(env, |gles, mem| {
         let pixels = {
-            let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
-            let size = image_size_estimate(pixel_count, format, type_);
+            let size = image_size_estimate(px_count, format, type_);
             mem.ptr_at_mut(pixels.cast::<u8>(), size).cast::<GLvoid>()
         };
         unsafe { gles.ReadPixels(x, y, width, height, format, type_, pixels) }
@@ -3687,6 +3689,22 @@ fn image_size_estimate(pixel_count: GuestUSize, format: GLenum, type_: GLenum) -
         GuestUSize::MAX
     })
 }
+/// Guest pixel count for an upload, or `None` when the app passed dimensions
+/// that could never describe a real image. Callers skip the call in that case;
+/// real hardware would just raise GL_INVALID_VALUE.
+fn pixel_count_checked(func: &str, width: GLsizei, height: GLsizei) -> Option<GuestUSize> {
+    if width <= 0 || height <= 0 {
+        log!("{}: ignoring non-positive size {}x{}", func, width, height);
+        return None;
+    }
+    match width.checked_mul(height).and_then(|n| GuestUSize::try_from(n).ok()) {
+        Some(n) => Some(n),
+        None => {
+            log!("{}: ignoring bogus size {}x{}", func, width, height);
+            None
+        }
+    }
+}
 fn texture_level_bytes(width: GLsizei, height: GLsizei, format: GLenum, type_: GLenum) -> u64 {
     if width <= 0 || height <= 0 {
         return 0;
@@ -3838,6 +3856,12 @@ fn glTexImage2D(
             }
         }
     }
+    // Some apps hand us garbage dimensions (Touch & Go, for one, asks for a
+    // 512x1140850688 texture). On a device that is just GL_INVALID_VALUE, so
+    // skip the upload instead of taking the emulator down with it.
+    let Some(px_count) = pixel_count_checked("glTexImage2D", width, height) else {
+        return;
+    };
     let guest_pixels = pixels;
     let fix_filter = env.options.fix_texture_min_filter && level == 0;
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
@@ -3846,8 +3870,7 @@ fn glTexImage2D(
         let pixels = if pixels.is_null() {
             std::ptr::null()
         } else {
-            let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
-            let size = image_size_estimate(pixel_count, format, type_);
+            let size = image_size_estimate(px_count, format, type_);
             mem.ptr_at(pixels.cast::<u8>(), size).cast::<GLvoid>()
         };
         gles.TexImage2D(
@@ -3928,9 +3951,11 @@ fn glTexSubImage2D(
     type_: GLenum,
     pixels: ConstVoidPtr,
 ) {
+    let Some(px_count) = pixel_count_checked("glTexSubImage2D", width, height) else {
+        return;
+    };
     with_ctx_and_mem(env, |gles, mem| unsafe {
-        let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
-        let size = image_size_estimate(pixel_count, format, type_);
+        let size = image_size_estimate(px_count, format, type_);
         let pixels = mem.ptr_at(pixels.cast::<u8>(), size).cast::<GLvoid>();
         gles.TexSubImage2D(
             target, level, xoffset, yoffset, width, height, format, type_, pixels,
