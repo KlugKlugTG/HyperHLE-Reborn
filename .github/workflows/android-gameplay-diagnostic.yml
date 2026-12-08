@@ -14,7 +14,7 @@ jobs:
     - name: Checkout HyperHLE
       uses: actions/checkout@main
       with:
-        ref: b5760445db5a4bea10df748f24a78fe29b31261e
+        ref: 973f01ab412727ff93a19c7d8e7eea99acfe9f38
         submodules: recursive
         fetch-depth: 0
 
@@ -156,10 +156,12 @@ jobs:
       run: |
         set -o pipefail
         df -h "$PWD"
+        mkdir -p target/x86_64-linux-android/release/deps
         cd android
         ../gradle/gradle-8.11.1/bin/gradle assembleRelease 2>&1 | tee ../build.log || {
           cd ..
           df -h "$PWD"
+          ls -ld target/x86_64-linux-android/release/deps || true
           bash dev-scripts/ci-annotate-build.sh build.log || true
           grep -nE 'NDK|ndk|error:|FAILED' build.log | tail -40 || true
           exit 1
