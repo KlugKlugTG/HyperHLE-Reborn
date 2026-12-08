@@ -156,6 +156,89 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # TEMPORARY: isolation probes for why the driven run's window shows
+      # black frames while an undriven probe window shows the GD menu.
+      #   P1 tapmini   - the real tap pipeline but one early screenshot-only
+      #                  step (capture at ~t=15s): early tap-env state.
+      #   P4 gd-tapenv - direct window + the tap script's extras
+      #                  (TOUCHHLE_TRACE_TOUCHES=1, --print-fps,
+      #                  --device-family=iphone-3gs) at t=16s, no video.
+      #   P3 gd-video  - plain window while screencapture -V video records,
+      #                  desktop shot at t=30s: does video black the window?
+      #   P2 gd-late   - plain window observed at t=45s, no load: does the
+      #                  window black out over time?
+      - name: Probe black-frame isolation matrix
+        if: always() && !cancelled()
+        run: |
+          set -uo pipefail
+          OUT="$RUNNER_TEMP/desktop-demo"
+          PROBES="$OUT/probes"
+          mkdir -p "$PROBES"
+          BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
+          IPA="$RUNNER_TEMP/game.ipa"
+          PY="$RUNNER_TEMP/tapvenv/bin/python"
+          pkill -f 'target/release/HyperHLE' 2>/dev/null || true
+          sleep 1
+
+          desktop_shot() { # shot-name
+            screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true
+          }
+          kill_emu() {
+            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
+            sleep 1
+          }
+          probe() { # name wait_seconds shot_name emulator-args...
+            local name="$1" wait_s="$2" shot="$3"
+            shift 3
+            echo "=== $name ===" | tee -a "$PROBES/summary.txt"
+            "$BIN" "$@" >"$PROBES/$name.log" 2>&1 &
+            local pid=$!
+            sleep "$wait_s"
+            desktop_shot "$shot"
+            local alive=no
+            kill -0 "$pid" 2>/dev/null && alive=yes
+            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
+            kill -9 "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            kill_emu
+          }
+
+          # P1: full tap pipeline, early screenshot-only step.
+          echo "=== P1 tapmini ===" | tee -a "$PROBES/summary.txt"
+          "$PY" dev-scripts/ai-tap-sequence.py "$IPA" \
+            --exe "$BIN" --cwd "$GITHUB_WORKSPACE" --out "$PROBES/tapmini" \
+            --final-wait 2 --step "15:-" \
+            >"$PROBES/tapmini-run.txt" 2>&1 &
+          P1_PID=$!
+          sleep 17
+          desktop_shot P1-tapmini-desktop
+          wait "$P1_PID" 2>/dev/null || true
+          kill_emu
+
+          # P4: tap-script flags/env without video.
+          export TOUCHHLE_TRACE_TOUCHES=1
+          probe gd-tapenv 16 P4-tapenv-desktop \
+            --no-fullscreen --no-error-popup --skip-launch-image --landscape-right \
+            --device-family=iphone-3gs --print-fps
+          unset TOUCHHLE_TRACE_TOUCHES
+
+          # P3: plain window while a full-desktop video records.
+          screencapture -C -k -x -V 55 "$PROBES/P3-video.mov" \
+            >"$PROBES/P3-video.log" 2>&1 &
+          P3_VID=$!
+          probe gd-video 30 P3-video-desktop \
+            --no-fullscreen --no-error-popup --skip-launch-image --landscape-right
+          kill "$P3_VID" 2>/dev/null || true
+          wait "$P3_VID" 2>/dev/null || true
+
+          # P2: plain window, late observation, no load.
+          probe gd-late 45 P2-late-desktop \
+            --no-fullscreen --no-error-popup --skip-launch-image --landscape-right
+
+          echo "--- tapmini run ---" >> "$PROBES/summary.txt"
+          tail -5 "$PROBES/tapmini-run.txt" >> "$PROBES/summary.txt" 2>/dev/null || true
+          cat "$PROBES/summary.txt"
+
       - name: Open the system info windows and drive the game
         env:
           TAP_STEPS: ${{ inputs.tap_steps || '30:- 4:0.5,0.5 6:- 4:0.5,0.5 3:0.5,0.5 6:- 3:0.5,0.5 3:0.5,0.5 3:0.5,0.5 5:-' }}
@@ -302,6 +385,7 @@ jobs:
           EMU_PLACED=0
           for _ in $(seq 1 120); do
             n="$(window_count 'HyperHLE')"
+            echo "placement: n=[$n]" >> "$OUT/ax.log"
             if printf '%s' "$n" | grep -Eq '^[0-9]+$' && [ "$n" -ge 1 ]; then
               if move_window 'HyperHLE' "$EMU_X" "$EMU_Y"; then
                 EMU_PLACED=1
@@ -420,45 +504,6 @@ jobs:
           PYCODE
 
           exit "$TAP_RC"
-
-      # TEMPORARY: bigger-native-window candidates. The drive run positions
-      # the default 480x320 window without resizing it (resizes break the
-      # presenter); these probes check whether --screen-size can give the demo
-      # a larger window without an Accessibility resize.
-      - name: Probe bigger window sizes
-        if: always() && !cancelled()
-        run: |
-          set -uo pipefail
-          OUT="$RUNNER_TEMP/desktop-demo"
-          PROBES="$OUT/probes"
-          mkdir -p "$PROBES"
-          BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
-          IPA="$RUNNER_TEMP/game.ipa"
-
-          probe() { # name wait_seconds emulator-args...
-            local name="$1" wait_s="$2"
-            shift 2
-            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
-            sleep 1
-            echo "=== probe: $name ==="
-            "$BIN" "$@" >"$PROBES/$name.log" 2>&1 &
-            local pid=$!
-            sleep "$wait_s"
-            local alive=no
-            if kill -0 "$pid" 2>/dev/null; then alive=yes; fi
-            screencapture -C -x "$PROBES/$name.png" 2>/dev/null || true
-            echo "$name alive=$alive" | tee -a "$PROBES/summary.txt"
-            kill -9 "$pid" 2>/dev/null || true
-            wait "$pid" 2>/dev/null || true
-            pkill -f 'target/release/HyperHLE' 2>/dev/null || true
-          }
-
-          echo "probe results" > "$PROBES/summary.txt"
-          probe gd-ss-1024x768 24 "$IPA" --no-fullscreen --no-error-popup \
-            --skip-launch-image --landscape-right --screen-size=768x1024
-          probe gd-ss-960x640 24 "$IPA" --no-fullscreen --no-error-popup \
-            --skip-launch-image --landscape-right --screen-size=640x960
-          cat "$PROBES/summary.txt"
 
       - name: Summarise the capture
         if: always()
