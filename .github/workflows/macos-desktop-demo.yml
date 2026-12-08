@@ -156,11 +156,10 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # TEMPORARY: --force-composition was the first flag that produced
-      # non-black game frames on this host (R2 in the previous run).
-      #   R4 tapforce - the real tap script with --force-composition.
-      #   R5 combo    - direct + force-composition + present-finish.
-      - name: Probe force-composition in tap context
+      # TEMPORARY: confirm --game-center-authenticated yields the clean
+      # GD menu (previous run's frames were blocked by the GC sign-in
+      # alert with its NO/YES buttons at the bottom).
+      - name: Probe Game Center sign-in suppression
         if: always() && !cancelled()
         run: |
           set -uo pipefail
@@ -169,41 +168,19 @@ jobs:
           mkdir -p "$PROBES"
           BIN="$GITHUB_WORKSPACE/target/release/HyperHLE"
           IPA="$RUNNER_TEMP/game.ipa"
-          PY="$RUNNER_TEMP/tapvenv/bin/python"
           pkill -f 'target/release/HyperHLE' 2>/dev/null || true
           sleep 1
-
-          desktop_shot() { screencapture -C -x "$PROBES/$1.png" 2>/dev/null || true; }
-          kill_emu() { pkill -f 'target/release/HyperHLE' 2>/dev/null || true; sleep 1; }
-
-          echo "=== R4 tapforce ===" | tee -a "$PROBES/summary.txt"
-          "$PY" dev-scripts/ai-tap-sequence.py "$IPA" \
-            --exe "$BIN" --cwd "$GITHUB_WORKSPACE" --out "$PROBES/tapr4" \
-            --final-wait 3 --step "20:-" \
-            -- --no-fullscreen --no-error-popup --skip-launch-image \
-               --landscape-right --fix-texture-min-filter --force-composition \
-            >"$PROBES/R4-run.txt" 2>&1 &
-          R4=$!
-          sleep 24; desktop_shot R4-t24
-          alive=no; kill -0 "$R4" 2>/dev/null && alive=yes
-          echo "R4 alive=$alive" | tee -a "$PROBES/summary.txt"
-          kill -9 "$R4" 2>/dev/null || true; wait "$R4" 2>/dev/null || true
-          kill_emu
-          echo "--- R4 run ---" >> "$PROBES/summary.txt"
-          tail -4 "$PROBES/R4-run.txt" >> "$PROBES/summary.txt" 2>/dev/null || true
-
-          echo "=== R5 combo ===" | tee -a "$PROBES/summary.txt"
           "$BIN" "$IPA" --no-fullscreen --no-error-popup \
             --skip-launch-image --landscape-right --fix-texture-min-filter \
-            --force-composition --present-finish >"$PROBES/R5.log" 2>&1 &
-          R5=$!
-          sleep 20; desktop_shot R5-t20
-          alive=no; kill -0 "$R5" 2>/dev/null && alive=yes
-          echo "R5 alive=$alive" | tee -a "$PROBES/summary.txt"
-          kill -9 "$R5" 2>/dev/null || true; wait "$R5" 2>/dev/null || true
-          kill_emu
-
-          cat "$PROBES/summary.txt"
+            --force-composition --game-center-authenticated \
+            >"$PROBES/G1.log" 2>&1 &
+          G1=$!
+          sleep 25
+          screencapture -C -x "$PROBES/G1-t25.png" 2>/dev/null || true
+          alive=no; kill -0 "$G1" 2>/dev/null && alive=yes
+          echo "G1 alive=$alive" | tee -a "$PROBES/summary.txt"
+          kill -9 "$G1" 2>/dev/null || true; wait "$G1" 2>/dev/null || true
+          pkill -f 'target/release/HyperHLE' 2>/dev/null || true
 
       - name: Open the system info windows and drive the game
         env:
@@ -307,7 +284,10 @@ jobs:
           # clearly has content (readback mode is unavailable on this ES2
           # backend; auto's fallback never kicked in). Forced composition
           # pushed real frames to the window in the present-path probe.
-          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right --fix-texture-min-filter --force-composition)
+          # --game-center-authenticated: without it GD pops its
+          # "Game Center sign in?" alert ~15-20s in, which blocks the menu
+          # and eats the centre taps (they land on the alert text).
+          tap_cmd+=(-- --no-fullscreen --no-error-popup --device-family=iphone-3gs --skip-launch-image --landscape-right --fix-texture-min-filter --force-composition --game-center-authenticated)
           echo "Launching: ${tap_cmd[*]}"
           "${tap_cmd[@]}" >"$OUT/tap-run.txt" 2>&1 &
           TAP_PID=$!
