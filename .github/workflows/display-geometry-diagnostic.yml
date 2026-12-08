@@ -23,7 +23,7 @@ jobs:
       source: ${{ steps.source.outputs.ref }}
     steps:
       - id: source
-        run: echo "ref=e3cb391e080d72338116b11b5383aafa13e5fbe8" >> "$GITHUB_OUTPUT"
+        run: echo "ref=f4e4edf2669acd560e74150ba9bfa4cd8de0d383" >> "$GITHUB_OUTPUT"
 
   build:
     needs: revision
@@ -99,31 +99,6 @@ jobs:
         with:
           name: display-${{ matrix.game }}
           path: results/${{ matrix.game }}/
-          if-no-files-found: error
-
-  probe-thor:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: HyperHLE_Linux_x86_64
-          path: emulator
-          run-id: "48068920886"
-          github-token: ${{ github.token }}
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
-          chmod +x emulator/HyperHLE
-      - run: python3 dev-scripts/compatibility/run-display-geometry.py thor --probe
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: display-thor-profile-probes
-          path: results/thor/
           if-no-files-found: error
 
   test-app:

@@ -51,7 +51,8 @@ def capture(out, temp, ipa, mode, steps, options=(), flags=None, checks=()):
             r"device family is chosen|UIScreen|GEOMETRY|PRESENT-GEOM|RBSIZE-DIAG|"
             r"(?:First |ROTATION-DIAG )glViewport|FBO-TRACE|renderbufferStorage:fromDrawable: "
             r"|first call \(app reached first frame\)|First present_renderbuffer|"
-            r"delivered to UIKit|SDL mouse-down|H\.264 video|FULLSCREEN-DIAG|panicked|Abort"
+            r"delivered to UIKit|SDL mouse-down|H\.264 video|DEVICE TYPE|"
+            r"EndOfStreamException|FULLSCREEN-DIAG|panicked|Abort"
         )
         unique = set()
         with log.open(errors="replace") as stream, (shots / "geometry.log").open("w") as summary:
@@ -106,6 +107,7 @@ def main(game_id, probe):
             results = [
                 capture(out, temp, ipa, "windowed",
                         ["3:-", "10:-", "9:-", "16:0.07,0.10", "5:-"],
+                        flags={"TOUCHHLE_TRACE_OPEN": "1"},
                         checks=[*visible, "--require-touch-delivery"]),
                 capture(out, temp, ipa, "composited", THOR_STEPS, ["--force-composition"]),
                 capture(out, temp, ipa, "ipad", THOR_STEPS, ["--device-family=ipad-2"]),
@@ -115,6 +117,11 @@ def main(game_id, probe):
             if any(not step.endswith(":-") for step in steps):
                 visible.append("--require-touch-delivery")
             results = [capture(out, temp, ipa, "windowed", steps, checks=visible)]
+            if game_id == "wispin":
+                results.append(capture(
+                    out, temp, ipa, "resized", steps,
+                    checks=[*visible, "--x11-resize", "1000", "750"],
+                ))
     (out / "exit-codes.json").write_text(json.dumps(results) + "\n")
     if any(results):
         raise SystemExit(1)

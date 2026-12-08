@@ -356,6 +356,7 @@ def main():
     p.add_argument("--out", default="tap-test-out")
     p.add_argument("--window-title", default="HyperHLE",
                    help="Fallback window title when --exe launches an emulator child")
+    p.add_argument("--x11-resize", nargs=2, metavar=("WIDTH", "HEIGHT"))
     p.add_argument("--step", action="append", default=[])
     p.add_argument("--final-wait", type=float, default=10.0)
     p.add_argument("--require-touch-delivery", action="store_true")
@@ -464,6 +465,10 @@ def main():
         for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-25:]:
             print(line)
         return 1
+
+    if args.x11_resize:
+        subprocess.run(["xdotool", "windowsize", "--sync", str(hwnd), *args.x11_resize],
+                       check=True, timeout=10)
 
     ok = True
     first_shot = None
