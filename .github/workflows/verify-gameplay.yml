@@ -1,0 +1,50 @@
+name: Gameplay and window diagnostics
+on:
+  push:
+    branches: [ci/display-geometry]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: thor-3gs
+            artifact: display-emulator
+            run: "48117032216"
+          - mode: thor-4s
+            artifact: display-emulator
+            run: "48117032216"
+          - mode: wispin-before
+            artifact: HyperHLE_Linux_x86_64
+            run: "48068920886"
+          - mode: wispin-after
+            artifact: display-emulator
+            run: "48117032216"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.artifact }}
+          path: emulator
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq llvm aria2 xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - env:
+          MODE: ${{ matrix.mode }}
+        run: python3 dev-scripts/compatibility/probe-gameplay.py "$MODE"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.mode }}
+          path: results/
+          if-no-files-found: error

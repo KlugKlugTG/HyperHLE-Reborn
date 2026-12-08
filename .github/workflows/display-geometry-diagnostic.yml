@@ -2,7 +2,7 @@ name: Display geometry diagnostics
 
 on:
   push:
-    branches: [ci/display-geometry]
+    branches: [ci/display-geometry-build]
 
 permissions:
   actions: read

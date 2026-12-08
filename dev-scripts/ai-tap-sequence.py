@@ -467,6 +467,8 @@ def main():
         return 1
 
     if args.x11_resize:
+        subprocess.run(["xdotool", "windowmove", "--sync", str(hwnd), "0", "0"],
+                       check=True, timeout=10)
         subprocess.run(["xdotool", "windowsize", "--sync", str(hwnd), *args.x11_resize],
                        check=True, timeout=10)
 
