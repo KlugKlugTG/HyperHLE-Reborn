@@ -1,0 +1,53 @@
+name: Gangstar Vegas Android baseline
+
+on:
+  push:
+    branches: [ci/gangstar-vegas]
+    paths: [.github/workflows/gangstar-vegas-android.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48145364960
+          name: gameplay-android-x86_64
+      - name: Install KVM access and fetch the fixture
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aria2
+          game_url='https://archive.org/download/iOSObscura/iOS%205/com.gameloft.gangstar4/gangstar4-%28com.gameloft.gangstar4%29-1.0.0-%28iOS_5.0%29-4487b3ee852a3bd071064020040a05df.ipa'
+          aria2c --max-connection-per-server=8 --split=8 --min-split-size=16M \
+            --timeout=45 --max-tries=6 --retry-wait=5 --summary-interval=30 \
+            --dir="$RUNNER_TEMP" --out=gangstar.ipa "$game_url"
+      - name: Capture the native Android run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: bash dev-scripts/compatibility/capture-gangstar-android.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gangstar-vegas-android-baseline
+          path: android-captures/
