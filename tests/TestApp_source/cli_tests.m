@@ -40,8 +40,10 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/sysctl.h>
 #include <sys/time.h>
 #include <sys/types.h>
+#include <sys/utsname.h>
 #include <time.h>
 #include <unistd.h>
 #include <wchar.h>
@@ -3204,6 +3206,22 @@ int test_strlcpy() {
   return 0;
 }
 
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/uname.3.html
+int test_uname_reports_guest_platform(void) {
+  struct utsname info;
+  memset(&info, 0, sizeof(info));
+  char machine[sizeof(info.machine)] = {0};
+  size_t size = sizeof(machine);
+  if (sysctlbyname("hw.machine", machine, &size, NULL, 0) != 0 ||
+      size < 2 || size > sizeof(machine) || machine[size - 1] != '\0')
+    return -1;
+  if (uname(&info) != 0 || strcmp(info.sysname, "Darwin") != 0)
+    return -2;
+  if (strncmp(info.machine, machine, sizeof(info.machine)) != 0)
+    return -3;
+  return 0;
+}
+
 int test_setlocale() {
   char *locale;
 
@@ -3452,6 +3470,8 @@ int test_ungetc() {
   char buf[4];
   memset(buf, '\0', 4);
   size_t read = fread(buf, 1, 3, file);
+  long position = ftell(file);
+  int next = fgetc(file);
   fclose(file);
   if (read != 3) {
     return -4;
@@ -3459,6 +3479,32 @@ int test_ungetc() {
   if (strcmp(buf, "baa") != 0) {
     return -5;
   }
+  if (position != 3 || next != EOF) {
+    return -6;
+  }
+  return 0;
+}
+
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/fread.3.html
+int test_fread_consumes_pushback_as_items(void) {
+  FILE *file = fopen("test_ungetc", "rb");
+  if (file == NULL)
+    return -1;
+  if (fgetc(file) != 'a' || fgetc(file) != 'a' ||
+      ungetc('b', file) != 'b' || ungetc('c', file) != 'c') {
+    fclose(file);
+    return -2;
+  }
+  char buf[2] = {0};
+  size_t items = fread(buf, sizeof(buf), 1, file);
+  long position = ftell(file);
+  int next = fgetc(file);
+  int end = fgetc(file);
+  fclose(file);
+  if (items != 1 || buf[0] != 'c' || buf[1] != 'b')
+    return -3;
+  if (position != 2 || next != 'a' || end != EOF)
+    return -4;
   return 0;
 }
 
@@ -7924,6 +7970,7 @@ struct {
     FUNC_DEF(test_strncpy),
     FUNC_DEF(test_strncat),
     FUNC_DEF(test_strlcpy),
+    FUNC_DEF(test_uname_reports_guest_platform),
     FUNC_DEF(test_setlocale),
     FUNC_DEF(test_strtoul),
     FUNC_DEF(test_strtol),
@@ -7935,6 +7982,7 @@ struct {
     FUNC_DEF(test_swprintf),
     FUNC_DEF(test_realpath),
     FUNC_DEF(test_ungetc),
+    FUNC_DEF(test_fread_consumes_pushback_as_items),
     FUNC_DEF(test_fscanf),
     XFUNC_DEF(test_fscanf_new),
     FUNC_DEF(test_CFStringFind),

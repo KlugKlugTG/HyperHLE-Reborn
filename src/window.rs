@@ -1876,7 +1876,7 @@ impl Window {
         // black. The app renders through its own EAGL context, so
         // `--prefer-gles2-context` applies to that one alone (see
         // `effective_eagl_api`).
-        let mut gl_ins = create_gles1_ctx_no_parent_stack(&mut window, options)
+        let mut gl_ins = create_gles1_ctx_no_parent_stack(&mut window, options, false)
             .or_else(|err| {
                 log!(
                     "Warning: could not create an OpenGL ES 1.1 context for the \
@@ -3436,7 +3436,7 @@ impl Window {
         // OpenGL ES expects bottom-to-top row order for image data, but our
         // image data will be top-to-bottom. A reflection transform compensates.
         let matrix = rotation.multiply(&Matrix::y_flip());
-        let (vx, vy, vw, vh) = self.viewport();
+        let (vx, vy, vw, vh) = self.gl_viewport();
         let viewport = (vx, vy + self.viewport_y_offset(), vw, vh);
 
         unsafe {
@@ -3633,12 +3633,23 @@ impl Window {
         )
     }
 
-    /// Get the region of the on-screen window (x, y, width, height) used to
-    /// display the app content.
+    /// Get the region of the drawable used to display the app content, in
+    /// top-left coordinates for SDL input.
     ///
     /// The scale and aspect ratio of this region depend on the host window and
     /// the desktop aspect-ratio setting; its orientation follows the guest app.
     pub fn viewport(&self) -> (u32, u32, u32, u32) {
+        self.viewport_in_drawable(self.window.drawable_size())
+    }
+
+    /// OpenGL uses the bottom-left origin. Converting the fitted rectangle
+    /// keeps input on the image when the two bars differ by one pixel.
+    pub fn gl_viewport(&self) -> (u32, u32, u32, u32) {
+        let drawable_size = self.window.drawable_size();
+        geometry::gl_viewport(self.viewport_in_drawable(drawable_size), drawable_size.1)
+    }
+
+    fn viewport_in_drawable(&self, drawable_size: (u32, u32)) -> (u32, u32, u32, u32) {
         let (app_width, app_height) = size_for_orientation_from_size(
             self.screen_size(),
             self.device_orientation,
@@ -3651,7 +3662,6 @@ impl Window {
         // backing-pixel rounding can leave the content a pixel off the ratio.
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
-            let drawable_size = self.window.drawable_size();
             if self.fullscreen {
                 return geometry::fit_viewport((app_width, app_height), drawable_size);
             }
@@ -3673,7 +3683,7 @@ impl Window {
 
         // Fit the actual drawable in windowed mode too: the compositor may
         // resize the window or give it more pixels than its logical size.
-        geometry::fit_viewport((app_width, app_height), self.window.drawable_size())
+        geometry::fit_viewport((app_width, app_height), drawable_size)
     }
 
     /// SDL mouse coordinates must use the same pixel space as the viewport.

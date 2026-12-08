@@ -12,8 +12,9 @@ View options:
 
     --preserve-aspect-ratio / --no-preserve-aspect-ratio
         On desktop systems, choose whether resizing a window preserves the
-        emulated display's aspect ratio. By default, the display stretches to
-        fill the window. The app picker also exposes this in Graphics settings.
+        emulated display's aspect ratio. By default, the display fits the
+        window with black bars where needed. Disable this option to stretch
+        the picture. The app picker also exposes this in Graphics settings.
 
     --landscape-left
     --landscape-right
@@ -265,18 +266,18 @@ Graphics driver options:
         This may be useful for troubleshooting graphics driver issues.
 
         --gles1=gles1_on_gl2 will use HyperHLE's GLES1-on-GL2 layer.
+        --gles1=gles1_on_gles2 will use HyperHLE's GLES1-on-GLES2 translator.
         --gles1=gles1_native will use native OpenGL ES 1.1.
 
         When this option isn't in use, HyperHLE will try each in order and use
-        the first one that works.
+        the first compatible implementation. Apps that import the matrix
+        palette entry points can use a translator when the native driver
+        lacks the extension.
 
 Debugging options:
     --zero-memory-on-alloc / --zero-memory-on-free
-        Zero heap bytes when allocating instead of when freeing them, for
-        legacy apps that read freed objects during cleanup. Freed allocations
-        are still reclaimed immediately and weak references are still cleared.
-        BackStab enables this through its bundled defaults. The second option
-        restores the usual zero-on-free policy for apps without older overrides.
+        Clear heap bytes on allocation (the default) or immediately on free.
+        Select the second option to diagnose apps that access freed memory.
 
     --ignore-main-runloop-stop / --no-ignore-main-runloop-stop
         Ignore CFRunLoopStop calls that would end the application's main run

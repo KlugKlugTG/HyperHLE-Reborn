@@ -738,66 +738,9 @@ impl Environment {
             ),
         }
 
-        let is_spore = bundle.bundle_identifier().starts_with("com.ea.spore");
-        let is_critter_crunch = bundle
-            .bundle_identifier()
-            .starts_with("com.capybaragames.CritterCrunch")
-            || bundle
-                .bundle_identifier()
-                .starts_with("com.go.starwave.CritterCrunch");
-        let is_geometry_dash = bundle
-            .bundle_identifier()
-            .starts_with("com.robtop.geometryjump");
-        let is_wheres_my_water = bundle.bundle_identifier() == "com.disney.SwampyGame";
-        let is_gravity_guy = bundle.bundle_identifier() == "com.miniclip.gravityguy";
-        // We always reset this flag depending on which game is launched.
-        mem.zero_memory_on_free = !is_spore
-            && !is_critter_crunch
-            && !is_geometry_dash
-            && !is_wheres_my_water
-            && !is_gravity_guy
-            && !options.zero_memory_on_alloc;
-        if options.zero_memory_on_alloc {
-            log!("Heap compatibility: preserving freed bytes until reuse; zeroing memory on allocation.");
-        }
-        if is_spore {
-            log!("Applying game-specific hack for Spore Origins: zeroing memory on alloc instead of free.");
-        }
-        if is_critter_crunch {
-            // Without this hack, every time a critter 'explodes',
-            // the game crashes with a null page access error.
-            log!("Applying game-specific hack for Critter Crunch: zeroing memory on alloc instead of free.");
-        }
-        if is_geometry_dash {
-            // Geometry Dash plays its music as FMOD streams fed from a memory
-            // buffer that the game frees as soon as createStream() has
-            // returned. Scrubbing freed memory (the default) therefore wipes
-            // the song out from under FMOD's streamer, which then decodes
-            // silence and the game retries loading the track, while one-shot
-            // samples — decoded before the buffer is freed — keep working.
-            // That is exactly the reported symptom: sound effects are audible,
-            // music never is. Real malloc leaves freed bytes in place until the
-            // chunk is reused, so zero on alloc instead, as for Spore Origins
-            // and Critter Crunch above.
-            log!("Applying game-specific hack for Geometry Dash: zeroing memory on alloc instead of free.");
-        }
-        if is_wheres_my_water {
-            // When a finger is lifted, Where's My Water's
-            // Widget_FingerCatcher::lostFingerHandled() walks a std::list
-            // through a node that has already been freed. With freed memory
-            // scrubbed, the node's `next` pointer reads as NULL and the walk
-            // loops forever on the null page, freezing the game on the first
-            // dig. Real malloc leaves the stale link in place.
-            log!("Applying game-specific hack for Where's My Water: zeroing memory on alloc instead of free.");
-        }
-        if is_gravity_guy {
-            // Gravity Guy reads memory it has already freed while the first
-            // level starts. With freed memory scrubbed, the camera usually
-            // races tens of thousands of points ahead within a few frames, so
-            // the player is never on screen and the tutorial never appears.
-            // Real malloc leaves the freed bytes in place. (This makes a good
-            // start much more likely but not certain yet.)
-            log!("Applying game-specific hack for Gravity Guy: zeroing memory on alloc instead of free.");
+        mem.zero_memory_on_free = !options.zero_memory_on_alloc;
+        if mem.zero_memory_on_free {
+            log!("Guest heap clearing on free is enabled.");
         }
         let mut executable = mach_o::MachO::load_from_bytes(
             &executable_bytes,
