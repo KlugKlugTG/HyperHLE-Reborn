@@ -69,8 +69,9 @@ a:hover { text-decoration: underline; }
 /* ---------- hero ---------- */
 
 .hero { padding: 72px 0 64px; }
-.hero-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
-.hero-tight { font-size: clamp(32px, 5vw, 52px); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 16px; }
+.hero-grid { display: grid; grid-template-columns: 1fr; gap: 48px; align-items: center; }
+.hero-tight { padding-bottom: 56px; }
+.hero h1 { font-size: clamp(34px, 4.4vw, 50px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.06; margin: 0 0 18px; }
 .hero-sub { font-size: 18px; color: var(--muted); max-width: 520px; margin-bottom: 26px; }
 .hero-cta { display: flex; gap: 12px; margin-bottom: 14px; }
 .hero-meta { font-size: 13.5px; color: var(--muted); }
