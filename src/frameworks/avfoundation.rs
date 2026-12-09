@@ -31,6 +31,7 @@ pub struct State {
     /// so this subclass-specific association can't live on the host object.
     pub av_player_layer_players: HashMap<id, id>,
     pub(crate) av_player_playbacks: HashMap<id, av_player::Playback>,
+    pub(crate) av_player_preparing_items: Vec<id>,
     pub(crate) av_player_layers_ready: HashSet<id>,
 }
 
