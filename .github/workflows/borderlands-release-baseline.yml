@@ -29,10 +29,13 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-            sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick llvm pulseaudio
+            sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick llvm pulseaudio libsndio-dev
       - name: Install Windows automation tools
         if: runner.os == 'Windows'
-        run: python -m pip install pillow pywin32
+        shell: bash
+        run: |
+          python -m pip install pillow pywin32
+          sed -i 's/win32gui.GetWindowThreadProcessId/win32process.GetWindowThreadProcessId/; /    import win32gui/a\    import win32process' dev-scripts/ai-tap-sequence.py
       - name: Download game and released emulator on the runner
         shell: bash
         run: |
@@ -48,6 +51,34 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
             --connect-timeout 25 --max-time 650 "$url" --output fixture/game.ipa
           sha256sum fixture/game.ipa
+      - name: Provide a Windows software OpenGL driver
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          gh release download 26.3.1 --repo pal1000/mesa-dist-win --pattern mesa3d-26.3.1-release-msvc.7z --output mesa.7z
+          7z x mesa.7z -omesa -y | Out-Null
+          $emulator = (Get-ChildItem -Path release -Recurse -Filter touchHLE.exe | Select-Object -First 1).DirectoryName
+          $driver = Get-ChildItem -Path mesa -Recurse -Filter opengl32.dll | Where-Object { $_.DirectoryName -match 'x64|x86_64' } | Select-Object -First 1
+          if (!$driver) { throw "64-bit Mesa driver missing" }
+          Copy-Item (Join-Path $driver.DirectoryName '*.dll') -Destination $emulator
+          "GALLIUM_DRIVER=llvmpipe" >> $env:GITHUB_ENV
+      - name: Inspect guest code near the startup stack and return handlers
+        if: runner.os == 'Linux' && matrix.version == 'v1.5.3'
+        run: |
+          unzip -p fixture/game.ipa 'Payload/*.app/XGame' > XGame
+          llvm-objdump --macho --objc-meta-data XGame > metadata.txt
+          grep -inE -C 2 'textFieldShouldReturn|textFieldDidEndEditing|alertView:.*(lickedButton|ismissWithButton)|[Mm]ovie.*(inish|tate)|Localytics' metadata.txt > capture/selectors.txt || true
+          awk '/(textFieldShouldReturn|textFieldDidEndEditing|alertView:.*(lickedButton|ismissWithButton))/ {want=3} want>0 {if ($1 == "imp") print $2; want--}' metadata.txt > addresses.txt
+          printf '%s\n' 0xeeb8c4 0xeeb90c 0xeeac68 0xeea694 0x6885d4 0x6c5de8 0x6cf238 0xefee08 0x6c6404 0xf58380 0xf588c0 0xf48a38 >> addresses.txt
+          for address in $(sort -u addresses.txt); do
+            if [[ "$address" =~ ^0x[0-9a-fA-F]+$ ]]; then
+              start=$(printf '0x%x' "$((address > 64 ? (address & ~3) - 64 : 0))")
+              stop=$(printf '0x%x' "$((address + 400))")
+              llvm-objdump -d --triple=armv7-apple-ios --start-address="$start" --stop-address="$stop" XGame > "capture/$address.txt"
+            fi
+          done
+          llvm-objdump --macho --indirect-symbols XGame | grep -Ei 'alc|AudioSession|movie|sem_|pthread' > capture/imports.txt || true
+          unzip -Z -1 fixture/game.ipa | grep -Ei 'startup|\.mp4$|\.mov$|[Ll]ocalytics|[Bb]lack[Ss]quare' > capture/assets.txt || true
       - name: Capture launch and menu
         shell: bash
         run: |
