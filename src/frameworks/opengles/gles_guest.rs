@@ -7069,30 +7069,30 @@ fn log_uniform_array_declarations(program: GLuint) {
     );
 }
 
-/// Last-resort fix-up: if a link still failed, parse varying names reported
-/// by ANGLE, Mesa, or Adreno, look their types up in the recorded fragment
-/// source and inject them into the vertex shader. The caller re-links
-/// afterwards.
+/// Parse the driver diagnostics for fragment inputs that have no vertex
+/// output. Drivers use different wording and capitalization. The varying
+/// name itself is case-sensitive and must come from the original line.
 fn parse_driver_reported_varying_names(info_log: &str) -> Vec<String> {
     let mut names = Vec::new();
     for line in info_log.lines() {
-        let marker = if line.contains("FRAGMENT varying")
-            && line.contains("does not match any VERTEX varying")
-        {
-            "FRAGMENT varying"
-        } else if line.contains("fragment shader input")
-            && line.contains("has no matching output in the previous stage")
-        {
-            "fragment shader input"
-        } else if line.contains(" not declared in output from previous stage") {
-            "input "
-        } else {
+        let lowercase = line.to_ascii_lowercase();
+        let Some(name_start) = [
+            ("fragment varying ", " does not match any vertex varying"),
+            (
+                "fragment shader input ",
+                " has no matching output in the previous stage",
+            ),
+            ("input ", " not declared in output from previous stage"),
+        ]
+        .into_iter()
+        .find_map(|(prefix, suffix)| {
+            let start = lowercase.find(prefix)? + prefix.len();
+            lowercase[start..].contains(suffix).then_some(start)
+        })
+        else {
             continue;
         };
-        let Some(index) = line.find(marker) else {
-            continue;
-        };
-        let rest = line[index + marker.len()..].trim_start();
+        let rest = line[name_start..].trim_start();
         let rest = rest.trim_start_matches(|c| matches!(c, '\'' | '"' | '`'));
         let name: String = rest
             .chars()
@@ -10433,6 +10433,12 @@ mod uniform_array_reconciliation_tests {
     fn fragment_varying_link_errors_are_parsed_for_adreno() {
         let log = "Error: input vAlpha not declared in output from previous stage.\n\
                    Error: Linking failed.";
+        assert_eq!(super::parse_driver_reported_varying_names(log), ["vAlpha"]);
+    }
+
+    #[test]
+    fn fragment_varying_link_errors_are_parsed_for_android_emulator() {
+        let log = "Fragment varying vAlpha does not match any vertex varying";
         assert_eq!(super::parse_driver_reported_varying_names(log), ["vAlpha"]);
     }
 
