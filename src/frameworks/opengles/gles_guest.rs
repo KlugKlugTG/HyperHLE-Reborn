@@ -344,6 +344,10 @@ where
     };
     let caller = std::panic::Location::caller();
     let trace = env.options.trace_gl_errors;
+    // With `--legacy-gles-buffers` the buffer calls behave as they did before
+    // the mapping rework: errors raised inside them never reached the app's
+    // glGetError, because that error queue did not exist for this path.
+    let legacy = buffer_mapping::legacy();
     let host = env.objc.borrow_mut::<EAGLContextHostObject>(current_ctx);
     let Some(context) = host.gles_ctx.as_deref_mut() else {
         return U::default();
@@ -370,10 +374,22 @@ where
     let result = match result {
         Ok(value) => value,
         Err(error) => {
-            shadow.record_error(error);
-            if trace {
-                log!("[--trace-gl-errors] buffer call reported glGetError() = {:#x} dispatched from {}:{}",
-                    error, caller.file(), caller.line());
+            if legacy {
+                log_dbg!(
+                    "buffer call reported glGetError() = {:#x}; suppressed \
+                     (--legacy-gles-buffers)",
+                    error
+                );
+                if trace {
+                    log!("[--trace-gl-errors] buffer call reported glGetError() = {:#x} dispatched from {}:{}",
+                        error, caller.file(), caller.line());
+                }
+            } else {
+                shadow.record_error(error);
+                if trace {
+                    log!("[--trace-gl-errors] buffer call reported glGetError() = {:#x} dispatched from {}:{}",
+                        error, caller.file(), caller.line());
+                }
             }
             U::default()
         }
@@ -383,7 +399,15 @@ where
         if error == gles11::NO_ERROR {
             break;
         }
-        shadow.record_error(error);
+        if legacy {
+            log_dbg!(
+                "buffer call reported glGetError() = {:#x}; suppressed \
+                 (--legacy-gles-buffers)",
+                error
+            );
+        } else {
+            shadow.record_error(error);
+        }
         if trace {
             log!("[--trace-gl-errors] buffer call reported glGetError() = {:#x} dispatched from {}:{}",
                 error, caller.file(), caller.line());
@@ -1310,7 +1334,19 @@ fn glBufferData(
     usage: GLenum,
 ) {
     with_ctx_mem_and_buffers(env, |gles, mem, shadow, objects| unsafe {
-        let buffer = buffer_mapping::binding(gles, target)?;
+        // The legacy behaviour forwarded the call whatever the binding was:
+        // a buffer object was not required for glBufferData to reach the
+        // driver, and the resulting driver error stayed out of the app's
+        // error queue (see `with_ctx_mem_and_buffers`).
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => Some(buffer),
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                None
+            }
+        };
         if size < 0 {
             return Err(gles11::INVALID_VALUE);
         }
@@ -1379,10 +1415,16 @@ fn glBufferData(
         };
         gles.BufferData(target, size as HostGLsizeiptr, data, usage);
         let error = gles.GetError();
-        if error != gles11::NO_ERROR {
+        // The legacy behaviour never inspected the driver's error state: a
+        // refused re-specification still let the app carry on with whatever
+        // storage it had, which is what the games written against Apple's
+        // forgiving drivers expect.
+        if error != gles11::NO_ERROR && !buffer_mapping::legacy() {
             return Err(error);
         }
-        objects.data(gles, mem, buffer, size, guest_data);
+        if let Some(buffer) = buffer {
+            objects.data(gles, mem, buffer, size, guest_data);
+        }
         if bound_buffer > 0 && size >= 0 {
             crate::gles::perf_overlay::record_gl_buffer_allocation(
                 shadow.resource_group_token,
@@ -1401,8 +1443,26 @@ fn glBufferSubData(
     data: ConstPtr<GLvoid>,
 ) {
     with_ctx_mem_and_buffers(env, |gles, mem, _shadow, objects| unsafe {
-        let buffer = buffer_mapping::binding(gles, target)?;
-        let range = objects.validate_sub_data(gles, target, buffer, offset, size)?;
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => Some(buffer),
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                None
+            }
+        };
+        // The old code never validated the range itself; the driver did. A
+        // failed validation must not stop the call in the legacy mode, only
+        // keep the shadow copy from being updated at a bogus offset.
+        let range = match buffer {
+            Some(buffer) => match objects.validate_sub_data(gles, target, buffer, offset, size) {
+                Ok(range) => Some(range),
+                Err(error) if !buffer_mapping::legacy() => return Err(error),
+                Err(_) => None,
+            },
+            None => None,
+        };
         let guest_data = data;
         debug_log_buffer_upload(gles, mem, "BufferSubData", target, offset, size, data);
         if crate::env_flag_cached!("TOUCHHLE_TRACE_DRAW")
@@ -1435,15 +1495,17 @@ fn glBufferSubData(
         };
         gles.BufferSubData(target, offset as HostGLintptr, size as HostGLsizeiptr, data);
         let error = gles.GetError();
-        if error != gles11::NO_ERROR {
+        if error != gles11::NO_ERROR && !buffer_mapping::legacy() {
             return Err(error);
         }
-        if !guest_data.is_null() {
-            objects.sub_data(
-                buffer,
-                range.start,
-                mem.bytes_at(guest_data.cast(), size as GuestUSize),
-            );
+        if let (Some(buffer), Some(range)) = (buffer, range) {
+            if !guest_data.is_null() {
+                objects.sub_data(
+                    buffer,
+                    range.start,
+                    mem.bytes_at(guest_data.cast(), size as GuestUSize),
+                );
+            }
         }
         Ok(())
     })
@@ -4792,7 +4854,17 @@ fn glGetBufferParameteriv(
     params: MutPtr<GLint>,
 ) {
     with_ctx_mem_and_buffers(env, |gles, mem, _shadow, objects| {
-        let buffer = buffer_mapping::binding(gles, target)?;
+        // A target with no bound buffer is an error the extension defines;
+        // the legacy mode let the driver raise it and answered the query.
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => buffer,
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                0
+            }
+        };
         if let Some(value) = objects.parameter(buffer, pname) {
             mem.write(params, value as GLint);
         } else {
@@ -4811,7 +4883,16 @@ fn glMapBufferOES(env: &mut Environment, target: GLenum, access: GLenum) -> MutP
 
 fn unmap_buffer(env: &mut Environment, target: GLenum, _oes: bool) -> GLboolean {
     with_ctx_mem_and_buffers(env, |gles, mem, _shadow, objects| {
-        let buffer = buffer_mapping::binding(gles, target)?;
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => buffer,
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                // Unmapping a target with no bound buffer was a no-op.
+                return Ok(gles11::TRUE);
+            }
+        };
         if trace_draw_enabled() && target == ARRAY_BUFFER {
             if let Some(mapping) = objects.mapping(buffer) {
                 if mapping.offset + mapping.length <= 4_194_304 {
@@ -8685,7 +8766,15 @@ fn glGetBufferParameteri64v(
     params: MutPtr<i64>,
 ) {
     with_ctx_mem_and_buffers(env, |gles, mem, _shadow, objects| {
-        let buffer = buffer_mapping::binding(gles, target)?;
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => buffer,
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                0
+            }
+        };
         if let Some(value) = objects.parameter(buffer, pname) {
             mem.write(params, value);
         } else {

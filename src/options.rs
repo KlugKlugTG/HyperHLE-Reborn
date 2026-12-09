@@ -441,6 +441,26 @@ pub struct Options {
     /// Enable with `--no-gles3` (the "No GLES 3" switch in the app picker's
     /// Settings > Graphics screen) or per-app via the options files.
     pub no_gles3: bool,
+    /// Emulate the pre-2026-11-24 buffer-object behaviour: `glMapBufferOES`
+    /// accepts any access mode, a buffer that is already mapped is re-mapped
+    /// instead of reporting `GL_INVALID_OPERATION`, a driver that refuses a
+    /// range mapping falls back to the guest mirror, unbinding/re-specifying
+    /// buffers never drops streamed data, and an unbalanced
+    /// `glUnmapBuffer*` succeeds silently. Driver errors raised inside those
+    /// buffer calls are not handed to the guest's `glGetError`.
+    ///
+    /// Games that stream geometry with `glMapBufferOES` (Gameloft's later
+    /// iPhone titles such as Gangstar Vegas, whose story-mode loader maps
+    /// vertex/index buffers on a worker context) rely on that leniency and go
+    /// black on the stricter behaviour: the strict path hands them a NULL
+    /// mapping, which they write through without checking, so nothing reaches
+    /// the GPU and the emulator logs nothing.
+    ///
+    /// Enable with `--legacy-gles-buffers` (the "Legacy GLES buffers" switch
+    /// in the app picker's Settings > Graphics screen), per-app via the
+    /// options files, or `TOUCHHLE_LEGACY_GLES_BUFFERS=1` for a quick test
+    /// without editing a settings file.
+    pub legacy_gles_buffers: bool,
     pub network_access: bool,
     /// Report a local Game Center player as signed in, without providing
     /// online Game Center services. Some games require this at startup.
@@ -609,6 +629,12 @@ impl Default for Options {
                 })
                 .unwrap_or(false),
             no_gles3: false,
+            legacy_gles_buffers: std::env::var("TOUCHHLE_LEGACY_GLES_BUFFERS")
+                .map(|value| {
+                    let value = value.trim();
+                    value != "0" && !value.is_empty()
+                })
+                .unwrap_or(false),
             network_access: false,
             game_center_authenticated: false,
             popup_errors: true,
@@ -960,6 +986,10 @@ impl Options {
             self.no_gles3 = true;
         } else if arg == "--gles3" {
             self.no_gles3 = false;
+        } else if arg == "--legacy-gles-buffers" {
+            self.legacy_gles_buffers = true;
+        } else if arg == "--no-legacy-gles-buffers" {
+            self.legacy_gles_buffers = false;
         } else if arg == "--allow-network-access" {
             self.network_access = true;
         } else if arg == "--no-network-access" {
@@ -1262,6 +1292,20 @@ mod option_parsing_tests {
 
         assert!(options.parse_argument("--gles3").unwrap());
         assert!(!options.no_gles3);
+    }
+
+    #[test]
+    fn legacy_gles_buffers_is_opt_in_and_can_be_disabled() {
+        let mut options = Options::default();
+        assert!(!options.legacy_gles_buffers);
+
+        assert!(options.parse_argument("--legacy-gles-buffers").unwrap());
+        assert!(options.legacy_gles_buffers);
+
+        assert!(options
+            .parse_argument("--no-legacy-gles-buffers")
+            .unwrap());
+        assert!(!options.legacy_gles_buffers);
     }
 
     #[test]

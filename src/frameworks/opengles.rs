@@ -14,6 +14,7 @@ mod eagl;
 mod gles_guest;
 mod software_vao;
 
+pub(crate) use buffer_mapping::set_legacy as set_legacy_gles_buffers;
 pub(crate) use gles_guest::{glBindFramebuffer, glViewport, with_ctx_and_mem};
 pub(crate) use eagl::forget_renderbuffer_drawables;
 

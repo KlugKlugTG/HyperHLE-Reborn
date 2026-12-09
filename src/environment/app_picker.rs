@@ -591,6 +591,9 @@ struct AppPickerDelegateHostObject {
     fix_movie_player: Option<bool>,
     /// `Some(..)` only when the user just flipped the "Fix text" switch.
     fix_text: Option<bool>,
+    /// `Some(..)` only when the user just flipped the "Legacy GLES buffers"
+    /// switch.
+    legacy_gles_buffers: Option<bool>,
     fps_limit_default: bool,
     fps_limit30: bool,
     fps_limit60: bool,
@@ -799,6 +802,11 @@ struct PickerSettings {
     /// options files; `Some(..)` is an explicit override from Settings >
     /// Graphics, including an explicit "off".
     no_gles3: Option<bool>,
+    /// `--legacy-gles-buffers`: use the lenient pre-rework emulation of
+    /// OpenGL ES buffer objects, for games whose streaming loaders assume a
+    /// buffer mapping cannot fail. `None` keeps the default storage policy,
+    /// `Some(..)` is an explicit choice from Settings > Graphics.
+    legacy_gles_buffers: Option<bool>,
     /// `None` leaves the FPS limit to the command line and the app-specific
     /// options files. `Some(..)` is an explicit choice from the Display
     /// section, which is re-emitted on every later launch.
@@ -841,6 +849,7 @@ impl PickerSettings {
             fix_movie_player: options.fix_movie_player.then_some(true),
             fix_text: options.fix_text.then_some(true),
             no_gles3: options.no_gles3.then_some(true),
+            legacy_gles_buffers: options.legacy_gles_buffers.then_some(true),
             // Both start as "untouched": the command line already sticks
             // around and the options files still get their say. Only the saved
             // settings file below can make these explicit.
@@ -901,6 +910,9 @@ impl PickerSettings {
                 "fix_movie_player" => set_bool_override(value, &mut settings.fix_movie_player),
                 "fix_text" => set_bool_override(value, &mut settings.fix_text),
                 "no_gles3" => set_bool_override(value, &mut settings.no_gles3),
+                "legacy_gles_buffers" => {
+                    set_bool_override(value, &mut settings.legacy_gles_buffers)
+                }
                 "fps_limit" => {
                     settings.fps_limit = FpsLimit::from_short_name(value);
                 }
@@ -955,6 +967,7 @@ impl PickerSettings {
              fix_movie_player={}\n\
              fix_text={}\n\
              no_gles3={}\n\
+             legacy_gles_buffers={}\n\
              fps_limit={}\n\
              memory_limit_mb={}\n\
              cheat_engine={}\n\
@@ -980,6 +993,7 @@ impl PickerSettings {
             optional_bool(self.fix_movie_player),
             optional_bool(self.fix_text),
             optional_bool(self.no_gles3),
+            optional_bool(self.legacy_gles_buffers),
             self.fps_limit.map_or("default", |limit| limit.short_name()),
             self.memory_limit_mb
                 .map_or_else(|| "default".to_string(), |mb| mb.to_string()),
@@ -1239,6 +1253,10 @@ const CLASSES: ClassExports = objc_classes! {
 - (())noGles3:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).no_gles3 = Some(switch_state);
+}
+- (())legacyGlesBuffers:(id)switch {
+    let switch_state: bool = msg![env; switch isSelected];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).legacy_gles_buffers = Some(switch_state);
 }
 - (())overlayModeFull {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).overlay_mode = Some(PerformanceOverlayMode::Full);
@@ -1655,6 +1673,7 @@ fn app_picker_inner(
     let mut quick_options_dladdr = picker_settings.dladdr;
     let mut quick_options_gles_native = picker_settings.gles_native;
     let mut quick_options_no_gles3 = picker_settings.no_gles3;
+    let mut quick_options_legacy_gles_buffers = picker_settings.legacy_gles_buffers;
     let mut device_state = DropdownState {
         selected: picker_settings.device_model_tag,
         ..Default::default()
@@ -2366,6 +2385,10 @@ fn app_picker_inner(
             quick_options_gles_native = gles_native || !crate::window::angle_backend_available();
         } else if let Some(no_gles3) = std::mem::take(&mut host_obj.no_gles3) {
             quick_options_no_gles3 = Some(no_gles3);
+        } else if let Some(legacy_gles_buffers) =
+            std::mem::take(&mut host_obj.legacy_gles_buffers)
+        {
+            quick_options_legacy_gles_buffers = Some(legacy_gles_buffers);
         } else if let Some(fullscreen) = std::mem::take(&mut host_obj.fullscreen) {
             quick_options_fullscreen = fullscreen;
         }
@@ -2421,6 +2444,7 @@ fn app_picker_inner(
         picker_settings.fix_movie_player = quick_options_fix_movie_player;
         picker_settings.fix_text = quick_options_fix_text;
         picker_settings.no_gles3 = quick_options_no_gles3;
+        picker_settings.legacy_gles_buffers = quick_options_legacy_gles_buffers;
         picker_settings.fps_limit = quick_options_fps_limit;
         picker_settings.memory_limit_mb = quick_options_memory_limit_mb;
         picker_settings.cheat_engine = quick_options_cheat_engine;
@@ -2580,6 +2604,11 @@ fn app_picker_inner(
     // survives an untouched switch.
     if let Some(enabled) = quick_options_no_gles3 {
         option_args.push(quick_options_no_gles3_argument(enabled).to_string());
+    }
+    // Same policy as the switch above: an untouched switch leaves any
+    // per-app `--legacy-gles-buffers` in the options files in charge.
+    if let Some(enabled) = quick_options_legacy_gles_buffers {
+        option_args.push(quick_options_legacy_gles_buffers_argument(enabled).to_string());
     }
     // Always passed explicitly (like `--trainer`/`--no-trainer`): the base
     // default is now OFF, so the switch has to be able to turn the native
@@ -5452,6 +5481,17 @@ fn setup_settings(
                 picker_settings.no_gles3.unwrap_or(false),
                 true,
             ),
+            // Old, lenient buffer-object emulation: glMapBufferOES accepts
+            // every access mode, re-maps a buffer that is still mapped and
+            // falls back to a CPU copy when the driver refuses a mapping. The
+            // strict default is what some streaming loaders (Gameloft's
+            // Gangstar Vegas story mode) cannot cope with.
+            SettingsRow::Toggle(
+                "Legacy GLES buffers",
+                "legacyGlesBuffers:",
+                picker_settings.legacy_gles_buffers.unwrap_or(false),
+                true,
+            ),
             SettingsRow::Toggle(
                 "May fix graphics issues",
                 "forceComposition:",
@@ -6651,6 +6691,14 @@ fn quick_options_no_gles3_argument(enabled: bool) -> &'static str {
     }
 }
 
+fn quick_options_legacy_gles_buffers_argument(enabled: bool) -> &'static str {
+    if enabled {
+        "--legacy-gles-buffers"
+    } else {
+        "--no-legacy-gles-buffers"
+    }
+}
+
 fn quick_options_fix_movie_player_argument(enabled: bool) -> &'static str {
     if enabled {
         "--fix-movie-player"
@@ -6823,6 +6871,38 @@ mod quick_options_no_gles3_tests {
         set_bool_override(optional_bool(setting), &mut setting);
         assert_eq!(setting, None);
 
+        set_bool_override("true", &mut setting);
+        assert_eq!(setting, Some(true));
+        set_bool_override("false", &mut setting);
+        assert_eq!(setting, Some(false));
+    }
+}
+
+#[cfg(test)]
+mod quick_options_legacy_gles_buffers_tests {
+    use super::*;
+
+    #[test]
+    fn switch_emits_explicit_arguments_both_ways() {
+        assert_eq!(
+            quick_options_legacy_gles_buffers_argument(true),
+            "--legacy-gles-buffers"
+        );
+        assert_eq!(
+            quick_options_legacy_gles_buffers_argument(false),
+            "--no-legacy-gles-buffers"
+        );
+    }
+
+    #[test]
+    fn the_saved_file_round_trips_all_three_states() {
+        assert_eq!(optional_bool(None), "default");
+        assert_eq!(optional_bool(Some(true)), "true");
+        assert_eq!(optional_bool(Some(false)), "false");
+
+        let mut setting = None;
+        set_bool_override(optional_bool(setting), &mut setting);
+        assert_eq!(setting, None);
         set_bool_override("true", &mut setting);
         assert_eq!(setting, Some(true));
         set_bool_override("false", &mut setting);
