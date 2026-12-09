@@ -4121,16 +4121,45 @@ impl Environment {
                                     && sp >= null_end
                                     && (sp as usize) < crate::mem::GUEST_MEMORY_SIZE
                                 {
+                                    // Dump the guest stack and the recent
+                                    // instruction stream: the saved frame
+                                    // records say which frame lost its r7.
+                                    let mut stack = String::new();
+                                    for i in 0..48u32 {
+                                        let addr = sp.wrapping_add(i * 4);
+                                        match self.read_guest_u32_fallible(addr) {
+                                            Some(word) => stack.push_str(&format!("{word:08x} ")),
+                                            None => stack.push_str("???????? "),
+                                        }
+                                    }
+                                    let mut recent = String::new();
+                                    let ring_end = std::sync::atomic::AtomicUsize::load(
+                                        &crate::environment::GUEST_PC_RING_IDX,
+                                        std::sync::atomic::Ordering::Relaxed,
+                                    );
+                                    for i in 0..32usize {
+                                        let slot = (ring_end + i) % 32;
+                                        let pc = std::sync::atomic::AtomicU32::load(
+                                            &crate::environment::GUEST_PC_RING[slot],
+                                            std::sync::atomic::Ordering::Relaxed,
+                                        );
+                                        if pc != 0 {
+                                            recent.push_str(&format!("{pc:08x} "));
+                                        }
+                                    }
                                     use std::sync::atomic::{AtomicUsize, Ordering};
                                     static REPORTS: AtomicUsize = AtomicUsize::new(0);
                                     if REPORTS.fetch_add(1, Ordering::Relaxed) < 10 {
                                         log_no_panic!(
                                             "Warning: r7 is already zero when calling {} from \
-                                             LR={:#x} (PC={:#x} SP={:#x}).",
+                                             LR={:#x} (PC={:#x} SP={:#x}). Stack from SP: {} \
+                                             Recent PCs: {}",
                                             host_symbol,
                                             regs[cpu::Cpu::LR],
                                             regs[cpu::Cpu::PC],
-                                            sp
+                                            sp,
+                                            stack.trim_end(),
+                                            recent.trim_end()
                                         );
                                     }
                                 }
