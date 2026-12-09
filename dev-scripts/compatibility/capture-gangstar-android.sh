@@ -39,3 +39,9 @@ done
 adb shell pidof "$package"
 adb logcat -d -s 'SDL/APP:*' > android-captures/hyperhle.log
 rg -F 'Identifier: com.gameloft.gangstar4' android-captures/hyperhle.log
+rg -F 'frame 60 reached' android-captures/hyperhle.log
+rg -F 'linked successfully after injecting driver-reported fragment-only varyings' \
+  android-captures/hyperhle.log
+if rg -i 'link failed:.*(fragment varying vAlpha|input vAlpha)' android-captures/hyperhle.log; then
+  exit 1
+fi
