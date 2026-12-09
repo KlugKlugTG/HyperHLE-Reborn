@@ -1,0 +1,60 @@
+name: Borderlands startup API comparison
+
+on:
+  push:
+    branches: [ci/borderlands-api-trace]
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 22
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ALSOFT_DRIVERS: "null"
+      TOUCHHLE_TRACE_MSGS: "1"
+      TOUCHHLE_TRACE_HOST_CALLS: "120000"
+      TOUCHHLE_STALL_DIAG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install capture tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio-dev llvm
+      - name: Download the fixture and both releases on the runner
+        run: |
+          curl -fLsS --retry 3 --retry-max-time 600 --connect-timeout 20 --max-time 600 \
+            https://archive.org/download/borderlands_legends_hd_1.1.3_ios_5.1/Borderlands_Legends_HD_1.1.3_ios_5.1.ipa -o game.ipa
+          sha256sum game.ipa
+          for version in v1.5.2 v1.5.3; do
+            gh release download "$version" --repo "$GITHUB_REPOSITORY" --pattern HyperHLE_Linux_x86_64.zip --output "$version.zip"
+            unzip -q "$version.zip" -d "$version"
+            chmod +x "$version/touchHLE"
+          done
+      - name: Trace both startups
+        run: |
+          for version in v1.5.2 v1.5.3; do
+            mkdir -p "results/$version"
+            xvfb-run -a -s '-screen 0 1280x960x24' python3 dev-scripts/ai-tap-sequence.py game.ipa \
+              --exe "$version/touchHLE" --cwd "$version" --out "results/$version" \
+              --step '3:-' --step '8:-' --step '12:-' --final-wait 5 \
+              -- --no-error-popup --overlay=off > "results/$version/tap.log" 2>&1 || cat "results/$version/tap.log"
+            grep -E 'MSGTRACE.*(AV|Movie|Audio|IOSAppDelegate)' "results/$version/emulator.log" | head -120 || true
+          done
+      - name: Locate launch and movie code in the guest
+        if: always()
+        run: |
+          unzip -p game.ipa 'Payload/*.app/XGame' > XGame
+          llvm-objdump --macho --objc-meta-data XGame > metadata.txt
+          grep -inE -C 2 'FMovieHelper|PlayMovie:|InitiateStartupSequence|OnMovieFinished|textFieldShouldReturn|didFinishLaunching|FirstOtherButton' metadata.txt > results/guest-selectors.txt || true
+          llvm-objdump --macho --indirect-symbols XGame | grep -Ei 'alc|AudioSession|AVPlayer|Movie|usleep|nanosleep' > results/guest-imports.txt || true
+          llvm-objdump -d --triple=armv7-apple-ios --start-address=0xf41500 \
+            --stop-address=0xf43600 XGame > results/guest-movie.txt
+          llvm-objdump --macho --section=__objc_selrefs XGame > results/guest-selrefs.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: borderlands-api-traces
+          path: results/
