@@ -4108,6 +4108,7 @@ impl Environment {
                                     regs[8], regs[9], regs[10], regs[11],
                                 ]
                             };
+                            let caller_lr = self.cpu.regs()[cpu::Cpu::LR];
                             let host_symbol: &'static str = self.dyld.svc_symbol(svc);
                             // Diagnostic: r7 is the guest's frame
                             // pointer. Seeing it at zero *before* a host
@@ -4169,6 +4170,28 @@ impl Environment {
                                 f.call_from_guest(self);
                             }
                             self.replace_direct_guest_call(previous_origin);
+                            // Name the host function that breaks the ARM
+                            // calling convention, whether or not the repair
+                            // below is allowed to run.
+                            {
+                                let r7_after = self.cpu.regs()[7];
+                                if r7_after != callee_saved_before[3] {
+                                    use std::sync::atomic::{AtomicUsize, Ordering};
+                                    static REPORTS: AtomicUsize = AtomicUsize::new(0);
+                                    if REPORTS.fetch_add(1, Ordering::Relaxed) < 24 {
+                                        log_no_panic!(
+                                            "Warning: host function {} called from \
+                                             LR={:#x} changed r7 {:#x} -> {:#x} (control \
+                                             flow redirected: {}).",
+                                            host_symbol,
+                                            caller_lr,
+                                            callee_saved_before[3],
+                                            r7_after,
+                                            self.guest_control_flow_redirected
+                                        );
+                                    }
+                                }
+                            }
                             // A function that redirected control flow (a
                             // longjmp, a thrown C++ exception, a guest
                             // trampoline) sets the registers itself, so only
