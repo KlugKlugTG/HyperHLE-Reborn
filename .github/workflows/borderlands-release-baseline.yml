@@ -1,0 +1,73 @@
+name: Borderlands release comparison
+
+on:
+  push:
+    branches: [ci/borderlands-release-baseline]
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2022]
+        version: [v1.5.2, v1.5.3]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ matrix.version }}
+      SDL_VIDEO_WINDOW_POS: 35,35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install virtual display tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick
+      - name: Install Windows automation tools
+        if: runner.os == 'Windows'
+        run: python -m pip install pillow pywin32
+      - name: Download game and released emulator on the runner
+        shell: bash
+        run: |
+          mkdir -p release capture fixture
+          url=https://archive.org/download/borderlands_legends_hd_1.1.3_ios_5.1/Borderlands_Legends_HD_1.1.3_ios_5.1.ipa
+          flavor=Linux
+          if [[ "$RUNNER_OS" == Windows ]]; then flavor=Windows; fi
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "HyperHLE_${flavor}_x86_64.zip" --output release.zip
+          unzip -q release.zip -d release
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+            --connect-timeout 25 --max-time 650 "$url" --output fixture/game.ipa
+          sha256sum fixture/game.ipa
+      - name: Capture launch and menu
+        shell: bash
+        run: |
+          exe=$(find release -type f \( -name HyperHLE -o -name HyperHLE.exe \) -print -quit)
+          test -n "$exe"
+          args=(python dev-scripts/ai-tap-sequence.py fixture/game.ipa --exe "$exe" \
+            --cwd "$(dirname "$exe")" --out capture \
+            --step '3:-' --step '10:-' --step '15:-' --step '20:-' --step '20:0.75,0.715' \
+            --final-wait 8 -- --no-error-popup --overlay=off)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            chmod +x "$exe"
+            export ALSOFT_DRIVERS=null
+            xvfb-run -a -s '-screen 0 1280x960x24' "${args[@]}"
+          else
+            "${args[@]}"
+          fi
+      - name: Record launch markers
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f capture/emulator.log ]]; then
+            tail -60 capture/emulator.log | cut -c 1-330
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: borderlands-${{ matrix.version }}-${{ runner.os }}
+          path: capture/
