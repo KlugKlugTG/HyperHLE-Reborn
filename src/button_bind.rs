@@ -1314,7 +1314,9 @@ fn load_entry_in(
 /// Rewrites the bindings file, keeping the other apps' lines untouched. An
 /// app with no markers simply loses its line.
 fn save(ui: &Ui) {
-    if ui.app_id.is_empty() {
+    // Unit tests drive the UI through the same code paths, which must not
+    // rewrite the user's real bindings file; tests call `save_to` instead.
+    if ui.app_id.is_empty() || cfg!(test) {
         return;
     }
     save_to(ui, &bindings_path());
