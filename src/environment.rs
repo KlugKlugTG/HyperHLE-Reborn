@@ -2995,8 +2995,13 @@ impl Environment {
         let lr = regs[cpu::Cpu::LR];
         let null_end = self.mem.null_segment_size();
         let sp_is_bogus = sp < null_end || sp as usize >= crate::mem::GUEST_MEMORY_SIZE;
+        let n = REPORTS.fetch_add(1, Ordering::Relaxed) + 1;
 
-        if REPORTS.fetch_add(1, Ordering::Relaxed) < MAX_REPORTS {
+        // A corrupted stack pointer faults on every push and pop, so these
+        // reports arrive in the thousands and would bury everything else in
+        // the page's log buffer. Keep the first few in full and then a sparse
+        // sample: the whole point is that one of them survives to be read.
+        if n <= MAX_REPORTS || n % 512 == 0 {
             log_no_panic!(
                 "Warning: guest memory fault at {:#x} (thumb={}, in a code section: {}). \
                  LR={:#x} SP={:#x} r0={:#x} r1={:#x} r2={:#x} r3={:#x} r7={:#x} cpsr={:#x}. \
@@ -3021,12 +3026,23 @@ impl Environment {
 
         if sp_is_bogus {
             let repaired = crate::mem::Mem::MAIN_THREAD_STACK_HIGH_END & !7;
-            log_no_panic!(
-                "Warning: the guest's stack pointer {:#x} is outside guest memory, so \
-                 every push and pop faults. Putting it back to {:#x} and continuing.",
-                sp,
-                repaired
-            );
+            if n <= MAX_REPORTS || n % 512 == 0 {
+                log_no_panic!(
+                    "Warning: the guest's stack pointer {:#x} is outside guest memory \
+                     (fault at {:#x}, LR={:#x}, r0={:#x} r1={:#x} r2={:#x} r3={:#x} \
+                     r7={:#x}); putting it back to {:#x}. Fault {} so far.",
+                    sp,
+                    pc,
+                    lr,
+                    regs[0],
+                    regs[1],
+                    regs[2],
+                    regs[3],
+                    regs[7],
+                    repaired,
+                    n
+                );
+            }
             self.cpu.regs_mut()[cpu::Cpu::SP] = repaired;
         }
     }

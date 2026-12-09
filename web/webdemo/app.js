@@ -27,7 +27,10 @@ let lastEngineActivity = 0;
 function log(text) {
   lastEngineActivity = Date.now();
   logLines.push(text);
-  if (logLines.length > 4000) logLines.splice(0, 1000);
+  // Keep a long tail: a guest that misbehaves can produce thousands of
+  // identical diagnostics in a couple of seconds, and the interesting ones
+  // are at the start.
+  if (logLines.length > 12000) logLines.splice(0, 3000);
   console.log(text);
 }
 
