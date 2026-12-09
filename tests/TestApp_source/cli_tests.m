@@ -74,6 +74,115 @@ int test_CFBitVector_operations(void);
 
 extern NSString *const NSDefaultRunLoopMode;
 
+@interface NSURL (AVPlayerItemStatusTest)
++ (instancetype)fileURLWithPath:(NSString *)path;
+@end
+
+@interface AVPlayerItem : NSObject
+- (instancetype)initWithURL:(NSURL *)url;
+- (NSInteger)status;
+- (void)addObserver:(id)observer
+         forKeyPath:(NSString *)keyPath
+            options:(NSUInteger)options
+            context:(void *)context;
+- (void)removeObserver:(id)observer forKeyPath:(NSString *)keyPath;
+@end
+
+@interface AVPlayer : NSObject
+- (instancetype)initWithPlayerItem:(AVPlayerItem *)item;
+- (void)replaceCurrentItemWithPlayerItem:(AVPlayerItem *)item;
+@end
+
+@interface PlayerItemStatusObserver : NSObject {
+@public
+  NSUInteger changes;
+  NSInteger lastStatus;
+  BOOL matchingChangeValue;
+}
+@end
+
+@implementation PlayerItemStatusObserver
+- (void)observeValueForKeyPath:(NSString *)keyPath
+                     ofObject:(AVPlayerItem *)item
+                       change:(NSDictionary *)change
+                      context:(void *)context {
+  changes++;
+  lastStatus = [item status];
+  matchingChangeValue = [[change objectForKey:@"new"]
+      isEqual:[NSNumber numberWithInt:lastStatus]];
+}
+@end
+
+// https://developer.apple.com/documentation/avfoundation/avplayeritem/status-swift.property
+int test_AVPlayerItem_preparation(void) {
+  // Two mono 16-bit PCM frames at 8 kHz.
+  static const uint8_t wav[] = {
+      'R', 'I', 'F', 'F', 40, 0, 0, 0, 'W', 'A', 'V', 'E',
+      'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0, 1, 0,
+      0x40, 0x1f, 0, 0, 0x80, 0x3e, 0, 0, 2, 0, 16, 0,
+      'd', 'a', 't', 'a', 4, 0, 0, 0, 0, 0, 0, 0,
+  };
+  char path[1024];
+  const char *tmpdir = getenv("TMPDIR");
+  if (!tmpdir)
+    return -1;
+  const int length = snprintf(path, sizeof(path), "%s/player-item-status.wav", tmpdir);
+  if (length < 0 || (size_t)length >= sizeof(path))
+    return -1;
+  FILE *file = fopen(path, "wb");
+  if (!file)
+    return -2;
+  const size_t written = fwrite(wav, 1, sizeof(wav), file);
+  const int close_result = fclose(file);
+  if (written != sizeof(wav) || close_result != 0) {
+    unlink(path);
+    return -3;
+  }
+
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSString *filename = [NSString stringWithUTF8String:path];
+  NSURL *url = [NSURL fileURLWithPath:filename];
+  AVPlayerItem *item = [[AVPlayerItem alloc] initWithURL:url];
+  PlayerItemStatusObserver *observer = [PlayerItemStatusObserver new];
+  const NSUInteger initialAndNew = (1 << 2) | (1 << 0);
+  [item addObserver:observer forKeyPath:@"status" options:initialAndNew context:NULL];
+  AVPlayer *player = [[AVPlayer alloc] initWithPlayerItem:item];
+  int result = 0;
+  if ([item status] != 0 || observer->changes != 1 ||
+      observer->lastStatus != 0 || !observer->matchingChangeValue)
+    result = -4;
+  [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode
+                       beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+  if (!result && ([item status] != 1 || observer->changes != 2 ||
+                  observer->lastStatus != 1 || !observer->matchingChangeValue))
+    result = -5;
+
+  [item removeObserver:observer forKeyPath:@"status"];
+  NSURL *missingURL = [NSURL fileURLWithPath:
+      [NSString stringWithFormat:@"%@-missing", filename]];
+  AVPlayerItem *missing = [[AVPlayerItem alloc] initWithURL:missingURL];
+  observer->changes = 0;
+  [missing addObserver:observer forKeyPath:@"status" options:initialAndNew context:NULL];
+  [player replaceCurrentItemWithPlayerItem:missing];
+  if (!result && ([missing status] != 0 || observer->changes != 1 ||
+                  observer->lastStatus != 0 || !observer->matchingChangeValue))
+    result = -6;
+  [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode
+                       beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+  if (!result && ([missing status] != 2 || observer->changes != 2 ||
+                  observer->lastStatus != 2 || !observer->matchingChangeValue))
+    result = -7;
+
+  [missing removeObserver:observer forKeyPath:@"status"];
+  [player release];
+  [missing release];
+  [item release];
+  [observer release];
+  [pool drain];
+  unlink(path);
+  return result;
+}
+
 @interface ApplicationStorageProbe : UIApplication {
 @public
   void *engine;
@@ -104,6 +213,75 @@ int test_UIApplication_subclass_storage(void) {
     result = -3;
   [neighbour release];
   [app release];
+  return result;
+}
+
+@interface UITextField : UIControl
+- (void)setDelegate:(id)delegate;
+- (void)insertText:(NSString *)text;
+- (NSString *)text;
+- (BOOL)isEditing;
+@end
+
+@interface UIAlertView : UIView
+- (instancetype)initWithTitle:(NSString *)title
+                      message:(NSString *)message
+                     delegate:(id)delegate
+            cancelButtonTitle:(NSString *)cancelTitle
+            otherButtonTitles:(NSString *)otherTitle, ...;
+- (void)show;
+- (BOOL)isVisible;
+@end
+
+@interface TextAlertDelegate : NSObject {
+@public
+  BOOL allowReturn;
+  NSUInteger returnCount;
+  NSInteger clickedIndex;
+}
+@end
+
+@implementation TextAlertDelegate
+- (BOOL)textFieldShouldReturn:(UITextField *)field {
+  returnCount++;
+  return allowReturn && [[field text] isEqualToString:@"Profile"];
+}
+- (void)alertView:(UIAlertView *)alert clickedButtonAtIndex:(NSInteger)index {
+  clickedIndex = index;
+}
+@end
+
+// https://developer.apple.com/documentation/uikit/uitextfielddelegate/textfieldshouldreturn(_:)
+int test_UITextField_return_in_alert(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  TextAlertDelegate *delegate = [TextAlertDelegate new];
+  delegate->clickedIndex = -1;
+  UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Enter name"
+                                                 message:@""
+                                                delegate:delegate
+                                       cancelButtonTitle:@"Cancel"
+                                       otherButtonTitles:@"Save", nil];
+  UITextField *field = [[UITextField alloc]
+      initWithFrame:(CGRect){{0, 0}, {200, 30}}];
+  [field setDelegate:delegate];
+  [alert addSubview:field];
+  [alert show];
+  [field insertText:@"Profile\n"];
+  int result = 0;
+  if (delegate->returnCount != 1 || delegate->clickedIndex != -1 ||
+      ![alert isVisible] || ![field isEditing] ||
+      ![[field text] isEqualToString:@"Profile"])
+    result = -1;
+  delegate->allowReturn = YES;
+  [field insertText:@"\n"];
+  if (result == 0 &&
+      (delegate->returnCount != 2 || delegate->clickedIndex != 1 ||
+       [alert isVisible] || [field isEditing]))
+    result = -2;
+  [alert release];
+  [field release];
+  [delegate release];
+  [pool drain];
   return result;
 }
 
@@ -7989,6 +8167,8 @@ struct {
     FUNC_DEF(test_strcspn),
     FUNC_DEF(test_mbstowcs),
     FUNC_DEF(test_UIApplication_subclass_storage),
+    FUNC_DEF(test_AVPlayerItem_preparation),
+    FUNC_DEF(test_UITextField_return_in_alert),
     FUNC_DEF(test_c_locale_codecs_and_collation),
     FUNC_DEF(test_time_format_buffer_limits),
     FUNC_DEF(test_wide_numeric_prefixes),

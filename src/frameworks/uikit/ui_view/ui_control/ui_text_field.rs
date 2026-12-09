@@ -439,7 +439,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 // https://developer.apple.com/documentation/uikit/uikeyinput
 - (())insertText:(id)text {
     let text = ns_string::to_rust_string(env, text).into_owned();
-    insert_text(env, this, text);
+    handle_text(env, this, text);
 }
 
 - (())deleteBackward {
@@ -587,22 +587,23 @@ pub const CLASSES: ClassExports = objc_classes! {
 };
 
 pub fn handle_text(env: &mut Environment, text_field: id, text: String) {
-    // Android's IME sends the "done"/return action as text ending in a newline
-    // rather than as a separate return event. For an alert that is waiting for
-    // input, that means "the user finished typing": insert whatever came
-    // before the newline and confirm the alert.
+    // Some keyboards commit the text and the Return key in the same event.
     let (text, confirm) = match text.split_once('\n') {
-        Some((head, _)) if ui_alert_view::is_active_text_field(env, text_field) => {
-            (head.to_string(), true)
+        Some((head, _))
+            if text == "\n" || ui_alert_view::is_active_text_field(env, text_field) =>
+        {
+            (head.to_owned(), true)
         }
         _ => (text, false),
     };
+    retain(env, text_field);
     if !text.is_empty() {
         insert_text(env, text_field, text);
     }
     if confirm {
-        let _ = ui_alert_view::handle_return(env, text_field);
+        handle_return(env, text_field);
     }
+    release(env, text_field);
 }
 
 fn insert_text(env: &mut Environment, text_field: id, text: String) {
@@ -705,25 +706,23 @@ pub fn handle_backspace(env: &mut Environment, text_field: id) {
 }
 
 pub fn handle_return(env: &mut Environment, text_field: id) {
-    // An alert that is waiting for text has no buttons to tap: its return key
-    // stands in for the default button. See ui_alert_view::handle_return.
-    if crate::frameworks::uikit::ui_view::ui_alert_view::handle_return(env, text_field) {
-        return;
-    }
-
+    // A delegate can validate the input or dismiss its alert during Return.
+    retain(env, text_field);
     let delegate: id = env
         .objc
         .borrow::<UITextFieldHostObject>(text_field)
         .delegate;
-    if delegate != nil {
-        let isa: u32 = env.mem.read(delegate.cast());
-        if isa != 0 {
-            let sel: SEL = env
-                .objc
-                .register_host_selector("textFieldShouldReturn:".to_string(), &mut env.mem);
-            if msg![env; delegate respondsToSelector:sel] {
-                let _: () = msg![env; delegate textFieldShouldReturn:text_field];
-            }
+    let mut should_return = true;
+    if delegate != nil && env.mem.read(delegate.cast::<u32>()) != 0 {
+        let sel = env
+            .objc
+            .register_host_selector("textFieldShouldReturn:".to_string(), &mut env.mem);
+        if msg![env; delegate respondsToSelector:sel] {
+            should_return = msg![env; delegate textFieldShouldReturn:text_field];
         }
     }
+    if should_return {
+        ui_alert_view::handle_return(env, text_field);
+    }
+    release(env, text_field);
 }

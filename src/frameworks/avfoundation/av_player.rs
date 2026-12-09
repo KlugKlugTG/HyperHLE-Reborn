@@ -71,6 +71,10 @@ impl Default for AVAudioMixInputParametersHostObject {
 }
 impl HostObject for AVAudioMixInputParametersHostObject {}
 
+const AVPlayerItemStatusUnknown: i32 = 0;
+const AVPlayerItemStatusReadyToPlay: i32 = 1;
+const AVPlayerItemStatusFailed: i32 = 2;
+
 #[derive(Default)]
 struct AVPlayerItemHostObject {
     asset: id,
@@ -78,6 +82,7 @@ struct AVPlayerItemHostObject {
     current_time: CMTime,
     duration: CMTime,
     status: i32,
+    preparing: bool,
 }
 impl HostObject for AVPlayerItemHostObject {}
 
@@ -398,7 +403,47 @@ pub(crate) fn has_active_video(env: &mut Environment) -> bool {
         .any(|playback| playback.video.is_some() && playback.started_at.is_some())
 }
 
+fn prepare_item(env: &mut Environment, item: id) {
+    if item == nil {
+        return;
+    }
+    let host = env.objc.borrow_mut::<AVPlayerItemHostObject>(item);
+    if host.preparing || host.status != AVPlayerItemStatusUnknown {
+        return;
+    }
+    host.preparing = true;
+    // Notify on the main run loop after the caller has installed its player.
+    retain(env, item);
+    env.framework_state
+        .avfoundation
+        .av_player_preparing_items
+        .push(item);
+}
+
+fn finish_item_preparations(env: &mut Environment) {
+    let items = std::mem::take(&mut env.framework_state.avfoundation.av_player_preparing_items);
+    for item in items {
+        let asset = env.objc.borrow::<AVPlayerItemHostObject>(item).asset;
+        let playable = asset != nil && {
+            let host = env.objc.borrow::<AVAssetHostObject>(asset);
+            !host.tracks.is_empty() || host.duration.as_seconds() > 0.0
+        };
+        let status_key = ns_string::get_static_str(env, "status");
+        () = msg![env; item willChangeValueForKey:status_key];
+        let host = env.objc.borrow_mut::<AVPlayerItemHostObject>(item);
+        host.status = if playable {
+            AVPlayerItemStatusReadyToPlay
+        } else {
+            AVPlayerItemStatusFailed
+        };
+        host.preparing = false;
+        () = msg![env; item didChangeValueForKey:status_key];
+        release(env, item);
+    }
+}
+
 pub(crate) fn handle_players(env: &mut Environment) {
+    finish_item_preparations(env);
     let players: Vec<id> = env
         .framework_state
         .avfoundation
@@ -777,19 +822,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     if asset != nil {
         retain(env, asset);
     }
-    let (duration, playable) = if asset == nil {
-        (CMTime::default(), false)
+    let duration = if asset == nil {
+        CMTime::default()
     } else {
-        let asset_host = env.objc.borrow::<AVAssetHostObject>(asset);
-        let playable = !asset_host.tracks.is_empty() || asset_host.duration.as_seconds() > 0.0;
-        (asset_host.duration, playable)
+        env.objc.borrow::<AVAssetHostObject>(asset).duration
     };
     let host = env.objc.borrow_mut::<AVPlayerItemHostObject>(this);
     host.asset = asset;
     host.duration = duration;
     host.current_time = CMTime::from_seconds_f64(0.0);
-    // AVPlayerItemStatusReadyToPlay = 1, AVPlayerItemStatusFailed = 2.
-    host.status = if playable { 1 } else { 2 };
     this
 }
 
@@ -897,6 +938,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         retain(env, item);
     }
     env.objc.borrow_mut::<AVPlayerHostObject>(this).current_item = item;
+    prepare_item(env, item);
     this
 }
 
@@ -983,6 +1025,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     release(env, old);
     env.objc.borrow_mut::<AVPlayerHostObject>(this).current_item = item;
+    prepare_item(env, item);
 }
 
 // AVPlayerStatusReadyToPlay = 1
@@ -1137,16 +1180,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         .avfoundation
         .av_player_layer_players
         .insert(this, player);
-    if player != nil {
-        let item = env.objc.borrow::<AVPlayerHostObject>(player).current_item;
-        if item != nil && env.objc.borrow::<AVPlayerItemHostObject>(item).status == 0 {
-            let status_key = ns_string::get_static_str(env, "status");
-            () = msg![env; item willChangeValueForKey:status_key];
-            env.objc.borrow_mut::<AVPlayerItemHostObject>(item).status = 1;
-            () = msg![env; item didChangeValueForKey:status_key];
-        }
-    }
-
 }
 
 - (())dealloc {
