@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -24,6 +24,9 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
           sudo docker image prune -af || true
+          # emsdk, LLVM and the cargo cache need ~10 GB on their own; the
+          # preinstalled toolchains leave the runner with ~14 GB free.
+          df -h /
 
       - uses: actions/checkout@v4
         with:
