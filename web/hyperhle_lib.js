@@ -11,9 +11,13 @@ addToLibrary({
     // back to the page, which is what a "frozen" demo looks like.
     const state = touchhleYieldState;
     state.count++;
-    if (state.count % 60 === 1) {
+    // Both branches are rate-limited hard: a guest that yields thousands of
+    // times a second used to flood the page's log buffer (and the browser
+    // console) with nothing but these lines, which buried every diagnostic
+    // that mattered.
+    if (state.count % 600 === 1) {
       console.log(`[web] yield #${state.count} (asyncify state ${Asyncify.state})`);
-    } else if (Asyncify.state !== 0) {
+    } else if (Asyncify.state !== 0 && state.count % 600 === 301) {
       // 0 = Normal. Anything else means a previous yield hasn't finished
       // rewinding yet, and starting another one would throw.
       console.log(`[web] yield #${state.count} while asyncify state ${Asyncify.state}`);

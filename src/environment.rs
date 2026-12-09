@@ -2237,7 +2237,7 @@ impl Environment {
                 use std::sync::atomic::{AtomicU64, Ordering};
                 static LOOP_TICKS: AtomicU64 = AtomicU64::new(0);
                 let n = LOOP_TICKS.fetch_add(1, Ordering::Relaxed) + 1;
-                if n % 30 == 0 {
+                if n % 300 == 0 {
                     let pc = self.cpu.regs()[15];
                     let blocked = &self.threads[self.current_thread].blocked_by;
                     log!(
@@ -2975,6 +2975,62 @@ impl Environment {
         format!("bytes from {start:#x}: {}", out.trim_end())
     }
 
+    /// Report a guest load/store that fell outside guest memory, and repair
+    /// the stack pointer if that is what caused it.
+    ///
+    /// The portable interpreter cannot complete such an access, and dynarmic
+    /// (which the native builds use) aborts the emulator instead of reporting
+    /// it, so this path only exists on the WebAssembly build. The instruction
+    /// at the PC rarely explains itself, but the stack pointer and the words
+    /// around it usually do: a guest whose SP has been corrupted to something
+    /// outside guest memory faults on every single push and pop, which looks
+    /// like the app being stuck.
+    fn report_guest_memory_fault(&mut self, pc: u32, thumb: bool) {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static REPORTS: AtomicUsize = AtomicUsize::new(0);
+        const MAX_REPORTS: usize = 8;
+
+        let regs = self.cpu.regs();
+        let sp = regs[cpu::Cpu::SP];
+        let lr = regs[cpu::Cpu::LR];
+        let null_end = self.mem.null_segment_size();
+        let sp_is_bogus = sp < null_end || sp as usize >= crate::mem::GUEST_MEMORY_SIZE;
+
+        if REPORTS.fetch_add(1, Ordering::Relaxed) < MAX_REPORTS {
+            log_no_panic!(
+                "Warning: guest memory fault at {:#x} (thumb={}, in a code section: {}). \
+                 LR={:#x} SP={:#x} r0={:#x} r1={:#x} r2={:#x} r3={:#x} r7={:#x} cpsr={:#x}. \
+                 Code at PC: [{}]. {}. At SP: [{}].",
+                pc,
+                thumb,
+                self.is_guest_code_address(pc),
+                lr,
+                sp,
+                regs[0],
+                regs[1],
+                regs[2],
+                regs[3],
+                regs[7],
+                self.cpu.cpsr(),
+                self.guest_code_words(pc),
+                self.describe_call_site_before(lr),
+                self.guest_code_words(sp.wrapping_sub(8)),
+            );
+            self.stack_trace_current();
+        }
+
+        if sp_is_bogus {
+            let repaired = crate::mem::Mem::MAIN_THREAD_STACK_HIGH_END & !7;
+            log_no_panic!(
+                "Warning: the guest's stack pointer {:#x} is outside guest memory, so \
+                 every push and pop faults. Putting it back to {:#x} and continuing.",
+                sp,
+                repaired
+            );
+            self.cpu.regs_mut()[cpu::Cpu::SP] = repaired;
+        }
+    }
+
     /// Choose how to get the guest past a deliberate trap at `pc` (an
     /// instruction inside a code section). `lr_bypass_is_not_progressing`
     /// is set once branching to LR has already been tried several times for
@@ -3156,6 +3212,10 @@ impl Environment {
             // GDB to detect its software breakpoints. For some reason this
             // isn't correct for memory errors however.
             self.cpu.regs_mut()[cpu::Cpu::PC] = fault_pc;
+        }
+
+        if is_memory_error {
+            self.report_guest_memory_fault(fault_pc, is_thumb);
         }
 
         // Some NEON instructions are missing from dynarmic and raise an
@@ -3446,7 +3506,18 @@ impl Environment {
                 // new site every few instructions, so one line per site would
                 // flood the log.
                 const MAX_UNDECODABLE_SITE_DIAGNOSTICS: usize = 8;
-                if let GuestTrapKind::UndecodableInstruction { encoding } = trap_kind {
+                // A memory fault is not a decoding problem: the instruction is
+                // fine, the address it touched is not. Stepping over it would
+                // silently drop the access (losing e.g. a push's stack write
+                // while keeping its SP change) and leave the guest stuck, so
+                // that case goes to the generic recovery below instead.
+                let undecodable_now = match trap_kind {
+                    GuestTrapKind::UndecodableInstruction { encoding } if !is_memory_error => {
+                        Some(encoding)
+                    }
+                    _ => None,
+                };
+                if let Some(encoding) = undecodable_now {
                     let site_count = self
                         .cpu_skipped_instruction_sites
                         .entry(pc)
