@@ -8,6 +8,9 @@ permissions:
   actions: read
   contents: read
 
+env:
+  EMULATOR_BUILD: "48372278095"
+
 jobs:
   replay:
     runs-on: ubuntu-26.04
@@ -25,13 +28,10 @@ jobs:
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsdl2-2.0-0 libsndio-dev pulseaudio tesseract-ocr
       - name: Download emulator and game on the runner
         run: |
-          mkdir -p emulator
-          gh release download v1.5.2 --repo "$GITHUB_REPOSITORY" --pattern HyperHLE_Linux_x86_64.zip --output emulator.zip
-          unzip -q emulator.zip -d emulator
-          chmod +x emulator/touchHLE
           curl -fLsS --retry 3 --retry-max-time 600 --connect-timeout 20 --max-time 600 \
             https://archive.org/download/borderlands_legends_hd_1.1.3_ios_5.1/Borderlands_Legends_HD_1.1.3_ios_5.1.ipa -o game.ipa
           sha256sum game.ipa
+          bash dev-scripts/borderlands-download-build.sh
       - name: Capture the profile prompt, typed name and resulting screen
         run: xvfb-run -a -s '-screen 0 1280x960x24' bash dev-scripts/borderlands-profile-replay.sh
       - name: Report screenshots, startup and callbacks
@@ -47,8 +47,92 @@ jobs:
               cat "$frame.txt"
             fi
           done
+      - name: Check intro, audio, menu and the guest's Return callback
+        run: |
+          grep -q 'MPMoviePlayerController video: decoded first frame' results/emulator.log
+          grep -q 'presentRenderbuffer:] first call' results/emulator.log
+          grep -qE '^Audio peak [1-9][0-9]+' results/audio.txt
+          grep -q 'MSGTRACE.*textFieldShouldReturn:' results/emulator.log
+          grep -q 'MSGTRACE.*didDismissWithButtonIndex:' results/emulator.log
+          test -s results/step06.png
+          test -s results/final.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: borderlands-profile-screenshots
           path: results/
+
+  other-games:
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [heavy-mach-2, terminator, floe]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 28
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GAME: ${{ matrix.game }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio-dev pulseaudio
+      - run: bash dev-scripts/borderlands-download-build.sh
+      - run: python3 dev-scripts/compatibility/run-game.py "$GAME"
+      - name: Verify the game was downloaded and display frames captured
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          result = json.loads((Path("results") / os.environ["GAME"] / "result.json").read_text())
+          assert result["status"] == "observed", result
+          assert any(frame["screen"] == "visible" for frame in result["frames"]), result
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: borderlands-cross-check-${{ matrix.game }}
+          path: results/
+
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CFLAGS: -std=gnu17
+      RUSTFLAGS: "-C link-arg=-latomic"
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5c3f96bc676905aa5608f7fb2670f7d12eb0918c
+          submodules: recursive
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full Rust suite and TestApp
+        run: xvfb-run -a cargo test --locked
