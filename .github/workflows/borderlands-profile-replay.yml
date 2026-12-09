@@ -1,0 +1,54 @@
+name: Borderlands profile and gameplay replay
+
+on:
+  push:
+    branches: [ci/borderlands-gameplay]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TOUCHHLE_TRACE_MSGS: "1"
+      TOUCHHLE_FRAME_TIMES: "1"
+      TOUCHHLE_PROFILE_RUNTIME: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install desktop and audio tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsdl2-2.0-0 libsndio-dev pulseaudio tesseract-ocr
+      - name: Download emulator and game on the runner
+        run: |
+          mkdir -p emulator
+          gh release download v1.5.2 --repo "$GITHUB_REPOSITORY" --pattern HyperHLE_Linux_x86_64.zip --output emulator.zip
+          unzip -q emulator.zip -d emulator
+          chmod +x emulator/touchHLE
+          curl -fLsS --retry 3 --retry-max-time 600 --connect-timeout 20 --max-time 600 \
+            https://archive.org/download/borderlands_legends_hd_1.1.3_ios_5.1/Borderlands_Legends_HD_1.1.3_ios_5.1.ipa -o game.ipa
+          sha256sum game.ipa
+      - name: Capture the profile prompt, typed name and resulting screen
+        run: xvfb-run -a -s '-screen 0 1280x960x24' bash dev-scripts/borderlands-profile-replay.sh
+      - name: Report screenshots, startup and callbacks
+        if: always()
+        run: |
+          if test -f results/emulator.log; then
+            grep -E 'MSGTRACE.*(textFieldShouldReturn|didDismissWithButtonIndex)|UIAlertView|decod(ed|ing) first frame|presentRenderbuffer.*first call' results/emulator.log | tail -35 || true
+          fi
+          for frame in results/{step04,step05,step06,step07,final}.png; do
+            if [[ -f "$frame" ]]; then
+              tesseract "$frame" stdout --psm 11 2>/dev/null > "$frame.txt" || true
+              echo "$frame"
+              cat "$frame.txt"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: borderlands-profile-screenshots
+          path: results/
