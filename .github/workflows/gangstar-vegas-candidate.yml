@@ -32,7 +32,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
-          run-id: 48158377333
+          run-id: 48349865497
           name: HyperHLE_Linux_x86_64
           path: emulator
       - name: Set up the game and virtual display
@@ -51,7 +51,7 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=5s 225s \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/gangstar.ipa" \
             --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/results" \
-            --step '3:-' --step '26:0.39,0.61' --step '5:0.17,0.68' \
+            --step '3:-' --step '62:0.39,0.61' --step '5:0.17,0.68' \
             --step '5:-' --step '15:-' --step '35:-' --step '30:-' --final-wait 5 \
             --require-eagl-frames --require-touch-delivery --require-frame-content \
             -- --device-family=iphone-3gs --no-error-popup --overlay=off --trace-gl-errors \
