@@ -107,6 +107,75 @@ int test_UIApplication_subclass_storage(void) {
   return result;
 }
 
+@interface UITextField : UIControl
+- (void)setDelegate:(id)delegate;
+- (void)insertText:(NSString *)text;
+- (NSString *)text;
+- (BOOL)isEditing;
+@end
+
+@interface UIAlertView : UIView
+- (instancetype)initWithTitle:(NSString *)title
+                      message:(NSString *)message
+                     delegate:(id)delegate
+            cancelButtonTitle:(NSString *)cancelTitle
+            otherButtonTitles:(NSString *)otherTitle, ...;
+- (void)show;
+- (BOOL)isVisible;
+@end
+
+@interface TextAlertDelegate : NSObject {
+@public
+  BOOL allowReturn;
+  NSUInteger returnCount;
+  NSInteger clickedIndex;
+}
+@end
+
+@implementation TextAlertDelegate
+- (BOOL)textFieldShouldReturn:(UITextField *)field {
+  returnCount++;
+  return allowReturn && [[field text] isEqualToString:@"Profile"];
+}
+- (void)alertView:(UIAlertView *)alert clickedButtonAtIndex:(NSInteger)index {
+  clickedIndex = index;
+}
+@end
+
+// https://developer.apple.com/documentation/uikit/uitextfielddelegate/textfieldshouldreturn(_:)
+int test_UITextField_return_in_alert(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  TextAlertDelegate *delegate = [TextAlertDelegate new];
+  delegate->clickedIndex = -1;
+  UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Enter name"
+                                                 message:@""
+                                                delegate:delegate
+                                       cancelButtonTitle:@"Cancel"
+                                       otherButtonTitles:@"Save", nil];
+  UITextField *field = [[UITextField alloc]
+      initWithFrame:(CGRect){{0, 0}, {200, 30}}];
+  [field setDelegate:delegate];
+  [alert addSubview:field];
+  [alert show];
+  [field insertText:@"Profile\n"];
+  int result = 0;
+  if (delegate->returnCount != 1 || delegate->clickedIndex != -1 ||
+      ![alert isVisible] || ![field isEditing] ||
+      ![[field text] isEqualToString:@"Profile"])
+    result = -1;
+  delegate->allowReturn = YES;
+  [field insertText:@"\n"];
+  if (result == 0 &&
+      (delegate->returnCount != 2 || delegate->clickedIndex != 1 ||
+       [alert isVisible] || [field isEditing]))
+    result = -2;
+  [alert release];
+  [field release];
+  [delegate release];
+  [pool drain];
+  return result;
+}
+
 @interface NibTopLevelProbe : NSObject
 - (id)initWithCoder:(id)coder;
 @end
@@ -7989,6 +8058,7 @@ struct {
     FUNC_DEF(test_strcspn),
     FUNC_DEF(test_mbstowcs),
     FUNC_DEF(test_UIApplication_subclass_storage),
+    FUNC_DEF(test_UITextField_return_in_alert),
     FUNC_DEF(test_c_locale_codecs_and_collation),
     FUNC_DEF(test_time_format_buffer_limits),
     FUNC_DEF(test_wide_numeric_prefixes),

@@ -98,7 +98,7 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
                 .copied()
         });
 
-    if let Some(window) = alert_window {
+    if let Some(window) = alert_window.filter(|_| env.window.is_some()) {
         let window_bounds: CGRect = msg![env; window bounds];
 
         let panel_width = (window_bounds.size.width - 32.0).clamp(180.0, 280.0);
@@ -188,7 +188,6 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
 
         let _: () = msg![env; window addSubview:panel];
 
-        retain(env, panel);
         env.objc.borrow_mut::<UIAlertViewHostObject>(alert).panel = panel;
         log!(
             "UIAlertView: hosting the text field {:?} in a panel {:?} so the host keyboard can be used",
@@ -238,12 +237,15 @@ fn teardown_text_alert(env: &mut crate::Environment, alert: id) {
     };
     if env.framework_state.uikit.ui_alert_view.active_text_alert == Some(alert) {
         env.framework_state.uikit.ui_alert_view.active_text_alert = None;
+        if text_field != nil && env.framework_state.uikit.ui_responder.first_responder == text_field
+        {
+            let _: bool = msg![env; text_field resignFirstResponder];
+        }
     }
     if panel == nil {
         return;
     }
     if text_field != nil {
-        let _: () = msg![env; text_field resignFirstResponder];
         let _: () = msg![env; text_field removeFromSuperview];
     }
     let _: () = msg![env; panel removeFromSuperview];
@@ -321,32 +323,26 @@ pub fn is_active_text_field(env: &mut crate::Environment, responder: id) -> bool
     env.objc.borrow::<UIAlertViewHostObject>(alert).text_field == responder
 }
 
-/// Treats the return key as "the user pressed the alert's default button" for
-/// an alert that is waiting for text. Alerts are rendered by the host, so they
-/// have no buttons to tap; without this the app would never learn that the
-/// user finished typing. Returns true if the event was consumed.
-pub fn handle_return(env: &mut crate::Environment, responder: id) -> bool {
+/// Activates the text alert's default button after the field accepts Return.
+pub fn handle_return(env: &mut crate::Environment, responder: id) {
     let Some(alert) = env.framework_state.uikit.ui_alert_view.active_text_alert else {
-        return false;
+        return;
     };
     if env.objc.borrow::<UIAlertViewHostObject>(alert).text_field != responder {
-        return false;
+        return;
     }
-    let cancel_button_index = env
-        .objc
-        .borrow::<UIAlertViewHostObject>(alert)
-        .cancel_button_index;
-    let button_index = if cancel_button_index >= 0 {
-        cancel_button_index
+    let first_other: NSInteger = msg![env; alert firstOtherButtonIndex];
+    let button_index = if first_other >= 0 {
+        first_other
     } else {
-        0
+        let cancel: NSInteger = msg![env; alert cancelButtonIndex];
+        cancel.max(0)
     };
     log!(
         "UIAlertView: return key confirmed the text-input alert; dismissing with button index {}",
         button_index
     );
     let _: () = msg![env; alert dismissWithClickedButtonIndex:button_index animated:false];
-    true
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
