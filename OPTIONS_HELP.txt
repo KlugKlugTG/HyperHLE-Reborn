@@ -672,6 +672,30 @@ Other options:
         Apps that are ES 3.0-only keep failing to create a context, exactly
         as they would on the real hardware this option emulates.
 
+    --legacy-gles-buffers / --no-legacy-gles-buffers
+        Use the older, lenient emulation of OpenGL ES buffer objects, as it
+        was before the buffer-mapping rework. Also available as the
+        "Legacy GLES buffers" switch in Settings > Graphics.
+
+        By default HyperHLE follows the GL_EXT_map_buffer_range and
+        GL_OES_mapbuffer rules strictly: glMapBufferOES only accepts
+        GL_WRITE_ONLY_OES, mapping a buffer that is already mapped reports
+        GL_INVALID_OPERATION, a driver that refuses a range mapping makes the
+        call return NULL, re-specifying or deleting a buffer drops its
+        mapping, an unbalanced glUnmapBuffer* is an error, and errors raised
+        inside those calls are handed to the app's glGetError. The streaming
+        loaders of many Gameloft titles (Gangstar Vegas story mode, and the
+        Jet engine games in general) were written for lenient PowerVR drivers,
+        assume the calls cannot fail, and write geometry through the returned
+        pointer without checking it. When the strict path refuses the mapping
+        they end up with a NULL pointer, so nothing is uploaded, the screen
+        stays black and the log stays quiet.
+
+        With this option those calls behave the way they did before the
+        rework: any access mode is accepted, an already mapped buffer is
+        re-mapped, a refused mapping falls back to a CPU copy so the app still
+        gets a usable pointer, and an unbalanced unmap succeeds silently.
+
     --allow-network-access
     --no-network-access
         Allow apps running in HyperHLE to access the Internet and the local network,
