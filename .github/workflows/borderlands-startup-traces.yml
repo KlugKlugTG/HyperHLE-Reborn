@@ -1,0 +1,123 @@
+name: Borderlands startup traces
+
+on:
+  push:
+    branches: [ci/borderlands-diagnose]
+
+permissions:
+  contents: read
+
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+  TOUCHHLE_STALL_DIAG: "1"
+  TOUCHHLE_TRACE_GUEST_THREADS: "1"
+  TOUCHHLE_FRAME_TIMES: "1"
+  TOUCHHLE_PROFILE_RUNTIME: "1"
+  GAME_URL: https://archive.org/download/borderlands_legends_hd_1.1.3_ios_5.1/Borderlands_Legends_HD_1.1.3_ios_5.1.ipa
+
+jobs:
+  guest-symbols:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Obtain the guest binary on the runner
+        run: |
+          mkdir -p diagnostics
+          curl -fLsS --retry 3 --retry-max-time 600 --connect-timeout 20 --max-time 600 "$GAME_URL" -o game.ipa
+          unzip -p game.ipa 'Payload/*.app/XGame' > XGame
+          file XGame
+      - name: Inspect the startup stacks and profile delegate selectors
+        run: |
+          if ! command -v llvm-lipo-18 || ! command -v llvm-objdump-18; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq llvm-18
+          fi
+          llvm-lipo-18 -thin armv7 XGame -output XGame-arm
+          llvm-objdump-18 --macho --objc-meta-data XGame-arm > metadata.txt
+          grep -inE -C 2 'textFieldShouldReturn|textFieldDidEndEditing|alertView:.*(lickedButton|ismissWithButton)|[Mm]ovie.*(inish|tate)|Localytics' metadata.txt > diagnostics/selectors.txt || true
+          awk '/(textFieldShouldReturn|textFieldDidEndEditing|alertView:.*(lickedButton|ismissWithButton))/ {want=3} want>0 {if ($1 == "imp") print $2; want--}' metadata.txt > addresses.txt
+          printf '%s\n' 0xeeb8c4 0xeeb90c 0xeeac68 0xeea694 0x6885d4 0x6c5de8 0x6cf238 0xefee08 0x6c6404 0xf58380 0xf588c0 0xf48a38 >> addresses.txt
+          for address in $(sort -u addresses.txt); do
+            if [[ "$address" =~ ^0x[0-9a-fA-F]+$ ]]; then
+              start=$(printf '0x%x' "$((address > 64 ? (address & ~3) - 64 : 0))")
+              stop=$(printf '0x%x' "$((address + 400))")
+              llvm-objdump-18 -d --triple=armv7-apple-ios --start-address="$start" --stop-address="$stop" XGame-arm > "diagnostics/$address.txt"
+            fi
+          done
+          llvm-objdump-18 --macho --indirect-symbols XGame-arm | grep -Ei 'alc|AudioSession|movie|sem_|pthread' > diagnostics/imports.txt || true
+          unzip -Z -1 game.ipa | grep -Ei 'startup|\.mp4$|\.mov$|[Ll]ocalytics|[Bb]lack[Ss]quare' > diagnostics/assets.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: borderlands-guest-startup
+          path: diagnostics/
+
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: audio-merge
+            ref: 1a473e0379a29dddd5aebbb7f5ea7f6599d2343f
+          - stage: trunk
+            ref: 56a481488f5c8410a7c40883c692cc4792390b07
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: automation
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          path: emulator-source
+          submodules: recursive
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth xdotool x11-utils imagemagick
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: emulator-source
+          key: borderlands-linux
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: emulator-source/vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C emulator-source/vendor
+          mv emulator-source/vendor/boost_1_81_0 emulator-source/vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Build the emulator
+        working-directory: emulator-source
+        run: cargo build --release --locked
+      - name: Download the game on the runner
+        run: |
+          curl -fLsS --retry 3 --retry-max-time 600 --connect-timeout 20 --max-time 600 "$GAME_URL" -o game.ipa
+          sha256sum game.ipa
+      - name: Capture startup screenshots and guest thread activity
+        run: |
+          exe=$(find emulator-source/target/release -maxdepth 1 -type f \( -name HyperHLE -o -name touchHLE \) -print -quit)
+          test -n "$exe"
+          xvfb-run -a -s '-screen 0 1280x960x24' python3 automation/dev-scripts/ai-tap-sequence.py game.ipa \
+            --exe "$exe" --cwd emulator-source --out capture --step '3:-' --step '10:-' \
+            --step '17:-' --step '22:-' --step '18:0.75,0.715' --final-wait 8 \
+            -- --no-error-popup --overlay=off
+      - name: Summarize startup
+        if: always()
+        run: |
+          if test -f capture/emulator.log; then
+            grep -E 'MPMoviePlayerController|UIAlertView|presentRenderbuffer|STALL-DIAG.*PC=|OpenAL|Driver info|fatal signal|recovered by unwinding' capture/emulator.log | head -85 | cut -c 1-300 || true
+            tail -30 capture/emulator.log | cut -c 1-330
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: borderlands-${{ matrix.stage }}
+          path: capture/
