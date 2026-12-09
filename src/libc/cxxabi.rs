@@ -252,6 +252,20 @@ pub(crate) fn unwind_to_app_frame(env: &mut Environment) -> Option<GuestFunction
                 }
             };
 
+            {
+                use std::sync::atomic::{AtomicUsize, Ordering};
+                static REPORTS: AtomicUsize = AtomicUsize::new(0);
+                if REPORTS.fetch_add(1, Ordering::Relaxed) < 16 {
+                    log_no_panic!(
+                        "Warning: unwinding to app frame: resume at {:#x} with r7={:#x} \
+                         SP={:#x} LR={:#x}.",
+                        saved_lr,
+                        previous_fp,
+                        caller_sp,
+                        caller_lr
+                    );
+                }
+            }
             let continuation = GuestFunction::from_addr_with_thumb_bit(saved_lr);
             let regs = env.cpu.regs_mut();
             regs[FRAME_POINTER] = previous_fp;

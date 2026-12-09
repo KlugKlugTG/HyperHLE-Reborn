@@ -529,6 +529,44 @@ fn default_guest_heap_cap(device_family: DeviceFamily) -> GuestUSize {
     half.clamp(FLOOR, CEILING) as GuestUSize
 }
 
+
+/// Put back any callee-saved register a host function changed, and report the
+/// first offending symbol (bounded) so the culprit can be fixed at the source.
+fn restore_callee_saved_after_host_call(
+    env: &mut Environment,
+    before: &[u32; 8],
+    symbol: &'static str,
+) {
+    const REGS: [usize; 8] = [4, 5, 6, 7, 8, 9, 10, 11];
+    let mut first_clobber: Option<(usize, u32, u32)> = None;
+    {
+        let regs = env.cpu.regs_mut();
+        for (slot, reg) in REGS.iter().enumerate() {
+            if regs[*reg] != before[slot] {
+                if first_clobber.is_none() {
+                    first_clobber = Some((*reg, before[slot], regs[*reg]));
+                }
+                regs[*reg] = before[slot];
+            }
+        }
+    }
+    let Some((reg, was, now)) = first_clobber else {
+        return;
+    };
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static REPORTS: AtomicUsize = AtomicUsize::new(0);
+    if REPORTS.fetch_add(1, Ordering::Relaxed) < 12 {
+        log_no_panic!(
+            "Warning: host function {} returned with callee-saved r{} changed \
+             ({:#x} -> {:#x}); restored it.",
+            symbol,
+            reg,
+            was,
+            now
+        );
+    }
+}
+
 impl Environment {
     /// Loads the binary and sets up the emulator.
     pub fn new(
@@ -2550,7 +2588,16 @@ impl Environment {
         self.missing_unity_player_archive.as_deref()
     }
 
-    /// Preserve a deliberate guest-PC redirect across linked-stub dispatch.
+    /// Put back the callee-saved registers a host function changed.
+    ///
+    /// The guest calls a framework function expecting ARM calling convention:
+    /// r4-r11 must come back untouched. Host functions are Rust code, which
+    /// the compiler is free to use those registers in, so any implementation
+    /// that touches `cpu.regs_mut()` for something other than its return value
+    /// leaks a clobber into the caller. r7 (the frame pointer) is the one that
+    /// breaks the guest hardest: an epilogue such as `sub sp, r7, #0x18`
+    /// restores SP from it, and with r7 = 0 SP becomes -0x18, so every
+    /// subsequent push and pop faults.
     pub(crate) fn note_guest_control_flow_redirect(&mut self) {
         self.guest_control_flow_redirected = true;
     }
@@ -3114,6 +3161,21 @@ impl Environment {
         pc: u32,
         instruction_len: u32,
     ) {
+        {
+            use std::sync::atomic::{AtomicUsize, Ordering};
+            static REPORTS: AtomicUsize = AtomicUsize::new(0);
+            if REPORTS.fetch_add(1, Ordering::Relaxed) < 24 {
+                let regs = self.cpu.regs();
+                log_no_panic!(
+                    "Warning: guest trap recovery {:?} at PC={:#x} (LR={:#x} SP={:#x} r7={:#x}).",
+                    recovery,
+                    pc,
+                    regs[cpu::Cpu::LR],
+                    regs[cpu::Cpu::SP],
+                    regs[7]
+                );
+            }
+        }
         match recovery {
             GuestTrapRecovery::ReturnToLr => {
                 // Instead of skipping forward through garbage data, pretend
@@ -4035,11 +4097,60 @@ impl Environment {
                                 }
                             }
                             let previous_origin = self.replace_direct_guest_call(true);
+                            // Snapshot the callee-saved registers: a host
+                            // function is ordinary Rust code and is free to
+                            // use r4-r11 as scratch, but the guest is
+                            // entitled to find them unchanged.
+                            let callee_saved_before: [u32; 8] = {
+                                let regs = self.cpu.regs();
+                                [
+                                    regs[4], regs[5], regs[6], regs[7],
+                                    regs[8], regs[9], regs[10], regs[11],
+                                ]
+                            };
+                            let host_symbol: &'static str = self.dyld.svc_symbol(svc);
+                            // Diagnostic: r7 is the guest's frame
+                            // pointer. Seeing it at zero *before* a host
+                            // function runs, with SP still sane, puts the
+                            // clobber immediately before this call site.
                             {
-                                let _profile = crate::runtime_profile::scope(self.current_thread, self.dyld.svc_symbol(svc));
+                                let regs = self.cpu.regs();
+                                let sp = regs[cpu::Cpu::SP];
+                                let null_end = self.mem.null_segment_size();
+                                if regs[7] == 0
+                                    && sp >= null_end
+                                    && (sp as usize) < crate::mem::GUEST_MEMORY_SIZE
+                                {
+                                    use std::sync::atomic::{AtomicUsize, Ordering};
+                                    static REPORTS: AtomicUsize = AtomicUsize::new(0);
+                                    if REPORTS.fetch_add(1, Ordering::Relaxed) < 10 {
+                                        log_no_panic!(
+                                            "Warning: r7 is already zero when calling {} from \
+                                             LR={:#x} (PC={:#x} SP={:#x}).",
+                                            host_symbol,
+                                            regs[cpu::Cpu::LR],
+                                            regs[cpu::Cpu::PC],
+                                            sp
+                                        );
+                                    }
+                                }
+                            }
+                            {
+                                let _profile = crate::runtime_profile::scope(self.current_thread, host_symbol);
                                 f.call_from_guest(self);
                             }
                             self.replace_direct_guest_call(previous_origin);
+                            // A function that redirected control flow (a
+                            // longjmp, a thrown C++ exception, a guest
+                            // trampoline) sets the registers itself, so only
+                            // repair the plain return path.
+                            if !self.guest_control_flow_redirected {
+                                restore_callee_saved_after_host_call(
+                                    self,
+                                    &callee_saved_before,
+                                    host_symbol,
+                                );
+                            }
 
                             let guest_control_flow_redirected =
                                 std::mem::take(&mut self.guest_control_flow_redirected);
