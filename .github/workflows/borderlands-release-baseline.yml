@@ -20,13 +20,16 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ matrix.version }}
       SDL_VIDEO_WINDOW_POS: 35,35
+      TOUCHHLE_STALL_DIAG: "1"
+      TOUCHHLE_FRAME_TIMES: "1"
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Install virtual display tools
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick
+            sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick llvm pulseaudio
       - name: Install Windows automation tools
         if: runner.os == 'Windows'
         run: python -m pip install pillow pywin32
@@ -39,14 +42,16 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then flavor=Windows; fi
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern "HyperHLE_${flavor}_x86_64.zip" --output release.zip
-          unzip -q release.zip -d release
+          python -m zipfile -e release.zip release
+          python -m zipfile -l release.zip > capture/release-files.txt
+          head -24 capture/release-files.txt
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
             --connect-timeout 25 --max-time 650 "$url" --output fixture/game.ipa
           sha256sum fixture/game.ipa
       - name: Capture launch and menu
         shell: bash
         run: |
-          exe=$(find release -type f \( -name HyperHLE -o -name HyperHLE.exe \) -print -quit)
+          exe=$(python -c 'from pathlib import Path; print(next(p.as_posix() for p in Path("release").rglob("*") if p.name.lower() in ("hyperhle", "hyperhle.exe", "touchhle", "touchhle.exe")))')
           test -n "$exe"
           args=(python dev-scripts/ai-tap-sequence.py fixture/game.ipa --exe "$exe" \
             --cwd "$(dirname "$exe")" --out capture \
@@ -54,8 +59,17 @@ jobs:
             --final-wait 8 -- --no-error-popup --overlay=off)
           if [[ "$RUNNER_OS" == Linux ]]; then
             chmod +x "$exe"
-            export ALSOFT_DRIVERS=null
-            xvfb-run -a -s '-screen 0 1280x960x24' "${args[@]}"
+            pulseaudio --start --exit-idle-time=-1
+            pactl load-module module-null-sink sink_name=game
+            export ALSOFT_DRIVERS=pulse PULSE_SINK=game
+            parecord --device=game.monitor --raw --rate=22050 --format=s16le --channels=2 game.pcm &
+            recorder=$!
+            status=0
+            xvfb-run -a -s '-screen 0 1280x960x24' "${args[@]}" || status=$?
+            kill "$recorder"
+            wait "$recorder" || true
+            python -c 'from array import array; from pathlib import Path; a = array("h", Path("game.pcm").read_bytes()); print(f"Audio peak {max(map(abs, a), default=0)}, duration {len(a)/44100:.1f}s")' | tee capture/audio.txt
+            exit "$status"
           else
             "${args[@]}"
           fi
@@ -64,7 +78,8 @@ jobs:
         shell: bash
         run: |
           if [[ -f capture/emulator.log ]]; then
-            tail -60 capture/emulator.log | cut -c 1-330
+            grep -E 'MPMoviePlayerController|UIAlertView|presentRenderbuffer|STALL-DIAG.*PC=|OpenAL|Driver info|fatal signal|recovered by unwinding' capture/emulator.log | head -85 | cut -c 1-330 || true
+            tail -30 capture/emulator.log | cut -c 1-330
           fi
       - uses: actions/upload-artifact@v4
         if: always()
