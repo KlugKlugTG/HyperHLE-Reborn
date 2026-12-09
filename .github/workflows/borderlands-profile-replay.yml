@@ -1,15 +1,15 @@
-name: Borderlands profile and gameplay replay
+name: Borderlands profile creation and relaunch
 
 on:
   push:
-    branches: [ci/borderlands-gameplay]
+    branches: [ci/borderlands-profile-persistence]
 
 permissions:
   actions: read
   contents: read
 
 env:
-  EMULATOR_BUILD: "48372278095"
+  EMULATOR_BUILD: "48376828532"
 
 jobs:
   replay:
@@ -32,30 +32,32 @@ jobs:
             https://archive.org/download/borderlands_legends_hd_1.1.3_ios_5.1/Borderlands_Legends_HD_1.1.3_ios_5.1.ipa -o game.ipa
           sha256sum game.ipa
           bash dev-scripts/borderlands-download-build.sh
-      - name: Capture the profile prompt, typed name and resulting screen
+      - name: Capture profile creation and relaunch the game
         run: xvfb-run -a -s '-screen 0 1280x960x24' bash dev-scripts/borderlands-profile-replay.sh
       - name: Report screenshots, startup and callbacks
         if: always()
         run: |
           if test -f results/emulator.log; then
-            grep -E 'MSGTRACE.*(textFieldShouldReturn|didDismissWithButtonIndex)|UIAlertView|decod(ed|ing) first frame|presentRenderbuffer.*first call' results/emulator.log | tail -35 || true
+            grep -E 'MSGTRACE.*(textAlertButtonTapped|didDismissWithButtonIndex)|UIAlertView|decod(ed|ing) first frame|presentRenderbuffer.*first call' results/emulator.log | tail -35 || true
           fi
-          for frame in results/{step04,step05,step06,step07,final}.png; do
+          for frame in results/{step04,step05,step06,step07,final,relaunch/final}.png; do
             if [[ -f "$frame" ]]; then
               tesseract "$frame" stdout --psm 11 2>/dev/null > "$frame.txt" || true
               echo "$frame"
               cat "$frame.txt"
             fi
           done
-      - name: Check intro, audio, menu and the guest's Return callback
+      - name: Check intro, audio, button delivery and relaunch
         run: |
           grep -q 'MPMoviePlayerController video: decoded first frame' results/emulator.log
           grep -q 'presentRenderbuffer:] first call' results/emulator.log
           grep -qE '^Audio peak [1-9][0-9]+' results/audio.txt
-          grep -q 'MSGTRACE.*textFieldShouldReturn:' results/emulator.log
+          grep -q 'MSGTRACE.*_touchHLE_textAlertButtonTapped:' results/emulator.log
           grep -q 'MSGTRACE.*didDismissWithButtonIndex:' results/emulator.log
           test -s results/step06.png
           test -s results/final.png
+          grep -q 'presentRenderbuffer:] first call' results/relaunch/emulator.log
+          test -s results/relaunch/final.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -104,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5c3f96bc676905aa5608f7fb2670f7d12eb0918c
+          ref: 8104fbd9f11003a3dbb9d2bd2a1f976050c4f12a
           submodules: recursive
       - run: |
           sudo apt-get update -qq
