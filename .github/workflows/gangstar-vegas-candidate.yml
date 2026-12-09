@@ -22,6 +22,9 @@ jobs:
       LIBGL_ALWAYS_SOFTWARE: '1'
       SDL_VIDEO_X11_FORCE_EGL: '1'
       SDL_VIDEO_EGL_DRIVER: libEGL.so.1
+      # The legacy launcher URL is unavailable. Exercise the desktop
+      # WebView's offline path without waiting on the host browser.
+      TOUCHHLE_CHROMIUM: /bin/false
       TOUCHHLE_TRACE_TOUCHES: '1'
       TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
       TOUCHHLE_FRAME_TIMES: '1'
