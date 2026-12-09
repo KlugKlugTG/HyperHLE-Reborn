@@ -2503,13 +2503,69 @@ fn try_gdataxml_interpose(
 
     false
 }
+/// Callee-saved registers on ARM: the guest is entitled to find these
+/// unchanged when one of its calls returns.
+const CALLEE_SAVED: [usize; 8] = [4, 5, 6, 7, 8, 9, 10, 11];
+
+fn save_callee_saved(env: &Environment) -> [u32; 8] {
+    let regs = env.cpu.regs();
+    let mut saved = [0; 8];
+    for (slot, reg) in CALLEE_SAVED.iter().enumerate() {
+        saved[slot] = regs[*reg];
+    }
+    saved
+}
+
+/// Put back any callee-saved register a method send changed.
+///
+/// A send that ends up running guest code (a method implemented by the app, a
+/// block, a trap recovery inside one of those) is supposed to preserve these,
+/// and a method implemented on the host side cannot touch them at all — but a
+/// send that goes wrong can still clobber them. r7 is the one that matters
+/// most: the guest uses it as a frame pointer, and an epilogue that restores
+/// SP from a clobbered r7 (typical ARM code: `sub sp, r7, #0x18` followed by
+/// `pop {...}`) faults on every push and pop from then on, which looks like
+/// the app wedging for no reason.
+fn restore_callee_saved(env: &mut Environment, saved: [u32; 8], selector: SEL) {
+    let mut clobbered = None;
+    {
+        let regs = env.cpu.regs_mut();
+        for (slot, reg) in CALLEE_SAVED.iter().enumerate() {
+            if regs[*reg] != saved[slot] {
+                if clobbered.is_none() {
+                    clobbered = Some((*reg, saved[slot], regs[*reg]));
+                }
+                regs[*reg] = saved[slot];
+            }
+        }
+    }
+    let Some((reg, before, after)) = clobbered else {
+        return;
+    };
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static REPORTS: AtomicUsize = AtomicUsize::new(0);
+    if REPORTS.fetch_add(1, Ordering::Relaxed) < 8 {
+        log_no_panic!(
+            "Warning: sending {} returned with callee-saved r{} changed \
+             ({:#x} -> {:#x}), which breaks the guest's frame; restored it. LR={:#x}.",
+            selector.as_str(&env.mem),
+            reg,
+            before,
+            after,
+            env.cpu.regs()[crate::cpu::Cpu::LR]
+        );
+    }
+}
+
 /// Standard variant of `objc_msgSend`. See [objc_msgSend_inner].
 #[allow(non_snake_case)]
 pub(super) fn objc_msgSend(env: &mut Environment, receiver: id, selector: SEL) {
+    let saved = save_callee_saved(env);
     objc_msgSend_inner(
         env, receiver, selector, /* super2: */ None, /* tolerate_type_mismatch: */ false,
         /* skip_initialize: */ false,
-    )
+    );
+    restore_callee_saved(env, saved, selector);
 }
 
 #[allow(non_snake_case)]
@@ -2551,10 +2607,12 @@ pub(super) fn objc_msgSend_stret(
     receiver: id,
     selector: SEL,
 ) {
+    let saved = save_callee_saved(env);
     objc_msgSend_inner(
         env, receiver, selector, /* super2: */ None, /* tolerate_type_mismatch: */ false,
         /* skip_initialize: */ false,
-    )
+    );
+    restore_callee_saved(env, saved, selector);
 }
 
 #[allow(non_snake_case)]
@@ -2597,6 +2655,7 @@ pub(super) fn objc_msgSendSuper2(
     super_ptr: ConstPtr<objc_super>,
     selector: SEL,
 ) {
+    let saved = save_callee_saved(env);
     let objc_super { receiver, class } = env.mem.read(super_ptr);
     // Rewrite first argument to match the normal ABI.
     crate::abi::write_next_arg(&mut 0, env.cpu.regs_mut(), &mut env.mem, receiver);
@@ -2607,7 +2666,8 @@ pub(super) fn objc_msgSendSuper2(
         /* super2: */ Some(SuperCall::CurrentClass(class)),
         /* tolerate_type_mismatch: */ false,
         /* skip_initialize: */ false,
-    )
+    );
+    restore_callee_saved(env, saved, selector);
 }
 
 #[allow(non_snake_case)]
@@ -2620,6 +2680,7 @@ pub(super) fn objc_msgSendSuper2_stret(
     super_ptr: ConstPtr<objc_super>,
     selector: SEL,
 ) {
+    let saved = save_callee_saved(env);
     let objc_super { receiver, class } = env.mem.read(super_ptr);
     // The hidden result pointer stays in r0.
     crate::abi::write_next_arg(&mut 1, env.cpu.regs_mut(), &mut env.mem, receiver);
@@ -2630,7 +2691,8 @@ pub(super) fn objc_msgSendSuper2_stret(
         /* super2: */ Some(SuperCall::CurrentClass(class)),
         /* tolerate_type_mismatch: */ false,
         /* skip_initialize: */ false,
-    )
+    );
+    restore_callee_saved(env, saved, selector);
 }
 
 /// Unlike Super2, start the lookup at objc_super.class itself.
@@ -2642,6 +2704,7 @@ pub(super) fn objc_msgSendSuper(
     super_ptr: ConstPtr<objc_super>,
     selector: SEL,
 ) {
+    let saved = save_callee_saved(env);
     let objc_super { receiver, class } = env.mem.read(super_ptr);
     crate::abi::write_next_arg(&mut 0, env.cpu.regs_mut(), &mut env.mem, receiver);
     objc_msgSend_inner(
@@ -2651,7 +2714,8 @@ pub(super) fn objc_msgSendSuper(
         Some(SuperCall::Superclass(class)),
         false,
         false,
-    )
+    );
+    restore_callee_saved(env, saved, selector);
 }
 
 /// ARM struct-return dispatch keeps the result pointer in r0 and replaces r1.
@@ -2663,6 +2727,7 @@ pub(super) fn objc_msgSendSuper_stret(
     super_ptr: ConstPtr<objc_super>,
     selector: SEL,
 ) {
+    let saved = save_callee_saved(env);
     let objc_super { receiver, class } = env.mem.read(super_ptr);
     crate::abi::write_next_arg(&mut 1, env.cpu.regs_mut(), &mut env.mem, receiver);
     objc_msgSend_inner(
@@ -2672,7 +2737,8 @@ pub(super) fn objc_msgSendSuper_stret(
         Some(SuperCall::Superclass(class)),
         false,
         false,
-    )
+    );
+    restore_callee_saved(env, saved, selector);
 }
 
 /// `void objc_enumerationMutation(id)` is called by compiler-generated fast
