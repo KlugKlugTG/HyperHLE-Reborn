@@ -13,9 +13,11 @@ on:
         default: false
   push:
     branches: [ "trunk" ]
+    # Tags build too. `create` was used for this before, but it also fires
+    # for every new branch, which started a full duplicate build for each.
+    tags: [ "**" ]
   pull_request:
     branches: [ "trunk" ]
-  create: # for tags
 
 env:
   CARGO_TERM_COLOR: always
