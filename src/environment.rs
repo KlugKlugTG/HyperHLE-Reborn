@@ -2652,10 +2652,18 @@ impl Environment {
     }
 
     fn is_recoverable_guest_cpu_error(error: &cpu::CpuError) -> bool {
-        matches!(
-            error,
-            cpu::CpuError::UndefinedInstruction | cpu::CpuError::Breakpoint
-        )
+        match error {
+            cpu::CpuError::UndefinedInstruction | cpu::CpuError::Breakpoint => true,
+            // The portable interpreter reports MemoryError only when it cannot
+            // translate a block at the current PC: the guest jumped somewhere
+            // it cannot execute (a wild address past the end of guest memory,
+            // or an odd address in ARM state). Guest data accesses are plain
+            // memory operations on that backend and never fail, so unlike
+            // dynarmic this never means "a load or store hit unmapped
+            // memory", and the wild-PC recovery below is the right response
+            // instead of killing the whole emulator.
+            cpu::CpuError::MemoryError => cfg!(arm_interp),
+        }
     }
 
     /// Dump 8 words of guest code at `addr` as little-endian hex, for crash
@@ -3117,6 +3125,7 @@ impl Environment {
         let assumed_instruction_len: u32 = if is_thumb { 2 } else { 4 };
 
         let is_undefined_instruction = matches!(error, cpu::CpuError::UndefinedInstruction);
+        let is_memory_error = matches!(error, cpu::CpuError::MemoryError);
         let is_recoverable = Self::is_recoverable_guest_cpu_error(&error);
 
         // After an UndefinedInstruction/Breakpoint, dynarmic leaves PC on the
@@ -3126,7 +3135,12 @@ impl Environment {
         // them, but use dynarmic's exact fault address for everything else.
         let next_pc = self.cpu.regs()[cpu::Cpu::PC];
         let legacy_pc = next_pc.wrapping_sub(assumed_instruction_len);
-        let (fault_pc, instruction_len) = if is_recoverable {
+        let (fault_pc, instruction_len) = if is_memory_error {
+            // A translation failure leaves PC on the instruction that could not
+            // be executed and executes nothing, so there is no next-instruction
+            // value to rewind from (`last_exception_pc` is stale too).
+            (next_pc, assumed_instruction_len)
+        } else if is_recoverable {
             let exact_pc = self.cpu.last_exception_pc();
             match next_pc.wrapping_sub(exact_pc) {
                 len @ (2 | 4) if is_thumb || len == 4 => (exact_pc, len),
@@ -5138,10 +5152,14 @@ mod guest_cpu_error_tests {
     }
 
     #[test]
-    fn memory_errors_are_not_recoverable_without_a_debugger() {
-        assert!(!Environment::is_recoverable_guest_cpu_error(
-            &cpu::CpuError::MemoryError
-        ));
+    fn memory_errors_are_recoverable_only_on_the_interpreter() {
+        // dynarmic reports a memory error for a faulting load/store too, which
+        // must not be papered over. The interpreter only reports one when the
+        // PC cannot be executed, which is the wild-PC case recovery handles.
+        assert_eq!(
+            Environment::is_recoverable_guest_cpu_error(&cpu::CpuError::MemoryError),
+            cfg!(arm_interp)
+        );
     }
 }
 
