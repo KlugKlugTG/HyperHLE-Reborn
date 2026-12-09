@@ -1748,6 +1748,11 @@ pub const CLASSES: ClassExports = objc_classes! {
             });
         }
         let pixels_vec = get_pixels_vec_for_presenting(env, drawable);
+        let (host_framebuffer, window_size) = {
+            let window = env.window.as_ref().unwrap();
+            let (_, _, width, height) = window.viewport();
+            (window.host_framebuffer(), (width, height))
+        };
         // re-borrow
         let read_result = {
             let maybe_gles = super::sync_context(
@@ -1757,7 +1762,15 @@ pub const CLASSES: ClassExports = objc_classes! {
                 env.current_thread,
             );
             match maybe_gles {
-                Some(mut gles) => Some(unsafe { read_renderbuffer(gles.as_mut(), renderbuffer, pixels_vec) }),
+                Some(mut gles) => Some(unsafe {
+                    read_for_presentation(
+                        gles.as_mut(),
+                        renderbuffer,
+                        host_framebuffer,
+                        window_size,
+                        pixels_vec,
+                    )
+                }),
                 None => {
                     log!(
                         "[EAGLContext presentRenderbuffer:{:#x}] lost GL \
@@ -1889,6 +1902,11 @@ unsafe fn present_renderbuffer_readback(env: &mut Environment, renderbuffer: GLu
     // PERF: recycle the layer's previous pixel buffer instead of allocating
     // (and page-faulting in) a fresh multi-megabyte Vec every frame.
     let pixels_vec = get_pixels_vec_for_presenting(env, drawable);
+    let (host_framebuffer, window_size) = {
+        let window = env.window.as_ref().unwrap();
+        let (_, _, width, height) = window.viewport();
+        (window.host_framebuffer(), (width, height))
+    };
     let read_result = {
         let maybe_gles = super::sync_context(
             &mut env.framework_state.opengles,
@@ -1897,7 +1915,13 @@ unsafe fn present_renderbuffer_readback(env: &mut Environment, renderbuffer: GLu
             env.current_thread,
         );
         match maybe_gles {
-            Some(mut gles) => Some(read_renderbuffer(gles.as_mut(), renderbuffer, pixels_vec)),
+            Some(mut gles) => Some(read_for_presentation(
+                gles.as_mut(),
+                renderbuffer,
+                host_framebuffer,
+                window_size,
+                pixels_vec,
+            )),
             None => None,
         }
     };
@@ -2584,6 +2608,76 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
     }
 
     (pixel_buffer, width_u32, height_u32)
+}
+
+/// Reads the window's own framebuffer, i.e. the buffer the guest has been
+/// drawing into directly rather than through an EAGL renderbuffer.
+///
+/// In the WebAssembly build the drawable *is* the canvas' default framebuffer
+/// (id 0), so the renderbuffer the EAGL context keeps for the drawable never
+/// receives a single pixel: every guest draw lands on the canvas instead. The
+/// regular readback path only trusts a non-zero framebuffer that has the
+/// renderbuffer attached to it, so it fell through to a temporary FBO holding
+/// an untouched renderbuffer and presented a uniformly black frame over the
+/// app's real output. Reading the default framebuffer gives the compositor the
+/// frame the user is actually looking at.
+unsafe fn read_window_framebuffer(
+    gles: &mut dyn GLES,
+    width: GLsizei,
+    height: GLsizei,
+    mut pixel_buffer: Vec<u8>,
+) -> (Vec<u8>, u32, u32) {
+    let width_u32 = width.max(0) as u32;
+    let height_u32 = height.max(0) as u32;
+    let size = (width_u32 as usize)
+        .checked_mul(height_u32 as usize)
+        .unwrap()
+        .checked_mul(4)
+        .unwrap();
+    pixel_buffer.clear();
+    pixel_buffer.resize(size, 0);
+    gles.Finish();
+    gles.ReadPixels(
+        0,
+        0,
+        width,
+        height,
+        gles11::RGBA,
+        gles11::UNSIGNED_BYTE,
+        pixel_buffer.as_mut_ptr() as *mut _,
+    );
+    (pixel_buffer, width_u32, height_u32)
+}
+
+/// Picks the right source for presentation: the window framebuffer when the
+/// guest drew straight into it (the web build), the EAGL renderbuffer
+/// otherwise.
+unsafe fn read_for_presentation(
+    gles: &mut dyn GLES,
+    renderbuffer: GLuint,
+    host_framebuffer: GLuint,
+    window_size: (u32, u32),
+    pixel_buffer: Vec<u8>,
+) -> (Vec<u8>, u32, u32) {
+    if cfg!(target_os = "emscripten") && window_size.0 > 0 && window_size.1 > 0 {
+        let (_, read_binding, _) = presentation_framebuffer_targets(gles);
+        let bound = get_int(gles, read_binding) as GLuint;
+        if bound == host_framebuffer {
+            log_once!(
+                "Present: reading the window framebuffer ({}x{}) directly; the \
+                 drawable is the default framebuffer on this platform.",
+                window_size.0,
+                window_size.1
+            );
+            return read_window_framebuffer(
+                gles,
+                window_size.0 as GLsizei,
+                window_size.1 as GLsizei,
+                pixel_buffer,
+            );
+        }
+    }
+    read_renderbuffer(gles, renderbuffer, pixel_buffer)
 }
 
 /// Shader-based variant of the renderbuffer presenter, used when the
