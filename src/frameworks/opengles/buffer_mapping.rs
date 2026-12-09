@@ -1077,7 +1077,16 @@ mod tests {
             )
             .unwrap();
         assert!(!pointer.is_null());
+        // The app writes through the pointer it was given, and unmap uploads
+        // the whole guest mirror with glBufferSubData.
+        mem.bytes_at_mut(pointer.cast(), 16).fill(0x33);
+        buffers
+            .unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true)
+            .unwrap();
+        assert_eq!(&driver.data[..16], &[0x33; 16]);
         // The strict path still reports the failure the extension defines.
+        // It runs once the buffer is unmapped again: mapping a buffer that
+        // is already mapped is GL_INVALID_OPERATION, not a driver refusal.
         assert_eq!(
             buffers.map_impl(
                 &mut driver,
@@ -1090,13 +1099,7 @@ mod tests {
             ),
             Ok(Ptr::null())
         );
-        // The app writes through the pointer it was given, and unmap uploads
-        // the whole guest mirror with glBufferSubData.
-        mem.bytes_at_mut(pointer.cast(), 16).fill(0x33);
-        buffers
-            .unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true)
-            .unwrap();
-        assert_eq!(&driver.data[..16], &[0x33; 16]);
+        assert!(buffers.mapping(7).is_none());
     }
 
     #[test]
