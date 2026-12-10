@@ -26,7 +26,8 @@ Use X,Y>END_X,END_Y@SECONDS for a held drag (SECONDS defaults to 0.5),
 for example --step '3:0.6,0.5>0.3,0.7@0.5' to aim and release a shot.
 
 Windows requires Pillow and pywin32. macOS requires Pillow, pyobjc-framework-Quartz
-and a desktop session with screen capture and input access. Linux/X11 requires xdotool, xwininfo,
+and a desktop session with screen capture and input access. On Linux/X11, use WAIT:text:VALUE and WAIT:key:KEY for keyboard input.
+Linux/X11 requires xdotool, xwininfo,
 and ImageMagick's import.
 """
 
@@ -469,7 +470,14 @@ def main():
     first_shot = None
     for n, step in enumerate(args.step):
         wait, _, pos = step.partition(":")
-        position, tap_count = parse_step_position(pos) if pos != "-" else ("-", 0)
+        key_action, _, key_value = pos.partition(":")
+        keyboard = key_action in ("text", "key")
+        if keyboard:
+            if sys.platform != "linux" or not key_value:
+                p.error("keyboard steps require Linux/X11 and a nonempty value")
+            position, tap_count = "-", 0
+        else:
+            position, tap_count = parse_step_position(pos) if pos != "-" else ("-", 0)
         if not wait_for_process(proc, float(wait)):
             print(f"FAIL: emulator exited during step {n} (code {proc.returncode})")
             ok = False
@@ -482,7 +490,14 @@ def main():
         screenshot(hwnd, shot)
         if first_shot is None:
             first_shot = shot
-        if position != "-":
+        if keyboard:
+            subprocess.run(["xdotool", "windowfocus", "--sync", str(hwnd)], check=True)
+            command = ["xdotool", "type", "--clearmodifiers", "--", key_value]
+            if key_action == "key":
+                command = ["xdotool", "key", "--clearmodifiers", key_value]
+            subprocess.run(command, check=True)
+            print(f"step {n}: screenshot {shot.name}, keyboard {key_action}")
+        elif position != "-":
             if ">" in position:
                 if tap_count != 1:
                     raise ValueError("drag steps cannot repeat with *N")
