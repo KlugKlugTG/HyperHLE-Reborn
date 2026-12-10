@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: c90e2fb8b89fe97df4d5e16eccc2aae687c983d2
+          ref: f57bf915d73948254bb2211d38c40270fa9727fa
           fetch-depth: 0
           fetch-tags: true
 
@@ -68,7 +68,7 @@ jobs:
             libwayland-dev \
             wayland-protocols \
             libgl1-mesa-dev \
-            libegl1-mesa-dev xvfb xauth xdotool x11-utils imagemagick llvm tesseract-ocr
+            libegl1-mesa-dev xvfb xauth xdotool x11-utils imagemagick llvm tesseract-ocr python3-pil
 
       - name: Install the Rust toolchain
         # Runner images ship different Rust and C compiler versions, and the
@@ -125,44 +125,6 @@ jobs:
         uses: lukka/get-cmake@latest
         with:
           cmakeVersion: "~3.29.0"
-
-      - name: Trace property list serialization failures
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('src/frameworks/foundation/ns_property_list_serialization.rs')
-          s = p.read_text()
-          s = s.replace('Err(message) => {', 'Err(message) => {\n            log!("PLIST-TRACE serialization error: {}", message);', 2)
-          s = s.replace('Err("Unsupported property list object")', 'log!("PLIST-TRACE unsupported object {:?} class {:?}", plist, class);\n    Err("Unsupported property list object")', 1)
-          s = s.replace('dictionary.insert(key_string, serialize_plist(env, value, format, ancestors)?);',
-              'if value == nil { log!("PLIST-TRACE nil value for {:?} in {:?}", key_string, plist); }\n'
-              '            dictionary.insert(key_string, serialize_plist(env, value, format, ancestors)?);', 1)
-          s = s.replace('let value: id = msg![env; plist objectAtIndex:index];',
-              'let value: id = msg![env; plist objectAtIndex:index];\n'
-              '                if value == nil { log!("PLIST-TRACE nil at index {} in {:?}", index, plist); }', 1)
-          p.write_text(s)
-          p = Path('src/frameworks/foundation/ns_data.rs')
-          s = p.read_text()
-          s = s.replace('env.fs.write(GuestPath::new(&file), slice).is_ok()',
-              'match env.fs.write(GuestPath::new(&file), slice) {\n'
-              '        Ok(()) => true,\n'
-              '        Err(error) => { log!("PLIST-TRACE cannot write {:?}: {:?}", file, error); false }\n'
-              '    }', 1)
-          p.write_text(s)
-          p = Path('src/frameworks/uikit/ui_view/ui_label.rs')
-          s = p.read_text().replace('if text == nil || font == nil || text_color == nil { return; }',
-              'log!("LABEL-TRACE {:?}: text {:?}, font {:?}, color {:?}, context {:?}", this, text, font, text_color, context);\n'
-              '    if text == nil || font == nil || text_color == nil { return; }', 1)
-          s = s.replace('let (r, g, b, a) = ui_color::get_rgba(&env.objc, text_color);',
-              'let (r, g, b, a) = ui_color::get_rgba(&env.objc, text_color);\n'
-              '    log!("LABEL-TRACE {:?}: {} chars, color {:?}, measured {:?}", this, len, (r, g, b, a), calculated_size);', 1)
-          p.write_text(s)
-          p = Path('src/frameworks/core_animation/ca_layer.rs')
-          s = p.read_text().replace('if draws_in_context {\n        () = msg![env; this drawInContext:cg_context];',
-              'if draws_in_context {\n        log!("LABEL-TRACE invocation of drawInContext: on {:?} with delegate {:?}", this, delegate);\n'
-              '        () = msg![env; this drawInContext:cg_context];', 1)
-          p.write_text(s)
-          PY
 
       - name: Build
         # Job logs are served from storage that is not reachable from every
@@ -228,7 +190,7 @@ jobs:
         run: |
           for shot in evidence/ui/*.png; do
             echo "### $(basename "$shot")"
-            tesseract "$shot" stdout 2>/dev/null | tee "${shot%.png}.txt" || true
+            tesseract "$shot" stdout --psm 11 | tee "${shot%.png}.txt" || true
           done | tee evidence/screens.txt
           tail -15 evidence/http.log
       - name: Capture strict guest failure
@@ -257,6 +219,10 @@ jobs:
               echo "::endgroup::"
             fi
           done
+      - name: Verify picker text and controls
+        if: ${{ !cancelled() && hashFiles('target/release/HyperHLE') != '' }}
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1200x24' /usr/bin/python3 dev-scripts/interface/picker.py evidence/picker
       - uses: actions/upload-artifact@v4
         if: always()
         with:
