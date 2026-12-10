@@ -733,6 +733,83 @@ pub fn size_with_font(
     CGSize { width, height }
 }
 
+/// https://developer.apple.com/documentation/uikit/uilabel/linebreakmode
+pub(super) fn fit_single_line<'a>(
+    env: &mut Environment,
+    font: id,
+    text: &'a str,
+    width: CGFloat,
+    mode: UILineBreakMode,
+) -> std::borrow::Cow<'a, str> {
+    use std::borrow::Cow;
+    let size = env.objc.borrow::<UIFontHostObject>(font).size;
+    let font = font_for_text(env, font, text).unwrap_or_else(Font::sans_regular);
+    let line = text.lines().next().unwrap_or("");
+    if matches!(mode, UILineBreakModeWordWrap | UILineBreakModeCharacterWrap) {
+        let lines = font.break_lines(size, line, Some((width, convert_line_break_mode(mode))));
+        return Cow::Borrowed(lines.first().map_or("", |&(_, line)| line));
+    }
+    let measure = |line: &str| font.calculate_text_size(size, line, None).0;
+    truncate_single_line(line, width, mode, measure)
+}
+
+fn truncate_single_line(
+    line: &str,
+    width: CGFloat,
+    mode: UILineBreakMode,
+    measure: impl Fn(&str) -> CGFloat,
+) -> std::borrow::Cow<'_, str> {
+    use std::borrow::Cow;
+    use unicode_segmentation::UnicodeSegmentation;
+    if !matches!(
+        mode,
+        UILineBreakModeHeadTruncation | UILineBreakModeMiddleTruncation | UILineBreakModeTailTruncation
+    ) || measure(line) <= width {
+        return Cow::Borrowed(line);
+    }
+    if measure("…") > width {
+        return Cow::Borrowed("");
+    }
+    let mut boundaries: Vec<_> = line.grapheme_indices(true).map(|(index, _)| index).collect();
+    let parts = boundaries.len();
+    boundaries.push(line.len());
+    let make_text = |count: usize| {
+        let prefix = match mode {
+            UILineBreakModeHeadTruncation => 0,
+            UILineBreakModeMiddleTruncation => count.div_ceil(2),
+            _ => count,
+        };
+        let suffix = parts - (count - prefix);
+        format!("{}…{}", &line[..boundaries[prefix]], &line[boundaries[suffix]..])
+    };
+    let mut fitted = 0;
+    let mut upper = parts;
+    while fitted + 1 < upper {
+        let count = (fitted + upper) / 2;
+        if measure(&make_text(count)) <= width {
+            fitted = count;
+        } else {
+            upper = count;
+        }
+    }
+    Cow::Owned(make_text(fitted))
+}
+
+#[test]
+fn single_line_truncation_respects_modes_and_grapheme_clusters() {
+    use unicode_segmentation::UnicodeSegmentation;
+    let measure = |s: &str| s.graphemes(true).count() as CGFloat;
+    let line = "a\u{301}bcde";
+    for (mode, expected) in [
+        (UILineBreakModeHeadTruncation, "…de"),
+        (UILineBreakModeMiddleTruncation, "a\u{301}…e"),
+        (UILineBreakModeTailTruncation, "a\u{301}b…"),
+        (UILineBreakModeClip, line),
+    ] {
+        assert_eq!(truncate_single_line(line, 3.0, mode, measure), expected);
+    }
+}
+
 pub fn break_lines_with_font<'a>(
     env: &mut Environment,
     font: id,
