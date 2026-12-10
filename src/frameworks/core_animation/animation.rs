@@ -377,8 +377,10 @@ fn apply_animation(
         "transform" if from_value != nil && to_value != nil => {
             let from: CATransform3D = msg![env; from_value CATransform3DValue];
             let to: CATransform3D = msg![env; to_value CATransform3DValue];
-            let from = *Matrix::<4>::from(from).columns();
-            let to = *Matrix::<4>::from(to).columns();
+            let from: Matrix<4> = from.into();
+            let to: Matrix<4> = to.into();
+            let from = from.columns();
+            let to = to.columns();
             let columns = std::array::from_fn(|i| {
                 std::array::from_fn(|j| from[i][j] + (to[i][j] - from[i][j]) * interpolation_amount)
             });
