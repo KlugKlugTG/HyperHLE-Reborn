@@ -8055,7 +8055,8 @@ static int test_keyframe_animation_inherits_timing(void) {
       [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
   [animation setBeginTime:2.5];
   [animation setRepeatCount:3];
-  NSMutableArray *values = [NSMutableArray arrayWithObject:[NSNumber numberWithInt:0]];
+  NSMutableArray *values = [NSMutableArray array];
+  [values addObject:[NSNumber numberWithInt:0]];
   [animation setValues:values];
   [values addObject:[NSNumber numberWithInt:1]];
   int result = [animation beginTime] == 2.5 && [animation repeatCount] == 3 &&
