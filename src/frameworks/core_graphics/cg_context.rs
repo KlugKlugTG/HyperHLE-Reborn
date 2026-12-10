@@ -15,7 +15,6 @@ use super::cg_color_space::{
     CGColorSpaceGetModel, CGColorSpaceModel,
 };
 use super::cg_font::{CGFontHostObject, CGFontRef, CGFontRelease, CGFontRetain, CGGlyph};
-use super::cg_geometry::CGPointZero;
 use super::cg_image::CGImageRef;
 use super::{cg_bitmap_context, cg_color, CGFloat, CGPoint, CGRect};
 use crate::dyld::{export_c_func, FunctionExports};
@@ -24,6 +23,7 @@ use crate::frameworks::uikit;
 use crate::mem::{ConstPtr, GuestUSize};
 use crate::objc::{objc_classes, ClassExports, HostObject};
 use crate::Environment;
+use std::rc::Rc;
 
 type CGInterpolationQuality = i32;
 
@@ -76,6 +76,7 @@ pub(super) struct CGContextHostObject {
     /// (fill, stroke, alpha, line_width, line_cap, line_join, miter_limit,
     ///  flatness, blend_mode, transform)
     pub(super) state_stack: Vec<CGContextState>,
+    pub(super) clip: Option<Rc<ClipMask>>,
     // Path is not graphics state: geometry is transformed when appended.
     pub(super) path_elements: Vec<super::cg_path::PathElement>,
     /// Current rendering intent for the fill color space. Set by
@@ -116,6 +117,7 @@ impl HostObject for CGContextHostObject {}
 
 #[derive(Clone)]
 pub(super) struct CGContextState {
+    pub clip: Option<Rc<ClipMask>>,
     pub fill_color: (CGFloat, CGFloat, CGFloat, CGFloat),
     pub fill_color_space_model: CGColorSpaceModel,
     pub stroke_color: (CGFloat, CGFloat, CGFloat, CGFloat),
@@ -782,24 +784,71 @@ fn CGContextSynchronize(_env: &mut Environment, _context: CGContextRef) {}
 
 // MARK: - Clipping
 
-pub fn CGContextGetClipBoundingBox(env: &mut Environment, context: CGContextRef) -> CGRect {
-    let w = CGBitmapContextGetWidth(env, context) as CGFloat;
-    let h = CGBitmapContextGetHeight(env, context) as CGFloat;
-    CGRect {
-        origin: CGPoint { x: 0.0, y: 0.0 },
-        size: super::CGSize {
-            width: w,
-            height: h,
-        },
+/// Coverage in device pixels. The rectangle uses an exclusive upper bound.
+pub(super) struct ClipMask {
+    bounds: (i32, i32, i32, i32),
+    coverage: Vec<u8>,
+}
+
+impl ClipMask {
+    pub(super) fn coverage_at(&self, (x, y): (i32, i32)) -> u8 {
+        let (left, bottom, right, top) = self.bounds;
+        if x < left || x >= right || y < bottom || y >= top {
+            return 0;
+        }
+        self.coverage[(y - bottom) as usize * (right - left) as usize + (x - left) as usize]
     }
 }
 
-/// `void CGContextEOClip(CGContextRef c)` — intersects the clip region with
-/// the current path using the even-odd rule. HyperHLE's context does not
-/// track a clip region (see `CGContextClip()`), so this is the same no-op.
-/// <https://developer.apple.com/documentation/coregraphics/1456173-cgcontexteoclip>
-fn CGContextEOClip(_env: &mut Environment, _context: CGContextRef) {
-    log_dbg!("CGContextEOClip: arbitrary path clipping is not implemented; ignoring.");
+fn intersect_clip(
+    env: &mut Environment,
+    context: CGContextRef,
+    rect: CGRect,
+    mut coverage_at: impl FnMut(i32, i32) -> u8,
+) {
+    let width = CGBitmapContextGetWidth(env, context) as i32;
+    let height = CGBitmapContextGetHeight(env, context) as i32;
+    let host = env.objc.borrow_mut::<CGContextHostObject>(context);
+    let old = host.clip.as_deref();
+    let (left, bottom, right, top) = old.map_or((0, 0, width, height), |mask| mask.bounds);
+    let x0 = left.max(rect.origin.x.floor() as i32);
+    let y0 = bottom.max(rect.origin.y.floor() as i32);
+    let x1 = right.min((rect.origin.x + rect.size.width).ceil() as i32);
+    let y1 = top.min((rect.origin.y + rect.size.height).ceil() as i32);
+
+    let mut mask = ClipMask {
+        bounds: (0, 0, 0, 0),
+        coverage: Vec::new(),
+    };
+    if x0 < x1 && y0 < y1 {
+        mask.bounds = (x0, y0, x1, y1);
+        mask.coverage.reserve((x1 - x0) as usize * (y1 - y0) as usize);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let sample = u16::from(coverage_at(x, y));
+                let previous = u16::from(old.map_or(255, |mask| mask.coverage_at((x, y))));
+                mask.coverage.push(((sample * previous + 127) / 255) as u8);
+            }
+        }
+    }
+    host.clip = Some(Rc::new(mask));
+}
+
+pub fn CGContextGetClipBoundingBox(env: &mut Environment, context: CGContextRef) -> CGRect {
+    let width = CGBitmapContextGetWidth(env, context) as i32;
+    let height = CGBitmapContextGetHeight(env, context) as i32;
+    let host = env.objc.borrow::<CGContextHostObject>(context);
+    let (left, bottom, right, top) = host.clip.as_ref().map_or((0, 0, width, height), |mask| {
+        mask.bounds
+    });
+    host.transform.invert().apply_to_rect(CGRect {
+        origin: CGPoint { x: left as f32, y: bottom as f32 },
+        size: super::CGSize { width: (right - left) as f32, height: (top - bottom) as f32 },
+    })
+}
+
+pub(crate) fn CGContextEOClip(env: &mut Environment, context: CGContextRef) {
+    clip_path(env, context, true);
 }
 
 /// `void CGContextBeginTransparencyLayer(CGContextRef c, CFDictionaryRef auxInfo)`
@@ -838,25 +887,96 @@ fn CGContextEndTransparencyLayer(env: &mut Environment, context: CGContextRef) {
     CGContextRestoreGState(env, context);
 }
 
-/// `void CGContextClip(CGContextRef c)` — intersects the clip with the
-/// current path. HyperHLE's bitmap contexts do not maintain a path for
-/// clipping, so this is a no-op like `CGContextClipToRect`'s sub-rect case.
-/// <https://developer.apple.com/documentation/coregraphics/1456148-cgcontextclip>
-fn CGContextClip(_env: &mut Environment, _context: CGContextRef) {
-    log_dbg!("CGContextClip: arbitrary path clipping is not implemented; ignoring.");
+/// https://developer.apple.com/documentation/coregraphics/cgcontext/clip(using:)
+pub(crate) fn CGContextClip(env: &mut Environment, context: CGContextRef) {
+    clip_path(env, context, false);
 }
 
-fn CGContextResetClip(_env: &mut Environment, _context: CGContextRef) {
-    log_dbg!("CGContextResetClip: stubbed");
+fn clip_path(env: &mut Environment, context: CGContextRef, even_odd: bool) {
+    let elements = std::mem::take(&mut env.objc.borrow_mut::<CGContextHostObject>(context).path_elements);
+    let contours = super::path_geometry::flatten(&elements);
+    let mut min = CGPoint { x: f32::INFINITY, y: f32::INFINITY };
+    let mut max = CGPoint { x: f32::NEG_INFINITY, y: f32::NEG_INFINITY };
+    for point in contours.iter().flat_map(|contour| &contour.points) {
+        min.x = min.x.min(point.x);
+        min.y = min.y.min(point.y);
+        max.x = max.x.max(point.x);
+        max.y = max.y.max(point.y);
+    }
+    let rect = if min.x.is_finite() && min.y.is_finite() {
+        CGRect {
+            origin: min,
+            size: super::CGSize { width: max.x - min.x, height: max.y - min.y },
+        }
+    } else {
+        CGRect::default()
+    };
+    intersect_clip(env, context, rect, |x, y| {
+        antialiased_coverage(x, y, |point| super::path_geometry::contains(&contours, point, even_odd))
+    });
 }
 
+fn antialiased_coverage(x: i32, y: i32, mut covers: impl FnMut(CGPoint) -> bool) -> u8 {
+    let count = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)]
+        .into_iter()
+        .filter(|&(dx, dy)| covers(CGPoint { x: x as f32 + dx, y: y as f32 + dy }))
+        .count();
+    (count * 255).div_ceil(4) as u8
+}
+
+fn CGContextResetClip(env: &mut Environment, context: CGContextRef) {
+    env.objc.borrow_mut::<CGContextHostObject>(context).clip = None;
+}
+
+/// Quartz maps the mask into the rectangle under the current transform.
+/// https://developer.apple.com/library/archive/documentation/GraphicsImaging/Conceptual/drawingwithquartz2d/dq_images/dq_images.html
 fn CGContextClipToMask(
-    _env: &mut Environment,
-    _context: CGContextRef,
-    _rect: CGRect,
-    _mask: CGImageRef,
+    env: &mut Environment,
+    context: CGContextRef,
+    rect: CGRect,
+    mask: CGImageRef,
 ) {
-    log!("CGContextClipToMask: stubbed");
+    if context.is_null() || mask.is_null() {
+        return;
+    }
+    let (transform, linear) = {
+        let host = env.objc.borrow::<CGContextHostObject>(context);
+        (host.transform, host.interpolation_quality != 1)
+    };
+    let inverse = transform.invert();
+    let (image, grayscale) = super::cg_image::clip_image(&env.objc, mask);
+    let (width, height) = image.dimensions();
+    let image = image.clone();
+    let width = width as i32;
+    let height = height as i32;
+    let sample = |x: i32, y: i32| -> f32 {
+        let x = x.clamp(0, width - 1) as usize;
+        let y = y.clamp(0, height - 1) as usize;
+        f32::from(image.pixels()[(y * width as usize + x) * 4 + if grayscale { 0 } else { 3 }])
+    };
+    let bounding_rect = transform.apply_to_rect(rect);
+    intersect_clip(env, context, bounding_rect, |x, y| {
+        if width == 0 || height == 0 {
+            return 0;
+        }
+        let point = inverse.apply_to_point(CGPoint { x: x as f32 + 0.5, y: y as f32 + 0.5 });
+        let u = (point.x - rect.origin.x) / rect.size.width;
+        let v = (point.y - rect.origin.y) / rect.size.height;
+        if !(0.0..1.0).contains(&u) || !(0.0..1.0).contains(&v) {
+            return 0;
+        }
+        let sx = u * width as f32;
+        let sy = (1.0 - v) * height as f32;
+        if !linear {
+            return sample(sx as i32, sy as i32) as u8;
+        }
+        let (sx, sy) = (sx - 0.5, sy - 0.5);
+        let (col, row) = (sx.floor() as i32, sy.floor() as i32);
+        let (dx, dy) = (sx - col as f32, sy - row as f32);
+        let top = sample(col, row) * (1.0 - dx) + sample(col + 1, row) * dx;
+        let bottom = sample(col, row + 1) * (1.0 - dx) + sample(col + 1, row + 1) * dx;
+        (top * (1.0 - dy) + bottom * dy).round() as u8
+    });
 }
 
 fn CGContextSetGrayFillColor(
@@ -889,36 +1009,9 @@ pub fn CGContextClipToRect(env: &mut Environment, context: CGContextRef, rect: C
     if context.is_null() {
         return;
     }
-    if rect.origin == CGPointZero
-        && rect.size.height == CGBitmapContextGetHeight(env, context) as f32
-        && rect.size.width == CGBitmapContextGetWidth(env, context) as f32
-    {
-        // The fast path: the rect already covers the whole context. As long as
-        // the CTM is identity, this is a no-op. With a non-identity CTM the
-        // rect actually represents a sub-region of the backing store, so
-        // arbitrary clipping is required — we don't implement that yet, but
-        // we no longer panic on it.
-        let is_identity = env
-            .objc
-            .borrow_mut::<CGContextHostObject>(context)
-            .transform
-            .is_identity();
-        if is_identity {
-            return;
-        }
-        log_dbg!(
-            "CGContextClipToRect({:?}): full-bounds rect with non-identity CTM; \
-             clipping is not implemented, ignoring.",
-            rect
-        );
-        return;
-    }
-    log_dbg!(
-        "CGContextClipToRect({:?}) on context {:?}: arbitrary clipping is not implemented, \
-         ignoring.",
-        rect,
-        context
-    );
+    CGContextBeginPath(env, context);
+    CGContextAddRect(env, context, rect);
+    CGContextClip(env, context);
 }
 
 pub fn CGContextConcatCTM(
@@ -1144,6 +1237,7 @@ pub fn CGContextSaveGState(env: &mut Environment, context: CGContextRef) {
     }
     let h = env.objc.borrow::<CGContextHostObject>(context);
     let state = CGContextState {
+        clip: h.clip.clone(),
         fill_color: h.rgb_fill_color,
         fill_color_space_model: h.fill_color_space_model,
         stroke_color: h.rgb_stroke_color,
@@ -1185,6 +1279,7 @@ pub fn CGContextRestoreGState(env: &mut Environment, context: CGContextRef) {
     CGFontRelease(env, current_font);
     let host = env.objc.borrow_mut::<CGContextHostObject>(context);
     if let Some(state) = host.state_stack.pop() {
+        host.clip = state.clip;
         host.rgb_fill_color = state.fill_color;
         host.fill_color_space_model = state.fill_color_space_model;
         host.rgb_stroke_color = state.stroke_color;
@@ -1661,6 +1756,7 @@ pub const FUNCTIONS: FunctionExports = &[
 #[cfg(test)]
 mod radial_gradient_tests {
     use super::*;
+    use crate::frameworks::core_graphics::cg_geometry::CGPointZero;
 
     fn concentric(x: f32, r0: f32, r1: f32, options: u32) -> Option<f32> {
         radial_gradient_parameter(CGPoint { x, y: 0.0 }, CGPointZero, r0, CGPointZero, r1, options)

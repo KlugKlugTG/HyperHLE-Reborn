@@ -76,6 +76,7 @@ struct CGImageHostObject {
     /// component, top bit unused). The pixels are still stored as RGBA8; this
     /// only changes the format the image reports to the app.
     rgb555: bool,
+    grayscale_clip: bool,
     /// Set for images created by `CGImageMaskCreate`. An image mask is a
     /// single-component coverage bitmap, not colour data, and CoreGraphics
     /// reports a different format for it (`CGImageIsMask` is true,
@@ -234,6 +235,17 @@ pub fn from_rgb555_image(env: &mut Environment, image: Image) -> CGImageRef {
     cg_image
 }
 
+pub(super) fn clip_image(objc: &ObjC, image: CGImageRef) -> (&Image, bool) {
+    let host = objc.borrow::<CGImageHostObject>(image);
+    (&host.image, host.grayscale_clip)
+}
+
+pub(super) fn from_grayscale_image(env: &mut Environment, image: Image) -> CGImageRef {
+    let image = from_image(env, image);
+    env.objc.borrow_mut::<CGImageHostObject>(image).grayscale_clip = true;
+    image
+}
+
 fn image_mask<'a>(objc: &'a ObjC, image: CGImageRef) -> Option<&'a ImageMask> {
     objc.borrow::<CGImageHostObject>(image).mask.as_ref()
 }
@@ -250,17 +262,19 @@ pub fn borrow_mask_samples<'a>(objc: &'a ObjC, image: CGImageRef) -> Option<&'a 
 /// Copy a `CGImage`, keeping every format flag (`rgb555`, image mask and its
 /// packed samples). The pixels themselves are shared, like `CGImageCreateCopy`.
 fn copy_image(env: &mut Environment, image: CGImageRef) -> CGImageRef {
-    let (image_data, rgb555, mask) = {
+    let (image_data, rgb555, grayscale_clip, mask) = {
         let host_obj = env.objc.borrow::<CGImageHostObject>(image);
         (
             host_obj.image.clone(),
             host_obj.rgb555,
+            host_obj.grayscale_clip,
             host_obj.mask.clone(),
         )
     };
     let new_host_obj = CGImageHostObject {
         image: image_data,
         rgb555,
+        grayscale_clip,
         mask,
     };
     let class = env.objc.get_known_class("_touchHLE_CGImage", &mut env.mem);
@@ -689,10 +703,11 @@ fn CGImageCreate(
                 dst[di + 3] = a;
             } else if bits_per_component == 8 && src_components == 1 {
                 let v = src[si];
-                dst[di] = v;
-                dst[di + 1] = v;
-                dst[di + 2] = v;
-                dst[di + 3] = 255;
+                if alpha_info == kCGImageAlphaOnly {
+                    dst[di + 3] = v;
+                } else {
+                    dst[di..di + 4].copy_from_slice(&[v, v, v, 255]);
+                }
             } else {
                 dst[di] = 0;
                 dst[di + 1] = 0;
@@ -703,7 +718,11 @@ fn CGImageCreate(
     }
 
     let image = Image::from_pixels(width, height, dst);
-    from_image(env, image)
+    if src_components == 1 && alpha_info == kCGImageAlphaNone {
+        from_grayscale_image(env, image)
+    } else {
+        from_image(env, image)
+    }
 }
 
 /// `CGImageMaskCreate` — create an image mask from a one-component bitmap.

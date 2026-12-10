@@ -122,6 +122,7 @@ pub fn CGBitmapContextCreate(
         font: crate::mem::Ptr::null(),
         font_size: 17.0,
         state_stack: Vec::new(),
+        clip: None,
         path_elements: Vec::new(),
         // Apple defaults: rendering intent unspecified = `kCGRenderingIntentDefault` (0).
         rendering_intent: 0,
@@ -213,6 +214,8 @@ pub fn CGBitmapContextCreateImage(env: &mut Environment, context: CGContextRef) 
     let image = Image::from_pixel_vec(normalized_pixels, (bitmap_data.width, bitmap_data.height));
     if is_rgb555(&bitmap_data) {
         cg_image::from_rgb555_image(env, image)
+    } else if bitmap_data.color_space == kCGColorSpaceGenericGray && a_offset.is_none() {
+        cg_image::from_grayscale_image(env, image)
     } else {
         cg_image::from_image(env, image)
     }
@@ -453,6 +456,7 @@ fn put_pixel(
     coords: (i32, i32),
     pixel: (CGFloat, CGFloat, CGFloat, CGFloat),
     blend: bool,
+    coverage: u8,
 ) {
     let (x, y) = coords;
     if x < 0 || y < 0 {
@@ -468,7 +472,7 @@ fn put_pixel(
     let first_component_idx = (y * data.bytes_per_row + x * pixel_size) as usize;
 
     let bg_pixel = get_pixel(data, pixels, first_component_idx);
-    let (r, g, b, a) = if blend {
+    let (mut r, mut g, mut b, mut a) = if blend {
         match data.alpha_info {
             kCGImageAlphaLast | kCGImageAlphaFirst => blend_straight(bg_pixel, pixel),
             kCGImageAlphaPremultipliedLast | kCGImageAlphaPremultipliedFirst => {
@@ -480,6 +484,20 @@ fn put_pixel(
     } else {
         pixel
     };
+    if coverage != 255 {
+        let fg = f32::from(coverage) / 255.0;
+        let bg = 1.0 - fg;
+        let output_alpha = a * fg + bg_pixel.3 * bg;
+        let (fg_weight, bg_weight) = if matches!(data.alpha_info, kCGImageAlphaLast | kCGImageAlphaFirst) && output_alpha > 0.0 {
+            (fg * a / output_alpha, bg * bg_pixel.3 / output_alpha)
+        } else {
+            (fg, bg)
+        };
+        r = r * fg_weight + bg_pixel.0 * bg_weight;
+        g = g * fg_weight + bg_pixel.1 * bg_weight;
+        b = b * fg_weight + bg_pixel.2 * bg_weight;
+        a = output_alpha;
+    }
     let (r, g, b) = (gamma_encode(r), gamma_encode(g), gamma_encode(b));
     if is_rgb555(data) {
         let rgb = ((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8);
@@ -507,6 +525,7 @@ pub struct CGBitmapContextDrawer<'a> {
     rgb_fill_color: (CGFloat, CGFloat, CGFloat, CGFloat),
     transform: CGAffineTransform,
     pixels: &'a mut [u8],
+    clip: Option<std::rc::Rc<super::cg_context::ClipMask>>,
 }
 impl CGBitmapContextDrawer<'_> {
     pub fn new<'a>(
@@ -518,6 +537,7 @@ impl CGBitmapContextDrawer<'_> {
             subclass: CGContextSubclass::CGBitmapContext(bitmap_info),
             rgb_fill_color,
             transform,
+            ref clip,
             ..
         } = objc.borrow(context);
         let pixels = get_pixels(&bitmap_info, mem);
@@ -527,6 +547,7 @@ impl CGBitmapContextDrawer<'_> {
             rgb_fill_color,
             transform,
             pixels,
+            clip: clip.clone(),
         }
     }
 
@@ -574,7 +595,10 @@ impl CGBitmapContextDrawer<'_> {
         color: (CGFloat, CGFloat, CGFloat, CGFloat),
         blend: bool,
     ) {
-        put_pixel(&self.bitmap_info, self.pixels, coords, color, blend)
+        let coverage = self.clip.as_ref().map_or(255, |clip| clip.coverage_at(coords));
+        if coverage != 0 {
+            put_pixel(&self.bitmap_info, self.pixels, coords, color, blend, coverage);
+        }
     }
 
     /// Convert a straight sRGB source into the representation used by this
