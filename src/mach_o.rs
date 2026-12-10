@@ -672,7 +672,7 @@ impl MachO {
                             text_segment_base = Some(vmaddr + slide);
                             true
                         }
-                        "__DATA" => true,
+                        "__DATA" | "__DATA_CONST" | "__DATA_DIRTY" => true,
                         // `__RESTRICT` is a one-section segment Apple's
                         // linker emits to mark a binary as non-injectable
                         // (it disables `DYLD_INSERT_LIBRARIES` and the

@@ -907,6 +907,9 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                 root_layer,
                 cumulative_transform,
                 opacity,
+                (scale_hack * ui_scale) as f32,
+                fb_height as f32,
+                None,
             );
         }
     }
@@ -1004,6 +1007,51 @@ fn display_layers(env: &mut Environment, root_layer: id) {
     }
 }
 
+/// Convert the axis-aligned screen extents of layer bounds to glScissor
+/// coordinates and intersect them with the ancestor's clipping region.
+fn layer_scissor(
+    bounds: CGRect,
+    transform: Matrix<4>,
+    scale: f32,
+    framebuffer_height: f32,
+    ancestor: Option<[i32; 4]>,
+) -> [i32; 4] {
+    let x = bounds.origin.x;
+    let y = bounds.origin.y;
+    let right = x + bounds.size.width;
+    let bottom = y + bounds.size.height;
+    let mut min = [f32::INFINITY; 2];
+    let mut max = [f32::NEG_INFINITY; 2];
+    for (x, y) in [(x, y), (right, y), (right, bottom), (x, bottom)] {
+        let [x, y, _, _] = transform.transform([x, y, 0.0, 1.0]);
+        for (axis, value) in [x * scale, framebuffer_height - y * scale].into_iter().enumerate() {
+            min[axis] = min[axis].min(value);
+            max[axis] = max[axis].max(value);
+        }
+    }
+    let mut rect = [
+        min[0].floor() as i32, min[1].floor() as i32,
+        max[0].ceil() as i32, max[1].ceil() as i32,
+    ];
+    if let Some(parent) = ancestor {
+        rect[0] = rect[0].max(parent[0]);
+        rect[1] = rect[1].max(parent[1]);
+        rect[2] = rect[2].min(parent[2]);
+        rect[3] = rect[3].min(parent[3]);
+    }
+    rect
+}
+
+unsafe fn apply_scissor(gles: &mut dyn GLES, clip: Option<[i32; 4]>) {
+    if let Some([left, bottom, right, top]) = clip {
+        gles.Enable(gles11::SCISSOR_TEST);
+        gles.Scissor(left, bottom,
+            right.saturating_sub(left).max(0), top.saturating_sub(bottom).max(0));
+    } else {
+        gles.Disable(gles11::SCISSOR_TEST);
+    }
+}
+
 /// Traverses the layer tree and draws each layer.
 unsafe fn composite_layer_recursive(
     env: &mut Environment,
@@ -1011,6 +1059,9 @@ unsafe fn composite_layer_recursive(
     layer: id,
     cumulative_transform: Matrix<4>,
     opacity: CGFloat,
+    scale: f32,
+    framebuffer_height: f32,
+    ancestor_clip: Option<[i32; 4]>,
 ) {
     // TODO: this can't handle zPosition among other things, but it is not
     //       supported yet :)
@@ -1092,7 +1143,10 @@ unsafe fn composite_layer_recursive(
         // Skip GL work for transparent subtrees, but still advance child
         // animations and deliver their start/stop callbacks on time.
         for child in host_obj.sublayers {
-            composite_layer_recursive(env, animation_state, child, cumulative_transform, opacity);
+            composite_layer_recursive(
+                env, animation_state, child, cumulative_transform, opacity, scale,
+                framebuffer_height, ancestor_clip,
+            );
         }
         return;
     }
@@ -1118,6 +1172,16 @@ unsafe fn composite_layer_recursive(
         );
 
         cumulative_transform
+    };
+
+    let clip = if host_obj.masks_to_bounds {
+        let clip = Some(layer_scissor(
+            host_obj.bounds, cumulative_transform, scale, framebuffer_height, ancestor_clip,
+        ));
+        apply_scissor(gles.as_mut(), clip);
+        clip
+    } else {
+        ancestor_clip
     };
 
     // Draw background color, if any
@@ -1484,7 +1548,14 @@ unsafe fn composite_layer_recursive(
             child_layer,
             cumulative_transform,
             opacity,
+            scale,
+            framebuffer_height,
+            clip,
         )
+    }
+    if host_obj.masks_to_bounds {
+        let mut gles = env.window.as_mut().unwrap().make_internal_gl_ctx_current();
+        apply_scissor(gles.as_mut(), ancestor_clip);
     }
 }
 

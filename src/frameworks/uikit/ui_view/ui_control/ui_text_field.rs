@@ -722,7 +722,7 @@ pub fn handle_backspace(env: &mut Environment, text_field: id) {
     }
 
     if should {
-        let new_text: id = msg![env; curr_text substringToIndex:range.location];
+        let new_text: id = msg![env; curr_text substringToIndex:(range.location)];
         // See `handle_text` above: go through `setText:` so that the
         // `UITextFieldTextDidChangeNotification` observer is notified.
         let _: () = msg![env; text_field setText:new_text];

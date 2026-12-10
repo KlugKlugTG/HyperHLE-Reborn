@@ -445,13 +445,7 @@ pub const CONSTANTS: ConstantExports = &[
         HostConstant::NSString(kCAValueFunctionTranslateZ),
     ),
 ];
-pub const CLASSES: ClassExports = objc_classes! {
-
-(env, this, _cmd);
-
-@implementation CALayer: NSObject
-
-+ (id)alloc {
+pub(super) fn alloc_layer(env: &mut Environment, class: id) -> id {
     let host_object = Box::new(CALayerHostObject {
         metal_device: nil,
         metal_pixel_format: 0,
@@ -511,7 +505,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         use_implicit_animations: true,
         contents_scale: 1.0,
     });
-    env.objc.alloc_object(this, host_object, &mut env.mem)
+    env.objc.alloc_object(class, host_object, &mut env.mem)
+}
+
+pub const CLASSES: ClassExports = objc_classes! {
+
+(env, this, _cmd);
+
+@implementation CALayer: NSObject
+
++ (id)alloc {
+    alloc_layer(env, this)
 }
 
 + (id)layer {

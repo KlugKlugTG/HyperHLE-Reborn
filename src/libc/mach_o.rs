@@ -134,7 +134,9 @@ fn getsectiondata(
     };
     let address = section.addr;
     let section_size = section.size;
-    env.mem.write(size, section_size);
+    if !size.is_null() {
+        env.mem.write(size, section_size);
+    }
     Ptr::from_bits(address)
 }
 
@@ -901,6 +903,50 @@ fn read_u32(env: &Environment, addr: u32) -> u32 {
     env.mem.read(ptr)
 }
 
+/// https://github.com/apple-oss-distributions/cctools/blob/main/libmacho/getsecbyname.c
+fn getsegmentdata(
+    env: &mut Environment,
+    header: ConstVoidPtr,
+    name: ConstPtr<u8>,
+    size_out: MutPtr<u32>,
+) -> MutPtr<u8> {
+    if name.is_null() {
+        return Ptr::null();
+    }
+    let Some(image) = env.bins.iter().find(|image| image.text_base == header.to_bits()) else {
+        return Ptr::null();
+    };
+    let slide = image.slide;
+    let name = env.mem.cstr_at(name);
+    let wanted = &name[..name.len().min(16)];
+    let addr = header.to_bits();
+    let mut cursor = addr + MACH_HEADER_SIZE;
+    let end = cursor.saturating_add(read_u32(env, addr + 20));
+    for _ in 0..read_u32(env, addr + 16) {
+        if end.saturating_sub(cursor) < 8 {
+            break;
+        }
+        let cmd = read_u32(env, cursor);
+        let cmdsize = read_u32(env, cursor + 4);
+        if cmdsize < 8 || cmdsize > end - cursor {
+            break;
+        }
+        if cmd == LC_SEGMENT && cmdsize >= SEGMENT_COMMAND_SIZE {
+            let segment_name = Ptr::from_bits(cursor + 8);
+            if fixed_name_matches(env, segment_name, wanted) {
+                let address = read_u32(env, cursor + 24).wrapping_add(slide);
+                let size = read_u32(env, cursor + 28);
+                if !size_out.is_null() {
+                    env.mem.write(size_out, size);
+                }
+                return Ptr::from_bits(address);
+            }
+        }
+        cursor += cmdsize;
+    }
+    Ptr::null()
+}
+
 /// Find a section in a 32-bit Mach-O header, returning its address in the
 /// header and the section's own metadata offset/size.
 fn find_section(
@@ -910,8 +956,7 @@ fn find_section(
     sectname: &[u8],
 ) -> Option<(MutPtr<u8>, u32, u32)> {
     let header_bits = header.to_bits();
-    let ncmds: u32 = read_u32(env, header_bits + 4);
-    let mut text_vmaddr = 0x4000u32;
+    let ncmds = read_u32(env, header_bits + 16);
     let mut cmd_ptr = header_bits + MACH_HEADER_SIZE;
     for _ in 0..ncmds {
         let cmd: u32 = read_u32(env, cmd_ptr);
@@ -920,12 +965,13 @@ fn find_section(
             return None;
         }
         if cmd == LC_SEGMENT {
-            let segname_ptr: MutPtr<u8> = Ptr::from_bits(cmd_ptr + 8);
-            let vmaddr: u32 = read_u32(env, cmd_ptr + 24);
-            if fixed_name_matches(env, segname_ptr, b"__TEXT") {
-                text_vmaddr = vmaddr;
+            if cmdsize < SEGMENT_COMMAND_SIZE {
+                return None;
             }
-            let nsects: u32 = read_u32(env, cmd_ptr + 48);
+            let nsects = read_u32(env, cmd_ptr + 48);
+            if nsects > (cmdsize - SEGMENT_COMMAND_SIZE) / SECTION_SIZE {
+                return None;
+            }
             let mut sect_ptr = cmd_ptr + SEGMENT_COMMAND_SIZE;
             for _ in 0..nsects {
                 let name_ptr: MutPtr<u8> = Ptr::from_bits(sect_ptr);
@@ -985,12 +1031,8 @@ fn getsectdatafromheader(
     if !size_out.is_null() {
         env.mem.write(size_out, size);
     }
-    // The header pointer is the load address of __TEXT; section.addr is the
-    // unslid virtual address, so subtract the __TEXT vmaddr (0x4000 by
-    // convention here) and add it to the in-memory header pointer.
-    let header_bits = header.to_bits();
-    let text_vmaddr = if header_bits >= 0x4000 { 0x4000 } else { 0 };
-    MutVoidPtr::from_bits(header_bits.wrapping_sub(text_vmaddr).wrapping_add(addr))
+    // getsectdatafromheader returns the unslid address in the header.
+    MutVoidPtr::from_bits(addr)
 }
 
 /// `int NSVersionOfLinkTimeLibrary(const char *libraryName)` — version of
@@ -1006,6 +1048,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(get_end()),
     export_c_func!(get_etext()),
     export_c_func!(getsectiondata(_, _, _, _)),
+    export_c_func!(getsegmentdata(_, _, _)),
     export_c_func!(host_info(_, _, _, _)),
     export_c_func!(_NSGetMachExecuteHeader()),
     export_c_func!(getsectbynamefromheader(_, _, _)),

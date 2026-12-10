@@ -6,7 +6,7 @@
 //! https://developer.apple.com/documentation/quartzcore/cashapelayer
 
 use super::ca_layer::{
-    kCAFillRuleEvenOdd, kCAFillRuleNonZero, kCALineCapButt, kCALineCapRound,
+    alloc_layer, kCAFillRuleEvenOdd, kCAFillRuleNonZero, kCALineCapButt, kCALineCapRound,
     kCALineCapSquare, kCALineJoinBevel, kCALineJoinMiter, kCALineJoinRound,
 };
 use crate::frameworks::core_graphics::cg_color::{self, CGColorRef};
@@ -62,7 +62,7 @@ pub(super) const CLASSES: ClassExports = objc_classes! {
 @implementation CAShapeLayer: CALayer
 
 + (id)alloc {
-    let layer: id = msg_super![env; this alloc];
+    let layer = alloc_layer(env, this);
     let black = cg_color::from_rgba(env, (0.0, 0.0, 0.0, 1.0));
     env.framework_state.core_animation.shapes.shapes.insert(layer, Shape {
         path: nil, fill: black, stroke: nil, width: 1.0, miter: 10.0,
