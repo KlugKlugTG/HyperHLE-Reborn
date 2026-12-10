@@ -7921,6 +7921,73 @@ static int test_sandbox_file_permissions(void) {
   return result;
 }
 
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/dup.2.html
+static int test_stdio_descriptor_redirection(void) {
+  int ends[2];
+  if (pipe(ends) != 0)
+    return -1;
+  int saved = dup(STDERR_FILENO);
+  int flags = fcntl(ends[1], F_GETFL);
+  int result = 0;
+  struct stat info;
+  if (saved < 0 || dup2(ends[1], STDERR_FILENO) != STDERR_FILENO)
+    result = -2;
+  else if (flags < 0 || fstat(STDERR_FILENO, &info) != 0 ||
+           !S_ISFIFO(info.st_mode) || isatty(STDERR_FILENO))
+    result = -3;
+  else if (fcntl(ends[1], F_SETFL, flags | O_NONBLOCK) != 0 ||
+           !(fcntl(STDERR_FILENO, F_GETFL) & O_NONBLOCK) ||
+           fcntl(ends[1], F_SETFD, FD_CLOEXEC) != 0 ||
+           fcntl(STDERR_FILENO, F_GETFD) != 0)
+    result = -4;
+  else if (fprintf(stderr, "%s:%d", "pipe", 42) != 7 ||
+           fwrite("!", 1, 1, stderr) != 1 || fflush(stderr) != 0)
+    result = -5;
+
+  if (saved >= 0) {
+    if (dup2(saved, STDERR_FILENO) != STDERR_FILENO)
+      result = -6;
+    close(saved);
+  }
+  close(ends[1]);
+  char buffer[8];
+  if (result == 0 &&
+      (read(ends[0], buffer, sizeof buffer) != sizeof buffer ||
+       memcmp(buffer, "pipe:42!", sizeof buffer) != 0 ||
+       read(ends[0], buffer, 1) != 0))
+    result = -7;
+  close(ends[0]);
+  return result;
+}
+
+static void *write_after_yield(void *argument) {
+  int fd = *(int *)argument;
+  usleep(10000);
+  write(fd, "x", 1);
+  close(fd);
+  return NULL;
+}
+
+static int test_pipe_blocking_read(void) {
+  int ends[2];
+  if (pipe(ends) != 0)
+    return -1;
+  pthread_t writer;
+  if (pthread_create(&writer, NULL, write_after_yield, &ends[1]) != 0) {
+    close(ends[0]);
+    close(ends[1]);
+    return -2;
+  }
+  char byte;
+  int result = read(ends[0], &byte, 1) == 1 && byte == 'x' &&
+                       read(ends[0], &byte, 1) == 0
+                   ? 0
+                   : -3;
+  pthread_join(writer, NULL);
+  close(ends[0]);
+  return result;
+}
+
 // clang-format off
 // The tests re-ported from the post-merge commits of PR #259 sit after the
 // FUNC_DEF table, so they have to be declared before it, like they were
@@ -8357,6 +8424,8 @@ struct {
     FUNC_DEF(test_CFURLCreatePropertyFromResource),
     FUNC_DEF(test_stat_inode_identifies_file),
     FUNC_DEF(test_sandbox_file_permissions),
+    FUNC_DEF(test_stdio_descriptor_redirection),
+    FUNC_DEF(test_pipe_blocking_read),
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
     FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),

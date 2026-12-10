@@ -11,15 +11,12 @@ use super::posix_io::{
 };
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::fs::{FsError, GuestPath};
-use crate::libc::errno::{
-    set_errno, EACCES, EBADF, EINVAL, EIO, ENOENT, ENOTDIR, ENOTEMPTY, EOVERFLOW,
-};
+use crate::libc::errno::{set_errno, EACCES, EBADF, EINVAL, ENOENT, ENOTDIR, ENOTEMPTY, EOVERFLOW};
 use crate::libc::string::strlen;
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr, SafeRead};
 use crate::Environment;
 
 use std::collections::HashMap;
-use std::io::Write;
 
 // Standard C functions
 
@@ -191,7 +188,7 @@ fn fopen(env: &mut Environment, filename: ConstPtr<u8>, mode: ConstPtr<u8>) -> M
 /// descriptor. The mode string is advisory here; the descriptor's flags were
 /// fixed at open() time.
 fn fdopen(env: &mut Environment, fd: posix_io::FileDescriptor, _mode: ConstPtr<u8>) -> MutPtr<FILE> {
-    if fd < 0 {
+    if !env.libc_state.posix_io.is_fd_open(fd) {
         set_errno(env, EBADF);
         return Ptr::null();
     }
@@ -583,53 +580,12 @@ fn fwrite(
         }
     };
 
-    // TODO: Refactor, use traits instead of this hack
-    match fd {
-        STDOUT_FILENO => {
-            let buffer_slice = env.mem.bytes_at(buffer.cast(), total_size);
-            match std::io::stdout().write(buffer_slice) {
-                Ok(bytes_written) => (bytes_written / (item_size as usize)) as GuestUSize,
-                Err(_err) => {
-                    // The host write failed; report a plausible errno
-                    // (the guest fd itself is valid, so EIO fits best).
-                    set_errno(env, EIO);
-                    env.libc_state
-                        .stdio
-                        .get_file_host_obj_mut(&mut env.mem, file_ptr)
-                        .error = true;
-                    0
-                }
-            }
+    match posix_io::write(env, fd, buffer, total_size) {
+        -1 => {
+            env.libc_state.stdio.get_file_host_obj_mut(&mut env.mem, file_ptr).error = true;
+            0
         }
-        STDERR_FILENO => {
-            let buffer_slice = env.mem.bytes_at(buffer.cast(), total_size);
-            match std::io::stderr().write(buffer_slice) {
-                Ok(bytes_written) => (bytes_written / (item_size as usize)) as GuestUSize,
-                Err(_err) => {
-                    // The host write failed; report a plausible errno
-                    // (the guest fd itself is valid, so EIO fits best).
-                    set_errno(env, EIO);
-                    env.libc_state
-                        .stdio
-                        .get_file_host_obj_mut(&mut env.mem, file_ptr)
-                        .error = true;
-                    0
-                }
-            }
-        }
-        _ => match posix_io::write(env, fd, buffer, total_size) {
-            -1 => {
-                env.libc_state
-                    .stdio
-                    .get_file_host_obj_mut(&mut env.mem, file_ptr)
-                    .error = true;
-                0
-            }
-            bytes_written => {
-                let bytes_written: GuestUSize = bytes_written.try_into().unwrap();
-                bytes_written / item_size
-            }
-        },
+        bytes_written => bytes_written as GuestUSize / item_size,
     }
 }
 
@@ -847,15 +803,9 @@ fn fflush(env: &mut Environment, file_ptr: MutPtr<FILE>) -> i32 {
 }
 
 fn puts(env: &mut Environment, s: ConstPtr<u8>) -> i32 {
-    // errno is cleared at entry; posix_io (and explicit error paths)
-    // set the real errno when an operation fails.
-    set_errno(env, 0);
-
-    let ok = std::io::stdout().write_all(env.mem.cstr_at(s)).is_ok()
-        && std::io::stdout().write_all(b"\n").is_ok();
-    if !ok {
-        // POSIX: puts() returns EOF when the write fails.
-        log!("Warning: puts() failed to write to stdout; returning EOF.");
+    let mut bytes = env.mem.cstr_at(s).to_vec();
+    bytes.push(b'\n');
+    if posix_io::write_bytes(env, STDOUT_FILENO, &bytes) != bytes.len() as i32 {
         return EOF;
     }
     // 0 is the nonnegative success value BSD libc (hence iPhone OS)
@@ -864,18 +814,10 @@ fn puts(env: &mut Environment, s: ConstPtr<u8>) -> i32 {
 }
 
 fn putchar(env: &mut Environment, c: u8) -> i32 {
-    // errno is cleared at entry; posix_io (and explicit error paths)
-    // set the real errno when an operation fails.
-    set_errno(env, 0);
-
-    // putchar() returns the written character (as unsigned char cast to
-    // int) on success, or EOF when the write fails.
-    match std::io::stdout().write_all(std::slice::from_ref(&c)) {
-        Ok(()) => c as i32,
-        Err(_) => {
-            log!("Warning: putchar() failed to write to stdout; returning EOF.");
-            EOF
-        }
+    if posix_io::write_bytes(env, STDOUT_FILENO, &[c]) == 1 {
+        c as i32
+    } else {
+        EOF
     }
 }
 

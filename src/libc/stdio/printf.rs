@@ -12,7 +12,7 @@ use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::foundation::{ns_string, unichar};
 use crate::libc::clocale::{setlocale, LC_CTYPE};
 use crate::libc::errno::{set_errno, EOVERFLOW};
-use crate::libc::posix_io::{STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
+use crate::libc::posix_io::{self, STDOUT_FILENO};
 use crate::libc::stdio::{fwrite, getc, ungetc, EOF, FILE};
 use crate::libc::stdlib::{atof_inner_generic, str_to_int_inner_generic};
 use crate::libc::string::strlen;
@@ -1104,13 +1104,16 @@ fn vprintf(env: &mut Environment, format: ConstPtr<u8>, arg: VaList) -> i32 {
         env.mem.cstr_at_utf8(format)
     );
     let res = printf_inner::<false, _>(env, |mem, idx| mem.read(format + idx), arg);
-    // Real libc returns a negative value when writing to stdout fails
-    // (e.g. a closed pipe); mirror that instead of ignoring the error.
-    if std::io::stdout().write_all(&res).is_err() {
-        log!("Warning: vprintf(): writing to stdout failed; returning EOF.");
-        return EOF;
+    write_stdout(env, &res)
+}
+
+fn write_stdout(env: &mut Environment, bytes: &[u8]) -> i32 {
+    let written = posix_io::write_bytes(env, STDOUT_FILENO, bytes);
+    if written == bytes.len() as i32 {
+        written
+    } else {
+        EOF
     }
-    res.len().try_into().unwrap()
 }
 
 fn vsnprintf(
@@ -1432,32 +1435,11 @@ fn wprintf(env: &mut Environment, format: ConstPtr<wchar_t>, args: DotDotDot) ->
         args.start(),
     );
 
-    // Real libc returns a negative value when writing to stdout fails;
-    // mirror that instead of ignoring the error.
-    if std::io::stdout().write_all(&res).is_err() {
-        log!("Warning: wprintf(): writing to stdout failed; returning EOF.");
-        return EOF;
-    }
-    res.len().try_into().unwrap()
+    write_stdout(env, &res)
 }
 
 fn printf(env: &mut Environment, format: ConstPtr<u8>, args: DotDotDot) -> i32 {
-    // errno is cleared optimistically; ISO C does not define errno for
-    // the printf family, and error paths set it where it is meaningful.
-    set_errno(env, 0);
-    log_dbg!(
-        "printf({:?} ({:?}), ...)",
-        format,
-        env.mem.cstr_at_utf8(format)
-    );
-    let res = printf_inner::<false, _>(env, |mem, idx| mem.read(format + idx), args.start());
-    // Real libc returns a negative value when writing to stdout fails
-    // (e.g. a closed pipe); mirror that instead of ignoring the error.
-    if std::io::stdout().write_all(&res).is_err() {
-        log!("Warning: printf(): writing to stdout failed; returning EOF.");
-        return EOF;
-    }
-    res.len().try_into().unwrap()
+    vprintf(env, format, args.start())
 }
 
 /// `asprintf()` — BSD/Darwin extension that formats into a freshly
@@ -2337,47 +2319,14 @@ fn vfprintf(env: &mut Environment, stream: MutPtr<FILE>, format: ConstPtr<u8>, a
         env.mem.cstr_at_utf8(format)
     );
     let res = printf_inner::<false, _>(env, |mem, idx| mem.read(format + idx), arg);
-    match env.mem.read(stream).fd {
-        STDIN_FILENO => {
-            // vfprintf() to stdin is nonsense; real libc would EBADF. We
-            // simply log and discard the bytes rather than crashing.
-            log!(
-                "Warning: vfprintf() called on STDIN_FILENO; discarding {} bytes.",
-                res.len()
-            );
-        }
-        STDOUT_FILENO => {
-            if std::io::stdout().write_all(&res).is_err() {
-                log!("Warning: vfprintf(): writing to stdout failed; returning EOF.");
-                return EOF;
-            }
-        }
-        STDERR_FILENO => {
-            if std::io::stderr().write_all(&res).is_err() {
-                log!("Warning: vfprintf(): writing to stderr failed; returning EOF.");
-                return EOF;
-            }
-        }
-        _ => {
-            let buf = env.mem.alloc_and_write_cstr(res.as_slice());
-            let result = fwrite(
-                env,
-                buf.cast_const().cast(),
-                1,
-                res.len() as GuestUSize,
-                stream,
-            );
-            if result != res.len() as GuestUSize {
-                log!(
-                    "Warning: vfprintf(): fwrite wrote {} bytes but {} bytes were formatted.",
-                    result,
-                    res.len()
-                );
-            }
-            env.mem.free(buf.cast());
-        }
+    let buf = env.mem.alloc_and_write_cstr(&res);
+    let written = fwrite(env, buf.cast_const().cast(), 1, res.len() as GuestUSize, stream);
+    env.mem.free(buf.cast());
+    if written == res.len() as GuestUSize {
+        written as i32
+    } else {
+        EOF
     }
-    res.len().try_into().unwrap_or(i32::MAX)
 }
 
 fn vwprintf(env: &mut Environment, format: ConstPtr<wchar_t>, arg: VaList) -> i32 {
@@ -2408,14 +2357,7 @@ fn vwprintf(env: &mut Environment, format: ConstPtr<wchar_t>, arg: VaList) -> i3
         },
         arg,
     );
-    // Пишем результат напрямую в стандартный вывод (stdout)
-    // Real libc returns a negative value when writing to stdout fails;
-    // mirror that instead of ignoring the error.
-    if std::io::stdout().write_all(&res).is_err() {
-        log!("Warning: vwprintf(): writing to stdout failed; returning EOF.");
-        return EOF;
-    }
-    res.len().try_into().unwrap()
+    write_stdout(env, &res)
 }
 
 // Added NSLog/NSLogv per your documentation and requests

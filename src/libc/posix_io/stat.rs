@@ -5,7 +5,7 @@
  */
 //! POSIX `sys/stat.h`
 
-use super::{off_t, FileDescriptor, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
+use super::{off_t, FileDescriptor};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::{resolve_path, FsError, GuestFile, GuestPath};
 use crate::libc::errno::{set_errno, EACCES, EBADF, EEXIST, EFAULT, ENOENT, ENOTDIR};
@@ -144,24 +144,6 @@ fn random_device_stat(minor: dev_t) -> stat {
 
 /// Helper for [stat()] and [fstat()] that fills the data in the stat struct
 fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> i32 {
-    // Apple `man 2 fstat`: the standard streams (stdin/stdout/stderr) are
-    // always valid file descriptors on iOS — they are connected to either a
-    // terminal-style character device or, when the app is launched by
-    // SpringBoard, an Apple System Log pipe.  Returning EBADF here breaks
-    // managed runtimes (Mono's `System.Console..cctor()` calls
-    // `MonoIO.GetFileType()` which goes through `fstat()`; an EBADF result
-    // makes `FileStream..ctor(IntPtr handle, ...)` throw
-    // `ArgumentException("handle", "Invalid")` and aborts the process at
-    // launch — observed with Bad Piggies / Unity 3.5).  Report the streams
-    // as character devices so callers see a valid handle.
-    if matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO) {
-        let mut stat = stat::default();
-        stat.st_mode = S_IFCHR | 0o600;
-        stat.st_nlink = 1;
-        env.mem.write(buf, stat);
-        return 0;
-    }
-
     let Some(file) = env.libc_state.posix_io.file_for_fd(fd) else {
         set_errno(env, EBADF);
         return -1;
@@ -203,6 +185,18 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
         GuestFile::Directory => {
             stat.st_mode |= S_IFDIR;
             // TODO: st_size
+        }
+        GuestFile::Console(_) => {
+            stat.st_mode = S_IFCHR | 0o600;
+            stat.st_uid = MOBILE_UID;
+            stat.st_gid = MOBILE_GID;
+            stat.st_nlink = 1;
+        }
+        GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => {
+            stat.st_mode = S_IFIFO | 0o600;
+            stat.st_uid = MOBILE_UID;
+            stat.st_gid = MOBILE_GID;
+            stat.st_nlink = 1;
         }
         GuestFile::Random(device) => {
             stat = random_device_stat(device.minor);

@@ -622,9 +622,17 @@ impl PipeBuffer {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConsoleStream {
+    Input,
+    Output,
+    Error,
+}
+
 #[derive(Debug)]
 pub enum GuestFile {
     Directory,
+    Console(ConsoleStream),
     File(File),
     IpaBundleFile(IpaFile),
     ResourceFile(paths::ResourceFile),
@@ -678,7 +686,7 @@ impl GuestFile {
                 Ok(())
             }
             // Syncing a character device is a no-op.
-            GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Ok(()),
+            GuestFile::Console(_) | GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Ok(()),
             GuestFile::Socket => Err(std::io::Error::new(
                 std::io::ErrorKind::Unsupported,
                 "Sync operation not supported on socket",
@@ -696,7 +704,7 @@ impl GuestFile {
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to resize a directory as a guest file",
             )),
-            GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => {
+            GuestFile::Console(_) | GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => {
                 Err(std::io::Error::new(
                     std::io::ErrorKind::Unsupported,
                     "Attempt to resize a character device or pipe",
@@ -725,6 +733,7 @@ impl GuestFile {
             self,
             GuestFile::Socket
                 | GuestFile::Random(_)
+                | GuestFile::Console(_)
                 | GuestFile::PipeRead(_)
                 | GuestFile::PipeWrite(_)
         )
@@ -754,6 +763,7 @@ impl GuestFile {
                 ))
             }
             GuestFile::Directory => Ok(GuestFile::Directory),
+            GuestFile::Console(stream) => Ok(GuestFile::Console(*stream)),
             GuestFile::Random(device) => Ok(GuestFile::Random(*device)),
             GuestFile::PipeRead(pipe) => {
                 pipe.borrow_mut().read_handles += 1;
@@ -791,6 +801,8 @@ impl Read for GuestFile {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         match self {
             GuestFile::File(file) => file.read(buf),
+            GuestFile::Console(ConsoleStream::Input) => Ok(0),
+            GuestFile::Console(_) => Err(std::io::Error::from_raw_os_error(::libc::EBADF)),
             GuestFile::IpaBundleFile(file) => file.read(buf),
             GuestFile::ResourceFile(file) => file.get().read(buf),
             GuestFile::Random(device) => {
@@ -822,10 +834,7 @@ impl Read for GuestFile {
                 }
                 Ok(count)
             }
-            GuestFile::PipeWrite(_) => Err(std::io::Error::new(
-                std::io::ErrorKind::Unsupported,
-                "attempt to read from the write end of a pipe",
-            )),
+            GuestFile::PipeWrite(_) => Err(std::io::Error::from_raw_os_error(::libc::EBADF)),
             GuestFile::Directory => Err(std::io::Error::new(
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to read from a directory as a guest file",
@@ -845,6 +854,9 @@ impl Write for GuestFile {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         match self {
             GuestFile::File(file) => file.write(buf),
+            GuestFile::Console(ConsoleStream::Input) => Err(std::io::Error::from_raw_os_error(::libc::EBADF)),
+            GuestFile::Console(ConsoleStream::Output) => std::io::stdout().write(buf),
+            GuestFile::Console(ConsoleStream::Error) => std::io::stderr().write(buf),
             GuestFile::IpaBundleFile(_) | GuestFile::ResourceFile(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "Attempt to write to a read-only file",
@@ -856,10 +868,7 @@ impl Write for GuestFile {
                 // Consume writes without passing guest input to the host entropy pool.
                 Ok(buf.len())
             },
-            GuestFile::PipeRead(_) => Err(std::io::Error::new(
-                std::io::ErrorKind::BrokenPipe,
-                "attempt to write to the read end of a pipe",
-            )),
+            GuestFile::PipeRead(_) => Err(std::io::Error::from_raw_os_error(::libc::EBADF)),
             GuestFile::PipeWrite(pipe) => {
                 let mut pipe = pipe.borrow_mut();
                 if pipe.read_handles == 0 {
@@ -891,7 +900,9 @@ impl Write for GuestFile {
                 std::io::ErrorKind::PermissionDenied,
                 "Attempt to flush a read-only file",
             )),
-            GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Ok(()),
+            GuestFile::Console(ConsoleStream::Output) => std::io::stdout().flush(),
+            GuestFile::Console(ConsoleStream::Error) => std::io::stderr().flush(),
+            GuestFile::Console(ConsoleStream::Input) | GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Ok(()),
             GuestFile::Directory => Err(std::io::Error::new(
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to flush a directory as a guest file",
@@ -925,7 +936,7 @@ impl Seek for GuestFile {
             // Seeking a character device is a no-op: the offset is
             // meaningless, so report position 0 rather than failing.
             GuestFile::Random(_) => Ok(0),
-            GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Err(std::io::Error::new(
+            GuestFile::Console(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::Unsupported,
                 "attempt to seek a pipe",
             )),

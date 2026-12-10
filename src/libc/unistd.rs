@@ -9,10 +9,10 @@ use crate::abi::DotDotDot;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::{FsError, GuestPath};
 use crate::libc::errno::{
-    set_errno, EACCES, EEXIST, EFAULT, EINVAL, ENOENT, ENOSYS, ENOTDIR, ENOTEMPTY, ENOTSUP, ENOTTY,
+    set_errno, EACCES, EBADF, EEXIST, EFAULT, EINVAL, ENOENT, ENOSYS, ENOTDIR, ENOTEMPTY, ENOTSUP, ENOTTY,
     EPERM,
 };
-use crate::libc::posix_io::{FileDescriptor, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
+use crate::libc::posix_io::FileDescriptor;
 use crate::mem::{
     ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, MutPtr, MutVoidPtr, PAGE_SIZE,
 };
@@ -120,15 +120,13 @@ fn geteuid(env: &mut Environment) -> gid_t {
 }
 
 fn isatty(env: &mut Environment, fd: FileDescriptor) -> i32 {
-    if [STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO].contains(&fd) {
-        1
-    } else {
-        // POSIX: isatty() on a non-terminal descriptor returns 0 with errno
-        // ENOTTY. Our std streams are pipes rather than ttys, but reporting
-        // them as ttys is harmless and keeps line-buffered logging sane.
-        set_errno(env, ENOTTY);
-        0
-    }
+    let error = match env.libc_state.posix_io.guest_file(fd) {
+        Some(crate::fs::GuestFile::Console(_)) => return 1,
+        Some(_) => ENOTTY,
+        None => EBADF,
+    };
+    set_errno(env, error);
+    0
 }
 
 /// Whether `mode` is a valid `access()` mode: `F_OK`, or any combination of

@@ -11,7 +11,7 @@ pub mod statvfs;
 
 use crate::abi::DotDotDot;
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::fs::{GuestFile, GuestOpenOptions, GuestPath};
+use crate::fs::{ConsoleStream, GuestFile, GuestOpenOptions, GuestPath};
 use crate::libc::errno::{
     set_errno, EAGAIN, EBADF, EFAULT, EINTR, EINVAL, EIO, EISDIR, EMFILE, EOVERFLOW, EPIPE,
     ESPIPE, EACCES, ENOENT,
@@ -27,48 +27,64 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::rc::Rc;
 
 pub struct State {
-    /// File descriptors _other than stdin, stdout, and stderr_
+    /// File descriptors indexed by their guest descriptor number.
     files: Vec<Option<PosixFileHostObject>>,
     pub(crate) umask: stat::mode_t,
 }
 
 impl Default for State {
     fn default() -> Self {
-        Self { files: Vec::new(), umask: 0o022 }
+        let files = [ConsoleStream::Input, ConsoleStream::Output, ConsoleStream::Error]
+            .into_iter()
+            .map(|stream| Some(PosixFileHostObject {
+                file: GuestFile::Console(stream),
+                needs_flush: false,
+                reached_eof: false,
+                flags: 0,
+                status_flags: Rc::new(Cell::new(if stream == ConsoleStream::Input {
+                    O_RDONLY
+                } else {
+                    O_WRONLY
+                })),
+                path: None,
+                mode: None,
+                locks: Vec::new(),
+                flock_state: None,
+            }))
+            .collect();
+        Self { files, umask: 0o022 }
     }
 }
 impl State {
     fn file_for_fd(&mut self, fd: FileDescriptor) -> Option<&mut PosixFileHostObject> {
-        if fd < NORMAL_FILENO_BASE {
-            return None;
-        }
         self.files
             .get_mut(fd_to_file_idx(fd))
             .and_then(|file_or_none| file_or_none.as_mut())
     }
 
-    /// Whether `fd` refers to a currently-open regular file descriptor (i.e.
-    /// not one of the std streams, and not a closed/invalid descriptor).
+    /// Whether `fd` names an open file descriptor.
     pub fn is_fd_open(&self, fd: FileDescriptor) -> bool {
-        if fd < NORMAL_FILENO_BASE {
-            return false;
-        }
         self.files
             .get(fd_to_file_idx(fd))
             .is_some_and(|file_or_none| file_or_none.is_some())
     }
 
-    /// Открытый файл как `GuestFile` — нужно для poll(2), чтобы
-    /// различать обычные файлы, pipe-концы и сокеты. None для stdio
-    /// (fd < [NORMAL_FILENO_BASE]) и закрытых/несуществующих дескрипторов.
+    /// Guest backing object for an open descriptor.
     pub fn guest_file(&self, fd: FileDescriptor) -> Option<&GuestFile> {
-        if fd < NORMAL_FILENO_BASE {
-            return None;
-        }
         self.files
             .get(fd_to_file_idx(fd))
             .and_then(|file_or_none| file_or_none.as_ref())
             .map(|file_obj| &file_obj.file)
+    }
+
+    pub(crate) fn pipe_read_ready(&self, fd: FileDescriptor) -> bool {
+        match self.guest_file(fd) {
+            Some(GuestFile::PipeRead(pipe)) => {
+                let pipe = pipe.borrow();
+                pipe.poll_has_data() || !pipe.poll_has_writers()
+            }
+            _ => true,
+        }
     }
 
     /// The guest path an open file descriptor was opened with (the same
@@ -76,9 +92,6 @@ impl State {
     /// closed descriptor and for descriptors that are not files in the
     /// guest file system (pipes, sockets).
     pub fn path_for_fd(&self, fd: FileDescriptor) -> Option<&str> {
-        if fd < NORMAL_FILENO_BASE {
-            return None;
-        }
         self.files
             .get(fd_to_file_idx(fd))
             .and_then(|file_or_none| file_or_none.as_ref())
@@ -112,7 +125,7 @@ pub struct PosixFileHostObject {
     /// FD flags (FD_CLOEXEC etc.)
     flags: i32,
     /// File status flags (O_RDONLY, O_WRONLY, O_RDWR, O_APPEND, O_NONBLOCK)
-    status_flags: i32,
+    status_flags: Rc<Cell<i32>>,
     /// Guest path this fd was opened with (for F_GETPATH)
     path: Option<String>,
     mode: Option<Rc<Cell<stat::mode_t>>>,
@@ -124,15 +137,11 @@ pub struct PosixFileHostObject {
     flock_state: Option<i16>,
 }
 
-// TODO: stdin/stdout/stderr handling somehow
 fn file_idx_to_fd(idx: usize) -> FileDescriptor {
-    FileDescriptor::try_from(idx)
-        .unwrap()
-        .checked_add(NORMAL_FILENO_BASE)
-        .unwrap()
+    FileDescriptor::try_from(idx).unwrap()
 }
 fn fd_to_file_idx(fd: FileDescriptor) -> usize {
-    fd.checked_sub(NORMAL_FILENO_BASE).unwrap_or(0) as usize
+    fd as usize
 }
 
 /// File descriptor type.
@@ -161,7 +170,7 @@ struct PollFd {
 }
 unsafe impl SafeRead for PollFd {}
 
-const NORMAL_FILENO_BASE: FileDescriptor = STDERR_FILENO + 1;
+const OPEN_MAX: FileDescriptor = 10240;
 
 /// Flags bitfield for `open`.
 /// This alias is for readability, POSIX just uses `int`.
@@ -287,7 +296,7 @@ fn clone_file_object(
             }
         }
     };
-    let src_status_flags = src_file.status_flags;
+    let src_status_flags = src_file.status_flags.clone();
     let src_path = src_file.path.clone();
     let mode = src_file.mode.clone();
     let new_flags = if cloexec { FD_CLOEXEC } else { 0 };
@@ -313,41 +322,35 @@ fn duplicate_fd(
     min_fd: FileDescriptor,
     cloexec: bool,
 ) -> FileDescriptor {
-    let Some((host_object, src_is_socket)) = clone_file_object(env, fd, cloexec) else {
+    if !(0..OPEN_MAX).contains(&min_fd) {
+        set_errno(env, EINVAL);
         return -1;
-    };
-    // Find the lowest free fd >= min_fd
-    let min_idx = if min_fd >= NORMAL_FILENO_BASE {
-        fd_to_file_idx(min_fd)
-    } else {
-        0
-    };
-    let files = &mut env.libc_state.posix_io.files;
-    let new_idx = files
+    }
+    let min_idx = fd_to_file_idx(min_fd);
+    let files = &env.libc_state.posix_io.files;
+    let idx = files
         .iter()
         .enumerate()
         .skip(min_idx)
         .find(|(_, slot)| slot.is_none())
-        .map(|(idx, _)| idx);
-    let idx = match new_idx {
-        Some(idx) => {
-            files[idx] = Some(host_object);
-            idx
-        }
-        None => {
-            let idx = files.len();
-            if idx < min_idx {
-                // Extend with None slots up to min_idx
-                files.resize_with(min_idx, || None);
-                files.push(Some(host_object));
-                min_idx
-            } else {
-                files.push(Some(host_object));
-                idx
-            }
-        }
-    };
+        .map_or(files.len().max(min_idx), |(idx, _)| idx);
     let new_fd = file_idx_to_fd(idx);
+    if !env.libc_state.posix_io.is_fd_open(fd) {
+        set_errno(env, EBADF);
+        return -1;
+    }
+    if new_fd >= OPEN_MAX {
+        set_errno(env, EMFILE);
+        return -1;
+    }
+    let Some((host_object, src_is_socket)) = clone_file_object(env, fd, cloexec) else {
+        return -1;
+    };
+    let files = &mut env.libc_state.posix_io.files;
+    if idx >= files.len() {
+        files.resize_with(idx + 1, || None);
+    }
+    files[idx] = Some(host_object);
     if src_is_socket {
         duplicate_socket(env, fd, new_fd);
     }
@@ -359,16 +362,6 @@ fn duplicate_fd(
 /// copy of POSIX semantics, since the host file handle is cloned).
 fn dup(env: &mut Environment, fd: FileDescriptor) -> FileDescriptor {
     set_errno(env, 0);
-    if fd >= 0 && fd < NORMAL_FILENO_BASE {
-        // The guest's stdio descriptors are modelled on the host side rather
-        // than in `posix_io.files`, so there is no file description to clone.
-        log!(
-            "Warning: dup({}) on a stdio descriptor, returning -1 (not modelled)",
-            fd
-        );
-        set_errno(env, EBADF);
-        return -1;
-    }
     let new_fd = duplicate_fd(env, fd, 0, false);
     log_dbg!("dup({}) => {}", fd, new_fd);
     new_fd
@@ -385,12 +378,7 @@ fn dup2(env: &mut Environment, fd: FileDescriptor, new_fd: FileDescriptor) -> Fi
         }
         return new_fd;
     }
-    if fd < 0 || new_fd < 0 || new_fd < NORMAL_FILENO_BASE {
-        log!(
-            "Warning: dup2({}, {}) — stdio descriptors are not modelled, returning -1",
-            fd,
-            new_fd
-        );
+    if !(0..OPEN_MAX).contains(&new_fd) {
         set_errno(env, EBADF);
         return -1;
     }
@@ -729,7 +717,7 @@ fn open_with_mode(env: &mut Environment, path: ConstPtr<u8>, flags: i32, mode: s
                 needs_flush,
                 reached_eof: false,
                 flags: if flags & O_CLOEXEC != 0 { FD_CLOEXEC } else { 0 },
-                status_flags: flags & (O_ACCMODE | O_APPEND | O_NONBLOCK),
+                status_flags: Rc::new(Cell::new(flags & (O_ACCMODE | O_APPEND | O_NONBLOCK))),
                 path: Some(actual_path_string.clone()),
                 mode: handle,
                 locks: Vec::new(),
@@ -816,7 +804,8 @@ pub fn read(
     size: GuestUSize,
 ) -> GuestISize {
     set_errno(env, 0);
-    if buffer.is_null() {
+    if size != 0 && buffer.is_null() {
+        set_errno(env, EFAULT);
         return -1;
     }
 
@@ -834,6 +823,12 @@ pub fn read(
             }
         }
         return bytes_read;
+    }
+
+    if size != 0 && !is_nonblocking(env, fd) {
+        while !env.libc_state.posix_io.pipe_read_ready(fd) {
+            env.yield_thread(crate::environment::ThreadBlock::PipeRead(fd));
+        }
     }
 
     // Keep the descriptor borrow inside this block: after an unreadable Unity
@@ -857,7 +852,11 @@ pub fn read(
         let starts_at_beginning = file.file.stream_position().ok() == Some(0);
         let archive_path = file.path.clone();
         let read_result = {
-            let buffer_slice = env.mem.bytes_at_mut_for_io(buffer.cast(), size);
+            let buffer_slice = if size == 0 {
+                &mut []
+            } else {
+                env.mem.bytes_at_mut_for_io(buffer.cast(), size)
+            };
             file.file.read(buffer_slice)
         };
         if let Ok(bytes_read) = &read_result {
@@ -925,7 +924,7 @@ pub fn read(
                     -1
                 }
             };
-            log!(
+            log_dbg!(
                 "Warning: read({:?}, {:?}, {:#x}) encountered error {:?}, \
                  returning {}",
                 fd,
@@ -1003,27 +1002,21 @@ pub fn write(
     size: GuestUSize,
 ) -> GuestISize {
     set_errno(env, 0);
-    // ПЕРЕХВАТ КОНСОЛИ! Ловим stdout и stderr от Unity.
-    if fd == STDOUT_FILENO || fd == STDERR_FILENO {
-        let buffer_slice = env.mem.bytes_at(buffer.cast(), size);
-        let msg = String::from_utf8_lossy(buffer_slice);
-        print!("{}", msg);
-        if fd == STDERR_FILENO {
-            // A guest's C library and assertion machinery report failures
-            // straight to fd 2: dlmalloc prints "free(): invalid pointer" and
-            // friends, and libc prints uncaught-abort reasons. The host
-            // process's stdout is not captured into HyperHLE_log.txt, so a
-            // crash report would lose the one line that explains it. Mirror
-            // stderr into the file log; stdout is left alone because games
-            // print there constantly.
-            let text = msg.trim_end_matches('\n');
-            if !text.is_empty() {
-                log_file_only!("[guest stderr] {}", text);
-            }
-        }
-        return size as GuestISize;
+    if size != 0 && buffer.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
     }
-
+    if size != 0 && matches!(
+        env.libc_state.posix_io.guest_file(fd),
+        Some(GuestFile::Console(ConsoleStream::Error))
+    ) {
+        let bytes = env.mem.bytes_at_for_io(buffer.cast(), size);
+        let text = String::from_utf8_lossy(bytes);
+        let text = text.trim_end_matches('\n');
+        if !text.is_empty() {
+            log_file_only!("[guest stderr] {}", text);
+        }
+    }
     // See the note in `read()`: a socket has no `GuestFile` backing, so the
     // guest's `write(2)`/`fwrite()`/`NSFileHandle` writes go to `sys::socket`
     // instead of failing with "write not supported on socket via GuestFile".
@@ -1036,7 +1029,11 @@ pub fn write(
         return -1;
     };
 
-    let buffer_slice = env.mem.bytes_at_for_io(buffer.cast(), size);
+    let buffer_slice = if size == 0 {
+        &[]
+    } else {
+        env.mem.bytes_at_for_io(buffer.cast(), size)
+    };
     match file.file.write(buffer_slice) {
         Ok(bytes_written) => {
             if bytes_written < buffer_slice.len() {
@@ -1063,7 +1060,7 @@ pub fn write(
                 std::io::ErrorKind::WouldBlock => set_errno(env, EAGAIN),
                 std::io::ErrorKind::BrokenPipe => set_errno(env, EPIPE),
                 _ if e.raw_os_error() == Some(::libc::EBADF) => set_errno(env, EBADF),
-                _ => {}
+                _ => set_errno(env, EIO),
             }
             log!(
                 "Warning: write({:?}, {:?}, {:#x}) encountered error {:?}, \
@@ -1076,6 +1073,13 @@ pub fn write(
             -1
         }
     }
+}
+
+pub(super) fn write_bytes(env: &mut Environment, fd: FileDescriptor, bytes: &[u8]) -> GuestISize {
+    let buffer = env.mem.alloc_and_write_cstr(bytes);
+    let result = write(env, fd, buffer.cast_const().cast(), bytes.len() as GuestUSize);
+    env.mem.free(buffer.cast());
+    result
 }
 
 pub fn pwrite(
@@ -1243,13 +1247,6 @@ pub fn close(env: &mut Environment, fd: FileDescriptor) -> i32 {
         return -1;
     }
 
-    if fd < NORMAL_FILENO_BASE {
-        // Игнорируем попытки закрыть стандартные потоки (stdin=0, stdout=1,
-        // stderr=2)
-        log_dbg!("close({}): ignored standard stream", fd);
-        return 0;
-    }
-
     // Берем слот по индексу FD
     if let Some(file_obj_slot) = env.libc_state.posix_io.files.get_mut(fd_to_file_idx(fd)) {
         // Честно извлекаем объект (take заменяет его на None в массиве,
@@ -1382,38 +1379,9 @@ fn fcntl(
     args: DotDotDot,
 ) -> i32 {
     set_errno(env, 0);
-    if fd >= NORMAL_FILENO_BASE
-        && env
-            .libc_state
-            .posix_io
-            .files
-            .get(fd_to_file_idx(fd))
-            .is_none()
-    {
+    if !env.libc_state.posix_io.is_fd_open(fd) {
         set_errno(env, EBADF);
         return -1;
-    }
-
-    // Apple `man 2 fcntl`: stdin/stdout/stderr are always open file
-    // descriptors on iOS, so `F_GETFD`/`F_GETFL` must succeed for them.
-    // Returning EBADF here breaks managed runtimes (Mono's `System.Console`
-    // initialiser queries `F_GETFL` on stderr and bails out if it fails).
-    // Report sane defaults: no FD_CLOEXEC, access mode matches the stream's
-    // role (read-only for stdin, write-only for stdout/stderr).
-    if matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO) {
-        match cmd {
-            F_GETFD => return 0,
-            F_GETFL => {
-                return if fd == STDIN_FILENO {
-                    O_RDONLY
-                } else {
-                    O_WRONLY
-                };
-            }
-            // Other operations are silently accepted as no-ops for std
-            // streams (e.g. F_SETFD with FD_CLOEXEC=0).
-            _ => return 0,
-        }
     }
 
     match cmd {
@@ -1455,14 +1423,14 @@ fn fcntl(
                 set_errno(env, EBADF);
                 return -1;
             };
-            return file.status_flags;
+            return file.status_flags.get();
         }
         F_SETFL => {
             let flags: i32 = args.start().next(env);
             log_dbg!("fcntl({}, F_SETFL, {:#x})", fd, flags);
             if let Some(file) = env.libc_state.posix_io.file_for_fd(fd) {
-                let access = file.status_flags & O_ACCMODE;
-                file.status_flags = access | (flags & !O_ACCMODE);
+                let access = file.status_flags.get() & O_ACCMODE;
+                file.status_flags.set(access | (flags & !O_ACCMODE));
             }
         }
 
@@ -1769,15 +1737,6 @@ fn evaluate_poll_fd(env: &mut Environment, fd: FileDescriptor, events: i16) -> i
         // Отрицательные fd игнорируются: revents=0, в счёт не идут.
         return 0;
     }
-    if fd < NORMAL_FILENO_BASE {
-        // stdin/stdout/stderr: запись всегда возможна; данных для чтения
-        // в HLE нет, поэтому POLLIN не сообщается.
-        let mut revents = 0;
-        if fd == STDOUT_FILENO || fd == STDERR_FILENO {
-            revents |= POLLOUT | POLLWRNORM;
-        }
-        return revents & events;
-    }
     if is_socket(env, fd) {
         return crate::libc::sys::socket::socket_poll_events(env, fd, events);
     }
@@ -1787,6 +1746,8 @@ fn evaluate_poll_fd(env: &mut Environment, fd: FileDescriptor, events: i16) -> i
     };
     // file_obj: &GuestFile (из guest_file).
     match file_obj {
+        GuestFile::Console(ConsoleStream::Input) => 0,
+        GuestFile::Console(_) => (POLLOUT | POLLWRNORM) & events,
         GuestFile::PipeRead(pipe) => {
             let pipe = pipe.borrow();
             let mut revents = 0;
@@ -1825,7 +1786,7 @@ fn poll(env: &mut Environment, fds: MutPtr<PollFd>, nfds: u32, timeout: i32) -> 
         return -1;
     }
     // POSIX: EINVAL, если nfds больше {OPEN_MAX} (на iOS = 10240).
-    if nfds > 10240 {
+    if nfds > OPEN_MAX as u32 {
         set_errno(env, EINVAL);
         return -1;
     }
@@ -1945,7 +1906,7 @@ pub fn find_or_create_pipe_read_fd(
             needs_flush: false,
             reached_eof: false,
             flags: 0,
-            status_flags: O_RDONLY,
+            status_flags: Rc::new(Cell::new(O_RDONLY)),
             path: None,
             mode: None,
             locks: Vec::new(),
@@ -1965,7 +1926,7 @@ pub fn find_or_create_pipe_write_fd(
             needs_flush: false,
             reached_eof: false,
             flags: 0,
-            status_flags: O_WRONLY,
+            status_flags: Rc::new(Cell::new(O_WRONLY)),
             path: None,
             mode: None,
             locks: Vec::new(),
@@ -1980,7 +1941,7 @@ pub fn find_or_create_socket(env: &mut Environment) -> FileDescriptor {
         needs_flush: false,
         reached_eof: false,
         flags: 0,
-        status_flags: O_RDWR,
+        status_flags: Rc::new(Cell::new(O_RDWR)),
         path: None,
         mode: None,
         locks: Vec::new(),
@@ -1990,9 +1951,6 @@ pub fn find_or_create_socket(env: &mut Environment) -> FileDescriptor {
 }
 
 pub fn is_socket(env: &mut Environment, fd: FileDescriptor) -> bool {
-    if fd < NORMAL_FILENO_BASE {
-        return false;
-    }
     if let Some(Some(file_obj)) = env.libc_state.posix_io.files.get(fd_to_file_idx(fd)) {
         matches!(file_obj.file, GuestFile::Socket)
     } else {
@@ -2008,14 +1966,11 @@ pub fn is_socket(env: &mut Environment, fd: FileDescriptor) -> bool {
 /// non-blocking mode with `ioctl()` behaves the same as one switched with
 /// `fcntl()`.
 pub fn set_nonblocking(env: &mut Environment, fd: FileDescriptor, nonblocking: bool) {
-    if fd < NORMAL_FILENO_BASE {
-        return;
-    }
     if let Some(Some(file_obj)) = env.libc_state.posix_io.files.get_mut(fd_to_file_idx(fd)) {
         if nonblocking {
-            file_obj.status_flags |= O_NONBLOCK;
+            file_obj.status_flags.set(file_obj.status_flags.get() | O_NONBLOCK);
         } else {
-            file_obj.status_flags &= !O_NONBLOCK;
+            file_obj.status_flags.set(file_obj.status_flags.get() & !O_NONBLOCK);
         }
     }
 }
@@ -2028,15 +1983,12 @@ pub fn set_nonblocking(env: &mut Environment, fd: FileDescriptor, nonblocking: b
 /// (see [crate::libc::sys::socket::read_socket]). Unknown and closed
 /// descriptors are reported as blocking, which is the guest's default.
 pub fn is_nonblocking(env: &Environment, fd: FileDescriptor) -> bool {
-    if fd < NORMAL_FILENO_BASE {
-        return false;
-    }
     env.libc_state
         .posix_io
         .files
         .get(fd_to_file_idx(fd))
         .and_then(|file_or_none| file_or_none.as_ref())
-        .is_some_and(|file_obj| file_obj.status_flags & O_NONBLOCK != 0)
+        .is_some_and(|file_obj| file_obj.status_flags.get() & O_NONBLOCK != 0)
 }
 
 /// Resolve an `flock` request to an absolute byte range
