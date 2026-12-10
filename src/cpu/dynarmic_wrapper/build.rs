@@ -48,7 +48,9 @@ fn main() {
     // enabled unconditionally: the 32-bit path is the default one, and the
     // arm64 runtime reuses dynarmic's A32 front-end for 32-bit slices of fat
     // binaries later on.
-    let aarch64_support = env::var_os("CARGO_FEATURE_AARCH64").is_some();
+    let aarch64_support = env::var_os("CARGO_FEATURE_AARCH64").is_some()
+        || (env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android")
+            && env::var("CARGO_CFG_TARGET_POINTER_WIDTH").as_deref() == Ok("64"));
 
     let mut build = cmake::Config::new(&dynarmic_dir);
     let cmake_profile = build.get_profile().to_owned();

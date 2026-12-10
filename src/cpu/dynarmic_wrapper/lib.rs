@@ -44,7 +44,7 @@ impl touchHLE_DynarmicContext {
         Self::default()
     }
 }
-#[cfg(feature = "aarch64")]
+#[cfg(any(feature = "aarch64", all(target_os = "android", target_pointer_width = "64")))]
 pub mod a64;
 
 type VAddr = u32;

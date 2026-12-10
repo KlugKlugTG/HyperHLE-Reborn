@@ -182,7 +182,7 @@ impl HostBridge {
             // Deliberately a hard limit: the immediate field decides how many
             // stubs can exist, and quietly reusing an index would call the
             // wrong function.
-            crate::log!(
+            log!(
                 "64-bit host stub table is full ({STUBS_PER_PAGE} entries); {} stays unbound",
                 known
             );

@@ -29,7 +29,7 @@ mod log;
 mod env_flags;
 mod fastmap;
 mod abi;
-#[cfg(feature = "aarch64")]
+#[cfg(any(feature = "aarch64", all(target_os = "android", target_pointer_width = "64")))]
 mod aarch64;
 mod android_jni;
 mod android_media;

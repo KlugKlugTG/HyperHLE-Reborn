@@ -41,10 +41,10 @@ const VM_PROT_EXECUTE: vm_prot_t = 4;
 /// (x86_64 simulator builds, for instance), and naming the architecture is the
 /// useful part. Without the feature the emulator really is 32-bit only, and the
 /// message says how to get the experimental 64-bit runtime.
-#[cfg(feature = "aarch64")]
+#[cfg(any(feature = "aarch64", all(target_os = "android", target_pointer_width = "64")))]
 pub const UNSUPPORTED_64_BIT_MESSAGE: &str =
     "Executable is 64-bit, and not for an arm64 CPU! Only arm64 64-bit apps can run";
-#[cfg(not(feature = "aarch64"))]
+#[cfg(not(any(feature = "aarch64", all(target_os = "android", target_pointer_width = "64"))))]
 pub const UNSUPPORTED_64_BIT_MESSAGE: &str =
     "Executable is 64-bit! This build supports 32-bit apps only; 64-bit support \
      is an experimental build feature (--features aarch64)";

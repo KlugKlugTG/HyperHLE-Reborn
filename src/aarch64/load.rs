@@ -758,7 +758,7 @@ fn parse_thin(
             LoadCommand::DyldChainedFixups(link_edit) => {
                 uses_chained_fixups = true;
                 binds.chained_fixups =
-                    BindStreams::stream(link_edit.dataoff, link_edit.datasize);
+                    BindStreams::stream(link_edit.off, link_edit.size);
             }
             LoadCommand::Command { cmd, .. } if is_chained_fixups(*cmd) => {
                 uses_chained_fixups = true;

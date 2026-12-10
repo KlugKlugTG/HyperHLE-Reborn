@@ -746,11 +746,11 @@ impl Environment {
         // architecture, and the arm64 runtime runs it instead. The check is
         // here, before the 32-bit loader, because that loader's job is to
         // reject anything it cannot run and its error is what users saw.
-        #[cfg(feature = "aarch64")]
+        #[cfg(any(feature = "aarch64", all(target_os = "android", target_pointer_width = "64")))]
         if crate::aarch64::boot::is_64_bit_arm64_image(&executable_bytes) {
             let argv = [executable_path.as_str()];
             log!("This app is 64-bit; running it with the arm64 runtime.");
-            match crate::aarch64::boot::run(&executable_bytes, executable_name, &argv) {
+            match crate::aarch64::boot::run(&executable_bytes, executable_name.as_str(), &argv) {
                 Ok(status) => {
                     log!("The 64-bit app finished with status {status}.");
                     std::process::exit(status);

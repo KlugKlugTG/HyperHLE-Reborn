@@ -106,7 +106,7 @@ pub fn run(bytes: &[u8], name: &str, argv: &[&str]) -> Result<i32, BootError> {
     // It is, however, the single most useful thing to report, so it is logged
     // now and surfaces in the error if the run fails later.
     for name in &report.unresolved {
-        crate::log_dbg!("64-bit import not implemented: {}", name);
+        log_dbg!("64-bit import not implemented: {}", name);
     }
 
     let mut machine = Machine::with_memory(image, mem, bridge)?;

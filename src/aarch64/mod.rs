@@ -51,5 +51,3 @@ pub mod memory;
 pub mod syscall;
 pub mod thread;
 
-pub use cpu::{Cpu, CpuError, CpuState};
-pub use memory::{GuestAddr, GuestMem};
