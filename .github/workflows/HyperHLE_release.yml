@@ -61,7 +61,7 @@ jobs:
       # scratch on every run. sccache caches their objects by content instead.
       # Its directory is cached as one archive: sccache's own GitHub Actions
       # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
       SCCACHE_CACHE_SIZE: 2G
       # Keep the server (and its statistics) alive through long Rust builds.
       SCCACHE_IDLE_TIMEOUT: "0"
@@ -94,7 +94,7 @@ jobs:
         id: sccache-cache
         uses: actions/cache/restore@v4
         with:
-          path: ${{ github.workspace }}/../sccache-cache
+          path: ${{ github.workspace }}/.sccache
           key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.target }}-${{ github.run_id }}
           restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.target }}-
 
@@ -191,7 +191,7 @@ jobs:
         if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
-          path: ${{ github.workspace }}/../sccache-cache
+          path: ${{ github.workspace }}/.sccache
           key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
   # The full test suite, TestApp included. Its own job so it runs alongside the
@@ -205,7 +205,7 @@ jobs:
       # scratch on every run. sccache caches their objects by content instead.
       # Its directory is cached as one archive: sccache's own GitHub Actions
       # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
       SCCACHE_CACHE_SIZE: 2G
       # Keep the server (and its statistics) alive through long Rust builds.
       SCCACHE_IDLE_TIMEOUT: "0"
@@ -235,7 +235,7 @@ jobs:
         id: sccache-cache
         uses: actions/cache/restore@v4
         with:
-          path: ${{ github.workspace }}/../sccache-cache
+          path: ${{ github.workspace }}/.sccache
           key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
           restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
 
@@ -291,7 +291,7 @@ jobs:
         if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
-          path: ${{ github.workspace }}/../sccache-cache
+          path: ${{ github.workspace }}/.sccache
           key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
   build-linux:
@@ -310,7 +310,7 @@ jobs:
       # scratch on every run. sccache caches their objects by content instead.
       # Its directory is cached as one archive: sccache's own GitHub Actions
       # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
       SCCACHE_CACHE_SIZE: 2G
       # Keep the server (and its statistics) alive through long Rust builds.
       SCCACHE_IDLE_TIMEOUT: "0"
@@ -369,7 +369,7 @@ jobs:
         id: sccache-cache
         uses: actions/cache/restore@v4
         with:
-          path: ${{ github.workspace }}/../sccache-cache
+          path: ${{ github.workspace }}/.sccache
           key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
           restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
 
@@ -413,7 +413,7 @@ jobs:
         if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
-          path: ${{ github.workspace }}/../sccache-cache
+          path: ${{ github.workspace }}/.sccache
           key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
       - name: Create bundle
@@ -455,7 +455,7 @@ jobs:
       # scratch on every run. sccache caches their objects by content instead.
       # Its directory is cached as one archive: sccache's own GitHub Actions
       # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
       SCCACHE_CACHE_SIZE: 2G
       # Keep the server (and its statistics) alive through long Rust builds.
       SCCACHE_IDLE_TIMEOUT: "0"
@@ -490,7 +490,7 @@ jobs:
       id: sccache-cache
       uses: actions/cache/restore@v4
       with:
-        path: ${{ github.workspace }}/../sccache-cache
+        path: ${{ github.workspace }}/.sccache
         key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
         restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
           
@@ -688,7 +688,7 @@ jobs:
       if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
       uses: actions/cache/save@v4
       with:
-        path: ${{ github.workspace }}/../sccache-cache
+        path: ${{ github.workspace }}/.sccache
         key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
     - name: Publish trunk Android APK for in-app Software Update
@@ -749,7 +749,7 @@ jobs:
       # scratch on every run. sccache caches their objects by content instead.
       # Its directory is cached as one archive: sccache's own GitHub Actions
       # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
       SCCACHE_CACHE_SIZE: 2G
       # Keep the server (and its statistics) alive through long Rust builds.
       SCCACHE_IDLE_TIMEOUT: "0"
@@ -815,7 +815,7 @@ jobs:
         id: sccache-cache
         uses: actions/cache/restore@v4
         with:
-          path: ${{ github.workspace }}/../sccache-cache
+          path: ${{ github.workspace }}/.sccache
           key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.sdk }}-${{ github.run_id }}
           restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.sdk }}-
 
@@ -859,7 +859,7 @@ jobs:
         if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
-          path: ${{ github.workspace }}/../sccache-cache
+          path: ${{ github.workspace }}/.sccache
           key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
       - name: Package the IPAs
