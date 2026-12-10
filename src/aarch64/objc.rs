@@ -150,10 +150,11 @@ impl Runtime {
             metaclass: if isa != 0 { Some(isa & !0b111) } else { None },
         };
         if !name.is_empty() {
-            self.by_name.entry(name).or_insert(address);
+            self.by_name.entry(name.clone()).or_insert(address);
         }
+        let metaclass = class.metaclass;
         self.classes.insert(address, class);
-        if let Some(metaclass) = class.metaclass {
+        if let Some(metaclass) = metaclass {
             let metaclass_class = Class {
                 address: metaclass,
                 name: format!("{name}(meta)"),
@@ -201,10 +202,11 @@ impl Runtime {
                 let Ok(imp_offset) = guest_mem.read::<i32>(entry + 8) else {
                     break;
                 };
-                let selector = guest_mem
-                    .read::<u64>(entry.wrapping_add_signed(name_offset as i64))
-                    .map(|cell| read_selector_cell(mem, cell))
-                    .unwrap_or(0);
+                let Ok(cell) = guest_mem.read::<u64>(entry.wrapping_add_signed(name_offset as i64))
+                else {
+                    break;
+                };
+                let selector = read_selector_cell_in(&mut guest_mem, cell);
                 methods.push(Method {
                     selector,
                     types: entry.wrapping_add_signed(types_offset as i64),
@@ -274,30 +276,6 @@ impl Runtime {
     pub fn class_of(&self, mem: &mut Mem, object: GuestAddr) -> GuestAddr {
         let mut guest_mem = GuestMem::new(mem);
         guest_mem.read::<u64>(object).unwrap_or(0) & !0b111
-    }
-
-    /// Run a host-implemented method, if `(class, selector)` names one.
-    pub fn call_host_method(
-        &self,
-        call: &mut HostCall<'_>,
-        receiver: GuestAddr,
-        selector: GuestAddr,
-        args: &[u64],
-    ) -> Option<u64> {
-        let class = {
-            let mut guest_mem = GuestMem::new(call.mem);
-            guest_mem.read::<u64>(receiver).ok()? & !0b111
-        };
-        let mut current = class;
-        let mut depth = 0;
-        while current != 0 && depth < 64 {
-            if let Some(method) = self.host_methods.get(&(current, selector)) {
-                return Some(method(call, receiver, selector, args));
-            }
-            current = self.classes.get(&current).map(|class| class.superclass).unwrap_or(0);
-            depth += 1;
-        }
-        None
     }
 
     /// The name of a selector, for logs and for `sel_getName`.
@@ -390,8 +368,12 @@ pub const HOST_METHOD_MARKER: GuestAddr = 0xdead_0000_0000_0001;
 /// A relative method list stores a pointer to the selector cell; a plain
 /// pointer points at the string. Both forms are in the wild depending on the
 /// linker and the objc version.
+#[cfg(test)]
 fn read_selector_cell(mem: &mut Mem, value: u64) -> GuestAddr {
-    let mut guest_mem = GuestMem::new(mem);
+    read_selector_cell_in(&mut GuestMem::new(mem), value)
+}
+
+fn read_selector_cell_in(guest_mem: &mut GuestMem<'_>, value: u64) -> GuestAddr {
     let Ok(pointer) = guest_mem.read::<u64>(value) else {
         return value;
     };
@@ -401,6 +383,44 @@ fn read_selector_cell(mem: &mut Mem, value: u64) -> GuestAddr {
         pointer
     } else {
         value
+    }
+}
+
+impl HostCall<'_> {
+    /// Run a host-implemented method, if `(class, selector)` names one.
+    ///
+    /// This lives on the call rather than on [Runtime] so that the method
+    /// pointer and the call it needs can be borrowed at the same time.
+    pub fn call_host_method(
+        &mut self,
+        receiver: GuestAddr,
+        selector: GuestAddr,
+        args: &[u64],
+    ) -> Option<u64> {
+        let class = {
+            let mut guest_mem = GuestMem::new(self.mem);
+            guest_mem.read::<u64>(receiver).ok()? & !0b111
+        };
+        let mut current = class;
+        let mut depth = 0;
+        while current != 0 && depth < 64 {
+            let method = self
+                .objc
+                .host_methods
+                .get(&(current, selector))
+                .copied();
+            if let Some(method) = method {
+                return Some(method(self, receiver, selector, args));
+            }
+            current = self
+                .objc
+                .classes
+                .get(&current)
+                .map(|class| class.superclass)
+                .unwrap_or(0);
+            depth += 1;
+        }
+        None
     }
 }
 
@@ -453,10 +473,10 @@ fn msg_send_super2(call: &mut HostCall<'_>) -> u64 {
         return 0;
     }
     let arguments = call.args;
-    match call.objc.lookup(call.mem, superclass, selector) {
+    let found = call.objc.lookup(call.mem, superclass, selector);
+    match found {
         Some(HOST_METHOD_MARKER) | None => call
-            .objc
-            .call_host_method(call, receiver, selector, &arguments[1..])
+            .call_host_method(receiver, selector, &arguments[1..])
             .unwrap_or(0),
         Some(implementation) => {
             call.jump = Some(implementation);
@@ -473,13 +493,11 @@ fn send(call: &mut HostCall<'_>, receiver: u64, selector: u64) -> u64 {
     let arguments = call.args;
     // A method the emulator implements itself answers in place; anything else
     // is guest code, and the CPU continues there with the registers untouched.
-    if let Some(value) = call
-        .objc
-        .call_host_method(call, receiver, selector, &arguments[1..])
-    {
+    if let Some(value) = call.call_host_method(receiver, selector, &arguments[1..]) {
         return value;
     }
-    match call.objc.lookup(call.mem, class, selector) {
+    let found = call.objc.lookup(call.mem, class, selector);
+    match found {
         Some(HOST_METHOD_MARKER) => 0,
         Some(implementation) => {
             call.jump = Some(implementation);

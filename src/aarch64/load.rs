@@ -190,6 +190,27 @@ pub struct Segment {
     pub sections: Vec<Section>,
 }
 
+impl Image {
+    /// The first section called `name` in `segment`.
+    ///
+    /// The segment name is a hint, not a requirement: newer 64-bit binaries
+    /// moved `__objc_classlist` and friends from `__DATA` to `__DATA_CONST`,
+    /// so a section that is not where it is expected is still found.
+    pub fn section(&self, segment: &str, name: &str) -> Option<&Section> {
+        let in_segment = self
+            .segments
+            .iter()
+            .find(|candidate| candidate.name == segment)
+            .and_then(|candidate| candidate.sections.iter().find(|item| item.name == name));
+        in_segment.or_else(|| {
+            self.segments
+                .iter()
+                .flat_map(|candidate| candidate.sections.iter())
+                .find(|item| item.name == name)
+        })
+    }
+}
+
 impl Segment {
     pub fn contains(&self, address: GuestAddr) -> bool {
         address >= self.address && address < self.address.saturating_add(self.size)
