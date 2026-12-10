@@ -47,6 +47,7 @@
 pub mod abi;
 pub mod boot;
 pub mod cpu;
+pub mod cxx;
 pub mod dyld;
 pub mod files;
 pub mod format;

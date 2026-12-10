@@ -300,6 +300,7 @@ impl HostBridge {
             .chain(super::objc::HOST_FUNCTIONS.iter())
             .chain(super::libc::FUNCTIONS.iter())
             .chain(super::libc::FLOAT_FUNCTIONS.iter())
+            .chain(super::cxx::FUNCTIONS.iter())
             .chain(super::frameworks::FUNCTIONS.iter())
             .chain(super::frameworks::GRAPHICS_FUNCTIONS.iter())
             .find(|(known, _)| *known == name)?;
