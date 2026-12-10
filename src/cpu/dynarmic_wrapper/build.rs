@@ -51,6 +51,15 @@ fn main() {
     build.define("DYNARMIC_TESTS", "OFF");
     build.define("DYNARMIC_USE_BUNDLED_EXTERNALS", "ON");
     build.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5");
+    // Compiler caches such as sccache cannot cache a translation unit that
+    // uses a precompiled header, so with a CMake compiler launcher set (as CI
+    // does) every dynarmic source would miss the cache. Build without the
+    // precompiled header then; the cache saves far more than the header does.
+    // https://cmake.org/cmake/help/latest/envvar/CMAKE_LANG_COMPILER_LAUNCHER.html
+    println!("cargo:rerun-if-env-changed=CMAKE_CXX_COMPILER_LAUNCHER");
+    if env::var_os("CMAKE_CXX_COMPILER_LAUNCHER").is_some_and(|v| !v.is_empty()) {
+        build.define("DYNARMIC_USE_PRECOMPILED_HEADERS", "OFF");
+    }
 
     // The fmt library bundled with dynarmic (v10.1.0) uses a `consteval`
     // constructor for `basic_format_string` to perform compile-time format

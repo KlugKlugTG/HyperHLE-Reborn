@@ -56,3 +56,6 @@ xcuserdata/
 *-results/
 *-diag-results/
 build.log
+
+# sccache directory used by CI
+/.sccache/
