@@ -1,0 +1,163 @@
+name: HyperHLE full macOS tests
+
+on:
+  push:
+    branches: [ci/yozora-runtime]
+    paths: [.github/workflows/yozora-tests.yml]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test-macos:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
+
+    steps:
+      - name: Checkout HyperHLE
+        uses: actions/checkout@main
+        with:
+          submodules: recursive
+          ref: c90e2fb8b89fe97df4d5e16eccc2aae687c983d2
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install the Rust toolchain
+        # Runner images ship different Rust and C compiler versions, and the
+        # caches only match a build made by the same compiler. Installing the
+        # current stable Rust makes the Rust caches match on every image; the C
+        # compiler's version goes into the sccache key so that each image
+        # restores the objects its own compiler made.
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+          echo "C compiler: $cc_version"
+          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@master
+        with:
+          cache-on-failure: true
+          # Only trunk saves; branches and pull requests restore trunk's cache.
+          # This keeps per-branch copies from evicting it from the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/trunk' }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Restore the C/C++ compiler cache
+        id: sccache-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
+
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@main
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_macos
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Download Boost
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      # TestApp is built with LLVM 12 against the common-3.0 SDK, as in
+      # HyperHLE's CI. These steps were removed in 49d9d48e.
+      - name: Try to get cached copy of LLVM
+        id: cache-llvm
+        uses: actions/cache@main
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_macOS_x64
+
+      - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
+        name: Download LLVM
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz"
+
+      - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
+        name: Extract LLVM
+        run: tar -xf clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz && mkdir tests/llvm && mv clang+llvm-12.0.0-x86_64-apple-darwin/* tests/llvm
+
+      - name: Get copy of common-3.0-sdk
+        run: |
+          set -o pipefail
+          cd tests
+          curl -fL --retry 5 --retry-all-errors --retry-delay 5 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-macOS-universal.tar.gz | tar xzv
+
+      # The touchHLE crate is one large crate that every change to src/
+      # recompiles, so caching its finished build would not help. Its
+      # incremental compilation data does: rustc reuses the work for every
+      # function that did not change. rust-cache turns incremental
+      # compilation off and does not keep that data, so cache it separately.
+      # Only the debug test build uses it; release builds stay
+      # non-incremental, so the artifacts are optimized as before.
+      # https://doc.rust-lang.org/cargo/reference/profiles.html#incremental
+      - name: Use incremental compilation
+        # sccache refuses to run while CARGO_INCREMENTAL is set unless told to
+        # skip incremental crates; it only compiles C/C++ here anyway.
+        run: |
+          echo "CARGO_INCREMENTAL=1" >> "$GITHUB_ENV"
+          echo "SCCACHE_ALLOW_INCREMENTAL=1" >> "$GITHUB_ENV"
+
+      - name: Restore the incremental compilation cache
+        id: incremental-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: target/x86_64-apple-darwin/debug/incremental
+          key: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-${{ github.run_id }}
+          restore-keys: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-
+
+      - name: Test
+        run: cargo test --target x86_64-apple-darwin
+
+      - name: Save the incremental compilation cache
+        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+        uses: actions/cache/save@v4
+        with:
+          path: target/x86_64-apple-darwin/debug/incremental
+          key: ${{ steps.incremental-cache.outputs.cache-primary-key }}
+
+      - name: sccache statistics
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
+        run: sccache --stop-server || echo 'sccache server was not running'
+
+      # Only trunk saves, like the Rust caches.
+      - name: Save the C/C++ compiler cache
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
