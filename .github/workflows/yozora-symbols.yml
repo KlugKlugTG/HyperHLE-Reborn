@@ -1,0 +1,36 @@
+name: Yozora guest crash symbols
+
+on:
+  push:
+    branches: [ci/yozora-runtime]
+    paths: [.github/workflows/yozora-symbols.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  symbols:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve the WebKit assertion
+        run: |
+          mkdir evidence
+          llvm_symbolizer=$(find /usr/bin -name 'llvm-symbolizer-*' | sort -V | tail -n 1)
+          llvm_objdump=$(find /usr/bin -name 'llvm-objdump-*' | sort -V | tail -n 1)
+          if [[ -z "$llvm_symbolizer" || -z "$llvm_objdump" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq llvm
+            llvm_symbolizer=$(command -v llvm-symbolizer)
+            llvm_objdump=$(command -v llvm-objdump)
+          fi
+          curl -fL --retry 3 -o "$RUNNER_TEMP/Yozora.ipa" https://github.com/sqmrak/yozora/releases/download/v2.2.0-stable/Yozora-v2.2.0-stable-armv7.ipa
+          unzip -p "$RUNNER_TEMP/Yozora.ipa" 'Payload/*.app/Yozora' > "$RUNNER_TEMP/guest"
+          for pc in 2dc76d8 2394f96 2394fa8 23c3216 23bb16a 23cba0e 23d09a4 23a0ee4 23cb2e0 23caf88 23cadda 239cfea 239c5b0 23ba6fa 23c3356 239f478 239c32c 239bb7c 2395094 1371594 2783550 2782fc6 2dcc4c6 e8c6c; do
+            "$llvm_symbolizer" --obj="$RUNNER_TEMP/guest" --print-address "0x$pc"
+          done | tee evidence/symbols.txt
+          "$llvm_objdump" --arch-name=thumb --start-address=0x2394eb0 --stop-address=0x2394fc8 --disassemble "$RUNNER_TEMP/guest" > evidence/assertion.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-assertion-symbols
+          path: evidence
