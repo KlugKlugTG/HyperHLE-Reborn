@@ -287,12 +287,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)buttonWithType:(UIButtonType)button_type {
-    let button: id = msg_class![env; UIButton alloc];
+    let button: id = msg![env; this alloc];
     let frame = CGRect {
         origin: CGPoint { x: 0.0, y: 0.0 },
         size: CGSize { width: 0.0, height: 0.0 },
     };
     let button: id = msg![env; button initWithFrame:frame];
+    if button == nil { return nil; }
 
     set_type(env, button, button_type);
 

@@ -8025,6 +8025,29 @@ static int test_layer_snapshot_coordinates(void) {
   return result;
 }
 
+@interface ButtonFactoryProbe : UIButton
+- (int)probe;
+@end
+
+@implementation ButtonFactoryProbe
+- (int)probe {
+  return 42;
+}
+@end
+
+// https://developer.apple.com/documentation/uikit/uibutton/init(type:)
+static int test_button_factory_uses_receiver(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  ButtonFactoryProbe *button =
+      [ButtonFactoryProbe buttonWithType:UIButtonTypeCustom];
+  int result = [button isKindOfClass:[ButtonFactoryProbe class]] &&
+                       [button probe] == 42
+                   ? 0
+                   : -1;
+  [pool drain];
+  return result;
+}
+
 // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
 static int test_sandbox_file_permissions(void) {
   char directory[1024], file[1024];
@@ -8490,6 +8513,7 @@ struct {
     FUNC_DEF(test_aligned_heap_allocations),
     FUNC_DEF(test_label_layer_draws_text),
     FUNC_DEF(test_layer_snapshot_coordinates),
+    FUNC_DEF(test_button_factory_uses_receiver),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),
