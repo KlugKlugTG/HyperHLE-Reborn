@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: d5bb2b8c2a88af74f71c6120b4e65d5d757a3e02
+          ref: 34d955cdc3942757ac153eb7a5ee7778c4960994
           fetch-depth: 0
           fetch-tags: true
 
