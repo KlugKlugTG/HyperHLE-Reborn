@@ -253,7 +253,7 @@ jobs:
         run: cargo check --features aarch64
 
       - name: Test the experimental 64-bit runtime
-        run: cargo test --features aarch64 aarch64::
+        run: cargo test --features aarch64 "aarch64::"
 
       - name: Create bundle
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
