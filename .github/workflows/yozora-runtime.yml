@@ -134,6 +134,12 @@ jobs:
           s = p.read_text()
           s = s.replace('Err(message) => {', 'Err(message) => {\n            log!("PLIST-TRACE serialization error: {}", message);', 2)
           s = s.replace('Err("Unsupported property list object")', 'log!("PLIST-TRACE unsupported object {:?} class {:?}", plist, class);\n    Err("Unsupported property list object")', 1)
+          s = s.replace('dictionary.insert(key_string, serialize_plist(env, value, format, ancestors)?);',
+              'if value == nil { log!("PLIST-TRACE nil value for {:?} in {:?}", key_string, plist); }\n'
+              '            dictionary.insert(key_string, serialize_plist(env, value, format, ancestors)?);', 1)
+          s = s.replace('let value: id = msg![env; plist objectAtIndex:index];',
+              'let value: id = msg![env; plist objectAtIndex:index];\n'
+              '                if value == nil { log!("PLIST-TRACE nil at index {} in {:?}", index, plist); }', 1)
           p.write_text(s)
           p = Path('src/frameworks/foundation/ns_data.rs')
           s = p.read_text()
@@ -142,6 +148,19 @@ jobs:
               '        Ok(()) => true,\n'
               '        Err(error) => { log!("PLIST-TRACE cannot write {:?}: {:?}", file, error); false }\n'
               '    }', 1)
+          p.write_text(s)
+          p = Path('src/frameworks/uikit/ui_view/ui_label.rs')
+          s = p.read_text().replace('if text == nil || font == nil || text_color == nil { return; }',
+              'log!("LABEL-TRACE {:?}: text {:?}, font {:?}, color {:?}, context {:?}", this, text, font, text_color, context);\n'
+              '    if text == nil || font == nil || text_color == nil { return; }', 1)
+          s = s.replace('let (r, g, b, a) = ui_color::get_rgba(&env.objc, text_color);',
+              'let (r, g, b, a) = ui_color::get_rgba(&env.objc, text_color);\n'
+              '    log!("LABEL-TRACE {:?}: {} chars, color {:?}, measured {:?}", this, len, (r, g, b, a), calculated_size);', 1)
+          p.write_text(s)
+          p = Path('src/frameworks/core_animation/ca_layer.rs')
+          s = p.read_text().replace('if draws_in_context {\n        () = msg![env; this drawInContext:cg_context];',
+              'if draws_in_context {\n        log!("LABEL-TRACE invocation of drawInContext: on {:?} with delegate {:?}", this, delegate);\n'
+              '        () = msg![env; this drawInContext:cg_context];', 1)
           p.write_text(s)
           PY
 
