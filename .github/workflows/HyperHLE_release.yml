@@ -44,9 +44,9 @@ jobs:
             arch: x86_64
             artifact: HyperHLE_macOS_x86_64
           - target: aarch64-apple-darwin
-            # Built natively on Apple Silicon, which is much faster than
-            # cross-compiling on the Intel runners.
-            runner: macos-15
+            # The hosted ARM pool can fail to acquire a runner. Apple's Intel
+            # SDK can cross-compile the same ARM executable with cargo's target.
+            runner: macos-15-intel
             arch: arm64
             artifact: HyperHLE_macOS_AArch64
     runs-on: ${{ matrix.runner }}
@@ -59,7 +59,12 @@ jobs:
       # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
       # crates, which rust-cache does not keep, so CMake rebuilt them from
       # scratch on every run. sccache caches their objects by content instead.
-      SCCACHE_GHA_ENABLED: "true"
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
       CMAKE_C_COMPILER_LAUNCHER: sccache
       CMAKE_CXX_COMPILER_LAUNCHER: sccache
 
@@ -84,6 +89,14 @@ jobs:
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Restore the C/C++ compiler cache
+        id: sccache-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/../sccache-cache
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.target }}-
 
       - name: Try to get cached copy of Boost  
         id: cache-boost  
@@ -171,7 +184,15 @@ jobs:
 
       - name: sccache statistics
         if: ${{ !cancelled() }}
-        run: sccache --show-stats
+        run: sccache --stop-server
+
+      # Only trunk saves, like the Rust caches.
+      - name: Save the C/C++ compiler cache
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/../sccache-cache
+          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
   # The full test suite, TestApp included. Its own job so it runs alongside the
   # release builds instead of before them on the same runner.
@@ -182,7 +203,12 @@ jobs:
       # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
       # crates, which rust-cache does not keep, so CMake rebuilt them from
       # scratch on every run. sccache caches their objects by content instead.
-      SCCACHE_GHA_ENABLED: "true"
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
       CMAKE_C_COMPILER_LAUNCHER: sccache
       CMAKE_CXX_COMPILER_LAUNCHER: sccache
 
@@ -204,6 +230,14 @@ jobs:
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Restore the C/C++ compiler cache
+        id: sccache-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/../sccache-cache
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Try to get cached copy of Boost
         id: cache-boost
@@ -250,7 +284,15 @@ jobs:
 
       - name: sccache statistics
         if: ${{ !cancelled() }}
-        run: sccache --show-stats
+        run: sccache --stop-server
+
+      # Only trunk saves, like the Rust caches.
+      - name: Save the C/C++ compiler cache
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/../sccache-cache
+          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
   build-linux:
     needs: [check-hyperhle-release]
@@ -266,7 +308,12 @@ jobs:
       # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
       # crates, which rust-cache does not keep, so CMake rebuilt them from
       # scratch on every run. sccache caches their objects by content instead.
-      SCCACHE_GHA_ENABLED: "true"
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
       CMAKE_C_COMPILER_LAUNCHER: sccache
       CMAKE_CXX_COMPILER_LAUNCHER: sccache
       # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
@@ -318,6 +365,14 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
 
+      - name: Restore the C/C++ compiler cache
+        id: sccache-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/../sccache-cache
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Try to get cached copy of Boost
         id: cache-boost
         uses: actions/cache@main
@@ -351,7 +406,15 @@ jobs:
 
       - name: sccache statistics
         if: ${{ !cancelled() }}
-        run: sccache --show-stats
+        run: sccache --stop-server
+
+      # Only trunk saves, like the Rust caches.
+      - name: Save the C/C++ compiler cache
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/../sccache-cache
+          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
       - name: Create bundle
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
@@ -390,7 +453,12 @@ jobs:
       # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
       # crates, which rust-cache does not keep, so CMake rebuilt them from
       # scratch on every run. sccache caches their objects by content instead.
-      SCCACHE_GHA_ENABLED: "true"
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
       CMAKE_C_COMPILER_LAUNCHER: sccache
       CMAKE_CXX_COMPILER_LAUNCHER: sccache
 
@@ -417,6 +485,14 @@ jobs:
 
     - name: Set up sccache
       uses: mozilla-actions/sccache-action@v0.0.9
+
+    - name: Restore the C/C++ compiler cache
+      id: sccache-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ github.workspace }}/../sccache-cache
+        key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
+        restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
           
     - name: Try to get cached copy of Boost  
       id: cache-boost  
@@ -605,7 +681,15 @@ jobs:
 
     - name: sccache statistics
       if: ${{ !cancelled() }}
-      run: sccache --show-stats
+      run: sccache --stop-server
+
+    # Only trunk saves, like the Rust caches.
+    - name: Save the C/C++ compiler cache
+      if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ github.workspace }}/../sccache-cache
+        key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
     - name: Publish trunk Android APK for in-app Software Update
       if: github.event_name == 'push' && github.ref == 'refs/heads/trunk'
@@ -663,7 +747,12 @@ jobs:
       # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
       # crates, which rust-cache does not keep, so CMake rebuilt them from
       # scratch on every run. sccache caches their objects by content instead.
-      SCCACHE_GHA_ENABLED: "true"
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/../sccache-cache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
       CMAKE_C_COMPILER_LAUNCHER: sccache
       CMAKE_CXX_COMPILER_LAUNCHER: sccache
 
@@ -722,6 +811,14 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
 
+      - name: Restore the C/C++ compiler cache
+        id: sccache-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/../sccache-cache
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.sdk }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.sdk }}-
+
       - name: Try to get cached copy of Boost
         id: cache-boost
         uses: actions/cache@main
@@ -755,7 +852,15 @@ jobs:
 
       - name: sccache statistics
         if: ${{ !cancelled() }}
-        run: sccache --show-stats
+        run: sccache --stop-server
+
+      # Only trunk saves, like the Rust caches.
+      - name: Save the C/C++ compiler cache
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/../sccache-cache
+          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
 
       - name: Package the IPAs
         if: matrix.sdk == 'iphoneos'
