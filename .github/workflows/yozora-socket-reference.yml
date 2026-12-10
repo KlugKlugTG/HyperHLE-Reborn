@@ -1,0 +1,53 @@
+name: Darwin nonblocking socket reference
+
+on:
+  push:
+    branches: [ci/yozora-runtime]
+    paths: [.github/workflows/yozora-socket-reference.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - name: Compare refused connections on bound and closed loopback ports
+        run: |
+          sysctl net.inet.tcp.blackhole || true
+          python3 - <<'PY'
+          import errno
+          import select
+          import socket
+          import time
+
+          for target in ("bound", "closed", "listening"):
+              for strategy in ("eager", "poll"):
+                  with socket.socket() as server, socket.socket() as client:
+                      server.bind(("127.0.0.1", 0))
+                      addr = server.getsockname()
+                      if target == "closed":
+                          server.close()
+                      elif target == "listening":
+                          server.listen()
+                      client.setblocking(False)
+                      print(target, strategy, addr, "connect:", errno.errorcode.get(client.connect_ex(addr)), flush=True)
+                      poll = select.poll()
+                      poll.register(client, select.POLLOUT)
+                      first = None
+                      for n in range(100):
+                          ready = poll.poll(0)
+                          error = 0 if not ready and strategy == "poll" else client.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+                          try:
+                              peer = client.getpeername()
+                          except OSError as e:
+                              peer = errno.errorcode.get(e.errno)
+                          state = (ready, error, peer)
+                          if state != first:
+                              print(n, ready, errno.errorcode.get(error, error), peer, flush=True)
+                              first = state
+                          if error or isinstance(peer, tuple):
+                              break
+                          time.sleep(0.02)
+          PY
