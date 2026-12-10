@@ -183,12 +183,12 @@ jobs:
           path: HyperHLE_${{ matrix.target }}.dmg
 
       - name: sccache statistics
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
         run: sccache --stop-server
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/.sccache
@@ -283,12 +283,12 @@ jobs:
         run: cargo test --target x86_64-apple-darwin
 
       - name: sccache statistics
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
         run: sccache --stop-server
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/.sccache
@@ -405,12 +405,12 @@ jobs:
           }
 
       - name: sccache statistics
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
         run: sccache --stop-server
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/.sccache
@@ -680,12 +680,12 @@ jobs:
         key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
     - name: sccache statistics
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
       run: sccache --stop-server
 
     # Only trunk saves, like the Rust caches.
     - name: Save the C/C++ compiler cache
-      if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+      if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
       uses: actions/cache/save@v4
       with:
         path: ${{ github.workspace }}/.sccache
@@ -851,12 +851,12 @@ jobs:
           }
 
       - name: sccache statistics
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
         run: sccache --stop-server
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/.sccache
