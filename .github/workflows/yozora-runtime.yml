@@ -1,0 +1,72 @@
+name: Yozora runtime evidence
+
+on:
+  push:
+    branches: [ci/yozora-runtime]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ALSOFT_DRIVERS: "null"
+      SDL_VIDEODRIVER: x11
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48562643115
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Install display and Mach-O diagnostic tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick llvm libgl1-mesa-dri libegl1 libsndio7.0
+          chmod +x emulator/HyperHLE
+          mkdir -p evidence
+      - name: Download the armv7 app
+        run: |
+          curl -fL --retry 3 -o "$RUNNER_TEMP/Yozora.ipa" https://github.com/sqmrak/yozora/releases/download/v2.2.0-stable/Yozora-v2.2.0-stable-armv7.ipa
+      - name: Capture browser startup and the last guest calls
+        run: |
+          xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
+            --exe emulator/HyperHLE --cwd emulator --out evidence/ui --window-title Yozora \
+            --step '0.1:-' --step '2:-' --step '6:-' --step '10:-' --final-wait 12 \
+            --require-frame-content -- --scale-hack=2
+      - name: Capture strict guest failure
+        if: always()
+        run: |
+          cd emulator
+          set +e
+          timeout 45s ./HyperHLE "$RUNNER_TEMP/Yozora.ipa" --headless > ../evidence/headless.log 2>&1
+          code=$?
+          printf 'Headless exit code %s\n' "$code" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Identify guest symbols and summarize log
+        if: always()
+        run: |
+          unzip -p "$RUNNER_TEMP/Yozora.ipa" 'Payload/*.app/Yozora' > "$RUNNER_TEMP/guest"
+          llvm-objdump --macho --dylibs-used "$RUNNER_TEMP/guest" > evidence/frameworks.txt
+          llvm-nm --undefined-only "$RUNNER_TEMP/guest" > evidence/imports.txt
+          for pc in 2dc76d8 2dcc15e 2f58d02 2b1d6de 29753d2 29795c6 7887a8 da3b0; do
+            llvm-symbolizer --obj="$RUNNER_TEMP/guest" "0x$pc" || true
+          done | tee evidence/symbols.txt
+          llvm-objdump --arch-name=thumb --start-address=0x2dcc115 --stop-address=0x2dcc17c --disassemble "$RUNNER_TEMP/guest" > evidence/trap-caller.txt || true
+          for log in evidence/headless.log evidence/ui/emulator.log; do
+            if [[ -f "$log" ]]; then
+              echo "::group::$log"
+              tail -100 "$log"
+              grep -Ei 'warning|error|unimplemented|trap|panic' "$log" | sed -E 's/0x[[:xdigit:]]+/0xADDR/g' | sort | uniq -c | sort -rn | head -30 || true
+              echo "::endgroup::"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: yozora-baseline
+          path: evidence
