@@ -125,7 +125,7 @@ jobs:
           
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
         name: Download Boost  
-        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"  
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"  
         
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
         name: Extract Boost  
@@ -284,7 +284,7 @@ jobs:
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Download Boost
-        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Extract Boost
@@ -306,14 +306,17 @@ jobs:
 
       - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
         name: Download LLVM
-        run: curl -L -O "https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz"
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz"
 
       - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
         name: Extract LLVM
         run: tar -xf clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz && mkdir tests/llvm && mv clang+llvm-12.0.0-x86_64-apple-darwin/* tests/llvm
 
       - name: Get copy of common-3.0-sdk
-        run: cd tests && curl -L https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-macOS-universal.tar.gz | tar xzv
+        run: |
+          set -o pipefail
+          cd tests
+          curl -fL --retry 5 --retry-all-errors --retry-delay 5 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-macOS-universal.tar.gz | tar xzv
 
       # The touchHLE crate is one large crate that every change to src/
       # recompiles, so caching its finished build would not help. Its
@@ -466,7 +469,7 @@ jobs:
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Download Boost
-        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Extract Boost
@@ -605,7 +608,7 @@ jobs:
 
     - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
       name: Download Boost  
-      run: curl -L -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"  
+      run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"  
 
     - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
       name: Extract Boost  
@@ -620,7 +623,7 @@ jobs:
 
     - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}  
       name: Download Cmake  
-      run: curl -L -O "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz"  
+      run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz"  
 
     - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}  
       name: Extract Cmake  
@@ -641,7 +644,7 @@ jobs:
 
     - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}  
       name: Download Gradle  
-      run: curl -L -o gradle-8.11.1-bin.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"  
+      run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -o gradle-8.11.1-bin.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"  
 
     - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
       name: Extract Gradle
@@ -948,7 +951,7 @@ jobs:
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Download Boost
-        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Extract Boost
@@ -1116,7 +1119,7 @@ jobs:
         
     - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
       name: Download Boost  
-      run: curl -L -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"  
+      run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"  
       
     - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
       name: Extract Boost  
