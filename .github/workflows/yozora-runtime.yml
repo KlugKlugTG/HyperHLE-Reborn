@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: fd1986738763abd2499d371c54efb011cb4be62d
+          ref: 644181c6166d8fc19d8a90780bb98ff9d53959f2
           fetch-depth: 0
           fetch-tags: true
 
@@ -289,6 +289,41 @@ jobs:
         run: |
           sed -i 's/screen("home", "Browse")/screen("home", "TestApp")/g' dev-scripts/interface/picker.py
           xvfb-run -a -s '-screen 0 1280x1200x24' /usr/bin/python3 dev-scripts/interface/picker.py evidence/picker
+      - name: Reproduce the reported GitHub, Apple and Minecraft failures
+        if: ${{ !cancelled() && hashFiles('emulator/HyperHLE') != '' }}
+        run: |
+          failure=0
+          for host in github.com www.apple.com www.minecraft.net; do
+            url="https://$host/"
+            run_dir="$RUNNER_TEMP/site-$host"
+            output="evidence/sites/$host"
+            mkdir -p "$run_dir" "$output"
+            for resource in emulator/HyperHLE_*; do
+              name=$(basename "$resource")
+              case "$name" in
+                HyperHLE_sandbox|HyperHLE_apps|HyperHLE_log.txt|HyperHLE_last_app.txt) continue ;;
+              esac
+              ln -s "$PWD/$resource" "$run_dir/$name"
+            done
+            curl -4 -sSL -o /dev/null --max-time 20 \
+              -w '%{url_effective} status=%{response_code} connect=%{time_connect} tls=%{time_appconnect} first_byte=%{time_starttransfer} total=%{time_total}\n' \
+              "$url" | tee "$output/host-network.txt" || true
+            xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
+              --exe emulator/HyperHLE --cwd "$run_dir" --out "$output" --window-title Yozora \
+              --step '0.1:-' --step '7:0.5,0.47' --step "2:text:$url" --step '1:key:Return' \
+              --step '6:-' --step '15:-' --step '24:-' --final-wait 4 \
+              --require-frame-content --require-frame-change -- --scale-hack=2 --allow-network-access || failure=1
+            if [[ -f "$output/emulator.log" ]]; then
+              grep -E 'nav:|fatal|panicked|stack trace|guest exception' "$output/emulator.log" | tail -35 | tee "$output/navigation.txt"
+              grep -q 'nav: committed' "$output/navigation.txt" || failure=1
+            fi
+            if [[ -f "$output/final.png" ]]; then
+              convert "$output/final.png" -crop 100%x73%+0+0 +repage "$RUNNER_TEMP/site-$host.png"
+              tesseract "$RUNNER_TEMP/site-$host.png" stdout --psm 11 > "$output/page.txt" || true
+              head -30 "$output/page.txt"
+            fi
+          done
+          exit "$failure"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
