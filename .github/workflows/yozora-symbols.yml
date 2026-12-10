@@ -12,7 +12,7 @@ jobs:
   symbols:
     runs-on: ubuntu-latest
     steps:
-      - name: Resolve the WebKit assertion
+      - name: Resolve sampled page-thread stacks
         run: |
           mkdir evidence
           llvm_symbolizer=$(find /usr/bin -name 'llvm-symbolizer-*' | sort -V | tail -n 1)
@@ -25,10 +25,9 @@ jobs:
           fi
           curl -fL --retry 3 -o "$RUNNER_TEMP/Yozora.ipa" https://github.com/sqmrak/yozora/releases/download/v2.2.0-stable/Yozora-v2.2.0-stable-armv7.ipa
           unzip -p "$RUNNER_TEMP/Yozora.ipa" 'Payload/*.app/Yozora' > "$RUNNER_TEMP/guest"
-          for pc in 2dc76d8 2394f96 2394fa8 23c3216 23bb16a 23cba0e 23d09a4 23a0ee4 23cb2e0 23caf88 23cadda 239cfea 239c5b0 23ba6fa 23c3356 239f478 239c32c 239bb7c 2395094 1371594 2783550 2782fc6 2dcc4c6 e8c6c; do
+          for pc in 169ac 2f9d4fc 21d1992 21c7120 221bd5c 221bbb4 2214652 2287964 251fdf8 2545148 21e76ae 24aee42 2a61454 2a62cc0 cc57ba cc52f4 cc00ee cbd530 ccf268 cd6ece cd6aa6 cd9ea8 cd68b0 cd62b4 ce523e ce333a ce2a92 ce1954 eec6f2 eec9f8 2a1f52c 2077d6e 2078076 2348d26 235209c 229c2c0 228f9b8 2290148 22880c2 a57868 a5066a a50f88 a467d6 a457f0 a45110 a8c622; do
             "$llvm_symbolizer" --obj="$RUNNER_TEMP/guest" --print-address "0x$pc"
           done | tee evidence/symbols.txt
-          "$llvm_objdump" --arch-name=thumb --start-address=0x2394eb0 --stop-address=0x2394fc8 --disassemble "$RUNNER_TEMP/guest" > evidence/assertion.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
