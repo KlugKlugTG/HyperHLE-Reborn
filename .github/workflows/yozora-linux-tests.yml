@@ -1,0 +1,156 @@
+name: HyperHLE full Linux tests
+
+on:
+  push:
+    branches: [ci/yozora-runtime]
+    paths: [.github/workflows/yozora-linux-tests.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      ALSOFT_DRIVERS: "null"
+      SDL_VIDEODRIVER: x11
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
+      # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+      # https://gcc.gnu.org/gcc-15/porting_to.html#c23
+      CFLAGS: -std=gnu17
+
+    steps:
+      - name: Checkout HyperHLE
+        uses: actions/checkout@main
+        with:
+          submodules: recursive
+          ref: c90e2fb8b89fe97df4d5e16eccc2aae687c983d2
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install Linux build dependencies
+        # SDL2 and openal-soft are built from source (the `static` feature uses
+        # the `bundled` SDL2 build), so the development headers for the audio,
+        # video and input backends they detect must be available.
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential \
+            pkg-config \
+            libasound2-dev \
+            libpulse-dev \
+            libsndio-dev \
+            libdbus-1-dev \
+            libudev-dev \
+            libx11-dev \
+            libxext-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libxss-dev \
+            libxxf86vm-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            wayland-protocols \
+            libgl1-mesa-dev \
+            libegl1-mesa-dev xvfb xauth xdotool x11-utils imagemagick llvm tesseract-ocr
+
+      - name: Install the Rust toolchain
+        # Runner images ship different Rust and C compiler versions, and the
+        # caches only match a build made by the same compiler. Installing the
+        # current stable Rust makes the Rust caches match on every image; the C
+        # compiler's version goes into the sccache key so that each image
+        # restores the objects its own compiler made.
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+          echo "C compiler: $cc_version"
+          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@master
+        with:
+          # Only trunk saves; branches and pull requests restore trunk's cache.
+          # This keeps per-branch copies from evicting it from the 10 GB limit.
+          save-if: true
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Restore the C/C++ compiler cache
+        id: sccache-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: sccache-build-linux-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
+          restore-keys: sccache-build-linux-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
+
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@main
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Download Boost
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Cache LLVM 12 for TestApp
+        id: llvm
+        uses: actions/cache@v4
+        with:
+          path: tests/llvm
+          key: testapp-llvm12-linux-x86-64
+
+      - name: Install LLVM 12 and the iPhone OS SDK
+        run: |
+          set -euo pipefail
+          if [[ '${{ steps.llvm.outputs.cache-hit }}' != true ]]; then
+            curl -fL --retry 3 -o "$RUNNER_TEMP/llvm.tar.xz" https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang%2Bllvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz
+            mkdir -p tests/llvm
+            tar -xJf "$RUNNER_TEMP/llvm.tar.xz" -C tests/llvm --strip-components=1
+          fi
+          tests/llvm/bin/clang --version
+          curl -fL --retry 3 https://github.com/touchHLE/common-3.0-sdk/releases/download/v0.3.7/common-3.0.sdk-linux-x86_64.tar.gz | tar -xz -C tests
+
+      - name: Test the emulator and TestApp
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee test.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-test-log
+          path: test.log
