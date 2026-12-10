@@ -32,6 +32,9 @@
 //!
 //! # Layers
 //!
+//! The runtime is inert unless it is enabled for the target: by default it
+//! builds on 64-bit Android, and anywhere else behind the `aarch64` feature.
+//!
 //! * [cpu] - the safe Rust wrapper around dynarmic's A64 front-end, including
 //!   the memory callbacks that give dynarmic access to [crate::mem::Mem].
 //! * [abi] - AAPCS64 argument/return marshalling for calling guest code from
