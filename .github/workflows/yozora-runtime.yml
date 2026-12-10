@@ -137,10 +137,11 @@ jobs:
           p.write_text(s)
           p = Path('src/frameworks/foundation/ns_data.rs')
           s = p.read_text()
-          s = s.replace('env.fs.write(GuestPath::new(&file), slice).is_ok()', '''match env.fs.write(GuestPath::new(&file), slice) {
-        Ok(()) => true,
-        Err(error) => { log!("PLIST-TRACE cannot write {:?}: {:?}", file, error); false }
-    }''', 1)
+          s = s.replace('env.fs.write(GuestPath::new(&file), slice).is_ok()',
+              'match env.fs.write(GuestPath::new(&file), slice) {\n'
+              '        Ok(()) => true,\n'
+              '        Err(error) => { log!("PLIST-TRACE cannot write {:?}: {:?}", file, error); false }\n'
+              '    }', 1)
           p.write_text(s)
           PY
 
