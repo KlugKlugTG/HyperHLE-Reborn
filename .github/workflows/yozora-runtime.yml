@@ -3,6 +3,7 @@ name: Yozora runtime evidence
 on:
   push:
     branches: [ci/yozora-runtime]
+    paths: [.github/workflows/yozora-runtime.yml]
 
 permissions:
   actions: read
@@ -38,7 +39,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: ec9837e2fbefd807c63e5c4bac565a6583c03c7c
+          ref: c90e2fb8b89fe97df4d5e16eccc2aae687c983d2
           fetch-depth: 0
           fetch-tags: true
 
@@ -125,6 +126,24 @@ jobs:
         with:
           cmakeVersion: "~3.29.0"
 
+      - name: Trace property list serialization failures
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('src/frameworks/foundation/ns_property_list_serialization.rs')
+          s = p.read_text()
+          s = s.replace('Err(message) => {', 'Err(message) => {\n            log!("PLIST-TRACE serialization error: {}", message);', 2)
+          s = s.replace('Err("Unsupported property list object")', 'log!("PLIST-TRACE unsupported object {:?} class {:?}", plist, class);\n    Err("Unsupported property list object")', 1)
+          p.write_text(s)
+          p = Path('src/frameworks/foundation/ns_data.rs')
+          s = p.read_text()
+          s = s.replace('env.fs.write(GuestPath::new(&file), slice).is_ok()', '''match env.fs.write(GuestPath::new(&file), slice) {
+        Ok(()) => true,
+        Err(error) => { log!("PLIST-TRACE cannot write {:?}: {:?}", file, error); false }
+    }''', 1)
+          p.write_text(s)
+          PY
+
       - name: Build
         # Job logs are served from storage that is not reachable from every
         # environment, so the interesting part of a failed build is also
@@ -166,29 +185,30 @@ jobs:
               "<meta name=viewport content='width=device-width,initial-scale=1'>"
               "<title>HyperHLE HTTP</title><style>"
               "body{font-family:sans-serif;background:#f1fff2;color:#132032}"
+              "a{position:fixed;left:8px;top:56px;padding:3px;background:white;z-index:1}"
               "h2{height:100px;margin:4px 0;padding:12px;background:#d0e9ff}"
               "</style><h1>HyperHLE HTTP</h1><a href='/next.html'>Open next page</a>" + cards,
               encoding="utf-8",
           )
           PY
-          echo '<meta name=viewport content="width=device-width"><h1>Second Page</h1>' > "$RUNNER_TEMP/web/next.html"
+          echo '<meta name=viewport content="width=device-width"><title>Second Page</title><h1>Second Page</h1>' > "$RUNNER_TEMP/web/next.html"
           python3 -m http.server --bind 127.0.0.1 --directory "$RUNNER_TEMP/web" 8765 > evidence/http.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
-          TOUCHHLE_TRACE_OPEN_FAILED=1 xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
+          TOUCHHLE_TRACE_OPEN_FAILED=1 TOUCHHLE_TRACE_LAYER_DRAW=1 xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
             --exe emulator/HyperHLE --cwd emulator --out evidence/ui --window-title Yozora \
-            --step '0.1:-' --step '7:0.5,0.47' --step '2:text:http://127.0.0.1:8765/' \
-            --step '2:key:Return' --step '8:0.55,0.67>0.55,0.26@0.7' --step '3:-' \
-            --step '1:0.10,0.94' --step '3:0.5,0.47' --step '2:key:ctrl+a' \
-            --step '0.5:text:https://example.com/' --step '2:key:Return' --step '9:-' \
-            --step '1:0.70,0.94' --final-wait 4 --require-frame-content --require-frame-change \
+            --step '0.1:-' --step '8:0.5,0.47' --step '2:text:http://127.0.0.1:8765/' \
+            --step '1:key:Return' --step '8:0.55,0.67>0.55,0.26@0.7' --step '3:0.18,0.14' \
+            --step '5:0.10,0.94' --step '4:0.30,0.94' --step '4:0.5,0.82' --step '2:key:ctrl+a' \
+            --step '0.5:text:https://example.com/' --step '1:key:Return' --step '11:0.9,0.94' \
+            --final-wait 4 --require-frame-content --require-frame-change \
             -- --scale-hack=2 --allow-network-access
       - name: Read page text from the evidence
         if: always()
         run: |
           for shot in evidence/ui/*.png; do
             echo "### $(basename "$shot")"
-            tesseract "$shot" stdout 2>/dev/null || true
+            tesseract "$shot" stdout 2>/dev/null | tee "${shot%.png}.txt" || true
           done | tee evidence/screens.txt
           tail -15 evidence/http.log
       - name: Capture strict guest failure
