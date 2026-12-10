@@ -8,12 +8,19 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use crate::frameworks::core_graphics::{CGPoint, CGFloat};
+use super::ui_touch::{
+    UITouchPhase, UITouchPhaseBegan, UITouchPhaseCancelled, UITouchPhaseEnded,
+    UITouchPhaseMoved,
+};
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::objc::{id, msg, msg_class, msg_send, nil, release, retain, objc_classes, ClassExports, HostObject, NSZonePtr, SEL};
 use crate::Environment;
 
 pub type UIGestureRecognizerState = NSInteger;
 pub const UIGestureRecognizerStatePossible: UIGestureRecognizerState = 0;
+const UIGestureRecognizerStateBegan: UIGestureRecognizerState = 1;
+const UIGestureRecognizerStateChanged: UIGestureRecognizerState = 2;
+const UIGestureRecognizerStateCancelled: UIGestureRecognizerState = 4;
 pub const UIGestureRecognizerStateRecognized: UIGestureRecognizerState = 3;
 pub const UIGestureRecognizerStateFailed: UIGestureRecognizerState = 5;
 
@@ -29,6 +36,14 @@ enum GestureKind {
     Tap,
     Swipe,
     LongPress,
+    Pan,
+    Pinch,
+}
+
+impl GestureKind {
+    fn is_continuous(self) -> bool {
+        matches!(self, Self::Pan | Self::Pinch)
+    }
 }
 
 pub(super) struct UIGestureRecognizerHostObject {
@@ -56,6 +71,13 @@ pub(super) struct UIGestureRecognizerHostObject {
     previous_tap: Option<(Instant, CGPoint)>,
     press_started: Option<Instant>,
     active_touches: HashMap<id, (CGPoint, CGPoint)>,
+    min_touches: NSUInteger,
+    max_touches: NSUInteger,
+    previous_sample_time: f64,
+    velocity: CGPoint,
+    initial_distance: CGFloat,
+    scale: CGFloat,
+    scale_velocity: CGFloat,
     /// Recognizers that must fail before this one may recognize, in the
     /// order `-requireGestureRecognizerToFail:` was called. UIKit does not
     /// retain them (same as targets and the delegate).
@@ -89,6 +111,13 @@ impl UIGestureRecognizerHostObject {
             previous_tap: None,
             press_started: None,
             active_touches: HashMap::new(),
+            min_touches: if kind == GestureKind::Pinch { 2 } else { 1 },
+            max_touches: if kind == GestureKind::Pinch { 2 } else { NSUInteger::MAX },
+            previous_sample_time: 0.0,
+            velocity: CGPoint::default(),
+            initial_distance: 0.0,
+            scale: 1.0,
+            scale_velocity: 0.0,
             required_to_fail: Vec::new(),
         }
     }
@@ -177,7 +206,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (bool)isEnabled { env.objc.borrow::<UIGestureRecognizerHostObject>(this).enabled }
 - (())setEnabled:(bool)enabled {
-    if !enabled { cancel_long_press(env, this); }
+    if !enabled {
+        cancel_long_press(env, this);
+        cancel_continuous(env, this);
+    }
     let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
     host.enabled = enabled;
     host.tracking = false;
@@ -202,11 +234,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this).delays_touches_ended = value;
 }
 - (CGPoint)locationInView:(id)view {
-    let (current_location, own_view) = {
+    let (current_location, own_view, continuous) = {
         let host = env.objc.borrow::<UIGestureRecognizerHostObject>(this);
-        (host.current_location, host.view)
+        (host.current_location, host.view, host.kind.is_continuous())
     };
-    if view == nil || view == own_view {
+    if continuous {
+        if view == nil {
+            current_location
+        } else {
+            msg![env; view convertPoint:current_location fromView:nil]
+        }
+    } else if view == nil || view == own_view {
         current_location
     } else {
         msg![env; view convertPoint:current_location fromView:own_view]
@@ -256,11 +294,55 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation UIPanGestureRecognizer: UIGestureRecognizer
 
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(UIGestureRecognizerHostObject::new(GestureKind::Generic));
+    let host_object = Box::new(UIGestureRecognizerHostObject::new(GestureKind::Pan));
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
-// Chrome's gesture-driven UI creates pan recognizers from code; the base
-// class already covers target/action, state and touch plumbing.
+- (NSUInteger)minimumNumberOfTouches {
+    env.objc.borrow::<UIGestureRecognizerHostObject>(this).min_touches
+}
+- (())setMinimumNumberOfTouches:(NSUInteger)count {
+    env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this).min_touches = count.max(1);
+}
+- (NSUInteger)maximumNumberOfTouches {
+    env.objc.borrow::<UIGestureRecognizerHostObject>(this).max_touches
+}
+- (())setMaximumNumberOfTouches:(NSUInteger)count {
+    env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this).max_touches = count.max(1);
+}
+- (CGPoint)translationInView:(id)view {
+    let host = env.objc.borrow::<UIGestureRecognizerHostObject>(this);
+    let translation = difference(host.current_location, host.initial_location);
+    convert_vector(env, translation, view, false)
+}
+- (())setTranslation:(CGPoint)translation inView:(id)view {
+    let translation = convert_vector(env, translation, view, true);
+    let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+    host.initial_location = difference(host.current_location, translation);
+    host.velocity = CGPoint::default();
+}
+- (CGPoint)velocityInView:(id)view {
+    let velocity = env.objc.borrow::<UIGestureRecognizerHostObject>(this).velocity;
+    convert_vector(env, velocity, view, false)
+}
+
+@end
+
+@implementation UIPinchGestureRecognizer: UIGestureRecognizer
+
++ (id)allocWithZone:(NSZonePtr)_zone {
+    let host_object = Box::new(UIGestureRecognizerHostObject::new(GestureKind::Pinch));
+    env.objc.alloc_object(this, host_object, &mut env.mem)
+}
+- (CGFloat)scale { env.objc.borrow::<UIGestureRecognizerHostObject>(this).scale }
+- (())setScale:(CGFloat)scale {
+    let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+    if host.scale > 0.0 && scale > 0.0 && scale.is_finite() {
+        host.initial_distance *= host.scale / scale;
+        host.scale = scale;
+        host.scale_velocity = 0.0;
+    }
+}
+- (CGFloat)velocity { env.objc.borrow::<UIGestureRecognizerHostObject>(this).scale_velocity }
 
 @end
 
@@ -313,6 +395,7 @@ pub(super) fn set_view(env: &mut Environment, recognizer: id, view: id) {
     retain(env, recognizer);
     if env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).view != view {
         cancel_long_press(env, recognizer);
+        cancel_continuous(env, recognizer);
     }
     env.objc
         .borrow_mut::<UIGestureRecognizerHostObject>(recognizer)
@@ -370,7 +453,12 @@ pub(super) fn touches_began(env: &mut Environment, view: id, touches: id) {
     let recognizers = recognizers_in_chain(env, view);
     for &recognizer in &recognizers { retain(env, recognizer); }
     for &recognizer in &recognizers {
-        if env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind == GestureKind::LongPress {
+        let kind = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind;
+        if kind.is_continuous() {
+            continuous_touches(env, recognizer, touches, UITouchPhaseBegan);
+            continue;
+        }
+        if kind == GestureKind::LongPress {
             long_press_touches(env, recognizer, touches, 0);
             continue;
         }
@@ -404,7 +492,12 @@ pub(super) fn touches_moved(env: &mut Environment, view: id, touches: id) {
     let recognizers = recognizers_in_chain(env, view);
     for &recognizer in &recognizers { retain(env, recognizer); }
     for &recognizer in &recognizers {
-        if env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind == GestureKind::LongPress {
+        let kind = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind;
+        if kind.is_continuous() {
+            continuous_touches(env, recognizer, touches, UITouchPhaseMoved);
+            continue;
+        }
+        if kind == GestureKind::LongPress {
             long_press_touches(env, recognizer, touches, 1);
             continue;
         }
@@ -433,7 +526,12 @@ pub(super) fn touches_ended(env: &mut Environment, view: id, touches: id) {
     let recognizers = recognizers_in_chain(env, view);
     for &recognizer in &recognizers { retain(env, recognizer); }
     for &recognizer in &recognizers {
-        if env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind == GestureKind::LongPress {
+        let kind = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind;
+        if kind.is_continuous() {
+            continuous_touches(env, recognizer, touches, UITouchPhaseEnded);
+            continue;
+        }
+        if kind == GestureKind::LongPress {
             long_press_touches(env, recognizer, touches, 2);
             continue;
         }
@@ -485,7 +583,7 @@ pub(super) fn touches_ended(env: &mut Environment, view: id, touches: id) {
                         && cross_distance <= distance
                         && host.direction & direction != 0
                 }
-                GestureKind::Generic | GestureKind::LongPress => false,
+                GestureKind::Generic | GestureKind::LongPress | GestureKind::Pan | GestureKind::Pinch => false,
             }
         };
 
@@ -518,6 +616,185 @@ pub(super) fn touches_ended(env: &mut Environment, view: id, touches: id) {
         }
     }
     for recognizer in recognizers { release(env, recognizer); }
+}
+
+pub(super) fn touches_cancelled(env: &mut Environment, view: id, touches: id) {
+    let recognizers = recognizers_in_chain(env, view);
+    for &recognizer in &recognizers {
+        retain(env, recognizer);
+    }
+    for recognizer in recognizers {
+        continuous_touches(env, recognizer, touches, UITouchPhaseCancelled);
+        cancel_long_press(env, recognizer);
+        release(env, recognizer);
+    }
+}
+
+fn difference(a: CGPoint, b: CGPoint) -> CGPoint {
+    CGPoint { x: a.x - b.x, y: a.y - b.y }
+}
+
+fn convert_vector(env: &mut Environment, point: CGPoint, view: id, to_window: bool) -> CGPoint {
+    if view == nil {
+        return point;
+    }
+    let zero = CGPoint::default();
+    let (origin, endpoint) = if to_window {
+        let origin: CGPoint = msg![env; view convertPoint:zero toView:nil];
+        let endpoint: CGPoint = msg![env; view convertPoint:point toView:nil];
+        (origin, endpoint)
+    } else {
+        let origin: CGPoint = msg![env; view convertPoint:zero fromView:nil];
+        let endpoint: CGPoint = msg![env; view convertPoint:point fromView:nil];
+        (origin, endpoint)
+    };
+    difference(endpoint, origin)
+}
+
+fn cancel_continuous(env: &mut Environment, recognizer: id) {
+    let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
+    if !host.kind.is_continuous() {
+        return;
+    }
+    host.active_touches.clear();
+    host.tracking = false;
+    if matches!(host.state, UIGestureRecognizerStateBegan | UIGestureRecognizerStateChanged) {
+        host.state = UIGestureRecognizerStateCancelled;
+        send_action(env, recognizer);
+    } else {
+        host.state = UIGestureRecognizerStateFailed;
+    }
+}
+
+fn continuous_touches(env: &mut Environment, recognizer: id, touches: id, phase: UITouchPhase) {
+    let host = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer);
+    if !host.kind.is_continuous() || !host.enabled {
+        return;
+    }
+    let array: id = msg![env; touches allObjects];
+    let count: NSUInteger = msg![env; array count];
+    let mut timestamp = 0.0_f64;
+    for index in 0..count {
+        let touch: id = msg![env; array objectAtIndex:index];
+        if phase == UITouchPhaseBegan && !delegate_allows_touch(env, recognizer, touch) {
+            continue;
+        }
+        let point: CGPoint = msg![env; touch locationInView:nil];
+        let time: f64 = msg![env; touch timestamp];
+        let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
+        timestamp = timestamp.max(time);
+        if phase == UITouchPhaseBegan {
+            if host.active_touches.is_empty() {
+                host.state = UIGestureRecognizerStatePossible;
+                host.tracking = true;
+                host.initial_distance = 0.0;
+                host.scale = 1.0;
+                host.velocity = CGPoint::default();
+                host.scale_velocity = 0.0;
+            }
+            host.active_touches.insert(touch, (point, point));
+        } else if let Some(tracked) = host.active_touches.get_mut(&touch) {
+            if phase == UITouchPhaseCancelled {
+                cancel_continuous(env, recognizer);
+                return;
+            }
+            tracked.1 = point;
+            if phase == UITouchPhaseEnded {
+                host.active_touches.remove(&touch);
+            }
+        }
+    }
+
+    let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
+    if !host.tracking {
+        return;
+    }
+    let active = matches!(host.state, UIGestureRecognizerStateBegan | UIGestureRecognizerStateChanged);
+    let fingers = host.active_touches.len() as NSUInteger;
+    if fingers > host.max_touches {
+        cancel_continuous(env, recognizer);
+        return;
+    }
+    if fingers < host.min_touches {
+        if phase == UITouchPhaseEnded {
+            host.state = if active { UIGestureRecognizerStateRecognized } else { UIGestureRecognizerStateFailed };
+            host.tracking = false;
+            if active {
+                if timestamp - host.previous_sample_time > 0.15 {
+                    host.velocity = CGPoint::default();
+                    host.scale_velocity = 0.0;
+                }
+                send_action(env, recognizer);
+            }
+        }
+        return;
+    }
+
+    let mut points = host.active_touches.values().map(|&(_, point)| point);
+    let first = points.next().unwrap();
+    let second = points.next().unwrap_or(first);
+    let pinch = host.kind == GestureKind::Pinch;
+    let separation = difference(first, second);
+    let distance = separation.x.hypot(separation.y);
+    let sum = host.active_touches.values().fold(CGPoint::default(), |sum, &(_, point)| {
+        CGPoint { x: sum.x + point.x, y: sum.y + point.y }
+    });
+    let current = CGPoint { x: sum.x / fingers as f32, y: sum.y / fingers as f32 };
+    if phase == UITouchPhaseBegan {
+        if !active {
+            host.initial_location = current;
+            host.initial_distance = distance;
+        } else {
+            let translation = difference(host.current_location, host.initial_location);
+            host.initial_location = difference(current, translation);
+        }
+        host.current_location = current;
+        host.previous_sample_time = timestamp;
+        return;
+    }
+
+    if phase != UITouchPhaseMoved {
+        return;
+    }
+    let elapsed = (timestamp - host.previous_sample_time) as f32;
+    let delta = difference(current, host.current_location);
+    host.current_location = current;
+    if elapsed > 0.0 {
+        host.velocity = CGPoint { x: delta.x / elapsed, y: delta.y / elapsed };
+    }
+    if pinch && host.initial_distance > 0.0 {
+        let scale = distance / host.initial_distance;
+        if elapsed > 0.0 {
+            host.scale_velocity = (scale - host.scale) / elapsed;
+        }
+        host.scale = scale;
+    }
+    host.previous_sample_time = timestamp;
+    if active {
+        host.state = UIGestureRecognizerStateChanged;
+        send_action(env, recognizer);
+        return;
+    }
+    let moved = if pinch {
+        host.initial_distance > 0.0 && (distance - host.initial_distance).abs() > 2.0
+    } else {
+        !movement_allowed(host.initial_location, current, 6.0)
+    };
+    if moved {
+        let allowed = delegate_allows_begin(env, recognizer);
+        let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
+        if !allowed || !host.enabled || !host.tracking {
+            host.state = UIGestureRecognizerStateFailed;
+            host.tracking = false;
+            return;
+        }
+        host.state = UIGestureRecognizerStateBegan;
+        if host.cancels_touches_in_view {
+            let touches: Vec<_> = host.active_touches.keys().copied().collect();
+            super::ui_touch::cancel_for_gesture(env, &touches);
+        }
+        send_action(env, recognizer);
+    }
 }
 
 // A recognizer on a container observes touches hitting any descendant.
