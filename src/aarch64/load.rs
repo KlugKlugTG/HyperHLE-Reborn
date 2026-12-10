@@ -191,6 +191,15 @@ pub struct Segment {
 }
 
 impl Image {
+    /// The section a guest address falls in, if any. Used to tell a pointer
+    /// to code (a stub slot) from a pointer to data (a global variable).
+    pub fn section_at(&self, address: GuestAddr) -> Option<&Section> {
+        self.segments
+            .iter()
+            .flat_map(|segment| segment.sections.iter())
+            .find(|section| section.contains(address))
+    }
+
     /// The first section called `name` in `segment`.
     ///
     /// The segment name is a hint, not a requirement: newer 64-bit binaries

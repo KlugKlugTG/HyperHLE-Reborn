@@ -35,6 +35,16 @@ use crate::mem::Mem;
 /// to allocate a stub, and writing that stub is the resolver's job.
 pub trait Resolver {
     fn resolve(&mut self, mem: &mut Mem, name: &str) -> Option<GuestAddr>;
+
+    /// A zeroed cell to stand in for a data symbol the emulator does not model.
+    ///
+    /// Small C globals (`___stack_chk_guard`, a version integer, a flag) are
+    /// read and written by the guest but usually do not change behaviour. Handing
+    /// out a real cell keeps those accesses inside mapped memory; returning
+    /// zero instead would turn the first store into a fault at address 0.
+    fn placeholder(&mut self, mem: &mut Mem) -> GuestAddr {
+        GuestMem::new(mem).alloc(16)
+    }
 }
 
 /// What binding did, for diagnostics and for compatibility reports.
@@ -49,6 +59,8 @@ pub struct BindReport {
     /// Imports that no host implementation answered. The guest may still run
     /// if it never calls them, so this is reported rather than fatal.
     pub unresolved: Vec<String>,
+    /// Data imports given a zeroed cell instead of address 0.
+    pub placeholders: Vec<String>,
 }
 
 impl BindReport {
@@ -57,6 +69,7 @@ impl BindReport {
     fn dedupe(&mut self) {
         let mut seen = std::collections::HashSet::new();
         self.unresolved.retain(|name| seen.insert(name.clone()));
+        self.placeholders.retain(|name| seen.insert(name.clone()));
     }
 }
 
@@ -124,7 +137,7 @@ pub fn bind(
         let payload = stream(slice, offset, size)?;
         for symbol in Bind::parse(payload, 8) {
             let address = slot_address(image, symbol.segment_index, symbol.symbol_offset)?;
-            let value = resolve_name(image, &symbol.name, resolver, mem, &mut report);
+            let value = resolve_name(image, &symbol.name, resolver, mem, &mut report, address);
             write_pointer(mem, address, value.wrapping_add(symbol.addend as u64));
             report.bound += 1;
         }
@@ -134,7 +147,7 @@ pub fn bind(
         let payload = stream(slice, offset, size)?;
         for symbol in WeakBind::parse(payload, 8) {
             let address = slot_address(image, symbol.segment_index, symbol.symbol_offset)?;
-            let value = resolve_name(image, &symbol.name, resolver, mem, &mut report);
+            let value = resolve_name(image, &symbol.name, resolver, mem, &mut report, address);
             write_pointer(mem, address, value.wrapping_add(symbol.addend as u64));
             report.bound += 1;
         }
@@ -147,7 +160,7 @@ pub fn bind(
         let payload = stream(slice, offset, size)?;
         for symbol in LazyBind::parse(payload, 8) {
             let address = slot_address(image, symbol.segment_index, symbol.symbol_offset)?;
-            let value = resolve_name(image, &symbol.name, resolver, mem, &mut report);
+            let value = resolve_name(image, &symbol.name, resolver, mem, &mut report, address);
             write_pointer(mem, address, value);
             report.lazy_bound += 1;
         }
@@ -194,18 +207,42 @@ fn resolve_name(
     resolver: &mut dyn Resolver,
     mem: &mut Mem,
     report: &mut BindReport,
+    slot: GuestAddr,
 ) -> GuestAddr {
     // An image can bind a pointer to one of its own symbols (a weak
     // definition resolved locally, or an interposable one in a dylib).
     if let Some(address) = image.symbol(name) {
         return address;
     }
-    match resolver.resolve(mem, name) {
-        Some(address) => address,
-        None => {
-            report.unresolved.push(name.to_owned());
-            0
-        }
+    if let Some(address) = resolver.resolve(mem, name) {
+        return address;
+    }
+    report.unresolved.push(name.to_owned());
+    if is_code_slot(image, slot) {
+        // A call through this slot has to reach real code, so a cell of zeroes
+        // would only turn "not implemented" into "jumped to 0".
+        return 0;
+    }
+    let cell = resolver.placeholder(mem);
+    report.placeholders.push(name.to_owned());
+    cell
+}
+
+/// True if a bound pointer is expected to point at code.
+///
+/// Only the stub sections qualify. `__got` and `__data` hold pointers that are
+/// usually read as data, and giving those a real cell is what keeps a missing
+/// global from faulting.
+fn is_code_slot(image: &Image, address: GuestAddr) -> bool {
+    const CODE_SECTIONS: [&str; 4] = [
+        "__stubs",
+        "__auth_stubs",
+        "__stub_helper",
+        "__la_symbol_ptr",
+    ];
+    match image.section_at(address) {
+        Some(section) => CODE_SECTIONS.contains(&section.name.as_str()),
+        None => false,
     }
 }
 
@@ -364,7 +401,7 @@ fn apply_chained_fixups(
                     let import = imports
                         .get(ordinal)
                         .ok_or(DyldError::Malformed("bind refers to a missing import"))?;
-                    resolve_name(image, &import.name, resolver, mem, report)
+                    resolve_name(image, &import.name, resolver, mem, report, address)
                         .wrapping_add(import.addend)
                 } else if pointer_format == DYLD_CHAINED_PTR_64_OFFSET {
                     // The target is an offset from the image's preferred base,

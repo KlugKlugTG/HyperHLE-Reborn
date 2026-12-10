@@ -133,6 +133,16 @@ const TABLE: &[(&str, HostFn)] = &[
     ("_arc4random", host_arc4random),
     ("_arc4random_buf", host_arc4random_buf),
     ("_getpid", host_getpid),
+    ("___error", host_errno_cell),
+    ("_mach_absolute_time", host_mach_absolute_time),
+    ("_mach_continuous_time", host_mach_absolute_time),
+    ("_mach_timebase_info", host_mach_timebase_info),
+    ("_getenv", host_getenv),
+    ("_bzero", host_bzero),
+    ("_memcmp", host_memcmp),
+    ("_strncpy", host_strncpy),
+    ("_strchr", host_strchr),
+    ("_strcat", host_strcat),
 ];
 
 /// Turns symbol names into stub addresses, and stub indices back into
@@ -264,6 +274,123 @@ impl super::dyld::Resolver for HostBridge {
     fn resolve(&mut self, mem: &mut Mem, name: &str) -> Option<GuestAddr> {
         self.stub_for(mem, name)
     }
+}
+
+/// Where `errno` lives.
+///
+/// Every call to `__error` must return the same cell: callers do `*__error()
+/// = 0` before a call and read it back afterwards, and a fresh cell each time
+/// would silently lose the error.
+fn errno_cell(mem: &mut Mem) -> u64 {
+    thread_local! {
+        static CELL: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    }
+    CELL.with(|cell| {
+        let mut address = cell.get();
+        if address == 0 {
+            address = GuestMem::new(mem).alloc(16);
+            cell.set(address);
+        }
+        address
+    })
+}
+
+fn host_errno_cell(call: &mut HostCall<'_>) -> u64 {
+    errno_cell(call.mem)
+}
+
+/// Nanoseconds since the first call, which is what `mach_absolute_time`
+/// measures (the epoch is meaningless to callers, only differences are).
+fn host_mach_absolute_time(_call: &mut HostCall<'_>) -> u64 {
+    use std::sync::OnceLock;
+    use std::time::Instant;
+    static START: OnceLock<Instant> = OnceLock::new();
+    let start = START.get_or_init(Instant::now);
+    start.elapsed().as_nanos() as u64
+}
+
+/// Reports a 1:1 timebase, so that converting `mach_absolute_time` units to
+/// nanoseconds is the identity, as it already is on Apple silicon.
+fn host_mach_timebase_info(call: &mut HostCall<'_>) -> u64 {
+    let info = call.arg(0);
+    if info != 0 {
+        call.write_bytes(info, &1u32.to_le_bytes());
+        call.write_bytes(info + 4, &1u32.to_le_bytes());
+    }
+    0
+}
+
+/// The environment the guest sees. A real app mostly wants a writable
+/// `HOME`/`TMPDIR` and to be told nothing is set otherwise.
+fn host_getenv(call: &mut HostCall<'_>) -> u64 {
+    const VARIABLES: &[(&str, &str)] = &[
+        ("HOME", "/tmp"),
+        ("TMPDIR", "/tmp"),
+        ("PATH", "/usr/bin:/bin:/usr/sbin:/sbin"),
+    ];
+    let name = call.cstring(call.arg(0));
+    let Some((_, value)) = VARIABLES.iter().find(|(key, _)| *key == name) else {
+        return 0;
+    };
+    let bytes = value.as_bytes();
+    let address = GuestMem::new(call.mem).alloc(bytes.len() as u32 + 1);
+    let _ = GuestMem::new(call.mem).write_bytes(address, bytes);
+    address
+}
+
+fn host_bzero(call: &mut HostCall<'_>) -> u64 {
+    let address = call.arg(0);
+    let length = call.arg(1).min(u32::MAX as u64) as u32;
+    let _ = GuestMem::new(call.mem).fill(address, 0, length);
+    0
+}
+
+fn host_memcmp(call: &mut HostCall<'_>) -> u64 {
+    let left = call.arg(0);
+    let right = call.arg(1);
+    let length = call.arg(2).min(1 << 24) as usize;
+    let a = call.read_bytes(left, length);
+    let b = call.read_bytes(right, length);
+    for (x, y) in a.iter().zip(b.iter()) {
+        if x != y {
+            return (*x as i64 - *y as i64) as u64;
+        }
+    }
+    (a.len() as i64 - b.len() as i64) as u64
+}
+
+fn host_strncpy(call: &mut HostCall<'_>) -> u64 {
+    let dest = call.arg(0);
+    let src = call.arg(1);
+    let limit = call.arg(2).min(u32::MAX as u64) as usize;
+    let mut bytes = call.cstring(src).into_bytes();
+    if bytes.len() >= limit {
+        bytes.truncate(limit);
+    } else {
+        bytes.resize(limit, 0);
+    }
+    call.write_bytes(dest, &bytes);
+    dest
+}
+
+fn host_strchr(call: &mut HostCall<'_>) -> u64 {
+    let string = call.arg(0);
+    let needle = call.arg(1) as u8;
+    let length = call.cstring_length(string) + 1;
+    let bytes = call.read_bytes(string, length);
+    match bytes.iter().position(|byte| *byte == needle) {
+        Some(index) => string + index as u64,
+        None => 0,
+    }
+}
+
+fn host_strcat(call: &mut HostCall<'_>) -> u64 {
+    let dest = call.arg(0);
+    let src = call.arg(1);
+    let offset = call.cstring_length(dest) as u64;
+    let bytes = call.cstring(src).into_bytes();
+    call.write_bytes(dest + offset, &bytes);
+    dest
 }
 
 fn host_malloc(call: &mut HostCall<'_>) -> u64 {
