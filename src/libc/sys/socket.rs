@@ -2794,17 +2794,11 @@ mod socket_tests {
 
     #[test]
     fn tcp_connect_failure_is_reported_until_so_error_reads_it() {
-        let socket = socket2::Socket::new(
-            socket2::Domain::IPV4,
-            socket2::Type::STREAM,
-            Some(socket2::Protocol::TCP),
-        )
-        .unwrap();
-        let address: SocketAddr = "127.0.0.1:0".parse().unwrap();
-        socket.bind(&address.into()).unwrap();
-        let address = socket.local_addr().unwrap().as_socket().unwrap();
-
-        // Hold the port without listening so the host rejects the connection.
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let address = listener.local_addr().unwrap();
+        // Darwin can leave SYNs to a bound, non-listening socket pending.
+        // Close the listener so the loopback stack rejects the connection.
+        drop(listener);
         match start_tcp_connect(address) {
             Err(error) => assert_eq!(tcp_connect_errno(&error), ECONNREFUSED),
             Ok((stream, state)) => {
