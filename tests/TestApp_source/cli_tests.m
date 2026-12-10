@@ -13,6 +13,7 @@
 #include <CoreFoundation/CFNumber.h>
 #include <CoreFoundation/CFRunLoop.h>
 #include <CoreFoundation/CFString.h>
+#include <CoreFoundation/CFTimeZone.h>
 #include <CoreFoundation/CFURL.h>
 #include <CoreFoundation/CFURLAccess.h>
 #include <arpa/inet.h>
@@ -7858,6 +7859,14 @@ int test_NSNotificationCenter_addObserver_nilName_removeObserver() {
   return 0;
 }
 
+// https://developer.apple.com/documentation/corefoundation/kcftimezonesystemtimezonedidchangenotification
+static int test_CFTimeZone_notification_name(void) {
+  CFStringRef name = kCFTimeZoneSystemTimeZoneDidChangeNotification;
+  return name && CFEqual(name, CFSTR("kCFTimeZoneSystemTimeZoneDidChangeNotification"))
+             ? 0
+             : -1;
+}
+
 // clang-format off
 // The tests re-ported from the post-merge commits of PR #259 sit after the
 // FUNC_DEF table, so they have to be declared before it, like they were
@@ -8213,6 +8222,7 @@ struct {
     FUNC_DEF(test_CFURL),
     FUNC_DEF(test_CFHost_result_ownership),
     FUNC_DEF(test_CFBitVector_operations),
+    FUNC_DEF(test_CFTimeZone_notification_name),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),
