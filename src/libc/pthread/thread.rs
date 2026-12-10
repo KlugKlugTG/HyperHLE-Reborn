@@ -707,7 +707,10 @@ fn _pthread_from_mach_thread_np(env: &mut Environment, port: mach_port_t) -> pth
 
 fn pthread_get_stackaddr_np(env: &mut Environment, thread: pthread_t) -> MutVoidPtr {
     if let Some(thread_id) = State::get(env).threads.get(&thread).map(|t| t.thread_id) {
-        Ptr::from_bits(*env.threads[thread_id].stack.as_ref().unwrap().end())
+        // Darwin returns the high, exclusive address of a downward-growing
+        // stack. Thread::stack includes the final addressable byte.
+        let last_byte = env.threads[thread_id].stack.as_ref().unwrap().end();
+        Ptr::from_bits(last_byte + 1)
     } else {
         Ptr::from_bits(0)
     }

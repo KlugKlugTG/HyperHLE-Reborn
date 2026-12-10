@@ -3277,19 +3277,26 @@ int test_pthread_mutex_recursive_trylock() {
   return 0;
 }
 
-int second_thread_thread_size_res = -1;
+static int second_thread_stack_res = -1;
+
+static int check_thread_stack(size_t expected_size) {
+  pthread_t thread = pthread_self();
+  size_t size = pthread_get_stacksize_np(thread);
+  uintptr_t top = (uintptr_t)pthread_get_stackaddr_np(thread);
+  uintptr_t frame = (uintptr_t)__builtin_frame_address(0);
+  return size == expected_size && top % getpagesize() == 0 &&
+                 frame >= top - size && frame < top
+             ? 0
+             : -1;
+}
 
 void *second_thread(void *arg) {
-  size_t stack_size = pthread_get_stacksize_np(pthread_self());
-  if (stack_size == 512 * 1024) {
-    second_thread_thread_size_res = 0;
-  }
+  second_thread_stack_res = check_thread_stack(512 * 1024);
   return NULL;
 }
 
 int test_pthread_get_stacksize_np() {
-  size_t stack_size = pthread_get_stacksize_np(pthread_self());
-  if (stack_size != 1024 * 1024 - getpagesize()) {
+  if (check_thread_stack(1024 * 1024 - getpagesize()) != 0) {
     return -1;
   }
 
@@ -3298,7 +3305,7 @@ int test_pthread_get_stacksize_np() {
     return -2;
   if (pthread_join(p, NULL) != 0)
     return -3;
-  if (second_thread_thread_size_res != 0)
+  if (second_thread_stack_res != 0)
     return -4;
 
   return 0;
