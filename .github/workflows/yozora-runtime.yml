@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: 155032472476eedc98de0535d2cbe7626395ed79
+          ref: 4a18f10b16a0ddd849d157ca37a0963600bd3212
           fetch-depth: 0
           fetch-tags: true
 
@@ -67,7 +67,7 @@ jobs:
             libwayland-dev \
             wayland-protocols \
             libgl1-mesa-dev \
-            libegl1-mesa-dev xvfb xauth xdotool x11-utils imagemagick llvm
+            libegl1-mesa-dev xvfb xauth xdotool x11-utils imagemagick llvm tesseract-ocr
 
       - name: Install the Rust toolchain
         # Runner images ship different Rust and C compiler versions, and the
@@ -155,12 +155,42 @@ jobs:
         run: |
           mkdir -p evidence
           curl -fL --retry 3 -o "$RUNNER_TEMP/Yozora.ipa" https://github.com/sqmrak/yozora/releases/download/v2.2.0-stable/Yozora-v2.2.0-stable-armv7.ipa
-      - name: Capture browser startup and the last guest calls
+      - name: Navigate, type, load pages, and scroll
         run: |
-          xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
+          mkdir -p "$RUNNER_TEMP/web"
+          python3 - "$RUNNER_TEMP/web/index.html" <<'PY'
+          import sys
+          from pathlib import Path
+          cards = "".join(f"<h2>Section {n:02}</h2>" for n in range(1, 20))
+          Path(sys.argv[1]).write_text(
+              "<meta name=viewport content='width=device-width,initial-scale=1'>"
+              "<title>HyperHLE HTTP</title><style>"
+              "body{font-family:sans-serif;background:#f1fff2;color:#132032}"
+              "h2{height:100px;margin:4px 0;padding:12px;background:#d0e9ff}"
+              "</style><h1>HyperHLE HTTP</h1><a href='/next.html'>Open next page</a>" + cards,
+              encoding="utf-8",
+          )
+          PY
+          echo '<meta name=viewport content="width=device-width"><h1>Second Page</h1>' > "$RUNNER_TEMP/web/next.html"
+          python3 -m http.server --bind 127.0.0.1 --directory "$RUNNER_TEMP/web" 8765 > evidence/http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          TOUCHHLE_TRACE_OPEN_FAILED=1 xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
             --exe emulator/HyperHLE --cwd emulator --out evidence/ui --window-title Yozora \
-            --step '0.1:-' --step '2:-' --step '6:-' --step '10:-' --final-wait 8 \
-            --require-frame-content -- --scale-hack=2 --allow-network-access
+            --step '0.1:-' --step '7:0.5,0.47' --step '2:text:http://127.0.0.1:8765/' \
+            --step '2:key:Return' --step '8:0.55,0.67>0.55,0.26@0.7' --step '3:-' \
+            --step '1:0.10,0.94' --step '3:0.5,0.47' --step '2:key:ctrl+a' \
+            --step '0.5:text:https://example.com/' --step '2:key:Return' --step '9:-' \
+            --step '1:0.70,0.94' --final-wait 4 --require-frame-content --require-frame-change \
+            -- --scale-hack=2 --allow-network-access
+      - name: Read page text from the evidence
+        if: always()
+        run: |
+          for shot in evidence/ui/*.png; do
+            echo "### $(basename "$shot")"
+            tesseract "$shot" stdout 2>/dev/null || true
+          done | tee evidence/screens.txt
+          tail -15 evidence/http.log
       - name: Capture strict guest failure
         if: always()
         run: |
