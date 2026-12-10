@@ -113,6 +113,8 @@ pub fn run(bytes: &[u8], name: &str, argv: &[&str]) -> Result<i32, BootError> {
 
     let mut bridge = HostBridge::new(&mut mem)?;
     let mut objc = super::objc::Runtime::from_image(&image, &mut mem);
+    super::foundation::install(&mut objc, &mut mem);
+    super::frameworks::install(&mut objc, &mut mem);
     let mut binding = super::host::Binding {
         bridge: &mut bridge,
         objc: &mut objc,

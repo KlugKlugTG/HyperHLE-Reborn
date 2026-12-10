@@ -300,6 +300,8 @@ impl HostBridge {
             .chain(super::objc::HOST_FUNCTIONS.iter())
             .chain(super::libc::FUNCTIONS.iter())
             .chain(super::libc::FLOAT_FUNCTIONS.iter())
+            .chain(super::frameworks::FUNCTIONS.iter())
+            .chain(super::frameworks::GRAPHICS_FUNCTIONS.iter())
             .find(|(known, _)| *known == name)?;
         if let Some(index) = self
             .slots

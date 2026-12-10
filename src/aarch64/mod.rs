@@ -50,6 +50,8 @@ pub mod cpu;
 pub mod dyld;
 pub mod files;
 pub mod format;
+pub mod foundation;
+pub mod frameworks;
 pub mod host;
 pub mod libc;
 pub mod load;

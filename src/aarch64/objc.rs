@@ -107,6 +107,8 @@ pub struct Runtime {
     cache: HashMap<(GuestAddr, GuestAddr), Option<GuestAddr>>,
     /// Where the next synthetic class is written in guest memory.
     next_class_address: GuestAddr,
+    /// Instances a class method handed out once (`+mainBundle`), by class.
+    shared: HashMap<GuestAddr, GuestAddr>,
 }
 
 impl Runtime {
@@ -377,15 +379,134 @@ impl Runtime {
         for (index, value) in structure.iter().enumerate() {
             let _ = GuestMem::new(mem).write(address + index as u64 * 8, *value);
         }
+        // A class method is a message to the class object, and the class
+        // object's `isa` is its metaclass, so the two need separate method
+        // spaces. Sharing one address makes `+alloc` and `-alloc` the same
+        // entry, which quietly answers the wrong message.
+        let metaclass = self.next_class_address;
+        self.next_class_address += 0x1000;
+        let metaclass_name = format!("{name}(meta)");
+        let metaclass_name_bytes = {
+            let mut bytes = metaclass_name.as_bytes().to_vec();
+            bytes.push(0);
+            bytes
+        };
+        let metaclass_name_address = GuestMem::new(mem).alloc(metaclass_name_bytes.len() as u32);
+        let _ = GuestMem::new(mem).write_bytes(metaclass_name_address, &metaclass_name_bytes);
+        let metaclass_ro = GuestMem::new(mem).alloc(0x40);
+        let metaclass_fields = [RO_META as u64, 0, 8, 0, 0, metaclass_name_address, 0, 0];
+        for (index, value) in metaclass_fields.iter().enumerate() {
+            let _ = GuestMem::new(mem).write(metaclass_ro + index as u64 * 8, *value);
+        }
+        let superclass_meta = self
+            .classes
+            .get(&superclass)
+            .and_then(|class| class.metaclass)
+            .unwrap_or(metaclass);
+        let metaclass_structure = [metaclass, superclass_meta, 0u64, 0, metaclass_ro];
+        for (index, value) in metaclass_structure.iter().enumerate() {
+            let _ = GuestMem::new(mem).write(metaclass + index as u64 * 8, *value);
+        }
+        // The class object's `isa` is the metaclass, so that `class_of` on a
+        // class object lands in the class-method space.
+        let _ = GuestMem::new(mem).write(address, metaclass);
         let class = Class {
             address,
             name: name.to_owned(),
             superclass,
-            metaclass: Some(address),
+            metaclass: Some(metaclass),
         };
         self.classes.insert(address, class);
+        self.classes.insert(
+            metaclass,
+            Class {
+                address: metaclass,
+                name: metaclass_name,
+                superclass: superclass_meta,
+                metaclass: None,
+            },
+        );
         self.by_name.insert(name.to_owned(), address);
         address
+    }
+
+    /// Write a new object of `class` into guest memory, with `payload` words
+    /// after the `isa`.
+    ///
+    /// Objects the emulator creates (`[NSString alloc]`, `[NSBundle
+    /// mainBundle]`) need somewhere for their state to live and an `isa` the
+    /// guest can message, exactly like an object the app allocated.
+    pub fn alloc_object(&mut self, mem: &mut Mem, class: GuestAddr, payload: &[u64]) -> GuestAddr {
+        let size = ((payload.len() + 1) * 8) as u32;
+        let address = GuestMem::new(mem).alloc(size.max(16));
+        if address == 0 {
+            return 0;
+        }
+        let _ = GuestMem::new(mem).write(address, class);
+        for (index, value) in payload.iter().enumerate() {
+            let _ = GuestMem::new(mem).write(address + (index as u64 + 1) * 8, *value);
+        }
+        address
+    }
+
+    /// True if `class` is the class of `@"..."` literals.
+    pub fn is_constant_string(&self, class: GuestAddr) -> bool {
+        self.constant_string_class == Some(class)
+    }
+
+    /// The class a class object stands for, given the class object itself.
+    pub fn class_for_class_object(&self, mem: &mut Mem, object: GuestAddr) -> GuestAddr {
+        let meta = self.isa_of(mem, object);
+        self.classes
+            .values()
+            .find(|class| class.metaclass == Some(meta))
+            .map(|class| class.address)
+            .unwrap_or(meta)
+    }
+
+    /// The instance a class method already handed out, if any.
+    pub fn shared_instance_of(&self, class: GuestAddr) -> Option<GuestAddr> {
+        self.shared.get(&class).copied()
+    }
+
+    /// Remember the instance a class method handed out.
+    pub fn set_shared_instance(&mut self, class: GuestAddr, instance: GuestAddr) {
+        self.shared.insert(class, instance);
+    }
+
+    /// Build a string object in the compiler's `__CFConstantString` layout.
+    ///
+    /// The characters are copied into guest memory because the guest may keep
+    /// the string after the call that produced it returned; handing back a
+    /// host pointer would be a host address the guest cannot read.
+    pub fn make_string(&mut self, mem: &mut Mem, text: &str) -> Option<GuestAddr> {
+        let class = self.constant_string_class(mem);
+        if class == 0 {
+            return None;
+        }
+        let mut bytes = text.as_bytes().to_vec();
+        bytes.push(0);
+        let characters = GuestMem::new(mem).alloc(bytes.len() as u32);
+        if characters == 0 {
+            return None;
+        }
+        GuestMem::new(mem).write_bytes(characters, &bytes).ok()?;
+        let object = GuestMem::new(mem).alloc(32);
+        if object == 0 {
+            return None;
+        }
+        let fields = [class, 0, characters, text.len() as u64];
+        for (index, value) in fields.iter().enumerate() {
+            GuestMem::new(mem)
+                .write(object + index as u64 * 8, *value)
+                .ok()?;
+        }
+        Some(object)
+    }
+
+    /// The `isa` of an object, which is how a fetch of its class starts.
+    pub fn isa_of(&self, mem: &mut Mem, object: GuestAddr) -> GuestAddr {
+        GuestMem::new(mem).read::<u64>(object).unwrap_or(0) & !0b111
     }
 }
 
