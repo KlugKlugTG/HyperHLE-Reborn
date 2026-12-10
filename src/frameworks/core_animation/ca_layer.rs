@@ -54,6 +54,9 @@ pub(crate) struct CALayerHostObject {
     pub(super) position: CGPoint,
     pub(super) z_position: CGFloat, // <-- ДОБАВЛЕНО СВОЙСТВО Z-POSITION
     pub(super) anchor_point: CGPoint,
+    anchor_point_z: CGFloat,
+    double_sided: bool,
+    pub(super) masks_to_bounds: bool,
     pub(super) affine_transform: CGAffineTransform,
     /// Full 3D transform set via `-[CALayer setTransform:]`. touchHLE's
     /// renderer is 2D-only, so we extract the 2x3 affine submatrix from
@@ -467,6 +470,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         position: CGPoint { x: 0.0, y: 0.0 },
         z_position: 0.0, // <-- ИНИЦИАЛИЗАЦИЯ Z-POSITION
         anchor_point: CGPoint { x: 0.5, y: 0.5 },
+        anchor_point_z: 0.0,
+        double_sided: true,
+        masks_to_bounds: false,
         affine_transform: CGAffineTransformIdentity,
         transform_3d: CATransform3DIdentity,
         sublayer_transform: CATransform3DIdentity,
@@ -570,6 +576,45 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setDelegate:(id)delegate { env.objc.borrow_mut::<CALayerHostObject>(this).delegate = delegate; }
 
 - (id)superlayer { env.objc.borrow::<CALayerHostObject>(this).superlayer }
+
+- (id)sublayers {
+    let layers = env.objc.borrow::<CALayerHostObject>(this).sublayers.clone();
+    if layers.is_empty() {
+        return nil;
+    }
+    for &layer in &layers {
+        retain(env, layer);
+    }
+    let array = crate::frameworks::foundation::ns_array::from_vec(env, layers);
+    autorelease(env, array)
+}
+
+- (())setSublayers:(id)layers {
+    let count: u32 = msg![env; layers count];
+    let mut requested = Vec::new();
+    for index in 0..count {
+        let child: id = msg![env; layers objectAtIndex:index];
+        if child != this && child != nil && !requested.contains(&child) {
+            retain(env, child);
+            requested.push(child);
+        }
+    }
+    let current = env.objc.borrow::<CALayerHostObject>(this).sublayers.clone();
+    for child in current {
+        () = msg![env; child removeFromSuperlayer];
+    }
+    for child in requested {
+        () = msg![env; this addSublayer:child];
+        release(env, child);
+    }
+}
+
+- (CGFloat)anchorPointZ { env.objc.borrow::<CALayerHostObject>(this).anchor_point_z }
+- (())setAnchorPointZ:(CGFloat)z { env.objc.borrow_mut::<CALayerHostObject>(this).anchor_point_z = z; }
+- (bool)isDoubleSided { env.objc.borrow::<CALayerHostObject>(this).double_sided }
+- (())setDoubleSided:(bool)enabled { env.objc.borrow_mut::<CALayerHostObject>(this).double_sided = enabled; }
+- (bool)masksToBounds { env.objc.borrow::<CALayerHostObject>(this).masks_to_bounds }
+- (())setMasksToBounds:(bool)enabled { env.objc.borrow_mut::<CALayerHostObject>(this).masks_to_bounds = enabled; }
 
 // https://developer.apple.com/documentation/quartzcore/calayer/1410744-presentationlayer
 // Apple returns a copy of the layer holding the values that are currently
@@ -940,10 +985,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         ..
     } = env.objc.borrow_mut(this);
     if !std::mem::take(needs_display) { return; }
-    if delegate == nil { return; }
+    let draws_in_context = env.objc.object_has_method_named(&env.mem, this, "drawInContext:");
+    if delegate == nil && !draws_in_context { return; }
 
-    let delegate_class = ObjC::read_isa(delegate, &env.mem);
-    if env.objc.class_has_method_named(delegate_class, "displayLayer:") {
+    if delegate != nil && env.objc.object_has_method_named(&env.mem, delegate, "displayLayer:") {
         () = msg![env; delegate displayLayer:this];
         return;
     }
@@ -994,13 +1039,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     CGContextScaleCTM(env, cg_context, ui_scale as CGFloat, ui_scale as CGFloat);
     CGContextTranslateCTM(env, cg_context, -origin.x, -origin.y);
     CGContextClearRect(env, cg_context, CGRect { origin, size });
-    () = msg![env; delegate drawLayer:this inContext:cg_context];
+    if draws_in_context {
+        () = msg![env; this drawInContext:cg_context];
+    } else {
+        () = msg![env; delegate drawLayer:this inContext:cg_context];
+    }
     if crate::env_flag_cached!("TOUCHHLE_TRACE_LAYER_DRAW") {
         // "The view exists but nothing appears" is either "the layer is never
         // displayed" or "it is displayed and draws nothing". This separates the
         // two: a layer whose bitmap is still blank after drawLayer: painted
         // nothing, whatever frames it reports.
-        let delegate_class = ObjC::read_isa(delegate, &env.mem);
+        let delegate_class = ObjC::read_isa(if delegate != nil { delegate } else { this }, &env.mem);
         let delegate_class_name = env.objc.get_class_name(delegate_class).to_owned();
         let data = CGBitmapContextGetData(env, cg_context);
         // CGRect is packed, so referencing its fields (as format_args does)
@@ -1347,6 +1396,9 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
         );
     }
 
+    if env.objc.borrow::<CALayerHostObject>(layer).masks_to_bounds {
+        crate::frameworks::core_graphics::cg_context::CGContextClipToRect(env, ctx, bounds);
+    }
     // Solid background fill.
     if let Some(c) = background_color {
         CGContextSetRGBFillColor(env, ctx, c.r, c.g, c.b, c.a);
@@ -1365,6 +1417,10 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
         if width != 0 {
             CGContextDrawImage(env, ctx, bounds, contents);
         }
+    }
+
+    if env.objc.object_has_method_named(&env.mem, layer, "drawInContext:") {
+        () = msg![env; layer drawInContext:ctx];
     }
 
     // Recurse into sublayers; CA documents sublayers as drawn in array

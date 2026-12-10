@@ -114,6 +114,8 @@ pub fn CGBitmapContextCreate(
         line_width: 1.0,
         line_cap: 0,
         line_join: 0,
+        dash_phase: 0.0,
+        dash_lengths: Default::default(),
         miter_limit: 10.0,
         flatness: 0.0,
         blend_mode: 0,

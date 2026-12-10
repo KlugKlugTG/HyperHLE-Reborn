@@ -62,6 +62,8 @@ pub(super) struct CGContextHostObject {
     pub(super) line_width: CGFloat,
     pub(super) line_cap: i32,
     pub(super) line_join: i32,
+    pub(super) dash_phase: CGFloat,
+    pub(super) dash_lengths: Rc<[CGFloat]>,
     pub(super) miter_limit: CGFloat,
     pub(super) flatness: CGFloat,
     pub(super) blend_mode: i32,
@@ -125,6 +127,8 @@ pub(super) struct CGContextState {
     pub line_width: CGFloat,
     pub line_cap: i32,
     pub line_join: i32,
+    pub dash_phase: CGFloat,
+    pub dash_lengths: Rc<[CGFloat]>,
     pub miter_limit: CGFloat,
     pub flatness: CGFloat,
     pub blend_mode: i32,
@@ -162,7 +166,7 @@ pub fn CGContextRetain(env: &mut Environment, c: CGContextRef) -> CGContextRef {
     }
 }
 
-fn CGContextSetFillColorWithColor(env: &mut Environment, context: CGContextRef, color: CGColorRef) {
+pub(crate) fn CGContextSetFillColorWithColor(env: &mut Environment, context: CGContextRef, color: CGColorRef) {
     let (r, g, b, a) = cg_color::to_rgba(&env.objc, color);
     CGContextSetRGBFillColor(env, context, r, g, b, a)
 }
@@ -243,7 +247,7 @@ pub fn CGContextSetRGBStrokeColor(
 
 // MARK: - Stroke colour helpers
 
-fn CGContextSetStrokeColorWithColor(
+pub(crate) fn CGContextSetStrokeColorWithColor(
     env: &mut Environment,
     context: CGContextRef,
     color: CGColorRef,
@@ -287,7 +291,7 @@ fn CGContextSetStrokeColor(
 
 // MARK: - Alpha
 
-fn CGContextSetAlpha(env: &mut Environment, context: CGContextRef, alpha: CGFloat) {
+pub(crate) fn CGContextSetAlpha(env: &mut Environment, context: CGContextRef, alpha: CGFloat) {
     if context.is_null() {
         return;
     }
@@ -296,7 +300,7 @@ fn CGContextSetAlpha(env: &mut Environment, context: CGContextRef, alpha: CGFloa
 
 // MARK: - Line style
 
-fn CGContextSetLineWidth(env: &mut Environment, context: CGContextRef, width: CGFloat) {
+pub(crate) fn CGContextSetLineWidth(env: &mut Environment, context: CGContextRef, width: CGFloat) {
     if context.is_null() {
         return;
     }
@@ -305,14 +309,14 @@ fn CGContextSetLineWidth(env: &mut Environment, context: CGContextRef, width: CG
         .line_width = width;
 }
 
-fn CGContextSetLineCap(env: &mut Environment, context: CGContextRef, cap: i32) {
+pub(crate) fn CGContextSetLineCap(env: &mut Environment, context: CGContextRef, cap: i32) {
     if context.is_null() {
         return;
     }
     env.objc.borrow_mut::<CGContextHostObject>(context).line_cap = cap;
 }
 
-fn CGContextSetLineJoin(env: &mut Environment, context: CGContextRef, join: i32) {
+pub(crate) fn CGContextSetLineJoin(env: &mut Environment, context: CGContextRef, join: i32) {
     if context.is_null() {
         return;
     }
@@ -321,7 +325,7 @@ fn CGContextSetLineJoin(env: &mut Environment, context: CGContextRef, join: i32)
         .line_join = join;
 }
 
-fn CGContextSetMiterLimit(env: &mut Environment, context: CGContextRef, limit: CGFloat) {
+pub(crate) fn CGContextSetMiterLimit(env: &mut Environment, context: CGContextRef, limit: CGFloat) {
     if context.is_null() {
         return;
     }
@@ -331,16 +335,32 @@ fn CGContextSetMiterLimit(env: &mut Environment, context: CGContextRef, limit: C
 }
 
 fn CGContextSetLineDash(
-    _env: &mut Environment,
-    _context: CGContextRef,
-    _phase: CGFloat,
-    _lengths: crate::mem::ConstPtr<CGFloat>,
-    _count: usize,
+    env: &mut Environment,
+    context: CGContextRef,
+    phase: CGFloat,
+    lengths: ConstPtr<CGFloat>,
+    count: usize,
 ) {
-    // No dash rendering — stub.
+    let lengths = if lengths.is_null() {
+        Vec::new()
+    } else {
+        (0..count.min(65536)).map(|i| env.mem.read(lengths + i as u32)).collect()
+    };
+    set_line_dash(env, context, phase, &lengths);
 }
 
-fn CGContextSetFlatness(env: &mut Environment, context: CGContextRef, flatness: CGFloat) {
+pub(crate) fn set_line_dash(
+    env: &mut Environment,
+    context: CGContextRef,
+    phase: CGFloat,
+    lengths: &[CGFloat],
+) {
+    let host = env.objc.borrow_mut::<CGContextHostObject>(context);
+    host.dash_phase = phase;
+    host.dash_lengths = Rc::from(lengths);
+}
+
+pub(crate) fn CGContextSetFlatness(env: &mut Environment, context: CGContextRef, flatness: CGFloat) {
     if context.is_null() {
         return;
     }
@@ -349,7 +369,7 @@ fn CGContextSetFlatness(env: &mut Environment, context: CGContextRef, flatness: 
 
 // MARK: - Blend mode / shadow
 
-fn CGContextSetBlendMode(env: &mut Environment, context: CGContextRef, mode: i32) {
+pub(crate) fn CGContextSetBlendMode(env: &mut Environment, context: CGContextRef, mode: i32) {
     if context.is_null() {
         return;
     }
@@ -596,7 +616,7 @@ pub fn CGContextAddPath(env: &mut Environment, context: CGContextRef, path: supe
     let elements = env.objc.borrow::<super::cg_path::CGPathHostObject>(path).elements.clone();
     for element in elements { append_path_element(env, context, element); }
 }
-fn CGContextBeginPath(env: &mut Environment, context: CGContextRef) {
+pub(crate) fn CGContextBeginPath(env: &mut Environment, context: CGContextRef) {
     if !context.is_null() { env.objc.borrow_mut::<CGContextHostObject>(context).path_elements.clear(); }
 }
 fn CGContextMoveToPoint(env: &mut Environment, context: CGContextRef, x: CGFloat, y: CGFloat) {
@@ -670,23 +690,15 @@ fn CGContextAddEllipseInRect(env: &mut Environment, context: CGContextRef, rect:
     CGContextClosePath(env,context);
 }
 fn CGContextAddArc(env: &mut Environment, context: CGContextRef, x: CGFloat, y: CGFloat, radius: CGFloat, start_angle: CGFloat, end_angle: CGFloat, clockwise: i32) {
-    if context.is_null() || radius < 0.0 || ![x,y,radius,start_angle,end_angle].iter().all(|v|v.is_finite()) { return; }
-    let tau=std::f32::consts::TAU;
-    let raw=end_angle-start_angle;
-    let sweep=if raw.abs()>=tau { if clockwise!=0 {-tau} else {tau} }
-        else if clockwise!=0 { -(-raw).rem_euclid(tau) } else {raw.rem_euclid(tau)};
-    let p=CGPoint{x:x+radius*start_angle.cos(),y:y+radius*start_angle.sin()};
-    if env.objc.borrow::<CGContextHostObject>(context).path_elements.is_empty() { CGContextMoveToPoint(env,context,p.x,p.y); }
-    else { CGContextAddLineToPoint(env,context,p.x,p.y); }
-    let steps=(sweep.abs() / std::f32::consts::FRAC_PI_2).ceil().max(1.0) as u32;
-    for i in 0..steps {
-        let a=start_angle+sweep*i as f32/steps as f32;
-        let b=start_angle+sweep*(i+1) as f32/steps as f32;
-        let k=4.0/3.0*((b-a)/4.0).tan();
-        CGContextAddCurveToPoint(env,context,
-            x+radius*(a.cos()-k*a.sin()),y+radius*(a.sin()+k*a.cos()),
-            x+radius*(b.cos()+k*b.sin()),y+radius*(b.sin()-k*b.cos()),
-            x+radius*b.cos(),y+radius*b.sin());
+    if context.is_null() {
+        return;
+    }
+    let connect = !env.objc.borrow::<CGContextHostObject>(context).path_elements.is_empty();
+    let arc = super::cg_path::arc_elements(
+        CGPoint { x, y }, radius, start_angle, end_angle, clockwise == 0, connect,
+    );
+    for element in arc {
+        append_path_element(env, context, element);
     }
 }
 fn CGContextAddArcToPoint(env: &mut Environment, context: CGContextRef, x1: CGFloat, y1: CGFloat, x2: CGFloat, y2: CGFloat, radius: CGFloat) {
@@ -713,7 +725,23 @@ fn CGContextAddArcToPoint(env: &mut Environment, context: CGContextRef, x1: CGFl
         (t1.y-center.y).atan2(t1.x-center.x),(t2.y-center.y).atan2(t2.x-center.x),if cross>0.0 {1} else {0});
 }
 
-fn CGContextDrawPath(env: &mut Environment, context: CGContextRef, mode: i32) {
+pub(crate) fn CGContextDrawPath(env: &mut Environment, context: CGContextRef, mode: i32) {
+    draw_path(env, context, mode, (0.0, 1.0));
+}
+
+pub(crate) fn stroke_path_segment(
+    env: &mut Environment,
+    context: CGContextRef,
+    start: CGFloat,
+    end: CGFloat,
+    phase: CGFloat,
+    lengths: &[CGFloat],
+) {
+    set_line_dash(env, context, phase, lengths);
+    draw_path(env, context, 2, (start, end));
+}
+
+fn draw_path(env: &mut Environment, context: CGContextRef, mode: i32, trim: (CGFloat, CGFloat)) {
     if context.is_null() || !(0..=4).contains(&mode) { return; }
     let h=env.objc.borrow_mut::<CGContextHostObject>(context);
     let elements=std::mem::take(&mut h.path_elements);
@@ -731,6 +759,9 @@ fn CGContextDrawPath(env: &mut Environment, context: CGContextRef, mode: i32) {
         points: c.points.iter().map(|&p| inverse.apply_to_point(p)).collect(),
         closed: c.closed,
     }).collect();
+    let stroke_contours = super::path_geometry::stroke_ranges(
+        stroke_contours, trim, h.dash_phase, &h.dash_lengths,
+    );
     let all:Vec<CGPoint>=contours.iter().flat_map(|c|c.points.iter().copied()).filter(|p|p.x.is_finite()&&p.y.is_finite()).collect();
     if all.is_empty() {return;}
     let do_fill=matches!(mode,0|1|3|4); let do_stroke=matches!(mode,2|3|4);
@@ -1245,6 +1276,8 @@ pub fn CGContextSaveGState(env: &mut Environment, context: CGContextRef) {
         line_width: h.line_width,
         line_cap: h.line_cap,
         line_join: h.line_join,
+        dash_phase: h.dash_phase,
+        dash_lengths: h.dash_lengths.clone(),
         miter_limit: h.miter_limit,
         flatness: h.flatness,
         blend_mode: h.blend_mode,
@@ -1287,6 +1320,8 @@ pub fn CGContextRestoreGState(env: &mut Environment, context: CGContextRef) {
         host.line_width = state.line_width;
         host.line_cap = state.line_cap;
         host.line_join = state.line_join;
+        host.dash_phase = state.dash_phase;
+        host.dash_lengths = state.dash_lengths;
         host.miter_limit = state.miter_limit;
         host.flatness = state.flatness;
         host.blend_mode = state.blend_mode;
