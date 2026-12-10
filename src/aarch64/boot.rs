@@ -146,8 +146,16 @@ pub fn run(bytes: &[u8], name: &str, argv: &[&str]) -> Result<i32, BootError> {
 }
 
 impl From<super::memory::AddrError> for BootError {
-    fn from(_: super::memory::AddrError) -> Self {
-        BootError::Machine(MachineError::memory_fault())
+    /// Keep the address: an access outside the guest window names the bad
+    /// pointer, and that is the only clue available when the failure happens
+    /// before any guest code runs.
+    fn from(error: super::memory::AddrError) -> Self {
+        BootError::Machine(MachineError::MemoryFault {
+            address: error.address(),
+            pc: 0,
+            lr: 0,
+            sp: 0,
+        })
     }
 }
 

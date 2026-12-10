@@ -408,6 +408,7 @@ pub fn vsnprintf(call: &mut HostCall<'_>) -> u64 {
 }
 
 /// `vasprintf(ret, format, va_list)`
+
 pub fn vasprintf(call: &mut HostCall<'_>) -> u64 {
     let out = call.arg(0);
     let spec = call.cstring(call.arg(1));
@@ -420,6 +421,248 @@ pub fn vasprintf(call: &mut HostCall<'_>) -> u64 {
     call.write_bytes(buffer, &bytes);
     call.write_bytes(out, &buffer.to_le_bytes());
     text.len() as u64
+}
+
+/// `sscanf(text, format, ...)`, converting as much of `text` as the format
+/// describes.
+///
+/// The guest format is walked one directive at a time, and each conversion
+/// writes through the pointer the same argument would have been read from by
+/// `printf`. Assignment stops at the first mismatch, and the number that
+/// succeeded is returned, which is what a caller tests.
+pub fn sscanf(call: &mut HostCall<'_>) -> u64 {
+    let text = call.cstring(call.arg(0));
+    let spec = call.cstring(call.arg(1));
+    let args = call.args;
+    let mut arguments = Arguments::registers(&args, 2);
+    let input: Vec<char> = text.chars().collect();
+    let directives: Vec<char> = spec.chars().collect();
+    let mut at = 0;
+    let mut assigned = 0u64;
+    let mut index = 0;
+
+    while index < directives.len() {
+        let directive = directives[index];
+        index += 1;
+        if directive != '%' {
+            if directive.is_whitespace() {
+                while at < input.len() && input[at].is_whitespace() {
+                    at += 1;
+                }
+                continue;
+            }
+            if input.get(at) != Some(&directive) {
+                return assigned;
+            }
+            at += 1;
+            continue;
+        }
+        if directives.get(index) == Some(&'%') {
+            index += 1;
+            if input.get(at) != Some(&'%') {
+                return assigned;
+            }
+            at += 1;
+            continue;
+        }
+        let mut suppressed = false;
+        if directives.get(index) == Some(&'*') {
+            suppressed = true;
+            index += 1;
+        }
+        let mut width = String::new();
+        while index < directives.len() && directives[index].is_ascii_digit() {
+            width.push(directives[index]);
+            index += 1;
+        }
+        let width: Option<usize> = width.parse().ok();
+        let mut length = String::new();
+        while index < directives.len()
+            && matches!(directives[index], 'h' | 'l' | 'L' | 'q' | 'j' | 'z' | 't')
+        {
+            length.push(directives[index]);
+            index += 1;
+        }
+        let Some(conversion) = directives.get(index).copied() else {
+            return assigned;
+        };
+        index += 1;
+
+        let numeric = matches!(
+            conversion,
+            'd' | 'i' | 'u' | 'x' | 'X' | 'o' | 'f' | 'e' | 'g' | 'a' | 'E' | 'G'
+        );
+        if numeric || conversion == 's' {
+            while at < input.len() && input[at].is_whitespace() {
+                at += 1;
+            }
+        }
+        let limit = width.unwrap_or(usize::MAX);
+
+        match conversion {
+            'd' | 'i' | 'u' | 'x' | 'X' | 'o' => {
+                let radix = match conversion {
+                    'x' | 'X' => 16,
+                    'o' => 8,
+                    'i' => 0,
+                    _ => 10,
+                };
+                let begin = at;
+                if at < input.len() && (input[at] == '-' || input[at] == '+') {
+                    at += 1;
+                }
+                while at < input.len() && at - begin < limit {
+                    let character = input[at];
+                    let acceptable = if radix == 16 || radix == 0 {
+                        character.is_ascii_hexdigit()
+                    } else if radix == 8 {
+                        ('0'..='7').contains(&character)
+                    } else {
+                        character.is_ascii_digit()
+                    };
+                    if !acceptable {
+                        break;
+                    }
+                    at += 1;
+                }
+                let digits: String = input[begin..at].iter().collect();
+                let parsed = if radix == 0 {
+                    let negative = digits.starts_with('-');
+                    let body = digits.trim_start_matches(['-', '+']);
+                    let (radix, body) = if let Some(rest) =
+                        body.strip_prefix("0x").or_else(|| body.strip_prefix("0X"))
+                    {
+                        (16, rest)
+                    } else if body.len() > 1 && body.starts_with('0') {
+                        (8, &body[1..])
+                    } else {
+                        (10, body)
+                    };
+                    i64::from_str_radix(body, radix)
+                        .map(|value| if negative { -value } else { value })
+                } else {
+                    let body = digits.trim_start_matches('+');
+                    i64::from_str_radix(body, radix)
+                };
+                let Ok(value) = parsed else {
+                    return assigned;
+                };
+                if !suppressed {
+                    let pointer = arguments.next_u64(call.mem);
+                    let bytes = if length.contains('l') || length.contains('q') {
+                        value.to_le_bytes().to_vec()
+                    } else if length.contains('h') {
+                        (value as i16).to_le_bytes().to_vec()
+                    } else {
+                        (value as i32).to_le_bytes().to_vec()
+                    };
+                    if call.write_bytes(pointer, &bytes) {
+                        assigned += 1;
+                    }
+                }
+            }
+            'f' | 'e' | 'g' | 'a' | 'E' | 'G' => {
+                let begin = at;
+                while at < input.len() && at - begin < limit {
+                    let character = input[at];
+                    let acceptable = character.is_ascii_digit()
+                        || matches!(character, '-' | '+' | '.' | 'e' | 'E');
+                    if !acceptable {
+                        break;
+                    }
+                    at += 1;
+                }
+                let digits: String = input[begin..at].iter().collect();
+                let Ok(value) = digits.parse::<f64>() else {
+                    return assigned;
+                };
+                if !suppressed {
+                    let pointer = arguments.next_u64(call.mem);
+                    let bytes = if length.contains('l') {
+                        value.to_le_bytes().to_vec()
+                    } else {
+                        (value as f32).to_le_bytes().to_vec()
+                    };
+                    if call.write_bytes(pointer, &bytes) {
+                        assigned += 1;
+                    }
+                }
+            }
+            's' => {
+                let begin = at;
+                while at < input.len() && at - begin < limit && !input[at].is_whitespace() {
+                    at += 1;
+                }
+                if at == begin {
+                    return assigned;
+                }
+                if !suppressed {
+                    let mut bytes: Vec<u8> =
+                        input[begin..at].iter().collect::<String>().into_bytes();
+                    bytes.push(0);
+                    let pointer = arguments.next_u64(call.mem);
+                    if call.write_bytes(pointer, &bytes) {
+                        assigned += 1;
+                    }
+                }
+            }
+            'c' => {
+                let count = width.unwrap_or(1);
+                if at + count > input.len() {
+                    return assigned;
+                }
+                if !suppressed {
+                    let token: String = input[at..at + count].iter().collect();
+                    let pointer = arguments.next_u64(call.mem);
+                    if call.write_bytes(pointer, token.as_bytes()) {
+                        assigned += 1;
+                    }
+                }
+                at += count;
+            }
+            'n' => {
+                let pointer = arguments.next_u64(call.mem);
+                let seen = at as i32;
+                call.write_bytes(pointer, &seen.to_le_bytes());
+                continue;
+            }
+            '[' => {
+                let mut negated = false;
+                if directives.get(index) == Some(&'^') {
+                    negated = true;
+                    index += 1;
+                }
+                let mut set = String::new();
+                while index < directives.len() && directives[index] != ']' {
+                    set.push(directives[index]);
+                    index += 1;
+                }
+                index += 1;
+                let begin = at;
+                while at < input.len() && at - begin < limit {
+                    let member = set.contains(input[at]);
+                    if member == negated {
+                        break;
+                    }
+                    at += 1;
+                }
+                if at == begin {
+                    return assigned;
+                }
+                if !suppressed {
+                    let mut bytes: Vec<u8> =
+                        input[begin..at].iter().collect::<String>().into_bytes();
+                    bytes.push(0);
+                    let pointer = arguments.next_u64(call.mem);
+                    if call.write_bytes(pointer, &bytes) {
+                        assigned += 1;
+                    }
+                }
+            }
+            _ => return assigned,
+        }
+    }
+    assigned
 }
 
 fn copy_out(call: &mut HostCall<'_>, buffer: u64, size: usize, text: &str) -> usize {

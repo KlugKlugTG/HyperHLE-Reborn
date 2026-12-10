@@ -89,19 +89,30 @@ pub enum MachineError {
     UnknownSvc(u32),
     /// The stack pointer was not 16-byte aligned when guest code was entered.
     MisalignedStack(u64),
-}
-
-impl MachineError {
-    /// A fault raised outside the run loop, where no register state was
-    /// captured.
-    pub fn memory_fault() -> Self {
-        MachineError::MemoryFault {
-            address: 0,
-            pc: 0,
-            lr: 0,
-            sp: 0,
-        }
-    }
+    /// The emulator could not reserve guest memory it needs for itself.
+    ///
+    /// This is the emulator running out of address space, not the app: the
+    /// stack, the trampoline page and the stub page are all allocated before
+    /// guest code starts.
+    AllocationFailed {
+        /// How many bytes were asked for.
+        size: u64,
+    },
+    /// A guest address that the emulator's memory window cannot represent.
+    BadAddress {
+        /// The address the guest wanted.
+        address: u64,
+        /// How many bytes the access covered, or zero when only the start of
+        /// the access was known.
+        size: u64,
+    },
+    /// A push onto the stack ran below the bottom of the stack allocation.
+    StackOverflow {
+        /// The address the store would have used.
+        address: u64,
+        /// The lowest address the stack may use.
+        limit: u64,
+    },
 }
 
 impl std::fmt::Display for MachineError {
@@ -113,11 +124,24 @@ impl std::fmt::Display for MachineError {
                 lr,
                 sp,
             } => {
-                write!(f, "guest memory fault at pc {pc:#x}")?;
+                write!(f, "guest memory fault")?;
                 if *address != 0 {
-                    write!(f, ", address {address:#x}")?;
+                    write!(f, " at address {address:#x}")?;
                 }
-                write!(f, " (lr {lr:#x}, sp {sp:#x})")
+                // A zero program counter means the fault was raised while the
+                // emulator was setting up or binding, where there is no guest
+                // instruction to point at. Printing "pc 0x0" there would read
+                // as if the guest had jumped to null.
+                if *pc != 0 {
+                    write!(f, " in {pc:#x}")?;
+                    if *lr != 0 {
+                        write!(f, " (lr {lr:#x})")?;
+                    }
+                    if *sp != 0 {
+                        write!(f, " with sp {sp:#x}")?;
+                    }
+                }
+                Ok(())
             }
             MachineError::UndefinedInstruction => write!(f, "undefined instruction"),
             MachineError::Breakpoint => write!(f, "breakpoint instruction"),
@@ -131,11 +155,45 @@ impl std::fmt::Display for MachineError {
             MachineError::MisalignedStack(sp) => {
                 write!(f, "guest stack pointer {sp:#x} is not 16-byte aligned")
             }
+            MachineError::AllocationFailed { size } => write!(
+                f,
+                "the emulator could not reserve {size:#x} bytes of guest memory \
+                 for itself (the guest address space is full)"
+            ),
+            MachineError::BadAddress { address, size } => {
+                write!(f, "guest access at {address:#x}")?;
+                if *size != 0 {
+                    write!(f, " of {size:#x} bytes")?;
+                }
+                write!(
+                    f,
+                    " is outside the {:#x}-byte window this runtime maps",
+                    super::memory::WINDOW_SIZE
+                )
+            }
+            MachineError::StackOverflow { address, limit } => write!(
+                f,
+                "the guest stack overflowed: a store at {address:#x} went below \
+                 the bottom of the stack at {limit:#x}"
+            ),
         }
     }
 }
 
 impl std::error::Error for MachineError {}
+
+impl From<super::memory::AddrError> for MachineError {
+    /// An address outside the window the guest can reach. Reported through
+    /// [`MachineError::BadAddress`] so the number survives: a fault during
+    /// stack setup or binding has no program counter to fall back on, and the
+    /// address is the only thing that says which pointer was wrong.
+    fn from(error: super::memory::AddrError) -> Self {
+        MachineError::BadAddress {
+            address: error.address(),
+            size: error.size(),
+        }
+    }
+}
 
 impl From<CpuError> for MachineError {
     fn from(error: CpuError) -> Self {
@@ -224,7 +282,7 @@ impl Machine {
                 .alloc_fixed(stack_limit as u32, STACK_SIZE as u32)
         };
         if !reserved {
-            return Err(MachineError::memory_fault());
+            return Err(MachineError::AllocationFailed { size: STACK_SIZE });
         }
 
         let trampoline = Trampoline::new(&mut mem);
@@ -284,7 +342,7 @@ impl Machine {
             sp -= size;
             GuestMem::new(&mut self.mem)
                 .write_bytes(sp, &bytes)
-                .map_err(|_| MachineError::memory_fault())?;
+                .map_err(MachineError::from)?;
             pointers.push(sp);
         }
         pointers.reverse();
@@ -295,19 +353,22 @@ impl Machine {
         let array_size = array_size.div_ceil(16) * 16;
         sp -= array_size;
         if sp < self.stack_limit {
-            return Err(MachineError::memory_fault());
+            return Err(MachineError::StackOverflow {
+                address: sp,
+                limit: self.stack_limit,
+            });
         }
         {
             let mut guest_mem = GuestMem::new(&mut self.mem);
             for (index, pointer) in pointers.iter().enumerate() {
                 guest_mem
                     .write::<u64>(sp + index as u64 * 8, *pointer)
-                    .map_err(|_| MachineError::memory_fault())?;
+                    .map_err(MachineError::from)?;
             }
             for index in pointers.len()..pointers.len() + 3 {
                 guest_mem
                     .write::<u64>(sp + index as u64 * 8, 0)
-                    .map_err(|_| MachineError::memory_fault())?;
+                    .map_err(MachineError::from)?;
             }
         }
         self.cpu.set_sp(sp);
@@ -367,8 +428,14 @@ impl Machine {
                 let lr = self.cpu.reg(LR);
                 let sp = self.cpu.sp();
                 log_dbg!(
-                    "guest memory fault: {} of {size} bytes at {address:#x}, pc {pc:#x}, lr {lr:#x}, sp {sp:#x}",
+                    "guest memory fault: {} of {size} bytes at {address:#x}, in {}, called from {}",
                     if write { "write" } else { "read" },
+                    self.symbolicate(pc),
+                    self.symbolicate(lr),
+                );
+                log_dbg!(
+                    "  pc {pc:#x}, lr {lr:#x}, sp {sp:#x}, fp {:#x}",
+                    self.cpu.reg(FP)
                 );
                 self.log_backtrace();
                 MachineError::MemoryFault {
@@ -382,26 +449,46 @@ impl Machine {
         }
     }
 
+    /// Name the function at a guest address, for crash reports.
+    ///
+    /// A raw address in a log is nearly useless when the guest is stripped
+    /// of context: it says where something broke but not what. Symbol tables
+    /// give us the function name and the offset into it, which is enough to
+    /// match a fault against the disassembly or a known bug report.
+    fn symbolicate(&self, address: u64) -> String {
+        match self.image.symbolicate(address) {
+            Some((name, offset)) => format!("{name}+{offset:#x} ({address:#x})"),
+            None => format!("{address:#x}"),
+        }
+    }
+
     /// Walk the frame-pointer chain and log the return addresses, which is
     /// usually enough to name the function that faulted.
     fn log_backtrace(&mut self) {
         let mut frame = self.cpu.reg(FP);
-        let mut guest_mem = super::memory::GuestMem::new(&mut self.mem);
-        for depth in 0..16 {
-            let Ok(next) = guest_mem.read::<u64>(frame) else {
-                return;
-            };
-            let Ok(return_address) = guest_mem.read::<u64>(frame + 8) else {
-                return;
-            };
-            if return_address == 0 {
-                return;
+        let mut frames = Vec::new();
+        {
+            let mut guest_mem = super::memory::GuestMem::new(&mut self.mem);
+            for _ in 0..16 {
+                let Ok(next) = guest_mem.read::<u64>(frame) else {
+                    break;
+                };
+                let Ok(return_address) = guest_mem.read::<u64>(frame + 8) else {
+                    break;
+                };
+                if return_address == 0 {
+                    break;
+                }
+                frames.push(return_address);
+                if next <= frame {
+                    break;
+                }
+                frame = next;
             }
-            log_dbg!("  frame {depth}: {return_address:#x}");
-            if next <= frame {
-                return;
-            }
-            frame = next;
+        }
+        for (depth, return_address) in frames.into_iter().enumerate() {
+            let name = self.symbolicate(return_address);
+            log_dbg!("  frame {depth}: {name}");
         }
     }
 

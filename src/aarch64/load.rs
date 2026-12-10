@@ -327,6 +327,34 @@ impl Image {
         self.symbols.get(name).copied()
     }
 
+    /// The symbol a fault address belongs to, as `(name, offset)`.
+    ///
+    /// A crash report is only useful if it names a function. The symbol
+    /// table maps names to addresses, so the lookup is a scan for the
+    /// greatest address at or below `address`. Symbol tables are small
+    /// enough that a linear scan is fine, and this only runs when something
+    /// has already gone wrong.
+    ///
+    /// Returns [`None`] for an address outside the image, and for the many
+    /// addresses that fall between symbols (padding, literal pools, the
+    /// parts of a function that the linker folded into a neighbour). In
+    /// those cases the caller still has the raw address.
+    pub fn symbolicate(&self, address: GuestAddr) -> Option<(&str, u64)> {
+        if !self
+            .segments
+            .iter()
+            .any(|segment| segment.contains(address))
+        {
+            return None;
+        }
+        let (name, base) = self
+            .symbols
+            .iter()
+            .filter(|(_, symbol_address)| **symbol_address <= address)
+            .max_by_key(|(_, symbol_address)| **symbol_address)?;
+        Some((name, address - base))
+    }
+
     /// An image with no segments, for tests that only need the machinery
     /// around an image (the stack, the CPU, the run loop).
     #[cfg(test)]

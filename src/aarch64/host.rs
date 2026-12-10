@@ -275,7 +275,12 @@ impl HostBridge {
     pub fn new(mem: &mut Mem) -> Result<HostBridge, MachineError> {
         let page = GuestMem::new(mem).alloc(PAGE_SIZE);
         if page == 0 {
-            return Err(MachineError::memory_fault());
+            // The stub page is the first thing the runtime asks for, so a
+            // failure here means the guest heap is already unusable. Name the
+            // size: "out of guest memory" with no number is unactionable.
+            return Err(MachineError::AllocationFailed {
+                size: u64::from(PAGE_SIZE),
+            });
         }
         Ok(HostBridge {
             page,
@@ -307,6 +312,7 @@ impl HostBridge {
             .chain(super::libc::FLOAT_FUNCTIONS.iter())
             .chain(super::cxx::FUNCTIONS.iter())
             .chain(super::pthread::FUNCTIONS.iter())
+            .chain(super::net::FUNCTIONS.iter())
             .chain(super::frameworks::FUNCTIONS.iter())
             .chain(super::frameworks::GRAPHICS_FUNCTIONS.iter())
             .find(|(known, _)| *known == name)?;

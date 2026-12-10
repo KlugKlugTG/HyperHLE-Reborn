@@ -56,6 +56,30 @@ impl std::fmt::Display for AddrError {
     }
 }
 
+impl AddrError {
+    /// The guest address the access started at.
+    ///
+    /// Errors here are reported as a memory fault whose address is the whole
+    /// story: it says which pointer was bad. Keeping the address on the error
+    /// means the report survives the trip out through `?`, instead of being
+    /// flattened into a bare "guest memory fault".
+    pub fn address(&self) -> GuestAddr {
+        match self {
+            AddrError::OutOfWindow(address) => *address,
+            AddrError::OutOfWindowEnd(address, _) => *address,
+        }
+    }
+
+    /// How many bytes the access covered, or zero when only its start was
+    /// known.
+    pub fn size(&self) -> u64 {
+        match self {
+            AddrError::OutOfWindow(_) => 0,
+            AddrError::OutOfWindowEnd(_, size) => *size,
+        }
+    }
+}
+
 impl std::error::Error for AddrError {}
 
 /// Convert a 64-bit guest address into an address [Mem] can use.
