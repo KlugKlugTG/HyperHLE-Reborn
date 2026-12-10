@@ -1092,7 +1092,17 @@ pub fn CGContextDrawImage(
         log!("Warning: CGContextDrawImage called with null context, skipping");
         return;
     } // ← closes if
-    cg_bitmap_context::draw_image(env, context, rect, image);
+    cg_bitmap_context::draw_image(env, context, rect, image, false);
+}
+
+/// UIKit positions an image's first scanline at the top of its rectangle.
+pub(crate) fn draw_image_from_top_left(
+    env: &mut Environment,
+    context: CGContextRef,
+    rect: CGRect,
+    image: CGImageRef,
+) {
+    cg_bitmap_context::draw_image(env, context, rect, image, true);
 }
 
 /// `void CGContextDrawTiledImage(CGContextRef c, CGRect rect, CGImageRef image)`
@@ -1149,7 +1159,7 @@ pub fn CGContextDrawTiledImage(
                     height: tile_h,
                 },
             };
-            cg_bitmap_context::draw_image(env, context, tile_rect, image);
+            cg_bitmap_context::draw_image(env, context, tile_rect, image, false);
 
             drawn += 1;
             if drawn >= MAX_TILES {

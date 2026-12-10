@@ -84,6 +84,9 @@ pub fn CGBitmapContextCreate(
         };
         let total_size = bytes_per_row.checked_mul(height).unwrap();
         let data = env.mem.alloc(total_size);
+        if data.is_null() {
+            return crate::objc::nil;
+        }
         (data, true, bytes_per_row)
     } else {
         (data, false, bytes_per_row)
@@ -459,7 +462,7 @@ fn put_pixel(
                 blend_premultiplied(bg_pixel, pixel)
             }
             kCGImageAlphaOnly => (pixel.0, pixel.1, pixel.2, blend_alpha(bg_pixel.3, pixel.3)),
-            _ => pixel,
+            _ => blend_straight(bg_pixel, pixel),
         }
     } else {
         pixel
@@ -655,17 +658,37 @@ pub(super) fn draw_image(
     context: CGContextRef,
     rect: CGRect,
     image: CGImageRef,
+    top_left_origin: bool,
 ) {
     let image = cg_image::borrow_image(&env.objc, image);
+    let alpha = env.objc.borrow::<CGContextHostObject>(context).alpha;
     let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
 
     let (image_width, image_height) = image.dimensions();
+    let destination_is_premultiplied = matches!(
+        drawer.bitmap_info.alpha_info,
+        kCGImageAlphaPremultipliedFirst | kCGImageAlphaPremultipliedLast
+    );
     for ((x, y), (texel_x, texel_y)) in drawer.iter_transformed_pixels(rect) {
-        let texel_x = (image_width as f32 * texel_x) as i32;
-        let texel_y = (image_height as f32 * (1.0 - texel_y)) as i32;
-        if let Some(color) = image.get_pixel((texel_x, texel_y)) {
-            drawer.put_pixel((x, y), color, true)
+        let texel_x = (image_width as f32 * texel_x) as u32;
+        let texel_y = if top_left_origin { texel_y } else { 1.0 - texel_y };
+        let texel_y = (image_height as f32 * texel_y) as u32;
+        let Some([r, g, b, a]) = image.get_pixel((texel_x, texel_y)) else {
+            continue;
+        };
+        if a == 0 || alpha == 0.0 {
+            continue;
         }
+        let source_alpha = f32::from(a) / 255.0;
+        // Images store alpha-weighted components. The drawer's native color
+        // representation depends on the destination's alpha format.
+        let component_scale = if destination_is_premultiplied {
+            alpha / 255.0
+        } else {
+            1.0 / f32::from(a)
+        };
+        let convert = |component| gamma_decode((f32::from(component) * component_scale).min(1.0));
+        drawer.put_pixel((x, y), (convert(r), convert(g), convert(b), source_alpha * alpha), true);
     }
 }
 

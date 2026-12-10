@@ -43,7 +43,7 @@ pub struct State {
 /// Screen metrics describe the emulated device even without an SDL window.
 /// This also lets TestApp instantiate UIKit views in headless mode.
 /// https://developer.apple.com/documentation/uikit/uiscreen/scale
-fn screen_scale(env: &crate::Environment) -> CGFloat {
+pub(super) fn screen_scale(env: &crate::Environment) -> CGFloat {
     if let Some(window) = &env.window {
         window.screen_scale()
     } else if env.options.host_screen_size.is_some() {

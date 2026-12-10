@@ -21,9 +21,9 @@ use crate::frameworks::core_graphics::cg_bitmap_context::{
 use crate::frameworks::core_graphics::cg_color::{CGColorHostObject, CGColorRef};
 use crate::frameworks::core_graphics::cg_color_space::CGColorSpaceCreateDeviceRGB;
 use crate::frameworks::core_graphics::cg_context::{
-    CGContextClearRect, CGContextDrawImage, CGContextFillRect, CGContextRef, CGContextRelease,
-    CGContextRestoreGState, CGContextSaveGState, CGContextScaleCTM, CGContextSetRGBFillColor,
-    CGContextTranslateCTM,
+    draw_image_from_top_left, CGContextClearRect, CGContextClipToRect, CGContextConcatCTM,
+    CGContextDrawImage, CGContextFillRect, CGContextRef, CGContextRelease, CGContextRestoreGState,
+    CGContextSaveGState, CGContextScaleCTM, CGContextSetRGBFillColor, CGContextTranslateCTM,
 };
 use crate::frameworks::core_graphics::cg_image::{
     kCGImageAlphaPremultipliedLast, kCGImageByteOrder32Big,
@@ -874,39 +874,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; this setBounds:new_bounds];
 }
 
-// `- (void)renderInContext:(CGContextRef)ctx` —
-// per Apple's [CALayer Reference](https://developer.apple.com/documentation/quartzcore/calayer/1521914-renderincontext):
-// renders the layer tree (this layer plus all sublayers) into the supplied
-// CGContext, ignoring any animations. Apple documents this as the API for
-// capturing a snapshot of a layer hierarchy on the CPU (used e.g. by
-// screenshotting code in many apps and middleware).
-//
-// touchHLE's full layer compositor lives in
-// `crate::frameworks::core_animation::composition` and runs on the GPU
-// via OpenGL ES; it cannot target an arbitrary CGContextRef. For
-// `renderInContext:` we instead walk the layer tree on the CPU and emit
-// CoreGraphics drawing calls that are already implemented in
-// `core_graphics::cg_context`:
-//
-//   * Save the CTM, translate to the layer's frame.origin, then if the
-//     layer has a `backgroundColor` set, fill the bounds rect with it.
-//   * If the layer has CGImage contents, blit them via `CGContextDrawImage`
-//     into the layer's bounds (after flipping the Y axis to match Apple's
-//     UIKit-style coordinate system).
-//   * Recurse into sublayers in z-order.
-//
-// Anything more elaborate (sub-pixel rasterised shadows, masks, custom
-// `-drawInContext:` overrides) is not yet wired through CGContext — those
-// only render through the GPU compositor. The result of this method is
-// still consistent with what Apple's docs guarantee for "no animation"
-// rendering for solid colors and image contents, which is what the apps in
-// touchHLE's log corpus actually need.
+// Draw the model layer tree in the receiver's coordinate space.
+// https://developer.apple.com/documentation/quartzcore/calayer/render(in:)
 - (())renderInContext:(CGContextRef)ctx {
     if ctx.is_null() {
         log!("Warning: -[CALayer renderInContext:] called with NULL context");
         return;
     }
-    render_layer_in_context(env, this, ctx);
+    render_layer_in_context(env, this, ctx, true);
 }
 
 - (bool)isHidden { env.objc.borrow::<CALayerHostObject>(this).hidden }
@@ -1362,85 +1337,32 @@ fn catransform3d_to_affine(t: CATransform3D) -> CGAffineTransform {
     t.to_affine()
 }
 
-/// Recursive CPU-side renderer used by `-[CALayer renderInContext:]`.
-///
-/// Walks the layer tree depth-first and emits CoreGraphics drawing calls
-/// for the parts of the layer that we can express through CGContext. This
-/// is intentionally narrower than the GPU compositor in `composition.rs`:
-/// it relies only on documented CoreGraphics primitives so the result is
-/// portable to any CGContextRef the guest hands us (bitmap context, PDF
-/// context, etc.).
-fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) {
-    if layer == nil {
-        return;
-    }
+/// Draw CPU-accessible layer contents for -renderInContext:.
+fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef, root: bool) {
     if env.objc.borrow::<CALayerHostObject>(layer).hidden {
         return;
     }
     () = msg![env; layer displayIfNeeded];
-    // Skip hidden layers — Apple's reference doc explicitly says
-    // -renderInContext: respects layer.hidden, layer.opacity, etc.
-    let (
-        bounds,
-        position,
-        anchor_point,
-        affine_transform,
-        sublayers,
-        background_color,
-        contents,
-        backing,
-        masks_to_bounds,
-        preserves_3d,
-    ) = {
-        let h: &CALayerHostObject = env.objc.borrow(layer);
+    let (bounds, transform, sublayers, background_color, contents, backing, masks_to_bounds, preserves_3d) = {
+        let host: &CALayerHostObject = env.objc.borrow(layer);
         (
-            h.bounds,
-            h.position,
-            h.anchor_point,
-            h.affine_transform,
-            h.sublayers.clone(),
-            h.background_color,
-            h.contents,
-            h.cg_context,
-            h.masks_to_bounds,
-            h.preserves_3d,
+            host.bounds,
+            (!root).then(|| host.superlayer_to_layer_transform()),
+            host.sublayers.clone(),
+            host.background_color,
+            host.contents,
+            host.cg_context,
+            host.masks_to_bounds,
+            host.preserves_3d,
         )
     };
 
     CGContextSaveGState(env, ctx);
-
-    // Move from the superlayer's coordinate system into this layer's
-    // coordinate system. The layer is positioned by its anchor point at
-    // `position`, so the origin of its bounds maps to
-    //   (position.x - anchor_point.x * bounds.size.width,
-    //    position.y - anchor_point.y * bounds.size.height).
-    let tx = position.x - anchor_point.x * bounds.size.width;
-    let ty = position.y - anchor_point.y * bounds.size.height;
-    CGContextTranslateCTM(env, ctx, tx, ty);
-
-    // Apply the layer's affine transform around its anchor point.
-    if affine_transform != CGAffineTransformIdentity {
-        CGContextTranslateCTM(
-            env,
-            ctx,
-            anchor_point.x * bounds.size.width,
-            anchor_point.y * bounds.size.height,
-        );
-        crate::frameworks::core_graphics::cg_context::CGContextConcatCTM(
-            env,
-            ctx,
-            affine_transform,
-        );
-        CGContextTranslateCTM(
-            env,
-            ctx,
-            -anchor_point.x * bounds.size.width,
-            -anchor_point.y * bounds.size.height,
-        );
+    if let Some(transform) = transform {
+        CGContextConcatCTM(env, ctx, transform);
     }
-
     if masks_to_bounds && !preserves_3d {
-        crate::frameworks::core_graphics::cg_context::CGContextClipToRect(env, ctx, bounds);
+        CGContextClipToRect(env, ctx, bounds);
     }
     if !preserves_3d {
         if let Some(c) = background_color {
@@ -1452,15 +1374,17 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
             let opaque = env.objc.borrow::<CALayerHostObject>(layer).opaque;
             if let Some(image) = surface.image(&env.mem, opaque) {
                 let image = crate::frameworks::core_graphics::cg_image::from_image(env, image);
-                CGContextDrawImage(env, ctx, bounds, image);
+                draw_image_from_top_left(env, ctx, bounds, image);
                 crate::frameworks::core_graphics::cg_image::CGImageRelease(env, image);
             }
         } else if contents != nil {
             let width = crate::frameworks::core_graphics::cg_image::CGImageGetWidth(env, contents);
             if width != 0 {
-                CGContextDrawImage(env, ctx, bounds, contents);
+                draw_image_from_top_left(env, ctx, bounds, contents);
             }
         } else if let Some(backing) = backing {
+            // The layer backing was drawn with positive device Y pointing
+            // down in layer space, so its bitmap rows are reversed.
             let image = CGBitmapContextCreateImage(env, backing);
             CGContextDrawImage(env, ctx, bounds, image);
             crate::frameworks::core_graphics::cg_image::CGImageRelease(env, image);
@@ -1470,7 +1394,7 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
     // Recurse into sublayers; CA documents sublayers as drawn in array
     // order, which is back-to-front on iOS.
     for child in sublayers {
-        render_layer_in_context(env, child, ctx);
+        render_layer_in_context(env, child, ctx, false);
     }
 
     CGContextRestoreGState(env, ctx);

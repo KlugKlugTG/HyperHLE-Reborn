@@ -7966,7 +7966,63 @@ static int test_label_layer_draws_text(void) {
   size_t painted = 0;
   for (size_t i = 3; i < sizeof pixels; i += 4)
     painted += pixels[i] != 0;
-  return painted > 0 && painted < 100 * 30 ? 0 : -2;
+  if (painted == 0 || painted == 100 * 30) {
+    fprintf(stderr, "Unexpected label pixel coverage: %zu of 3000\n", painted);
+    return -2;
+  }
+  return 0;
+}
+
+// A snapshot stays in the receiver's coordinate space and preserves the row
+// order of image contents when rendered through a UIKit image context.
+static int test_layer_snapshot_coordinates(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  unsigned char rows[] = {255, 0, 0, 255, 0, 0, 255, 255};
+  CGContextRef strip = CGBitmapContextCreate(
+      rows, 1, 2, 8, 4, space, kCGImageAlphaPremultipliedLast);
+  CGImageRef image = CGBitmapContextCreateImage(strip);
+  CGContextRelease(strip);
+
+  CGRect bounds = {{0, 0}, {8, 8}};
+  UIView *view = [[UIView alloc] initWithFrame:(CGRect){{42, 60}, {8, 8}}];
+  CALayer *tile = [[CALayer alloc] init];
+  [tile setFrame:(CGRect){{1, 2}, {4, 4}}];
+  [tile setContents:(id)image];
+  [[view layer] addSublayer:tile];
+
+  UIGraphicsBeginImageContextWithOptions(bounds.size, NO, 2);
+  [[view layer] renderInContext:UIGraphicsGetCurrentContext()];
+  UIImage *snapshot = UIGraphicsGetImageFromCurrentImageContext();
+  UIGraphicsEndImageContext();
+  UIGraphicsBeginImageContextWithOptions(bounds.size, YES, 2);
+  [snapshot drawInRect:bounds];
+  UIImage *redrawn = UIGraphicsGetImageFromCurrentImageContext();
+  UIGraphicsEndImageContext();
+  CGImageRelease(image);
+  [tile release];
+  [view release];
+  int result = 0;
+  CGImageRef snapshotImage = [redrawn CGImage];
+  CGSize snapshotSize = [snapshot size];
+  if (snapshotSize.width != 8 || snapshotSize.height != 8 ||
+      CGImageGetWidth(snapshotImage) != 16 || CGImageGetHeight(snapshotImage) != 16) {
+    result = -1;
+  } else {
+    // Normalize every platform's image format into known RGBA bytes.
+    unsigned char pixels[16 * 16 * 4] = {0};
+    CGContextRef target = CGBitmapContextCreate(
+        pixels, 16, 16, 8, 16 * 4, space, kCGImageAlphaPremultipliedLast);
+    CGContextDrawImage(target, (CGRect){{0, 0}, {16, 16}}, snapshotImage);
+    CGContextRelease(target);
+    unsigned char *top = &pixels[(5 * 16 + 4) * 4];
+    unsigned char *bottom = &pixels[(10 * 16 + 4) * 4];
+    if (top[0] < 220 || top[2] > 35 || bottom[2] < 220 || bottom[0] > 35)
+      result = -2;
+  }
+  CGColorSpaceRelease(space);
+  [pool drain];
+  return result;
 }
 
 // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
@@ -8433,6 +8489,7 @@ struct {
     FUNC_DEF(test_CFUUIDCreateString_ownership),
     FUNC_DEF(test_aligned_heap_allocations),
     FUNC_DEF(test_label_layer_draws_text),
+    FUNC_DEF(test_layer_snapshot_coordinates),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),

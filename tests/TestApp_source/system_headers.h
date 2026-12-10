@@ -376,6 +376,7 @@ void CGContextRelease(CGContextRef c);
 void CGContextSetRGBFillColor(CGContextRef c, CGFloat r, CGFloat g, CGFloat b,
                               CGFloat a);
 void CGContextFillRect(CGContextRef c, CGRect rect);
+void CGContextDrawImage(CGContextRef c, CGRect rect, CGImageRef image);
 
 typedef enum {
   kCGBlendModeNormal,
@@ -436,6 +437,7 @@ CFTimeInterval CACurrentMediaTime();
 @interface CALayer : NSObject
 - (CGFloat)contentsScale;
 - (void)setContents:(id)contents;
+- (void)addSublayer:(CALayer *)layer;
 - (void)displayIfNeeded;
 - (void)renderInContext:(CGContextRef)context;
 - (void)setAffineTransform:(CGAffineTransform)transform;
@@ -575,7 +577,14 @@ typedef enum {
 @interface UIImage : NSObject
 + (instancetype)imageWithCGImage:(CGImageRef)cgImage;
 + (instancetype)imageNamed:(NSString *)name;
+- (CGImageRef)CGImage;
+- (CGSize)size;
+- (void)drawInRect:(CGRect)rect;
 @end
+void UIGraphicsBeginImageContextWithOptions(CGSize size, BOOL opaque, CGFloat scale);
+CGContextRef UIGraphicsGetCurrentContext(void);
+UIImage *UIGraphicsGetImageFromCurrentImageContext(void);
+void UIGraphicsEndImageContext(void);
 @interface UIImageView : UIView
 - (void)setImage:(UIImage *)image;
 @end

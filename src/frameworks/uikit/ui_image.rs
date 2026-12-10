@@ -3,7 +3,7 @@
  */
 
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::frameworks::core_graphics::cg_context::CGContextDrawImage;
+use crate::frameworks::core_graphics::cg_context::draw_image_from_top_left;
 use crate::frameworks::core_graphics::cg_image::{
     self, CGImageGetHeight, CGImageGetWidth, CGImageRef, CGImageRelease, CGImageRetain,
 };
@@ -414,7 +414,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             height: CGImageGetHeight(env, image) as CGFloat / scale,
         }
     };
-    CGContextDrawImage(env, context, rect, image);
+    draw_image_from_top_left(env, context, rect, image);
 }
 
 - (())drawInRect:(CGRect)rect {
@@ -428,7 +428,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let image = env.objc.borrow::<UIImageHostObject>(this).cg_image;
     // Drawing a nil image is a no-op, not a crash.
     if image == nil { return; }
-    CGContextDrawImage(env, context, rect, image);
+    draw_image_from_top_left(env, context, rect, image);
 }
 
 // `blendMode` and `alpha` arguments are accepted and validated, but applying
@@ -442,7 +442,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let image = env.objc.borrow::<UIImageHostObject>(this).cg_image;
     // Drawing a nil image is a no-op, not a crash.
     if image == nil { return; }
-    CGContextDrawImage(env, context, rect, image);
+    draw_image_from_top_left(env, context, rect, image);
 }
 
 - (())drawAtPoint:(CGPoint)point blendMode:(i32)_blend_mode alpha:(CGFloat)_alpha {
@@ -459,7 +459,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             height: CGImageGetHeight(env, image) as CGFloat / scale,
         }
     };
-    CGContextDrawImage(env, context, rect, image);
+    draw_image_from_top_left(env, context, rect, image);
 }
 
 // Apple: "Draws the image, tiled, in a rectangle." The receiver's CGImage is
@@ -487,7 +487,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                 origin: CGPoint { x, y },
                 size: CGSize { width: tile_w, height: tile_h },
             };
-            CGContextDrawImage(env, context, tile_rect, image);
+            draw_image_from_top_left(env, context, tile_rect, image);
             x += tile_w;
         }
         y += tile_h;
