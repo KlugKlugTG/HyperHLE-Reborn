@@ -221,8 +221,24 @@ int test_UIApplication_subclass_storage(void) {
 - (void)setDelegate:(id)delegate;
 - (void)insertText:(NSString *)text;
 - (NSString *)text;
+- (void)setText:(NSString *)text;
+- (void)selectAll:(id)sender;
 - (BOOL)isEditing;
 @end
+
+// A field's value is still readable if an editing-ended callback replaces it.
+static int test_UITextField_text_snapshot_and_selection(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UITextField *field = [[UITextField alloc] initWithFrame:(CGRect){{0, 0}, {160, 22}}];
+  [field insertText:@"first"];
+  NSString *snapshot = [field text];
+  [field selectAll:nil];
+  [field insertText:@"second"];
+  int result = [snapshot isEqual:@"first"] && [[field text] isEqual:@"second"] ? 0 : -1;
+  [field release];
+  [pool drain];
+  return result;
+}
 
 @interface UIAlertView : UIView
 - (instancetype)initWithTitle:(NSString *)title
@@ -7867,6 +7883,37 @@ static int test_CFTimeZone_notification_name(void) {
              : -1;
 }
 
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
+static int test_sandbox_file_permissions(void) {
+  char directory[1024], file[1024];
+  const char *tmp = getenv("TMPDIR");
+  if (!tmp || snprintf(directory, sizeof directory, "%s/modes-%d", tmp, getpid()) >= sizeof directory ||
+      snprintf(file, sizeof file, "%s/data", directory) >= sizeof file)
+    return -1;
+  mode_t old_mask = umask(0027);
+  int result = 0, fd = -1;
+  struct stat info;
+  if (mkdir(directory, 0777) != 0 || lstat(directory, &info) != 0 ||
+      (info.st_mode & 0777) != 0750 || info.st_uid != geteuid())
+    result = -2;
+  else if ((fd = open(file, O_RDWR | O_CREAT | O_EXCL, 0666)) < 0 ||
+           fstat(fd, &info) != 0 || (info.st_mode & 0777) != 0640 ||
+           info.st_uid != geteuid() || info.st_nlink != 1)
+    result = -3;
+  else if (chmod(file, 0600) != 0 || fstat(fd, &info) != 0 ||
+           (info.st_mode & 0777) != 0600)
+    result = -4;
+  else if (fchmod(fd, 0400) != 0 || lstat(file, &info) != 0 ||
+           (info.st_mode & 0777) != 0400)
+    result = -5;
+  if (fd >= 0)
+    close(fd);
+  unlink(file);
+  rmdir(directory);
+  umask(old_mask);
+  return result;
+}
+
 // clang-format off
 // The tests re-ported from the post-merge commits of PR #259 sit after the
 // FUNC_DEF table, so they have to be declared before it, like they were
@@ -8222,6 +8269,7 @@ struct {
     FUNC_DEF(test_CFURL),
     FUNC_DEF(test_CFHost_result_ownership),
     FUNC_DEF(test_CFBitVector_operations),
+    FUNC_DEF(test_UITextField_text_snapshot_and_selection),
     FUNC_DEF(test_CFTimeZone_notification_name),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
@@ -8301,6 +8349,7 @@ struct {
     FUNC_DEF(test_CFRunLoopContainsTimer),
     FUNC_DEF(test_CFURLCreatePropertyFromResource),
     FUNC_DEF(test_stat_inode_identifies_file),
+    FUNC_DEF(test_sandbox_file_permissions),
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
     FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),

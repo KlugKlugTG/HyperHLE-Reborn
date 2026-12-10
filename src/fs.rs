@@ -1019,17 +1019,12 @@ impl Fs {
                 None
             }
         });
-        if !read_only_mode {
-            // Special case: Some apps may create save files at
-            // Library/Preferences at the start, thus presence of that
-            // directory is expected
-            let path = paths::user_data_base_path()
-                .join(paths::SANDBOX_DIR)
-                .join(bundle_id)
-                .join("Library")
-                .join("Preferences");
-            if let Err(e) = std::fs::create_dir_all(&path) {
-                panic!("Could not create documents sub-directory for app at {path:?}: {e:?}");
+        if let Some(library) = &host_path_directories[1] {
+            for subdirectory in ["Caches", "Preferences"] {
+                let path = library.join(subdirectory);
+                fs::create_dir_all(&path).unwrap_or_else(|error| {
+                    panic!("Could not create app library directory {path:?}: {error:?}")
+                });
             }
         }
 
