@@ -2337,6 +2337,8 @@ mod tests {
             ),
             home_directory: GuestPathBuf::from("/Var/Mobile/Applications/UUID".to_string()),
             cow_dir: None,
+            mode_file: None,
+            modes: BTreeMap::new(),
         }
     }
 
