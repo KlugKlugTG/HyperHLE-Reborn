@@ -45,6 +45,16 @@ pub trait Resolver {
     fn placeholder(&mut self, mem: &mut Mem) -> GuestAddr {
         GuestMem::new(mem).alloc(16)
     }
+
+    /// A stub that reports the call and returns zero.
+    ///
+    /// Code slots get this instead of a cell of zeroes: jumping to zero is a
+    /// fault with no clue in it, while the stub names the import in the log
+    /// and lets the app carry on.
+    fn unsupported_stub(&mut self, mem: &mut Mem, name: &str) -> GuestAddr {
+        let _ = name;
+        GuestMem::new(mem).alloc(16)
+    }
 }
 
 /// What binding did, for diagnostics and for compatibility reports.
@@ -61,6 +71,8 @@ pub struct BindReport {
     pub unresolved: Vec<String>,
     /// Data imports given a zeroed cell instead of address 0.
     pub placeholders: Vec<String>,
+    /// Code imports given a reporting stub instead of address 0.
+    pub unsupported: Vec<String>,
 }
 
 impl BindReport {
@@ -221,7 +233,9 @@ fn resolve_name(
     if is_code_slot(image, slot) {
         // A call through this slot has to reach real code, so a cell of zeroes
         // would only turn "not implemented" into "jumped to 0".
-        return 0;
+        let stub = resolver.unsupported_stub(mem, name);
+        report.unsupported.push(name.to_owned());
+        return stub;
     }
     let cell = resolver.placeholder(mem);
     report.placeholders.push(name.to_owned());

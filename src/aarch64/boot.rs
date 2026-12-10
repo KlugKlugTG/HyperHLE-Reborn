@@ -110,7 +110,12 @@ pub fn run(bytes: &[u8], name: &str, argv: &[&str]) -> Result<i32, BootError> {
     }
 
     let mut bridge = HostBridge::new(&mut mem)?;
-    let report = super::dyld::bind(&image, bytes, &mut mem, &mut bridge)
+    let mut objc = super::objc::Runtime::from_image(&image, &mut mem);
+    let mut binding = super::host::Binding {
+        bridge: &mut bridge,
+        objc: &mut objc,
+    };
+    let report = super::dyld::bind(&image, bytes, &mut mem, &mut binding)
         .map_err(|error| BootError::Load(LoadError::Malformed(error.to_string())))?;
 
     // A missing import is not fatal on its own: the guest may never call it.
@@ -120,7 +125,15 @@ pub fn run(bytes: &[u8], name: &str, argv: &[&str]) -> Result<i32, BootError> {
         log_dbg!("64-bit import not implemented: {}", name);
     }
 
-    let mut machine = Machine::with_memory(image, mem, bridge)?;
+    let mut machine = Machine::with_parts(image, mem, bridge, objc)?;
+
+    // Global constructors first, then `main`, exactly as dyld does it.
+    match machine.run_static_initialisers() {
+        Ok(ran) if ran > 0 => log_dbg!("ran {ran} static initialiser(s)"),
+        Ok(_) => {}
+        Err(error) => log!("Warning: static initialisers could not run: {error}"),
+    }
+
     let outcome = machine.run_main(argv)?;
     Ok(match outcome {
         RunOutcome::Exited(status) => status,
@@ -130,7 +143,7 @@ pub fn run(bytes: &[u8], name: &str, argv: &[&str]) -> Result<i32, BootError> {
 
 impl From<super::memory::AddrError> for BootError {
     fn from(_: super::memory::AddrError) -> Self {
-        BootError::Machine(MachineError::MemoryFault)
+        BootError::Machine(MachineError::memory_fault())
     }
 }
 

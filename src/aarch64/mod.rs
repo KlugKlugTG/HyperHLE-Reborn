@@ -48,6 +48,8 @@ pub mod abi;
 pub mod boot;
 pub mod cpu;
 pub mod dyld;
+pub mod files;
+pub mod format;
 pub mod host;
 pub mod load;
 pub mod memory;

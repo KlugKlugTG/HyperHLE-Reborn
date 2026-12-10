@@ -26,7 +26,7 @@
 //!   [super::syscall].
 
 use super::abi::{ArgArea, Call, GuestArg, GuestFunction, GuestRet, Trampoline, RETURN_TO_HOST_SVC};
-use super::cpu::{Cpu, CpuError, CpuState, LR, SP};
+use super::cpu::{Cpu, CpuError, CpuState, FP, LR, SP};
 use super::host::HostBridge;
 use super::load::Image;
 use super::memory::GuestMem;
@@ -66,7 +66,15 @@ pub enum RunOutcome {
 pub enum MachineError {
     /// The guest touched memory it cannot touch, or the emulator handed the
     /// CPU an address outside the window.
-    MemoryFault,
+    MemoryFault {
+        /// The address of the failed access, or 0 if it was not recorded.
+        address: u64,
+        /// Where the guest was executing.
+        pc: u64,
+        /// The return address and stack pointer at the fault.
+        lr: u64,
+        sp: u64,
+    },
     /// dynarmic hit an instruction it does not implement.
     UndefinedInstruction,
     /// The guest executed `brk`.
@@ -81,10 +89,34 @@ pub enum MachineError {
     MisalignedStack(u64),
 }
 
+impl MachineError {
+    /// A fault raised outside the run loop, where no register state was
+    /// captured.
+    pub fn memory_fault() -> Self {
+        MachineError::MemoryFault {
+            address: 0,
+            pc: 0,
+            lr: 0,
+            sp: 0,
+        }
+    }
+}
+
 impl std::fmt::Display for MachineError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            MachineError::MemoryFault => write!(f, "guest memory fault"),
+            MachineError::MemoryFault {
+                address,
+                pc,
+                lr,
+                sp,
+            } => {
+                write!(f, "guest memory fault at pc {pc:#x}")?;
+                if *address != 0 {
+                    write!(f, ", address {address:#x}")?;
+                }
+                write!(f, " (lr {lr:#x}, sp {sp:#x})")
+            }
             MachineError::UndefinedInstruction => write!(f, "undefined instruction"),
             MachineError::Breakpoint => write!(f, "breakpoint instruction"),
             MachineError::InterpreterFallback => {
@@ -103,7 +135,12 @@ impl std::error::Error for MachineError {}
 impl From<CpuError> for MachineError {
     fn from(error: CpuError) -> Self {
         match error {
-            CpuError::MemoryError => MachineError::MemoryFault,
+            CpuError::MemoryError => MachineError::MemoryFault {
+                address: 0,
+                pc: 0,
+                lr: 0,
+                sp: 0,
+            },
             CpuError::UndefinedInstruction => MachineError::UndefinedInstruction,
             CpuError::Breakpoint => MachineError::Breakpoint,
             CpuError::InterpreterFallback => MachineError::InterpreterFallback,
@@ -152,6 +189,20 @@ impl Machine {
         mut mem: Mem,
         bridge: HostBridge,
     ) -> Result<Machine, MachineError> {
+        let objc = super::objc::Runtime::from_image(&image, &mut mem);
+        Machine::with_parts(image, mem, bridge, objc)
+    }
+
+    /// Like [Machine::with_memory], but with an Objective-C runtime the caller
+    /// has already built. Load-time binding needs the runtime to answer class
+    /// symbols, and rebuilding it here would forget every class the binding
+    /// step resolved, so both steps have to share one.
+    pub fn with_parts(
+        image: Image,
+        mut mem: Mem,
+        bridge: HostBridge,
+        objc: super::objc::Runtime,
+    ) -> Result<Machine, MachineError> {
         let cpu = Cpu::new();
 
         // The stack and the TLS block are one allocation so that the thread
@@ -168,11 +219,10 @@ impl Machine {
                 .alloc_fixed(stack_limit as u32, STACK_SIZE as u32)
         };
         if !reserved {
-            return Err(MachineError::MemoryFault);
+            return Err(MachineError::memory_fault());
         }
 
         let trampoline = Trampoline::new(&mut mem);
-        let objc = super::objc::Runtime::from_image(&image, &mut mem);
 
         let mut machine = Machine {
             mem,
@@ -229,7 +279,7 @@ impl Machine {
             sp -= size;
             GuestMem::new(&mut self.mem)
                 .write_bytes(sp, &bytes)
-                .map_err(|_| MachineError::MemoryFault)?;
+                .map_err(|_| MachineError::memory_fault())?;
             pointers.push(sp);
         }
         pointers.reverse();
@@ -240,19 +290,19 @@ impl Machine {
         let array_size = array_size.div_ceil(16) * 16;
         sp -= array_size;
         if sp < self.stack_limit {
-            return Err(MachineError::MemoryFault);
+            return Err(MachineError::memory_fault());
         }
         {
             let mut guest_mem = GuestMem::new(&mut self.mem);
             for (index, pointer) in pointers.iter().enumerate() {
                 guest_mem
                     .write::<u64>(sp + index as u64 * 8, *pointer)
-                    .map_err(|_| MachineError::MemoryFault)?;
+                    .map_err(|_| MachineError::memory_fault())?;
             }
             for index in pointers.len()..pointers.len() + 3 {
                 guest_mem
                     .write::<u64>(sp + index as u64 * 8, 0)
-                    .map_err(|_| MachineError::MemoryFault)?;
+                    .map_err(|_| MachineError::memory_fault())?;
             }
         }
         self.cpu.set_sp(sp);
@@ -302,6 +352,54 @@ impl Machine {
 
     /// Run the guest from wherever the program counter points until it
     /// returns through the trampoline, calls `exit`, or fails.
+    /// Turn a CPU error into a report that says where the guest was, so a
+    /// bare "memory fault" is never the whole story.
+    fn describe_error(&mut self, error: CpuError) -> MachineError {
+        match error {
+            CpuError::MemoryError => {
+                let (address, size, write) = super::cpu::take_fault().unwrap_or((0, 0, false));
+                let pc = self.cpu.pc();
+                let lr = self.cpu.reg(LR);
+                let sp = self.cpu.sp();
+                log_dbg!(
+                    "guest memory fault: {} of {size} bytes at {address:#x}, pc {pc:#x}, lr {lr:#x}, sp {sp:#x}",
+                    if write { "write" } else { "read" },
+                );
+                self.log_backtrace();
+                MachineError::MemoryFault {
+                    address,
+                    pc,
+                    lr,
+                    sp,
+                }
+            }
+            other => other.into(),
+        }
+    }
+
+    /// Walk the frame-pointer chain and log the return addresses, which is
+    /// usually enough to name the function that faulted.
+    fn log_backtrace(&mut self) {
+        let mut frame = self.cpu.reg(FP);
+        let mut guest_mem = super::memory::GuestMem::new(&mut self.mem);
+        for depth in 0..16 {
+            let Ok(next) = guest_mem.read::<u64>(frame) else {
+                return;
+            };
+            let Ok(return_address) = guest_mem.read::<u64>(frame + 8) else {
+                return;
+            };
+            if return_address == 0 {
+                return;
+            }
+            log_dbg!("  frame {depth}: {return_address:#x}");
+            if next <= frame {
+                return;
+            }
+            frame = next;
+        }
+    }
+
     pub fn run(&mut self, host: &mut dyn Host) -> Result<RunOutcome, MachineError> {
         loop {
             match self.cpu.run_or_step(&mut self.mem, None) {
@@ -325,6 +423,7 @@ impl Machine {
                             &mut self.objc,
                             index as usize,
                             args,
+                            self.cpu.reg(8),
                         ) else {
                             return Err(MachineError::UnknownSvc(imm));
                         };
@@ -340,7 +439,23 @@ impl Machine {
                             self.cpu.set_pc(target);
                             continue;
                         }
+                        // The stub is a single `svc` and the guest reached
+                        // it with `bl`, so `lr` holds where it wants to
+                        // continue. Without this the CPU would walk into the
+                        // zeroed tail of the stub page.
                         self.cpu.set_reg(0, value);
+                        let return_address = self.cpu.reg(LR);
+                        self.cpu.set_pc(return_address);
+                        continue;
+                    }
+                    if imm >= super::host::UNSUPPORTED_BASE as u32 {
+                        if let Some(name) = self.bridge.unsupported_name(imm as u16) {
+                            log_dbg!(
+                                "64-bit app called {name}, which the runtime does not implement; returning 0"
+                            );
+                        }
+                        self.cpu.set_reg(0, 0);
+                        self.cpu.set_pc(self.cpu.reg(LR));
                         continue;
                     }
                     if imm != SVC_IMMEDIATE as u32 {
@@ -364,7 +479,7 @@ impl Machine {
                         }
                     }
                 }
-                CpuState::Error(error) => return Err(error.into()),
+                CpuState::Error(error) => return Err(self.describe_error(error)),
             }
         }
     }
@@ -396,6 +511,44 @@ impl Machine {
             (Ok(RunOutcome::Returned), Some(status)) => Ok(RunOutcome::Exited(status)),
             (outcome, _) => outcome,
         }
+    }
+
+    /// Run the image's static initialisers, the way dyld does before `main`.
+    ///
+    /// A C++ app puts its global constructors here. Skipping them leaves every
+    /// global object zeroed and every vtable null, which looks like a random
+    /// crash far away from the real cause, so they run first and a failure in
+    /// one is logged rather than aborting the rest: an app that ran some of
+    /// its initialisers is much easier to debug than one that never started.
+    pub fn run_static_initialisers(&mut self) -> Result<usize, MachineError> {
+        let initialisers = self.image.initialisers(&mut self.mem);
+        if initialisers.is_empty() {
+            return Ok(0);
+        }
+        let mut host = StdioHost::default();
+        let mut ran = 0;
+        for address in initialisers {
+            let args = ArgArea::new();
+            match self.call_raw(GuestFunction::from_addr(address), &args, &mut host) {
+                Ok(_) => ran += 1,
+                Err(error) => {
+                    log!(
+                        "Warning: static initialiser at {address:#x} did not finish: \
+                         {error}. Carrying on with the rest."
+                    );
+                }
+            }
+            if host.exit_status.is_some() {
+                break;
+            }
+        }
+        if !host.stdout.is_empty() {
+            print!("{}", String::from_utf8_lossy(&host.stdout));
+        }
+        if !host.stderr.is_empty() {
+            eprint!("{}", String::from_utf8_lossy(&host.stderr));
+        }
+        Ok(ran)
     }
 
     /// The address the argument vector was written to, if it has been laid

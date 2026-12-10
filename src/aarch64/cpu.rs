@@ -55,6 +55,35 @@ pub fn guest_addr(addr: u64) -> Option<u32> {
     (stripped < ADDRESS_SPACE_END).then_some(stripped as u32)
 }
 
+/// The last failed guest access, for the fault report. dynarmic does not tell
+/// us which address aborted, so the callbacks record it as the access happens.
+static LAST_FAULT_ADDRESS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static LAST_FAULT_SIZE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static LAST_FAULT_WRITE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn record_fault(address: u64, size: usize, write: bool) {
+    use std::sync::atomic::Ordering;
+    // Only the first fault of a run matters: anything later is a consequence
+    // of the halt that the first one caused.
+    if LAST_FAULT_ADDRESS.swap(address, Ordering::Relaxed) == 0 {
+        LAST_FAULT_SIZE.store(size as u32, Ordering::Relaxed);
+        LAST_FAULT_WRITE.store(write, Ordering::Relaxed);
+    }
+}
+
+/// The address and shape of the access that aborted, if any since the last
+/// call. Clears the record.
+pub fn take_fault() -> Option<(u64, usize, bool)> {
+    use std::sync::atomic::Ordering;
+    let address = LAST_FAULT_ADDRESS.swap(0, Ordering::Relaxed);
+    if address == 0 {
+        return None;
+    }
+    let size = LAST_FAULT_SIZE.swap(0, Ordering::Relaxed) as usize;
+    let write = LAST_FAULT_WRITE.swap(false, Ordering::Relaxed);
+    Some((address, size, write))
+}
+
 fn read_impl<T: crate::mem::SafeRead + Default>(
     mem: *mut a64::touchHLE_Mem,
     addr: u64,
@@ -71,7 +100,10 @@ fn read_impl<T: crate::mem::SafeRead + Default>(
     unsafe { error.write(!ok) };
     match res {
         Ok(Some(value)) => value,
-        _ => T::default(),
+        _ => {
+            record_fault(addr, std::mem::size_of::<T>(), false);
+            T::default()
+        }
     }
 }
 
@@ -89,7 +121,10 @@ fn read_u128_impl(mem: *mut a64::touchHLE_Mem, addr: u64, lo: *mut u64, hi: *mut
     unsafe { error.write(!ok) };
     let (lo_value, hi_value) = match res {
         Ok(Some(values)) => values,
-        _ => (0, 0),
+        _ => {
+            record_fault(addr, 16, false);
+            (0, 0)
+        }
     };
     unsafe {
         lo.write(lo_value);
@@ -109,12 +144,17 @@ fn write_impl<T: crate::mem::SafeWrite>(mem: *mut a64::touchHLE_Mem, addr: u64, 
         mem.write(Ptr::<T, true>::from_bits(addr), value);
     }));
     if res.is_err() {
+        record_fault(addr, std::mem::size_of::<T>(), true);
         return true;
     }
     // Same diagnostic as the 32-bit CPU: report the first store into the null
     // segment as an abort, so a null dereference produces a faulting PC
     // instead of silently writing through NULL.
-    addr < null_segment_size as u64 && crate::mem::null_write_probe_claim()
+    if addr < null_segment_size as u64 && crate::mem::null_write_probe_claim() {
+        record_fault(addr, std::mem::size_of::<T>(), true);
+        return true;
+    }
+    false
 }
 
 #[no_mangle]

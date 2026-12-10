@@ -205,6 +205,35 @@ impl Image {
     /// The segment name is a hint, not a requirement: newer 64-bit binaries
     /// moved `__objc_classlist` and friends from `__DATA` to `__DATA_CONST`,
     /// so a section that is not where it is expected is still found.
+    /// The image's static initialisers: `__mod_init_func` and the newer
+    /// `__init_offsets`, in the order dyld would run them.
+    ///
+    /// C++ global constructors and Objective-C `+load` trampolines live here.
+    /// They are read from guest memory rather than from the file so that the
+    /// rebasing dyld already did is included.
+    pub fn initialisers(&self, mem: &mut Mem) -> Vec<GuestAddr> {
+        let mut addresses = Vec::new();
+        for section in self.segments.iter().flat_map(|segment| segment.sections.iter()) {
+            let is_init = section.name == "__mod_init_func"
+                || section.name == "__init_offsets"
+                || section.name == "__init_func_ptrs";
+            if !is_init {
+                continue;
+            }
+            let count = (section.size / 8) as u64;
+            for index in 0..count {
+                let address = section.address + index * 8;
+                let Ok(target) = GuestMem::new(mem).read::<u64>(address) else {
+                    break;
+                };
+                if target != 0 && super::memory::is_in_window(target) {
+                    addresses.push(target);
+                }
+            }
+        }
+        addresses
+    }
+
     pub fn section(&self, segment: &str, name: &str) -> Option<&Section> {
         let in_segment = self
             .segments

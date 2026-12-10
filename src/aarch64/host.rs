@@ -35,6 +35,11 @@ use crate::mem::{Mem, PAGE_SIZE};
 /// half of the immediate range is free.
 pub const CALL_BASE: u16 = 0x4000;
 
+/// Base of the immediates used by stubs for imports the runtime has no
+/// implementation for. They sit above [CALL_BASE] so the run loop can tell
+/// "call this function" from "something is missing here".
+pub const UNSUPPORTED_BASE: u16 = 0x8000;
+
 /// One page holds this many stubs, and the immediate has room for more pages.
 const STUBS_PER_PAGE: usize = PAGE_SIZE as usize / 4;
 
@@ -51,6 +56,9 @@ pub struct HostCall<'a> {
     pub jump: Option<u64>,
     /// `x0` through `x7`.
     pub args: [u64; 8],
+    /// `x8`, which holds the address a struct-returning function writes its
+    /// result to.
+    pub x8: u64,
     /// Text the function wants written to the host's stdout.
     pub out: Vec<u8>,
     /// Set by `exit` and `abort`.
@@ -105,7 +113,7 @@ impl<'a> HostCall<'a> {
             .unwrap_or(0)
     }
 
-    fn print(&mut self, text: &str) {
+    pub fn print(&mut self, text: &str) {
         self.out.extend_from_slice(text.as_bytes());
     }
 }
@@ -126,7 +134,30 @@ const TABLE: &[(&str, HostFn)] = &[
     ("_strncmp", host_strncmp),
     ("_strcpy", host_strcpy),
     ("_puts", host_puts),
-    ("_printf", host_printf),
+    ("_printf", super::format::printf),
+    ("_fprintf", super::format::fprintf),
+    ("_sprintf", super::format::sprintf),
+    ("_snprintf", super::format::snprintf),
+    ("_vsnprintf", super::format::vsnprintf),
+    ("_fopen", super::files::fopen),
+    ("_fclose", super::files::fclose),
+    ("_fread", super::files::fread),
+    ("_fwrite", super::files::fwrite),
+    ("_fgets", super::files::fgets),
+    ("_fgetc", super::files::fgetc),
+    ("_getc", super::files::fgetc),
+    ("_fputc", super::files::fputc),
+    ("_fseek", super::files::fseek),
+    ("_ftell", super::files::ftell),
+    ("_fflush", super::files::fflush),
+    ("_feof", super::files::feof),
+    ("_remove", super::files::remove),
+    ("_unlink", super::files::remove),
+    ("_rename", super::files::rename),
+    ("_mkdir", super::files::mkdir),
+    ("_access", super::files::access),
+    ("_stat", super::files::stat),
+    ("_getcwd", super::files::getcwd),
     ("_write", host_write),
     ("_exit", host_exit),
     ("_abort", host_abort),
@@ -159,6 +190,11 @@ pub struct HostBridge {
     /// Set when a host function sent the CPU somewhere else, e.g. the method
     /// a message resolved to.
     redirect: Option<u64>,
+    /// Names of imports that no host function implements, in the order their
+    /// reporting stubs were handed out.
+    unsupported: Vec<String>,
+    /// The page those stubs live on, allocated when the first one is needed.
+    unsupported_page: Option<GuestAddr>,
 }
 
 impl HostBridge {
@@ -167,13 +203,15 @@ impl HostBridge {
     pub fn new(mem: &mut Mem) -> Result<HostBridge, MachineError> {
         let page = GuestMem::new(mem).alloc(PAGE_SIZE);
         if page == 0 {
-            return Err(MachineError::MemoryFault);
+            return Err(MachineError::memory_fault());
         }
         Ok(HostBridge {
             page,
             slots: Vec::new(),
             exit: None,
             redirect: None,
+            unsupported: Vec::new(),
+            unsupported_page: None,
         })
     }
 
@@ -237,6 +275,7 @@ impl HostBridge {
         objc: &mut super::objc::Runtime,
         index: usize,
         args: [u64; 8],
+        x8: u64,
     ) -> Option<u64> {
         let (_, function) = self.entry(index)?;
         let mut call = HostCall {
@@ -244,6 +283,7 @@ impl HostBridge {
             objc,
             jump: None,
             args,
+            x8,
             out: Vec::new(),
             exit: None,
         };
@@ -269,11 +309,102 @@ impl HostBridge {
     pub fn take_exit(&mut self) -> Option<i32> {
         self.exit.take()
     }
+
+    /// A stub for an import the runtime has no implementation for.
+    ///
+    /// The stub raises an SVC above [UNSUPPORTED_BASE]; the run loop turns
+    /// that into a log line naming the import and a zero return value. An app
+    /// that calls a function we lack therefore keeps running and says which
+    /// function it was, instead of jumping to zero and faulting.
+    pub fn reporting_stub(&mut self, mem: &mut Mem, name: &str) -> GuestAddr {
+        let index = self.unsupported.len();
+        if index >= (u16::MAX - UNSUPPORTED_BASE) as usize {
+            log!("64-bit unsupported-import table is full; {} stays unbound", name);
+            return 0;
+        }
+        let page = match self.unsupported_page {
+            Some(page) => page,
+            None => {
+                let page = GuestMem::new(mem).alloc(PAGE_SIZE);
+                if page == 0 {
+                    return 0;
+                }
+                self.unsupported_page = Some(page);
+                page
+            }
+        };
+        self.unsupported.push(name.to_owned());
+        let address = page + (index * 4) as u64;
+        let instruction = super::abi::svc_imm16(UNSUPPORTED_BASE + index as u16);
+        let mut guest_mem = GuestMem::new(mem);
+        if guest_mem.write::<u32>(address, instruction).is_err() {
+            return 0;
+        }
+        address
+    }
+
+    /// The import behind an unsupported-import immediate.
+    pub fn unsupported_name(&self, immediate: u16) -> Option<&str> {
+        let index = immediate.checked_sub(UNSUPPORTED_BASE)? as usize;
+        self.unsupported.get(index).map(|name| name.as_str())
+    }
 }
 
 impl super::dyld::Resolver for HostBridge {
     fn resolve(&mut self, mem: &mut Mem, name: &str) -> Option<GuestAddr> {
         self.stub_for(mem, name)
+    }
+
+    fn unsupported_stub(&mut self, mem: &mut Mem, name: &str) -> GuestAddr {
+        HostBridge::reporting_stub(self, mem, name)
+    }
+}
+
+/// Resolves imports against the host stubs *and* the Objective-C runtime.
+///
+/// Class symbols are not functions: `_OBJC_CLASS_$_NSObject` is the address
+/// the guest stores in `isa` fields and passes to `objc_msgSend`. A stub in
+/// that slot would be a function pointer where a class object belongs, which
+/// is precisely how a lazy language front end ends up jumping into nothing.
+pub struct Binding<'a> {
+    /// The function stubs the image's imports are bound to.
+    pub bridge: &'a mut HostBridge,
+    /// The runtime whose classes those symbols name.
+    pub objc: &'a mut super::objc::Runtime,
+}
+
+impl super::dyld::Resolver for Binding<'_> {
+    fn resolve(&mut self, mem: &mut Mem, name: &str) -> Option<GuestAddr> {
+        if let Some(class_name) = name.strip_prefix("_OBJC_CLASS_$_") {
+            return Some(self.class_binding(mem, class_name));
+        }
+        if let Some(class_name) = name.strip_prefix("_OBJC_METACLASS_$_") {
+            let class = self.class_binding(mem, class_name);
+            return Some(self.objc.metaclass_of(class));
+        }
+        self.bridge.stub_for(mem, name)
+    }
+
+    fn unsupported_stub(&mut self, mem: &mut Mem, name: &str) -> GuestAddr {
+        HostBridge::reporting_stub(self.bridge, mem, name)
+    }
+
+    fn placeholder(&mut self, mem: &mut Mem) -> GuestAddr {
+        HostBridge::placeholder(self.bridge, mem)
+    }
+}
+
+impl Binding<'_> {
+    /// The class structure for `name`, defining a host class for it if the
+    /// image does not define one. System classes the app uses (`NSObject`,
+    /// `NSString`, ...) arrive this way: the guest needs a real class object
+    /// to message, and the methods it sends come back through the stub table.
+    fn class_binding(&mut self, mem: &mut Mem, name: &str) -> GuestAddr {
+        if let Some(address) = self.objc.class_named(name) {
+            return address;
+        }
+        let superclass = self.objc.class_named("NSObject").unwrap_or(0);
+        self.objc.define_host_class(mem, name, superclass)
     }
 }
 
@@ -298,6 +429,12 @@ fn errno_cell(mem: &mut Mem) -> u64 {
 
 fn host_errno_cell(call: &mut HostCall<'_>) -> u64 {
     errno_cell(call.mem)
+}
+
+/// Record an error for the guest to read back through `__error`.
+pub fn set_errno(call: &mut HostCall<'_>, value: i32) {
+    let address = errno_cell(call.mem);
+    let _ = GuestMem::new(call.mem).write(address, value);
 }
 
 /// Nanoseconds since the first call, which is what `mach_absolute_time`
@@ -482,9 +619,20 @@ fn host_strcat(call: &mut HostCall<'_>) -> u64 {
     dest
 }
 
+/// `malloc(size)` for callers inside the runtime that already know the size.
+pub fn malloc(call: &mut HostCall<'_>, size: u64) -> u64 {
+    GuestMem::new(call.mem).alloc(size.min(u32::MAX as u64).max(1) as u32)
+}
+
+/// `free(pointer)` for callers inside the runtime.
+pub fn free(call: &mut HostCall<'_>, address: u64) {
+    if address != 0 {
+        let _ = GuestMem::new(call.mem).free(address);
+    }
+}
+
 fn host_malloc(call: &mut HostCall<'_>) -> u64 {
-    let size = call.arg(0).min(u32::MAX as u64) as u32;
-    GuestMem::new(call.mem).alloc(size.max(1))
+    malloc(call, call.arg(0))
 }
 
 fn host_calloc(call: &mut HostCall<'_>) -> u64 {
@@ -499,10 +647,7 @@ fn host_calloc(call: &mut HostCall<'_>) -> u64 {
 }
 
 fn host_free(call: &mut HostCall<'_>) -> u64 {
-    let address = call.arg(0);
-    if address != 0 {
-        let _ = GuestMem::new(call.mem).free(address);
-    }
+    free(call, call.arg(0));
     0
 }
 
@@ -594,50 +739,6 @@ fn host_abort(call: &mut HostCall<'_>) -> u64 {
     0
 }
 
-fn host_printf(call: &mut HostCall<'_>) -> u64 {
-    let format = call.cstring(call.arg(0));
-    let mut next = 1;
-    let mut printed = String::new();
-    let mut chars = format.chars().peekable();
-    while let Some(character) = chars.next() {
-        if character != '%' {
-            printed.push(character);
-            continue;
-        }
-        match chars.next() {
-            Some('%') => printed.push('%'),
-            Some('d') | Some('i') => {
-                printed.push_str(&(call.arg_i32(next) as i64).to_string());
-                next += 1;
-            }
-            Some('u') => {
-                printed.push_str(&call.arg(next).to_string());
-                next += 1;
-            }
-            Some('x') => {
-                printed.push_str(&format!("{:x}", call.arg(next)));
-                next += 1;
-            }
-            Some('s') => {
-                let text = call.cstring(call.arg(next));
-                printed.push_str(&text);
-                next += 1;
-            }
-            Some('c') => {
-                printed.push(call.arg(next) as u8 as char);
-                next += 1;
-            }
-            Some(other) => {
-                printed.push('%');
-                printed.push(other);
-            }
-            None => printed.push('%'),
-        }
-    }
-    call.print(&printed);
-    printed.len() as u64
-}
-
 fn host_arc4random(call: &mut HostCall<'_>) -> u64 {
     let mut state = 0x2545_f491_4f6c_dd1du64 ^ call.arg(0) ^ 0x9e37_79b9_7f4a_7c15u64;
     state ^= state << 13;
@@ -721,8 +822,10 @@ mod tests {
             args,
             out: Vec::new(),
             exit: None,
+            x8: 0,
         }
     }
+
 
     #[test]
     fn a_stub_is_one_svc_instruction() {
@@ -768,7 +871,7 @@ mod tests {
         let text = GuestMem::new(&mut mem).alloc(16);
         GuestMem::new(&mut mem).write_bytes(text, b"answer\0").unwrap();
         let mut call = call_with(&mut mem, [format, text, 42, 0, 0, 0, 0, 0]);
-        host_printf(&mut call);
+        crate::aarch64::format::printf(&mut call);
         assert_eq!(call.out, b"answer=42");
     }
 
