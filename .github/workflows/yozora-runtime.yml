@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: 41d367ba44c4d46781725ba6ff88393c1ee1ae74
+          ref: d5bb2b8c2a88af74f71c6120b4e65d5d757a3e02
           fetch-depth: 0
           fetch-tags: true
 
@@ -173,7 +173,20 @@ jobs:
               encoding="utf-8",
           )
           PY
-          echo '<meta name=viewport content="width=device-width"><title>Second Page</title><h1>Second Page</h1>' > "$RUNNER_TEMP/web/next.html"
+          cat > "$RUNNER_TEMP/web/next.html" <<'HTML'
+          <meta name=viewport content="width=device-width,initial-scale=1"><title>Second Page</title>
+          <style>
+          form{position:absolute;top:90px;left:8px;display:flex;gap:8px}
+          input,button{font-size:17px;padding:7px} input{width:165px}
+          </style>
+          <h1>Second Page</h1>
+          <form action="/submitted.html"><input name="query" placeholder="Web form input"><button>Submit</button></form>
+          HTML
+          cat > "$RUNNER_TEMP/web/submitted.html" <<'HTML'
+          <meta name=viewport content="width=device-width,initial-scale=1"><title>Form received</title>
+          <style>body{margin:0;font-family:sans-serif}h1{padding:18px;margin:0;background:#12c850}p{margin:0;padding:18px;background:#f44132}</style>
+          <h1>Form received</h1><p>Submission succeeded</p>
+          HTML
           python3 -m http.server --bind 127.0.0.1 --directory "$RUNNER_TEMP/web" 8765 > evidence/http.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
@@ -186,10 +199,12 @@ jobs:
             --exe emulator/HyperHLE --cwd emulator --out evidence/ui --window-title Yozora \
             --step '0.1:-' --step '8:0.5,0.47' --step '2:text:http://127.0.0.1:8765/' \
             --step '1:key:Return' --step '8:0.55,0.67>0.55,0.26@0.7' --step '3:0.18,0.14' \
-            --step '5:0.10,0.94' --step '4:0.30,0.94' --step '4:0.5,0.82' --step '2:key:ctrl+a' \
+            --step '5:0.10,0.94' --step '4:0.30,0.94' --step '4:0.23,0.23' \
+            --step '2:text:browsercheck' --step '1:key:Return' --step '1:0.77,0.23' \
+            --step '4:0.90,0.94' --step '4:0.21,0.26' --step '4:0.5,0.82' --step '2:key:ctrl+a' \
             --step '0.5:text:https://example.com/' --step '1:key:Return' --step '10:0.5,0.82' \
             --step '2:key:ctrl+a' --step '0.5:text:https://www.google.com/' --step '1:key:Return' \
-            --step '15:0.9,0.94' \
+            --step '3:-' --step '15:-' --step '24:-' \
             --final-wait 4 --require-frame-content --require-frame-change \
             -- --scale-hack=2 --allow-network-access
       - name: Read page text from the evidence
@@ -212,14 +227,25 @@ jobs:
           assert colors[(208, 233, 255)] > 10000, 'Blue fixture tiles changed color'
           assert colors[(19, 32, 50)] > 100, 'Dark fixture lettering changed color'
           PY
-          for shot in step04 step05 step06 step12 step16; do
+          for shot in step04 step05 step06 step07 step08 step12 step14 step18 step24; do
             convert "evidence/ui/$shot.png" -crop 100%x73%+0+0 +repage "$RUNNER_TEMP/$shot.png"
             tesseract "$RUNNER_TEMP/$shot.png" stdout --psm 11 > "evidence/$shot-body.txt"
           done
           grep -i 'HyperHLE HTTP' evidence/step04-body.txt
           grep -i 'Section 04' evidence/step05-body.txt
           grep -i 'Second Page' evidence/step06-body.txt
-          grep -i 'This domain is for use in' evidence/step12-body.txt
+          grep -i 'HyperHLE HTTP\|Section 0' evidence/step07-body.txt
+          grep -i 'Second Page' evidence/step08-body.txt
+          grep -i 'Form received' evidence/step12-body.txt
+          grep -F 'GET /submitted.html?query=browsercheck HTTP/' evidence/http.log
+          grep -i 'Form received' evidence/ui/step13.txt
+          grep -i 'Form received' evidence/step14-body.txt
+          grep -i 'This domain is for use in' evidence/step18-body.txt
+          grep -Ei 'Sign in|IMAGES|Google' evidence/step24-body.txt
+      - name: Record guest navigation times
+        if: always()
+        run: |
+          grep -E 'nav: (committed|finished)|yozora: \[.*\] (Загрузка…|Готово|Google|Example Domain|HyperHLE HTTP|Second Page|Form received)' evidence/ui/emulator.log | tee evidence/guest-network.txt
       - name: Capture strict guest failure
         if: always()
         run: |
@@ -228,6 +254,7 @@ jobs:
           timeout 16s ./HyperHLE "$RUNNER_TEMP/Yozora.ipa" --headless --allow-network-access > ../evidence/headless.log 2>&1
           code=$?
           printf 'Headless exit code %s\n' "$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$code" -eq 124
       - name: Identify guest symbols and summarize log
         if: always()
         run: |
