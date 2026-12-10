@@ -44,6 +44,9 @@ impl touchHLE_DynarmicContext {
         Self::default()
     }
 }
+#[cfg(feature = "aarch64")]
+pub mod a64;
+
 type VAddr = u32;
 
 // Import functions from lib.cpp, see build.rs. Note that lib.cpp depends on

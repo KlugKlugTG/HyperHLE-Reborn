@@ -44,9 +44,22 @@ fn main() {
         rerun_if_changed(&dynarmic_dir.join(path));
     }
 
+    // The `aarch64` feature enables the AArch64 (arm64) guest CPU. A32 stays
+    // enabled unconditionally: the 32-bit path is the default one, and the
+    // arm64 runtime reuses dynarmic's A32 front-end for 32-bit slices of fat
+    // binaries later on.
+    let aarch64_support = env::var_os("CARGO_FEATURE_AARCH64").is_some();
+
     let mut build = cmake::Config::new(&dynarmic_dir);
     let cmake_profile = build.get_profile().to_owned();
-    build.define("DYNARMIC_FRONTENDS", "A32"); // We don't need 64-bit
+    build.define(
+        "DYNARMIC_FRONTENDS",
+        if aarch64_support {
+            "A32;A64"
+        } else {
+            "A32"
+        },
+    );
     build.define("DYNARMIC_WARNINGS_AS_ERRORS", "OFF");
     build.define("DYNARMIC_TESTS", "OFF");
     build.define("DYNARMIC_USE_BUNDLED_EXTERNALS", "ON");
@@ -163,6 +176,11 @@ fn main() {
         .cpp(true)
         .std("c++20")
         .include(dynarmic_out.join("include"));
+    if aarch64_support {
+        wrapper_build.file(package_root.join("a64.cpp"));
+        wrapper_build.define("TOUCHHLE_AARCH64", "1");
+        rerun_if_changed(&package_root.join("a64.cpp"));
+    }
     if wrapper_build.get_compiler().is_like_msvc() {
         wrapper_build.flag("/utf-8");
     }

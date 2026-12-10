@@ -27,6 +27,14 @@ path = "src/bin.rs"
 
 [features]
 default = ["static"]
+# Experimental AArch64 (arm64) guest support: builds dynarmic's A64 front-end
+# (`touchHLE_dynarmic_wrapper/aarch64`) plus the arm64 Mach-O loader, AAPCS64
+# ABI layer and Darwin syscall surface in `src/aarch64/`. See docs/arm64.md.
+#
+# This does not change the ARMv6/ARMv7 (iPhone OS 2-9) path in any way: it is
+# purely additive and off by default, because it roughly doubles the C++ build
+# time for dynarmic.
+aarch64 = ["touchHLE_dynarmic_wrapper/aarch64"]
 static = [
     "sdl2/bundled",
     "sdl2/static-link",

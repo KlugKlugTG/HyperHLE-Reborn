@@ -29,6 +29,8 @@ mod log;
 mod env_flags;
 mod fastmap;
 mod abi;
+#[cfg(feature = "aarch64")]
+mod aarch64;
 mod android_jni;
 mod android_media;
 mod android_web_view;

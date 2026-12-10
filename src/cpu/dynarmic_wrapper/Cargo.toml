@@ -11,6 +11,12 @@ authors = { workspace = true }
 [lib]
 path = "lib.rs"
 
+[features]
+# Build the AArch64 (arm64) front-end of dynarmic and the matching wrapper.
+# Off by default: it roughly doubles dynarmic's C++ build time and it is only
+# needed by the experimental arm64 guest support. See docs/arm64.md.
+aarch64 = []
+
 [build-dependencies]
 cc = { workspace = true }
 cmake = { workspace = true }
