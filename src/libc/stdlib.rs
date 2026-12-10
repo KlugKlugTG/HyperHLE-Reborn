@@ -226,13 +226,7 @@ fn NSZoneFree(env: &mut Environment, _zone: MutVoidPtr, ptr: MutVoidPtr) {
 /// >            large as `sizeof(void *)`.
 /// > `[ENOMEM]` Memory allocation error.
 ///
-/// The touchHLE heap (see `src/mem/allocator.rs`) already returns 16-byte
-/// aligned chunks. Apple's libmalloc also guarantees that on iOS. So for the
-/// common alignments (≤16) this is just `malloc`. For larger alignments
-/// (e.g. page-sized buffers requested by some crypto libraries) we
-/// over-allocate, slide the user pointer forward, and stash the original
-/// allocation address in the word immediately preceding the returned
-/// pointer so `free()` can find it again.
+/// The result is a regular heap allocation that `free()` can release.
 fn posix_memalign(
     env: &mut Environment,
     memptr: MutPtr<MutVoidPtr>,
@@ -246,55 +240,36 @@ fn posix_memalign(
     if alignment < ptr_align || !alignment.is_power_of_two() {
         return EINVAL;
     }
-    // touchHLE's allocator naturally aligns to at least 16 bytes.
-    const NATURAL_ALIGN: GuestUSize = 16;
-    if alignment <= NATURAL_ALIGN {
-        let p = malloc(env, size);
-        if p.is_null() {
-            return crate::libc::errno::ENOMEM;
-        }
-        env.mem.write(memptr, p);
-        return 0;
-    }
-    // Over-allocate so that we definitely have room for an aligned slice
-    // plus a 4-byte header storing the original allocation pointer.
-    let header: GuestUSize = std::mem::size_of::<u32>() as GuestUSize;
-    let Some(over) = size
-        .checked_add(alignment)
-        .and_then(|s| s.checked_add(header))
-    else {
-        return crate::libc::errno::ENOMEM;
-    };
-    let raw = env.mem.alloc(over);
-    if raw.is_null() {
+    let allocation = malloc_aligned(env, alignment, size);
+    if allocation.is_null() {
         return crate::libc::errno::ENOMEM;
     }
-    let raw_bits = raw.to_bits();
-    // Align up to `alignment` while leaving at least `header` bytes free
-    // before the aligned address for our bookkeeping word.
-    let aligned_bits = (raw_bits + header + alignment - 1) & !(alignment - 1);
-    debug_assert!(aligned_bits >= raw_bits + header);
-    let aligned: MutVoidPtr = MutVoidPtr::from_bits(aligned_bits);
-    let header_ptr: MutPtr<u32> = MutPtr::from_bits(aligned_bits - header);
-    env.mem.write(header_ptr, raw_bits);
-    env.mem.write(memptr, aligned);
+    env.mem.write(memptr, allocation);
     0
+}
+
+pub(super) fn malloc_aligned(
+    env: &mut Environment,
+    alignment: GuestUSize,
+    size: GuestUSize,
+) -> MutVoidPtr {
+    use crate::mem::PAGE_SIZE;
+    if !alignment.is_power_of_two() {
+        return MutVoidPtr::null();
+    }
+    if alignment <= 16 {
+        return env.mem.alloc(size.max(1));
+    }
+    let Some(size) = size.max(1).checked_next_multiple_of(PAGE_SIZE) else {
+        return MutVoidPtr::null();
+    };
+    env.mem.alloc_aligned(size, alignment - 1, 0)
 }
 
 /// `void *valloc(size_t size);` — page-size aligned allocation. Equivalent
 /// to `posix_memalign(&p, getpagesize(), size)`.
 fn valloc(env: &mut Environment, size: GuestUSize) -> MutVoidPtr {
-    // Same page size touchHLE reports via `_NSGetExecutablePath` etc.
-    const PAGE_SIZE: GuestUSize = 4096;
-    let out: MutPtr<MutVoidPtr> = env.mem.alloc(4).cast();
-    let rc = posix_memalign(env, out, PAGE_SIZE, size);
-    let ptr = if rc == 0 {
-        env.mem.read(out)
-    } else {
-        MutVoidPtr::null()
-    };
-    env.mem.free(out.cast());
-    ptr
+    malloc_aligned(env, crate::mem::PAGE_SIZE, size)
 }
 
 fn realloc(env: &mut Environment, ptr: MutVoidPtr, mut size: GuestUSize) -> MutVoidPtr {

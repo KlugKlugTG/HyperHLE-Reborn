@@ -30,6 +30,7 @@
 #include <mach/kern_return.h>
 #include <mach/mach_time.h>
 #include <mach/thread_info.h>
+#include <malloc/malloc.h>
 #include <math.h>
 #include <pthread.h>
 #include <semaphore.h>
@@ -7904,6 +7905,33 @@ static int test_CFUUIDCreateString_ownership(void) {
   return result;
 }
 
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/posix_memalign.3.html
+static int test_aligned_heap_allocations(void) {
+  const size_t alignment = 16 * 1024;
+  const size_t size = 837;
+  void *memory = NULL;
+  if (posix_memalign(&memory, alignment, size) || !memory)
+    return -1;
+  if ((uintptr_t)memory % alignment || malloc_size(memory) < size) {
+    free(memory);
+    return -2;
+  }
+  memset(memory, 0xa5, size);
+  free(memory);
+
+  malloc_zone_t *zone = malloc_default_zone();
+  memory = malloc_zone_memalign(zone, alignment, size);
+  if (!memory)
+    return -3;
+  if ((uintptr_t)memory % alignment || malloc_size(memory) < size) {
+    malloc_zone_free(zone, memory);
+    return -4;
+  }
+  memset(memory, 0x5a, size);
+  malloc_zone_free(zone, memory);
+  return 0;
+}
+
 @interface LayerTextProbe : UILabel {
 @public
   unsigned drawings;
@@ -8403,6 +8431,7 @@ struct {
     FUNC_DEF(test_UITextField_text_snapshot_and_selection),
     FUNC_DEF(test_CFTimeZone_notification_name),
     FUNC_DEF(test_CFUUIDCreateString_ownership),
+    FUNC_DEF(test_aligned_heap_allocations),
     FUNC_DEF(test_label_layer_draws_text),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
