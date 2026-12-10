@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: 644181c6166d8fc19d8a90780bb98ff9d53959f2
+          ref: 57dd1746524b07966172112fa1a4b4b4652d2b7f
           fetch-depth: 0
           fetch-tags: true
 
@@ -311,16 +311,21 @@ jobs:
             xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
               --exe emulator/HyperHLE --cwd "$run_dir" --out "$output" --window-title Yozora \
               --step '0.1:-' --step '7:0.5,0.47' --step "2:text:$url" --step '1:key:Return' \
-              --step '6:-' --step '15:-' --step '24:-' --final-wait 4 \
+              --step '6:-' --step '15:-' --step '24:0.65,0.68>0.65,0.28@0.6' \
+              --step '4:0.90,0.94' --step '3:-' --final-wait 3 \
               --require-frame-content --require-frame-change -- --scale-hack=2 --allow-network-access || failure=1
             if [[ -f "$output/emulator.log" ]]; then
-              grep -E 'nav:|fatal|panicked|stack trace|guest exception' "$output/emulator.log" | tail -35 | tee "$output/navigation.txt"
+              grep -Ei 'nav:|==== HANG|^\[[^]]+\] what +|fatal|panicked|stack trace|guest exception' "$output/emulator.log" | tail -40 | tee "$output/navigation.txt"
               grep -q 'nav: committed' "$output/navigation.txt" || failure=1
             fi
-            if [[ -f "$output/final.png" ]]; then
-              convert "$output/final.png" -crop 100%x73%+0+0 +repage "$RUNNER_TEMP/site-$host.png"
+            if [[ -f "$output/step06.png" && -f "$output/final.png" ]]; then
+              convert "$output/step06.png" -crop 100%x73%+0+0 +repage "$RUNNER_TEMP/site-$host.png"
               tesseract "$RUNNER_TEMP/site-$host.png" stdout --psm 11 > "$output/page.txt" || true
               head -30 "$output/page.txt"
+              tesseract "$output/final.png" stdout --psm 11 > "$output/tab-tray.txt" || true
+              grep -i 'Done' "$output/tab-tray.txt" || failure=1
+            else
+              failure=1
             fi
           done
           exit "$failure"

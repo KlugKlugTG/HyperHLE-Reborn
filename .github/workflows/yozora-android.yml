@@ -1,0 +1,342 @@
+name: Yozora Android browser evidence
+
+on:
+  push:
+    branches: [ci/yozora-runtime]
+    paths: [.github/workflows/yozora-android.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CFLAGS: -std=gnu17
+  RESULT_DIR: android-emulator-results
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          ref: 57dd1746524b07966172112fa1a4b4b4652d2b7f
+          fetch-depth: 0
+
+      - name: Enable the KVM device
+        run: |
+          set -euo pipefail
+          # GitHub's Linux runners expose /dev/kvm to non-root users via this
+          # udev rule; without it the emulator falls back to ARM-on-x86
+          # translation (unusably slow) or refuses to start at all.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            android-tools-adb imagemagick tesseract-ocr unzip
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Install the x86_64 Android Rust target
+        run: |
+          rustup target add x86_64-linux-android
+          cargo install cargo-ndk@3.5.4 --locked
+
+      - name: Put the SDK command-line tools on PATH
+        run: |
+          set -euo pipefail
+          sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}
+          test -n "$sdk"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          tools=$(ls -d "$sdk"/cmdline-tools/*/bin 2>/dev/null | head -n1 || true)
+          test -n "$tools"
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Provide the pinned Android NDK
+        run: |
+          set -euo pipefail
+          # Gradle pins ndkVersion 25.2.9519653, but the runner image installs
+          # whatever NDK it ships (r27/r30 at the time of writing), and its
+          # ndk/<version> trees share toolchains, so a clang reached through
+          # the pinned path picks up the newer sysroot. r30 there no longer has
+          # ALooper_pollAll, which the bundled SDL2 still calls. So make the
+          # pinned path hold a real r25c, and decide that by compiling, not by
+          # looking at the directory listing.
+          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          printf '#include <android/looper.h>\nint main(void){return ALooper_pollAll(0,0,0,0);}\n' > "$RUNNER_TEMP/looper.c"
+          looper_compiles() {
+            ( set -e
+              "$1/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+                --target=x86_64-linux-android21 -c "$RUNNER_TEMP/looper.c" \
+                -o "$RUNNER_TEMP/looper.o" ) >/dev/null 2>&1
+          }
+
+          if ! looper_compiles "$wanted"; then
+            echo "The pinned NDK path does not provide ALooper_pollAll; installing r25c"
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" \
+              "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+            rm -rf "$RUNNER_TEMP/ndk-unpacked"
+            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk-unpacked"
+            sudo rm -rf "$wanted"
+            sudo mkdir -p "$(dirname "$wanted")"
+            # Move once rather than copy: two NDK trees plus the built SDL
+            # tree filled the runner's disk, and an unrelated copy step then
+            # failed with a bare "Failed to copy SDL2 dynamic library".
+            sudo cp -a "$RUNNER_TEMP/ndk-unpacked/android-ndk-r25c" "$wanted"
+            rm -rf "$RUNNER_TEMP/ndk-unpacked" "$RUNNER_TEMP/ndk.zip"
+          fi
+
+          test -f "$wanted/source.properties"
+          if ! looper_compiles "$wanted"; then
+            echo "::error::$wanted still cannot compile ALooper_pollAll"
+            ls -la "$(dirname "$wanted")" || true
+            exit 1
+          fi
+          grep Pkg.Revision "$wanted/source.properties" || true
+          df -h "$RUNNER_TEMP" /home/runner || true
+
+          mkdir -p "$RESULT_DIR"
+          {
+            echo "NDK used by Gradle: $(readlink -f "$wanted")"
+            grep Pkg.Revision "$wanted/source.properties" || true
+            ls -la "$(dirname "$wanted")" || true
+            df -h /home/runner || true
+          } > "$RESULT_DIR/ndk.txt" 2>&1 || true
+
+          echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$wanted" >> "$GITHUB_ENV"
+
+      - name: Install Gradle
+        run: |
+          curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+          unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
+          echo "GRADLE=$RUNNER_TEMP/gradle-8.11.1/bin/gradle" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Regenerate the legacy SDL Gradle wrapper
+        run: |
+          set -euo pipefail
+          wrapper_project=$(mktemp -d)
+          touch "$wrapper_project/settings.gradle"
+          "$GRADLE" -p "$wrapper_project" wrapper --gradle-version 7.3 \
+            --distribution-type bin --no-daemon
+          cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" \
+             vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
+
+      - name: Build the x86_64 APK
+        run: |
+          set -uo pipefail
+          mkdir -p "$RESULT_DIR"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          (
+            cd android
+            HYPERHLE_ANDROID_ABIS="${{ inputs.android_abis || 'x86_64' }}" \
+              "$GRADLE" assembleDebug --no-daemon
+          ) > gradle-build.log 2>&1
+          status=$?
+          # A Gradle failure used to lose its own output: the log stayed on the
+          # runner and only the exit code reached the branch.
+          {
+            echo "### gradle exit status: $status"
+            echo "### errors"
+            grep -nE 'What went wrong|FAILURE|error:|error\[|Caused by|Execution failed' \
+              gradle-build.log | head -60 | cut -c 1-500 || true
+            echo "### tail"
+            tail -80 gradle-build.log | cut -c 1-500 || true
+          } > "$RESULT_DIR/build.txt"
+          cat "$RESULT_DIR/build.txt"
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          apk=$(find android/app/build/outputs/apk -name '*.apk' | head -n1)
+          cp "$apk" HyperHLE-emulator.apk
+          ls -la HyperHLE-emulator.apk
+          unzip -l HyperHLE-emulator.apk | grep -E 'lib/' | head -20 | tee -a "$RESULT_DIR/build.txt"
+
+      - name: Download the game
+        run: |
+          set -euo pipefail
+          mkdir -p game
+          curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
+            "https://github.com/sqmrak/yozora/releases/download/v2.2.0-stable/Yozora-v2.2.0-stable-armv7.ipa" \
+            -o game/game.ipa
+          ls -la game/game.ipa
+
+      - name: Boot the emulator and launch the game
+        run: |
+          set -euo pipefail
+          mkdir -p "$RESULT_DIR"
+          if [ -f "$ANDROID_HOME/emulator/emulator" ]; then
+            emulator="$ANDROID_HOME/emulator/emulator"
+          elif [ -f "$ANDROID_SDK_ROOT/emulator/emulator" ]; then
+            emulator="$ANDROID_SDK_ROOT/emulator/emulator"
+          else
+            echo "No emulator binary in the SDK; installing it"
+            yes | sdkmanager --install "emulator" "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" >/dev/null
+            emulator="$ANDROID_SDK_ROOT/emulator/emulator"
+          fi
+          yes | sdkmanager --install "platform-tools" \
+            "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" >/dev/null || true
+          echo "no" | avdmanager create avd -n hyperhle \
+            -k "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" \
+            --device pixel_2 --force || true
+          "$emulator" -avd hyperhle -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
+            -accel on -no-snapshot -port 5554 > "$RESULT_DIR/emulator.log" 2>&1 &
+          adb wait-for-device
+          for _ in $(seq 1 120); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+            sleep 5
+          done
+          adb shell getprop sys.boot_completed > "$RESULT_DIR/boot.txt" 2>&1 || true
+          adb shell wm size >> "$RESULT_DIR/boot.txt" 2>&1 || true
+
+          adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
+          apkanalyzer=$(find "$ANDROID_SDK_ROOT/cmdline-tools" -path '*/bin/apkanalyzer' | head -n 1)
+          package=$("$apkanalyzer" manifest application-id HyperHLE-emulator.apk)
+          activity=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$package" | tr -d '\r' | tail -n 1)
+          data="/sdcard/Android/data/$package/files"
+          adb shell wm size 640x960
+          adb shell wm density 160
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
+          adb shell am start -n "$activity" | tee "$RESULT_DIR/start.log"
+          sleep 6
+          adb shell am force-stop "$package"
+          adb shell mkdir -p "$data/HyperHLE_apps"
+          adb push game/game.ipa "$data/HyperHLE_apps/Yozora.ipa"
+          python3 - <<'PLIST'
+          import plistlib
+          import zipfile
+          from pathlib import Path
+          with zipfile.ZipFile("game/game.ipa") as archive:
+              name = next(n for n in archive.namelist() if n.count("/") == 2 and n.endswith(".app/Info.plist"))
+              bundle = plistlib.loads(archive.read(name))["CFBundleIdentifier"]
+          Path("yozora-options.txt").write_text(f"{bundle}: --allow-network-access\n")
+          PLIST
+          adb push yozora-options.txt "$data/HyperHLE_options.txt"
+          echo "Yozora.ipa" > "$RESULT_DIR/auto-launch.txt"
+
+          failure=0
+          for host in www.google.com github.com www.apple.com www.minecraft.net; do
+            output="$RESULT_DIR/$host"
+            mkdir -p "$output"
+            adb shell am force-stop "$package"
+            adb shell rm -rf "$data/HyperHLE_sandbox"
+            adb push "$RESULT_DIR/auto-launch.txt" "$data/HyperHLE_auto_launch.txt"
+            adb logcat -c
+            adb shell am start -n "$activity" >> "$RESULT_DIR/start.log"
+            sleep 18
+            adb exec-out screencap -p > "$output/launch.png"
+            adb shell input tap 320 451
+            sleep 2
+            adb shell input text "https://$host/"
+            sleep 2
+            adb exec-out screencap -p > "$output/typed.png"
+            adb shell input keyevent KEYCODE_ENTER
+            sleep 8
+            adb exec-out screencap -p > "$output/first-paint.png"
+            sleep 38
+            adb exec-out screencap -p > "$output/page.png"
+            adb shell input swipe 410 630 410 250 550
+            sleep 3
+            adb exec-out screencap -p > "$output/scrolled.png"
+            adb shell input tap 575 902
+            sleep 3
+            adb exec-out screencap -p > "$output/tabs.png"
+            adb shell pidof "$package" > "$output/process.txt" || failure=1
+            adb logcat -d > "$output/logcat.txt" || true
+            adb shell cat "$data/HyperHLE_log.txt" > "$output/hyperhle.log" || true
+            grep -E 'nav: |==== HANG|panic|SIGSEGV|SIGABRT' "$output/hyperhle.log" | tail -25 || true
+            grep -q 'nav: committed' "$output/hyperhle.log" || failure=1
+            tesseract "$output/page.png" stdout --psm 11 > "$output/page.txt" 2>/dev/null || true
+          done
+          adb shell am force-stop "$package" || true
+          adb emu kill || true
+          exit "$failure"
+
+      - name: Summarise the Android run
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$RESULT_DIR"
+          mkdir -p "$out"
+          {
+            if [[ -s "$RESULT_DIR/ndk.txt" ]]; then
+              echo "### NDK"
+              cat "$RESULT_DIR/ndk.txt" | head -20 | cut -c 1-300
+              echo
+            fi
+            echo "### build"
+            if [[ -s "$RESULT_DIR/build.txt" ]]; then
+              grep -nE 'What went wrong|FAILURE|error:|error\[|Caused by|Execution failed|Pkg.Revision|ALooper' \
+                "$RESULT_DIR/build.txt" | head -60 | cut -c 1-400 || true
+              echo "### build tail"
+              tail -20 "$RESULT_DIR/build.txt" | cut -c 1-400
+            else
+              echo "(no build log was kept)"
+            fi
+            echo
+            echo "### emulator"
+            head -40 "$out/emulator.log" 2>/dev/null | cut -c 1-400 || true
+            echo
+            echo "### boot"
+            cat "$out/boot.txt" 2>/dev/null || true
+            echo
+            echo "### install"
+            cat "$out/install.log" 2>/dev/null || true
+            echo
+            echo "### start"
+            cat "$out/start.log" 2>/dev/null || true
+            echo
+            echo "### HyperHLE log lines"
+            grep -aE 'HyperHLE|touchHLE|Auto-launch|Picked:|SDL' "$out/logcat.txt" 2>/dev/null \
+              | head -400 | cut -c 1-500 || true
+            echo
+            echo "### native crashes and fatal signals"
+            grep -aE 'FATAL|SIGSEGV|SIGABRT|tombstone|DEBUG   :|backtrace' "$out/logcat.txt" 2>/dev/null \
+              | head -120 | cut -c 1-500 || true
+            echo
+            echo "### log size"
+            wc -l "$out/logcat.txt" 2>/dev/null || true
+          } > "$out/summary.txt"
+          head -100 "$out/summary.txt"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: yozora-android-evidence
+          path: ${{ env.RESULT_DIR }}
+          if-no-files-found: warn
