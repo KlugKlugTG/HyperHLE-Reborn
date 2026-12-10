@@ -17,6 +17,7 @@ use crate::frameworks::core_graphics::cg_image::{
     CGImageRelease,
 };
 use crate::frameworks::core_graphics::{CGFloat, CGRect, CGSize};
+use crate::mem::MutVoidPtr;
 use crate::objc::{id, msg_class, nil};
 use crate::{Environment, ThreadId};
 use std::collections::HashMap;
@@ -96,7 +97,7 @@ fn UIGraphicsBeginImageContextWithOptions(
         Some(stride) if width > 0 && height > 0 && stride.checked_mul(height).is_some() => {
             CGBitmapContextCreate(
                 env,
-                nil,
+                MutVoidPtr::null(),
                 width,
                 height,
                 8,
