@@ -479,7 +479,11 @@ pub fn stat(call: &mut HostCall<'_>) -> u64 {
         }
     };
     let mut bytes = vec![0u8; STAT_SIZE];
-    let mode: u16 = if metadata.is_dir() { 0o40_755 } else { 0o100_644 };
+    let mode: u16 = if metadata.is_dir() {
+        0o40_755
+    } else {
+        0o100_644
+    };
     bytes[STAT_MODE..STAT_MODE + 2].copy_from_slice(&mode.to_le_bytes());
     bytes[STAT_NLINK..STAT_NLINK + 2].copy_from_slice(&1u16.to_le_bytes());
     bytes[STAT_INO..STAT_INO + 8].copy_from_slice(&1u64.to_le_bytes());

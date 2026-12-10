@@ -150,7 +150,12 @@ impl<'mem> GuestMem<'mem> {
     }
 
     /// Move a byte range within guest memory, like `memmove(3)`.
-    pub fn copy(&mut self, dest: GuestAddr, src: GuestAddr, count: GuestUSize) -> Result<(), AddrError> {
+    pub fn copy(
+        &mut self,
+        dest: GuestAddr,
+        src: GuestAddr,
+        count: GuestUSize,
+    ) -> Result<(), AddrError> {
         if count == 0 {
             return Ok(());
         }
@@ -176,7 +181,12 @@ impl<'mem> GuestMem<'mem> {
             .into_owned())
     }
 
-    pub fn memmove(&mut self, dest: GuestAddr, src: GuestAddr, size: GuestUSize) -> Result<(), AddrError> {
+    pub fn memmove(
+        &mut self,
+        dest: GuestAddr,
+        src: GuestAddr,
+        size: GuestUSize,
+    ) -> Result<(), AddrError> {
         let dest = try_window_range(dest, size as u64)?;
         let src = try_window_range(src, size as u64)?;
         self.mem

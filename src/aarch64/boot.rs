@@ -43,7 +43,11 @@ impl std::fmt::Display for BootError {
                     "{} imported symbol(s) have no 64-bit implementation yet: {}{}",
                     names.len(),
                     shown.join(", "),
-                    if names.len() > shown.len() { ", ..." } else { "" }
+                    if names.len() > shown.len() {
+                        ", ..."
+                    } else {
+                        ""
+                    }
                 )
             }
             BootError::Machine(error) => write!(f, "{error}"),
@@ -74,9 +78,7 @@ pub fn is_64_bit_arm64_image(bytes: &[u8]) -> bool {
         return false;
     };
     match file {
-        OFile::MachFile { header, .. } => {
-            header.is_64bit() && header.cputype == CPU_TYPE_ARM64
-        }
+        OFile::MachFile { header, .. } => header.is_64bit() && header.cputype == CPU_TYPE_ARM64,
         OFile::FatFile { files, .. } => {
             // A fat binary that still carries a 32-bit ARM slice is a 32-bit
             // app as far as the emulator is concerned: the 32-bit runtime can

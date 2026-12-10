@@ -81,7 +81,8 @@ pub struct Class {
 }
 
 /// A host-side method: the emulator answering a message itself.
-pub type HostMethod = fn(&mut HostCall<'_>, receiver: u64, selector: GuestAddr, args: &[u64]) -> u64;
+pub type HostMethod =
+    fn(&mut HostCall<'_>, receiver: u64, selector: GuestAddr, args: &[u64]) -> u64;
 
 /// The Objective-C metadata of one image, plus the messages it can answer.
 #[derive(Debug, Default)]
@@ -92,8 +93,14 @@ pub struct Runtime {
     by_name: HashMap<String, GuestAddr>,
     /// Method lists, decoded once per class.
     methods: HashMap<GuestAddr, Vec<Method>>,
-    /// Implementations that the emulator provides, by (class, selector).
-    host_methods: HashMap<(GuestAddr, GuestAddr), HostMethod>,
+    /// Implementations the emulator provides, by (class, selector name).
+    ///
+    /// Keyed by name rather than by selector address because the guest passes
+    /// the selector it got from `sel_registerName`, which is a different
+    /// address from the one this runtime would intern for the same string.
+    host_methods: HashMap<(GuestAddr, String), HostMethod>,
+    /// The class of `@"..."` literals, defined once on demand.
+    constant_string_class: Option<GuestAddr>,
     /// Selector name -> SEL, so that `sel_registerName` is stable.
     selectors: HashMap<String, GuestAddr>,
     /// (class, selector) -> implementation, negative results included.
@@ -148,7 +155,9 @@ impl Runtime {
         let Ok(name_pointer) = guest_mem.read::<u64>(ro + 24) else {
             return;
         };
-        let name = guest_mem.cstr_at_utf8_lossy(name_pointer).unwrap_or_default();
+        let name = guest_mem
+            .cstr_at_utf8_lossy(name_pointer)
+            .unwrap_or_default();
         let class = Class {
             address,
             name: name.clone(),
@@ -242,17 +251,23 @@ impl Runtime {
 
     /// Find the implementation of `selector` starting at `class` and walking
     /// up the superclass chain, the way `class_getMethodImplementation` does.
-    pub fn lookup(&mut self, mem: &mut Mem, class: GuestAddr, selector: GuestAddr) -> Option<GuestAddr> {
+    pub fn lookup(
+        &mut self,
+        mem: &mut Mem,
+        class: GuestAddr,
+        selector: GuestAddr,
+    ) -> Option<GuestAddr> {
         if let Some(cached) = self.cache.get(&(class, selector)) {
             return *cached;
         }
+        let name = self.selector_name(mem, selector);
         let mut current = class;
         let mut depth = 0;
         let mut found = None;
         // A malformed image can describe a cycle; a real class hierarchy is
         // never deeper than a few dozen levels.
         while current != 0 && depth < 64 {
-            if self.host_methods.contains_key(&(current, selector)) {
+            if self.host_methods.contains_key(&(current, name.clone())) {
                 found = Some(HOST_METHOD_MARKER);
                 break;
             }
@@ -261,7 +276,11 @@ impl Runtime {
                 found = Some(method.implementation);
                 break;
             }
-            current = self.classes.get(&current).map(|class| class.superclass).unwrap_or(0);
+            current = self
+                .classes
+                .get(&current)
+                .map(|class| class.superclass)
+                .unwrap_or(0);
             depth += 1;
         }
         self.cache.insert((class, selector), found);
@@ -276,6 +295,14 @@ impl Runtime {
     /// The name a class structure belongs to.
     pub fn name_of(&self, class: GuestAddr) -> Option<&str> {
         self.classes.get(&class).map(|class| class.name.as_str())
+    }
+
+    /// The superclass of a class, as the class structure records it.
+    pub fn superclass_of(&self, class: GuestAddr) -> GuestAddr {
+        self.classes
+            .get(&class)
+            .map(|class| class.superclass)
+            .unwrap_or(0)
     }
 
     /// The class of an object, following its `isa`.
@@ -313,8 +340,8 @@ impl Runtime {
     }
 
     /// Give a class a method the emulator implements itself.
-    pub fn add_host_method(&mut self, class: GuestAddr, selector: GuestAddr, method: HostMethod) {
-        self.host_methods.insert((class, selector), method);
+    pub fn add_host_method(&mut self, class: GuestAddr, name: &str, method: HostMethod) {
+        self.host_methods.insert((class, name.to_owned()), method);
         self.cache.clear();
     }
 
@@ -322,7 +349,12 @@ impl Runtime {
     ///
     /// The structure is written into guest memory so that guest code can read
     /// `isa`, `superclass` and `name` exactly as it would for a real class.
-    pub fn define_host_class(&mut self, mem: &mut Mem, name: &str, superclass: GuestAddr) -> GuestAddr {
+    pub fn define_host_class(
+        &mut self,
+        mem: &mut Mem,
+        name: &str,
+        superclass: GuestAddr,
+    ) -> GuestAddr {
         if let Some(&address) = self.by_name.get(name) {
             return address;
         }
@@ -337,16 +369,7 @@ impl Runtime {
         let _ = GuestMem::new(mem).write_bytes(name_address, &name_bytes);
         let ro = GuestMem::new(mem).alloc(0x40);
         // class_ro_t: flags, instanceStart, instanceSize, reserved, name
-        let fields = [
-            RO_META as u64,
-            0,
-            8,
-            0,
-            0,
-            name_address,
-            0,
-            0,
-        ];
+        let fields = [RO_META as u64, 0, 8, 0, 0, name_address, 0, 0];
         for (index, value) in fields.iter().enumerate() {
             let _ = GuestMem::new(mem).write(ro + index as u64 * 8, *value);
         }
@@ -364,6 +387,184 @@ impl Runtime {
         self.by_name.insert(name.to_owned(), address);
         address
     }
+}
+
+impl Runtime {
+    /// The class of `@"..."` literals, defined on demand.
+    ///
+    /// Every literal in a 64-bit Objective-C binary is a `__CFConstantString`:
+    /// `isa`, `flags`, `cstring`, `length`. The `isa` comes from
+    /// `___CFConstantStringClassReference`, a *data* import, so leaving that
+    /// symbol unbound gives every literal in the app a null class, and the
+    /// first message sent to one of them faults.
+    pub fn constant_string_class(&mut self, mem: &mut Mem) -> GuestAddr {
+        if let Some(address) = self.constant_string_class {
+            return address;
+        }
+        let address = match self
+            .class_named("__NSCFConstantString")
+            .or_else(|| self.class_named("NSConstantString"))
+        {
+            Some(address) => address,
+            None => {
+                let string_class = self
+                    .class_named("NSString")
+                    .unwrap_or_else(|| self.define_host_class(mem, "NSString", 0));
+                self.define_host_class(mem, "__NSCFConstantString", string_class)
+            }
+        };
+        self.constant_string_class = Some(address);
+        for (name, method) in CONSTANT_STRING_METHODS {
+            self.add_host_method(address, name, *method);
+        }
+        address
+    }
+
+    /// `NSObject`, defined on demand: every object in a Foundation app is
+    /// ultimately this class, including the ones the runtime invents.
+    pub fn object_class(&mut self, mem: &mut Mem) -> GuestAddr {
+        match self.class_named("NSObject") {
+            Some(address) => address,
+            None => match self.class_named("NSProxy") {
+                Some(address) => address,
+                None => self.define_host_class(mem, "NSObject", 0),
+            },
+        }
+    }
+
+    /// Where the characters of a `__CFConstantString` are.
+    pub fn constant_string_pointer(&self, mem: &mut Mem, object: GuestAddr) -> u64 {
+        GuestMem::new(mem).read::<u64>(object + 16).unwrap_or(0)
+    }
+
+    /// The length a `__CFConstantString` records for itself.
+    pub fn constant_string_length(&self, mem: &mut Mem, object: GuestAddr) -> u64 {
+        GuestMem::new(mem).read::<u64>(object + 24).unwrap_or(0)
+    }
+
+    /// The bytes of a `__CFConstantString`, if `object` is one.
+    pub fn constant_string_bytes(&self, mem: &mut Mem, object: GuestAddr) -> Option<Vec<u8>> {
+        let class = self.constant_string_class?;
+        let mut guest_mem = GuestMem::new(mem);
+        let isa = guest_mem.read::<u64>(object).ok()? & !0b111;
+        if isa != class {
+            return None;
+        }
+        let pointer = guest_mem.read::<u64>(object + 16).ok()?;
+        let length = guest_mem.read::<u64>(object + 24).ok()?;
+        if pointer == 0 {
+            return Some(Vec::new());
+        }
+        let length = length.min(1 << 24) as u32;
+        guest_mem
+            .read_bytes(pointer, length)
+            .ok()
+            .map(|bytes| bytes.to_vec())
+    }
+}
+
+/// The messages a `__CFConstantString` understands.
+///
+/// The type is an `NSString` the compiler emits as a plain structure rather
+/// than as an allocated object, so the methods an app sends to a literal
+/// (`length`, `UTF8String`, ...) are answered from the structure's fields.
+pub const CONSTANT_STRING_METHODS: &[(&str, HostMethod)] = &[
+    ("length", constant_string_length),
+    ("UTF8String", constant_string_cstring),
+    ("cString", constant_string_cstring),
+    ("cStringUsingEncoding:", constant_string_cstring),
+    ("fastCStringContents:", constant_string_cstring),
+    ("isEqualToString:", constant_string_is_equal),
+    ("characterAtIndex:", constant_string_character),
+    ("description", constant_string_identity),
+    ("self", constant_string_identity),
+    ("copy", constant_string_identity),
+    ("mutableCopy", constant_string_identity),
+    ("retain", constant_string_identity),
+    ("autorelease", constant_string_identity),
+    ("release", constant_string_release),
+    ("hash", constant_string_length),
+    ("class", constant_string_class_method),
+    ("superclass", constant_string_class_method),
+];
+
+fn constant_string_length(
+    call: &mut HostCall<'_>,
+    receiver: u64,
+    _selector: u64,
+    _args: &[u64],
+) -> u64 {
+    call.objc.constant_string_length(call.mem, receiver)
+}
+
+fn constant_string_cstring(
+    call: &mut HostCall<'_>,
+    receiver: u64,
+    _selector: u64,
+    _args: &[u64],
+) -> u64 {
+    call.objc.constant_string_pointer(call.mem, receiver)
+}
+
+fn constant_string_identity(
+    _call: &mut HostCall<'_>,
+    receiver: u64,
+    _selector: u64,
+    _args: &[u64],
+) -> u64 {
+    receiver
+}
+
+fn constant_string_release(
+    _call: &mut HostCall<'_>,
+    _receiver: u64,
+    _selector: u64,
+    _args: &[u64],
+) -> u64 {
+    0
+}
+
+fn constant_string_class_method(
+    call: &mut HostCall<'_>,
+    receiver: u64,
+    selector: u64,
+    _args: &[u64],
+) -> u64 {
+    let name = call.objc.selector_name(call.mem, selector);
+    let class = call.objc.class_of(call.mem, receiver);
+    if name == "superclass" {
+        call.objc.superclass_of(class)
+    } else {
+        class
+    }
+}
+
+fn constant_string_is_equal(
+    call: &mut HostCall<'_>,
+    receiver: u64,
+    _selector: u64,
+    args: &[u64],
+) -> u64 {
+    let other = args.first().copied().unwrap_or(0);
+    if other == receiver {
+        return 1;
+    }
+    let left = call.objc.constant_string_bytes(call.mem, receiver);
+    let right = call.objc.constant_string_bytes(call.mem, other);
+    (left.is_some() && left == right) as u64
+}
+
+fn constant_string_character(
+    call: &mut HostCall<'_>,
+    receiver: u64,
+    _selector: u64,
+    args: &[u64],
+) -> u64 {
+    let index = args.first().copied().unwrap_or(0) as usize;
+    call.objc
+        .constant_string_bytes(call.mem, receiver)
+        .and_then(|bytes| bytes.get(index).copied())
+        .unwrap_or(0) as u64
 }
 
 /// Stand-in returned by [`Runtime::lookup`] for methods the emulator answers
@@ -407,13 +608,14 @@ impl HostCall<'_> {
             let mut guest_mem = GuestMem::new(self.mem);
             guest_mem.read::<u64>(receiver).ok()? & !0b111
         };
+        let name = self.objc.selector_name(self.mem, selector);
         let mut current = class;
         let mut depth = 0;
         while current != 0 && depth < 64 {
             let method = self
                 .objc
                 .host_methods
-                .get(&(current, selector))
+                .get(&(current, name.clone()))
                 .copied();
             if let Some(method) = method {
                 return Some(method(self, receiver, selector, args));

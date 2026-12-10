@@ -29,10 +29,7 @@ enum Backing<'a> {
     /// `x0`-`x7` of the call, starting at the given index.
     Registers { args: &'a [u64], next: usize },
     /// A guest `va_list`: offsets into a register save area, then the stack.
-    Guest {
-        address: u64,
-        next: usize,
-    },
+    Guest { address: u64, next: usize },
 }
 
 /// A cursor over the arguments of one variadic call.
@@ -268,12 +265,10 @@ pub fn format(mem: &mut Mem, spec: &str, arguments: &mut Arguments<'_>) -> Strin
                     "(null)".to_owned()
                 } else {
                     match super::memory::GuestMem::new(mem).cstr_at_utf8_lossy(address) {
-                        Ok(text) => {
-                            match precision {
-                                Some(limit) => text.chars().take(limit).collect(),
-                                None => text,
-                            }
-                        }
+                        Ok(text) => match precision {
+                            Some(limit) => text.chars().take(limit).collect(),
+                            None => text,
+                        },
                         Err(_) => String::new(),
                     }
                 }

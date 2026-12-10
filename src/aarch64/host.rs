@@ -85,10 +85,8 @@ impl<'a> HostCall<'a> {
             let mut pointer = cell.get();
             if pointer.is_null() {
                 let image = super::load::Image::empty_for_tests(0x4000_0000);
-                let runtime = Box::into_raw(Box::new(super::objc::Runtime::from_image(
-                    &image,
-                    mem,
-                )));
+                let runtime =
+                    Box::into_raw(Box::new(super::objc::Runtime::from_image(&image, mem)));
                 cell.set(runtime);
                 pointer = runtime;
             }
@@ -404,7 +402,10 @@ impl HostBridge {
     pub fn reporting_stub(&mut self, mem: &mut Mem, name: &str) -> GuestAddr {
         let index = self.unsupported.len();
         if index >= (u16::MAX - UNSUPPORTED_BASE) as usize {
-            log!("64-bit unsupported-import table is full; {} stays unbound", name);
+            log!(
+                "64-bit unsupported-import table is full; {} stays unbound",
+                name
+            );
             return 0;
         }
         let page = match self.unsupported_page {
@@ -463,6 +464,9 @@ impl super::dyld::Resolver for Binding<'_> {
         if let Some(class_name) = name.strip_prefix("_OBJC_CLASS_$_") {
             return Some(self.class_binding(mem, class_name));
         }
+        if name == "___CFConstantStringClassReference" {
+            return Some(self.objc.constant_string_class(mem));
+        }
         if let Some(class_name) = name.strip_prefix("_OBJC_METACLASS_$_") {
             let class = self.class_binding(mem, class_name);
             return Some(self.objc.metaclass_of(class));
@@ -487,6 +491,12 @@ impl Binding<'_> {
     fn class_binding(&mut self, mem: &mut Mem, name: &str) -> GuestAddr {
         if let Some(address) = self.objc.class_named(name) {
             return address;
+        }
+        // String literals are class references too: `@"text"` is a
+        // `__CFConstantString` whose `isa` names this class, and a plain host
+        // class without the string methods would answer nothing.
+        if name == "NSConstantString" || name == "__NSCFConstantString" {
+            return self.objc.constant_string_class(mem);
         }
         let superclass = self.objc.class_named("NSObject").unwrap_or(0);
         self.objc.define_host_class(mem, name, superclass)
@@ -798,7 +808,10 @@ fn host_strcpy(call: &mut HostCall<'_>) -> u64 {
     let dest = call.arg(0);
     let src = call.arg(1);
     let bytes = call.read_bytes(src, u32::MAX as usize);
-    let end = bytes.iter().position(|byte| *byte == 0).unwrap_or(bytes.len());
+    let end = bytes
+        .iter()
+        .position(|byte| *byte == 0)
+        .unwrap_or(bytes.len());
     let mut copy = bytes[..end].to_vec();
     copy.push(0);
     call.write_bytes(dest, &copy);
@@ -921,7 +934,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn a_stub_is_one_svc_instruction() {
         let mut mem = Mem::new();
@@ -964,7 +976,9 @@ mod tests {
             .write_bytes(format, b"%s=%d\0")
             .unwrap();
         let text = GuestMem::new(&mut mem).alloc(16);
-        GuestMem::new(&mut mem).write_bytes(text, b"answer\0").unwrap();
+        GuestMem::new(&mut mem)
+            .write_bytes(text, b"answer\0")
+            .unwrap();
         let mut call = call_with(&mut mem, [format, text, 42, 0, 0, 0, 0, 0]);
         crate::aarch64::format::printf(&mut call);
         assert_eq!(call.out, b"answer=42");

@@ -108,7 +108,13 @@ fn read_impl<T: crate::mem::SafeRead + Default>(
 }
 
 /// Read 16 bytes as two 64-bit halves.
-fn read_u128_impl(mem: *mut a64::touchHLE_Mem, addr: u64, lo: *mut u64, hi: *mut u64, error: *mut bool) {
+fn read_u128_impl(
+    mem: *mut a64::touchHLE_Mem,
+    addr: u64,
+    lo: *mut u64,
+    hi: *mut u64,
+    error: *mut bool,
+) {
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mem = unsafe { &mut *mem.cast::<Mem>() };
         let addr = guest_addr(addr)?;
@@ -196,35 +202,19 @@ extern "C" fn touchHLE_a64_read_u128(
     read_u128_impl(mem, addr, lo, hi, error)
 }
 #[no_mangle]
-extern "C" fn touchHLE_a64_write_u8(
-    mem: *mut a64::touchHLE_Mem,
-    addr: u64,
-    value: u8,
-) -> bool {
+extern "C" fn touchHLE_a64_write_u8(mem: *mut a64::touchHLE_Mem, addr: u64, value: u8) -> bool {
     write_impl(mem, addr, value)
 }
 #[no_mangle]
-extern "C" fn touchHLE_a64_write_u16(
-    mem: *mut a64::touchHLE_Mem,
-    addr: u64,
-    value: u16,
-) -> bool {
+extern "C" fn touchHLE_a64_write_u16(mem: *mut a64::touchHLE_Mem, addr: u64, value: u16) -> bool {
     write_impl(mem, addr, value)
 }
 #[no_mangle]
-extern "C" fn touchHLE_a64_write_u32(
-    mem: *mut a64::touchHLE_Mem,
-    addr: u64,
-    value: u32,
-) -> bool {
+extern "C" fn touchHLE_a64_write_u32(mem: *mut a64::touchHLE_Mem, addr: u64, value: u32) -> bool {
     write_impl(mem, addr, value)
 }
 #[no_mangle]
-extern "C" fn touchHLE_a64_write_u64(
-    mem: *mut a64::touchHLE_Mem,
-    addr: u64,
-    value: u64,
-) -> bool {
+extern "C" fn touchHLE_a64_write_u64(mem: *mut a64::touchHLE_Mem, addr: u64, value: u64) -> bool {
     write_impl(mem, addr, value)
 }
 #[no_mangle]
@@ -256,10 +246,7 @@ extern "C" fn touchHLE_a64_write_u128(
 /// patched at load time (before execution starts), so `false` is the safe and
 /// correct answer: it only costs a small amount of re-translation.
 #[no_mangle]
-extern "C" fn touchHLE_a64_is_read_only_memory(
-    _mem: *mut a64::touchHLE_Mem,
-    _addr: u64,
-) -> bool {
+extern "C" fn touchHLE_a64_is_read_only_memory(_mem: *mut a64::touchHLE_Mem, _addr: u64) -> bool {
     false
 }
 
@@ -601,7 +588,10 @@ mod tests {
 
         let mut cpu = Cpu::new();
         cpu.set_pc(base as u64);
-        assert_eq!(cpu.run_or_step(&mut mem, Some(&mut 1000)), CpuState::Svc(0x80));
+        assert_eq!(
+            cpu.run_or_step(&mut mem, Some(&mut 1000)),
+            CpuState::Svc(0x80)
+        );
         assert_eq!(cpu.reg(X0), 3);
     }
 

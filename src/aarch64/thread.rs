@@ -25,7 +25,9 @@
 //!   with the call number in `x16`, as on real Darwin. Those are decoded by
 //!   [super::syscall].
 
-use super::abi::{ArgArea, Call, GuestArg, GuestFunction, GuestRet, Trampoline, RETURN_TO_HOST_SVC};
+use super::abi::{
+    ArgArea, Call, GuestArg, GuestFunction, GuestRet, Trampoline, RETURN_TO_HOST_SVC,
+};
 use super::cpu::{Cpu, CpuError, CpuState, FP, LR, SP};
 use super::host::HostBridge;
 use super::load::Image;
@@ -120,7 +122,10 @@ impl std::fmt::Display for MachineError {
             MachineError::UndefinedInstruction => write!(f, "undefined instruction"),
             MachineError::Breakpoint => write!(f, "breakpoint instruction"),
             MachineError::InterpreterFallback => {
-                write!(f, "dynarmic interpreter fallback (unimplemented instruction)")
+                write!(
+                    f,
+                    "dynarmic interpreter fallback (unimplemented instruction)"
+                )
             }
             MachineError::UnknownSvc(imm) => write!(f, "unexpected svc #{imm:#x}"),
             MachineError::MisalignedStack(sp) => {
@@ -632,7 +637,10 @@ mod tests {
             guest_mem.cstr_at(first).unwrap(),
             b"/var/test".to_vec().as_slice()
         );
-        assert_eq!(guest_mem.cstr_at(second).unwrap(), b"-v".to_vec().as_slice());
+        assert_eq!(
+            guest_mem.cstr_at(second).unwrap(),
+            b"-v".to_vec().as_slice()
+        );
         assert!(first > address);
     }
 
@@ -641,7 +649,10 @@ mod tests {
         let mut machine = machine_with_stack();
         let guest_mem = GuestMem::new(&mut machine.mem);
         let instruction = guest_mem.read::<u32>(machine.trampoline.address).unwrap();
-        assert_eq!(instruction, super::super::abi::svc_imm16(RETURN_TO_HOST_SVC as u16));
+        assert_eq!(
+            instruction,
+            super::super::abi::svc_imm16(RETURN_TO_HOST_SVC as u16)
+        );
         assert!(machine.trampoline.contains(machine.trampoline.address));
     }
 }

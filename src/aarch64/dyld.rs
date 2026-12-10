@@ -284,9 +284,7 @@ struct Import {
 
 fn read_u32(bytes: &[u8], offset: usize) -> Option<u32> {
     let slice = bytes.get(offset..offset.checked_add(4)?)?;
-    Some(u32::from_le_bytes([
-        slice[0], slice[1], slice[2], slice[3],
-    ]))
+    Some(u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]))
 }
 
 fn read_u64(bytes: &[u8], offset: usize) -> Option<u64> {
@@ -303,11 +301,19 @@ fn read_u16(bytes: &[u8], offset: usize) -> Option<u16> {
 
 fn cstring_at(bytes: &[u8], offset: usize) -> Option<&str> {
     let tail = bytes.get(offset..)?;
-    let end = tail.iter().position(|byte| *byte == 0).unwrap_or(tail.len());
+    let end = tail
+        .iter()
+        .position(|byte| *byte == 0)
+        .unwrap_or(tail.len());
     std::str::from_utf8(&tail[..end]).ok()
 }
 
-fn parse_imports(fixups: &[u8], count: u32, format: u32, symbols_offset: usize) -> Option<Vec<Import>> {
+fn parse_imports(
+    fixups: &[u8],
+    count: u32,
+    format: u32,
+    symbols_offset: usize,
+) -> Option<Vec<Import>> {
     let entry_size = match format {
         DYLD_CHAINED_IMPORT => 4,
         DYLD_CHAINED_IMPORT_ADDEND => 8,
@@ -328,7 +334,8 @@ fn parse_imports(fixups: &[u8], count: u32, format: u32, symbols_offset: usize) 
                 read_u64(fixups, offset + 8)?,
             ),
         };
-        let name = cstring_at(fixups, symbols_offset.checked_add(name_offset as usize)?)?.to_owned();
+        let name =
+            cstring_at(fixups, symbols_offset.checked_add(name_offset as usize)?)?.to_owned();
         imports.push(Import { name, addend });
     }
     Some(imports)
@@ -346,8 +353,10 @@ fn apply_chained_fixups(
         return Err(DyldError::Malformed("header is truncated"));
     }
     let starts_offset = read_u32(fixups, 4).ok_or(DyldError::Malformed("starts offset"))? as usize;
-    let imports_offset = read_u32(fixups, 8).ok_or(DyldError::Malformed("imports offset"))? as usize;
-    let symbols_offset = read_u32(fixups, 12).ok_or(DyldError::Malformed("symbols offset"))? as usize;
+    let imports_offset =
+        read_u32(fixups, 8).ok_or(DyldError::Malformed("imports offset"))? as usize;
+    let symbols_offset =
+        read_u32(fixups, 12).ok_or(DyldError::Malformed("symbols offset"))? as usize;
     let imports_count = read_u32(fixups, 16).ok_or(DyldError::Malformed("imports count"))?;
     let imports_format = read_u32(fixups, 20).ok_or(DyldError::Malformed("imports format"))?;
 
@@ -390,8 +399,8 @@ fn apply_chained_fixups(
         }
 
         for page in 0..page_count {
-            let start = read_u16(info, 22 + page * 2)
-                .ok_or(DyldError::Malformed("page start offset"))?;
+            let start =
+                read_u16(info, 22 + page * 2).ok_or(DyldError::Malformed("page start offset"))?;
             // 0xFFFF: no fixups on this page. 0x8000: the chain continues
             // into an overflow list, which arm64 images do not use.
             if start == 0xFFFF || start == 0x8000 {
@@ -506,10 +515,7 @@ mod tests {
         let report = bind(&image, &file, &mut mem, &mut resolver).unwrap();
 
         assert_eq!(report.unresolved, vec!["_nothing".to_owned()]);
-        assert_eq!(
-            GuestMem::new(&mut mem).read::<u64>(0x4000_0010).unwrap(),
-            0
-        );
+        assert_eq!(GuestMem::new(&mut mem).read::<u64>(0x4000_0010).unwrap(), 0);
     }
 
     #[test]

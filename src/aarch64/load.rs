@@ -167,7 +167,11 @@ pub struct BindStreams {
 impl BindStreams {
     /// `None` for an empty stream, so that `if let` reads as "has one".
     pub fn stream(off: u32, size: u32) -> Option<(u32, u32)> {
-        if size == 0 { None } else { Some((off, size)) }
+        if size == 0 {
+            None
+        } else {
+            Some((off, size))
+        }
     }
 }
 
@@ -212,7 +216,11 @@ impl Image {
     /// so a section that is not where it is expected is still found.
     pub fn initialisers(&self, mem: &mut Mem) -> Vec<GuestAddr> {
         let mut addresses = Vec::new();
-        for section in self.segments.iter().flat_map(|segment| segment.sections.iter()) {
+        for section in self
+            .segments
+            .iter()
+            .flat_map(|segment| segment.sections.iter())
+        {
             let is_init = section.name == "__mod_init_func"
                 || section.name == "__init_offsets"
                 || section.name == "__init_func_ptrs";
@@ -362,7 +370,10 @@ pub enum LoadError {
     /// The file is not a Mach-O file, or is truncated.
     Malformed(String),
     /// A valid Mach-O file, but not arm64 code this emulator can run.
-    UnsupportedArchitecture { cpu_type: cpu_type_t, cpu_subtype: cpu_subtype_t },
+    UnsupportedArchitecture {
+        cpu_type: cpu_type_t,
+        cpu_subtype: cpu_subtype_t,
+    },
     /// An arm64 file of a kind that only makes sense inside a linked image,
     /// such as a relocatable object file.
     UnsupportedFileType(u32),
@@ -470,12 +481,7 @@ impl Loader {
     ///
     /// `name` is only used for diagnostics. The bytes are interpreted as
     /// little-endian, which is the only byte order arm64 uses in practice.
-    pub fn load(
-        &mut self,
-        bytes: &[u8],
-        mem: &mut Mem,
-        name: &str,
-    ) -> Result<Image, LoadError> {
+    pub fn load(&mut self, bytes: &[u8], mem: &mut Mem, name: &str) -> Result<Image, LoadError> {
         let (parsed, offset) = parse_image(bytes)?;
         let bytes = &bytes[offset as usize..];
 
@@ -496,9 +502,7 @@ impl Loader {
         let span = preferred_end.saturating_sub(preferred_base);
         let span = align_up(span, PAGE_SIZE as u64);
         if span == 0 {
-            return Err(LoadError::Malformed(
-                "image occupies no memory".to_owned(),
-            ));
+            return Err(LoadError::Malformed("image occupies no memory".to_owned()));
         }
 
         let base = align_up(self.next_address, IOS_PAGE_SIZE_ARM64);
@@ -637,15 +641,20 @@ impl Loader {
 /// arm64 slice within `bytes` (non-zero for fat files).
 fn parse_image(bytes: &[u8]) -> Result<(ParsedImage, u64), LoadError> {
     let mut cursor = Cursor::new(bytes);
-    let ofile = OFile::parse(&mut cursor)
-        .map_err(|err| LoadError::Malformed(format!("{err:?}")))?;
+    let ofile =
+        OFile::parse(&mut cursor).map_err(|err| LoadError::Malformed(format!("{err:?}")))?;
 
     match ofile {
         OFile::MachFile { header, commands } => {
             if header.cputype != CPU_TYPE_ARM64 {
                 return Err(unsupported_architecture(header.cputype, header.cpusubtype));
             }
-            let parsed = parse_thin(header.cputype, header.cpusubtype, header.filetype, &commands)?;
+            let parsed = parse_thin(
+                header.cputype,
+                header.cpusubtype,
+                header.filetype,
+                &commands,
+            )?;
             Ok((parsed, 0))
         }
         OFile::FatFile { files, .. } => {
@@ -663,19 +672,14 @@ fn parse_image(bytes: &[u8]) -> Result<(ParsedImage, u64), LoadError> {
                     OFile::MachFile {
                         header,
                         ref commands,
-                    } => parse_thin(
-                        header.cputype,
-                        header.cpusubtype,
-                        header.filetype,
-                        commands,
-                    )?,
+                    } => parse_thin(header.cputype, header.cpusubtype, header.filetype, commands)?,
                     _ => continue,
                 };
                 let better = match &chosen {
                     None => true,
                     Some((_, existing)) => {
-                        let existing_is_arm64e = existing.cpu_subtype & !CPU_SUBTYPE_MASK
-                            == CPU_SUBTYPE_ARM64E;
+                        let existing_is_arm64e =
+                            existing.cpu_subtype & !CPU_SUBTYPE_MASK == CPU_SUBTYPE_ARM64E;
                         existing_is_arm64e && !is_arm64e
                     }
                 };
@@ -829,8 +833,7 @@ fn parse_thin(
             }
             LoadCommand::DyldChainedFixups(link_edit) => {
                 uses_chained_fixups = true;
-                binds.chained_fixups =
-                    BindStreams::stream(link_edit.off, link_edit.size);
+                binds.chained_fixups = BindStreams::stream(link_edit.off, link_edit.size);
             }
             LoadCommand::Command { cmd, .. } if is_chained_fixups(*cmd) => {
                 uses_chained_fixups = true;
@@ -863,11 +866,7 @@ fn is_chained_fixups(cmd: u32) -> bool {
     cmd == LC_DYLD_CHAINED_FIXUPS
 }
 
-fn rebase_payload(
-    bytes: &[u8],
-    rebase_off: u32,
-    rebase_size: u32,
-) -> Result<&[u8], LoadError> {
+fn rebase_payload(bytes: &[u8], rebase_off: u32, rebase_size: u32) -> Result<&[u8], LoadError> {
     let start = rebase_off as usize;
     let end = start
         .checked_add(rebase_size as usize)
@@ -894,13 +893,11 @@ fn apply_rebase_opcodes(
     let mut rebased = 0usize;
 
     let mut rebase_at = |mem: &mut Mem, offset: u64| -> Result<(), LoadError> {
-        let address = preferred_base
-            .wrapping_add(offset)
-            .wrapping_add(slide);
+        let address = preferred_base.wrapping_add(offset).wrapping_add(slide);
         let mut guest_mem = GuestMem::new(mem);
-        let value = guest_mem.read::<u64>(address).map_err(|_| {
-            LoadError::WindowOverflow { address }
-        })?;
+        let value = guest_mem
+            .read::<u64>(address)
+            .map_err(|_| LoadError::WindowOverflow { address })?;
         let value = value.wrapping_add(slide);
         guest_mem
             .write::<u64>(address, value)
@@ -1108,9 +1105,7 @@ mod tests {
 
     #[test]
     fn loads_a_segment_and_the_entry_point() {
-        let bytes = MachOBuilder::new()
-            .body(&[0x1f, 0x20, 0x03, 0xd5])
-            .build();
+        let bytes = MachOBuilder::new().body(&[0x1f, 0x20, 0x03, 0xd5]).build();
         let mut mem = Mem::new();
         let mut loader = Loader::new();
         let image = loader.load(&bytes, &mut mem, "Test").unwrap();

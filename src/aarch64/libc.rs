@@ -432,7 +432,9 @@ thread_local! {
 pub fn signal(call: &mut HostCall<'_>) -> u64 {
     let number = call.arg(0) as i32;
     let handler = call.arg(1);
-    HANDLERS.with(|handlers| handlers.borrow_mut().insert(number, handler)).unwrap_or(0)
+    HANDLERS
+        .with(|handlers| handlers.borrow_mut().insert(number, handler))
+        .unwrap_or(0)
 }
 
 /// `raise(number)`
