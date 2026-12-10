@@ -105,7 +105,6 @@ pub struct Runtime {
 impl Runtime {
     /// Read every class in `image`'s `__objc_classlist`.
     pub fn from_image(image: &Image, mem: &mut Mem) -> Self {
-        let mut guest_mem = GuestMem::new(mem);
         let mut runtime = Runtime {
             next_class_address: image.end() + 0x1000,
             ..Runtime::default()
@@ -114,13 +113,20 @@ impl Runtime {
             return runtime;
         };
         let count = (list.size / 8) as usize;
-        for index in 0..count {
-            let Some(address) = guest_mem.read::<u64>(list.address + index as u64 * 8).ok() else {
-                continue;
-            };
-            if address == 0 {
-                continue;
+        // Read the list first: `read_class` needs `mem` to itself.
+        let mut addresses = Vec::with_capacity(count);
+        {
+            let mut guest_mem = GuestMem::new(mem);
+            for index in 0..count {
+                let Ok(address) = guest_mem.read::<u64>(list.address + index as u64 * 8) else {
+                    continue;
+                };
+                if address != 0 {
+                    addresses.push(address);
+                }
             }
+        }
+        for address in addresses {
             runtime.read_class(mem, address);
         }
         runtime
