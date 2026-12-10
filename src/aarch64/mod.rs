@@ -48,6 +48,7 @@ pub mod dyld;
 pub mod host;
 pub mod load;
 pub mod memory;
+pub mod objc;
 pub mod syscall;
 pub mod thread;
 

@@ -178,7 +178,10 @@ impl HostBridge {
     /// thousands of imports costs one page and one write per import it
     /// actually uses.
     pub fn stub_for(&mut self, mem: &mut Mem, name: &str) -> Option<GuestAddr> {
-        let (known, function) = *TABLE.iter().find(|(known, _)| *known == name)?;
+        let (known, function) = *TABLE
+            .iter()
+            .chain(super::objc::HOST_FUNCTIONS.iter())
+            .find(|(known, _)| *known == name)?;
         if let Some(index) = self
             .slots
             .iter()

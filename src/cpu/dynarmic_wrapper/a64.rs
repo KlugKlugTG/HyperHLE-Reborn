@@ -13,7 +13,9 @@
 //! higher-level wrapper lives in [`crate::aarch64::cpu`].
 #![allow(non_snake_case)]
 
+#[allow(non_camel_case_types)]
 pub type touchHLE_Mem = std::ffi::c_void;
+#[allow(non_camel_case_types)]
 pub type touchHLE_A64Wrapper = std::ffi::c_void;
 
 /// A 128-bit Advanced SIMD register, as two 64-bit halves. Field order

@@ -492,7 +492,7 @@ fn send(call: &mut HostCall<'_>, receiver: u64, selector: u64) -> u64 {
                 .name_of(class)
                 .map(str::to_owned)
                 .unwrap_or_else(|| format!("{class:#x}"));
-            crate::log_dbg!("{class_name} does not respond to -{name}");
+            log_dbg!("{class_name} does not respond to -{name}");
             0
         }
     }
