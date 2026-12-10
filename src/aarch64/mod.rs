@@ -58,5 +58,6 @@ pub mod libc;
 pub mod load;
 pub mod memory;
 pub mod objc;
+pub mod pthread;
 pub mod syscall;
 pub mod thread;

@@ -222,6 +222,11 @@ const TABLE: &[(&str, HostFn)] = &[
     ("_stat", super::files::stat),
     ("_ferror", super::files::ferror),
     ("_getcwd", super::files::getcwd),
+    ("_close", super::files::close),
+    ("_fcntl", super::files::fcntl),
+    ("_opendir", super::files::opendir),
+    ("_readdir", super::files::readdir),
+    ("_closedir", super::files::closedir),
     ("_write", host_write),
     ("_exit", host_exit),
     ("_abort", host_abort),
@@ -301,6 +306,7 @@ impl HostBridge {
             .chain(super::libc::FUNCTIONS.iter())
             .chain(super::libc::FLOAT_FUNCTIONS.iter())
             .chain(super::cxx::FUNCTIONS.iter())
+            .chain(super::pthread::FUNCTIONS.iter())
             .chain(super::frameworks::FUNCTIONS.iter())
             .chain(super::frameworks::GRAPHICS_FUNCTIONS.iter())
             .find(|(known, _)| *known == name)?;
@@ -843,6 +849,11 @@ fn host_exit(call: &mut HostCall<'_>) -> u64 {
 }
 
 fn host_abort(call: &mut HostCall<'_>) -> u64 {
+    abort_now(call)
+}
+
+/// `abort()`, for callers inside the runtime.
+pub fn abort_now(call: &mut HostCall<'_>) -> u64 {
     call.exit = Some(134);
     0
 }

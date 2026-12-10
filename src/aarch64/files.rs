@@ -29,6 +29,14 @@ use crate::libc::errno;
 /// pointer the app can read or write.
 const HANDLE_BASE: u64 = 0x7f00_0000_0000;
 
+/// Directory handles are a second range, so a `DIR *` can never be mistaken
+/// for a `FILE *`.
+const DIR_HANDLE_BASE: u64 = 0x7f01_0000_0000;
+
+/// `struct dirent` as arm64 Darwin lays it out.
+const DIRENT_NAME: usize = 21;
+const DIRENT_SIZE: usize = 21 + 1024;
+
 /// `struct stat` as arm64 Darwin lays it out. Only the fields an app reads
 /// before opening a file are filled in; the rest stay zero.
 const STAT_SIZE: usize = 144;
@@ -50,10 +58,19 @@ struct OpenFile {
     eof: bool,
 }
 
-/// Every file the guest has open.
+/// One open directory.
+struct OpenDirectory {
+    entries: Vec<(String, bool)>,
+    next: usize,
+    /// The `struct dirent` the guest reads between `readdir` calls.
+    buffer: u64,
+}
+
+/// Every file and directory the guest has open.
 #[derive(Default)]
 struct FileTable {
     entries: Vec<Option<OpenFile>>,
+    directories: Vec<Option<OpenDirectory>>,
 }
 
 impl FileTable {
@@ -101,6 +118,36 @@ impl FileTable {
             writable,
             eof: false,
         }))
+    }
+}
+
+impl FileTable {
+    fn insert_directory(&mut self, directory: OpenDirectory) -> u64 {
+        let index = match self.directories.iter().position(|slot| slot.is_none()) {
+            Some(index) => index,
+            None => {
+                self.directories.push(None);
+                self.directories.len() - 1
+            }
+        };
+        self.directories[index] = Some(directory);
+        DIR_HANDLE_BASE + index as u64
+    }
+
+    fn directory_mut(&mut self, handle: u64) -> Option<&mut OpenDirectory> {
+        if handle < DIR_HANDLE_BASE {
+            return None;
+        }
+        let index = (handle - DIR_HANDLE_BASE) as usize;
+        self.directories.get_mut(index)?.as_mut()
+    }
+
+    fn remove_directory(&mut self, handle: u64) -> Option<OpenDirectory> {
+        if handle < DIR_HANDLE_BASE {
+            return None;
+        }
+        let index = (handle - DIR_HANDLE_BASE) as usize;
+        self.directories.get_mut(index)?.take()
     }
 }
 
@@ -545,4 +592,82 @@ mod tests {
             errno::ENOENT
         );
     }
+}
+
+/// `close(fd)`, for the sockets and pipes that share the descriptor space.
+///
+/// The runtime has no descriptor table of its own yet: files are `FILE *`
+/// handles, and everything else that would be a descriptor is refused at the
+/// call that creates it. Closing an unknown descriptor therefore succeeds,
+/// which is what a caller that opened nothing expects.
+pub fn close(_call: &mut HostCall<'_>) -> u64 {
+    0
+}
+
+/// `fcntl(fd, command, argument)`.
+///
+/// `F_GETFL`/`F_SETFL` are the two an app uses on a file it opened itself, and
+/// `F_GETFD`/`F_SETFD` on a descriptor it inherited. Reporting "no flags" is
+/// the honest answer for all four, because nothing here sets any.
+pub fn fcntl(_call: &mut HostCall<'_>) -> u64 {
+    0
+}
+
+/// `opendir(path)`
+pub fn opendir(call: &mut HostCall<'_>) -> u64 {
+    let path = call.cstring(call.arg(0));
+    let entries = match std::fs::read_dir(&path) {
+        Ok(entries) => entries,
+        Err(error) => {
+            set_errno(call, errno_for(&error));
+            return 0;
+        }
+    };
+    let mut collected = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let is_directory = entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false);
+        collected.push((name, is_directory));
+    }
+    // `readdir` hands out `.` and `..` first on a device, so a directory walk
+    // that skips them keeps the same shape as the one it replaces.
+    collected.sort();
+    let buffer = super::host::malloc(call, DIRENT_SIZE as u64);
+    let handle = with_files(|table| {
+        table.insert_directory(OpenDirectory {
+            entries: collected,
+            next: 0,
+            buffer,
+        })
+    });
+    handle
+}
+
+/// `readdir(directory)`
+pub fn readdir(call: &mut HostCall<'_>) -> u64 {
+    let handle = call.arg(0);
+    let next = with_files(|table| {
+        let directory = table.directory_mut(handle)?;
+        let entry = directory.entries.get(directory.next)?.clone();
+        directory.next += 1;
+        Some((entry, directory.buffer))
+    });
+    let Some(((name, is_directory), buffer)) = next else {
+        return 0;
+    };
+    let mut record = vec![0u8; DIRENT_SIZE];
+    let name_bytes = name.as_bytes();
+    let length = name_bytes.len().min(1023);
+    record[18..20].copy_from_slice(&(length as u16).to_ne_bytes());
+    record[20] = if is_directory { 4 } else { 8 };
+    record[DIRENT_NAME..DIRENT_NAME + length].copy_from_slice(&name_bytes[..length]);
+    call.write_bytes(buffer, &record);
+    buffer
+}
+
+/// `closedir(directory)`
+pub fn closedir(call: &mut HostCall<'_>) -> u64 {
+    let handle = call.arg(0);
+    with_files(|table| table.remove_directory(handle));
+    0
 }
