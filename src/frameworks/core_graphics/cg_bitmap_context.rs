@@ -377,46 +377,24 @@ fn blend_premultiplied(bg: (f32, f32, f32, f32), fg: (f32, f32, f32, f32)) -> (f
     )
 }
 
-// ИСПРАВЛЕНИЕ: Убраны все `unreachable!()` и `unimplemented!()`
-// Теперь, если игра передает нестандартный формат, мы безопасно откатываемся на
-// RGBA
 fn pixel_offsets(data: &CGBitmapContextData) -> (usize, usize, usize, Option<usize>) {
-    let (r, g, b, a) = big_endian_pixel_offsets(data);
-    // The alpha info names the components in the order of a big-endian pixel
-    // word. A little-endian word stores them the other way round in memory:
-    // kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little (what
-    // iOS apps use as "32-bit host order") is BGRA, not ARGB.
-    let last = match (data.byte_order, bytes_per_pixel(data)) {
-        (kCGImageByteOrder32Little, 4) => 3,
-        (kCGImageByteOrder16Little, 2) => 1,
-        _ => return (r, g, b, a),
-    };
-    (last - r, last - g, last - b, a.map(|a| last - a))
-}
-
-fn big_endian_pixel_offsets(data: &CGBitmapContextData) -> (usize, usize, usize, Option<usize>) {
-    if data.color_space == kCGColorSpaceGenericGray {
-        match data.alpha_info {
-            kCGImageAlphaNone => (0, 0, 0, None),
-            kCGImageAlphaPremultipliedLast | kCGImageAlphaLast => (0, 0, 0, Some(1)),
-            kCGImageAlphaPremultipliedFirst | kCGImageAlphaFirst => (1, 1, 1, Some(0)),
-            kCGImageAlphaNoneSkipLast => (0, 0, 0, None),
-            kCGImageAlphaNoneSkipFirst => (1, 1, 1, None),
-            kCGImageAlphaOnly => (0, 0, 0, Some(0)),
-            _ => (0, 0, 0, None), // Безопасный фоллбэк для Gray
-        }
-    } else {
-        // Для kCGColorSpaceGenericRGB и вообще любых неизвестных Color Space
-        match data.alpha_info {
-            kCGImageAlphaNone => (0, 1, 2, None),
-            kCGImageAlphaPremultipliedLast | kCGImageAlphaLast => (0, 1, 2, Some(3)),
-            kCGImageAlphaPremultipliedFirst | kCGImageAlphaFirst => (1, 2, 3, Some(0)),
-            kCGImageAlphaNoneSkipLast => (0, 1, 2, None),
-            kCGImageAlphaNoneSkipFirst => (1, 2, 3, None),
-            kCGImageAlphaOnly => (0, 0, 0, Some(0)),
-            _ => (0, 1, 2, Some(3)), // Безопасный фоллбэк для RGBA
-        }
+    let bpp = bytes_per_pixel(data);
+    if data.color_space != kCGColorSpaceGenericGray {
+        return cg_image::rgb_pixel_offsets(data.alpha_info, data.byte_order, bpp as usize);
     }
+    let (gray, alpha) = match data.alpha_info {
+        kCGImageAlphaPremultipliedLast | kCGImageAlphaLast => (0, Some(1)),
+        kCGImageAlphaPremultipliedFirst | kCGImageAlphaFirst => (1, Some(0)),
+        kCGImageAlphaNoneSkipFirst => (1, None),
+        kCGImageAlphaOnly => (0, Some(0)),
+        _ => (0, None),
+    };
+    let (gray, alpha) = if data.byte_order == kCGImageByteOrder16Little && bpp == 2 {
+        (1 - gray, alpha.map(|a| 1 - a))
+    } else {
+        (gray, alpha)
+    };
+    (gray, gray, gray, alpha)
 }
 
 fn get_pixel(
