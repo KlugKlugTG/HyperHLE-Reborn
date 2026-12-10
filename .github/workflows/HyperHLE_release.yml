@@ -76,6 +76,24 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           
+      - name: Install the Rust toolchain
+        # Runner images ship different Rust and C compiler versions, and the
+        # caches only match a build made by the same compiler. Installing the
+        # current stable Rust makes the Rust caches match on every image; the C
+        # compiler's version goes into the sccache key so that each image
+        # restores the objects its own compiler made.
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+          echo "C compiler: $cc_version"
+          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@master
         with:
@@ -95,8 +113,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/.sccache
-          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.target }}-${{ github.run_id }}
-          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.target }}-
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ matrix.target }}-
 
       - name: Try to get cached copy of Boost  
         id: cache-boost  
@@ -220,6 +238,24 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - name: Install the Rust toolchain
+        # Runner images ship different Rust and C compiler versions, and the
+        # caches only match a build made by the same compiler. Installing the
+        # current stable Rust makes the Rust caches match on every image; the C
+        # compiler's version goes into the sccache key so that each image
+        # restores the objects its own compiler made.
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+          echo "C compiler: $cc_version"
+          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@master
         with:
@@ -236,8 +272,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/.sccache
-          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
-          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
 
       - name: Try to get cached copy of Boost
         id: cache-boost
@@ -279,8 +315,34 @@ jobs:
       - name: Get copy of common-3.0-sdk
         run: cd tests && curl -L https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-macOS-universal.tar.gz | tar xzv
 
+      # The touchHLE crate is one large crate that every change to src/
+      # recompiles, so caching its finished build would not help. Its
+      # incremental compilation data does: rustc reuses the work for every
+      # function that did not change. rust-cache turns incremental
+      # compilation off and does not keep that data, so cache it separately.
+      # Only the debug test build uses it; release builds stay
+      # non-incremental, so the artifacts are optimized as before.
+      # https://doc.rust-lang.org/cargo/reference/profiles.html#incremental
+      - name: Use incremental compilation
+        run: echo "CARGO_INCREMENTAL=1" >> "$GITHUB_ENV"
+
+      - name: Restore the incremental compilation cache
+        id: incremental-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: target/x86_64-apple-darwin/debug/incremental
+          key: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-${{ github.run_id }}
+          restore-keys: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-
+
       - name: Test
         run: cargo test --target x86_64-apple-darwin
+
+      - name: Save the incremental compilation cache
+        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
+        uses: actions/cache/save@v4
+        with:
+          path: target/x86_64-apple-darwin/debug/incremental
+          key: ${{ steps.incremental-cache.outputs.cache-primary-key }}
 
       - name: sccache statistics
         if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
@@ -355,6 +417,24 @@ jobs:
             libgl1-mesa-dev \
             libegl1-mesa-dev
 
+      - name: Install the Rust toolchain
+        # Runner images ship different Rust and C compiler versions, and the
+        # caches only match a build made by the same compiler. Installing the
+        # current stable Rust makes the Rust caches match on every image; the C
+        # compiler's version goes into the sccache key so that each image
+        # restores the objects its own compiler made.
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+          echo "C compiler: $cc_version"
+          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@master
         with:
@@ -370,8 +450,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/.sccache
-          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
-          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
 
       - name: Try to get cached copy of Boost
         id: cache-boost
@@ -470,6 +550,24 @@ jobs:
         fetch-depth: 0
         fetch-tags: true
 
+    - name: Install the Rust toolchain
+      # Runner images ship different Rust and C compiler versions, and the
+      # caches only match a build made by the same compiler. Installing the
+      # current stable Rust makes the Rust caches match on every image; the C
+      # compiler's version goes into the sccache key so that each image
+      # restores the objects its own compiler made.
+      id: toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        rustup toolchain install stable --profile minimal --no-self-update
+        rustup default stable
+        rustc -vV
+        cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+        echo "C compiler: $cc_version"
+        echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+        echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
     # Restore always, save only from trunk (see build-linux).
     - name: Restore Rust build artifacts
       id: cargo-cache
@@ -491,8 +589,8 @@ jobs:
       uses: actions/cache/restore@v4
       with:
         path: ${{ github.workspace }}/.sccache
-        key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
-        restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-
+        key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
+        restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
           
     - name: Try to get cached copy of Boost  
       id: cache-boost  
@@ -799,6 +897,24 @@ jobs:
             -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
             -import-objc-header platform/ios/Sources/TouchHLEHost-Bridging-Header.h platform/ios/Sources/*.swift
 
+      - name: Install the Rust toolchain
+        # Runner images ship different Rust and C compiler versions, and the
+        # caches only match a build made by the same compiler. Installing the
+        # current stable Rust makes the Rust caches match on every image; the C
+        # compiler's version goes into the sccache key so that each image
+        # restores the objects its own compiler made.
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+          echo "C compiler: $cc_version"
+          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@master
         with:
@@ -816,8 +932,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/.sccache
-          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.sdk }}-${{ github.run_id }}
-          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ matrix.sdk }}-
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ matrix.sdk }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ matrix.sdk }}-
 
       - name: Try to get cached copy of Boost
         id: cache-boost
@@ -963,6 +1079,24 @@ jobs:
       with:
         submodules: recursive
         
+    - name: Install the Rust toolchain
+      # Runner images ship different Rust and C compiler versions, and the
+      # caches only match a build made by the same compiler. Installing the
+      # current stable Rust makes the Rust caches match on every image; the C
+      # compiler's version goes into the sccache key so that each image
+      # restores the objects its own compiler made.
+      id: toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        rustup toolchain install stable --profile minimal --no-self-update
+        rustup default stable
+        rustc -vV
+        cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+        echo "C compiler: $cc_version"
+        echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+        echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
     - name: Cache Rust build artifacts
       uses: Swatinem/rust-cache@master
       with:
