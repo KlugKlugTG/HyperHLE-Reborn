@@ -22,7 +22,9 @@ use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_run_loop::run_run_loop_single_iteration;
 use crate::frameworks::foundation::ns_string;
 use crate::frameworks::foundation::NSInteger;
-use crate::frameworks::uikit::ui_font::{UITextAlignmentCenter, UITextAlignmentLeft};
+use crate::frameworks::uikit::ui_font::{
+    UILineBreakModeClip, UITextAlignmentCenter, UITextAlignmentLeft,
+};
 use crate::frameworks::uikit::ui_gesture_recognizer::{
     UISwipeGestureRecognizerDirectionLeft, UISwipeGestureRecognizerDirectionRight,
 };
@@ -3465,6 +3467,9 @@ fn run_lock_screen(
             color,
         );
         () = msg![env; letter setTextAlignment:UITextAlignmentCenter];
+        // These cells are sized to each glyph's advance in the full string.
+        // Its standalone ink bounds can be slightly wider than that advance.
+        () = msg![env; letter setLineBreakMode:UILineBreakModeClip];
         () = msg![env; track addSubview:letter];
         shimmer_letters.push(letter);
         prefix_width = size.width;
