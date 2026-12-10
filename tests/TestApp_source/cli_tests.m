@@ -8048,6 +8048,24 @@ static int test_button_factory_uses_receiver(void) {
   return result;
 }
 
+// https://developer.apple.com/documentation/quartzcore/cakeyframeanimation
+static int test_keyframe_animation_inherits_timing(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  CAKeyframeAnimation *animation =
+      [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+  [animation setBeginTime:2.5];
+  [animation setRepeatCount:3];
+  NSMutableArray *values = [NSMutableArray arrayWithObject:[NSNumber numberWithInt:0]];
+  [animation setValues:values];
+  [values addObject:[NSNumber numberWithInt:1]];
+  int result = [animation beginTime] == 2.5 && [animation repeatCount] == 3 &&
+                       [[animation values] count] == 1
+                   ? 0
+                   : -1;
+  [pool drain];
+  return result;
+}
+
 // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
 static int test_sandbox_file_permissions(void) {
   char directory[1024], file[1024];
@@ -8514,6 +8532,7 @@ struct {
     FUNC_DEF(test_label_layer_draws_text),
     FUNC_DEF(test_layer_snapshot_coordinates),
     FUNC_DEF(test_button_factory_uses_receiver),
+    FUNC_DEF(test_keyframe_animation_inherits_timing),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),

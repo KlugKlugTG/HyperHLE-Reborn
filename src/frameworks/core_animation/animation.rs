@@ -19,14 +19,16 @@
 use std::ops::Sub;
 
 use crate::frameworks::core_animation::ca_animation::{
-    get_animation_start_time, kCAFillModeBackwards, kCAFillModeBoth, kCAFillModeForwards,
-    CAMediaTimingFillMode,
+    get_animation_start_time, kCAAnimationDiscrete, kCAAnimationLinear, kCAFillModeBackwards,
+    kCAFillModeBoth, kCAFillModeForwards, CAMediaTimingFillMode,
 };
 use crate::frameworks::core_animation::ca_layer::remove_anonymous_animation;
+use crate::frameworks::core_animation::ca_transform3d::CATransform3D;
 use crate::frameworks::core_animation::{ca_layer::CALayerHostObject, CACurrentMediaTime};
 use crate::frameworks::core_foundation::time::CFTimeInterval;
 use crate::frameworks::core_graphics::cg_color::CGColorHostObject;
 use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
+use crate::matrix::Matrix;
 use crate::objc::{id, msg, nil, release, retain};
 use crate::Environment;
 
@@ -93,53 +95,13 @@ impl State {
                 log_dbg!("Animate CALayer {:?} animation {:?}", layer, animation);
             }
 
-            let repeat_count: f32 = msg![env; animation repeatCount];
-            // Per Apple's docs, setting `repeatCount` to a very large number
-            // (idiomatically `HUGE_VALF`, i.e. +infinity, or
-            // `greatestFiniteMagnitude`, i.e. f32::MAX) makes the animation
-            // repeat forever. A positive infinity is the most common value
-            // games use, so it must be treated as "forever" rather than being
-            // rejected as invalid (which would clamp it to a single play-through
-            // and stop looping animations after one cycle).
-            let effective_repeat_count =
-                if repeat_count == f32::INFINITY || repeat_count == f32::MAX {
-                    f32::INFINITY
-                } else if repeat_count.is_finite() && repeat_count > 0.0 {
-                    repeat_count
-                } else {
-                    // 0 means "no explicit repeat" (play once); a negative or NaN
-                    // value is undefined per the docs, so also fall back to one
-                    // play-through instead of crashing the host.
-                    if repeat_count.is_nan() || repeat_count < 0.0 {
-                        log!(
-                            "Warning: CABasicAnimation: invalid repeatCount {}; treating as 1.",
-                            repeat_count
-                        );
-                    }
-                    1.0
-                };
-
             let duration: CFTimeInterval = msg![env; animation duration];
-            let current_repeat = (((current_time - effective_begin_time).max(0.0) / duration)
-                as f32)
-                .min(effective_repeat_count);
-            let finished = current_repeat >= effective_repeat_count;
-
-            let mut progress = cycle_progress(current_repeat, effective_repeat_count);
-
-            let autoreverses: bool = msg![env; animation autoreverses];
-            if autoreverses {
-                // From the docs:
-                // Setting the repeat count to a whole number (such as 1.0) for
-                // an autoreversing animation causes the animation to stop on
-                // its starting value.
-                // Adding an extra half step (such as a repeat count of 1.5)
-                // causes the animation to stop on its end value
-                progress = ((progress * 2.0 - 1.0).abs() - 1.0).abs();
-            }
-
-            let timing_function: id = msg![env; animation timingFunction];
-            let interpolation_amount: f32 = msg![env; timing_function _solveForInput: progress];
+            let (progress, finished) = animation_progress(
+                env,
+                animation,
+                current_time - effective_begin_time,
+                duration,
+            );
 
             if finished {
                 let removed_on_completion: bool = msg![env; animation isRemovedOnCompletion];
@@ -155,123 +117,7 @@ impl State {
                 }
             }
 
-            // Assuming all animations here are CABasicAnimation
-            // TODO: Handle other types of animations
-
-            let from_value: id = msg![env; animation fromValue];
-            let to_value: id = msg![env; animation toValue];
-            let by_value: id = msg![env; animation byValue];
-
-            // Update values only in the presentation layer
-            let key_path: id = msg![env; animation keyPath];
-            let key_path = to_rust_string(env, key_path);
-            // Only these properties are animatable
-            // TODO: Implement for all properties
-            match &*key_path {
-                "anchorPoint" => {
-                    let from_value =
-                        id_as_option(from_value).map(|obj| msg![env; obj CGPointValue]);
-                    let to_value = id_as_option(to_value).map(|obj| msg![env; obj CGPointValue]);
-                    let by_value = id_as_option(by_value).map(|obj| msg![env; obj CGPointValue]);
-                    let (from_value, by_value) = get_from_and_by_values(
-                        Some(presentation.anchor_point),
-                        from_value,
-                        to_value,
-                        by_value,
-                    );
-                    presentation.anchor_point = from_value + by_value * interpolation_amount;
-                }
-                "backgroundColor" => {
-                    let from_value = id_as_option(from_value)
-                        .map(|obj| *env.objc.borrow::<CGColorHostObject>(obj));
-                    let to_value = id_as_option(to_value)
-                        .map(|obj| *env.objc.borrow::<CGColorHostObject>(obj));
-                    let by_value = id_as_option(by_value)
-                        .map(|obj| *env.objc.borrow::<CGColorHostObject>(obj));
-                    let (from_value, by_value) = get_from_and_by_values(
-                        presentation.background_color,
-                        from_value,
-                        to_value,
-                        by_value,
-                    );
-                    presentation.background_color =
-                        Some(from_value + by_value * interpolation_amount)
-                }
-                "bounds" => {
-                    let from_value = id_as_option(from_value).map(|obj| msg![env; obj CGRectValue]);
-                    let to_value = id_as_option(to_value).map(|obj| msg![env; obj CGRectValue]);
-                    let by_value = id_as_option(by_value).map(|obj| msg![env; obj CGRectValue]);
-                    let (from_value, by_value) = get_from_and_by_values(
-                        Some(presentation.bounds),
-                        from_value,
-                        to_value,
-                        by_value,
-                    );
-                    presentation.bounds = from_value + by_value * interpolation_amount;
-                }
-                "cornerRadius" => {
-                    let from_value = id_as_option(from_value).map(|obj| msg![env; obj floatValue]);
-                    let to_value = id_as_option(to_value).map(|obj| msg![env; obj floatValue]);
-                    let by_value = id_as_option(by_value).map(|obj| msg![env; obj floatValue]);
-                    let (from_value, by_value) = get_from_and_by_values(
-                        Some(presentation.corner_radius),
-                        from_value,
-                        to_value,
-                        by_value,
-                    );
-                    presentation.corner_radius = from_value + by_value * interpolation_amount;
-                }
-                "hidden" => {
-                    let from_value = id_as_option(from_value)
-                        .map(|obj| msg![env; obj boolValue])
-                        .map(|val: bool| val as i32 as f32);
-                    let to_value = id_as_option(to_value)
-                        .map(|obj| msg![env; obj boolValue])
-                        .map(|val: bool| val as i32 as f32);
-                    let by_value = id_as_option(by_value)
-                        .map(|obj| msg![env; obj boolValue])
-                        .map(|val: bool| val as i32 as f32);
-                    let (from_value, by_value) = get_from_and_by_values(
-                        Some(presentation.hidden as i32 as f32),
-                        from_value,
-                        to_value,
-                        by_value,
-                    );
-                    presentation.hidden = (from_value + by_value * interpolation_amount) > 0.5;
-                }
-                "opacity" => {
-                    let from_value = id_as_option(from_value).map(|obj| msg![env; obj floatValue]);
-                    let to_value = id_as_option(to_value).map(|obj| msg![env; obj floatValue]);
-                    let by_value = id_as_option(by_value).map(|obj| msg![env; obj floatValue]);
-                    let (from_value, by_value) = get_from_and_by_values(
-                        Some(presentation.opacity),
-                        from_value,
-                        to_value,
-                        by_value,
-                    );
-                    presentation.opacity = from_value + by_value * interpolation_amount;
-                }
-                "position" => {
-                    let from_value =
-                        id_as_option(from_value).map(|obj| msg![env; obj CGPointValue]);
-                    let to_value = id_as_option(to_value).map(|obj| msg![env; obj CGPointValue]);
-                    let by_value = id_as_option(by_value).map(|obj| msg![env; obj CGPointValue]);
-                    let (from_value, by_value) = get_from_and_by_values(
-                        Some(presentation.position),
-                        from_value,
-                        to_value,
-                        by_value,
-                    );
-                    presentation.position = from_value + by_value * interpolation_amount;
-                }
-                _ => {
-                    log_dbg!(
-                        "Warning: Skipping animation on unsupported key path {:?}",
-                        key_path
-                    );
-                    continue;
-                }
-            }
+            apply_animation(env, &mut presentation, animation, progress, duration);
         }
 
         presentation
@@ -327,6 +173,286 @@ impl State {
             release(env, layer);
         }
     }
+}
+
+fn animation_progress(
+    env: &mut Environment,
+    animation: id,
+    elapsed: CFTimeInterval,
+    duration: CFTimeInterval,
+) -> (f32, bool) {
+    let repeat_count: f32 = msg![env; animation repeatCount];
+    let repeat_count = if repeat_count == f32::MAX {
+        f32::INFINITY
+    } else if repeat_count > 0.0 {
+        repeat_count
+    } else {
+        1.0
+    };
+    let current_repeat = if duration > 0.0 {
+        ((elapsed.max(0.0) / duration) as f32).min(repeat_count)
+    } else if elapsed < 0.0 {
+        0.0
+    } else {
+        repeat_count
+    };
+    let mut progress = cycle_progress(current_repeat, repeat_count);
+    let autoreverses: bool = msg![env; animation autoreverses];
+    if autoreverses {
+        progress = 1.0 - (2.0 * progress - 1.0).abs();
+    }
+    let timing: id = msg![env; animation timingFunction];
+    (
+        ease_progress(env, timing, progress),
+        current_repeat >= repeat_count,
+    )
+}
+
+fn ease_progress(env: &mut Environment, timing: id, progress: f32) -> f32 {
+    if timing == nil {
+        progress
+    } else {
+        msg![env; timing _solveForInput:progress]
+    }
+}
+
+fn apply_animation(
+    env: &mut Environment,
+    presentation: &mut CALayerHostObject,
+    animation: id,
+    progress: f32,
+    duration: CFTimeInterval,
+) {
+    if env
+        .objc
+        .object_has_method_named(&env.mem, animation, "animations")
+    {
+        // Child times are relative to the group's (eased) local time.
+        let animations: id = msg![env; animation animations];
+        let count: u32 = msg![env; animations count];
+        let local_time = f64::from(progress) * duration;
+        for index in 0..count {
+            let child: id = msg![env; animations objectAtIndex:index];
+            if child == animation {
+                continue;
+            }
+            let begin: CFTimeInterval = msg![env; child beginTime];
+            let duration: CFTimeInterval = msg![env; child duration];
+            let elapsed = local_time - begin;
+            let (progress, finished) = animation_progress(env, child, elapsed, duration);
+            let fill_mode: CAMediaTimingFillMode = msg![env; child fillMode];
+            let mode = to_rust_string(env, fill_mode);
+            if (elapsed < 0.0 && !matches!(&*mode, kCAFillModeBackwards | kCAFillModeBoth))
+                || (finished
+                    && elapsed > duration
+                    && !matches!(&*mode, kCAFillModeForwards | kCAFillModeBoth))
+            {
+                continue;
+            }
+            apply_animation(env, presentation, child, progress, duration);
+        }
+        return;
+    }
+
+    let (from_value, to_value, by_value, interpolation_amount) = if env
+        .objc
+        .object_has_method_named(&env.mem, animation, "values")
+    {
+        let Some((from, to, progress)) = sample_keyframes(env, animation, progress) else {
+            return;
+        };
+        (from, to, nil, progress)
+    } else if env
+        .objc
+        .object_has_method_named(&env.mem, animation, "fromValue")
+    {
+        (
+            msg![env; animation fromValue],
+            msg![env; animation toValue],
+            msg![env; animation byValue],
+            progress,
+        )
+    } else {
+        return;
+    };
+
+    // Update values only in the presentation layer
+    let key_path: id = msg![env; animation keyPath];
+    let key_path = to_rust_string(env, key_path);
+    // Only these properties are animatable
+    // TODO: Implement for all properties
+    match &*key_path {
+        "anchorPoint" => {
+            let from_value = id_as_option(from_value).map(|obj| msg![env; obj CGPointValue]);
+            let to_value = id_as_option(to_value).map(|obj| msg![env; obj CGPointValue]);
+            let by_value = id_as_option(by_value).map(|obj| msg![env; obj CGPointValue]);
+            let (from_value, by_value) = get_from_and_by_values(
+                Some(presentation.anchor_point),
+                from_value,
+                to_value,
+                by_value,
+            );
+            presentation.anchor_point = from_value + by_value * interpolation_amount;
+        }
+        "backgroundColor" => {
+            let from_value =
+                id_as_option(from_value).map(|obj| *env.objc.borrow::<CGColorHostObject>(obj));
+            let to_value =
+                id_as_option(to_value).map(|obj| *env.objc.borrow::<CGColorHostObject>(obj));
+            let by_value =
+                id_as_option(by_value).map(|obj| *env.objc.borrow::<CGColorHostObject>(obj));
+            let (from_value, by_value) = get_from_and_by_values(
+                presentation.background_color,
+                from_value,
+                to_value,
+                by_value,
+            );
+            presentation.background_color = Some(from_value + by_value * interpolation_amount)
+        }
+        "bounds" => {
+            let from_value = id_as_option(from_value).map(|obj| msg![env; obj CGRectValue]);
+            let to_value = id_as_option(to_value).map(|obj| msg![env; obj CGRectValue]);
+            let by_value = id_as_option(by_value).map(|obj| msg![env; obj CGRectValue]);
+            let (from_value, by_value) =
+                get_from_and_by_values(Some(presentation.bounds), from_value, to_value, by_value);
+            presentation.bounds = from_value + by_value * interpolation_amount;
+        }
+        "cornerRadius" => {
+            let from_value = id_as_option(from_value).map(|obj| msg![env; obj floatValue]);
+            let to_value = id_as_option(to_value).map(|obj| msg![env; obj floatValue]);
+            let by_value = id_as_option(by_value).map(|obj| msg![env; obj floatValue]);
+            let (from_value, by_value) = get_from_and_by_values(
+                Some(presentation.corner_radius),
+                from_value,
+                to_value,
+                by_value,
+            );
+            presentation.corner_radius = from_value + by_value * interpolation_amount;
+        }
+        "hidden" => {
+            let from_value = id_as_option(from_value)
+                .map(|obj| msg![env; obj boolValue])
+                .map(|val: bool| val as i32 as f32);
+            let to_value = id_as_option(to_value)
+                .map(|obj| msg![env; obj boolValue])
+                .map(|val: bool| val as i32 as f32);
+            let by_value = id_as_option(by_value)
+                .map(|obj| msg![env; obj boolValue])
+                .map(|val: bool| val as i32 as f32);
+            let (from_value, by_value) = get_from_and_by_values(
+                Some(presentation.hidden as i32 as f32),
+                from_value,
+                to_value,
+                by_value,
+            );
+            presentation.hidden = (from_value + by_value * interpolation_amount) > 0.5;
+        }
+        "opacity" => {
+            let from_value = id_as_option(from_value).map(|obj| msg![env; obj floatValue]);
+            let to_value = id_as_option(to_value).map(|obj| msg![env; obj floatValue]);
+            let by_value = id_as_option(by_value).map(|obj| msg![env; obj floatValue]);
+            let (from_value, by_value) =
+                get_from_and_by_values(Some(presentation.opacity), from_value, to_value, by_value);
+            presentation.opacity = from_value + by_value * interpolation_amount;
+        }
+        "transform.scale" => {
+            let transform = presentation.transform_3d;
+            let from = id_as_option(from_value).map(|obj| msg![env; obj floatValue]);
+            let to = id_as_option(to_value).map(|obj| msg![env; obj floatValue]);
+            let by = id_as_option(by_value).map(|obj| msg![env; obj floatValue]);
+            let current_scale = transform.uniform_scale();
+            let (from, delta) = get_from_and_by_values(Some(current_scale), from, to, by);
+            let scale = from + delta * interpolation_amount;
+            let next = if current_scale > f32::EPSILON {
+                let ratio = scale / current_scale;
+                transform.scale(ratio, ratio, ratio)
+            } else {
+                let mut next = transform;
+                (next.m11, next.m22, next.m33) = (scale, scale, scale);
+                next
+            };
+            presentation.transform_3d = next;
+            presentation.affine_transform = next.to_affine();
+        }
+        "transform" if from_value != nil && to_value != nil => {
+            let from: CATransform3D = msg![env; from_value CATransform3DValue];
+            let to: CATransform3D = msg![env; to_value CATransform3DValue];
+            let from = *Matrix::<4>::from(from).columns();
+            let to = *Matrix::<4>::from(to).columns();
+            let columns = std::array::from_fn(|i| {
+                std::array::from_fn(|j| from[i][j] + (to[i][j] - from[i][j]) * interpolation_amount)
+            });
+            let transform: CATransform3D = Matrix::<4>::from_columns(columns).into();
+            presentation.transform_3d = transform;
+            presentation.affine_transform = transform.to_affine();
+        }
+        "position" => {
+            let from_value = id_as_option(from_value).map(|obj| msg![env; obj CGPointValue]);
+            let to_value = id_as_option(to_value).map(|obj| msg![env; obj CGPointValue]);
+            let by_value = id_as_option(by_value).map(|obj| msg![env; obj CGPointValue]);
+            let (from_value, by_value) =
+                get_from_and_by_values(Some(presentation.position), from_value, to_value, by_value);
+            presentation.position = from_value + by_value * interpolation_amount;
+        }
+        _ => {
+            log_dbg!(
+                "Warning: Skipping animation on unsupported key path {:?}",
+                key_path
+            );
+            return;
+        }
+    }
+}
+
+/// Sample linear and discrete value keyframes at the animation's local time.
+fn sample_keyframes(env: &mut Environment, animation: id, progress: f32) -> Option<(id, id, f32)> {
+    let values: id = msg![env; animation values];
+    let count: u32 = msg![env; values count];
+    if count == 0 {
+        return None;
+    }
+    let mode: id = msg![env; animation calculationMode];
+    let mode = to_rust_string(env, mode);
+    if !matches!(&*mode, "" | kCAAnimationLinear | kCAAnimationDiscrete) {
+        return None;
+    }
+    let discrete = mode == kCAAnimationDiscrete;
+    let key_times: id = msg![env; animation keyTimes];
+    let time_count: u32 = msg![env; key_times count];
+    let expected = if discrete { count + 1 } else { count };
+
+    // Equally spaced segments are the default. A discrete animation has one
+    // segment per value, including a final interval that holds the last value.
+    let segment_count = expected.saturating_sub(1);
+    let progress = progress.clamp(0.0, 1.0);
+    let mut position = progress * segment_count as f32;
+    if time_count == expected && segment_count > 0 {
+        let mut previous = 0.0;
+        for index in 1..time_count {
+            let entry: id = msg![env; key_times objectAtIndex:index];
+            let next: f32 = msg![env; entry floatValue];
+            if progress < next {
+                position = (index - 1) as f32 + (progress - previous) / (next - previous);
+                break;
+            }
+            previous = next;
+        }
+    }
+
+    let index = (position as u32).min(count - 1);
+    let from: id = msg![env; values objectAtIndex:index];
+    if discrete || index == count - 1 {
+        return Some((from, from, 0.0));
+    }
+    let to: id = msg![env; values objectAtIndex:(index + 1)];
+    let functions: id = msg![env; animation timingFunctions];
+    let function_count: u32 = msg![env; functions count];
+    let timing: id = if index < function_count {
+        msg![env; functions objectAtIndex:index]
+    } else {
+        nil
+    };
+    Some((from, to, ease_progress(env, timing, position.fract())))
 }
 
 /// Position within the animation's current cycle, in `[0, 1]`.

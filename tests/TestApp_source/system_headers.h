@@ -424,7 +424,9 @@ CFTimeInterval CACurrentMediaTime();
 - (CFTimeInterval)duration;
 - (void)setDuration:(CFTimeInterval)duration;
 - (void)setBeginTime:(CFTimeInterval)beginTime;
+- (CFTimeInterval)beginTime;
 - (void)setRepeatCount:(float)repeatCount;
+- (float)repeatCount;
 - (void)setAutoreverses:(bool)autoreverses;
 @end
 @interface CAPropertyAnimation : CAAnimation
@@ -433,6 +435,10 @@ CFTimeInterval CACurrentMediaTime();
 @interface CABasicAnimation : CAPropertyAnimation
 - (void)setFromValue:(id)value;
 - (void)setToValue:(id)value;
+@end
+@interface CAKeyframeAnimation : CAPropertyAnimation
+- (NSArray *)values;
+- (void)setValues:(NSArray *)values;
 @end
 @interface CALayer : NSObject
 - (CGFloat)contentsScale;
@@ -482,6 +488,7 @@ typedef enum {
 } UITextAlignment;
 
 typedef enum {
+  UIButtonTypeCustom = 0,
   UIButtonTypeRoundedRect = 1,
 } UIButtonType;
 

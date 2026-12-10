@@ -36,7 +36,7 @@ use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     ObjC,
 };
-use crate::Environment;
+use crate::{msg_super, Environment};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Default, PartialEq)]
@@ -653,6 +653,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 // `[[layer presentationLayer] position]` for hit-testing during a move
 // animation), and returning nil would make them dereference a null object.
 - (id)presentationLayer { this }
+
+- (id)valueForKeyPath:(id)key_path {
+    // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/Key-ValueCodingExtensions/Key-ValueCodingExtensions.html
+    if to_rust_string(env, key_path) == "transform.scale" {
+        let scale = env.objc.borrow::<CALayerHostObject>(this).transform_3d.uniform_scale();
+        return msg_class![env; NSNumber numberWithFloat:scale];
+    }
+    msg_super![env; this valueForKeyPath:key_path]
+}
 
 // https://developer.apple.com/documentation/quartzcore/calayer/1410631-modellayer
 // When sent to a presentation layer this returns the underlying model layer;
