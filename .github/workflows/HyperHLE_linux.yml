@@ -40,26 +40,36 @@ env:
   # build scripts do not link against libatomic. Without this, linking fails.
   RUSTFLAGS: -C link-arg=-latomic
 
-concurrency:
-  # One run per branch and matrix entry: a new push cancels the old run of
-  # the same target instead of letting it finish and burn minutes.
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.runner }}-${{ matrix.profile }}
-  cancel-in-progress: true
-
 jobs:
   build-linux:
     name: Linux ${{ matrix.arch }} (${{ matrix.profile }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
+    # One run per branch and matrix entry: a new push cancels the old run of
+    # the same target instead of letting it finish and burn minutes. This has
+    # to live on the job, because `matrix` is not defined at workflow level.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.runner }}-${{ matrix.profile }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
+        # Written out in full instead of crossing `include` with a second
+        # key: mixing the two makes GitHub add every `include` entry to every
+        # combination, which is impossible to read later.
         include:
           - runner: ubuntu-latest
             arch: x86_64
+            profile: release
+          - runner: ubuntu-latest
+            arch: x86_64
+            profile: debug
           - runner: ubuntu-24.04-arm
             arch: aarch64
-        profile: [ release, debug ]
+            profile: release
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+            profile: debug
 
     steps:
       - name: Checkout HyperHLE
@@ -121,11 +131,16 @@ jobs:
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Download Boost
-        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+        run: |
+          curl -L -O \
+            "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
 
       - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
         name: Extract Boost
-        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+        run: |
+          mkdir -p vendor
+          tar xzf boost_1_81_0.tar.gz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
 
       - name: Setup CMake
         uses: lukka/get-cmake@latest
