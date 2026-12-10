@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: 4a18f10b16a0ddd849d157ca37a0963600bd3212
+          ref: b3c5e0de36f1cca8d298c9a045c3e4d023b8793b
           fetch-depth: 0
           fetch-tags: true
 
@@ -196,7 +196,7 @@ jobs:
         run: |
           cd emulator
           set +e
-          timeout 45s ./HyperHLE "$RUNNER_TEMP/Yozora.ipa" --headless --allow-network-access > ../evidence/headless.log 2>&1
+          timeout 16s ./HyperHLE "$RUNNER_TEMP/Yozora.ipa" --headless --allow-network-access > ../evidence/headless.log 2>&1
           code=$?
           printf 'Headless exit code %s\n' "$code" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Identify guest symbols and summarize log
