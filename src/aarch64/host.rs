@@ -453,9 +453,23 @@ fn host_getpid(_call: &mut HostCall<'_>) -> u64 {
 mod tests {
     use super::*;
 
-    fn call_with(mem: &mut Mem, args: [u64; 8]) -> HostCall<'_> {
+    thread_local! {
+        /// The call needs a `Runtime`, but none of the functions under test
+        /// reads it, so one instance is enough for the whole module.
+        static RUNTIME: std::cell::RefCell<super::super::objc::Runtime> =
+            std::cell::RefCell::new(super::super::objc::Runtime::default());
+    }
+
+    fn call_with<'a>(mem: &'a mut Mem, args: [u64; 8]) -> HostCall<'a> {
+        let objc = RUNTIME.with(|runtime| {
+            // SAFETY: the reference is used for the duration of one call and
+            // the cell is not borrowed elsewhere inside the tests.
+            unsafe { &mut *(runtime.as_ptr()) }
+        });
         HostCall {
             mem,
+            objc,
+            jump: None,
             args,
             out: Vec::new(),
             exit: None,

@@ -575,7 +575,7 @@ mod tests {
 
     #[test]
     fn selector_cells_are_pointer_or_string() {
-        let mut mem = Mem::new_with_exe_name("objc_test");
+        let mut mem = Mem::new();
         let string = GuestMem::new(&mut mem).alloc(8);
         let _ = GuestMem::new(&mut mem).write_bytes(string, b"_alloc\0");
         // A plain pointer to the string is used as-is.
@@ -584,7 +584,7 @@ mod tests {
 
     #[test]
     fn host_classes_are_readable_from_guest_memory() {
-        let mut mem = Mem::new_with_exe_name("objc_test");
+        let mut mem = Mem::new();
         let mut runtime = Runtime::default();
         runtime.next_class_address = 0x4000_0000;
         let class = runtime.define_host_class(&mut mem, "NSObject", 0);
