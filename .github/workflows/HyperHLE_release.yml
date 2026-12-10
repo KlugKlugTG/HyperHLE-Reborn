@@ -30,6 +30,11 @@ concurrency:
 
 jobs:
   build-osx:
+    # Waits for check-hyperhle-release only to learn whether this build becomes
+    # a release (and so gets fat LTO); that job is skipped for pull requests.
+    needs: [check-hyperhle-release]
+    if: ${{ !cancelled() }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -39,12 +44,24 @@ jobs:
             arch: x86_64
             artifact: HyperHLE_macOS_x86_64
           - target: aarch64-apple-darwin
-            # The hosted ARM pool can fail to acquire a runner. Apple's Intel
-            # SDK can cross-compile the same ARM executable with cargo's target.
-            runner: macos-15-intel
+            # Built natively on Apple Silicon, which is much faster than
+            # cross-compiling on the Intel runners.
+            runner: macos-15
             arch: arm64
             artifact: HyperHLE_macOS_AArch64
     runs-on: ${{ matrix.runner }}
+    env:
+      # Fat LTO with one codegen unit is mostly single-threaded and doubles the
+      # build time. Use it only for builds that become a GitHub release; every
+      # other run (pull requests, ordinary trunk pushes) uses thin LTO.
+      CARGO_PROFILE_RELEASE_LTO: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && 'fat' || 'thin' }}
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && '1' || '16' }}
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      SCCACHE_GHA_ENABLED: "true"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
 
     steps:  
       - name: Checkout HyperHLE
@@ -57,7 +74,16 @@ jobs:
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@master
         with:
+          # Without the target in the key, both legs saved under one key and
+          # whichever finished second got the other's cache.
+          key: ${{ matrix.target }}
           cache-on-failure: true
+          # Only trunk saves; branches and pull requests restore trunk's cache.
+          # This keeps per-branch copies from evicting it from the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
 
       - name: Try to get cached copy of Boost  
         id: cache-boost  
@@ -82,32 +108,6 @@ jobs:
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
 
-      # TestApp is built with LLVM 12 against the common-3.0 SDK, as in
-      # HyperHLE's CI. These steps were removed in 49d9d48e.
-      - name: Try to get cached copy of LLVM
-        if: ${{ matrix.target == 'x86_64-apple-darwin' }}
-        id: cache-llvm
-        uses: actions/cache@main
-        with:
-          path: tests/llvm
-          key: llvm_12_0_0_macOS_x64
-
-      - if: ${{ matrix.target == 'x86_64-apple-darwin' && steps.cache-llvm.outputs.cache-hit != 'true' }}
-        name: Download LLVM
-        run: curl -L -O "https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz"
-
-      - if: ${{ matrix.target == 'x86_64-apple-darwin' && steps.cache-llvm.outputs.cache-hit != 'true' }}
-        name: Extract LLVM
-        run: tar -xf clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz && mkdir tests/llvm && mv clang+llvm-12.0.0-x86_64-apple-darwin/* tests/llvm
-
-      - name: Get copy of common-3.0-sdk
-        if: ${{ matrix.target == 'x86_64-apple-darwin' }}
-        run: cd tests && curl -L https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-macOS-universal.tar.gz | tar xzv
-
-      - name: Test
-        if: ${{ matrix.target == 'x86_64-apple-darwin' }}
-        run: cargo test --target ${{ matrix.target }}
-        
       - name: Build  
         run: |
           set -o pipefail
@@ -169,9 +169,106 @@ jobs:
           name: ${{ matrix.artifact }}
           path: HyperHLE_${{ matrix.target }}.dmg
 
-  build-linux:
-    runs-on: ubuntu-latest
+      - name: sccache statistics
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
+
+  # The full test suite, TestApp included. Its own job so it runs alongside the
+  # release builds instead of before them on the same runner.
+  test-macos:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
     env:
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      SCCACHE_GHA_ENABLED: "true"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
+
+    steps:
+      - name: Checkout HyperHLE
+        uses: actions/checkout@main
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@master
+        with:
+          cache-on-failure: true
+          # Only trunk saves; branches and pull requests restore trunk's cache.
+          # This keeps per-branch copies from evicting it from the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/trunk' }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@main
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_macos
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Download Boost
+        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      # TestApp is built with LLVM 12 against the common-3.0 SDK, as in
+      # HyperHLE's CI. These steps were removed in 49d9d48e.
+      - name: Try to get cached copy of LLVM
+        id: cache-llvm
+        uses: actions/cache@main
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_macOS_x64
+
+      - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
+        name: Download LLVM
+        run: curl -L -O "https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz"
+
+      - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
+        name: Extract LLVM
+        run: tar -xf clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz && mkdir tests/llvm && mv clang+llvm-12.0.0-x86_64-apple-darwin/* tests/llvm
+
+      - name: Get copy of common-3.0-sdk
+        run: cd tests && curl -L https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-macOS-universal.tar.gz | tar xzv
+
+      - name: Test
+        run: cargo test --target x86_64-apple-darwin
+
+      - name: sccache statistics
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
+
+  build-linux:
+    needs: [check-hyperhle-release]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Fat LTO with one codegen unit is mostly single-threaded and doubles the
+      # build time. Use it only for builds that become a GitHub release; every
+      # other run (pull requests, ordinary trunk pushes) uses thin LTO.
+      CARGO_PROFILE_RELEASE_LTO: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && 'fat' || 'thin' }}
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && '1' || '16' }}
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      SCCACHE_GHA_ENABLED: "true"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
       # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
       # https://gcc.gnu.org/gcc-15/porting_to.html#c23
       CFLAGS: -std=gnu17
@@ -213,6 +310,13 @@ jobs:
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@master
+        with:
+          # Only trunk saves; branches and pull requests restore trunk's cache.
+          # This keeps per-branch copies from evicting it from the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
 
       - name: Try to get cached copy of Boost
         id: cache-boost
@@ -245,6 +349,10 @@ jobs:
             exit 1
           }
 
+      - name: sccache statistics
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
+
       - name: Create bundle
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
 
@@ -267,9 +375,24 @@ jobs:
           if-no-files-found: error
 
   build-android:
+    needs: [check-hyperhle-release]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
+    env:
+      # Fat LTO with one codegen unit is mostly single-threaded and doubles the
+      # build time. Use it only for builds that become a GitHub release; every
+      # other run (pull requests, ordinary trunk pushes) uses thin LTO.
+      CARGO_PROFILE_RELEASE_LTO: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && 'fat' || 'thin' }}
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && '1' || '16' }}
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      SCCACHE_GHA_ENABLED: "true"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
 
     steps:  
     - name: Checkout HyperHLE
@@ -279,16 +402,21 @@ jobs:
         fetch-depth: 0
         fetch-tags: true
 
-    - name: Cache Rust build artifacts
-      uses: actions/cache@main
+    # Restore always, save only from trunk (see build-linux).
+    - name: Restore Rust build artifacts
+      id: cargo-cache
+      uses: actions/cache/restore@v4
       with:
         path: |
           ~/.cargo/registry
           ~/.cargo/git
           target
-        key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+        key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}-lto-${{ env.CARGO_PROFILE_RELEASE_LTO }}
         restore-keys: |
           ${{ runner.os }}-cargo-
+
+    - name: Set up sccache
+      uses: mozilla-actions/sccache-action@v0.0.9
           
     - name: Try to get cached copy of Boost  
       id: cache-boost  
@@ -465,6 +593,20 @@ jobs:
         name: HyperHLE_Android_AArch64  
         path: HyperHLE-Reborn.apk
 
+    - name: Save Rust build artifacts
+      if: github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' && steps.cargo-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
+    - name: sccache statistics
+      if: ${{ !cancelled() }}
+      run: sccache --show-stats
+
     - name: Publish trunk Android APK for in-app Software Update
       if: github.event_name == 'push' && github.ref == 'refs/heads/trunk'
       env:
@@ -510,8 +652,20 @@ jobs:
       matrix:
         sdk: ${{ fromJSON(inputs.capture_interface && '["iphoneos","iphonesimulator"]' || '["iphoneos"]') }}
     runs-on: ${{ inputs.capture_interface && 'macos-15-intel' || 'macos-latest' }}
+    timeout-minutes: 90
     env:
       HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
+      # Fat LTO with one codegen unit is mostly single-threaded and doubles the
+      # build time. Use it only for builds that become a GitHub release; every
+      # other run (pull requests, ordinary trunk pushes) uses thin LTO.
+      CARGO_PROFILE_RELEASE_LTO: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && 'fat' || 'thin' }}
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && '1' || '16' }}
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      SCCACHE_GHA_ENABLED: "true"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
 
     steps:
       - name: Checkout HyperHLE
@@ -561,6 +715,12 @@ jobs:
         with:
           key: ${{ matrix.sdk }}
           workspaces: ". -> build/rust-ios-native"
+          # Only trunk saves; branches and pull requests restore trunk's cache.
+          # This keeps per-branch copies from evicting it from the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
 
       - name: Try to get cached copy of Boost
         id: cache-boost
@@ -592,6 +752,10 @@ jobs:
             bash dev-scripts/ci-annotate-build.sh build.log || true
             exit 1
           }
+
+      - name: sccache statistics
+        if: ${{ !cancelled() }}
+        run: sccache --show-stats
 
       - name: Package the IPAs
         if: matrix.sdk == 'iphoneos'
@@ -679,8 +843,14 @@ jobs:
     needs: [check-hyperhle-release]
     if: ${{ !cancelled() }}
     runs-on: windows-2022
+    timeout-minutes: 60
     env:
       HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
+      # Fat LTO with one codegen unit is mostly single-threaded and doubles the
+      # build time. Use it only for builds that become a GitHub release; every
+      # other run (pull requests, ordinary trunk pushes) uses thin LTO.
+      CARGO_PROFILE_RELEASE_LTO: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && 'fat' || 'thin' }}
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && '1' || '16' }}
 
     steps:
     - name: Checkout HyperHLE
@@ -690,6 +860,9 @@ jobs:
         
     - name: Cache Rust build artifacts
       uses: Swatinem/rust-cache@master
+      with:
+        # Only trunk saves; branches and pull requests restore trunk's cache.
+        save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
 
     - name: Try to get cached copy of Boost  
       id: cache-boost  
@@ -785,11 +958,12 @@ jobs:
         run: ./dev-scripts/hyperhle-should-release.sh
 
   publish-hyperhle-release:
-    needs: [check-hyperhle-release, build-osx, build-linux, build-android, build-win, build-ios]
+    needs: [check-hyperhle-release, build-osx, test-macos, build-linux, build-android, build-win, build-ios]
     if: >-
       needs.check-hyperhle-release.result == 'success' &&
       needs.check-hyperhle-release.outputs.should_release == 'true' &&
       needs.build-osx.result == 'success' &&
+      needs.test-macos.result == 'success' &&
       needs.build-linux.result == 'success' &&
       needs.build-android.result == 'success' &&
       needs.build-win.result == 'success' &&
