@@ -408,6 +408,8 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         return None;
     }
 
+    crate::frameworks::uikit::ui_view::layout_windows_if_needed(env);
+
     // Advance any UIImageView frame animations before compositing.
     crate::frameworks::uikit::ui_view::ui_image_view::update_animations(env);
 
