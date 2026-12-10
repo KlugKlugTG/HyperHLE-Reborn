@@ -1,5 +1,8 @@
-use crate::objc::{autorelease, id, msg, nil, release, retain, HostObject};
-use crate::objc_classes;
+use crate::objc::{autorelease, id, msg, nil, release, retain, HostObject, NSZonePtr};
+use crate::{impl_HostObject_with_superclass, msg_super, objc_classes};
+
+use super::ca_animation::{kCAAnimationLinear, CAPropertyAnimationHostObject};
+use crate::frameworks::foundation::ns_string::get_static_str;
 
 // =====================================================================
 // HOST OBJECTS
@@ -43,15 +46,7 @@ pub(super) struct CASpringAnimationHostObject {
 
 #[derive(Default)]
 pub(super) struct CAKeyframeAnimationHostObject {
-    // CAAnimation & CAMediaTiming
-    duration: f64,
-    fill_mode: id,
-    delegate: id,
-    removed_on_completion: bool,
-    timing_function: id,
-
-    // CAPropertyAnimation
-    key_path: id,
+    superclass: CAPropertyAnimationHostObject,
     is_cumulative: bool,
     is_additive: bool,
     value_function: id,
@@ -70,7 +65,7 @@ pub(super) struct CAKeyframeAnimationHostObject {
 
 impl HostObject for CAValueFunctionHostObject {}
 impl HostObject for CASpringAnimationHostObject {}
-impl HostObject for CAKeyframeAnimationHostObject {}
+impl_HostObject_with_superclass!(CAKeyframeAnimationHostObject);
 
 // =====================================================================
 // CLASSES EXPORT
@@ -268,95 +263,32 @@ pub const CLASSES: crate::objc::ClassExports = objc_classes! {
     // -----------------------------------------------------------------
     // CAKeyframeAnimation (Updated)
     // -----------------------------------------------------------------
-    @implementation CAKeyframeAnimation : NSObject
-    + (id)alloc {
-        let host_object = Box::new(CAKeyframeAnimationHostObject {
-            duration: 0.0, fill_mode: nil, delegate: nil, removed_on_completion: true, timing_function: nil,
-            key_path: nil, is_cumulative: false, is_additive: false, value_function: nil,
-            values: nil, path: nil, key_times: nil, timing_functions: nil, calculation_mode: nil,
-            rotation_mode: nil, tension_values: nil, continuity_values: nil, bias_values: nil,
-        });
-        env.objc.alloc_object(this, host_object, &mut env.mem)
+    @implementation CAKeyframeAnimation : CAPropertyAnimation
+    + (id)allocWithZone:(NSZonePtr)_zone {
+        let host = CAKeyframeAnimationHostObject {
+            calculation_mode: get_static_str(env, kCAAnimationLinear),
+            ..Default::default()
+        };
+        env.objc.alloc_object(this, Box::new(host), &mut env.mem)
     }
 
-    + (id)animationWithKeyPath:(id)path {
-        let anim: id = msg![env; this alloc];
-        let anim: id = msg![env; anim init];
-        if path != nil { () = msg![env; anim setKeyPath:path]; }
-        autorelease(env, anim)
+    - (id)init {
+        let this: id = msg_super![env; this init];
+        () = msg![env; this setTimingFunction:nil];
+        this
     }
-
-    - (id)init { this }
 
     - (())dealloc {
-        let (
-            fill_mode, delegate, timing_function, key_path, value_function,
-            values, path, key_times, timing_functions, calculation_mode,
-            rotation_mode, tension_values, continuity_values, bias_values
-        ) = {
-            let host = env.objc.borrow::<CAKeyframeAnimationHostObject>(this);
-            (
-                host.fill_mode, host.delegate, host.timing_function, host.key_path, host.value_function,
-                host.values, host.path, host.key_times, host.timing_functions, host.calculation_mode,
-                host.rotation_mode, host.tension_values, host.continuity_values, host.bias_values
-            )
-        };
-
-        if fill_mode != nil { release(env, fill_mode); }
-        if delegate != nil { release(env, delegate); }
-        if timing_function != nil { release(env, timing_function); }
-        if key_path != nil { release(env, key_path); }
-        if value_function != nil { release(env, value_function); }
-        if values != nil { release(env, values); }
-        if path != nil { release(env, path); }
-        if key_times != nil { release(env, key_times); }
-        if timing_functions != nil { release(env, timing_functions); }
-        if calculation_mode != nil { release(env, calculation_mode); }
-        if rotation_mode != nil { release(env, rotation_mode); }
-        if tension_values != nil { release(env, tension_values); }
-        if continuity_values != nil { release(env, continuity_values); }
-        if bias_values != nil { release(env, bias_values); }
-
-        env.objc.dealloc_object(this, &mut env.mem)
-    }
-
-    // CAAnimation + CAPropertyAnimation
-    - (f64)duration { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).duration }
-    - (())setDuration:(f64)val { env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).duration = val; }
-
-    - (bool)isRemovedOnCompletion { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).removed_on_completion }
-    - (())setRemovedOnCompletion:(bool)val { env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).removed_on_completion = val; }
-
-    - (id)fillMode { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).fill_mode }
-    - (())setFillMode:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).fill_mode;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).fill_mode = val;
-        if old != nil { release(env, old); }
-    }
-
-    - (id)delegate { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).delegate }
-    - (())setDelegate:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).delegate;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).delegate = val;
-        if old != nil { release(env, old); }
-    }
-
-    - (id)timingFunction { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).timing_function }
-    - (())setTimingFunction:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).timing_function;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).timing_function = val;
-        if old != nil { release(env, old); }
-    }
-
-    - (id)keyPath { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).key_path }
-    - (())setKeyPath:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).key_path;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).key_path = val;
-        if old != nil { release(env, old); }
+        let host = env.objc.borrow::<CAKeyframeAnimationHostObject>(this);
+        let objects = [
+            host.value_function, host.values, host.path, host.key_times,
+            host.timing_functions, host.calculation_mode, host.rotation_mode,
+            host.tension_values, host.continuity_values, host.bias_values,
+        ];
+        for object in objects {
+            release(env, object);
+        }
+        msg_super![env; this dealloc]
     }
 
     - (bool)isCumulative { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).is_cumulative }
@@ -376,10 +308,12 @@ pub const CLASSES: crate::objc::ClassExports = objc_classes! {
     // CAKeyframeAnimation properties
     - (id)values { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).values }
     - (())setValues:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).values;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).values = val;
-        if old != nil { release(env, old); }
+        let copied: id = msg![env; val copy];
+        let old = std::mem::replace(
+            &mut env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).values,
+            copied,
+        );
+        release(env, old);
     }
 
     - (id)path { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).path }
@@ -392,58 +326,72 @@ pub const CLASSES: crate::objc::ClassExports = objc_classes! {
 
     - (id)keyTimes { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).key_times }
     - (())setKeyTimes:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).key_times;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).key_times = val;
-        if old != nil { release(env, old); }
+        let copied: id = msg![env; val copy];
+        let old = std::mem::replace(
+            &mut env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).key_times,
+            copied,
+        );
+        release(env, old);
     }
 
     - (id)timingFunctions { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).timing_functions }
     - (())setTimingFunctions:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).timing_functions;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).timing_functions = val;
-        if old != nil { release(env, old); }
+        let copied: id = msg![env; val copy];
+        let old = std::mem::replace(
+            &mut env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).timing_functions,
+            copied,
+        );
+        release(env, old);
     }
 
     - (id)calculationMode { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).calculation_mode }
     - (())setCalculationMode:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).calculation_mode;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).calculation_mode = val;
-        if old != nil { release(env, old); }
+        let copied: id = msg![env; val copy];
+        let old = std::mem::replace(
+            &mut env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).calculation_mode,
+            copied,
+        );
+        release(env, old);
     }
 
     - (id)rotationMode { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).rotation_mode }
     - (())setRotationMode:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).rotation_mode;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).rotation_mode = val;
-        if old != nil { release(env, old); }
+        let copied: id = msg![env; val copy];
+        let old = std::mem::replace(
+            &mut env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).rotation_mode,
+            copied,
+        );
+        release(env, old);
     }
 
     - (id)tensionValues { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).tension_values }
     - (())setTensionValues:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).tension_values;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).tension_values = val;
-        if old != nil { release(env, old); }
+        let copied: id = msg![env; val copy];
+        let old = std::mem::replace(
+            &mut env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).tension_values,
+            copied,
+        );
+        release(env, old);
     }
 
     - (id)continuityValues { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).continuity_values }
     - (())setContinuityValues:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).continuity_values;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).continuity_values = val;
-        if old != nil { release(env, old); }
+        let copied: id = msg![env; val copy];
+        let old = std::mem::replace(
+            &mut env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).continuity_values,
+            copied,
+        );
+        release(env, old);
     }
 
     - (id)biasValues { env.objc.borrow::<CAKeyframeAnimationHostObject>(this).bias_values }
     - (())setBiasValues:(id)val {
-        let old = env.objc.borrow::<CAKeyframeAnimationHostObject>(this).bias_values;
-        if val != nil { retain(env, val); }
-        env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).bias_values = val;
-        if old != nil { release(env, old); }
+        let copied: id = msg![env; val copy];
+        let old = std::mem::replace(
+            &mut env.objc.borrow_mut::<CAKeyframeAnimationHostObject>(this).bias_values,
+            copied,
+        );
+        release(env, old);
     }
     @end
 

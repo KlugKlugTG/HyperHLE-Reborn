@@ -718,7 +718,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)createDirectoryAtPath:(id)path
   withIntermediateDirectories:(bool)with_intermediates
-                 attributes:(id)_attributes
+                 attributes:(id)attributes
                         error:(MutPtr<id>)error {
     if path.is_null() {
         if !error.is_null() {
@@ -774,8 +774,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     match res {
         Ok(()) => {
-            log_dbg!("createDirectoryAtPath {} => true", path_str);
-            true
+            msg![env; this setAttributes:attributes ofItemAtPath:path error:error]
         }
         Err(err) => {
             // Мягкий фоллбэк: если папки нет, но игра все равно в наглую лезет
@@ -791,7 +790,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                 log!("Note: createDirectoryAtPath {} encountered NonexistentParentDir. Forcing create_dir_all to build missing lazy sandbox structures.", path_str);
 
                 if env.fs.create_dir_all(guest_path).is_ok() {
-                    return true;
+                    return msg![env; this setAttributes:attributes ofItemAtPath:path error:error];
                 }
             }
 
@@ -1164,8 +1163,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     let size_key = get_static_str(env, NSFileSize);
     () = msg![env; dict setObject:size_num forKey:size_key];
 
-    let perms = if is_dir { 0o755 } else { 0o644 };
-    let perms_num: id = msg_class![env; NSNumber numberWithUnsignedInt:perms];
+    let (perms, _) = env.fs.mode_and_owner(&guest_path).unwrap();
+    let perms_num: id = msg_class![env; NSNumber numberWithUnsignedInt:(u32::from(perms))];
     let perms_key = get_static_str(env, NSFilePosixPermissions);
     () = msg![env; dict setObject:perms_num forKey:perms_key];
 
@@ -1212,22 +1211,35 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, dict_imm)
 }
 
-- (bool)setAttributes:(id)_attributes
+- (bool)setAttributes:(id)attributes
          ofItemAtPath:(id)path
                 error:(MutPtr<id>)error {
-    // Setting attributes is not fully supported, but we claim success if file
-    // exists
-    let exists: bool = msg![env; this fileExistsAtPath:path];
-    if !exists {
+    let key = get_static_str(env, NSFilePosixPermissions);
+    let value: id = msg![env; attributes objectForKey:key];
+    let path = ns_string::to_rust_string(env, path);
+    let guest_path = GuestPath::new(&path);
+    let result = if value == nil {
+        env.fs.resolve_case_insensitive_path(guest_path)
+            .map(|_| ())
+            .ok_or(FsError::DoesNotExist)
+    } else {
+        let mode: u32 = msg![env; value unsignedIntValue];
+        env.fs.set_mode(guest_path, mode as u16)
+    };
+    if let Err(failure) = result {
         if !error.is_null() {
             let domain = get_static_str(env, NSCocoaErrorDomain);
-            let ns_error = msg_class![env; NSError alloc];
-            let ns_error = msg![env; ns_error initWithDomain:domain code:NSFileReadNoSuchFileError userInfo:nil];
+            let code = match failure {
+                FsError::DoesNotExist => NSFileReadNoSuchFileError,
+                _ => 513, // NSFileWriteNoPermissionError
+            };
+            let ns_error: id = msg_class![env; NSError errorWithDomain:domain code:code userInfo:nil];
             env.mem.write(error, ns_error);
         }
-        return false;
+        false
+    } else {
+        true
     }
-    true
 }
 
 // MARK: - Retrieving File Contents

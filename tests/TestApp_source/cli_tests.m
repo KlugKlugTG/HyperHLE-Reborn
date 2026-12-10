@@ -13,8 +13,10 @@
 #include <CoreFoundation/CFNumber.h>
 #include <CoreFoundation/CFRunLoop.h>
 #include <CoreFoundation/CFString.h>
+#include <CoreFoundation/CFTimeZone.h>
 #include <CoreFoundation/CFURL.h>
 #include <CoreFoundation/CFURLAccess.h>
+#include <CoreFoundation/CFUUID.h>
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <dlfcn.h>
@@ -28,6 +30,7 @@
 #include <mach/kern_return.h>
 #include <mach/mach_time.h>
 #include <mach/thread_info.h>
+#include <malloc/malloc.h>
 #include <math.h>
 #include <pthread.h>
 #include <semaphore.h>
@@ -220,8 +223,24 @@ int test_UIApplication_subclass_storage(void) {
 - (void)setDelegate:(id)delegate;
 - (void)insertText:(NSString *)text;
 - (NSString *)text;
+- (void)setText:(NSString *)text;
+- (void)selectAll:(id)sender;
 - (BOOL)isEditing;
 @end
+
+// A field's value is still readable if an editing-ended callback replaces it.
+static int test_UITextField_text_snapshot_and_selection(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UITextField *field = [[UITextField alloc] initWithFrame:(CGRect){{0, 0}, {160, 22}}];
+  [field insertText:@"first"];
+  NSString *snapshot = [field text];
+  [field selectAll:nil];
+  [field insertText:@"second"];
+  int result = [snapshot isEqual:@"first"] && [[field text] isEqual:@"second"] ? 0 : -1;
+  [field release];
+  [pool drain];
+  return result;
+}
 
 @interface UIAlertView : UIView
 - (instancetype)initWithTitle:(NSString *)title
@@ -3260,19 +3279,26 @@ int test_pthread_mutex_recursive_trylock() {
   return 0;
 }
 
-int second_thread_thread_size_res = -1;
+static int second_thread_stack_res = -1;
+
+static int check_thread_stack(size_t expected_size) {
+  pthread_t thread = pthread_self();
+  size_t size = pthread_get_stacksize_np(thread);
+  uintptr_t top = (uintptr_t)pthread_get_stackaddr_np(thread);
+  uintptr_t frame = (uintptr_t)__builtin_frame_address(0);
+  return size == expected_size && top % getpagesize() == 0 &&
+                 frame >= top - size && frame < top
+             ? 0
+             : -1;
+}
 
 void *second_thread(void *arg) {
-  size_t stack_size = pthread_get_stacksize_np(pthread_self());
-  if (stack_size == 512 * 1024) {
-    second_thread_thread_size_res = 0;
-  }
+  second_thread_stack_res = check_thread_stack(512 * 1024);
   return NULL;
 }
 
 int test_pthread_get_stacksize_np() {
-  size_t stack_size = pthread_get_stacksize_np(pthread_self());
-  if (stack_size != 1024 * 1024 - getpagesize()) {
+  if (check_thread_stack(1024 * 1024 - getpagesize()) != 0) {
     return -1;
   }
 
@@ -3281,7 +3307,7 @@ int test_pthread_get_stacksize_np() {
     return -2;
   if (pthread_join(p, NULL) != 0)
     return -3;
-  if (second_thread_thread_size_res != 0)
+  if (second_thread_stack_res != 0)
     return -4;
 
   return 0;
@@ -7858,6 +7884,293 @@ int test_NSNotificationCenter_addObserver_nilName_removeObserver() {
   return 0;
 }
 
+// https://developer.apple.com/documentation/corefoundation/kcftimezonesystemtimezonedidchangenotification
+static int test_CFTimeZone_notification_name(void) {
+  CFStringRef name = kCFTimeZoneSystemTimeZoneDidChangeNotification;
+  return name && CFEqual(name, CFSTR("kCFTimeZoneSystemTimeZoneDidChangeNotification"))
+             ? 0
+             : -1;
+}
+
+// https://developer.apple.com/documentation/corefoundation/cfuuidcreatestring(_:_:)
+static int test_CFUUIDCreateString_ownership(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  CFUUIDRef uuid = CFUUIDCreate(kCFAllocatorDefault);
+  CFStringRef text = CFUUIDCreateString(kCFAllocatorDefault, uuid);
+  CFRelease(uuid);
+  [pool drain];
+  int result = text && CFStringGetLength(text) == 36 ? 0 : -1;
+  if (text)
+    CFRelease(text);
+  return result;
+}
+
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/posix_memalign.3.html
+static int test_aligned_heap_allocations(void) {
+  const size_t alignment = 16 * 1024;
+  const size_t size = 837;
+  void *memory = NULL;
+  if (posix_memalign(&memory, alignment, size) || !memory)
+    return -1;
+  if ((uintptr_t)memory % alignment || malloc_size(memory) < size) {
+    free(memory);
+    return -2;
+  }
+  memset(memory, 0xa5, size);
+  free(memory);
+
+  malloc_zone_t *zone = malloc_default_zone();
+  memory = malloc_zone_memalign(zone, alignment, size);
+  if (!memory)
+    return -3;
+  if ((uintptr_t)memory % alignment || malloc_size(memory) < size) {
+    malloc_zone_free(zone, memory);
+    return -4;
+  }
+  memset(memory, 0x5a, size);
+  malloc_zone_free(zone, memory);
+  return 0;
+}
+
+@interface LayerTextProbe : UILabel {
+@public
+  unsigned drawings;
+}
+@end
+
+@implementation LayerTextProbe
+- (void)drawRect:(CGRect)rect {
+  ++drawings;
+  [super drawRect:rect];
+}
+@end
+
+// https://developer.apple.com/documentation/quartzcore/calayerdelegate/draw(_:in:)
+static int test_label_layer_draws_text(void) {
+  LayerTextProbe *label = [[LayerTextProbe alloc]
+      initWithFrame:(CGRect){{0, 0}, {100, 30}}];
+  [label setText:@"Draw text"];
+  [label setTextColor:[UIColor blackColor]];
+  [[label layer] displayIfNeeded];
+  int result = label->drawings == 1 ? 0 : -1;
+  unsigned char pixels[100 * 30 * 4] = {0};
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  CGContextRef context = CGBitmapContextCreate(
+      pixels, 100, 30, 8, 100 * 4, space, kCGImageAlphaPremultipliedLast);
+  [[label layer] renderInContext:context];
+  CGContextRelease(context);
+  CGColorSpaceRelease(space);
+  [label release];
+  if (result != 0)
+    return result;
+  size_t painted = 0;
+  for (size_t i = 3; i < sizeof pixels; i += 4)
+    painted += pixels[i] != 0;
+  if (painted == 0 || painted == 100 * 30) {
+    fprintf(stderr, "Unexpected label pixel coverage: %zu of 3000\n", painted);
+    return -2;
+  }
+  return 0;
+}
+
+// A snapshot stays in the receiver's coordinate space and preserves the row
+// order of image contents when rendered through a UIKit image context.
+static int test_layer_snapshot_coordinates(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  unsigned char rows[] = {255, 0, 0, 255, 0, 0, 255, 255};
+  CGContextRef strip = CGBitmapContextCreate(
+      rows, 1, 2, 8, 4, space, kCGImageAlphaPremultipliedLast);
+  CGImageRef image = CGBitmapContextCreateImage(strip);
+  CGContextRelease(strip);
+
+  CGRect bounds = {{0, 0}, {8, 8}};
+  UIView *view = [[UIView alloc] initWithFrame:(CGRect){{42, 60}, {8, 8}}];
+  CALayer *tile = [[CALayer alloc] init];
+  [tile setFrame:(CGRect){{1, 2}, {4, 4}}];
+  [tile setContents:(id)image];
+  [[view layer] addSublayer:tile];
+
+  UIGraphicsBeginImageContextWithOptions(bounds.size, NO, 2);
+  [[view layer] renderInContext:UIGraphicsGetCurrentContext()];
+  UIImage *snapshot = UIGraphicsGetImageFromCurrentImageContext();
+  UIGraphicsEndImageContext();
+  UIGraphicsBeginImageContextWithOptions(bounds.size, YES, 2);
+  [snapshot drawInRect:bounds];
+  UIImage *redrawn = UIGraphicsGetImageFromCurrentImageContext();
+  UIGraphicsEndImageContext();
+  CGImageRelease(image);
+  [tile release];
+  [view release];
+  int result = 0;
+  CGImageRef snapshotImage = [redrawn CGImage];
+  CGSize snapshotSize = [snapshot size];
+  if (snapshotSize.width != 8 || snapshotSize.height != 8 ||
+      CGImageGetWidth(snapshotImage) != 16 || CGImageGetHeight(snapshotImage) != 16) {
+    result = -1;
+  } else {
+    // Normalize every platform's image format into known RGBA bytes.
+    unsigned char pixels[16 * 16 * 4] = {0};
+    CGContextRef target = CGBitmapContextCreate(
+        pixels, 16, 16, 8, 16 * 4, space, kCGImageAlphaPremultipliedLast);
+    CGContextDrawImage(target, (CGRect){{0, 0}, {16, 16}}, snapshotImage);
+    CGContextRelease(target);
+    unsigned char *top = &pixels[(5 * 16 + 4) * 4];
+    unsigned char *bottom = &pixels[(10 * 16 + 4) * 4];
+    if (top[0] < 220 || top[2] > 35 || bottom[2] < 220 || bottom[0] > 35)
+      result = -2;
+  }
+  CGColorSpaceRelease(space);
+  [pool drain];
+  return result;
+}
+
+@interface ButtonFactoryProbe : UIButton
+- (int)probe;
+@end
+
+@implementation ButtonFactoryProbe
+- (int)probe {
+  return 42;
+}
+@end
+
+// https://developer.apple.com/documentation/uikit/uibutton/init(type:)
+static int test_button_factory_uses_receiver(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  ButtonFactoryProbe *button =
+      [ButtonFactoryProbe buttonWithType:UIButtonTypeCustom];
+  int result = [button isKindOfClass:[ButtonFactoryProbe class]] &&
+                       [button probe] == 42
+                   ? 0
+                   : -1;
+  [pool drain];
+  return result;
+}
+
+// https://developer.apple.com/documentation/quartzcore/cakeyframeanimation
+static int test_keyframe_animation_inherits_timing(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  CAKeyframeAnimation *animation =
+      [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+  [animation setBeginTime:2.5];
+  [animation setRepeatCount:3];
+  NSMutableArray *values = [NSMutableArray array];
+  [values addObject:[NSNumber numberWithInt:0]];
+  [animation setValues:values];
+  [values addObject:[NSNumber numberWithInt:1]];
+  int result = [animation beginTime] == 2.5 && [animation repeatCount] == 3 &&
+                       [[animation values] count] == 1
+                   ? 0
+                   : -1;
+  [pool drain];
+  return result;
+}
+
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
+static int test_sandbox_file_permissions(void) {
+  char directory[1024], file[1024];
+  const char *tmp = getenv("TMPDIR");
+  if (!tmp || snprintf(directory, sizeof directory, "%s/modes-%d", tmp, getpid()) >= sizeof directory ||
+      snprintf(file, sizeof file, "%s/data", directory) >= sizeof file)
+    return -1;
+  mode_t old_mask = umask(0027);
+  int result = 0, fd = -1;
+  struct stat info;
+  if (mkdir(directory, 0777) != 0 || lstat(directory, &info) != 0 ||
+      (info.st_mode & 0777) != 0750 || info.st_uid != geteuid())
+    result = -2;
+  else if ((fd = open(file, O_RDWR | O_CREAT | O_EXCL, 0666)) < 0 ||
+           fstat(fd, &info) != 0 || (info.st_mode & 0777) != 0640 ||
+           info.st_uid != geteuid() || info.st_nlink != 1)
+    result = -3;
+  else if (chmod(file, 0600) != 0 || fstat(fd, &info) != 0 ||
+           (info.st_mode & 0777) != 0600)
+    result = -4;
+  else if (fchmod(fd, 0400) != 0 || lstat(file, &info) != 0 ||
+           (info.st_mode & 0777) != 0400)
+    result = -5;
+  if (fd >= 0)
+    close(fd);
+  unlink(file);
+  rmdir(directory);
+  umask(old_mask);
+  return result;
+}
+
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/dup.2.html
+static int test_stdio_descriptor_redirection(void) {
+  int ends[2];
+  if (pipe(ends) != 0)
+    return -1;
+  int saved = dup(STDERR_FILENO);
+  int flags = fcntl(ends[1], F_GETFL);
+  int result = 0;
+  struct stat info;
+  struct timeval timeout = {0};
+  fd_set writable;
+  FD_ZERO(&writable);
+  FD_SET(STDERR_FILENO, &writable);
+  if (saved < 0 || dup2(ends[1], STDERR_FILENO) != STDERR_FILENO)
+    result = -2;
+  else if (flags < 0 || fstat(STDERR_FILENO, &info) != 0 ||
+           !S_ISFIFO(info.st_mode) || isatty(STDERR_FILENO) ||
+           select(STDERR_FILENO + 1, NULL, &writable, NULL, &timeout) != 1 ||
+           !FD_ISSET(STDERR_FILENO, &writable))
+    result = -3;
+  else if (fcntl(ends[1], F_SETFL, flags | O_NONBLOCK) != 0 ||
+           !(fcntl(STDERR_FILENO, F_GETFL) & O_NONBLOCK) ||
+           fcntl(ends[1], F_SETFD, FD_CLOEXEC) != 0 ||
+           fcntl(STDERR_FILENO, F_GETFD) != 0)
+    result = -4;
+  else if (fprintf(stderr, "%s:%d", "pipe", 42) != 7 ||
+           fwrite("!", 1, 1, stderr) != 1 || fflush(stderr) != 0)
+    result = -5;
+
+  if (saved >= 0) {
+    if (dup2(saved, STDERR_FILENO) != STDERR_FILENO)
+      result = -6;
+    close(saved);
+  }
+  close(ends[1]);
+  char buffer[8];
+  if (result == 0 &&
+      (read(ends[0], buffer, sizeof buffer) != sizeof buffer ||
+       memcmp(buffer, "pipe:42!", sizeof buffer) != 0 ||
+       read(ends[0], buffer, 1) != 0))
+    result = -7;
+  close(ends[0]);
+  return result;
+}
+
+static void *write_after_yield(void *argument) {
+  int fd = *(int *)argument;
+  usleep(10000);
+  write(fd, "x", 1);
+  close(fd);
+  return NULL;
+}
+
+static int test_pipe_blocking_read(void) {
+  int ends[2];
+  if (pipe(ends) != 0)
+    return -1;
+  pthread_t writer;
+  if (pthread_create(&writer, NULL, write_after_yield, &ends[1]) != 0) {
+    close(ends[0]);
+    close(ends[1]);
+    return -2;
+  }
+  char byte;
+  int result = read(ends[0], &byte, 1) == 1 && byte == 'x' &&
+                       read(ends[0], &byte, 1) == 0
+                   ? 0
+                   : -3;
+  pthread_join(writer, NULL);
+  close(ends[0]);
+  return result;
+}
+
 // clang-format off
 // The tests re-ported from the post-merge commits of PR #259 sit after the
 // FUNC_DEF table, so they have to be declared before it, like they were
@@ -8213,6 +8526,14 @@ struct {
     FUNC_DEF(test_CFURL),
     FUNC_DEF(test_CFHost_result_ownership),
     FUNC_DEF(test_CFBitVector_operations),
+    FUNC_DEF(test_UITextField_text_snapshot_and_selection),
+    FUNC_DEF(test_CFTimeZone_notification_name),
+    FUNC_DEF(test_CFUUIDCreateString_ownership),
+    FUNC_DEF(test_aligned_heap_allocations),
+    FUNC_DEF(test_label_layer_draws_text),
+    FUNC_DEF(test_layer_snapshot_coordinates),
+    FUNC_DEF(test_button_factory_uses_receiver),
+    FUNC_DEF(test_keyframe_animation_inherits_timing),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),
@@ -8291,6 +8612,9 @@ struct {
     FUNC_DEF(test_CFRunLoopContainsTimer),
     FUNC_DEF(test_CFURLCreatePropertyFromResource),
     FUNC_DEF(test_stat_inode_identifies_file),
+    FUNC_DEF(test_sandbox_file_permissions),
+    FUNC_DEF(test_stdio_descriptor_redirection),
+    FUNC_DEF(test_pipe_blocking_read),
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
     FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),

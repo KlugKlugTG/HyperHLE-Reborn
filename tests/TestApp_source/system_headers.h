@@ -125,6 +125,10 @@ SEL sel_registerName(const char *name);
 - (BOOL)isEqualToArray:(NSArray *)otherArray;
 @end
 
+@interface NSMutableArray<ObjectType> : NSArray<ObjectType>
+- (void)addObject:(ObjectType)object;
+@end
+
 @interface NSDictionary<KeyType, ObjectType> : NSObject
 + (instancetype)dictionaryWithObjects:(NSArray<ObjectType> *)objects
                               forKeys:(NSArray<KeyType> *)keys;
@@ -376,6 +380,7 @@ void CGContextRelease(CGContextRef c);
 void CGContextSetRGBFillColor(CGContextRef c, CGFloat r, CGFloat g, CGFloat b,
                               CGFloat a);
 void CGContextFillRect(CGContextRef c, CGRect rect);
+void CGContextDrawImage(CGContextRef c, CGRect rect, CGImageRef image);
 
 typedef enum {
   kCGBlendModeNormal,
@@ -423,7 +428,9 @@ CFTimeInterval CACurrentMediaTime();
 - (CFTimeInterval)duration;
 - (void)setDuration:(CFTimeInterval)duration;
 - (void)setBeginTime:(CFTimeInterval)beginTime;
+- (CFTimeInterval)beginTime;
 - (void)setRepeatCount:(float)repeatCount;
+- (float)repeatCount;
 - (void)setAutoreverses:(bool)autoreverses;
 @end
 @interface CAPropertyAnimation : CAAnimation
@@ -433,9 +440,15 @@ CFTimeInterval CACurrentMediaTime();
 - (void)setFromValue:(id)value;
 - (void)setToValue:(id)value;
 @end
+@interface CAKeyframeAnimation : CAPropertyAnimation
+- (NSArray *)values;
+- (void)setValues:(NSArray *)values;
+@end
 @interface CALayer : NSObject
 - (CGFloat)contentsScale;
 - (void)setContents:(id)contents;
+- (void)addSublayer:(CALayer *)layer;
+- (void)displayIfNeeded;
 - (void)renderInContext:(CGContextRef)context;
 - (void)setAffineTransform:(CGAffineTransform)transform;
 - (void)setAnchorPoint:(CGPoint)point;
@@ -479,6 +492,7 @@ typedef enum {
 } UITextAlignment;
 
 typedef enum {
+  UIButtonTypeCustom = 0,
   UIButtonTypeRoundedRect = 1,
 } UIButtonType;
 
@@ -551,6 +565,7 @@ typedef enum {
 - (void)removeFromSuperview;
 - (NSArray<UIView *> *)subviews;
 - (void)layoutSubviews;
+- (void)drawRect:(CGRect)rect;
 - (void)setBackgroundColor:(UIColor *)color;
 - (CGFloat)alpha;
 - (void)setAlpha:(CGFloat)alpha;
@@ -573,7 +588,14 @@ typedef enum {
 @interface UIImage : NSObject
 + (instancetype)imageWithCGImage:(CGImageRef)cgImage;
 + (instancetype)imageNamed:(NSString *)name;
+- (CGImageRef)CGImage;
+- (CGSize)size;
+- (void)drawInRect:(CGRect)rect;
 @end
+void UIGraphicsBeginImageContextWithOptions(CGSize size, BOOL opaque, CGFloat scale);
+CGContextRef UIGraphicsGetCurrentContext(void);
+UIImage *UIGraphicsGetImageFromCurrentImageContext(void);
+void UIGraphicsEndImageContext(void);
 @interface UIImageView : UIView
 - (void)setImage:(UIImage *)image;
 @end

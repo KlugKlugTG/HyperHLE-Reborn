@@ -677,6 +677,7 @@ pub(super) fn send_event_to_views(env: &mut Environment, window: id, event: id) 
                 release(env, deliver);
             }
             UITouchPhaseCancelled => {
+                super::ui_gesture_recognizer::touches_cancelled(env, view, touches);
                 () = msg![env; view touchesCancelled:touches withEvent:event];
             }
             _ => {}

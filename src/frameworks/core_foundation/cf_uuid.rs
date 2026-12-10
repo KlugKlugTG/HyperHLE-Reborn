@@ -12,7 +12,7 @@ use crate::frameworks::core_foundation::{CFRelease, CFRetain, CFTypeRef};
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string;
 use crate::mem::SafeRead;
-use crate::objc::{autorelease, nil, objc_classes, ClassExports, HostObject};
+use crate::objc::{nil, objc_classes, ClassExports, HostObject};
 use crate::Environment;
 
 pub type CFUUIDRef = CFTypeRef;
@@ -259,10 +259,8 @@ fn CFUUIDCreateString(
     }
     let bytes = env.objc.borrow::<CFUUIDHostObject>(uuid);
     let s = bytes_to_string(&bytes.bytes);
-    let ns = ns_string::from_rust_string(env, s);
-    // CFCreateString returns +1; autorelease so callers that CFRelease it
-    // and callers that don't both work safely.
-    autorelease(env, ns)
+    // The caller owns the result under the Core Foundation Create Rule.
+    ns_string::from_rust_string(env, s)
 }
 
 // 2. Return a CGRect (16 bytes) which already implements GuestRet

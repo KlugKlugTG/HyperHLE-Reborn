@@ -124,9 +124,8 @@ pub(in crate::frameworks::uikit) fn layout_oriented_view(
         let orientation = ui_orientation::for_device(pose);
         () = msg![env; controller willAnimateRotationToInterfaceOrientation:orientation duration:duration];
     }
-    () = msg![env; controller viewWillLayoutSubviews];
-    () = msg![env; view layoutSubviews];
-    () = msg![env; controller viewDidLayoutSubviews];
+    () = msg![env; view setNeedsLayout];
+    () = msg![env; view layoutIfNeeded];
     if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
         log!("ROTATION-DIAG root view {view:?} orientation={pose:?} bounds={bounds:?} transform={transform:?}");
     }
@@ -245,13 +244,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         list,
     );
     msg_super![env; this dealloc]
-}
-
-- (())layoutIfNeeded {
-    log_dbg!("[(UIWindow*){:?} layoutIfNeeded]", this);
-    // Честная реализация: немедленно форсируем пересчет layout'а,
-    // отправляя сообщение layoutSubviews самому себе (наследуется от UIView)
-    () = msg![env; this layoutSubviews];
 }
 
 // Permissive hit-testing for the application window.

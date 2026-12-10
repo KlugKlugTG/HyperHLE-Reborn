@@ -796,9 +796,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if is_full_screen(style) {
         ui_orientation::full_screen_presented(env, window, animated);
     }
-    () = msg![env; modal_vc viewWillLayoutSubviews];
-    () = msg![env; modal_view layoutSubviews];
-    () = msg![env; modal_vc viewDidLayoutSubviews];
+    () = msg![env; modal_view layoutIfNeeded];
     () = msg![env; modal_vc viewDidAppear:animated];
     env.objc
         .borrow_mut::<UIViewControllerHostObject>(modal_vc)
