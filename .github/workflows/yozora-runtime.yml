@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: 34d955cdc3942757ac153eb7a5ee7778c4960994
+          ref: fd1986738763abd2499d371c54efb011cb4be62d
           fetch-depth: 0
           fetch-tags: true
 
@@ -226,6 +226,14 @@ jobs:
           print('HTTP page palette:', colors.most_common(10))
           assert colors[(208, 233, 255)] > 10000, 'Blue fixture tiles changed color'
           assert colors[(19, 32, 50)] > 100, 'Dark fixture lettering changed color'
+          green, red = (18, 200, 80), (244, 65, 50)
+          for name in ('step12', 'step14'):
+              frame = Image.open(f'evidence/ui/{name}.png').convert('RGB')
+              assert frame.getpixel((620, 50)) == green, f'Green header missing in {name}'
+              assert frame.getpixel((620, 210)) == red, f'Red confirmation band missing in {name}'
+          tab = Image.open('evidence/ui/step13.png').convert('RGB')
+          assert tab.getpixel((275, 250)) == green, 'Green header missing from top of preview'
+          assert tab.getpixel((275, 315)) == red, 'Red band missing below preview header'
           PY
           for shot in step04 step05 step06 step07 step08 step12 step14 step18 step24; do
             convert "evidence/ui/$shot.png" -crop 100%x73%+0+0 +repage "$RUNNER_TEMP/$shot.png"
@@ -236,16 +244,19 @@ jobs:
           grep -i 'Second Page' evidence/step06-body.txt
           grep -i 'HyperHLE HTTP\|Section 0' evidence/step07-body.txt
           grep -i 'Second Page' evidence/step08-body.txt
-          grep -i 'Form received' evidence/step12-body.txt
           grep -F 'GET /submitted.html?query=browsercheck HTTP/' evidence/http.log
-          grep -i 'Form received' evidence/ui/step13.txt
-          grep -i 'Form received' evidence/step14-body.txt
+          for shot in step12 step14; do
+            convert "evidence/ui/$shot.png" -crop 90%x16%+0+0 +repage -colorspace gray -threshold 34% \
+              "$RUNNER_TEMP/$shot-confirmation.png"
+            tesseract "$RUNNER_TEMP/$shot-confirmation.png" stdout --psm 7 | grep -i 'Form received'
+          done
           grep -i 'This domain is for use in' evidence/step18-body.txt
           grep -Ei 'Sign in|IMAGES|Google' evidence/step24-body.txt
       - name: Record guest navigation times
         if: always()
         run: |
           grep -E 'nav: (committed|finished)|yozora: \[.*\] (Загрузка…|Готово|Google|Example Domain|HyperHLE HTTP|Second Page|Form received)' evidence/ui/emulator.log | tee evidence/guest-network.txt
+          awk '/nav: committed www.google.com/{committed=1} committed && /nav: finished/{finished=1} END{exit !finished}' evidence/guest-network.txt
       - name: Capture strict guest failure
         if: always()
         run: |
