@@ -1,0 +1,246 @@
+name: Build HyperHLE for Linux
+
+# A dedicated Linux pipeline, for people who run HyperHLE on a Linux box
+# (including cloud sandboxes such as Zo Computer) instead of macOS or
+# Android. It complements `HyperHLE_release.yml`: that one builds only the
+# x86_64 release bundle, this one builds every combination we can support
+# and, in addition, the debug build that is handy for local debugging.
+#
+#   * architectures: x86_64 (ubuntu-latest) and aarch64 (ubuntu-24.04-arm)
+#   * profiles: release (stripped, fast) and debug (symbols, asserts)
+#   * smoke test: both builds are actually started under a virtual display,
+#     so a broken bundle or a missing shared library fails here and not on
+#     the machine of whoever downloads the artifact
+#   * release: tag pushes (and an explicit input) attach the bundles to a
+#     GitHub release, so a Linux user can download a ready-to-run tarball
+#
+# The aarch64 job needs the hosted ARM runners, which GitHub provides for
+# public repositories. If they are ever unavailable, the x86_64 jobs still
+# run and only the ARM entries fail.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Attach the Linux bundles to the trunk-latest release
+        type: boolean
+        default: false
+  push:
+    branches: [ "trunk" ]
+    tags: [ "**" ]
+  pull_request:
+    branches: [ "trunk" ]
+
+env:
+  CARGO_TERM_COLOR: always
+  # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+  # https://gcc.gnu.org/gcc-15/porting_to.html#c23
+  CFLAGS: -std=gnu17
+  # OpenAL Soft's static build uses std::atomic operations that the bundled
+  # build scripts do not link against libatomic. Without this, linking fails.
+  RUSTFLAGS: -C link-arg=-latomic
+
+concurrency:
+  # One run per branch and matrix entry: a new push cancels the old run of
+  # the same target instead of letting it finish and burn minutes.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ matrix.runner }}-${{ matrix.profile }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux:
+    name: Linux ${{ matrix.arch }} (${{ matrix.profile }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+        profile: [ release, debug ]
+
+    steps:
+      - name: Checkout HyperHLE
+        uses: actions/checkout@main
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install Linux build dependencies
+        # SDL2 and openal-soft are built from source (the `static` feature
+        # uses the `bundled` SDL2 build), so the development headers for the
+        # audio, video and input backends they detect must be present.
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential \
+            pkg-config \
+            libasound2-dev \
+            libpulse-dev \
+            libsndio-dev \
+            libdbus-1-dev \
+            libudev-dev \
+            libx11-dev \
+            libxext-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libxss-dev \
+            libxxf86vm-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            wayland-protocols \
+            libgl1-mesa-dev \
+            libegl1-mesa-dev
+
+      - name: Install runtime dependencies for the smoke test
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            xvfb \
+            xauth \
+            libgl1-mesa-dri \
+            libglu1-mesa
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@master
+        with:
+          # The two profiles and the two architectures must not share a
+          # target directory, otherwise cargo throws everything away.
+          key: ${{ matrix.arch }}-${{ matrix.profile }}
+          cache-on-failure: true
+
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@main
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux_${{ matrix.arch }}
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Download Boost
+        run: curl -L -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build
+        # The interesting part of a failed build is republished as
+        # annotations, because job logs are not reachable from every
+        # environment (see dev-scripts/ci-annotate-build.sh).
+        run: |
+          set -o pipefail
+          if [ "${{ matrix.profile }}" = "release" ]; then
+            cargo build --release 2>&1 | tee build.log
+          else
+            cargo build 2>&1 | tee build.log
+          fi || {
+            bash dev-scripts/ci-annotate-build.sh build.log || true
+            exit 1
+          }
+
+      - name: Unit tests
+        if: ${{ matrix.profile == 'debug' && matrix.arch == 'x86_64' }}
+        run: |
+          set -o pipefail
+          cargo test --features aarch64 "aarch64::" 2>&1 | tee test.log || {
+            bash dev-scripts/ci-annotate-build.sh test.log || true
+            exit 1
+          }
+
+      - name: Create bundle
+        run: |
+          set -eu
+          if [ "${{ matrix.profile }}" = "release" ]; then
+            binary=../target/release/HyperHLE
+          else
+            binary=../target/debug/HyperHLE
+          fi
+          cd dev-scripts
+          ./make-linux-bundle.sh "$binary"
+          mv HyperHLE_linux_bundle "../HyperHLE_linux_${{ matrix.arch }}_${{ matrix.profile }}"
+
+      - name: Smoke test
+        # Start the real binary under a virtual display. `--info` prints the
+        # version and exits, which proves that the bundle, the dynamic
+        # loader and the graphics stack all work; a plain start is also
+        # attempted and is allowed to be killed after a few seconds, since
+        # the picker waits for the user.
+        run: |
+          set -eu
+          bundle=HyperHLE_linux_${{ matrix.arch }}_${{ matrix.profile }}
+          export LIBGL_ALWAYS_SOFTWARE=1
+          xvfb-run -a -s "-screen 0 1280x900x24" "$bundle/HyperHLE" --info
+          timeout 25 xvfb-run -a -s "-screen 0 1280x900x24" \
+            "$bundle/HyperHLE" > picker.log 2>&1 || true
+          echo "--- picker log (tail) ---"
+          tail -n 40 picker.log
+
+      - name: Show the binary's own dependency list
+        # `ldd` output is the fastest way to see why a downloaded bundle
+        # refuses to start on a different distribution.
+        run: ldd HyperHLE_linux_${{ matrix.arch }}_${{ matrix.profile }}/HyperHLE || true
+
+      - uses: actions/upload-artifact@main
+        with:
+          name: HyperHLE_Linux_${{ matrix.arch }}_${{ matrix.profile }}
+          path: HyperHLE_linux_${{ matrix.arch }}_${{ matrix.profile }}/
+          if-no-files-found: error
+
+  publish-linux-release:
+    name: Publish Linux bundles
+    # Tag pushes always publish. A manual run publishes only when asked,
+    # which keeps ordinary branch builds from rewriting the release.
+    if: >-
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') ||
+      github.event_name == 'workflow_dispatch' && inputs.publish_release
+    needs: [ build-linux ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download bundles
+        uses: actions/download-artifact@main
+        with:
+          path: dist
+
+      - name: Pack tarballs
+        run: |
+          set -eu
+          mkdir -p out
+          for bundle in dist/HyperHLE_Linux_*; do
+            name=$(basename "$bundle")
+            tar -C "$bundle" -czf "out/$name.tar.gz" .
+          done
+          ls -l out
+
+      - name: Attach to the release
+        # `gh release upload` is used instead of a release action so that an
+        # existing release keeps its notes and its other assets: the mac,
+        # Android and iOS bundles are published by the main workflow into the
+        # same rolling `trunk-latest` release, and none of them may be lost.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${{ github.ref_name }}"
+          else
+            tag="trunk-latest"
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" out/*.tar.gz --clobber
+          else
+            gh release create "$tag" out/*.tar.gz \
+              --title "HyperHLE $tag" \
+              --notes "Linux builds, published by HyperHLE_linux.yml."
+          fi
