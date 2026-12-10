@@ -1732,7 +1732,7 @@ fn truncate(env: &mut Environment, path_ptr: ConstPtr<u8>, len: off_t) -> i32 {
 /// Оценить readiness одного fd для poll(2): возвращает `revents`.
 /// Нормальные биты (POLLIN/POLLOUT/…) отдаются только если запросили их в
 /// `events`; POLLERR/POLLHUP/POLLNVAL — всегда (POSIX).
-fn evaluate_poll_fd(env: &mut Environment, fd: FileDescriptor, events: i16) -> i16 {
+pub(crate) fn evaluate_poll_fd(env: &mut Environment, fd: FileDescriptor, events: i16) -> i16 {
     if fd < 0 {
         // Отрицательные fd игнорируются: revents=0, в счёт не идут.
         return 0;
@@ -1746,7 +1746,7 @@ fn evaluate_poll_fd(env: &mut Environment, fd: FileDescriptor, events: i16) -> i
     };
     // file_obj: &GuestFile (из guest_file).
     match file_obj {
-        GuestFile::Console(ConsoleStream::Input) => 0,
+        GuestFile::Console(ConsoleStream::Input) => (POLLIN | POLLRDNORM) & events,
         GuestFile::Console(_) => (POLLOUT | POLLWRNORM) & events,
         GuestFile::PipeRead(pipe) => {
             let pipe = pipe.borrow();

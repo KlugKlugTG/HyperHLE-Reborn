@@ -7981,10 +7981,16 @@ static int test_stdio_descriptor_redirection(void) {
   int flags = fcntl(ends[1], F_GETFL);
   int result = 0;
   struct stat info;
+  struct timeval timeout = {0};
+  fd_set writable;
+  FD_ZERO(&writable);
+  FD_SET(STDERR_FILENO, &writable);
   if (saved < 0 || dup2(ends[1], STDERR_FILENO) != STDERR_FILENO)
     result = -2;
   else if (flags < 0 || fstat(STDERR_FILENO, &info) != 0 ||
-           !S_ISFIFO(info.st_mode) || isatty(STDERR_FILENO))
+           !S_ISFIFO(info.st_mode) || isatty(STDERR_FILENO) ||
+           select(STDERR_FILENO + 1, NULL, &writable, NULL, &timeout) != 1 ||
+           !FD_ISSET(STDERR_FILENO, &writable))
     result = -3;
   else if (fcntl(ends[1], F_SETFL, flags | O_NONBLOCK) != 0 ||
            !(fcntl(STDERR_FILENO, F_GETFL) & O_NONBLOCK) ||

@@ -27,8 +27,8 @@ use crate::libc::errno::{
     ENOPROTOOPT, ENOTCONN, ENOSYS, ENOTSUP, ENOTTY, EPROTONOSUPPORT, ESOCKTNOSUPPORT, ETIMEDOUT,
 };
 use crate::libc::posix_io::{
-    close, find_or_create_socket, is_nonblocking, is_socket, set_nonblocking, FileDescriptor,
-    POLLERR, POLLHUP, POLLIN, POLLOUT, POLLPRI, POLLRDNORM, POLLWRNORM,
+    close, evaluate_poll_fd, find_or_create_socket, is_nonblocking, is_socket, set_nonblocking,
+    FileDescriptor, POLLERR, POLLHUP, POLLIN, POLLNVAL, POLLOUT, POLLPRI, POLLRDNORM, POLLWRNORM,
 };
 use crate::libc::time::timeval;
 use crate::mem::{
@@ -988,10 +988,13 @@ fn select(
             count += process_set(env, &mut read_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in read_set at fd: {}", fd);
                 if !is_socket(env, fd) {
-                    log!("select: read_set contains non-socket fd {}; ignoring", fd);
-                    *bits &= !(1 << bit_index);
-                    invalid_fd = true;
-                    return false;
+                    let events = evaluate_poll_fd(env, fd, POLLIN);
+                    invalid_fd |= events & POLLNVAL != 0;
+                    let ready = events & (POLLIN | POLLHUP | POLLERR) != 0;
+                    if !ready {
+                        *bits &= !(1 << bit_index);
+                    }
+                    return ready;
                 }
                 // Clean bit in the set for the current socket
                 *bits &= !(1 << bit_index);
@@ -1182,10 +1185,13 @@ fn select(
             count += process_set(env, &mut write_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in write_set at fd: {}", fd);
                 if !is_socket(env, fd) {
-                    log!("select: write_set contains non-socket fd {}; ignoring", fd);
-                    *bits &= !(1 << bit_index);
-                    invalid_fd = true;
-                    return false;
+                    let events = evaluate_poll_fd(env, fd, POLLOUT);
+                    invalid_fd |= events & POLLNVAL != 0;
+                    let ready = events & (POLLOUT | POLLERR) != 0;
+                    if !ready {
+                        *bits &= !(1 << bit_index);
+                    }
+                    return ready;
                 }
                 // Clean bit in the current socket set
                 *bits &= !(1 << bit_index);
@@ -1242,9 +1248,8 @@ fn select(
             count += process_set(env, &mut error_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in error_set at fd: {}", fd);
                 if !is_socket(env, fd) {
-                    log!("select: error_set contains non-socket fd {}; ignoring", fd);
                     *bits &= !(1 << bit_index);
-                    invalid_fd = true;
+                    invalid_fd |= !env.libc_state.posix_io.is_fd_open(fd);
                     return false;
                 }
                 // Clean bit in the current socket set
@@ -1323,6 +1328,11 @@ fn select(
         }
     }
     if invalid_fd {
+        for (pointer, original) in [(read_fds, read_orig), (write_fds, write_orig), (error_fds, error_orig)] {
+            if let Some(original) = original {
+                env.mem.write(pointer, original);
+            }
+        }
         set_errno(env, EBADF);
         return -1;
     }
