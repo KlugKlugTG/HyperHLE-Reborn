@@ -15,8 +15,8 @@ use crate::frameworks::core_graphics::cg_affine_transform::{
     CGAffineTransform, CGAffineTransformIdentity,
 };
 use crate::frameworks::core_graphics::cg_bitmap_context::{
-    CGBitmapContextCreate, CGBitmapContextGetData, CGBitmapContextGetHeight,
-    CGBitmapContextGetWidth,
+    CGBitmapContextCreate, CGBitmapContextCreateImage, CGBitmapContextGetData,
+    CGBitmapContextGetHeight, CGBitmapContextGetWidth,
 };
 use crate::frameworks::core_graphics::cg_color::{CGColorHostObject, CGColorRef};
 use crate::frameworks::core_graphics::cg_color_space::CGColorSpaceCreateDeviceRGB;
@@ -30,6 +30,7 @@ use crate::frameworks::core_graphics::cg_image::{
 };
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{self, get_static_str, to_rust_string};
+use crate::matrix::Matrix;
 use crate::mem::{GuestUSize, Ptr};
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
@@ -55,21 +56,14 @@ pub(crate) struct CALayerHostObject {
     pub(super) z_position: CGFloat, // <-- ДОБАВЛЕНО СВОЙСТВО Z-POSITION
     pub(super) anchor_point: CGPoint,
     anchor_point_z: CGFloat,
-    double_sided: bool,
+    pub(super) double_sided: bool,
+    pub(super) preserves_3d: bool,
     pub(super) masks_to_bounds: bool,
     pub(super) affine_transform: CGAffineTransform,
-    /// Full 3D transform set via `-[CALayer setTransform:]`. touchHLE's
-    /// renderer is 2D-only, so we extract the 2x3 affine submatrix from
-    /// the assigned `CATransform3D` and store it in `affine_transform`
-    /// (used by the existing `frame`/`bounds` machinery). The full 4x4
-    /// matrix is kept here so `-[CALayer transform]` can roundtrip the
-    /// value the app assigned.
+    /// The full 3D transform. The 2D geometry APIs use `affine_transform`.
     pub(super) transform_3d: CATransform3D,
     /// `CALayer.sublayerTransform` — a transform applied to the layer's
     /// sublayers when they are rendered. Defaults to the identity matrix.
-    /// Stored verbatim so reads round-trip; touchHLE's 2D renderer doesn't
-    /// currently apply this when compositing sublayers, but apps that set
-    /// and read it back observe the right values.
     pub(super) sublayer_transform: CATransform3D,
     pub(super) hidden: bool,
     pub(super) opaque: bool,
@@ -177,6 +171,34 @@ impl CALayerHostObject {
                 self.position.x,
                 self.position.y,
             ))
+    }
+
+    pub(super) fn compositing_transform(&self) -> Matrix<4> {
+        let (x, y, z) = self.anchor_position();
+        let mut transform = self.transform_3d;
+        let affine = self.affine_transform;
+        // The presentation layer may have animated affine values.
+        (transform.m11, transform.m12) = (affine.a, affine.b);
+        (transform.m21, transform.m22) = (affine.c, affine.d);
+        (transform.m41, transform.m42) = (affine.tx, affine.ty);
+        Matrix::translate_3d(-x, -y, -z)
+            .multiply(&transform.into())
+            .multiply(&Matrix::translate_3d(self.position.x, self.position.y, self.z_position))
+    }
+
+    fn anchor_position(&self) -> (CGFloat, CGFloat, CGFloat) {
+        (
+            self.bounds.origin.x + self.bounds.size.width * self.anchor_point.x,
+            self.bounds.origin.y + self.bounds.size.height * self.anchor_point.y,
+            self.anchor_point_z,
+        )
+    }
+
+    pub(super) fn compositing_sublayer_transform(&self) -> Matrix<4> {
+        let (x, y, z) = self.anchor_position();
+        Matrix::translate_3d(-x, -y, -z)
+            .multiply(&self.sublayer_transform.into())
+            .multiply(&Matrix::translate_3d(x, y, z))
     }
 }
 
@@ -466,6 +488,7 @@ pub(super) fn alloc_layer(env: &mut Environment, class: id) -> id {
         anchor_point: CGPoint { x: 0.5, y: 0.5 },
         anchor_point_z: 0.0,
         double_sided: true,
+        preserves_3d: false,
         masks_to_bounds: false,
         affine_transform: CGAffineTransformIdentity,
         transform_3d: CATransform3DIdentity,
@@ -788,12 +811,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     host_obj.transform_3d = affine_transform_to_catransform3d(affine_transform);
 }
 
-// `-[CALayer transform]` is a CATransform3D (4x4 matrix). touchHLE's
-// renderer is 2D, so a CATransform3D assigned here is collapsed to its 2x3
-// affine submatrix for the existing frame/bounds pipeline; the full 4x4
-// is kept for roundtrip reads. iMilk (HyperHLE appdb report #70) was the
-// motivating case — without these the app crashed with "CALayer does not
-// respond to setTransform:".
+// The affine projection is also used by the 2D frame and conversion APIs.
 - (CATransform3D)transform { env.objc.borrow::<CALayerHostObject>(this).transform_3d }
 - (())setTransform:(CATransform3D)transform {
     let host_obj = env.objc.borrow_mut::<CALayerHostObject>(this);
@@ -983,6 +1001,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setNeedsDisplayOnBoundsChange:(bool)value { env.objc.borrow_mut::<CALayerHostObject>(this).needs_display_on_bounds_change = value; }
 
 - (())displayIfNeeded {
+    if env.objc.borrow::<CALayerHostObject>(this).preserves_3d { return; }
     let &mut CALayerHostObject {
         ref mut needs_display,
         delegate,
@@ -1299,6 +1318,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @end
 
+// https://developer.apple.com/documentation/quartzcore/catransformlayer
+@implementation CATransformLayer: CALayer
+
++ (id)alloc {
+    let layer = alloc_layer(env, this);
+    env.objc.borrow_mut::<CALayerHostObject>(layer).preserves_3d = true;
+    layer
+}
+
+- (id)hitTest:(CGPoint)_point { nil }
+
+@end
+
 };
 
 /// Project a `CGAffineTransform` (2x3 matrix used by `setAffineTransform:`)
@@ -1342,10 +1374,13 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
     if layer == nil {
         return;
     }
+    if env.objc.borrow::<CALayerHostObject>(layer).hidden {
+        return;
+    }
+    () = msg![env; layer displayIfNeeded];
     // Skip hidden layers — Apple's reference doc explicitly says
     // -renderInContext: respects layer.hidden, layer.opacity, etc.
     let (
-        hidden,
         bounds,
         position,
         anchor_point,
@@ -1353,11 +1388,12 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
         sublayers,
         background_color,
         contents,
-        delegate,
+        backing,
+        masks_to_bounds,
+        preserves_3d,
     ) = {
         let h: &CALayerHostObject = env.objc.borrow(layer);
         (
-            h.hidden,
             h.bounds,
             h.position,
             h.anchor_point,
@@ -1365,12 +1401,11 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
             h.sublayers.clone(),
             h.background_color,
             h.contents,
-            h.delegate,
+            h.cg_context,
+            h.masks_to_bounds,
+            h.preserves_3d,
         )
     };
-    if hidden {
-        return;
-    }
 
     CGContextSaveGState(env, ctx);
 
@@ -1404,33 +1439,32 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
         );
     }
 
-    if env.objc.borrow::<CALayerHostObject>(layer).masks_to_bounds {
+    if masks_to_bounds && !preserves_3d {
         crate::frameworks::core_graphics::cg_context::CGContextClipToRect(env, ctx, bounds);
     }
-    // Solid background fill.
-    if let Some(c) = background_color {
-        CGContextSetRGBFillColor(env, ctx, c.r, c.g, c.b, c.a);
-        CGContextFillRect(env, ctx, bounds);
-    }
+    if !preserves_3d {
+        if let Some(c) = background_color {
+            CGContextSetRGBFillColor(env, ctx, c.r, c.g, c.b, c.a);
+            CGContextFillRect(env, ctx, bounds);
+        }
 
-    if let Some(surface) = crate::frameworks::core_surface::surface(&env.objc, contents) {
-        let opaque = env.objc.borrow::<CALayerHostObject>(layer).opaque;
-        if let Some(image) = surface.image(&env.mem, opaque) {
-            let image = crate::frameworks::core_graphics::cg_image::from_image(env, image);
+        if let Some(surface) = crate::frameworks::core_surface::surface(&env.objc, contents) {
+            let opaque = env.objc.borrow::<CALayerHostObject>(layer).opaque;
+            if let Some(image) = surface.image(&env.mem, opaque) {
+                let image = crate::frameworks::core_graphics::cg_image::from_image(env, image);
+                CGContextDrawImage(env, ctx, bounds, image);
+                crate::frameworks::core_graphics::cg_image::CGImageRelease(env, image);
+            }
+        } else if contents != nil {
+            let width = crate::frameworks::core_graphics::cg_image::CGImageGetWidth(env, contents);
+            if width != 0 {
+                CGContextDrawImage(env, ctx, bounds, contents);
+            }
+        } else if let Some(backing) = backing {
+            let image = CGBitmapContextCreateImage(env, backing);
             CGContextDrawImage(env, ctx, bounds, image);
             crate::frameworks::core_graphics::cg_image::CGImageRelease(env, image);
         }
-    } else if contents != nil {
-        let width = crate::frameworks::core_graphics::cg_image::CGImageGetWidth(env, contents);
-        if width != 0 {
-            CGContextDrawImage(env, ctx, bounds, contents);
-        }
-    } else if delegate != nil
-        && env.objc.object_has_method_named(&env.mem, delegate, "drawLayer:inContext:")
-    {
-        () = msg![env; delegate drawLayer:layer inContext:ctx];
-    } else if env.objc.object_has_method_named(&env.mem, layer, "drawInContext:") {
-        () = msg![env; layer drawInContext:ctx];
     }
 
     // Recurse into sublayers; CA documents sublayers as drawn in array
