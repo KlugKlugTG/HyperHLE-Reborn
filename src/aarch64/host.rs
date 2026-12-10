@@ -143,6 +143,7 @@ const TABLE: &[(&str, HostFn)] = &[
     ("_strncpy", host_strncpy),
     ("_strchr", host_strchr),
     ("_strcat", host_strcat),
+    ("_sysctl", host_sysctl),
 ];
 
 /// Turns symbol names into stub addresses, and stub indices back into
@@ -342,6 +343,94 @@ fn host_bzero(call: &mut HostCall<'_>) -> u64 {
     let address = call.arg(0);
     let length = call.arg(1).min(u32::MAX as u64) as u32;
     let _ = GuestMem::new(call.mem).fill(address, 0, length);
+    0
+}
+
+/// `ctlname` numbers the emulator answers, from `<sys/sysctl.h>`.
+mod sysctl_name {
+    pub const CTL_KERN: i32 = 1;
+    pub const CTL_HW: i32 = 6;
+    pub const KERN_OSTYPE: i32 = 1;
+    pub const KERN_OSRELEASE: i32 = 2;
+    pub const KERN_OSREV: i32 = 3;
+    pub const KERN_VERSION: i32 = 4;
+    pub const HW_MACHINE: i32 = 1;
+    pub const HW_MODEL: i32 = 2;
+    pub const HW_NCPU: i32 = 3;
+    pub const HW_PAGESIZE: i32 = 7;
+    pub const HW_CPU_FREQ: i32 = 15;
+    pub const HW_MEMSIZE: i32 = 24;
+    pub const HW_AVAILCPU: i32 = 25;
+}
+
+/// `int sysctl(int *name, u_int namelen, void *oldp, size_t *oldlenp,
+/// void *newp, size_t newlen)`
+///
+/// Only the read-only identifiers every app asks about are answered. A query
+/// for anything else fails with `ENOENT`, which is what Darwin does for an
+/// unknown MIB, and is far more useful to the guest than a zeroed buffer.
+fn host_sysctl(call: &mut HostCall<'_>) -> u64 {
+    use sysctl_name::*;
+    const ENOENT: u64 = 2;
+    const ENOMEM: u64 = 12;
+
+    let name_pointer = call.arg(0);
+    let name_length = call.arg(1).min(8) as usize;
+    let old_pointer = call.arg(2);
+    let old_length_pointer = call.arg(3);
+
+    if old_length_pointer == 0 {
+        return u64::MAX;
+    }
+    let Ok(old_length) = GuestMem::new(call.mem).read::<u64>(old_length_pointer) else {
+        return u64::MAX;
+    };
+    if name_length == 0 {
+        return ENOENT;
+    }
+    let mut mib = Vec::with_capacity(name_length);
+    for index in 0..name_length {
+        let bytes = call.read_bytes(name_pointer + index as u64 * 4, 4);
+        let Ok(word) = <[u8; 4]>::try_from(bytes.as_slice()) else {
+            return u64::MAX;
+        };
+        mib.push(i32::from_le_bytes(word));
+    }
+
+    let two_gib: u64 = 2 * 1024 * 1024 * 1024;
+    let answer: Option<Vec<u8>> = match (mib[0], mib.get(1).copied().unwrap_or(0)) {
+        (CTL_KERN, KERN_OSTYPE) => Some(b"Darwin\0".to_vec()),
+        (CTL_KERN, KERN_OSRELEASE) => Some(b"19.6.0\0".to_vec()),
+        (CTL_KERN, KERN_OSREV) => Some(4903u32.to_le_bytes().to_vec()),
+        (CTL_KERN, KERN_VERSION) => {
+            Some(b"Darwin Kernel Version 19.6.0: root:xnu-6153.141.1~2/RELEASE_ARM64\0".to_vec())
+        }
+        (CTL_HW, HW_MACHINE) => Some(b"iPhone9,1\0".to_vec()),
+        (CTL_HW, HW_MODEL) => Some(b"iPhone9,1\0".to_vec()),
+        (CTL_HW, HW_NCPU) | (CTL_HW, HW_AVAILCPU) => Some(2u32.to_le_bytes().to_vec()),
+        (CTL_HW, HW_PAGESIZE) => Some(4096u32.to_le_bytes().to_vec()),
+        (CTL_HW, HW_CPU_FREQ) => Some(1_800_000_000u64.to_le_bytes().to_vec()),
+        (CTL_HW, HW_MEMSIZE) => Some(two_gib.to_le_bytes().to_vec()),
+        _ => None,
+    };
+
+    let Some(answer) = answer else {
+        return ENOENT;
+    };
+    let needed = answer.len() as u64;
+    if old_pointer == 0 {
+        let _ = GuestMem::new(call.mem).write::<u64>(old_length_pointer, needed);
+        return 0;
+    }
+    if old_length < needed {
+        // Darwin reports the size it wanted and leaves the buffer alone.
+        let _ = GuestMem::new(call.mem).write::<u64>(old_length_pointer, needed);
+        return ENOMEM;
+    }
+    if !call.write_bytes(old_pointer, &answer) {
+        return u64::MAX;
+    }
+    let _ = GuestMem::new(call.mem).write::<u64>(old_length_pointer, needed);
     0
 }
 
@@ -574,6 +663,38 @@ fn host_arc4random_buf(call: &mut HostCall<'_>) -> u64 {
 
 fn host_getpid(_call: &mut HostCall<'_>) -> u64 {
     1
+}
+
+/// A function that did its job and has nothing to report.
+///
+/// The emulator runs one guest thread, so a mutex or a condition variable that
+/// is never contended behaves exactly like one that is: taking it always
+/// succeeds and releasing it is a no-op. Returning success rather than an
+/// error matters, because the common libc code checks these return values.
+fn host_no_error(_call: &mut HostCall<'_>) -> u64 {
+    0
+}
+
+fn host_zero(_call: &mut HostCall<'_>) -> u64 {
+    0
+}
+
+fn host_one(_call: &mut HostCall<'_>) -> u64 {
+    1
+}
+
+/// `usleep(useconds_t)`, capped so a wild argument cannot stall a run.
+fn host_usleep(call: &mut HostCall<'_>) -> u64 {
+    let microseconds = call.arg(0).min(1_000_000);
+    std::thread::sleep(std::time::Duration::from_micros(microseconds));
+    0
+}
+
+/// `sleep(unsigned int)`, capped for the same reason as [host_usleep].
+fn host_sleep(call: &mut HostCall<'_>) -> u64 {
+    let seconds = call.arg(0).min(1);
+    std::thread::sleep(std::time::Duration::from_secs(seconds));
+    0
 }
 
 #[cfg(test)]
