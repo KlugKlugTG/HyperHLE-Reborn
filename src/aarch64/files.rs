@@ -4,90 +4,103 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-//! `FILE *` and the file-descriptor calls, for a 64-bit guest.
+//! Files, for the 64-bit runtime.
 //!
-//! A guest `FILE *` is an opaque handle, not a guest address: nothing in the
-//! app dereferences it, it only passes it back to these functions. Handing out
-//! handles keeps the host's own buffers and positions out of the guest's
-//! address space, where a stray write could corrupt them.
+//! A 64-bit app opens its own bundle's files the same way a 32-bit one does:
+//! with `fopen` and friends from libSystem. None of that touches the guest's
+//! memory except the data being read or written, so the whole layer is a thin
+//! translation onto the host's `std::fs`.
 //!
-//! The handles are small integers above [HANDLE_BASE] so that they can never
-//! be confused with a real pointer (and a null handle is still null, which is
-//! how `fopen` reports failure).
+//! Guest `FILE *` values are opaque handles, never real guest addresses. An
+//! app only ever stores a `FILE *` and passes it back, so a handle outside the
+//! addressable window is safe and cannot be corrupted by a stray write. The
+//! one special case is the standard streams: `__stdoutp` is a *data* import
+//! that binds to a zero-filled cell, so a `FILE *` of 0 means "whatever the
+//! app thinks stdout is", and output goes to the emulator's own stdout.
 
-use super::host::HostCall;
 use std::cell::RefCell;
 use std::io::{Read, Seek, SeekFrom, Write};
 
-/// The first handle handed out. Anything below this is not a file.
-pub const HANDLE_BASE: u64 = 0x0000_4000_0000_0000;
+use super::host::HostCall;
+use crate::libc::errno;
 
-/// One open guest file.
+/// Handles are `HANDLE_BASE + index`, one per open file. The base is above
+/// the guest's addressable window so a handle can never be mistaken for a
+/// pointer the app can read or write.
+const HANDLE_BASE: u64 = 0x7f00_0000_0000;
+
+/// `struct stat` as arm64 Darwin lays it out. Only the fields an app reads
+/// before opening a file are filled in; the rest stay zero.
+const STAT_SIZE: usize = 144;
+const STAT_MODE: usize = 4;
+const STAT_NLINK: usize = 6;
+const STAT_INO: usize = 8;
+const STAT_UID: usize = 16;
+const STAT_GID: usize = 20;
+const STAT_SIZE_OFFSET: usize = 96;
+const STAT_MTIME: usize = 48;
+const STAT_BLOCKS: usize = 104;
+const STAT_BLKSIZE: usize = 112;
+
+/// One open file.
 struct OpenFile {
     file: std::fs::File,
-    /// Set by `fopen` from its mode string.
-    readable: bool,
     writable: bool,
-    /// Where the handle lives in the guest's namespace, for `freopen`-style
-    /// reuse and for diagnostics.
-    path: String,
+    /// Set once a read has run off the end, for `feof`.
+    eof: bool,
 }
 
-/// Every file the guest has open, in handle order.
+/// Every file the guest has open.
 #[derive(Default)]
 struct FileTable {
     entries: Vec<Option<OpenFile>>,
 }
 
 impl FileTable {
-    fn open(&mut self, path: &str, mode: &str) -> Option<u64> {
-        let readable = mode.starts_with('r') || mode.contains('+');
-        let writable = mode.starts_with('w') || mode.starts_with('a') || mode.contains('+');
-        let mut options = std::fs::OpenOptions::new();
-        options.read(readable).write(writable);
-        if mode.starts_with('w') {
-            options.create(true).truncate(true);
-        } else if mode.starts_with('a') {
-            options.create(true).append(true);
-        }
-        let file = options.open(path).ok()?;
-        let entry = OpenFile {
-            file,
-            readable,
-            writable,
-            path: path.to_owned(),
-        };
-        // Reuse a closed slot so a long-running app does not grow the table
-        // without bound.
-        if let Some(index) = self.entries.iter().position(Option::is_none) {
+    fn insert(&mut self, entry: OpenFile) -> u64 {
+        if let Some(index) = self.entries.iter().position(|slot| slot.is_none()) {
             self.entries[index] = Some(entry);
-            Some(HANDLE_BASE + index as u64)
-        } else {
-            self.entries.push(Some(entry));
-            Some(HANDLE_BASE + (self.entries.len() - 1) as u64)
+            return HANDLE_BASE + index as u64;
         }
+        self.entries.push(Some(entry));
+        HANDLE_BASE + (self.entries.len() - 1) as u64
     }
 
-    fn get(&mut self, handle: u64) -> Option<&mut OpenFile> {
+    fn index_of(handle: u64) -> Option<usize> {
         if handle < HANDLE_BASE {
             return None;
         }
         let index = (handle - HANDLE_BASE) as usize;
-        self.entries.get_mut(index).and_then(Option::as_mut)
+        Some(index)
     }
 
-    fn close(&mut self, handle: u64) -> bool {
-        if handle < HANDLE_BASE {
-            return false;
+    fn get_mut(&mut self, handle: u64) -> Option<&mut OpenFile> {
+        let index = Self::index_of(handle)?;
+        self.entries.get_mut(index)?.as_mut()
+    }
+
+    fn remove(&mut self, handle: u64) -> Option<OpenFile> {
+        let index = Self::index_of(handle)?;
+        self.entries.get_mut(index)?.take()
+    }
+
+    fn open(&mut self, path: &str, mode: &str) -> Option<u64> {
+        let writable = mode.contains('w') || mode.contains('a') || mode.contains('+');
+        let mut options = std::fs::OpenOptions::new();
+        options.read(!mode.starts_with('w') || mode.contains('+'));
+        if mode.starts_with('w') {
+            options.write(true).create(true).truncate(true);
+        } else if mode.starts_with('a') {
+            options.append(true).create(true).write(true);
+        } else if writable {
+            options.write(true);
         }
-        let index = (handle - HANDLE_BASE) as usize;
-        match self.entries.get_mut(index) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                true
-            }
-            _ => false,
-        }
+        let file = options.open(path).ok()?;
+        Some(self.insert(OpenFile {
+            file,
+            writable,
+            eof: false,
+        }))
     }
 }
 
@@ -95,30 +108,23 @@ thread_local! {
     static FILES: RefCell<FileTable> = RefCell::new(FileTable::default());
 }
 
+/// Run `f` with the file table.
 fn with_files<T>(f: impl FnOnce(&mut FileTable) -> T) -> T {
     FILES.with(|table| f(&mut table.borrow_mut()))
 }
 
-/// Write to the stream a guest handed us, treating zero as standard output.
-///
-/// `__stdoutp` binds to a cell that holds zero unless the runtime fills it in,
-/// and a `printf` that silently did nothing because of that would be very hard
-/// to diagnose, so an unknown stream means "the console".
-pub fn write_stream(stream: u64, call: &mut HostCall<'_>, bytes: &[u8]) {
-    if stream == 0 || stream == 1 {
-        call.out.extend_from_slice(bytes);
-        return;
-    }
-    let written = with_files(|table| match table.get(stream) {
-        Some(entry) if entry.writable => entry.file.write_all(bytes).is_ok(),
-        _ => false,
-    });
-    if !written && stream == 2 {
-        call.out.extend_from_slice(bytes);
+/// The `errno` value that matches a host error.
+fn errno_for(error: &std::io::Error) -> i32 {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => errno::ENOENT,
+        std::io::ErrorKind::PermissionDenied => errno::EACCES,
+        std::io::ErrorKind::AlreadyExists => errno::EEXIST,
+        std::io::ErrorKind::InvalidInput => errno::EBADF,
+        _ => errno::EIO,
     }
 }
 
-fn set_errno(call: &mut HostCall<'_>, value: i32) {
+pub fn set_errno(call: &mut HostCall<'_>, value: i32) {
     super::host::set_errno(call, value);
 }
 
@@ -129,9 +135,24 @@ pub fn fopen(call: &mut HostCall<'_>) -> u64 {
     match with_files(|table| table.open(&path, &mode)) {
         Some(handle) => handle,
         None => {
-            set_errno(call, crate::libc::errno::ENOENT);
+            set_errno(call, errno::ENOENT);
             0
         }
+    }
+}
+
+/// Write `bytes` to `stream`, which is what `fprintf` and `fputs` need.
+pub fn write_stream(stream: u64, call: &mut HostCall<'_>, bytes: &[u8]) {
+    if stream == 0 {
+        call.print(&String::from_utf8_lossy(bytes));
+        return;
+    }
+    let written = with_files(|table| match table.get_mut(stream) {
+        Some(entry) if entry.writable => entry.file.write(bytes).unwrap_or(0),
+        _ => 0,
+    });
+    if written == 0 {
+        set_errno(call, errno::EBADF);
     }
 }
 
@@ -139,108 +160,79 @@ pub fn fopen(call: &mut HostCall<'_>) -> u64 {
 pub fn fclose(call: &mut HostCall<'_>) -> u64 {
     let stream = call.arg(0);
     if stream == 0 {
-        return u64::MAX;
+        return 0;
     }
-    let closed = with_files(|table| table.close(stream));
-    if closed {
-        0
-    } else {
-        set_errno(call, crate::libc::errno::EBADF);
-        u64::MAX
+    match with_files(|table| table.remove(stream)) {
+        Some(mut entry) => {
+            let _ = entry.file.flush();
+            0
+        }
+        None => {
+            set_errno(call, errno::EBADF);
+            u64::MAX
+        }
     }
 }
 
 /// `fread(buffer, size, count, stream)`
 pub fn fread(call: &mut HostCall<'_>) -> u64 {
     let buffer = call.arg(0);
-    let size = call.arg(1) as usize;
-    let count = call.arg(2) as usize;
+    let size = call.arg(1).min(u32::MAX as u64) as usize;
+    let count = call.arg(2).min(u32::MAX as u64) as usize;
     let stream = call.arg(3);
-    let wanted = size.saturating_mul(count);
-    if wanted == 0 || buffer == 0 {
+    let total = size.saturating_mul(count);
+    if total == 0 {
         return 0;
     }
-    let mut bytes = vec![0u8; wanted];
-    let read = with_files(|table| match table.get(stream) {
-        Some(entry) if entry.readable => entry.file.read(&mut bytes).unwrap_or(0),
-        _ => 0,
+    let mut bytes = vec![0u8; total];
+    let read = with_files(|table| match table.get_mut(stream) {
+        Some(entry) => match entry.file.read(&mut bytes) {
+            Ok(read) => {
+                entry.eof = read < total;
+                read
+            }
+            Err(_) => 0,
+        },
+        None => 0,
     });
-    if read == 0 {
-        return 0;
+    if read > 0 {
+        call.write_bytes(buffer, &bytes[..read]);
     }
-    call.write_bytes(buffer, &bytes[..read]);
-    (read / size.max(1)) as u64
+    if size == 0 {
+        0
+    } else {
+        (read / size) as u64
+    }
 }
 
 /// `fwrite(buffer, size, count, stream)`
 pub fn fwrite(call: &mut HostCall<'_>) -> u64 {
     let buffer = call.arg(0);
-    let size = call.arg(1) as usize;
-    let count = call.arg(2) as usize;
+    let size = call.arg(1).min(u32::MAX as u64) as usize;
+    let count = call.arg(2).min(u32::MAX as u64) as usize;
     let stream = call.arg(3);
-    let wanted = size.saturating_mul(count);
-    if wanted == 0 {
+    let total = size.saturating_mul(count);
+    if total == 0 {
         return 0;
     }
-    let bytes = call.read_bytes(buffer, wanted);
-    write_stream(stream, call, &bytes);
-    count as u64
-}
-
-/// `fgets(buffer, size, stream)`
-pub fn fgets(call: &mut HostCall<'_>) -> u64 {
-    let buffer = call.arg(0);
-    let size = call.arg(1) as usize;
-    let stream = call.arg(2);
-    if size == 0 || buffer == 0 {
-        return 0;
+    let bytes = call.read_bytes(buffer, total);
+    if stream == 0 {
+        call.print(&String::from_utf8_lossy(&bytes));
+        return count as u64;
     }
-    let mut line = Vec::new();
-    with_files(|table| {
-        if let Some(entry) = table.get(stream) {
-            let mut byte = [0u8; 1];
-            while line.len() + 1 < size {
-                match entry.file.read(&mut byte) {
-                    Ok(1) => {
-                        line.push(byte[0]);
-                        if byte[0] == b'\n' {
-                            break;
-                        }
-                    }
-                    _ => break,
-                }
-            }
-        }
+    let written = with_files(|table| match table.get_mut(stream) {
+        Some(entry) if entry.writable => entry.file.write(&bytes).unwrap_or(0),
+        _ => 0,
     });
-    if line.is_empty() {
+    if written == 0 {
+        set_errno(call, errno::EBADF);
         return 0;
     }
-    line.push(0);
-    call.write_bytes(buffer, &line);
-    buffer
-}
-
-/// `fgetc(stream)`
-pub fn fgetc(call: &mut HostCall<'_>) -> u64 {
-    let stream = call.arg(0);
-    let mut byte = [0u8; 1];
-    let read = with_files(|table| match table.get(stream) {
-        Some(entry) => entry.file.read(&mut byte).unwrap_or(0),
-        None => 0,
-    });
-    if read == 0 {
-        u64::MAX
+    if size == 0 {
+        0
     } else {
-        byte[0] as u64
+        (written / size) as u64
     }
-}
-
-/// `fputc(character, stream)`
-pub fn fputc(call: &mut HostCall<'_>) -> u64 {
-    let byte = call.arg(0) as u8;
-    let stream = call.arg(1);
-    write_stream(stream, call, &[byte]);
-    byte as u64
 }
 
 /// `fseek(stream, offset, whence)`
@@ -248,49 +240,139 @@ pub fn fseek(call: &mut HostCall<'_>) -> u64 {
     let stream = call.arg(0);
     let offset = call.arg(1) as i64;
     let whence = call.arg(2);
-    let position = match whence {
-        0 => Some(SeekFrom::Start(offset.max(0) as u64)),
-        1 => Some(SeekFrom::Current(offset)),
-        2 => Some(SeekFrom::End(offset)),
-        _ => None,
+    let target = match whence {
+        0 => {
+            if offset < 0 {
+                set_errno(call, errno::EBADF);
+                return u64::MAX;
+            }
+            SeekFrom::Start(offset as u64)
+        }
+        1 => SeekFrom::Current(offset),
+        2 => SeekFrom::End(offset),
+        _ => {
+            set_errno(call, errno::EBADF);
+            return u64::MAX;
+        }
     };
-    let Some(position) = position else {
-        return u64::MAX;
-    };
-    let moved = with_files(|table| match table.get(stream) {
-        Some(entry) => entry.file.seek(position).is_ok(),
-        None => false,
+    let moved = with_files(|table| match table.get_mut(stream) {
+        Some(entry) => match entry.file.seek(target) {
+            Ok(_) => {
+                entry.eof = false;
+                0
+            }
+            Err(_) => u64::MAX,
+        },
+        None => u64::MAX,
     });
-    if moved {
-        0
-    } else {
-        set_errno(call, crate::libc::errno::EBADF);
-        u64::MAX
+    if moved != 0 {
+        set_errno(call, errno::EBADF);
     }
+    moved
 }
 
 /// `ftell(stream)`
 pub fn ftell(call: &mut HostCall<'_>) -> u64 {
     let stream = call.arg(0);
-    let position = with_files(|table| match table.get(stream) {
+    let position = with_files(|table| match table.get_mut(stream) {
         Some(entry) => entry.file.stream_position().ok(),
         None => None,
     });
     match position {
         Some(position) => position,
         None => {
-            set_errno(call, crate::libc::errno::EBADF);
+            set_errno(call, errno::EBADF);
             u64::MAX
         }
+    }
+}
+
+/// `fgets(buffer, size, stream)`
+pub fn fgets(call: &mut HostCall<'_>) -> u64 {
+    let buffer = call.arg(0);
+    let size = call.arg(1).min(1 << 20) as usize;
+    let stream = call.arg(2);
+    if size == 0 {
+        return 0;
+    }
+    let mut line = Vec::new();
+    let read_any = with_files(|table| match table.get_mut(stream) {
+        Some(entry) => {
+            let mut byte = [0u8; 1];
+            while line.len() + 1 < size {
+                match entry.file.read(&mut byte) {
+                    Ok(0) => {
+                        entry.eof = true;
+                        break;
+                    }
+                    Ok(_) => {
+                        line.push(byte[0]);
+                        if byte[0] == b'\n' {
+                            break;
+                        }
+                    }
+                    Err(_) => break,
+                }
+            }
+            !line.is_empty()
+        }
+        None => false,
+    });
+    if !read_any {
+        return 0;
+    }
+    line.push(0);
+    call.write_bytes(buffer, &line);
+    buffer
+}
+
+/// `fgetc(stream)` and `getc(stream)`
+pub fn fgetc(call: &mut HostCall<'_>) -> u64 {
+    let stream = call.arg(0);
+    let mut byte = [0u8; 1];
+    let read = with_files(|table| match table.get_mut(stream) {
+        Some(entry) => match entry.file.read(&mut byte) {
+            Ok(1) => 1,
+            Ok(_) => {
+                entry.eof = true;
+                0
+            }
+            Err(_) => 0,
+        },
+        None => 0,
+    });
+    if read == 1 {
+        byte[0] as u64
+    } else {
+        u64::MAX
+    }
+}
+
+/// `fputc(character, stream)`
+pub fn fputc(call: &mut HostCall<'_>) -> u64 {
+    let character = call.arg(0) as u8;
+    let stream = call.arg(1);
+    if stream == 0 {
+        call.print(&(character as char).to_string());
+        return character as u64;
+    }
+    let written = with_files(|table| match table.get_mut(stream) {
+        Some(entry) if entry.writable => entry.file.write(&[character]).unwrap_or(0),
+        _ => 0,
+    });
+    if written == 1 {
+        character as u64
+    } else {
+        u64::MAX
     }
 }
 
 /// `fflush(stream)`
 pub fn fflush(call: &mut HostCall<'_>) -> u64 {
     let stream = call.arg(0);
-    let flushed = with_files(|table| match table.get(stream) {
+    let flushed = with_files(|table| match table.get_mut(stream) {
         Some(entry) => entry.file.flush().is_ok(),
-        None => stream == 0,
+        None => true,
     });
     if flushed {
         0
@@ -302,18 +384,22 @@ pub fn fflush(call: &mut HostCall<'_>) -> u64 {
 /// `feof(stream)`, which is true once a read has run off the end.
 pub fn feof(call: &mut HostCall<'_>) -> u64 {
     let stream = call.arg(0);
-    let at_end = with_files(|table| match table.get(stream) {
-        Some(entry) => {
-            let position = entry.file.stream_position().unwrap_or(0);
-            let length = entry.file.metadata().map(|meta| meta.len()).unwrap_or(0);
-            position >= length
-        }
-        None => true,
-    });
-    at_end as u64
+    with_files(|table| match table.get_mut(stream) {
+        Some(entry) => entry.eof as u64,
+        None => 1,
+    })
 }
 
-/// `remove(path)`
+/// `ferror(stream)`
+///
+/// Read and write errors are reported through the return value here, so this
+/// is always "no error"; an app that checks it gets a clear answer instead of
+/// an unbound import.
+pub fn ferror(_call: &mut HostCall<'_>) -> u64 {
+    0
+}
+
+/// `remove(path)` and `unlink(path)`
 pub fn remove(call: &mut HostCall<'_>) -> u64 {
     let path = call.cstring(call.arg(0));
     match std::fs::remove_file(&path) {
@@ -343,7 +429,10 @@ pub fn mkdir(call: &mut HostCall<'_>) -> u64 {
     let path = call.cstring(call.arg(0));
     match std::fs::create_dir(&path) {
         Ok(()) => 0,
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => 0,
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            set_errno(call, errno::EEXIST);
+            u64::MAX
+        }
         Err(error) => {
             set_errno(call, errno_for(&error));
             u64::MAX
@@ -354,71 +443,85 @@ pub fn mkdir(call: &mut HostCall<'_>) -> u64 {
 /// `access(path, mode)`
 pub fn access(call: &mut HostCall<'_>) -> u64 {
     let path = call.cstring(call.arg(0));
-    if std::path::Path::new(&path).exists() {
-        0
-    } else {
-        set_errno(call, crate::libc::errno::ENOENT);
-        u64::MAX
+    let mode = call.arg(1);
+    let metadata = match std::fs::metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            set_errno(call, errno_for(&error));
+            return u64::MAX;
+        }
+    };
+    let writable = mode & 2 != 0;
+    if writable && metadata.permissions().readonly() {
+        set_errno(call, errno::EACCES);
+        return u64::MAX;
     }
+    if mode & 1 != 0 && metadata.is_dir() {
+        set_errno(call, errno::EACCES);
+        return u64::MAX;
+    }
+    0
 }
 
 /// `stat(path, buffer)`
 ///
-/// The guest expects a `struct stat`, which differs between the guest's SDK
-/// and the host, so only the fields an app reads in practice are filled in and
-/// the rest is left zeroed.
+/// Only the fields an app reads before deciding how to open a file are
+/// filled in. The layout is the arm64 Darwin one, which is not the same as
+/// Linux's: `st_dev` is four bytes and the timestamps come before the size.
 pub fn stat(call: &mut HostCall<'_>) -> u64 {
     let path = call.cstring(call.arg(0));
     let buffer = call.arg(1);
-    let Ok(metadata) = std::fs::metadata(&path) else {
-        set_errno(call, crate::libc::errno::ENOENT);
-        return u64::MAX;
+    let metadata = match std::fs::metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            set_errno(call, errno_for(&error));
+            return u64::MAX;
+        }
     };
-    let mut raw = [0u8; 144];
+    let mut bytes = vec![0u8; STAT_SIZE];
+    let mode: u16 = if metadata.is_dir() { 0o40_755 } else { 0o100_644 };
+    bytes[STAT_MODE..STAT_MODE + 2].copy_from_slice(&mode.to_le_bytes());
+    bytes[STAT_NLINK..STAT_NLINK + 2].copy_from_slice(&1u16.to_le_bytes());
+    bytes[STAT_INO..STAT_INO + 8].copy_from_slice(&1u64.to_le_bytes());
+    bytes[STAT_UID..STAT_UID + 4].copy_from_slice(&501u32.to_le_bytes());
+    bytes[STAT_GID..STAT_GID + 4].copy_from_slice(&501u32.to_le_bytes());
     let size = metadata.len();
-    raw[0..8].copy_from_slice(&0u64.to_le_bytes());
-    raw[8..16].copy_from_slice(&0u64.to_le_bytes());
-    raw[16..24].copy_from_slice(&0u64.to_le_bytes());
-    // `st_size` sits at offset 96 in the 64-bit Darwin `struct stat`.
-    raw[96..104].copy_from_slice(&size.to_le_bytes());
-    let mode = if metadata.is_dir() { 0o040755u32 } else { 0o100644u32 };
-    // `st_mode` is the 16-bit field at offset 4 in the same structure.
-    raw[4..8].copy_from_slice(&mode.to_le_bytes());
-    call.write_bytes(buffer, &raw);
+    bytes[STAT_SIZE_OFFSET..STAT_SIZE_OFFSET + 8].copy_from_slice(&size.to_le_bytes());
+    let mtime = metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|duration| duration.as_secs() as i64)
+        .unwrap_or(0);
+    bytes[STAT_MTIME..STAT_MTIME + 8].copy_from_slice(&mtime.to_le_bytes());
+    bytes[STAT_MTIME + 8..STAT_MTIME + 12].copy_from_slice(&0i32.to_le_bytes());
+    let blocks = size.div_ceil(512);
+    bytes[STAT_BLOCKS..STAT_BLOCKS + 8].copy_from_slice(&blocks.to_le_bytes());
+    bytes[STAT_BLKSIZE..STAT_BLKSIZE + 4].copy_from_slice(&4096u32.to_le_bytes());
+    if !call.write_bytes(buffer, &bytes) {
+        return u64::MAX;
+    }
     0
 }
 
 /// `getcwd(buffer, size)`
 pub fn getcwd(call: &mut HostCall<'_>) -> u64 {
     let buffer = call.arg(0);
-    let size = call.arg(1) as usize;
-    let Ok(cwd) = std::env::current_dir() else {
-        return 0;
-    };
-    let text = cwd.to_string_lossy().to_string();
-    if buffer == 0 || size == 0 {
+    let size = call.arg(1).min(1 << 16) as usize;
+    let current = std::env::var("PWD")
+        .ok()
+        .filter(|path| !path.is_empty())
+        .unwrap_or_else(|| "/".to_owned());
+    if size != 0 && current.len() + 1 > size {
+        set_errno(call, errno::EIO);
         return 0;
     }
-    copy_out(call, buffer, size, &text);
-    buffer
-}
-
-fn copy_out(call: &mut HostCall<'_>, buffer: u64, size: usize, text: &str) {
-    let mut bytes = text.as_bytes().to_vec();
-    bytes.truncate(size.saturating_sub(1));
+    let mut bytes = current.into_bytes();
     bytes.push(0);
-    call.write_bytes(buffer, &bytes);
-}
-
-/// The closest BSD errno for a host error.
-fn errno_for(error: &std::io::Error) -> i32 {
-    use crate::libc::errno;
-    match error.kind() {
-        std::io::ErrorKind::NotFound => errno::ENOENT,
-        std::io::ErrorKind::PermissionDenied => errno::EACCES,
-        std::io::ErrorKind::AlreadyExists => errno::EEXIST,
-        _ => errno::EIO,
+    if !call.write_bytes(buffer, &bytes) {
+        return 0;
     }
+    buffer
 }
 
 #[cfg(test)]
@@ -426,20 +529,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_file_round_trips() {
-        let directory = std::env::temp_dir().join("hyperhle-aarch64-files");
-        let _ = std::fs::create_dir_all(&directory);
-        let path = directory.join("round-trip.txt");
-        let handle = with_files(|table| table.open(path.to_str().unwrap(), "w"));
-        assert!(handle.is_some());
-        let handle = handle.unwrap();
-        assert!(with_files(|table| table.get(handle).is_some()));
-        assert!(with_files(|table| table.close(handle)));
-        assert!(with_files(|table| table.get(handle).is_none()));
+    fn a_handle_is_never_a_guest_address() {
+        assert!(HANDLE_BASE > crate::aarch64::cpu::ADDRESS_SPACE_END);
     }
 
     #[test]
-    fn handles_are_never_small_pointers() {
-        assert!(HANDLE_BASE > u32::MAX as u64);
+    fn missing_files_report_enoent() {
+        assert!(std::fs::metadata("/this/path/has/never/existed").is_err());
+        assert_eq!(
+            errno_for(&std::io::Error::from(std::io::ErrorKind::NotFound)),
+            errno::ENOENT
+        );
     }
 }

@@ -418,11 +418,16 @@ impl Machine {
                         for (register, value) in args.iter_mut().enumerate() {
                             *value = self.cpu.reg(register);
                         }
+                        let mut v = [0u64; 8];
+                        for (register, value) in v.iter_mut().enumerate() {
+                            *value = self.cpu.vreg(register).lo;
+                        }
                         let Some(value) = self.bridge.invoke(
                             &mut self.mem,
                             &mut self.objc,
                             index as usize,
                             args,
+                            v,
                             self.cpu.reg(8),
                         ) else {
                             return Err(MachineError::UnknownSvc(imm));
@@ -430,6 +435,16 @@ impl Machine {
                         if let Some(status) = self.bridge.take_exit() {
                             host.exit(status);
                             return Ok(RunOutcome::Exited(status));
+                        }
+                        // Floating point results do not travel in `x0`, so a
+                        // stub that returns one says so and the run loop puts
+                        // it where the caller looks for it.
+                        if let Some((result, is_32)) = self.bridge.take_float_return() {
+                            if is_32 {
+                                self.cpu.set_vreg_f32(0, result as f32);
+                            } else {
+                                self.cpu.set_vreg_f64(0, result);
+                            }
                         }
                         // A message send resolves to a method and asks the
                         // CPU to continue there instead of returning: the

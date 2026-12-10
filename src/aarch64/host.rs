@@ -56,6 +56,13 @@ pub struct HostCall<'a> {
     pub jump: Option<u64>,
     /// `x0` through `x7`.
     pub args: [u64; 8],
+    /// The low 64 bits of `v0` through `v7`, where the PCS passes floating
+    /// point arguments. Counted separately from [Self::args], as the PCS does.
+    pub v: [u64; 8],
+    /// Set by a function that returns a floating point value.
+    pub float_return: Option<f64>,
+    /// True when [Self::float_return] is an `f32`.
+    pub float_return_is_32: bool,
     /// `x8`, which holds the address a struct-returning function writes its
     /// result to.
     pub x8: u64,
@@ -66,12 +73,70 @@ pub struct HostCall<'a> {
 }
 
 impl<'a> HostCall<'a> {
+    /// A call with `args` in `x0`-`x7` and nothing in the vector registers,
+    /// for unit tests that drive a host function directly.
+    #[cfg(test)]
+    pub fn for_test(mem: &'a mut Mem, args: [u64; 8]) -> HostCall<'a> {
+        thread_local! {
+            static RUNTIME: std::cell::Cell<*mut super::objc::Runtime> =
+                const { std::cell::Cell::new(std::ptr::null_mut()) };
+        }
+        let objc = RUNTIME.with(|cell| {
+            let mut pointer = cell.get();
+            if pointer.is_null() {
+                let image = super::load::Image::empty_for_tests(0x4000_0000);
+                let runtime = Box::into_raw(Box::new(super::objc::Runtime::from_image(
+                    &image,
+                    mem,
+                )));
+                cell.set(runtime);
+                pointer = runtime;
+            }
+            // SAFETY: one test thread, one runtime, borrowed for one call.
+            unsafe { &mut *pointer }
+        });
+        HostCall {
+            mem,
+            objc,
+            jump: None,
+            args,
+            v: [0; 8],
+            float_return: None,
+            float_return_is_32: false,
+            x8: 0,
+            out: Vec::new(),
+            exit: None,
+        }
+    }
+
     pub fn arg(&self, index: usize) -> u64 {
         self.args.get(index).copied().unwrap_or(0)
     }
 
     pub fn arg_i32(&self, index: usize) -> i32 {
         self.arg(index) as u32 as i32
+    }
+
+    /// The `index`th floating point argument, as an `f32`.
+    pub fn arg_f32(&self, index: usize) -> f32 {
+        f32::from_bits(self.v.get(index).copied().unwrap_or(0) as u32)
+    }
+
+    /// The `index`th floating point argument, as an `f64`.
+    pub fn arg_f64(&self, index: usize) -> f64 {
+        f64::from_bits(self.v.get(index).copied().unwrap_or(0))
+    }
+
+    /// Return a `float`, which goes back in `v0`.
+    pub fn return_f32(&mut self, value: f32) {
+        self.float_return = Some(value as f64);
+        self.float_return_is_32 = true;
+    }
+
+    /// Return a `double`, which goes back in `v0`.
+    pub fn return_f64(&mut self, value: f64) {
+        self.float_return = Some(value);
+        self.float_return_is_32 = false;
     }
 
     /// Read `length` bytes from guest memory. Truncated rather than refused if
@@ -125,7 +190,7 @@ impl<'a> HostCall<'a> {
 const TABLE: &[(&str, HostFn)] = &[
     ("_malloc", host_malloc),
     ("_calloc", host_calloc),
-    ("_free", host_free),
+    ("_free", super::libc::free),
     ("_memcpy", host_memcpy),
     ("_memmove", host_memmove),
     ("_memset", host_memset),
@@ -157,6 +222,7 @@ const TABLE: &[(&str, HostFn)] = &[
     ("_mkdir", super::files::mkdir),
     ("_access", super::files::access),
     ("_stat", super::files::stat),
+    ("_ferror", super::files::ferror),
     ("_getcwd", super::files::getcwd),
     ("_write", host_write),
     ("_exit", host_exit),
@@ -195,6 +261,9 @@ pub struct HostBridge {
     unsupported: Vec<String>,
     /// The page those stubs live on, allocated when the first one is needed.
     unsupported_page: Option<GuestAddr>,
+    /// A floating point value a host function returned, and whether it is an
+    /// `f32`. The run loop moves it into `v0`.
+    float_return: Option<(f64, bool)>,
 }
 
 impl HostBridge {
@@ -212,6 +281,7 @@ impl HostBridge {
             redirect: None,
             unsupported: Vec::new(),
             unsupported_page: None,
+            float_return: None,
         })
     }
 
@@ -230,6 +300,8 @@ impl HostBridge {
         let (known, function) = *TABLE
             .iter()
             .chain(super::objc::HOST_FUNCTIONS.iter())
+            .chain(super::libc::FUNCTIONS.iter())
+            .chain(super::libc::FLOAT_FUNCTIONS.iter())
             .find(|(known, _)| *known == name)?;
         if let Some(index) = self
             .slots
@@ -275,6 +347,7 @@ impl HostBridge {
         objc: &mut super::objc::Runtime,
         index: usize,
         args: [u64; 8],
+        v: [u64; 8],
         x8: u64,
     ) -> Option<u64> {
         let (_, function) = self.entry(index)?;
@@ -283,6 +356,9 @@ impl HostBridge {
             objc,
             jump: None,
             args,
+            v,
+            float_return: None,
+            float_return_is_32: false,
             x8,
             out: Vec::new(),
             exit: None,
@@ -297,12 +373,21 @@ impl HostBridge {
         if call.jump.is_some() {
             self.redirect = call.jump;
         }
+        if let Some(value) = call.float_return {
+            self.float_return = Some((value, call.float_return_is_32));
+        }
         Some(value)
     }
 
     /// Where a message send sent the CPU, taken at most once.
     pub fn take_redirect(&mut self) -> Option<u64> {
         self.redirect.take()
+    }
+
+    /// A floating point return value, and whether it is an `f32`, taken at
+    /// most once.
+    pub fn take_float_return(&mut self) -> Option<(f64, bool)> {
+        self.float_return.take()
     }
 
     /// The exit status a host function asked for, taken at most once.
@@ -621,12 +706,18 @@ fn host_strcat(call: &mut HostCall<'_>) -> u64 {
 
 /// `malloc(size)` for callers inside the runtime that already know the size.
 pub fn malloc(call: &mut HostCall<'_>, size: u64) -> u64 {
-    GuestMem::new(call.mem).alloc(size.min(u32::MAX as u64).max(1) as u32)
+    let size = size.min(u32::MAX as u64).max(1);
+    let address = GuestMem::new(call.mem).alloc(size as u32);
+    if address != 0 {
+        super::libc::record_allocation(address, size);
+    }
+    address
 }
 
 /// `free(pointer)` for callers inside the runtime.
 pub fn free(call: &mut HostCall<'_>, address: u64) {
     if address != 0 {
+        super::libc::forget_allocation(address);
         let _ = GuestMem::new(call.mem).free(address);
     }
 }
@@ -642,6 +733,7 @@ fn host_calloc(call: &mut HostCall<'_>) -> u64 {
     let address = GuestMem::new(call.mem).alloc(total.max(1));
     if address != 0 {
         let _ = GuestMem::new(call.mem).fill(address, 0, total);
+        super::libc::record_allocation(address, total.max(1) as u64);
     }
     address
 }
@@ -820,6 +912,9 @@ mod tests {
             objc,
             jump: None,
             args,
+            v: [0; 8],
+            float_return: None,
+            float_return_is_32: false,
             out: Vec::new(),
             exit: None,
             x8: 0,

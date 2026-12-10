@@ -51,6 +51,7 @@ pub mod dyld;
 pub mod files;
 pub mod format;
 pub mod host;
+pub mod libc;
 pub mod load;
 pub mod memory;
 pub mod objc;

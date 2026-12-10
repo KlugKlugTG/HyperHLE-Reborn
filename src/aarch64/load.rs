@@ -200,17 +200,16 @@ impl Image {
             .find(|section| section.contains(address))
     }
 
-    /// The first section called `name` in `segment`.
-    ///
-    /// The segment name is a hint, not a requirement: newer 64-bit binaries
-    /// moved `__objc_classlist` and friends from `__DATA` to `__DATA_CONST`,
-    /// so a section that is not where it is expected is still found.
     /// The image's static initialisers: `__mod_init_func` and the newer
     /// `__init_offsets`, in the order dyld would run them.
     ///
     /// C++ global constructors and Objective-C `+load` trampolines live here.
     /// They are read from guest memory rather than from the file so that the
     /// rebasing dyld already did is included.
+    ///
+    /// The segment name is a hint, not a requirement: newer 64-bit binaries
+    /// moved `__objc_classlist` and friends from `__DATA` to `__DATA_CONST`,
+    /// so a section that is not where it is expected is still found.
     pub fn initialisers(&self, mem: &mut Mem) -> Vec<GuestAddr> {
         let mut addresses = Vec::new();
         for section in self.segments.iter().flat_map(|segment| segment.sections.iter()) {
@@ -234,6 +233,9 @@ impl Image {
         addresses
     }
 
+    /// The first section called `name` in `segment`, or anywhere if the
+    /// segment has moved. The segment name is a hint, not a requirement:
+    /// newer 64-bit binaries keep `__objc_classlist` in `__DATA_CONST`.
     pub fn section(&self, segment: &str, name: &str) -> Option<&Section> {
         let in_segment = self
             .segments

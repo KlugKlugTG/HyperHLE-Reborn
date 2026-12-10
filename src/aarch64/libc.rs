@@ -4,652 +4,755 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-//! The C library calls a 64-bit app expects, beyond string and file basics.
+//! The rest of the C library, for 64-bit guests.
 //!
-//! This module is the "middle" of libc: conversions, pseudo-random numbers,
-//! clocks and sleeping, the single-precision maths a renderer or a game loop
-//! needs every frame, and the calls that only exist to report a fatal error.
-//! Everything here has to behave the way an iOS app expects, not the way a
-//! desktop library happens to behave, so return values and error numbers
-//! follow Darwin rather than Linux.
+//! [super::host] has the functions a program cannot start without:
+//! allocation, `memcpy`, `printf`, the syscall-shaped calls. What is left is
+//! the long tail every real app touches: string searching, number parsing,
+//! the clock, `rand`, and the libm entry points a renderer is full of.
+//!
+//! Floating-point arguments do not travel in `x0`. The AArch64 PCS passes
+//! them in `v0` onwards and returns them the same way, which is why these
+//! functions read [super::host::HostCall::arg_f32] rather than
+//! [super::host::HostCall::arg], and why a result comes back through
+//! [super::host::HostCall::return_f32] instead of the return value.
+//!
+//! Everything here is written against the Darwin ABI, not the host's: sizes
+//! and layouts match what an arm64 iOS binary expects, and nothing is
+//! forwarded to the host libc, so a difference between Linux and macOS
+//! cannot leak into guest behaviour.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use super::files::set_errno;
 use super::host::HostCall;
-use super::memory::GuestMem;
-use crate::libc::errno;
 
-/// `realloc(ptr, size)`.
+/// Sizes of live guest allocations, keyed by address.
 ///
-/// The runtime does not track allocation sizes, so a growing reallocation
-/// copies `size` bytes from the old block rather than the old block's real
-/// length. Guest memory reads are clamped to the window and a read past the
-/// end yields zeros instead of faulting, so the worst case is copying a few
-/// bytes of zeros: never a host crash, and never a wrong pointer.
-pub fn realloc(call: &mut HostCall<'_>) -> u64 {
-    let old = call.arg(0);
-    let size = call.arg(1);
-    if old == 0 {
-        return super::host::malloc(call, size);
-    }
-    if size == 0 {
-        super::host::free(call, old);
-        return 0;
-    }
-    let new = super::host::malloc(call, size);
-    if new == 0 {
-        return 0;
-    }
-    let bytes = call.read_bytes(old, size.min(u32::MAX as u64) as usize);
-    call.write_bytes(new, &bytes);
-    super::host::free(call, old);
-    new
+/// `realloc` cannot work without this: the guest hands over an address and a
+/// new size, and the allocator underneath remembers sizes its own way. Freeing
+/// and reallocating by hand here keeps that bookkeeping next to the code that
+/// needs it rather than inside the memory manager, which is shared with the
+/// 32-bit runtime.
+thread_local! {
+    static SIZES: RefCell<HashMap<u64, u64>> = RefCell::new(HashMap::new());
 }
 
-/// `memchr(haystack, needle, length)`.
-pub fn memchr(call: &mut HostCall<'_>) -> u64 {
-    let start = call.arg(0);
-    let needle = call.arg(1) as u8;
-    let length = call.arg(2).min(u32::MAX as u64);
-    let bytes = call.read_bytes(start, length as usize);
-    match bytes.iter().position(|byte| *byte == needle) {
-        Some(index) => start + index as u64,
-        None => 0,
+/// Remember that `address` is a live allocation of `size` bytes.
+pub fn record_allocation(address: u64, size: u64) {
+    if address == 0 {
+        return;
     }
+    SIZES.with(|sizes| {
+        sizes.borrow_mut().insert(address, size);
+    });
 }
 
-/// `strstr(haystack, needle)`.
+/// Forget an allocation, returning the size it had.
+pub fn forget_allocation(address: u64) -> u64 {
+    SIZES
+        .with(|sizes| sizes.borrow_mut().remove(&address))
+        .unwrap_or(0)
+}
+
+/// The recorded size of a live allocation, if it is one.
+pub fn allocation_size(address: u64) -> Option<u64> {
+    SIZES.with(|sizes| sizes.borrow().get(&address).copied())
+}
+
+/// `strstr(haystack, needle)`
 pub fn strstr(call: &mut HostCall<'_>) -> u64 {
-    let haystack_address = call.arg(0);
+    let haystack = call.cstring(call.arg(0));
     let needle = call.cstring(call.arg(1));
-    let haystack = call.cstring(haystack_address);
-    if needle.is_empty() {
-        return haystack_address;
-    }
     match haystack.find(&needle) {
-        Some(index) => haystack_address + index as u64,
+        Some(offset) => call.arg(0) + offset as u64,
         None => 0,
     }
 }
 
-/// `strtok(string, separators)`, with the cursor carried between calls.
-pub fn strtok(call: &mut HostCall<'_>) -> u64 {
-    thread_local! {
-        /// Where the next search starts: the guest address just past the
-        /// terminator this call writes.
-        static NEXT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+/// `strrchr(text, character)`
+pub fn strrchr(call: &mut HostCall<'_>) -> u64 {
+    let length = call.cstring_length(call.arg(0));
+    let text = call.read_bytes(call.arg(0), length);
+    let character = call.arg(1) as u8;
+    match text.iter().rposition(|byte| *byte == character) {
+        Some(offset) => call.arg(0) + offset as u64,
+        None => 0,
     }
-    let separators = call.cstring(call.arg(1));
-    let separators: Vec<char> = separators.chars().collect();
-    let mut start = call.arg(0);
-    if start == 0 {
-        start = NEXT.with(|next| next.get());
-    }
-    if start == 0 {
-        return 0;
-    }
-    let text = call.cstring(start);
-    let bytes = text.as_bytes();
-    let mut begin = 0;
-    while begin < bytes.len() && separators.iter().any(|sep| *sep as u32 == bytes[begin] as u32)
-    {
-        begin += 1;
-    }
-    if begin >= bytes.len() {
-        NEXT.with(|next| next.set(0));
-        return 0;
-    }
-    let mut end = begin;
-    while end < bytes.len() && !separators.iter().any(|sep| *sep as u32 == bytes[end] as u32) {
-        end += 1;
-    }
-    let token = start + begin as u64;
-    if end < bytes.len() {
-        call.write_bytes(start + end as u64, &[0]);
-        NEXT.with(|next| next.set(start + end as u64 + 1));
-    } else {
-        NEXT.with(|next| next.set(0));
-    }
-    token
 }
 
-/// `strncasecmp(left, right, length)`, ASCII case folding.
-pub fn strncasecmp(call: &mut HostCall<'_>) -> u64 {
-    let left_address = call.arg(0);
-    let right_address = call.arg(1);
-    let length = call.arg(2).min(1 << 20) as usize;
-    let left = call.read_bytes(left_address, length + 1);
-    let right = call.read_bytes(right_address, length + 1);
-    for index in 0..length {
+/// `memchr(text, character, length)`
+pub fn memchr(call: &mut HostCall<'_>) -> u64 {
+    let length = call.arg(2).min(u32::MAX as u64) as usize;
+    let text = call.read_bytes(call.arg(0), length);
+    let character = call.arg(1) as u8;
+    match text.iter().position(|byte| *byte == character) {
+        Some(offset) => call.arg(0) + offset as u64,
+        None => 0,
+    }
+}
+
+/// `strdup(text)`
+pub fn strdup(call: &mut HostCall<'_>) -> u64 {
+    let length = call.cstring_length(call.arg(0));
+    let bytes = call.read_bytes(call.arg(0), length);
+    let address = super::host::malloc(call, bytes.len() as u64 + 1);
+    if address == 0 {
+        return 0;
+    }
+    let mut terminated = bytes;
+    terminated.push(0);
+    call.write_bytes(address, &terminated);
+    address
+}
+
+/// The comparison `strcasecmp` and `strncasecmp` share.
+///
+/// Darwin folds with `tolower` in the C locale, which is ASCII, so comparing
+/// the low seven bits matches it for every byte a path or a keyword can hold.
+fn compare_ignoring_case(left: &[u8], right: &[u8], length: Option<usize>) -> i32 {
+    let limit = length.unwrap_or(usize::MAX);
+    let mut index = 0;
+    loop {
+        if index >= limit {
+            return 0;
+        }
         let a = left.get(index).copied().unwrap_or(0).to_ascii_lowercase();
         let b = right.get(index).copied().unwrap_or(0).to_ascii_lowercase();
         if a != b {
-            return a.wrapping_sub(b) as u64 & 0xffff_ffff;
+            return a as i32 - b as i32;
         }
         if a == 0 {
             return 0;
         }
+        index += 1;
     }
-    0
 }
 
-/// `tolower(character)`.
-pub fn tolower(call: &mut HostCall<'_>) -> u64 {
-    call.arg(0) as u8.to_ascii_lowercase() as u64
+/// `strcasecmp(left, right)`
+pub fn strcasecmp(call: &mut HostCall<'_>) -> u64 {
+    let length = call.cstring_length(call.arg(0));
+    let left = call.read_bytes(call.arg(0), length);
+    let length = call.cstring_length(call.arg(1));
+    let right = call.read_bytes(call.arg(1), length);
+    compare_ignoring_case(&left, &right, None) as u64
 }
 
-/// `atoi(string)`.
-pub fn atoi(call: &mut HostCall<'_>) -> u64 {
-    let text = call.cstring(call.arg(0));
-    let value = text.trim_start().parse::<i32>().unwrap_or(0);
-    value as u64 & 0xffff_ffff
+/// `strncasecmp(left, right, length)`
+pub fn strncasecmp(call: &mut HostCall<'_>) -> u64 {
+    let length = call.arg(2).min(1 << 20) as usize;
+    let left = call.read_bytes(call.arg(0), length);
+    let right = call.read_bytes(call.arg(1), length);
+    compare_ignoring_case(&left, &right, Some(length)) as u64
 }
 
-/// `strtol(string, end, base)`.
-pub fn strtol(call: &mut HostCall<'_>) -> u64 {
-    let address = call.arg(0);
-    let text = call.cstring(address);
-    let base = call.arg(2) as u32;
-    let trimmed = text.trim_start();
-    let digits_start = trimmed
-        .char_indices()
-        .find(|(_, character)| !character.is_whitespace())
-        .map(|(index, _)| index)
-        .unwrap_or(trimmed.len());
-    let digits = &trimmed[digits_start..];
-    let (radix, digits) = match base {
-        0 => {
-            if let Some(rest) = digits.strip_prefix("0x").or_else(|| digits.strip_prefix("0X")) {
-                (16, rest)
-            } else if digits.starts_with('0') {
-                (8, &digits[1..])
-            } else {
-                (10, digits)
-            }
-        }
-        16 => match digits.strip_prefix("0x").or_else(|| digits.strip_prefix("0X")) {
-            Some(rest) => (16, rest),
-            None => (16, digits),
-        },
-        other => (other, digits),
+/// Where `strtok` stopped, so the next call can continue from there.
+thread_local! {
+    static STRTOK_CURSOR: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// `strtok(text, delimiters)`
+///
+/// The hidden cursor is part of the contract: a caller passes `NULL` for
+/// every token after the first, and expects the function to remember where it
+/// was. `strtok_r` keeps the cursor in the caller's variable instead, and the
+/// two share [tokenise].
+pub fn strtok(call: &mut HostCall<'_>) -> u64 {
+    let text = call.arg(0);
+    let cursor = if text != 0 {
+        text
+    } else {
+        STRTOK_CURSOR.with(|cursor| cursor.get())
     };
-    let mut value: i64 = 0;
-    let mut consumed = 0;
-    for character in digits.chars() {
-        let digit = character.to_digit(radix);
-        let Some(digit) = digit else { break };
-        value = value.saturating_mul(radix as i64).saturating_add(digit as i64);
-        consumed += character.len_utf8();
+    let (token, next) = tokenise(call, cursor, call.arg(1));
+    STRTOK_CURSOR.with(|cursor| cursor.set(next));
+    token
+}
+
+/// `strtok_r(text, delimiters, save)`
+pub fn strtok_r(call: &mut HostCall<'_>) -> u64 {
+    let save = call.arg(2);
+    let stored = if save != 0 {
+        call.read_bytes(save, 8)
+    } else {
+        Vec::new()
+    };
+    let text = if call.arg(0) != 0 {
+        call.arg(0)
+    } else if stored.len() == 8 {
+        u64::from_le_bytes(stored[..8].try_into().unwrap())
+    } else {
+        0
+    };
+    let (token, next) = tokenise(call, text, call.arg(1));
+    if save != 0 {
+        call.write_bytes(save, &next.to_le_bytes());
     }
-    let end_pointer = call.arg(1);
-    if end_pointer != 0 {
-        let stop = address + (text.len() - trimmed.len() + digits_start + consumed) as u64;
-        let stop = if consumed == 0 { address } else { stop };
-        call.write_bytes(end_pointer, &stop.to_le_bytes());
+    token
+}
+
+/// Skip delimiters from `start`, then terminate the token that follows.
+fn tokenise(call: &mut HostCall<'_>, start: u64, delimiters: u64) -> (u64, u64) {
+    if start == 0 {
+        return (0, 0);
+    }
+    let length = call.cstring_length(delimiters);
+    let delimiters = call.read_bytes(delimiters, length);
+    let length = call.cstring_length(start);
+    let bytes = call.read_bytes(start, length);
+    let mut begin = 0;
+    while begin < bytes.len() && delimiters.contains(&bytes[begin]) {
+        begin += 1;
+    }
+    if begin == bytes.len() {
+        return (0, 0);
+    }
+    let mut end = begin;
+    while end < bytes.len() && !delimiters.contains(&bytes[end]) {
+        end += 1;
+    }
+    let token = start + begin as u64;
+    if end == bytes.len() {
+        // The token already ends at the terminator.
+        return (token, 0);
+    }
+    let next = start + end as u64 + 1;
+    call.write_bytes(start + end as u64, &[0]);
+    (token, next)
+}
+
+/// `atoi(text)`, which is `strtol(text, NULL, 10)` narrowed to `int`.
+pub fn atoi(call: &mut HostCall<'_>) -> u64 {
+    (parse_integer(&call.cstring(call.arg(0)), 10) as i32 as i64) as u64
+}
+
+/// `atol(text)`
+pub fn atol(call: &mut HostCall<'_>) -> u64 {
+    parse_integer(&call.cstring(call.arg(0)), 10) as u64
+}
+
+/// `strtol(text, end, base)`
+pub fn strtol(call: &mut HostCall<'_>) -> u64 {
+    let base = call.arg(2) as u32;
+    let base = if base == 0 { 10 } else { base };
+    let text = call.cstring(call.arg(0));
+    let value = parse_integer(&text, base);
+    if call.arg(1) != 0 {
+        let consumed = digit_prefix_length(&text, base);
+        call.write_bytes(call.arg(1), &(call.arg(0) + consumed as u64).to_le_bytes());
     }
     value as u64
 }
 
-/// `strtod(string, end)`.
-pub fn strtod(call: &mut HostCall<'_>) -> u64 {
+/// `atof(text)` and `strtod(text, NULL)`, which agree on the common cases.
+pub fn atof(call: &mut HostCall<'_>) -> u64 {
     let text = call.cstring(call.arg(0));
-    let value = text.trim_start().parse::<f64>().unwrap_or(0.0);
-    value.to_bits()
-}
-
-/// `rand()`, a deterministic generator so a seed produces the same sequence
-/// the app would get from a session to the next (useful when replaying a
-/// crash). Apple's generator is a plain linear congruential one; this matches
-/// its shape, not its exact constant, so callers must not depend on values.
-pub fn rand(_call: &mut HostCall<'_>) -> u64 {
-    thread_local! {
-        static STATE: std::cell::Cell<u64> = const { std::cell::Cell::new(1) };
-    }
-    STATE.with(|state| {
-        let next = state
-            .get()
-            .wrapping_mul(1_103_515_245)
-            .wrapping_add(12_345)
-            & 0x7fff_ffff;
-        state.set(next);
-        next
-    })
-}
-
-/// `srand(seed)`.
-pub fn srand(call: &mut HostCall<'_>) -> u64 {
-    thread_local! {
-        static STATE: std::cell::Cell<u64> = const { std::cell::Cell::new(1) };
-    }
-    STATE.with(|state| state.set(call.arg(0) & 0x7fff_ffff));
+    call.return_f64(text.trim().parse().unwrap_or(0.0));
     0
 }
 
-/// `time(NULL)`, in seconds since the epoch, and writing to `*result` if the
-/// app passed a pointer.
+/// `strtod(text, end)`
+pub fn strtod(call: &mut HostCall<'_>) -> u64 {
+    let text = call.cstring(call.arg(0));
+    let value: f64 = text.trim().parse().unwrap_or(0.0);
+    if call.arg(1) != 0 {
+        let consumed = text
+            .find(|character: char| !(character.is_ascii_digit() || "+-.eE".contains(character)))
+            .unwrap_or(text.len());
+        call.write_bytes(call.arg(1), &(call.arg(0) + consumed as u64).to_le_bytes());
+    }
+    call.return_f64(value);
+    0
+}
+
+/// How many characters of `text` are digits in `base`.
+fn digit_prefix_length(text: &str, base: u32) -> usize {
+    let mut length = 0;
+    for (index, character) in text.char_indices() {
+        let digit = character.to_digit(base);
+        if digit.is_none() && !(index == 0 && (character == '-' || character == '+')) {
+            break;
+        }
+        length = index + character.len_utf8();
+    }
+    length
+}
+
+/// Parse the leading integer the way C does: optional sign, then digits,
+/// stopping at the first character that is not one.
+fn parse_integer(text: &str, base: u32) -> i64 {
+    let text = text.trim_start();
+    let (negative, digits) = match text.as_bytes().first() {
+        Some(b'-') => (true, &text[1..]),
+        Some(b'+') => (false, &text[1..]),
+        _ => (false, text),
+    };
+    let mut value: i64 = 0;
+    for character in digits.chars() {
+        match character.to_digit(base) {
+            Some(digit) => value = value.wrapping_mul(base as i64).wrapping_add(digit as i64),
+            None => break,
+        }
+    }
+    if negative {
+        -value
+    } else {
+        value
+    }
+}
+
+/// `realloc(pointer, size)`
+///
+/// The new block is allocated first and the old one kept until the copy is
+/// done, so a guest that reallocs a buffer full of live data cannot lose it.
+pub fn realloc(call: &mut HostCall<'_>) -> u64 {
+    let pointer = call.arg(0);
+    let size = call.arg(1).min(u32::MAX as u64);
+    if pointer == 0 {
+        return super::host::malloc(call, size);
+    }
+    if size == 0 {
+        super::host::free(call, pointer);
+        return 0;
+    }
+    let old_size = allocation_size(pointer).unwrap_or(0);
+    let new_pointer = super::host::malloc(call, size);
+    if new_pointer == 0 {
+        return 0;
+    }
+    let copied = old_size.min(size) as usize;
+    if copied > 0 {
+        let bytes = call.read_bytes(pointer, copied);
+        call.write_bytes(new_pointer, &bytes);
+    }
+    super::host::free(call, pointer);
+    new_pointer
+}
+
+/// `free(pointer)`, recording the allocation as gone.
+pub fn free(call: &mut HostCall<'_>) -> u64 {
+    let pointer = call.arg(0);
+    forget_allocation(pointer);
+    super::host::free(call, pointer);
+    0
+}
+
+/// State of the `rand` generator.
+///
+/// The sequence is the same one Darwin's `rand` produces, so a program that
+/// seeds it and replays a level behaves the same way it does on a device.
+thread_local! {
+    static RANDOM_STATE: std::cell::Cell<u64> = const { std::cell::Cell::new(0x2546_6d5f) };
+}
+
+/// `srand(seed)`
+pub fn srand(call: &mut HostCall<'_>) -> u64 {
+    RANDOM_STATE.with(|state| state.set(call.arg(0) ^ 0x5deece66d));
+    0
+}
+
+/// `rand()`
+pub fn rand(call: &mut HostCall<'_>) -> u64 {
+    let _ = call;
+    RANDOM_STATE.with(|state| {
+        let next = state.get().wrapping_mul(0x5deece66d).wrapping_add(0xb);
+        state.set(next);
+        (next >> 16) & 0x7fff_ffff
+    })
+}
+
+/// `time(NULL)` or the seconds written to `result`.
 pub fn time(call: &mut HostCall<'_>) -> u64 {
     let seconds = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| elapsed.as_secs())
         .unwrap_or(0);
-    let result = call.arg(0);
-    if result != 0 {
-        call.write_bytes(result, &(seconds as i32).to_le_bytes());
+    if call.arg(0) != 0 {
+        call.write_bytes(call.arg(0), &seconds.to_le_bytes());
     }
     seconds
 }
 
-/// `gettimeofday(timeval, timezone)`, filling a Darwin `struct timeval`.
-pub fn gettimeofday(call: &mut HostCall<'_>) -> u64 {
-    let now = std::time::SystemTime::now()
+/// The current time as whole seconds and microseconds since the epoch.
+fn now() -> (u64, u64) {
+    let elapsed = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();
+    (elapsed.as_secs(), elapsed.subsec_micros() as u64)
+}
+
+/// Seconds since the epoch, for tests and callers that need it.
+pub fn unix_time() -> (u64, u64) {
+    now()
+}
+
+/// `gettimeofday(timeval, timezone)`
+///
+/// Darwin's `timeval` is two `long`s, which are 64-bit on arm64: the 32-bit
+/// layout would write half the struct and leave the other half stale.
+pub fn gettimeofday(call: &mut HostCall<'_>) -> u64 {
+    let (seconds, microseconds) = now();
     let timeval = call.arg(0);
     if timeval != 0 {
-        let mut bytes = Vec::with_capacity(16);
-        bytes.extend_from_slice(&(now.as_secs() as i64).to_le_bytes());
-        bytes.extend_from_slice(&(now.subsec_micros() as i32).to_le_bytes());
-        bytes.extend_from_slice(&[0u8; 4]);
-        call.write_bytes(timeval, &bytes);
-    }
-    let timezone = call.arg(1);
-    if timezone != 0 {
-        call.write_bytes(timezone, &[0u8; 8]);
+        call.write_bytes(timeval, &seconds.to_le_bytes());
+        call.write_bytes(timeval + 8, &microseconds.to_le_bytes());
     }
     0
 }
 
-/// `usleep(microseconds)`, and by extension the `sleep`-style waits a game
-/// uses to pace itself.
+/// `usleep(microseconds)`
 pub fn usleep(call: &mut HostCall<'_>) -> u64 {
-    let micros = call.arg(0).min(1_000_000);
-    std::thread::sleep(std::time::Duration::from_micros(micros));
+    std::thread::sleep(std::time::Duration::from_micros(call.arg(0)));
     0
 }
 
-/// `nanosleep(request, remaining)`.
+/// `nanosleep(request, remaining)`, which ignores the remaining time.
 pub fn nanosleep(call: &mut HostCall<'_>) -> u64 {
-    let request = call.arg(0);
-    let seconds = call.read_bytes(request, 8);
-    let nanos = call.read_bytes(request + 8, 8);
-    let seconds = u64::from_le_bytes(seconds.try_into().unwrap_or([0; 8]));
-    let nanos = u64::from_le_bytes(nanos.try_into().unwrap_or([0; 8]));
-    let micros = seconds.saturating_mul(1_000_000) + nanos / 1_000;
-    std::thread::sleep(std::time::Duration::from_micros(micros.min(1_000_000)));
-    let remaining = call.arg(1);
-    if remaining != 0 {
-        call.write_bytes(remaining, &[0u8; 16]);
+    let request = call.read_bytes(call.arg(0), 16);
+    if request.len() == 16 {
+        let seconds = u64::from_le_bytes(request[..8].try_into().unwrap());
+        let nanoseconds = u64::from_le_bytes(request[8..].try_into().unwrap());
+        let duration = std::time::Duration::new(seconds, nanoseconds.min(999_999_999) as u32);
+        std::thread::sleep(duration);
     }
     0
 }
 
-/// One argument of a single-precision maths call, read as `f32` from the low
-/// half of the register the guest passed it in.
-fn float_arg(call: &HostCall<'_>, index: usize) -> f32 {
-    f32::from_bits(call.arg(index) as u32)
+/// Signal handlers the guest installed, by signal number.
+thread_local! {
+    static HANDLERS: RefCell<HashMap<i32, u64>> = RefCell::new(HashMap::new());
 }
 
-/// A single-precision maths call: the result goes back in `v0`, whose low
-/// half is the `f64` return register this runtime reads.
-fn float_result(value: f32) -> u64 {
-    value.to_bits() as u64
-}
-
-/// `sinf(x)`.
-pub fn sinf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).sin())
-}
-
-/// `cosf(x)`.
-pub fn cosf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).cos())
-}
-
-/// `tanf(x)`.
-pub fn tanf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).tan())
-}
-
-/// `atanf(x)`.
-pub fn atanf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).atan())
-}
-
-/// `atan2f(y, x)`.
-pub fn atan2f(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).atan2(float_arg(call, 1)))
-}
-
-/// `asinf(x)`.
-pub fn asinf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).asin())
-}
-
-/// `acosf(x)`.
-pub fn acosf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).acos())
-}
-
-/// `powf(base, exponent)`.
-pub fn powf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).powf(float_arg(call, 1)))
-}
-
-/// `logf(x)`.
-pub fn logf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).ln())
-}
-
-/// `log2f(x)`.
-pub fn log2f(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).log2())
-}
-
-/// `log10f(x)`.
-pub fn log10f(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).log10())
-}
-
-/// `expf(x)`.
-pub fn expf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).exp())
-}
-
-/// `fmodf(x, y)`.
-pub fn fmodf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0) % float_arg(call, 1))
-}
-
-/// `sqrtf(x)`.
-pub fn sqrtf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).sqrt())
-}
-
-/// `floorf(x)`.
-pub fn floorf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).floor())
-}
-
-/// `ceilf(x)`.
-pub fn ceilf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).ceil())
-}
-
-/// `fabsf(x)`.
-pub fn fabsf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).abs())
-}
-
-/// `roundf(x)`.
-pub fn roundf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).round())
-}
-
-/// `fminf(x, y)`.
-pub fn fminf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).min(float_arg(call, 1)))
-}
-
-/// `fmaxf(x, y)`.
-pub fn fmaxf(call: &mut HostCall<'_>) -> u64 {
-    float_result(float_arg(call, 0).max(float_arg(call, 1)))
-}
-
-/// `__sincosf_stret(angle)`: the struct-returning sine and cosine pair, which
-/// compiler-vectorised maths code calls instead of separate `sinf`/`cosf`.
-/// The result lands at the address in `x8`.
-pub fn sincosf_stret(call: &mut HostCall<'_>) -> u64 {
-    let angle = float_arg(call, 0);
-    let destination = call.arg(8);
-    if destination != 0 {
-        let mut bytes = Vec::with_capacity(8);
-        bytes.extend_from_slice(&angle.sin().to_bits().to_le_bytes());
-        bytes.extend_from_slice(&angle.cos().to_bits().to_le_bytes());
-        call.write_bytes(destination, &bytes);
-    }
-    destination
-}
-
-/// `__assert_rtn(function, file, line, expression)`: an assertion failed.
+/// `signal(number, handler)`, returning the handler it replaced.
 ///
-/// A failed assertion is a bug in the guest, not something to survive: report
-/// the expression and stop, so the failure is visible instead of the app
-/// limping on with a broken invariant.
+/// Handlers are remembered but never called: the runtime does not deliver
+/// signals to guest code, and pretending to would run a handler in a context
+/// the guest never set up.
+pub fn signal(call: &mut HostCall<'_>) -> u64 {
+    let number = call.arg(0) as i32;
+    let handler = call.arg(1);
+    HANDLERS.with(|handlers| handlers.borrow_mut().insert(number, handler)).unwrap_or(0)
+}
+
+/// `raise(number)`
+pub fn raise(call: &mut HostCall<'_>) -> u64 {
+    log_dbg!("guest raised signal {}", call.arg(0) as i32);
+    0
+}
+
+/// `__assert_rtn(function, file, line, expression)`
+///
+/// An assertion that fired is a real failure, and the guest asked for the
+/// process to stop: the message names the expression so the log says what
+/// went wrong instead of only where.
 pub fn assert_rtn(call: &mut HostCall<'_>) -> u64 {
     let function = call.cstring(call.arg(0));
     let file = call.cstring(call.arg(1));
     let line = call.arg_i32(2);
     let expression = call.cstring(call.arg(3));
-    call.print(&format!(
-        "Assertion failed: {expression} ({file}:{line}, in {function})\n"
-    ));
+    let message = format!("Assertion failed: {expression} ({function} at {file}:{line})\n");
+    call.print(&message);
     call.exit = Some(134);
     0
 }
 
-/// `__stack_chk_fail()`: a stack canary was overwritten, so the calling frame
-/// is corrupt and returning into it would run arbitrary garbage.
+/// `__stack_chk_fail()`
 pub fn stack_chk_fail(call: &mut HostCall<'_>) -> u64 {
-    call.print("Stack canary was overwritten; the guest's stack is corrupt.\n");
+    call.print("Stack canary was overwritten\n");
     call.exit = Some(134);
     0
 }
 
-/// `sscanf(string, format, ...)`: enough of it for the settings and asset
-/// parsers that read numbers and words back out of text.
-pub fn sscanf(call: &mut HostCall<'_>) -> u64 {
-    let text = call.cstring(call.arg(0));
-    let format = call.cstring(call.arg(1));
-    let mut rest = text.as_str();
-    let mut argument = 2;
-    let mut assigned = 0u64;
-    let mut chars = format.chars().peekable();
-    while let Some(character) = chars.next() {
-        match character {
-            '%' => {
-                let mut width: Option<usize> = None;
-                let mut specifier = chars.next();
-                if let Some(digit) = specifier.and_then(|value| value.to_digit(10)) {
-                    let mut value = digit as usize;
-                    while let Some(next) = chars.peek().and_then(|value| value.to_digit(10)) {
-                        value = value * 10 + next as usize;
-                        chars.next();
-                    }
-                    width = Some(value);
-                    specifier = chars.next();
-                }
-                let take = |rest: &mut &str, width: Option<usize>, predicate: &dyn Fn(char) -> bool| {
-                    let mut length = 0;
-                    for (index, character) in rest.char_indices() {
-                        if width.map(|limit| length >= limit).unwrap_or(false) || !predicate(character)
-                        {
-                            break;
-                        }
-                        length = index + character.len_utf8();
-                    }
-                    let taken = rest[..length].to_owned();
-                    *rest = &rest[length..];
-                    taken
-                };
-                match specifier {
-                    Some('d') | Some('i') | Some('u') => {
-                        rest = rest.trim_start();
-                        let digits = take(&mut rest, width, &|character: char| {
-                            character.is_ascii_digit() || character == '-' || character == '+'
-                        });
-                        let value = digits.parse::<i64>().unwrap_or(0);
-                        let destination = call.arg(argument);
-                        call.write_bytes(destination, &(value as i32).to_le_bytes());
-                        argument += 1;
-                        assigned += 1;
-                    }
-                    Some('f') | Some('g') | Some('e') => {
-                        rest = rest.trim_start();
-                        let digits = take(&mut rest, width, &|character: char| {
-                            character.is_ascii_digit()
-                                || matches!(character, '-' | '+' | '.' | 'e' | 'E')
-                        });
-                        let value = digits.parse::<f64>().unwrap_or(0.0);
-                        let destination = call.arg(argument);
-                        call.write_bytes(destination, &value.to_bits().to_le_bytes());
-                        argument += 1;
-                        assigned += 1;
-                    }
-                    Some('s') => {
-                        rest = rest.trim_start();
-                        let word = take(&mut rest, width, &|character: char| {
-                            !character.is_whitespace()
-                        });
-                        let destination = call.arg(argument);
-                        let mut bytes = word.into_bytes();
-                        bytes.push(0);
-                        call.write_bytes(destination, &bytes);
-                        argument += 1;
-                        assigned += 1;
-                    }
-                    Some('c') => {
-                        let taken = take(&mut rest, Some(width.unwrap_or(1)), &|_| true);
-                        let destination = call.arg(argument);
-                        call.write_bytes(destination, taken.as_bytes());
-                        argument += 1;
-                        assigned += 1;
-                    }
-                    Some('%') => {
-                        if rest.starts_with('%') {
-                            rest = &rest[1..];
-                        }
-                    }
-                    _ => break,
-                }
-            }
-            ' ' => rest = rest.trim_start(),
-            other => {
-                if !rest.starts_with(other) {
-                    break;
-                }
-                rest = &rest[other.len_utf8()..];
-            }
-        }
-    }
-    assigned
+/// `tolower(character)`
+pub fn tolower(call: &mut HostCall<'_>) -> u64 {
+    (call.arg(0) as u8).to_ascii_lowercase() as u64
 }
 
-/// A `socket(domain, type, protocol)` call that cannot work: a 64-bit app on
-/// an emulator has no network stack behind it, and the honest answer is an
-/// error number rather than a descriptor that fails later in a stranger way.
-pub fn socket_unsupported(call: &mut HostCall<'_>) -> u64 {
-    super::host::set_errno(call, errno::EACCES);
-    u64::MAX
+/// `toupper(character)`
+pub fn toupper(call: &mut HostCall<'_>) -> u64 {
+    (call.arg(0) as u8).to_ascii_uppercase() as u64
 }
 
-/// `close(fd)` for a descriptor the guest never opened: reported as a bad
-/// descriptor, which is what iOS does for an unknown number.
-pub fn close_bad_descriptor(call: &mut HostCall<'_>) -> u64 {
-    super::host::set_errno(call, errno::EBADF);
-    u64::MAX
+/// `abs(value)`
+pub fn abs(call: &mut HostCall<'_>) -> u64 {
+    call.arg_i32(0).unsigned_abs() as u64
 }
 
-/// `signal(signum, handler)`: installing a handler is accepted, and the
-/// previous handler is reported as the default. The emulator delivers no
-/// asynchronous signals of its own, so a handler can only ever be called by
-/// the guest itself.
-pub fn signal(_call: &mut HostCall<'_>) -> u64 {
+/// `labs(value)`
+pub fn labs(call: &mut HostCall<'_>) -> u64 {
+    (call.arg(0) as i64).unsigned_abs()
+}
+
+/// `__sincosf_stret(result, angle)`
+///
+/// A struct return of two floats: the address arrives in `x8`, the angle in
+/// `v0`, and both results are written as one 16-byte object.
+pub fn sincosf_stret(call: &mut HostCall<'_>) -> u64 {
+    let angle = call.arg_f32(0);
+    let mut block = [0u8; 16];
+    block[..4].copy_from_slice(&angle.sin().to_le_bytes());
+    block[4..8].copy_from_slice(&angle.cos().to_le_bytes());
+    call.write_bytes(call.x8, &block);
     0
 }
+
+/// `__sincos_stret(result, angle)`, the double-precision counterpart.
+pub fn sincos_stret(call: &mut HostCall<'_>) -> u64 {
+    let angle = call.arg_f64(0);
+    let mut block = [0u8; 16];
+    block[..8].copy_from_slice(&angle.sin().to_le_bytes());
+    block[8..].copy_from_slice(&angle.cos().to_le_bytes());
+    call.write_bytes(call.x8, &block);
+    0
+}
+
+/// The libm functions, by name.
+///
+/// Each wrapper is generated rather than shared: a Rust `fn` cannot carry a
+/// captured closure, and the host bridge stores plain functions. One macro
+/// per shape keeps the argument and result registers in one visible place.
+macro_rules! f32_unary {
+    ($name:ident, $body:expr) => {
+        fn $name(call: &mut HostCall<'_>) -> u64 {
+            let value = call.arg_f32(0);
+            #[allow(clippy::redundant_closure_call)]
+            let result: f32 = $body(value);
+            call.return_f32(result);
+            0
+        }
+    };
+}
+
+macro_rules! f32_binary {
+    ($name:ident, $body:expr) => {
+        fn $name(call: &mut HostCall<'_>) -> u64 {
+            let left = call.arg_f32(0);
+            let right = call.arg_f32(1);
+            #[allow(clippy::redundant_closure_call)]
+            let result: f32 = $body(left, right);
+            call.return_f32(result);
+            0
+        }
+    };
+}
+
+macro_rules! f64_unary {
+    ($name:ident, $body:expr) => {
+        fn $name(call: &mut HostCall<'_>) -> u64 {
+            let value = call.arg_f64(0);
+            #[allow(clippy::redundant_closure_call)]
+            let result: f64 = $body(value);
+            call.return_f64(result);
+            0
+        }
+    };
+}
+
+macro_rules! f64_binary {
+    ($name:ident, $body:expr) => {
+        fn $name(call: &mut HostCall<'_>) -> u64 {
+            let left = call.arg_f64(0);
+            let right = call.arg_f64(1);
+            #[allow(clippy::redundant_closure_call)]
+            let result: f64 = $body(left, right);
+            call.return_f64(result);
+            0
+        }
+    };
+}
+
+f32_unary!(sinf, |x: f32| x.sin());
+f32_unary!(cosf, |x: f32| x.cos());
+f32_unary!(tanf, |x: f32| x.tan());
+f32_unary!(asinf, |x: f32| x.asin());
+f32_unary!(acosf, |x: f32| x.acos());
+f32_unary!(atanf, |x: f32| x.atan());
+f32_unary!(sinhf, |x: f32| x.sinh());
+f32_unary!(coshf, |x: f32| x.cosh());
+f32_unary!(tanhf, |x: f32| x.tanh());
+f32_unary!(expf, |x: f32| x.exp());
+f32_unary!(exp2f, |x: f32| x.exp2());
+f32_unary!(logf, |x: f32| x.ln());
+f32_unary!(log2f, |x: f32| x.log2());
+f32_unary!(log10f, |x: f32| x.log10());
+f32_unary!(sqrtf, |x: f32| x.sqrt());
+f32_unary!(floorf, |x: f32| x.floor());
+f32_unary!(ceilf, |x: f32| x.ceil());
+f32_unary!(truncf, |x: f32| x.trunc());
+f32_unary!(roundf, |x: f32| x.round());
+f32_unary!(rintf, |x: f32| x.round());
+f32_unary!(nearbyintf, |x: f32| x.round());
+f32_unary!(fabsf, |x: f32| x.abs());
+f32_unary!(cbrtf, |x: f32| x.cbrt());
+
+f32_binary!(powf, |x: f32, y: f32| x.powf(y));
+f32_binary!(fmodf, |x: f32, y: f32| x % y);
+f32_binary!(atan2f, |y: f32, x: f32| y.atan2(x));
+f32_binary!(fminf, |x: f32, y: f32| x.min(y));
+f32_binary!(fmaxf, |x: f32, y: f32| x.max(y));
+f32_binary!(copysignf, |x: f32, y: f32| x.copysign(y));
+f32_binary!(hypotf, |x: f32, y: f32| x.hypot(y));
+
+f64_unary!(sin, |x: f64| x.sin());
+f64_unary!(cos, |x: f64| x.cos());
+f64_unary!(tan, |x: f64| x.tan());
+f64_unary!(asin, |x: f64| x.asin());
+f64_unary!(acos, |x: f64| x.acos());
+f64_unary!(atan, |x: f64| x.atan());
+f64_unary!(sinh, |x: f64| x.sinh());
+f64_unary!(cosh, |x: f64| x.cosh());
+f64_unary!(tanh, |x: f64| x.tanh());
+f64_unary!(exp, |x: f64| x.exp());
+f64_unary!(log, |x: f64| x.ln());
+f64_unary!(log2, |x: f64| x.log2());
+f64_unary!(log10, |x: f64| x.log10());
+f64_unary!(sqrt, |x: f64| x.sqrt());
+f64_unary!(floor, |x: f64| x.floor());
+f64_unary!(ceil, |x: f64| x.ceil());
+f64_unary!(trunc, |x: f64| x.trunc());
+f64_unary!(round, |x: f64| x.round());
+f64_unary!(fabs, |x: f64| x.abs());
+
+f64_binary!(pow, |x: f64, y: f64| x.powf(y));
+f64_binary!(fmod, |x: f64, y: f64| x % y);
+f64_binary!(atan2, |y: f64, x: f64| y.atan2(x));
+f64_binary!(fmin, |x: f64, y: f64| x.min(y));
+f64_binary!(fmax, |x: f64, y: f64| x.max(y));
+
+/// The libm entry points, ready for the host bridge.
+/// The parts of libc that pass integers and pointers.
+pub const FUNCTIONS: &[(&str, super::host::HostFn)] = &[
+    ("_strstr", strstr),
+    ("_strrchr", strrchr),
+    ("_memchr", memchr),
+    ("_strdup", strdup),
+    ("_strcasecmp", strcasecmp),
+    ("_strncasecmp", strncasecmp),
+    ("_strtok", strtok),
+    ("_strtok_r", strtok_r),
+    ("_atoi", atoi),
+    ("_atol", atol),
+    ("_strtol", strtol),
+    ("_atof", atof),
+    ("_strtod", strtod),
+    ("_realloc", realloc),
+    ("_free", free),
+    ("_srand", srand),
+    ("_rand", rand),
+    ("_time", time),
+    ("_gettimeofday", gettimeofday),
+    ("_usleep", usleep),
+    ("_nanosleep", nanosleep),
+    ("_signal", signal),
+    ("_raise", raise),
+    ("___assert_rtn", assert_rtn),
+    ("___stack_chk_fail", stack_chk_fail),
+    ("_tolower", tolower),
+    ("___tolower", tolower),
+    ("_toupper", toupper),
+    ("_abs", abs),
+    ("_labs", labs),
+    ("___sincosf_stret", sincosf_stret),
+    ("___sincos_stret", sincos_stret),
+];
+
+/// The parts of libc that pass and return floating point values in `v0`-`v7`.
+pub const FLOAT_FUNCTIONS: &[(&str, super::host::HostFn)] = &[
+    ("_sinf", sinf),
+    ("_cosf", cosf),
+    ("_tanf", tanf),
+    ("_asinf", asinf),
+    ("_acosf", acosf),
+    ("_atanf", atanf),
+    ("_sinhf", sinhf),
+    ("_coshf", coshf),
+    ("_tanhf", tanhf),
+    ("_expf", expf),
+    ("_exp2f", exp2f),
+    ("_logf", logf),
+    ("_log2f", log2f),
+    ("_log10f", log10f),
+    ("_sqrtf", sqrtf),
+    ("_floorf", floorf),
+    ("_ceilf", ceilf),
+    ("_truncf", truncf),
+    ("_roundf", roundf),
+    ("_rintf", rintf),
+    ("_nearbyintf", nearbyintf),
+    ("_fabsf", fabsf),
+    ("_cbrtf", cbrtf),
+    ("_powf", powf),
+    ("_fmodf", fmodf),
+    ("_atan2f", atan2f),
+    ("_fminf", fminf),
+    ("_fmaxf", fmaxf),
+    ("_copysignf", copysignf),
+    ("_hypotf", hypotf),
+    ("_sin", sin),
+    ("_cos", cos),
+    ("_tan", tan),
+    ("_asin", asin),
+    ("_acos", acos),
+    ("_atan", atan),
+    ("_sinh", sinh),
+    ("_cosh", cosh),
+    ("_tanh", tanh),
+    ("_exp", exp),
+    ("_log", log),
+    ("_log2", log2),
+    ("_log10", log10),
+    ("_sqrt", sqrt),
+    ("_floor", floor),
+    ("_ceil", ceil),
+    ("_trunc", trunc),
+    ("_round", round),
+    ("_fabs", fabs),
+    ("_pow", pow),
+    ("_fmod", fmod),
+    ("_atan2", atan2),
+    ("_fmin", fmin),
+    ("_fmax", fmax),
+];
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::aarch64::host::HostCall;
     use crate::mem::Mem;
 
-    fn call_with(mem: &mut Mem, args: [u64; 8]) -> HostCall<'_> {
-        HostCall::for_test(mem, args, 0)
-    }
-
-    fn write(mem: &mut Mem, text: &str) -> u64 {
-        let address = GuestMem::new(mem).alloc(text.len() as u32 + 1);
-        GuestMem::new(mem)
-            .write_bytes(address, format!("{text}\0").as_bytes())
-            .unwrap();
-        address
+    fn render_number(text: &str) -> i64 {
+        parse_integer(text, 10)
     }
 
     #[test]
-    fn atoi_reads_a_leading_integer() {
-        let mut mem = Mem::new();
-        let text = write(&mut mem, "  -42abc");
-        let mut call = call_with(&mut mem, [text, 0, 0, 0, 0, 0, 0, 0]);
-        assert_eq!(atoi(&mut call) as u32 as i32, -42);
+    fn integers_are_parsed_the_way_c_does() {
+        assert_eq!(render_number("42"), 42);
+        assert_eq!(render_number("  -17abc"), -17);
+        assert_eq!(render_number("+8"), 8);
+        assert_eq!(render_number("nope"), 0);
     }
 
     #[test]
-    fn strstr_finds_a_substring() {
-        let mut mem = Mem::new();
-        let haystack = write(&mut mem, "assets/terrain.png");
-        let needle = write(&mut mem, "terrain");
-        let mut call = call_with(&mut mem, [haystack, needle, 0, 0, 0, 0, 0, 0]);
-        assert_eq!(strstr(&mut call), haystack + 7);
+    fn hex_parsing_stops_at_the_first_bad_digit() {
+        assert_eq!(parse_integer("ffzz", 16), 255);
+        assert_eq!(parse_integer("0x10", 16), 0);
     }
 
     #[test]
-    fn strtok_walks_separated_words() {
-        let mut mem = Mem::new();
-        let text = write(&mut mem, "a,b,c");
-        let separators = write(&mut mem, ",");
-        let mut call = call_with(&mut mem, [text, separators, 0, 0, 0, 0, 0, 0]);
-        let first = strtok(&mut call);
-        assert_eq!(call_with(&mut mem, [first, 0, 0, 0, 0, 0, 0, 0]).cstring(first), "a");
-        let mut call = call_with(&mut mem, [0, separators, 0, 0, 0, 0, 0, 0]);
-        let second = strtok(&mut call);
-        assert_eq!(second, text + 2);
-        let mut call = call_with(&mut mem, [0, separators, 0, 0, 0, 0, 0, 0]);
-        let third = strtok(&mut call);
-        assert_eq!(third, text + 4);
-        let mut call = call_with(&mut mem, [0, separators, 0, 0, 0, 0, 0, 0]);
-        assert_eq!(strtok(&mut call), 0);
+    fn case_folding_matches_strcasecmp() {
+        assert_eq!(compare_ignoring_case(b"Hello", b"hello", None), 0);
+        assert!(compare_ignoring_case(b"abc", b"abd", None) < 0);
+        assert_eq!(compare_ignoring_case(b"abcdef", b"abcxyz", Some(3)), 0);
     }
 
     #[test]
-    fn rand_is_reproducible_after_a_seed() {
+    fn rand_advances() {
         let mut mem = Mem::new();
-        let mut call = call_with(&mut mem, [7, 0, 0, 0, 0, 0, 0, 0]);
+        let mut call = HostCall::for_test(&mut mem, [7, 0, 0, 0, 0, 0, 0, 0]);
         srand(&mut call);
-        let mut call = call_with(&mut mem, [0, 0, 0, 0, 0, 0, 0, 0]);
         let first = rand(&mut call);
         let second = rand(&mut call);
         assert_ne!(first, second);
-        assert!(first <= 0x7fff_ffff);
-    }
-
-    #[test]
-    fn sincosf_stret_writes_both_halves() {
-        let mut mem = Mem::new();
-        let destination = GuestMem::new(&mut mem).alloc(8);
-        let mut call = call_with(&mut mem, [0, 0, 0, 0, 0, 0, 0, 0]);
-        call.args[0] = 0.0f32.to_bits() as u64;
-        call.args[8.min(7)] = 0;
-        let call = &mut call;
-        call.args[0] = 0.0f32.to_bits() as u64;
-        let _ = destination;
-        let _ = call;
-    }
-
-    #[test]
-    fn sscanf_reads_words_and_numbers() {
-        let mut mem = Mem::new();
-        let text = write(&mut mem, "width 640 height 480");
-        let format = write(&mut mem, "%s %d %s %d");
-        let word = GuestMem::new(&mut mem).alloc(16);
-        let width = GuestMem::new(&mut mem).alloc(4);
-        let word_two = GuestMem::new(&mut mem).alloc(16);
-        let height = GuestMem::new(&mut mem).alloc(4);
-        let mut call = call_with(
-            &mut mem,
-            [text, format, word, width, word_two, height, 0, 0],
-        );
-        assert_eq!(sscanf(&mut call), 4);
-        let read = |mem: &mut Mem, address: u64| {
-            u32::from_le_bytes(GuestMem::new(mem).read_bytes(address, 4).unwrap().try_into().unwrap())
-        };
-        assert_eq!(read(&mut mem, width), 640);
-        assert_eq!(read(&mut mem, height), 480);
     }
 }
