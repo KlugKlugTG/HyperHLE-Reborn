@@ -989,11 +989,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         ..
     } = env.objc.borrow_mut(this);
     if !std::mem::take(needs_display) { return; }
-    let draws_in_context = env.objc.object_has_method_named(&env.mem, this, "drawInContext:");
-    if delegate == nil && !draws_in_context { return; }
-
     if delegate != nil && env.objc.object_has_method_named(&env.mem, delegate, "displayLayer:") {
         () = msg![env; delegate displayLayer:this];
+        return;
+    }
+    let delegate_draws = delegate != nil
+        && env.objc.object_has_method_named(&env.mem, delegate, "drawLayer:inContext:");
+    if !delegate_draws && !env.objc.object_has_method_named(&env.mem, this, "drawInContext:") {
         return;
     }
 
@@ -1043,10 +1045,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     CGContextScaleCTM(env, cg_context, ui_scale as CGFloat, ui_scale as CGFloat);
     CGContextTranslateCTM(env, cg_context, -origin.x, -origin.y);
     CGContextClearRect(env, cg_context, CGRect { origin, size });
-    if draws_in_context {
-        () = msg![env; this drawInContext:cg_context];
-    } else {
+    if delegate_draws {
         () = msg![env; delegate drawLayer:this inContext:cg_context];
+    } else {
+        () = msg![env; this drawInContext:cg_context];
     }
     if crate::env_flag_cached!("TOUCHHLE_TRACE_LAYER_DRAW") {
         // "The view exists but nothing appears" is either "the layer is never
@@ -1351,6 +1353,7 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
         sublayers,
         background_color,
         contents,
+        delegate,
     ) = {
         let h: &CALayerHostObject = env.objc.borrow(layer);
         (
@@ -1362,6 +1365,7 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
             h.sublayers.clone(),
             h.background_color,
             h.contents,
+            h.delegate,
         )
     };
     if hidden {
@@ -1421,9 +1425,11 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) 
         if width != 0 {
             CGContextDrawImage(env, ctx, bounds, contents);
         }
-    }
-
-    if env.objc.object_has_method_named(&env.mem, layer, "drawInContext:") {
+    } else if delegate != nil
+        && env.objc.object_has_method_named(&env.mem, delegate, "drawLayer:inContext:")
+    {
+        () = msg![env; delegate drawLayer:layer inContext:ctx];
+    } else if env.objc.object_has_method_named(&env.mem, layer, "drawInContext:") {
         () = msg![env; layer drawInContext:ctx];
     }
 

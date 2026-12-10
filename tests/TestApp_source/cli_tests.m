@@ -16,6 +16,7 @@
 #include <CoreFoundation/CFTimeZone.h>
 #include <CoreFoundation/CFURL.h>
 #include <CoreFoundation/CFURLAccess.h>
+#include <CoreFoundation/CFUUID.h>
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <dlfcn.h>
@@ -7890,6 +7891,56 @@ static int test_CFTimeZone_notification_name(void) {
              : -1;
 }
 
+// https://developer.apple.com/documentation/corefoundation/cfuuidcreatestring(_:_:)
+static int test_CFUUIDCreateString_ownership(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  CFUUIDRef uuid = CFUUIDCreate(kCFAllocatorDefault);
+  CFStringRef text = CFUUIDCreateString(kCFAllocatorDefault, uuid);
+  CFRelease(uuid);
+  [pool drain];
+  int result = text && CFStringGetLength(text) == 36 ? 0 : -1;
+  if (text)
+    CFRelease(text);
+  return result;
+}
+
+@interface LayerTextProbe : UILabel {
+@public
+  unsigned drawings;
+}
+@end
+
+@implementation LayerTextProbe
+- (void)drawRect:(CGRect)rect {
+  ++drawings;
+  [super drawRect:rect];
+}
+@end
+
+// https://developer.apple.com/documentation/quartzcore/calayerdelegate/draw(_:in:)
+static int test_label_layer_draws_text(void) {
+  LayerTextProbe *label = [[LayerTextProbe alloc]
+      initWithFrame:(CGRect){{0, 0}, {100, 30}}];
+  [label setText:@"Draw text"];
+  [label setTextColor:[UIColor blackColor]];
+  [[label layer] displayIfNeeded];
+  int result = label->drawings == 1 ? 0 : -1;
+  unsigned char pixels[100 * 30 * 4] = {0};
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  CGContextRef context = CGBitmapContextCreate(
+      pixels, 100, 30, 8, 100 * 4, space, kCGImageAlphaPremultipliedLast);
+  [[label layer] renderInContext:context];
+  CGContextRelease(context);
+  CGColorSpaceRelease(space);
+  [label release];
+  if (result != 0)
+    return result;
+  size_t painted = 0;
+  for (size_t i = 3; i < sizeof pixels; i += 4)
+    painted += pixels[i] != 0;
+  return painted > 0 && painted < 100 * 30 ? 0 : -2;
+}
+
 // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
 static int test_sandbox_file_permissions(void) {
   char directory[1024], file[1024];
@@ -8345,6 +8396,8 @@ struct {
     FUNC_DEF(test_CFBitVector_operations),
     FUNC_DEF(test_UITextField_text_snapshot_and_selection),
     FUNC_DEF(test_CFTimeZone_notification_name),
+    FUNC_DEF(test_CFUUIDCreateString_ownership),
+    FUNC_DEF(test_label_layer_draws_text),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),

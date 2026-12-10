@@ -436,6 +436,7 @@ CFTimeInterval CACurrentMediaTime();
 @interface CALayer : NSObject
 - (CGFloat)contentsScale;
 - (void)setContents:(id)contents;
+- (void)displayIfNeeded;
 - (void)renderInContext:(CGContextRef)context;
 - (void)setAffineTransform:(CGAffineTransform)transform;
 - (void)setAnchorPoint:(CGPoint)point;
@@ -551,6 +552,7 @@ typedef enum {
 - (void)removeFromSuperview;
 - (NSArray<UIView *> *)subviews;
 - (void)layoutSubviews;
+- (void)drawRect:(CGRect)rect;
 - (void)setBackgroundColor:(UIColor *)color;
 - (CGFloat)alpha;
 - (void)setAlpha:(CGFloat)alpha;
