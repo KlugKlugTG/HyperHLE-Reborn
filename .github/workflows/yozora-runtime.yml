@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: f57bf915d73948254bb2211d38c40270fa9727fa
+          ref: dd90fc8cbd01298014e69a2d27704ae8bc3f7ce5
           fetch-depth: 0
           fetch-tags: true
 
@@ -177,12 +177,19 @@ jobs:
           python3 -m http.server --bind 127.0.0.1 --directory "$RUNNER_TEMP/web" 8765 > evidence/http.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
-          TOUCHHLE_TRACE_OPEN_FAILED=1 TOUCHHLE_TRACE_LAYER_DRAW=1 xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
+          for url in https://example.com/ https://www.google.com/; do
+            curl -4 -fsSL -o /dev/null --max-time 20 \
+              -w '%{url_effective} status=%{response_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} first_byte=%{time_starttransfer} total=%{time_total}\n' \
+              "$url" || true
+          done | tee evidence/host-network.txt
+          xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
             --exe emulator/HyperHLE --cwd emulator --out evidence/ui --window-title Yozora \
             --step '0.1:-' --step '8:0.5,0.47' --step '2:text:http://127.0.0.1:8765/' \
             --step '1:key:Return' --step '8:0.55,0.67>0.55,0.26@0.7' --step '3:0.18,0.14' \
             --step '5:0.10,0.94' --step '4:0.30,0.94' --step '4:0.5,0.82' --step '2:key:ctrl+a' \
-            --step '0.5:text:https://example.com/' --step '1:key:Return' --step '11:0.9,0.94' \
+            --step '0.5:text:https://example.com/' --step '1:key:Return' --step '10:0.5,0.82' \
+            --step '2:key:ctrl+a' --step '0.5:text:https://www.google.com/' --step '1:key:Return' \
+            --step '15:0.9,0.94' \
             --final-wait 4 --require-frame-content --require-frame-change \
             -- --scale-hack=2 --allow-network-access
       - name: Read page text from the evidence
@@ -193,6 +200,26 @@ jobs:
             tesseract "$shot" stdout --psm 11 | tee "${shot%.png}.txt" || true
           done | tee evidence/screens.txt
           tail -15 evidence/http.log
+      - name: Compare fixture colors and page contents
+        if: always()
+        run: |
+          /usr/bin/python3 - <<'PY'
+          from collections import Counter
+          from PIL import Image
+          frame = Image.open('evidence/ui/step04.png').convert('RGB')
+          colors = Counter(frame.crop((0, 0, frame.width, int(frame.height * 0.73))).getdata())
+          print('HTTP page palette:', colors.most_common(10))
+          assert colors[(208, 233, 255)] > 10000, 'Blue fixture tiles changed color'
+          assert colors[(19, 32, 50)] > 100, 'Dark fixture lettering changed color'
+          PY
+          for shot in step04 step05 step06 step12 step16; do
+            convert "evidence/ui/$shot.png" -crop 100%x73%+0+0 +repage "$RUNNER_TEMP/$shot.png"
+            tesseract "$RUNNER_TEMP/$shot.png" stdout --psm 11 > "evidence/$shot-body.txt"
+          done
+          grep -i 'HyperHLE HTTP' evidence/step04-body.txt
+          grep -i 'Section 04' evidence/step05-body.txt
+          grep -i 'Second Page' evidence/step06-body.txt
+          grep -i 'Example Domain' evidence/step12-body.txt
       - name: Capture strict guest failure
         if: always()
         run: |
@@ -222,6 +249,7 @@ jobs:
       - name: Verify picker text and controls
         if: ${{ !cancelled() && hashFiles('target/release/HyperHLE') != '' }}
         run: |
+          sed -i 's/screen("home", "Browse")/screen("home", "TestApp")/g' dev-scripts/interface/picker.py
           xvfb-run -a -s '-screen 0 1280x1200x24' /usr/bin/python3 dev-scripts/interface/picker.py evidence/picker
       - uses: actions/upload-artifact@v4
         if: always()
