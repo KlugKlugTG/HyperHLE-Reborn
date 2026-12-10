@@ -9,35 +9,157 @@ permissions:
   contents: read
 
 jobs:
-  browser:
+  build-linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     env:
       ALSOFT_DRIVERS: "null"
       SDL_VIDEODRIVER: x11
       LIBGL_ALWAYS_SOFTWARE: "1"
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
+      # GCC 15 defaults to C23; bundled SDL2 uses bool/true/false as identifiers.
+      # https://gcc.gnu.org/gcc-15/porting_to.html#c23
+      CFLAGS: -std=gnu17
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: Checkout HyperHLE
+        uses: actions/checkout@main
         with:
-          github-token: ${{ github.token }}
-          run-id: 48562643115
-          name: HyperHLE_Linux_x86_64
-          path: emulator
-      - name: Install display and Mach-O diagnostic tools
+          submodules: recursive
+          ref: 0c5da8da5d6d7a477d8ac53f2d28f955c1e70995
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install Linux build dependencies
+        # SDL2 and openal-soft are built from source (the `static` feature uses
+        # the `bundled` SDL2 build), so the development headers for the audio,
+        # video and input backends they detect must be available.
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick llvm libgl1-mesa-dri libegl1 libsndio-dev
-          chmod +x emulator/HyperHLE
-          mkdir -p evidence
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential \
+            pkg-config \
+            libasound2-dev \
+            libpulse-dev \
+            libsndio-dev \
+            libdbus-1-dev \
+            libudev-dev \
+            libx11-dev \
+            libxext-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libxss-dev \
+            libxxf86vm-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            wayland-protocols \
+            libgl1-mesa-dev \
+            libegl1-mesa-dev xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - name: Install the Rust toolchain
+        # Runner images ship different Rust and C compiler versions, and the
+        # caches only match a build made by the same compiler. Installing the
+        # current stable Rust makes the Rust caches match on every image; the C
+        # compiler's version goes into the sccache key so that each image
+        # restores the objects its own compiler made.
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+          echo "C compiler: $cc_version"
+          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@master
+        with:
+          # Only trunk saves; branches and pull requests restore trunk's cache.
+          # This keeps per-branch copies from evicting it from the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Restore the C/C++ compiler cache
+        id: sccache-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: sccache-build-linux-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
+          restore-keys: sccache-build-linux-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
+
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@main
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Download Boost
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Build
+        # Job logs are served from storage that is not reachable from every
+        # environment, so the interesting part of a failed build is also
+        # republished as annotations, which are always readable.
+        run: |
+          set -o pipefail
+          cargo build --locked --release 2>&1 | tee build.log || {
+            bash dev-scripts/ci-annotate-build.sh build.log || true
+            exit 1
+          }
+
+      - name: sccache statistics
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
+        run: sccache --stop-server || echo 'sccache server was not running'
+
+      # Only trunk saves, like the Rust caches.
+      - name: Save the C/C++ compiler cache
+        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
+
+      - name: Create bundle
+        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ../emulator
+
       - name: Download the armv7 app
         run: |
+          mkdir -p evidence
           curl -fL --retry 3 -o "$RUNNER_TEMP/Yozora.ipa" https://github.com/sqmrak/yozora/releases/download/v2.2.0-stable/Yozora-v2.2.0-stable-armv7.ipa
       - name: Capture browser startup and the last guest calls
         run: |
           xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
             --exe emulator/HyperHLE --cwd emulator --out evidence/ui --window-title Yozora \
-            --step '0.1:-' --step '2:-' --step '6:-' --step '10:-' --final-wait 12 \
+            --step '0.1:-' --step '2:-' --step '6:-' --step '10:-' --final-wait 8 \
             --require-frame-content -- --scale-hack=2
       - name: Capture strict guest failure
         if: always()
@@ -68,5 +190,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: yozora-baseline
+          name: yozora-browser-evidence
           path: evidence
