@@ -31,7 +31,8 @@ pub use bundle::BundleData;
 
 use crate::fs::bundle::{IpaFile, IpaFileRef};
 use crate::paths;
-use std::collections::{HashMap, VecDeque};
+use std::cell::Cell;
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::fs;
 use std::fs::File;
 use std::io::{Read, Seek, Write};
@@ -161,6 +162,22 @@ impl FsNode {
             FsNode::File { .. } => FsNodeType::File,
             FsNode::Directory { .. } => FsNodeType::Directory,
         }
+    }
+
+    fn default_mode(&self) -> u16 {
+        match self.node_type() {
+            FsNodeType::Directory => 0o755,
+            FsNodeType::File => 0o644,
+            FsNodeType::CharacterDevice => 0o666,
+        }
+    }
+
+    fn mode_is_mutable(&self) -> bool {
+        matches!(
+            self,
+            Self::Directory { writeable: Some(_), .. }
+                | Self::File { location: FileLocation::Path(_), writeable: true }
+        )
     }
 
     fn bundle_zip_file(file_ref: IpaFileRef) -> Self {
@@ -932,6 +949,10 @@ pub struct Fs {
     /// When a guest app writes to a read-only IPA bundle file, the file is
     /// first extracted here and the VFS node is upgraded to a writable Path.
     cow_dir: Option<PathBuf>,
+    // Keep guest permissions independent of the host's uid and filesystem.
+    // In particular, some Android and Windows volumes cannot store Unix modes.
+    mode_file: Option<PathBuf>,
+    modes: BTreeMap<String, Rc<Cell<u16>>>,
 }
 impl Fs {
     /// Construct a filesystem containing a home directory for the app, its
@@ -1192,12 +1213,30 @@ impl Fs {
             None
         };
 
-        let fs = Fs {
+        let mut fs = Fs {
             root: root.with_child("dev", FsNode::dev_dir()),
             working_directory,
             home_directory,
             cow_dir,
+            mode_file: (!read_only_mode).then(|| {
+                paths::user_data_base_path()
+                    .join(paths::SANDBOX_DIR)
+                    .join(bundle_id)
+                    .join(".file-modes.json")
+            }),
+            modes: BTreeMap::new(),
         };
+        if let Some(file) = fs.mode_file.as_ref().and_then(|path| fs::File::open(path).ok()) {
+            match serde_json::from_reader::<_, BTreeMap<String, u16>>(file) {
+                Ok(modes) => {
+                    fs.modes = modes.into_iter()
+                        .filter(|(key, _)| fs.lookup_node(GuestPath::new(key)).is_some())
+                        .map(|(key, mode)| (key, Rc::new(Cell::new(mode & 0o7777))))
+                        .collect();
+                }
+                Err(error) => log!("Could not load guest file modes: {error}"),
+            };
+        }
         assert!(fs.lookup_node(&bundle_guest_path).is_some());
         (fs, bundle_guest_path)
     }
@@ -1240,6 +1279,8 @@ impl Fs {
             working_directory: GuestPathBuf::from(String::new()),
             home_directory: GuestPathBuf::from(String::new()),
             cow_dir: None,
+            mode_file: None,
+            modes: BTreeMap::new(),
         }
     }
 
@@ -1415,22 +1456,75 @@ impl Fs {
         None
     }
 
+    fn mode_key(&self, path: &GuestPath) -> String {
+        format!("/{}", resolve_path(path, Some(&self.working_directory)).join("/"))
+    }
+
+    fn save_modes(&self) -> std::io::Result<()> {
+        let Some(path) = &self.mode_file else {
+            return Ok(());
+        };
+        // The scratch file is beside the database, outside the guest tree.
+        let temporary = path.with_extension("tmp");
+        let file = File::create(&temporary)?;
+        let modes: BTreeMap<_, _> = self.modes.iter().filter_map(|(key, mode)| {
+            let default = self.lookup_node(GuestPath::new(key))?.default_mode();
+            (mode.get() != default).then(|| (key, mode.get()))
+        }).collect();
+        serde_json::to_writer(file, &modes)?;
+        fs::rename(temporary, path)
+    }
+
+    pub(crate) fn mode_and_owner(&self, path: &GuestPath) -> Option<(u16, bool)> {
+        let node = self.lookup_node(path)?;
+        let default = node.default_mode();
+        let app_owned = node.mode_is_mutable();
+        let mode = if app_owned && !self.modes.is_empty() {
+            self.modes.get(&self.mode_key(path)).map_or(default, |mode| mode.get())
+        } else {
+            default
+        };
+        Some((mode, app_owned))
+    }
+
+    pub(crate) fn mode_handle(&mut self, path: &GuestPath) -> Option<Rc<Cell<u16>>> {
+        let node = self.lookup_node(path)?;
+        if !node.mode_is_mutable() {
+            return None;
+        }
+        let default = node.default_mode();
+        let key = self.mode_key(path);
+        Some(self.modes.entry(key).or_insert_with(|| Rc::new(Cell::new(default))).clone())
+    }
+
+    pub(crate) fn set_mode(&mut self, path: &GuestPath, mode: u16) -> Result<(), FsError> {
+        let path = self.resolve_case_insensitive_path(path).ok_or(FsError::DoesNotExist)?;
+        let handle = self.mode_handle(&path).ok_or(FsError::AccessDenied)?;
+        self.set_open_mode(&handle, mode)
+    }
+
+    pub(crate) fn set_open_mode(&self, handle: &Rc<Cell<u16>>, mode: u16) -> Result<(), FsError> {
+        let mode = mode & 0o7777;
+        let old_mode = handle.replace(mode);
+        if mode != old_mode && self.modes.values().any(|entry| Rc::ptr_eq(entry, handle)) {
+            if let Err(error) = self.save_modes() {
+                handle.set(old_mode);
+                log!("Could not save guest file modes: {error}");
+                return Err(FsError::AccessDenied);
+            }
+        }
+        Ok(())
+    }
+
     /// Returns access information about the file/directory at the path
     /// (exists, read, write, execute)
     pub fn access(&self, path: &GuestPath) -> (bool, bool, bool, bool) {
-        match self.lookup_node(path) {
-            None => (false, false, false, false),
-            Some(node) => match node {
-                FsNode::File {
-                    location: _,
-                    writeable,
-                } => (true, true, *writeable, false),
-                FsNode::Directory {
-                    children: _,
-                    writeable,
-                } => (true, true, writeable.is_some(), true),
-            },
-        }
+        let Some((mode, app_owned)) = self.mode_and_owner(path) else {
+            return (false, false, false, false);
+        };
+        let permissions = if app_owned { mode >> 6 } else { mode };
+        let writable = app_owned || self.random_device_minor(path).is_some();
+        (true, permissions & 4 != 0, writable && permissions & 2 != 0, permissions & 1 != 0)
     }
 
     /// Like [Path::is_file] but for the guest filesystem.
@@ -1712,6 +1806,26 @@ impl Fs {
         };
         to_children.insert(to_name_final, moving_node);
 
+        if !self.modes.is_empty() {
+            let from_key = self.mode_key(from_path);
+            let to_key = self.mode_key(to_path);
+            let prefix = format!("{from_key}/");
+            let mut moved = Vec::new();
+            self.modes.retain(|key, mode| {
+                if let Some(suffix) = key.strip_prefix(&from_key)
+                    .filter(|suffix| suffix.is_empty() || key.starts_with(&prefix))
+                {
+                    moved.push((format!("{to_key}{suffix}"), mode.clone()));
+                    false
+                } else {
+                    key != &to_key
+                }
+            });
+            self.modes.extend(moved);
+            if let Err(error) = self.save_modes() {
+                log!("Could not save guest file modes after rename: {error}");
+            }
+        }
         Ok(())
     }
 
@@ -2078,6 +2192,11 @@ impl Fs {
         }
 
         children.remove(&node_name).unwrap();
+        if self.modes.remove(&self.mode_key(path)).is_some() {
+            if let Err(error) = self.save_modes() {
+                log!("Could not save guest file modes after removal: {error}");
+            }
+        }
         Ok(())
     }
 

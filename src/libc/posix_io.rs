@@ -14,7 +14,7 @@ use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::{GuestFile, GuestOpenOptions, GuestPath};
 use crate::libc::errno::{
     set_errno, EAGAIN, EBADF, EFAULT, EINTR, EINVAL, EIO, EISDIR, EMFILE, EOVERFLOW, EPIPE,
-    ESPIPE,
+    ESPIPE, EACCES, ENOENT,
 };
 use crate::libc::sys::socket::{close_socket, duplicate_socket, read_socket, write_socket};
 use crate::libc::unistd::pid_t;
@@ -22,12 +22,20 @@ use crate::mem::{
     ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, MutPtr, MutVoidPtr, Ptr, SafeRead,
 };
 use crate::Environment;
+use std::cell::Cell;
 use std::io::{Read, Seek, SeekFrom, Write};
+use std::rc::Rc;
 
-#[derive(Default)]
 pub struct State {
     /// File descriptors _other than stdin, stdout, and stderr_
     files: Vec<Option<PosixFileHostObject>>,
+    pub(crate) umask: stat::mode_t,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self { files: Vec::new(), umask: 0o022 }
+    }
 }
 impl State {
     fn file_for_fd(&mut self, fd: FileDescriptor) -> Option<&mut PosixFileHostObject> {
@@ -107,6 +115,7 @@ pub struct PosixFileHostObject {
     status_flags: i32,
     /// Guest path this fd was opened with (for F_GETPATH)
     path: Option<String>,
+    mode: Option<Rc<Cell<stat::mode_t>>>,
     /// Advisory byte-range locks currently held on this descriptor (via
     /// `fcntl` F_SETLK / F_SETLKW). Released on `close(2)`.
     locks: Vec<LockRange>,
@@ -170,6 +179,7 @@ pub const O_CREAT: OpenFlag = 0x200;
 pub const O_TRUNC: OpenFlag = 0x400;
 pub const O_EXCL: OpenFlag = 0x800;
 pub const O_NOCTTY: OpenFlag = 0x20000;
+const O_CLOEXEC: OpenFlag = 0x01000000;
 
 /// File control command flags.
 /// This alias is for readability, POSIX just uses `int`.
@@ -279,6 +289,7 @@ fn clone_file_object(
     };
     let src_status_flags = src_file.status_flags;
     let src_path = src_file.path.clone();
+    let mode = src_file.mode.clone();
     let new_flags = if cloexec { FD_CLOEXEC } else { 0 };
     Some((
         PosixFileHostObject {
@@ -288,6 +299,7 @@ fn clone_file_object(
             flags: new_flags,
             status_flags: src_status_flags,
             path: src_path,
+            mode,
             locks: Vec::new(),
             flock_state: None,
         },
@@ -409,9 +421,13 @@ fn dup2(env: &mut Environment, fd: FileDescriptor, new_fd: FileDescriptor) -> Fi
     new_fd
 }
 
-fn open(env: &mut Environment, path: ConstPtr<u8>, flags: i32, _args: DotDotDot) -> FileDescriptor {
-    set_errno(env, 0);
-    self::open_direct(env, path, flags)
+fn open(env: &mut Environment, path: ConstPtr<u8>, flags: i32, args: DotDotDot) -> FileDescriptor {
+    let mode = if flags & O_CREAT != 0 {
+        args.start().next::<u32>(env) as stat::mode_t
+    } else {
+        0
+    };
+    open_with_mode(env, path, flags, mode)
 }
 
 fn open_dprotected_np(
@@ -425,11 +441,52 @@ fn open_dprotected_np(
     open(env, path, flags, args)
 }
 
-fn creat(env: &mut Environment, path: ConstPtr<u8>, _mode: u32) -> i32 {
-    // creat(path, mode) == open(path, O_WRONLY|O_CREAT|O_TRUNC)
-    // O_WRONLY=0x0001, O_CREAT=0x0200, O_TRUNC=0x0400
-    let flags = 0x0001 | 0x0200 | 0x0400;
-    open_direct(env, path, flags)
+fn creat(env: &mut Environment, path: ConstPtr<u8>, mode: stat::mode_t) -> i32 {
+    open_with_mode(env, path, O_WRONLY | O_CREAT | O_TRUNC, mode)
+}
+
+/// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/chmod.2.html
+fn chmod(env: &mut Environment, path: ConstPtr<u8>, mode: stat::mode_t) -> i32 {
+    if path.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    let path = env.mem.cstr_at_utf8_lossy(path).into_owned();
+    if path.is_empty() {
+        set_errno(env, ENOENT);
+        return -1;
+    }
+    match env.fs.set_mode(GuestPath::new(&path), mode) {
+        Ok(()) => 0,
+        Err(error) => {
+            set_errno(env, match error {
+                crate::fs::FsError::DoesNotExist => ENOENT,
+                _ => crate::libc::errno::EPERM,
+            });
+            -1
+        }
+    }
+}
+
+fn fchmod(env: &mut Environment, fd: FileDescriptor, mode: stat::mode_t) -> i32 {
+    let Some(file) = env.libc_state.posix_io.file_for_fd(fd) else {
+        set_errno(env, EBADF);
+        return -1;
+    };
+    let Some(handle) = file.mode.clone() else {
+        set_errno(env, crate::libc::errno::EPERM);
+        return -1;
+    };
+    if env.fs.set_open_mode(&handle, mode).is_ok() {
+        0
+    } else {
+        set_errno(env, EACCES);
+        -1
+    }
+}
+
+fn umask(env: &mut Environment, mask: stat::mode_t) -> stat::mode_t {
+    std::mem::replace(&mut env.libc_state.posix_io.umask, mask & 0o777)
 }
 
 /// Return the part of an absolute path after its first `.app` component.
@@ -525,6 +582,11 @@ pub(crate) fn resolve_existing_guest_path(env: &Environment, path: &str) -> Opti
 }
 
 pub fn open_direct(env: &mut Environment, path: ConstPtr<u8>, flags: i32) -> FileDescriptor {
+    open_with_mode(env, path, flags, 0o666)
+}
+
+fn open_with_mode(env: &mut Environment, path: ConstPtr<u8>, flags: i32, mode: stat::mode_t) -> FileDescriptor {
+    set_errno(env, 0);
     let known_flags = O_ACCMODE
         | O_NONBLOCK
         | O_APPEND
@@ -533,7 +595,8 @@ pub fn open_direct(env: &mut Environment, path: ConstPtr<u8>, flags: i32) -> Fil
         | O_CREAT
         | O_TRUNC
         | O_EXCL
-        | O_NOCTTY;
+        | O_NOCTTY
+        | O_CLOEXEC;
     let unknown_flags = flags & !known_flags;
     if unknown_flags != 0 {
         log!(
@@ -547,7 +610,7 @@ pub fn open_direct(env: &mut Environment, path: ConstPtr<u8>, flags: i32) -> Fil
     // Вместо паники — корректная обработка ниже, после разрешения пути.
 
     if path.is_null() {
-        log_dbg!("open({:?}, {:#x}) => -1", path, flags);
+        set_errno(env, EFAULT);
         return -1;
     }
 
@@ -600,8 +663,11 @@ pub fn open_direct(env: &mut Environment, path: ConstPtr<u8>, flags: i32) -> Fil
     // same name, which keeps repeated opens of one cache entry consistent.
     let path_string = env.mem.cstr_at_utf8_lossy(path).into_owned();
 
-    if flags & O_NOFOLLOW != 0 {
-        log!("Ignoring O_NOFOLLOW when opening {:?}", path_string);
+    // Guest paths contain regular files and directories without symlinks,
+    // so walking the VFS already satisfies O_NOFOLLOW.
+    if path_string.is_empty() {
+        set_errno(env, ENOENT);
+        return -1;
     }
 
     let actual_path_string = if (flags & O_CREAT) == 0 {
@@ -636,29 +702,50 @@ pub fn open_direct(env: &mut Environment, path: ConstPtr<u8>, flags: i32) -> Fil
         return -1;
     }
 
-    let res = match env
-        .fs
-        .open_with_options(GuestPath::new(&actual_path_string), options)
-    {
+    let guest_path = GuestPath::new(&actual_path_string);
+    let existing = env.fs.mode_and_owner(guest_path);
+    if let Some((perms, true)) = existing {
+        let needs_read = flags & O_ACCMODE != O_WRONLY;
+        if (needs_read && perms & 0o400 == 0) || (needs_flush && perms & 0o200 == 0) {
+            set_errno(env, EACCES);
+            return -1;
+        }
+    }
+
+    let res = match env.fs.open_with_options(guest_path, options) {
         Ok(file) => {
+            let handle = env.fs.mode_handle(guest_path);
+            if existing.is_none() {
+                if let Some(handle) = &handle {
+                    if env.fs.set_open_mode(handle, mode & !env.libc_state.posix_io.umask).is_err() {
+                        let _ = env.fs.remove(guest_path);
+                        set_errno(env, EACCES);
+                        return -1;
+                    }
+                }
+            }
             let host_object = PosixFileHostObject {
                 file,
                 needs_flush,
                 reached_eof: false,
-                flags: 0,
+                flags: if flags & O_CLOEXEC != 0 { FD_CLOEXEC } else { 0 },
                 status_flags: flags & (O_ACCMODE | O_APPEND | O_NONBLOCK),
                 path: Some(actual_path_string.clone()),
+                mode: handle,
                 locks: Vec::new(),
                 flock_state: None,
             };
             find_or_create_fd(env, host_object)
         }
         Err(()) => {
-            if (flags & O_ACCMODE != O_RDONLY || flags & O_TRUNC != 0)
-                && env.fs.is_dir(GuestPath::new(&actual_path_string))
-            {
-                set_errno(env, EISDIR);
-            }
+            let error = if env.fs.is_dir(guest_path) {
+                EISDIR
+            } else if existing.is_some() {
+                EACCES
+            } else {
+                ENOENT
+            };
+            set_errno(env, error);
             -1
         }
     };
@@ -1805,6 +1892,9 @@ fn poll(env: &mut Environment, fds: MutPtr<PollFd>, nfds: u32, timeout: i32) -> 
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(open(_, _, _)),
     export_c_func!(open_dprotected_np(_, _, _, _, _)),
+    export_c_func!(chmod(_, _)),
+    export_c_func!(fchmod(_, _)),
+    export_c_func!(umask(_)),
     export_c_func!(creat(_, _)),
     export_c_func!(truncate(_, _)),
     export_c_func!(read(_, _, _)),
@@ -1857,6 +1947,7 @@ pub fn find_or_create_pipe_read_fd(
             flags: 0,
             status_flags: O_RDONLY,
             path: None,
+            mode: None,
             locks: Vec::new(),
             flock_state: None,
         },
@@ -1876,6 +1967,7 @@ pub fn find_or_create_pipe_write_fd(
             flags: 0,
             status_flags: O_WRONLY,
             path: None,
+            mode: None,
             locks: Vec::new(),
             flock_state: None,
         },
@@ -1890,6 +1982,7 @@ pub fn find_or_create_socket(env: &mut Environment) -> FileDescriptor {
         flags: 0,
         status_flags: O_RDWR,
         path: None,
+        mode: None,
         locks: Vec::new(),
         flock_state: None,
     };
