@@ -742,6 +742,25 @@ impl Environment {
         if mem.zero_memory_on_free {
             log!("Guest heap clearing on free is enabled.");
         }
+        // A 64-bit app is not a broken 32-bit one: it is a different guest
+        // architecture, and the arm64 runtime runs it instead. The check is
+        // here, before the 32-bit loader, because that loader's job is to
+        // reject anything it cannot run and its error is what users saw.
+        #[cfg(feature = "aarch64")]
+        if crate::aarch64::boot::is_64_bit_arm64_image(&executable_bytes) {
+            let argv = [executable_path.as_str()];
+            log!("This app is 64-bit; running it with the arm64 runtime.");
+            match crate::aarch64::boot::run(&executable_bytes, executable_name, &argv) {
+                Ok(status) => {
+                    log!("The 64-bit app finished with status {status}.");
+                    std::process::exit(status);
+                }
+                Err(error) => {
+                    return Err(format!("Could not run this 64-bit app: {error}"));
+                }
+            }
+        }
+
         let mut executable = mach_o::MachO::load_from_bytes(
             &executable_bytes,
             &mut mem,

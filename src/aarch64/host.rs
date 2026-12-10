@@ -1,0 +1,492 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+//! Calling host code from a 64-bit guest.
+//!
+//! A guest import is a name, and the runtime has to turn it into an address the
+//! guest can branch to. Rather than patching machine code (and unwinding that
+//! when a library is unloaded), every stub is one instruction:
+//!
+//! ```text
+//! svc #(CALL_BASE + index)
+//! ```
+//!
+//! dynarmic stops the CPU on that `svc` and hands the immediate to
+//! [super::thread::Machine], which looks the index up in [HostBridge] and calls
+//! the host function with the guest's `x0`-`x7` as arguments. The result goes
+//! back in `x0`. This is the same trick the 32-bit side uses for
+//! `dyld_stub_binder`, generalised: there is no resolver to re-enter, no
+//! writable code, and the stub table can grow while the app runs.
+//!
+//! The functions below are the beginning of the 64-bit libc. They exist so
+//! that a simple arm64 binary can run end to end; everything else is reported
+//! by name, which is what a compatibility report needs.
+
+use super::abi;
+use super::memory::{GuestAddr, GuestMem};
+use super::thread::MachineError;
+use crate::mem::{Mem, PAGE_SIZE};
+
+/// SVC immediates at and above this value are host calls, not Darwin
+/// syscalls. Darwin numbers are small (`exit` is 1, `write` is 4), so the top
+/// half of the immediate range is free.
+pub const CALL_BASE: u16 = 0x4000;
+
+/// One page holds this many stubs, and the immediate has room for more pages.
+const STUBS_PER_PAGE: usize = PAGE_SIZE as usize / 4;
+
+/// What a host function is.
+pub type HostFn = fn(&mut HostCall<'_>) -> u64;
+
+/// The arguments of one guest call, plus the memory they point into.
+pub struct HostCall<'a> {
+    pub mem: &'a mut Mem,
+    /// `x0` through `x7`.
+    pub args: [u64; 8],
+    /// Text the function wants written to the host's stdout.
+    pub out: Vec<u8>,
+    /// Set by `exit` and `abort`.
+    pub exit: Option<i32>,
+}
+
+impl<'a> HostCall<'a> {
+    pub fn arg(&self, index: usize) -> u64 {
+        self.args.get(index).copied().unwrap_or(0)
+    }
+
+    pub fn arg_i32(&self, index: usize) -> i32 {
+        self.arg(index) as u32 as i32
+    }
+
+    /// Read `length` bytes from guest memory. Truncated rather than refused if
+    /// the range runs off the end of the addressable window, because libc
+    /// callers pass sizes from untrusted places and a read of zero bytes is a
+    /// better answer than a crash.
+    pub fn read_bytes(&mut self, address: u64, length: usize) -> Vec<u8> {
+        if length == 0 {
+            return Vec::new();
+        }
+        let length = length.min(u32::MAX as usize);
+        match GuestMem::new(self.mem).read_bytes(address, length as u32) {
+            Ok(bytes) => bytes.to_vec(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// Write to guest memory, reporting failure instead of panicking.
+    pub fn write_bytes(&mut self, address: u64, bytes: &[u8]) -> bool {
+        if bytes.is_empty() {
+            return true;
+        }
+        GuestMem::new(self.mem).write_bytes(address, bytes).is_ok()
+    }
+
+    /// A NUL-terminated C string, lossily decoded. An unreadable pointer
+    /// yields an empty string, which keeps a broken caller from taking down
+    /// the emulator.
+    pub fn cstring(&mut self, address: u64) -> String {
+        GuestMem::new(self.mem)
+            .cstr_at_utf8_lossy(address)
+            .unwrap_or_default()
+    }
+
+    pub fn cstring_length(&mut self, address: u64) -> usize {
+        GuestMem::new(self.mem)
+            .cstr_at(address)
+            .map(|bytes| bytes.len())
+            .unwrap_or(0)
+    }
+
+    fn print(&mut self, text: &str) {
+        self.out.extend_from_slice(text.as_bytes());
+    }
+}
+
+/// A table of host functions, by the name the guest imports them under.
+///
+/// Pointers are guest addresses, so a function that returns a `void *` returns
+/// the address the guest can use.
+const TABLE: &[(&str, HostFn)] = &[
+    ("_malloc", host_malloc),
+    ("_calloc", host_calloc),
+    ("_free", host_free),
+    ("_memcpy", host_memcpy),
+    ("_memmove", host_memmove),
+    ("_memset", host_memset),
+    ("_strlen", host_strlen),
+    ("_strcmp", host_strcmp),
+    ("_strncmp", host_strncmp),
+    ("_strcpy", host_strcpy),
+    ("_puts", host_puts),
+    ("_printf", host_printf),
+    ("_write", host_write),
+    ("_exit", host_exit),
+    ("_abort", host_abort),
+    ("_arc4random", host_arc4random),
+    ("_arc4random_buf", host_arc4random_buf),
+    ("_getpid", host_getpid),
+];
+
+/// Turns symbol names into stub addresses, and stub indices back into
+/// functions.
+pub struct HostBridge {
+    /// The page of `svc` instructions.
+    page: GuestAddr,
+    /// Slots handed out so far, in assignment order. The index into this
+    /// vector plus [CALL_BASE] is the SVC immediate.
+    slots: Vec<(&'static str, HostFn)>,
+    /// Set when a host function called `exit` or `abort`.
+    exit: Option<i32>,
+}
+
+impl HostBridge {
+    /// Reserve the stub page. Must be called before the guest runs, and before
+    /// dyld binds anything.
+    pub fn new(mem: &mut Mem) -> Result<HostBridge, MachineError> {
+        let page = GuestMem::new(mem).alloc(PAGE_SIZE);
+        if page == 0 {
+            return Err(MachineError::MemoryFault);
+        }
+        Ok(HostBridge {
+            page,
+            slots: Vec::new(),
+            exit: None,
+        })
+    }
+
+    /// The name of the function behind an SVC immediate, and how to call it.
+    pub fn entry(&self, index: usize) -> Option<(&'static str, HostFn)> {
+        self.slots.get(index).copied()
+    }
+
+    /// The stub address for `name`, writing the `svc` the first time it is
+    /// asked for. Returns `None` if the runtime does not implement `name`.
+    ///
+    /// The stub is written lazily, when a name is first bound, so an app with
+    /// thousands of imports costs one page and one write per import it
+    /// actually uses.
+    pub fn stub_for(&mut self, mem: &mut Mem, name: &str) -> Option<GuestAddr> {
+        let (known, function) = *TABLE.iter().find(|(known, _)| *known == name)?;
+        if let Some(index) = self
+            .slots
+            .iter()
+            .position(|(existing, _)| *existing == known)
+        {
+            return Some(self.stub_address(index));
+        }
+        let index = self.slots.len();
+        if index >= STUBS_PER_PAGE {
+            // Deliberately a hard limit: the immediate field decides how many
+            // stubs can exist, and quietly reusing an index would call the
+            // wrong function.
+            crate::log!(
+                "64-bit host stub table is full ({STUBS_PER_PAGE} entries); {} stays unbound",
+                known
+            );
+            return None;
+        }
+        self.slots.push((known, function));
+        let address = self.stub_address(index);
+        let instruction = abi::svc_imm16(CALL_BASE + index as u16);
+        let bytes = instruction.to_le_bytes();
+        if !GuestMem::new(mem).write_bytes(address, &bytes).is_ok() {
+            self.slots.pop();
+            return None;
+        }
+        Some(address)
+    }
+
+    fn stub_address(&self, index: usize) -> GuestAddr {
+        self.page + (index * 4) as u64
+    }
+}
+
+impl HostBridge {
+    /// Call the function behind an SVC immediate with the guest's arguments,
+    /// leaving the return value in `x0`. `None` means the immediate does not
+    /// name a stub this bridge handed out.
+    pub fn invoke(&mut self, mem: &mut Mem, index: usize, args: [u64; 8]) -> Option<u64> {
+        let (_, function) = self.entry(index)?;
+        let mut call = HostCall {
+            mem,
+            args,
+            out: Vec::new(),
+            exit: None,
+        };
+        let value = function(&mut call);
+        if !call.out.is_empty() {
+            print!("{}", String::from_utf8_lossy(&call.out));
+        }
+        if call.exit.is_some() {
+            self.exit = call.exit;
+        }
+        Some(value)
+    }
+
+    /// The exit status a host function asked for, taken at most once.
+    pub fn take_exit(&mut self) -> Option<i32> {
+        self.exit.take()
+    }
+}
+
+impl super::dyld::Resolver for HostBridge {
+    fn resolve(&mut self, mem: &mut Mem, name: &str) -> Option<GuestAddr> {
+        self.stub_for(mem, name)
+    }
+}
+
+fn host_malloc(call: &mut HostCall<'_>) -> u64 {
+    let size = call.arg(0).min(u32::MAX as u64) as u32;
+    GuestMem::new(call.mem).alloc(size.max(1))
+}
+
+fn host_calloc(call: &mut HostCall<'_>) -> u64 {
+    let count = call.arg(0).min(u32::MAX as u64 / 2) as u32;
+    let size = call.arg(1).min(u32::MAX as u64 / 2) as u32;
+    let total = count.saturating_mul(size);
+    let address = GuestMem::new(call.mem).alloc(total.max(1));
+    if address != 0 {
+        let _ = GuestMem::new(call.mem).fill(address, 0, total);
+    }
+    address
+}
+
+fn host_free(call: &mut HostCall<'_>) -> u64 {
+    let address = call.arg(0);
+    if address != 0 {
+        let _ = GuestMem::new(call.mem).free(address);
+    }
+    0
+}
+
+fn host_memcpy(call: &mut HostCall<'_>) -> u64 {
+    let dest = call.arg(0);
+    let src = call.arg(1);
+    let count = call.arg(2).min(u32::MAX as u64) as u32;
+    let _ = GuestMem::new(call.mem).copy(dest, src, count);
+    dest
+}
+
+fn host_memmove(call: &mut HostCall<'_>) -> u64 {
+    let dest = call.arg(0);
+    let src = call.arg(1);
+    let count = call.arg(2).min(u32::MAX as u64) as u32;
+    let _ = GuestMem::new(call.mem).memmove(dest, src, count);
+    dest
+}
+
+fn host_memset(call: &mut HostCall<'_>) -> u64 {
+    let dest = call.arg(0);
+    let value = call.arg(1) as u8;
+    let count = call.arg(2).min(u32::MAX as u64) as u32;
+    let _ = GuestMem::new(call.mem).fill(dest, value, count);
+    dest
+}
+
+fn host_strlen(call: &mut HostCall<'_>) -> u64 {
+    call.cstring_length(call.arg(0)) as u64
+}
+
+fn host_strcmp(call: &mut HostCall<'_>) -> u64 {
+    let lhs = call.cstring(call.arg(0));
+    let rhs = call.cstring(call.arg(1));
+    compare(lhs.as_bytes(), rhs.as_bytes()) as i64 as u64
+}
+
+fn host_strncmp(call: &mut HostCall<'_>) -> u64 {
+    let lhs = call.cstring(call.arg(0));
+    let rhs = call.cstring(call.arg(1));
+    let count = call.arg(2) as usize;
+    let lhs: Vec<u8> = lhs.bytes().take(count).collect();
+    let rhs: Vec<u8> = rhs.bytes().take(count).collect();
+    compare(&lhs, &rhs) as i64 as u64
+}
+
+fn compare(lhs: &[u8], rhs: &[u8]) -> i32 {
+    match lhs.cmp(rhs) {
+        std::cmp::Ordering::Less => -1,
+        std::cmp::Ordering::Equal => 0,
+        std::cmp::Ordering::Greater => 1,
+    }
+}
+
+fn host_strcpy(call: &mut HostCall<'_>) -> u64 {
+    let dest = call.arg(0);
+    let src = call.arg(1);
+    let bytes = call.read_bytes(src, u32::MAX as usize);
+    let end = bytes.iter().position(|byte| *byte == 0).unwrap_or(bytes.len());
+    let mut copy = bytes[..end].to_vec();
+    copy.push(0);
+    call.write_bytes(dest, &copy);
+    dest
+}
+
+fn host_puts(call: &mut HostCall<'_>) -> u64 {
+    let text = call.cstring(call.arg(0));
+    call.print(&text);
+    call.print("\n");
+    1
+}
+
+fn host_write(call: &mut HostCall<'_>) -> u64 {
+    let _fd = call.arg_i32(0);
+    let address = call.arg(1);
+    let count = call.arg(2).min(u32::MAX as u64) as usize;
+    let bytes = call.read_bytes(address, count);
+    call.out.extend_from_slice(&bytes);
+    bytes.len() as u64
+}
+
+fn host_exit(call: &mut HostCall<'_>) -> u64 {
+    call.exit = Some(call.arg_i32(0));
+    0
+}
+
+fn host_abort(call: &mut HostCall<'_>) -> u64 {
+    call.exit = Some(134);
+    0
+}
+
+fn host_printf(call: &mut HostCall<'_>) -> u64 {
+    let format = call.cstring(call.arg(0));
+    let mut next = 1;
+    let mut printed = String::new();
+    let mut chars = format.chars().peekable();
+    while let Some(character) = chars.next() {
+        if character != '%' {
+            printed.push(character);
+            continue;
+        }
+        match chars.next() {
+            Some('%') => printed.push('%'),
+            Some('d') | Some('i') => {
+                printed.push_str(&(call.arg_i32(next) as i64).to_string());
+                next += 1;
+            }
+            Some('u') => {
+                printed.push_str(&call.arg(next).to_string());
+                next += 1;
+            }
+            Some('x') => {
+                printed.push_str(&format!("{:x}", call.arg(next)));
+                next += 1;
+            }
+            Some('s') => {
+                let text = call.cstring(call.arg(next));
+                printed.push_str(&text);
+                next += 1;
+            }
+            Some('c') => {
+                printed.push(call.arg(next) as u8 as char);
+                next += 1;
+            }
+            Some(other) => {
+                printed.push('%');
+                printed.push(other);
+            }
+            None => printed.push('%'),
+        }
+    }
+    call.print(&printed);
+    printed.len() as u64
+}
+
+fn host_arc4random(call: &mut HostCall<'_>) -> u64 {
+    let mut state = 0x2545_f491_4f6c_dd1du64 ^ call.arg(0) ^ 0x9e37_79b9_7f4a_7c15u64;
+    state ^= state << 13;
+    state ^= state >> 7;
+    state ^= state << 17;
+    state & 0xffff_ffff
+}
+
+fn host_arc4random_buf(call: &mut HostCall<'_>) -> u64 {
+    let address = call.arg(0);
+    let count = call.arg(1).min(4096) as usize;
+    let mut state = 0x2545_f491_4f6c_dd1du64;
+    let mut bytes = Vec::with_capacity(count);
+    for _ in 0..count {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        bytes.push(state as u8);
+    }
+    call.write_bytes(address, &bytes);
+    0
+}
+
+fn host_getpid(_call: &mut HostCall<'_>) -> u64 {
+    1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn call_with(mem: &mut Mem, args: [u64; 8]) -> HostCall<'_> {
+        HostCall {
+            mem,
+            args,
+            out: Vec::new(),
+            exit: None,
+        }
+    }
+
+    #[test]
+    fn a_stub_is_one_svc_instruction() {
+        let mut mem = Mem::new();
+        let mut bridge = HostBridge::new(&mut mem).unwrap();
+        let address = bridge.stub_for(&mut mem, "_memcpy").unwrap();
+        assert_eq!(
+            GuestMem::new(&mut mem).read::<u32>(address).unwrap(),
+            abi::svc_imm16(CALL_BASE)
+        );
+        assert_eq!(bridge.entry(0).unwrap().0, "_memcpy");
+        assert_eq!(bridge.stub_for(&mut mem, "_not_implemented"), None);
+    }
+
+    #[test]
+    fn stubs_are_handed_out_once() {
+        let mut mem = Mem::new();
+        let mut bridge = HostBridge::new(&mut mem).unwrap();
+        let first = bridge.stub_for(&mut mem, "_free").unwrap();
+        let again = bridge.stub_for(&mut mem, "_free").unwrap();
+        assert_eq!(first, again);
+        assert_eq!(bridge.entry(0).unwrap().0, "_free");
+        assert!(bridge.entry(1).is_none());
+    }
+
+    #[test]
+    fn memset_and_strlen_work_on_guest_memory() {
+        let mut mem = Mem::new();
+        let buffer = GuestMem::new(&mut mem).alloc(32);
+        let mut call = call_with(&mut mem, [buffer, b'a' as u64, 4, 0, 0, 0, 0, 0]);
+        assert_eq!(host_memset(&mut call), buffer);
+        let mut call = call_with(&mut mem, [buffer, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(host_strlen(&mut call), 4);
+    }
+
+    #[test]
+    fn printf_formats_integers_and_strings() {
+        let mut mem = Mem::new();
+        let format = GuestMem::new(&mut mem).alloc(32);
+        GuestMem::new(&mut mem)
+            .write_bytes(format, b"%s=%d\0")
+            .unwrap();
+        let text = GuestMem::new(&mut mem).alloc(16);
+        GuestMem::new(&mut mem).write_bytes(text, b"answer\0").unwrap();
+        let mut call = call_with(&mut mem, [format, text, 42, 0, 0, 0, 0, 0]);
+        host_printf(&mut call);
+        assert_eq!(call.out, b"answer=42");
+    }
+
+    #[test]
+    fn exit_sets_the_status() {
+        let mut mem = Mem::new();
+        let mut call = call_with(&mut mem, [3, 0, 0, 0, 0, 0, 0, 0]);
+        host_exit(&mut call);
+        assert_eq!(call.exit, Some(3));
+    }
+}

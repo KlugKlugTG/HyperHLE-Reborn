@@ -247,6 +247,14 @@ jobs:
             exit 1
           }
 
+      - name: Check the experimental 64-bit runtime
+        # The feature is off by default, so nothing else in CI compiles it.
+        # Without this step the arm64 code could rot unnoticed.
+        run: cargo check --features aarch64
+
+      - name: Test the experimental 64-bit runtime
+        run: cargo test --features aarch64 aarch64::
+
       - name: Create bundle
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
 

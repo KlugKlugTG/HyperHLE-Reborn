@@ -27,6 +27,7 @@
 
 use super::abi::{ArgArea, Call, GuestArg, GuestFunction, GuestRet, Trampoline, RETURN_TO_HOST_SVC};
 use super::cpu::{Cpu, CpuError, CpuState, LR, SP};
+use super::host::HostBridge;
 use super::load::Image;
 use super::memory::GuestMem;
 use super::syscall::{self, Completion, Host, StdioHost, SVC_IMMEDIATE};
@@ -117,6 +118,10 @@ pub struct Machine {
     pub cpu: Cpu,
     pub image: Image,
     pub trampoline: Trampoline,
+    /// Native implementations of the functions the image imports. See
+    /// [super::host]: a stub is a single `svc`, so a call into one comes back
+    /// here instead of running guest code.
+    pub bridge: HostBridge,
     /// Address of the first byte below the guest stack.
     stack_limit: u64,
     /// Where the environment strings and the argument vector were written.
@@ -128,6 +133,22 @@ impl Machine {
     /// trampoline, and tell the CPU that the image's code is new.
     pub fn new(image: Image) -> Result<Machine, MachineError> {
         let mut mem = Mem::new();
+        let bridge = HostBridge::new(&mut mem)?;
+        Machine::with_memory(image, mem, bridge)
+    }
+
+    /// Like [Machine::new], but with memory the caller has already loaded the
+    /// image into, and the host stub table dyld already bound imports against.
+    ///
+    /// Both have to be the caller's: loading and running share one [Mem], and
+    /// a bridge created here would have different stub indices than the ones
+    /// already written into the guest's binding slots, so every imported call
+    /// would land on the wrong function.
+    pub fn with_memory(
+        image: Image,
+        mut mem: Mem,
+        bridge: HostBridge,
+    ) -> Result<Machine, MachineError> {
         let cpu = Cpu::new();
 
         // The stack and the TLS block are one allocation so that the thread
@@ -154,6 +175,7 @@ impl Machine {
             cpu,
             image,
             trampoline,
+            bridge,
             stack_limit,
             argv_address: None,
         };
@@ -287,6 +309,22 @@ impl Machine {
                 CpuState::Svc(imm) => {
                     if imm == RETURN_TO_HOST_SVC {
                         return Ok(RunOutcome::Returned);
+                    }
+                    if let Some(index) = imm.checked_sub(super::host::CALL_BASE as u32) {
+                        let mut args = [0u64; 8];
+                        for (register, value) in args.iter_mut().enumerate() {
+                            *value = self.cpu.reg(register);
+                        }
+                        let Some(value) = self.bridge.invoke(&mut self.mem, index as usize, args)
+                        else {
+                            return Err(MachineError::UnknownSvc(imm));
+                        };
+                        if let Some(status) = self.bridge.take_exit() {
+                            host.exit(status);
+                            return Ok(RunOutcome::Exited(status));
+                        }
+                        self.cpu.set_reg(0, value);
+                        continue;
                     }
                     if imm != SVC_IMMEDIATE as u32 {
                         return Err(MachineError::UnknownSvc(imm));

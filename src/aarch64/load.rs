@@ -98,6 +98,79 @@ pub const FIRST_IMAGE_ADDRESS: GuestAddr = 0x1000_0000;
 /// Images are not allowed to grow past this; the stack lives above it.
 pub const LAST_IMAGE_ADDRESS: GuestAddr = 0x7000_0000;
 
+/// A section of an image, placed in guest memory.
+///
+/// dyld needs these, not just the segments: `__stubs`, `__la_symbol_ptr`,
+/// `__got`, `__objc_classlist` and friends are *sections*, and a pointer to
+/// them is how an image says where the things that need binding live.
+#[derive(Debug, Clone)]
+pub struct Section {
+    /// `__text`, `__stubs`, `__la_symbol_ptr`, `__objc_classlist`, ...
+    pub name: String,
+    /// The segment the section belongs to.
+    pub segment: String,
+    /// Address in the running guest (already slidden).
+    pub address: GuestAddr,
+    /// Size in bytes.
+    pub size: u64,
+    /// The raw `flags` field. Its low octet is the section type.
+    pub flags: u32,
+    /// `reserved1`, which for stub and pointer sections is an index into the
+    /// indirect symbol table.
+    pub reserved1: u32,
+}
+
+impl Section {
+    /// `S_SYMBOL_STUBS`, `S_LAZY_SYMBOL_POINTERS`,
+    /// `S_NON_LAZY_SYMBOL_POINTERS`, `S_REGULAR`, `S_CSTRING_LITERALS`, ...
+    pub fn section_type(&self) -> u32 {
+        self.flags & 0xff
+    }
+
+    pub fn contains(&self, address: GuestAddr) -> bool {
+        address >= self.address && address < self.address.saturating_add(self.size)
+    }
+}
+
+/// `S_NON_LAZY_SYMBOL_POINTERS`: a table of pointers bound at load time
+/// (`__got`, `__nl_symbol_ptr`).
+pub const S_NON_LAZY_SYMBOL_POINTERS: u32 = 0x6;
+/// `S_LAZY_SYMBOL_POINTERS`: a table of pointers bound on first use
+/// (`__la_symbol_ptr`).
+pub const S_LAZY_SYMBOL_POINTERS: u32 = 0x7;
+/// `S_SYMBOL_STUBS`: the callable stubs that jump through the pointer tables
+/// (`__stubs`, `__auth_stubs`).
+pub const S_SYMBOL_STUBS: u32 = 0x8;
+/// `S_THREAD_LOCAL_VARIABLES`.
+pub const S_THREAD_LOCAL_VARIABLES: u32 = 0x13;
+
+/// Where an image keeps its link-edit byte streams, as (file offset, size).
+///
+/// The offsets are relative to the start of the *slice* this image was parsed
+/// from, not of the file as a whole: fat binaries put the streams after the
+/// slice header.
+#[derive(Debug, Clone, Default)]
+pub struct BindStreams {
+    /// `LC_DYLD_INFO(_ONLY)` `bind_off`/`bind_size`.
+    pub bind: Option<(u32, u32)>,
+    /// `weak_bind_off`/`weak_bind_size`.
+    pub weak_bind: Option<(u32, u32)>,
+    /// `lazy_bind_off`/`lazy_bind_size`.
+    pub lazy_bind: Option<(u32, u32)>,
+    /// `export_off`/`export_size`.
+    pub export_trie: Option<(u32, u32)>,
+    /// `LC_DYLD_CHAINED_FIXUPS`, which replaces all of the above in newer
+    /// binaries.
+    pub chained_fixups: Option<(u32, u32)>,
+}
+
+impl BindStreams {
+    /// `None` for an empty stream, so that `if let` reads as "has one".
+    pub fn stream(off: u32, size: u32) -> Option<(u32, u32)> {
+        if size == 0 { None } else { Some((off, size)) }
+    }
+}
+
 /// A segment of a loaded image.
 #[derive(Debug, Clone)]
 pub struct Segment {
@@ -113,6 +186,8 @@ pub struct Segment {
     pub file_size: u32,
     /// `initprot`, for diagnostics and for future write protection.
     pub initial_protection: i32,
+    /// The sections the segment contains, with addresses in the guest.
+    pub sections: Vec<Section>,
 }
 
 impl Segment {
@@ -155,6 +230,11 @@ pub struct Image {
     pub minimum_os_version: Option<u32>,
     /// True if the image describes its fixups with `LC_DYLD_CHAINED_FIXUPS`.
     pub uses_chained_fixups: bool,
+    /// Where the image keeps its dyld bind streams (file offsets).
+    pub bind_streams: BindStreams,
+    /// Offset of this image inside the file it was loaded from; a fat binary
+    /// holds several slices and the stream offsets are slice-relative.
+    pub slice_offset: u64,
     /// The `__TEXT` range, so the caller can invalidate translated code after
     /// loading.
     pub text_range: Option<(GuestAddr, u64)>,
@@ -191,6 +271,8 @@ impl Image {
             sdk_version: None,
             minimum_os_version: None,
             uses_chained_fixups: false,
+            bind_streams: BindStreams::default(),
+            slice_offset: 0,
             text_range: None,
         }
     }
@@ -260,16 +342,29 @@ struct ParsedImage {
     sdk_version: Option<u32>,
     minimum_os_version: Option<u32>,
     uses_chained_fixups: bool,
+    binds: BindStreams,
 }
 
 #[derive(Debug, Clone)]
 struct SegmentHeader {
     name: String,
+    sections: Vec<SectionInfo>,
     vmaddr: u64,
     vmsize: u64,
     file_offset: u32,
     file_size: u32,
     initial_protection: i32,
+}
+
+/// A section as it appears in the file, before sliding.
+#[derive(Debug, Clone)]
+struct SectionInfo {
+    name: String,
+    segment: String,
+    address: u64,
+    size: u64,
+    flags: u32,
+    reserved1: u32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -397,6 +492,18 @@ impl Loader {
                     .write_bytes(address, contents)
                     .map_err(|_| LoadError::WindowOverflow { address })?;
             }
+            let sections = header
+                .sections
+                .iter()
+                .map(|section| Section {
+                    name: section.name.clone(),
+                    segment: section.segment.clone(),
+                    address: section.address.wrapping_add(slide),
+                    size: section.size,
+                    flags: section.flags,
+                    reserved1: section.reserved1,
+                })
+                .collect();
             segments.push(Segment {
                 name: header.name.clone(),
                 address,
@@ -404,6 +511,7 @@ impl Loader {
                 file_offset: header.file_offset,
                 file_size: header.file_size,
                 initial_protection: header.initial_protection,
+                sections,
             });
         }
 
@@ -442,6 +550,8 @@ impl Loader {
             sdk_version: parsed.sdk_version,
             minimum_os_version: parsed.minimum_os_version,
             uses_chained_fixups: parsed.uses_chained_fixups,
+            bind_streams: parsed.binds,
+            slice_offset: offset,
             text_range,
         })
     }
@@ -542,6 +652,7 @@ fn parse_thin(
     let mut sdk_version = None;
     let mut minimum_os_version = None;
     let mut uses_chained_fixups = false;
+    let mut binds = BindStreams::default();
 
     for MachCommand(command, _size) in commands {
         match command {
@@ -553,7 +664,7 @@ fn parse_thin(
                 filesize,
                 maxprot: _,
                 initprot,
-                sections: _,
+                sections,
                 flags: _,
             } => {
                 // `__PAGEZERO` is a guard region, not memory the image owns:
@@ -562,8 +673,23 @@ fn parse_thin(
                 if segname == "__PAGEZERO" || *vmsize == 0 {
                     continue;
                 }
+                // dyld only needs a handful of sections, but keeping them
+                // all costs a few hundred bytes and makes the loader useful
+                // for anything that walks a segment's sections.
+                let sections = sections
+                    .iter()
+                    .map(|section| SectionInfo {
+                        name: section.sectname.clone(),
+                        segment: section.segname.clone(),
+                        address: section.addr as u64,
+                        size: section.size as u64,
+                        flags: u32::from(section.flags),
+                        reserved1: section.reserved1,
+                    })
+                    .collect();
                 segments.push(SegmentHeader {
                     name: segname.clone(),
+                    sections,
                     vmaddr: *vmaddr as u64,
                     vmsize: *vmsize as u64,
                     file_offset: *fileoff as u32,
@@ -590,11 +716,22 @@ fn parse_thin(
             LoadCommand::DyldInfo {
                 rebase_off,
                 rebase_size,
-                ..
+                bind_off,
+                bind_size,
+                weak_bind_off,
+                weak_bind_size,
+                lazy_bind_off,
+                lazy_bind_size,
+                export_off,
+                export_size,
             } => {
                 if *rebase_size > 0 {
                     rebase = Some((*rebase_off, *rebase_size));
                 }
+                binds.bind = BindStreams::stream(*bind_off, *bind_size);
+                binds.weak_bind = BindStreams::stream(*weak_bind_off, *weak_bind_size);
+                binds.lazy_bind = BindStreams::stream(*lazy_bind_off, *lazy_bind_size);
+                binds.export_trie = BindStreams::stream(*export_off, *export_size);
             }
             LoadCommand::Uuid(value) => {
                 uuid = Some(*value.as_bytes());
@@ -618,8 +755,10 @@ fn parse_thin(
                     )));
                 }
             }
-            LoadCommand::DyldChainedFixups(_) => {
+            LoadCommand::DyldChainedFixups(link_edit) => {
                 uses_chained_fixups = true;
+                binds.chained_fixups =
+                    BindStreams::stream(link_edit.dataoff, link_edit.datasize);
             }
             LoadCommand::Command { cmd, .. } if is_chained_fixups(*cmd) => {
                 uses_chained_fixups = true;
@@ -640,6 +779,7 @@ fn parse_thin(
         sdk_version,
         minimum_os_version,
         uses_chained_fixups,
+        binds,
     })
 }
 

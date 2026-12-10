@@ -42,7 +42,10 @@
 //! * [syscall] - the Darwin AArch64 system-call surface.
 
 pub mod abi;
+pub mod boot;
 pub mod cpu;
+pub mod dyld;
+pub mod host;
 pub mod load;
 pub mod memory;
 pub mod syscall;

@@ -34,6 +34,21 @@ const VM_PROT_WRITE: vm_prot_t = 2;
 #[allow(dead_code)]
 const VM_PROT_EXECUTE: vm_prot_t = 4;
 
+/// The message shown when a 64-bit executable cannot be run.
+///
+/// With the `aarch64` feature the arm64 runtime gets arm64 executables before
+/// this point, so what is left here is a 64-bit image for some other CPU
+/// (x86_64 simulator builds, for instance), and naming the architecture is the
+/// useful part. Without the feature the emulator really is 32-bit only, and the
+/// message says how to get the experimental 64-bit runtime.
+#[cfg(feature = "aarch64")]
+pub const UNSUPPORTED_64_BIT_MESSAGE: &str =
+    "Executable is 64-bit, and not for an arm64 CPU! Only arm64 64-bit apps can run";
+#[cfg(not(feature = "aarch64"))]
+pub const UNSUPPORTED_64_BIT_MESSAGE: &str =
+    "Executable is 64-bit! This build supports 32-bit apps only; 64-bit support \
+     is an experimental build feature (--features aarch64)";
+
 #[derive(Debug)]
 pub struct MachO {
     /// Name (for debugging purposes and sorting)
@@ -551,7 +566,7 @@ impl MachO {
                 return if let Some(subslice) = best_subslice {
                     MachO::load_with_placement(subslice, into_mem, name, requested_slide)
                 } else if saw_64bit_slice && !had_invalid_slice {
-                    Err("Executable is 64-bit! HyperHLE supports 32-bit only")
+                    Err(UNSUPPORTED_64_BIT_MESSAGE)
                 } else if had_invalid_slice {
                     Err("FAT binary has no usable ARM slice: slices are truncated, malformed or unsupported (check the IPA)")
                 } else {
@@ -571,7 +586,7 @@ impl MachO {
         // below and is only carried to the symbol iterators.
         let is_64bit = header.is_64bit();
         if is_64bit {
-            return Err("Executable is 64-bit! HyperHLE supports 32-bit only");
+            return Err(UNSUPPORTED_64_BIT_MESSAGE);
         }
 
         if header.cputype != mach_object::CPU_TYPE_ARM {
@@ -1852,7 +1867,7 @@ mod segment_validation_tests {
             let result = MachO::load_from_bytes(&bytes, &mut mem, "64bit".into(), 0);
             assert_eq!(
                 result.unwrap_err(),
-                "Executable is 64-bit! HyperHLE supports 32-bit only"
+                UNSUPPORTED_64_BIT_MESSAGE
             );
         }
     }
@@ -1880,7 +1895,7 @@ mod segment_validation_tests {
         let result = MachO::load_from_bytes(&bytes, &mut mem, "fat-64bit".into(), 0);
         assert_eq!(
             result.unwrap_err(),
-            "Executable is 64-bit! HyperHLE supports 32-bit only"
+            UNSUPPORTED_64_BIT_MESSAGE
         );
     }
 
