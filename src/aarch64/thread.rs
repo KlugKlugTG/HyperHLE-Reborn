@@ -116,6 +116,9 @@ impl From<CpuError> for MachineError {
 pub struct Machine {
     pub mem: Mem,
     pub cpu: Cpu,
+    /// Classes, selectors and method tables the image carries, plus the host
+    /// methods that stand in for the system frameworks.
+    pub objc: super::objc::Runtime,
     pub image: Image,
     pub trampoline: Trampoline,
     /// Native implementations of the functions the image imports. See
@@ -169,10 +172,12 @@ impl Machine {
         }
 
         let trampoline = Trampoline::new(&mut mem);
+        let objc = super::objc::Runtime::from_image(&image, &mut mem);
 
         let mut machine = Machine {
             mem,
             cpu,
+            objc,
             image,
             trampoline,
             bridge,
@@ -315,13 +320,25 @@ impl Machine {
                         for (register, value) in args.iter_mut().enumerate() {
                             *value = self.cpu.reg(register);
                         }
-                        let Some(value) = self.bridge.invoke(&mut self.mem, index as usize, args)
-                        else {
+                        let Some(value) = self.bridge.invoke(
+                            &mut self.mem,
+                            &mut self.objc,
+                            index as usize,
+                            args,
+                        ) else {
                             return Err(MachineError::UnknownSvc(imm));
                         };
                         if let Some(status) = self.bridge.take_exit() {
                             host.exit(status);
                             return Ok(RunOutcome::Exited(status));
+                        }
+                        // A message send resolves to a method and asks the
+                        // CPU to continue there instead of returning: the
+                        // arguments are already where the method expects
+                        // them, so this is a tail call.
+                        if let Some(target) = self.bridge.take_redirect() {
+                            self.cpu.set_pc(target);
+                            continue;
                         }
                         self.cpu.set_reg(0, value);
                         continue;

@@ -98,6 +98,17 @@ pub fn run(bytes: &[u8], name: &str, argv: &[&str]) -> Result<i32, BootError> {
     let mut loader = Loader::new();
     let image = loader.load(bytes, &mut mem, name)?;
 
+    // FairPlay encryption cannot be undone here. The range is reported once
+    // so that a fault at the first instruction of the app is easy to explain;
+    // refusing up front would reject dumps that were decrypted in place.
+    if let Some((offset, size)) = image.encryption {
+        log!(
+            "Warning: the 64-bit image declares an encrypted range ({size:#x} \
+             bytes at {offset:#x}). HyperHLE cannot decrypt apps, so this only \
+             works if the dump was decrypted already."
+        );
+    }
+
     let mut bridge = HostBridge::new(&mut mem)?;
     let report = super::dyld::bind(&image, bytes, &mut mem, &mut bridge)
         .map_err(|error| BootError::Load(LoadError::Malformed(error.to_string())))?;

@@ -230,6 +230,13 @@ pub struct Image {
     pub minimum_os_version: Option<u32>,
     /// True if the image describes its fixups with `LC_DYLD_CHAINED_FIXUPS`.
     pub uses_chained_fixups: bool,
+    /// `Some(size, offset)` if the file says part of it is FairPlay-encrypted.
+    ///
+    /// We cannot decrypt, so the code is used as it appears in the file. That
+    /// is right for dumps that were decrypted in place but kept the command,
+    /// the common case for IPAs that circulate; a genuinely encrypted page is
+    /// `zeroed`, which faults at the first instruction.
+    pub encryption: Option<(u32, u32)>,
     /// Where the image keeps its dyld bind streams (file offsets).
     pub bind_streams: BindStreams,
     /// Offset of this image inside the file it was loaded from; a fat binary
@@ -271,6 +278,7 @@ impl Image {
             sdk_version: None,
             minimum_os_version: None,
             uses_chained_fixups: false,
+            encryption: None,
             bind_streams: BindStreams::default(),
             slice_offset: 0,
             text_range: None,
@@ -342,6 +350,7 @@ struct ParsedImage {
     sdk_version: Option<u32>,
     minimum_os_version: Option<u32>,
     uses_chained_fixups: bool,
+    encryption: Option<(u32, u32)>,
     binds: BindStreams,
 }
 
@@ -550,6 +559,7 @@ impl Loader {
             sdk_version: parsed.sdk_version,
             minimum_os_version: parsed.minimum_os_version,
             uses_chained_fixups: parsed.uses_chained_fixups,
+            encryption: parsed.encryption,
             bind_streams: parsed.binds,
             slice_offset: offset,
             text_range,
@@ -652,6 +662,7 @@ fn parse_thin(
     let mut sdk_version = None;
     let mut minimum_os_version = None;
     let mut uses_chained_fixups = false;
+    let mut encryption = None;
     let mut binds = BindStreams::default();
 
     for MachCommand(command, _size) in commands {
@@ -744,15 +755,15 @@ fn parse_thin(
                 sdk_version = Some(version_tag(build.sdk));
                 minimum_os_version = Some(version_tag(build.minos));
             }
-            LoadCommand::EncryptionInfo { offset, size, .. }
-            | LoadCommand::EncryptionInfo64 { offset, size, .. } => {
-                // Encrypted binaries cannot be loaded: the code is not
-                // readable until the device decrypts it. Say so clearly
-                // instead of failing on the first instruction.
-                if *size > 0 {
-                    return Err(LoadError::Malformed(format!(
-                        "image is encrypted ({size:#x} bytes at {offset:#x})"
-                    )));
+            LoadCommand::EncryptionInfo { offset, size, id }
+            | LoadCommand::EncryptionInfo64 { offset, size, id } => {
+                // FairPlay-encrypted code cannot be decrypted here, so there
+                // is nothing better to do with the range than use it as it is.
+                // Refusing outright would reject the many dumps that were
+                // decrypted in place but still carry this command, so only a
+                // hint is recorded and reported.
+                if *size > 0 && *id != 0 {
+                    encryption = Some((*offset, *size));
                 }
             }
             LoadCommand::DyldChainedFixups(link_edit) => {
@@ -779,6 +790,7 @@ fn parse_thin(
         sdk_version,
         minimum_os_version,
         uses_chained_fixups,
+        encryption,
         binds,
     })
 }

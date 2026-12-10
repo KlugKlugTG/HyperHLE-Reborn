@@ -44,6 +44,11 @@ pub type HostFn = fn(&mut HostCall<'_>) -> u64;
 /// The arguments of one guest call, plus the memory they point into.
 pub struct HostCall<'a> {
     pub mem: &'a mut Mem,
+    /// The Objective-C metadata of the running image.
+    pub objc: &'a mut super::objc::Runtime,
+    /// Set by a function that resolved a message to guest code: the CPU must
+    /// continue at this address with the registers as they are.
+    pub jump: Option<u64>,
     /// `x0` through `x7`.
     pub args: [u64; 8],
     /// Text the function wants written to the host's stdout.
@@ -140,6 +145,9 @@ pub struct HostBridge {
     slots: Vec<(&'static str, HostFn)>,
     /// Set when a host function called `exit` or `abort`.
     exit: Option<i32>,
+    /// Set when a host function sent the CPU somewhere else, e.g. the method
+    /// a message resolved to.
+    redirect: Option<u64>,
 }
 
 impl HostBridge {
@@ -154,6 +162,7 @@ impl HostBridge {
             page,
             slots: Vec::new(),
             exit: None,
+            redirect: None,
         })
     }
 
@@ -208,10 +217,18 @@ impl HostBridge {
     /// Call the function behind an SVC immediate with the guest's arguments,
     /// leaving the return value in `x0`. `None` means the immediate does not
     /// name a stub this bridge handed out.
-    pub fn invoke(&mut self, mem: &mut Mem, index: usize, args: [u64; 8]) -> Option<u64> {
+    pub fn invoke(
+        &mut self,
+        mem: &mut Mem,
+        objc: &mut super::objc::Runtime,
+        index: usize,
+        args: [u64; 8],
+    ) -> Option<u64> {
         let (_, function) = self.entry(index)?;
         let mut call = HostCall {
             mem,
+            objc,
+            jump: None,
             args,
             out: Vec::new(),
             exit: None,
@@ -223,7 +240,15 @@ impl HostBridge {
         if call.exit.is_some() {
             self.exit = call.exit;
         }
+        if call.jump.is_some() {
+            self.redirect = call.jump;
+        }
         Some(value)
+    }
+
+    /// Where a message send sent the CPU, taken at most once.
+    pub fn take_redirect(&mut self) -> Option<u64> {
+        self.redirect.take()
     }
 
     /// The exit status a host function asked for, taken at most once.
