@@ -85,7 +85,7 @@ jobs:
           cache-on-failure: true
           # Only trunk saves; branches and pull requests restore trunk's cache.
           # This keeps per-branch copies from evicting it from the 10 GB limit.
-          save-if: ${{ (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
@@ -188,7 +188,7 @@ jobs:
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/../sccache-cache
@@ -226,7 +226,7 @@ jobs:
           cache-on-failure: true
           # Only trunk saves; branches and pull requests restore trunk's cache.
           # This keeps per-branch copies from evicting it from the 10 GB limit.
-          save-if: ${{ (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+          save-if: ${{ github.ref == 'refs/heads/trunk' }}
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
@@ -288,7 +288,7 @@ jobs:
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/../sccache-cache
@@ -360,7 +360,7 @@ jobs:
         with:
           # Only trunk saves; branches and pull requests restore trunk's cache.
           # This keeps per-branch copies from evicting it from the 10 GB limit.
-          save-if: ${{ (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
@@ -410,7 +410,7 @@ jobs:
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/../sccache-cache
@@ -670,7 +670,7 @@ jobs:
         path: HyperHLE-Reborn.apk
 
     - name: Save Rust build artifacts
-      if: (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') && env.CARGO_PROFILE_RELEASE_LTO != 'fat' && steps.cargo-cache.outputs.cache-hit != 'true'
+      if: github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' && steps.cargo-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
       with:
         path: |
@@ -685,7 +685,7 @@ jobs:
 
     # Only trunk saves, like the Rust caches.
     - name: Save the C/C++ compiler cache
-      if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+      if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
       uses: actions/cache/save@v4
       with:
         path: ${{ github.workspace }}/../sccache-cache
@@ -806,7 +806,7 @@ jobs:
           workspaces: ". -> build/rust-ios-native"
           # Only trunk saves; branches and pull requests restore trunk's cache.
           # This keeps per-branch copies from evicting it from the 10 GB limit.
-          save-if: ${{ (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
@@ -856,7 +856,7 @@ jobs:
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/../sccache-cache
@@ -967,7 +967,7 @@ jobs:
       uses: Swatinem/rust-cache@master
       with:
         # Only trunk saves; branches and pull requests restore trunk's cache.
-        save-if: ${{ (github.ref == 'refs/heads/trunk' || github.head_ref == 'claude/zealous-hopper-pehmt8') && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+        save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
 
     - name: Try to get cached copy of Boost  
       id: cache-boost  
