@@ -202,7 +202,7 @@ jobs:
 
       - name: sccache statistics
         if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
-        run: sccache --stop-server
+        run: sccache --stop-server || echo 'sccache server was not running'
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
@@ -324,7 +324,11 @@ jobs:
       # non-incremental, so the artifacts are optimized as before.
       # https://doc.rust-lang.org/cargo/reference/profiles.html#incremental
       - name: Use incremental compilation
-        run: echo "CARGO_INCREMENTAL=1" >> "$GITHUB_ENV"
+        # sccache refuses to run while CARGO_INCREMENTAL is set unless told to
+        # skip incremental crates; it only compiles C/C++ here anyway.
+        run: |
+          echo "CARGO_INCREMENTAL=1" >> "$GITHUB_ENV"
+          echo "SCCACHE_ALLOW_INCREMENTAL=1" >> "$GITHUB_ENV"
 
       - name: Restore the incremental compilation cache
         id: incremental-cache
@@ -346,7 +350,7 @@ jobs:
 
       - name: sccache statistics
         if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
-        run: sccache --stop-server
+        run: sccache --stop-server || echo 'sccache server was not running'
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
@@ -486,7 +490,7 @@ jobs:
 
       - name: sccache statistics
         if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
-        run: sccache --stop-server
+        run: sccache --stop-server || echo 'sccache server was not running'
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
@@ -779,7 +783,7 @@ jobs:
 
     - name: sccache statistics
       if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
-      run: sccache --stop-server
+      run: sccache --stop-server || echo 'sccache server was not running'
 
     # Only trunk saves, like the Rust caches.
     - name: Save the C/C++ compiler cache
@@ -968,7 +972,7 @@ jobs:
 
       - name: sccache statistics
         if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
-        run: sccache --stop-server
+        run: sccache --stop-server || echo 'sccache server was not running'
 
       # Only trunk saves, like the Rust caches.
       - name: Save the C/C++ compiler cache
