@@ -145,6 +145,8 @@ jobs:
           curl -fL --retry 3 https://github.com/touchHLE/common-3.0-sdk/releases/download/v0.3.7/common-3.0.sdk-linux-x86_64.tar.gz | tar -xz -C tests
 
       - name: Test the emulator and TestApp
+        env:
+          TOUCHHLE_TRACE_LAYER_DRAW: "1"
         run: |
           set -o pipefail
           cargo test --locked 2>&1 | tee test.log
