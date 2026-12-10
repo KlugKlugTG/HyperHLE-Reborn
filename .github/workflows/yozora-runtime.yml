@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@main
         with:
           submodules: recursive
-          ref: 0c5da8da5d6d7a477d8ac53f2d28f955c1e70995
+          ref: 155032472476eedc98de0535d2cbe7626395ed79
           fetch-depth: 0
           fetch-tags: true
 
@@ -92,7 +92,7 @@ jobs:
         with:
           # Only trunk saves; branches and pull requests restore trunk's cache.
           # This keeps per-branch copies from evicting it from the 10 GB limit.
-          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+          save-if: true
 
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@v0.0.9
@@ -160,13 +160,13 @@ jobs:
           xvfb-run -a -s '-screen 0 1024x1000x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/Yozora.ipa" \
             --exe emulator/HyperHLE --cwd emulator --out evidence/ui --window-title Yozora \
             --step '0.1:-' --step '2:-' --step '6:-' --step '10:-' --final-wait 8 \
-            --require-frame-content -- --scale-hack=2
+            --require-frame-content -- --scale-hack=2 --allow-network-access
       - name: Capture strict guest failure
         if: always()
         run: |
           cd emulator
           set +e
-          timeout 45s ./HyperHLE "$RUNNER_TEMP/Yozora.ipa" --headless > ../evidence/headless.log 2>&1
+          timeout 45s ./HyperHLE "$RUNNER_TEMP/Yozora.ipa" --headless --allow-network-access > ../evidence/headless.log 2>&1
           code=$?
           printf 'Headless exit code %s\n' "$code" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Identify guest symbols and summarize log
