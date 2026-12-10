@@ -249,11 +249,22 @@ jobs:
 
       - name: Check the experimental 64-bit runtime
         # The feature is off by default, so nothing else in CI compiles it.
-        # Without this step the arm64 code could rot unnoticed.
-        run: cargo check --features aarch64
+        # Without this step the arm64 code could rot unnoticed. The log is
+        # republished as annotations for the same reason the release build is.
+        run: |
+          set -o pipefail
+          cargo check --features aarch64 2>&1 | tee check.log || {
+            bash dev-scripts/ci-annotate-build.sh check.log || true
+            exit 1
+          }
 
       - name: Test the experimental 64-bit runtime
-        run: cargo test --features aarch64 "aarch64::"
+        run: |
+          set -o pipefail
+          cargo test --features aarch64 "aarch64::" 2>&1 | tee test.log || {
+            bash dev-scripts/ci-annotate-build.sh test.log || true
+            exit 1
+          }
 
       - name: Create bundle
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
