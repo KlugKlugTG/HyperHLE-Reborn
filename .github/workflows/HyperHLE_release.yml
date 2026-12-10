@@ -840,7 +840,12 @@ jobs:
       fail-fast: false
       matrix:
         sdk: ${{ fromJSON(inputs.capture_interface && '["iphoneos","iphonesimulator"]' || '["iphoneos"]') }}
-    runs-on: ${{ inputs.capture_interface && 'macos-15-intel' || 'macos-latest' }}
+    # GitHub's macOS arm64 runners (macos-latest) are short on capacity: the
+    # last six trunk runs and three of nine runs on one pull request ended
+    # with "The job was not acquired by Runner of type hosted even after
+    # multiple attempts", which also blocks releases. The Intel runners are
+    # always acquired, and capture_interface runs already built here.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     env:
       HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
