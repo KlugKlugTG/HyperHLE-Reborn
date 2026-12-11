@@ -14,8 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {revision: pre-socket-map, run: '48875950187', game: gorebox}
-          - {revision: final-map, run: '48880501365', game: gorebox}
+          - {revision: final, run: '48881650118', game: gorebox}
+          - {revision: final, run: '48881650118', game: wispin}
+          - {revision: final, run: '48881650118', game: rolando}
+          - {revision: final, run: '48881650118', game: thor}
     env:
       GH_REPO: ${{ github.repository }}
       GAME: ${{ matrix.game }}
@@ -55,9 +57,10 @@ jobs:
           if [[ "$GAME" == gorebox ]]; then
             jq '. += [{
               id: "gorebox", release: "ci-runtime-gorebox-20261211",
-              asset: "GoreBox.3.fps.edition.ipa", steps: ["0:-","50:-","65:-","65:0.124,0.947","8:0.080,0.281","20:-","22:-","20:-"]
+              asset: "GoreBox.3.fps.edition.ipa", steps: ["0:-","50:-","65:-","65:0.124,0.947","8:0.080,0.281","25:-","45:-","45:-"]
             }]' dev-scripts/compatibility/games.json > "$RUNNER_TEMP/games.json"
             cp "$RUNNER_TEMP/games.json" dev-scripts/compatibility/games.json
+            sed -i 's/"300s"/"390s"/' dev-scripts/compatibility/run-game.py
             sed -i 's/\["--final-wait", "6", "--",/["--final-wait", "6", "--require-frame-content", "--require-eagl-frames", "--require-touch-delivery", "--",/' dev-scripts/compatibility/run-game.py
           fi
           python3 dev-scripts/compatibility/run-game.py "$GAME"
@@ -65,6 +68,8 @@ jobs:
           if [[ "$GAME" == gorebox ]]; then
             jq -e '.sha256 == "bfbce9d1a098e9040dc585ca82cae6eb2ed015c61dae268ae3c51fb3a25ef39d"' "results/$GAME/result.json"
             jq -e '.tap_exit == 0' "results/$GAME/result.json"
+          else
+            jq -e '.tap_exit == 0 and .audio.status == "signal" and .metrics.frame_time_samples > 0 and .frames[-1].screen == "visible"' "results/$GAME/result.json"
           fi
       - name: Summarize runtime diagnostics
         if: always()
@@ -88,3 +93,55 @@ jobs:
           path: results/${{ matrix.game }}/
           if-no-files-found: error
 
+  test-app-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    permissions:
+      contents: read
+    env:
+      CFLAGS: -std=gnu17
+      RUSTFLAGS: "-C link-arg=-latomic"
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ddcab48736a097705b370788c18d63b8e14e9dd0
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 4 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL --retry 4 https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - name: Get the TestApp SDK
+        run: curl -fsSL --retry 4 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee test-app.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-app-linux
+          path: test-app.log
