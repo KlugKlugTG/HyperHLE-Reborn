@@ -74,6 +74,7 @@ jobs:
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
+          ref: ${{ github.sha }}
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
@@ -236,6 +237,7 @@ jobs:
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
+          ref: ${{ github.sha }}
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
@@ -396,6 +398,7 @@ jobs:
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
+          ref: ${{ github.sha }}
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
@@ -556,6 +559,7 @@ jobs:
     - name: Checkout HyperHLE
       uses: actions/checkout@main
       with:
+        ref: ${{ github.sha }}
         submodules: recursive
         fetch-depth: 0
         fetch-tags: true
@@ -873,6 +877,7 @@ jobs:
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
+          ref: ${{ github.sha }}
           submodules: recursive
           # Full history and tags: the app version comes from the latest
           # release tag and the build number from the commit count.
@@ -1121,6 +1126,7 @@ jobs:
     - name: Checkout HyperHLE
       uses: actions/checkout@main
       with:
+        ref: ${{ github.sha }}
         submodules: recursive
         
     - name: Install the Rust toolchain
