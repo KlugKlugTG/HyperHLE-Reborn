@@ -49,6 +49,8 @@ jobs:
               raise RuntimeError('HyperHLE debug socket did not open')
           sock.settimeout(30)
           wire = sock.makefile('rb')
+          sock.sendall(b'+')
+          assert wire.read(1) == b'+'
 
           def command(message):
               payload = message.encode('ascii')
@@ -104,7 +106,7 @@ jobs:
                   if addr not in restore and addr - 2 in restore:
                       addr -= 2
                   if addr not in restore:
-                      print(f'Unexpected stop {status} at {addr:#x}', flush=True)
+                      print(f'Unexpected stop {status} at {addr:#x} regs={[hex(r) for r in regs]}', flush=True)
                       break
                   print(f'{checkpoints[addr]} pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
                   if addr == 0x1b6f0:
