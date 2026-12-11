@@ -1213,6 +1213,32 @@ int test_NSBundle_subbundleCacheRetainsAutoreleasedBundle(void) {
   return 0;
 }
 
+// Test directory-scoped lookups with two resources that share a filename.
+int test_NSBundle_resource_subdirectory(void) {
+  NSBundle *mainBundle = [NSBundle mainBundle];
+  NSBundle *bundle = [NSBundle
+      bundleWithPath:[mainBundle pathForResource:@"TestResources" ofType:@"bundle"]];
+  NSString *scene = [bundle pathForResource:@"transition"
+                                    ofType:@"txt"
+                               inDirectory:@"Scene"];
+  if (![scene hasSuffix:@"/Scene/transition.txt"])
+    return -1;
+  NSString *cutscene = [bundle pathForResource:@"Cutscene/transition"
+                                       ofType:@"txt"];
+  if (![cutscene hasSuffix:@"/Cutscene/transition.txt"])
+    return -2;
+
+  if ([bundle pathForResource:@"transition"
+                       ofType:@"txt"
+                  inDirectory:@"Missing"] != nil)
+    return -3;
+  if ([bundle pathForResource:@"Missing/transition" ofType:@"txt"] != nil)
+    return -4;
+  if ([bundle pathForResource:@"transition" ofType:@"txt"] != nil)
+    return -5;
+  return 0;
+}
+
 // TODO: include from <mach/thread_act.h> once available in the common-sdk
 extern kern_return_t thread_suspend(mach_port_t target_act);
 extern kern_return_t thread_resume(mach_port_t target_act);
@@ -8772,6 +8798,7 @@ struct {
     FUNC_DEF(test_NSLock_deadlines),
     FUNC_DEF(test_UIApplication_canOpenURL_own_registered_scheme),
     FUNC_DEF(test_NSBundle_subbundleCacheRetainsAutoreleasedBundle),
+    FUNC_DEF(test_NSBundle_resource_subdirectory),
     FUNC_DEF(test_dlsym_executable_exports),
     FUNC_DEF(test_dladdr_image_and_symbols),
     FUNC_DEF(test_dlopen_handle_lifetime_and_constants),
