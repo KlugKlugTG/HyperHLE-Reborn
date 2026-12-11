@@ -73,22 +73,27 @@ jobs:
               return bytes.fromhex(command(f'm{address:x},{size:x}'))
 
           checkpoints = {
-              0x17644: 'load entry',
-              0x17f6a: 'initialize splash',
-              0x17fa6: 'create HTTP sender',
-              0x17faa: 'HTTP sender returned',
-              0x17fe0: 'create JSON-RPC sender',
+              0x17fe4: 'JSON-RPC sender returned',
+              0x1800a: 'create ID generator',
+              0x1800e: 'ID generator returned',
+              0x1804e: 'get initial time',
+              0x18052: 'initial time returned',
+              0x1806e: 'assign initial string',
+              0x18072: 'initial string assigned',
+              0x18086: 'resolve setting string',
+              0x1808a: 'setting string resolved',
+              0x18090: 'setting length returned',
+              0x1809c: 'assign setting string',
+              0x180a0: 'setting string assigned',
+              0x180c0: 'get formatting function',
+              0x180c4: 'formatting function returned',
+              0x180d0: 'resolve tracking path',
+              0x180d2: 'tracking path returned',
+              0x180f2: 'format tracking path',
+              0x180f4: 'tracking path formatted',
               0x180fc: 'open tracking log',
-              0x1817c: 'load settings',
-              0x181e4: 'load collaboration locks',
-              0x18282: 'load sounds',
-              0x1876e: 'initialize connection check',
-              0x1998a: 'notify social manager',
-              0x19a06: 'show menu',
-              0x1b6f0: 'update entry',
-              0x1b7f2: 'update state',
-              0x1abe9c: 'enqueue HTTP request',
-              0x136540: 'sample frame clock',
+              0x1818a: 'follow alternate load path',
+              0x1b7fe: 'load returned to update',
           }
           restore = {}
           for address, label in checkpoints.items():
@@ -109,9 +114,11 @@ jobs:
                       print(f'Unexpected stop {status} at {addr:#x} regs={[hex(r) for r in regs]}', flush=True)
                       break
                   print(f'{checkpoints[addr]} pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
-                  if addr == 0x1b6f0:
-                      print(f'  timer={memory(regs[1], 16).hex()} state={memory(regs[0] + 0x260, 4).hex()}', flush=True)
-                  if addr == 0x1b7f2:
+                  if addr in (0x1806e, 0x1809c, 0x180f2, 0x180fc):
+                      pointer = regs[0] if addr == 0x180fc else regs[1]
+                      if pointer >= 4096:
+                          print(f'  string={memory(pointer, 96).split(bytes(1))[0]!r}', flush=True)
+                  if addr == 0x1b7fe:
                       print(f'  update state={memory(regs[4] + 0x260, 4).hex()}', flush=True)
                   original = restore.pop(addr).hex()
                   assert command(f'M{addr:x},2:{original}') == 'OK'
