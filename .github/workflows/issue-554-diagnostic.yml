@@ -18,8 +18,6 @@ jobs:
         include:
           - version: '1.0'
             sha1: 8fd9596fac0996ac460448ec9eaa7c1a268b08ca
-          - version: '1.1.2'
-            sha1: b292a9fd147322f01e7a6a4fab2cca2fff95db37
     env:
       ALSOFT_DRIVERS: 'null'
       TOUCHHLE_TRACE_OPEN: '1'
@@ -49,12 +47,11 @@ jobs:
           chmod +x emulator/HyperHLE
       - name: Follow the menu and capture startup with the tap tool
         run: |
-          if [[ "$VERSION" == 1.0 ]]; then
-            steps=(--step '10:0.50,0.77' --step '3:0.59,0.60' --step '7:0.50,0.50' --step '7:-' --step '12:-')
-          else
-            export TOUCHHLE_TRACE_HOST_CALLS=1200
-            steps=(--step '2:-' --step '16:-' --step '20:-')
-          fi
+          steps=(
+            --step '9:0.50,0.77' --step '2:0.59,0.60'
+            --step '6:0.50,0.50' --step '8:0.50,0.50'
+            --step '7:0.50,0.50' --step '4:-'
+          )
           xvfb-run -a -s '-screen 0 1024x768x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
               --exe emulator/HyperHLE --cwd emulator --out results \
@@ -73,6 +70,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-554-story-${{ matrix.version }}
+          name: issue-554-post-story-${{ matrix.version }}
           path: results/
           if-no-files-found: warn
