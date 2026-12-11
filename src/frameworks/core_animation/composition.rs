@@ -513,8 +513,9 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         let orientation = env.window().current_rotation();
         let scale = env.window().screen_scale();
         log_once!(
-            "PRESENT-GEOM compositor screen={screen_bounds:?} scale={scale} \
-             framebuffer={fb_width}x{fb_height} viewport={viewport:?} orientation={orientation:?}"
+            "PRESENT-GEOM compositor screen={:?} scale={} \
+             framebuffer={}x{} viewport={:?} orientation={:?}",
+            screen_bounds, scale, fb_width, fb_height, viewport, orientation
         );
     }
 
