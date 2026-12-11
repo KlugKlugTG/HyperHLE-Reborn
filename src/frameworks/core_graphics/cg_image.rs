@@ -6,7 +6,7 @@
 //! `CGImage.h`
 
 use super::cg_color_space::{
-    kCGColorSpaceGenericRGB, CGColorSpaceCreateWithName, CGColorSpaceGetModel, CGColorSpaceRef,
+    CGColorSpaceCreateDeviceGray, CGColorSpaceCreateDeviceRGB, CGColorSpaceGetModel, CGColorSpaceRef,
 };
 use super::cg_data_provider::{self, CGDataProviderRef};
 use super::CGFloat;
@@ -15,9 +15,10 @@ use crate::frameworks::core_foundation::{CFRelease, CFRetain, CFTypeRef};
 use crate::frameworks::foundation::ns_string;
 use crate::image::Image;
 use crate::mem::{ConstPtr, GuestUSize};
-use std::sync::Mutex;
 use crate::objc::{autorelease, id, nil, objc_classes, ClassExports, HostObject, ObjC};
 use crate::Environment;
+use std::cell::OnceCell;
+use std::sync::Mutex;
 
 pub type CGImageAlphaInfo = u32;
 pub const kCGImageAlphaNone: CGImageAlphaInfo = 0;
@@ -99,6 +100,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @implementation _touchHLE_CGImage: NSObject
 
+- (())dealloc {
+    let color_space = env.objc.borrow::<CGImageHostObject>(this).color_space;
+    CFRelease(env, color_space);
+    env.objc.dealloc_object(this, &mut env.mem);
+}
+
 - (id)systemUptime {
     nil
 }
@@ -110,14 +117,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 };
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct CGImageHostObject {
     image: Image,
     /// Whether this image came from a 16-bit RGB bitmap context (5 bits per
     /// component, top bit unused). The pixels are still stored as RGBA8; this
     /// only changes the format the image reports to the app.
     rgb555: bool,
-    grayscale_clip: bool,
+    /// An opaque grayscale image. Extract its packed samples only when a
+    /// guest asks for the data provider. The renderer still uses RGBA.
+    grayscale_samples: Option<OnceCell<Vec<u8>>>,
+    color_space: CGColorSpaceRef,
     /// Set for images created by `CGImageMaskCreate`. An image mask is a
     /// single-component coverage bitmap, not colour data, and CoreGraphics
     /// reports a different format for it (`CGImageIsMask` is true,
@@ -266,6 +276,15 @@ pub fn from_image(env: &mut Environment, image: Image) -> CGImageRef {
     env.objc.alloc_object(class, host_obj, &mut env.mem)
 }
 
+pub(crate) fn from_decoded_image(env: &mut Environment, decoded: (Image, i32)) -> CGImageRef {
+    let (image, source_channels) = decoded;
+    if source_channels == 1 {
+        from_grayscale_image(env, image)
+    } else {
+        from_image(env, image)
+    }
+}
+
 /// Like [from_image], for an image made from a 16-bit RGB bitmap context.
 /// Apps can look at the reported format to pick how to convert the image:
 /// DoDonPachi Resurrection only keeps its sprites' transparency if the image
@@ -278,12 +297,12 @@ pub fn from_rgb555_image(env: &mut Environment, image: Image) -> CGImageRef {
 
 pub(super) fn clip_image(objc: &ObjC, image: CGImageRef) -> (&Image, bool) {
     let host = objc.borrow::<CGImageHostObject>(image);
-    (&host.image, host.grayscale_clip)
+    (&host.image, host.grayscale_samples.is_some())
 }
 
 pub(super) fn from_grayscale_image(env: &mut Environment, image: Image) -> CGImageRef {
     let image = from_image(env, image);
-    env.objc.borrow_mut::<CGImageHostObject>(image).grayscale_clip = true;
+    env.objc.borrow_mut::<CGImageHostObject>(image).grayscale_samples = Some(OnceCell::new());
     image
 }
 
@@ -295,29 +314,23 @@ fn is_mask(env: &Environment, image: CGImageRef) -> bool {
     env.objc.borrow::<CGImageHostObject>(image).mask.is_some()
 }
 
-/// The packed samples of an image mask, for `CGDataProvider`'s benefit.
-pub fn borrow_mask_samples<'a>(objc: &'a ObjC, image: CGImageRef) -> Option<&'a [u8]> {
-    image_mask(objc, image).map(|mask| mask.samples.as_slice())
+/// Bytes in the pixel layout reported to the guest.
+pub(super) fn provider_bytes(objc: &ObjC, image: CGImageRef) -> &[u8] {
+    let host = objc.borrow::<CGImageHostObject>(image);
+    if let Some(mask) = &host.mask {
+        return &mask.samples;
+    }
+    let pixels = host.image.pixels();
+    match &host.grayscale_samples {
+        Some(samples) => samples.get_or_init(|| pixels.chunks_exact(4).map(|rgba| rgba[0]).collect()),
+        None => pixels,
+    }
 }
 
-/// Copy a `CGImage`, keeping every format flag (`rgb555`, image mask and its
-/// packed samples). The pixels themselves are shared, like `CGImageCreateCopy`.
+/// Copy a `CGImage` with its pixel format and colour space.
 fn copy_image(env: &mut Environment, image: CGImageRef) -> CGImageRef {
-    let (image_data, rgb555, grayscale_clip, mask) = {
-        let host_obj = env.objc.borrow::<CGImageHostObject>(image);
-        (
-            host_obj.image.clone(),
-            host_obj.rgb555,
-            host_obj.grayscale_clip,
-            host_obj.mask.clone(),
-        )
-    };
-    let new_host_obj = CGImageHostObject {
-        image: image_data,
-        rgb555,
-        grayscale_clip,
-        mask,
-    };
+    let new_host_obj = env.objc.borrow::<CGImageHostObject>(image).clone();
+    CFRetain(env, new_host_obj.color_space);
     let class = env.objc.get_known_class("_touchHLE_CGImage", &mut env.mem);
     env.objc
         .alloc_object(class, Box::new(new_host_obj), &mut env.mem)
@@ -338,7 +351,7 @@ fn CGImageCreateCopyWithColorSpace(
     image: CGImageRef,
     color_space: CGColorSpaceRef,
 ) -> CGImageRef {
-    if image.is_null() {
+    if image.is_null() || color_space.is_null() {
         return nil;
     }
 
@@ -347,12 +360,14 @@ fn CGImageCreateCopyWithColorSpace(
         return nil;
     }
 
-    assert_eq!(
-        CGColorSpaceGetModel(env, image_color_space),
-        CGColorSpaceGetModel(env, color_space)
-    );
-
-    copy_image(env, image)
+    if CGColorSpaceGetModel(env, image_color_space) != CGColorSpaceGetModel(env, color_space) {
+        return nil;
+    }
+    let copy = copy_image(env, image);
+    CFRetain(env, color_space);
+    env.objc.borrow_mut::<CGImageHostObject>(copy).color_space = color_space;
+    CFRelease(env, image_color_space);
+    copy
 }
 
 fn CGImageCreateWithPNGDataProvider(
@@ -368,11 +383,11 @@ fn CGImageCreateWithPNGDataProvider(
     assert!(decode.is_null());
 
     let bytes = cg_data_provider::borrow_bytes(env, source);
-    let Ok(image) = Image::from_bytes(bytes) else {
+    let Ok(image) = Image::from_bytes_with_channels(bytes) else {
         return nil;
     };
 
-    from_image(env, image)
+    from_decoded_image(env, image)
 }
 
 fn CGImageCreateWithJPEGDataProvider(
@@ -388,11 +403,11 @@ fn CGImageCreateWithJPEGDataProvider(
     assert!(decode.is_null());
 
     let bytes = cg_data_provider::borrow_bytes(env, source);
-    let Ok(image) = Image::from_bytes(bytes) else {
+    let Ok(image) = Image::from_bytes_with_channels(bytes) else {
         return nil;
     };
 
-    from_image(env, image)
+    from_decoded_image(env, image)
 }
 
 fn CGImageGetAlphaInfo(env: &mut Environment, image: CGImageRef) -> CGImageAlphaInfo {
@@ -402,7 +417,7 @@ fn CGImageGetAlphaInfo(env: &mut Environment, image: CGImageRef) -> CGImageAlpha
     let host_obj = env.objc.borrow::<CGImageHostObject>(image);
     // An image mask has a single coverage component: no colour channels and
     // no alpha channel either, the coverage *is* the pixel value.
-    if host_obj.mask.is_some() {
+    if host_obj.mask.is_some() || host_obj.grayscale_samples.is_some() {
         return kCGImageAlphaNone;
     }
     if host_obj.rgb555 {
@@ -419,8 +434,17 @@ fn CGImageGetColorSpace(env: &mut Environment, image: CGImageRef) -> CGColorSpac
     if is_mask(env, image) {
         return nil;
     }
-    let srgb_name = ns_string::get_static_str(env, kCGColorSpaceGenericRGB);
-    CGColorSpaceCreateWithName(env, srgb_name)
+    let host = env.objc.borrow::<CGImageHostObject>(image);
+    if host.color_space != nil {
+        return host.color_space;
+    }
+    let space = if host.grayscale_samples.is_some() {
+        CGColorSpaceCreateDeviceGray(env)
+    } else {
+        CGColorSpaceCreateDeviceRGB(env)
+    };
+    env.objc.borrow_mut::<CGImageHostObject>(image).color_space = space;
+    space
 }
 
 pub fn CGImageGetWidth(env: &mut Environment, image: CGImageRef) -> GuestUSize {
@@ -455,6 +479,9 @@ fn CGImageGetBitsPerPixel(env: &mut Environment, image: CGImageRef) -> GuestUSiz
     if let Some(mask) = &host_obj.mask {
         return mask.bits_per_pixel;
     }
+    if host_obj.grayscale_samples.is_some() {
+        return 8;
+    }
     if host_obj.rgb555 {
         return 16;
     }
@@ -470,7 +497,11 @@ fn CGImageGetBytesPerRow(env: &mut Environment, image: CGImageRef) -> GuestUSize
         return mask.bytes_per_row;
     }
     let (width, _height) = host_obj.image.dimensions();
-    width * 4
+    if host_obj.grayscale_samples.is_some() {
+        width
+    } else {
+        width * 4
+    }
 }
 
 fn CGImageGetDataProvider(env: &mut Environment, image: CGImageRef) -> CGDataProviderRef {
@@ -553,7 +584,13 @@ fn CGImageCreateWithImageInRect(
         mask.from_samples(&samples, width, height)
     });
 
-    let cg_image = from_image(env, Image::from_pixels(width, height, dst));
+    let grayscale = env.objc.borrow::<CGImageHostObject>(image).grayscale_samples.is_some();
+    let image = Image::from_pixels(width, height, dst);
+    let cg_image = if grayscale {
+        from_grayscale_image(env, image)
+    } else {
+        from_image(env, image)
+    };
     env.objc.borrow_mut::<CGImageHostObject>(cg_image).mask = cropped_mask;
     cg_image
 }
@@ -632,8 +669,9 @@ fn CGImageGetBitmapInfo(env: &mut Environment, image: CGImageRef) -> CGBitmapInf
     if image.is_null() {
         return 0;
     }
-    if is_mask(env, image) {
-        // An image mask has a single coverage component and no alpha channel,
+    let host_obj = env.objc.borrow::<CGImageHostObject>(image);
+    if host_obj.mask.is_some() || host_obj.grayscale_samples.is_some() {
+        // Single-component images and image masks have no separate alpha,
         // with the default byte order, which is what CoreGraphics reports.
         return kCGImageAlphaNone | kCGImageByteOrderDefault;
     }
@@ -1164,9 +1202,9 @@ fn CGImageSourceCreateWithData(
     }
     let bytes = env.mem.bytes_at(bytes_ptr, length);
     let uti = uti_for_image_bytes(bytes);
-    match crate::image::Image::from_bytes(bytes) {
+    match Image::from_bytes_with_channels(bytes) {
         Ok(image) => {
-            let img_ref = from_image(env, image);
+            let img_ref = from_decoded_image(env, image);
             record_image_source_type(img_ref, uti);
             // Retain to match "Create" rule.
             crate::frameworks::core_foundation::CFRetain(env, img_ref)

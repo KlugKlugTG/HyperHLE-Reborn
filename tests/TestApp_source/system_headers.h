@@ -346,8 +346,14 @@ typedef struct _CGImage *CGImageRef;
 
 CGImageRef CGImageCreateWithJPEGDataProvider(CGDataProviderRef, const CGFloat *,
                                              bool, int);
+CGImageRef CGImageCreateWithPNGDataProvider(CGDataProviderRef, const CGFloat *,
+                                            bool, int);
+CGImageRef CGImageCreateWithImageInRect(CGImageRef, CGRect);
 size_t CGImageGetWidth(CGImageRef);
 size_t CGImageGetHeight(CGImageRef);
+size_t CGImageGetBitsPerPixel(CGImageRef);
+size_t CGImageGetBytesPerRow(CGImageRef);
+unsigned int CGImageGetAlphaInfo(CGImageRef);
 CGDataProviderRef CGImageGetDataProvider(CGImageRef);
 void CGImageRelease(CGImageRef image);
 
@@ -363,12 +369,15 @@ CGColorRef CGColorCreateGenericRGB(CGFloat red, CGFloat green, CGFloat blue,
 typedef struct _CGColorSpace *CGColorSpaceRef;
 
 CGColorSpaceRef CGColorSpaceCreateDeviceRGB(void);
+CGColorSpaceRef CGImageGetColorSpace(CGImageRef);
+size_t CGColorSpaceGetNumberOfComponents(CGColorSpaceRef);
 void CGColorSpaceRelease(CGColorSpaceRef cs);
 
 // `CGContext.h`
 
 typedef struct _CGContext *CGContextRef;
 
+#define kCGImageAlphaNone 0
 #define kCGImageAlphaPremultipliedLast 1
 
 CGContextRef CGBitmapContextCreate(void *data, size_t width, size_t height,
