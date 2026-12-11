@@ -5,6 +5,7 @@ on:
     branches: [ci/eagl-display-geometry]
 
 permissions:
+  actions: read
   contents: read
 
 env:
@@ -123,3 +124,30 @@ jobs:
         with:
           name: eagl-test-app
           path: test-app.log
+
+  comparisons:
+    if: always() && needs.build.result == 'success'
+    needs: [build, games]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Collect before and after captures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for game in hill-climb rollercoaster wispin floe angry-birds-hd thor; do
+            gh run download 48856011152 --name "eagl-$game" --dir "before/$game"
+            gh run download "$GITHUB_RUN_ID" --name "eagl-$game" --dir "after/$game"
+          done
+      - name: Pair before and after screenshots
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick fonts-dejavu-core
+          python3 dev-scripts/compatibility/compare-eagl-display.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eagl-display-comparisons
+          path: comparisons/
+          if-no-files-found: error

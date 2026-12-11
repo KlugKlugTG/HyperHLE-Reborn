@@ -28,14 +28,17 @@ TRACE_MARKERS = re.compile(
     r"device family is chosen|UIScreen|PRESENT-GEOM|RBSIZE-DIAG|glViewport|glScissor|"
     r"FBO-TRACE|renderbufferStorage:fromDrawable:|FULLSCREEN-DIAG|PRESENT-ROUTE|"
     r"first call \(app reached first frame\)|First present_renderbuffer|"
-    r"TOUCH-DIAG|TOUCH-END|SDL mouse-down|EAGL presenter|panicked|FATAL SIGNAL"
+    r"TOUCH-(?:DIAG|END|TARGET)|TOUCH-REMAP|SDL mouse-down|EAGL presenter|panicked|FATAL SIGNAL"
 )
 
 
 def scenarios(game_id, game):
     observe = ["4:-", "8:-", "12:-", "10:-"]
-    if game_id in TARGETS:
-        return [("windowed", observe, [], True)]
+    if game_id == "hill-climb":
+        return [("windowed", ["4:-", "8:-", "12:0.81,0.74", "4:0.81,0.74", "6:-"],
+                 [], True)]
+    if game_id == "rollercoaster":
+        return [("windowed", ["4:-", "8:-", "18:0.78,0.59", "5:-"], [], True)]
     if game_id == "thor":
         return [("retina", ["4:-", "8:-", "7:-", "16:0.041,0.055", "4:-"],
                  ["--device-family=iphone-4s"], True)]
@@ -52,7 +55,9 @@ def capture(out, temp, ipa, mode, steps, options, require_eagl):
     shutil.copytree(ROOT / "emulator", runtime)
     shots = out / mode
     shots.mkdir()
-    env = dict(os.environ, ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
+    readbacks = Path("/tmp/a8run")
+    readbacks.mkdir(exist_ok=True)
+    env = dict(os.environ, TOUCHHLE_DUMP_READBACK="1", TOUCHHLE_TRACE_TOUCH_REMAP="1", ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
                TOUCHHLE_TRACE_ROTATION="1", TOUCHHLE_TRACE_PRESENT="1",
                TOUCHHLE_TRACE_PRESENT_ROUTE="1", TOUCHHLE_TRACE_FBO="1",
                TOUCHHLE_TRACE_TOUCHES="1", TOUCHHLE_DUMP_LAYER_TREE="1",
@@ -74,6 +79,10 @@ def capture(out, temp, ipa, mode, steps, options, require_eagl):
     for path in runtime.glob("rb_dump_*.ppm"):
         subprocess.run([convert, str(path), "-flip", str(shots / (path.stem + ".png"))],
                        check=True)
+    for path in readbacks.glob("readback_f*.ppm"):
+        subprocess.run([convert, str(path), "-flip", str(shots / (path.stem + ".png"))],
+                       check=True)
+        path.unlink()
     log = shots / "emulator.log"
     if log.exists():
         unique = set()
