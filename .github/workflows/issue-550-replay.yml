@@ -17,10 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: trace-1.23
+          - name: stacks-1.23
             file: 027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa
             sha1: 29196fc85448f2117528cd2c6d80f5fbd7f3da75
-          - name: trace-1.15
+          - name: stacks-1.15
             file: 016%20Candy%20Crush%20Saga%201.15.0%20%2815741650%29.ipa
             sha1: 1f3ae5ac74da7d45805393a35830e19248a250d1
     name: ${{ matrix.name }}
@@ -28,6 +28,10 @@ jobs:
       GAME_FILE: ${{ matrix.file }}
       GAME_SHA1: ${{ matrix.sha1 }}
       TOUCHHLE_TRACE_GUEST_THREADS: '1'
+      TOUCHHLE_STALL_DIAG: '1'
+      TOUCHHLE_TRACE_DYNAMIC_CAST: '1'
+      TOUCHHLE_DUMP_SHADER_SOURCE: '1'
+      TOUCHHLE_TRACE_DRAW: '1'
       TOUCHHLE_TRACE_OPEN: '1'
       TOUCHHLE_TRACE_MSGS: '1'
       TOUCHHLE_TRACE_COND: '1'
@@ -42,27 +46,67 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 48820638197
-          name: issue-554-emulator
+          run-id: 48825582021
+          name: HyperHLE_Linux_x86_64
           path: emulator
       - name: Install display tools and fetch the IPA
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 llvm-18
           curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
             "https://archive.org/download/candy-crush-saga-ios-all-version/$GAME_FILE" \
             -o "$RUNNER_TEMP/game.ipa"
           sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
           ls -la emulator
           chmod +x emulator/HyperHLE
+      - name: Collect app metadata and selected ARM code
+        run: |
+          mkdir -p results
+          python3 - "$RUNNER_TEMP/game.ipa" <<'PYCODE'
+          import collections, plistlib, struct, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as ipa:
+              files = ipa.namelist()
+              prefix = next(n.removesuffix('Info.plist') for n in files
+                            if n.startswith('Payload/') and n.count('/') == 2 and n.endswith('/Info.plist'))
+              info = plistlib.loads(ipa.read(prefix + 'Info.plist'))
+              data = ipa.read(prefix + info['CFBundleExecutable'])
+              if data[:4] == bytes.fromhex('cafebabe'):
+                  for cpu, subtype, offset, size, align in struct.iter_unpack('>IIIII', data[8:8 + 20 * int.from_bytes(data[4:8], 'big')]):
+                      if cpu == 12 and subtype & 0xff == 9:
+                          data = data[offset:offset + size]
+                          break
+              with open('guest-armv7', 'wb') as out:
+                  out.write(data)
+              print(info)
+              for name in files:
+                  if name.endswith(('/bananasp_large_0.png', '/droid_sans_0.png', '/main_menu_a.png')):
+                      data = ipa.read(name)
+                      idx = data.find(b'IHDR') + 4
+                      print(name, 'IHDR', struct.unpack('>IIBBBBB', data[idx:idx+13]), 'CgBI', data[12:16] == b'CgBI')
+          PYCODE
+          llvm-objdump-18 --macho --syms guest-armv7 > results/guest-symbols.txt
+          llvm-objdump-18 --macho --indirect-symbols guest-armv7 > results/guest-stubs.txt
       - name: Capture and profile the first 20 seconds
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
               --exe emulator/HyperHLE --cwd emulator --out results \
-              --step '2:-' --step '7:-' --step '6:0.5,0.5' --final-wait 5 \
+              --step '3:-' --step '7:-' --step '2:0.5,0.5' --final-wait 5 \
               --require-frame-content --require-eagl-frames \
               -- --no-error-popup --overlay=off --trace-gl-errors
+      - name: Disassemble guest frames after the replay
+        if: always()
+        run: |
+          if [[ -f guest-armv7 && -f results/emulator.log ]]; then
+            rg -o 'LR=0x[0-9a-f]+|PC=0x[0-9a-f]+|[0-9]+\. 0x[0-9a-f]+|lr=0x[0-9a-f]+' results/emulator.log \
+              | sed -E 's/.*0x//' | sort -u | head -60 | while read -r address; do
+                base=$((16#$address & ~1))
+                if (( base >= 4096 && base < 0x400000 )); then
+                  llvm-objdump-18 --disassemble --triple=thumbv7-apple-ios \
+                    --start-address="$((base - 32))" --stop-address="$((base + 56))" guest-armv7
+                fi
+              done > results/guest-frames.txt
+          fi
       - name: Summarize guest diagnostics
         if: always()
         run: |
