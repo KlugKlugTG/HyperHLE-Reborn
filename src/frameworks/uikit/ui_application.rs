@@ -1052,13 +1052,12 @@ pub(super) fn UIApplicationMain(
         let _: () = msg![env; pool drain];
     }
 
-    let views = env.framework_state.uikit.ui_view.views.clone();
-    for view in views {
-        () = msg![env; view layoutSubviews];
-    }
-
     {
         let pool: id = msg_class![env; NSAutoreleasePool new];
+        // Consume the initial layout requests through the same pass as the
+        // compositor. Calling layoutSubviews directly leaves the views dirty.
+        super::ui_view::layout_windows_if_needed(env);
+
         let delegate: id = msg![env; ui_application delegate];
         if env
             .objc

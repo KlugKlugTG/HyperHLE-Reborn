@@ -1213,6 +1213,32 @@ int test_NSBundle_subbundleCacheRetainsAutoreleasedBundle(void) {
   return 0;
 }
 
+// Test directory-scoped lookups with two resources that share a filename.
+int test_NSBundle_resource_subdirectory(void) {
+  NSBundle *mainBundle = [NSBundle mainBundle];
+  NSBundle *bundle = [NSBundle
+      bundleWithPath:[mainBundle pathForResource:@"TestResources" ofType:@"bundle"]];
+  NSString *scene = [bundle pathForResource:@"transition"
+                                    ofType:@"txt"
+                               inDirectory:@"Scene"];
+  if (![scene hasSuffix:@"/Scene/transition.txt"])
+    return -1;
+  NSString *cutscene = [bundle pathForResource:@"Cutscene/transition"
+                                       ofType:@"txt"];
+  if (![cutscene hasSuffix:@"/Cutscene/transition.txt"])
+    return -2;
+
+  if ([bundle pathForResource:@"transition"
+                       ofType:@"txt"
+                  inDirectory:@"Missing"] != nil)
+    return -3;
+  if ([bundle pathForResource:@"Missing/transition" ofType:@"txt"] != nil)
+    return -4;
+  if ([bundle pathForResource:@"transition" ofType:@"txt"] != nil)
+    return -5;
+  return 0;
+}
+
 // TODO: include from <mach/thread_act.h> once available in the common-sdk
 extern kern_return_t thread_suspend(mach_port_t target_act);
 extern kern_return_t thread_resume(mach_port_t target_act);
@@ -4365,6 +4391,53 @@ int test_CGImage_JPEG() {
   CFRelease(rawData);
   CFRelease(imageRef);
   CFRelease(dataProvider);
+  return 0;
+}
+
+int test_CGImage_grayscale_PNG() {
+  // An 8-bit grayscale PNG with two rows of two distinct samples.
+  static const unsigned char png[] = {
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00,
+      0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x02,
+      0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57,
+      0xdd, 0x52, 0xf8, 0x00, 0x00, 0x00, 0x0e, 0x49, 0x44, 0x41,
+      0x54, 0x78, 0x9c, 0x63, 0x60, 0x70, 0x60, 0x68, 0xf8, 0x0f,
+      0x00, 0x03, 0x05, 0x01, 0xc0, 0x4e, 0x33, 0x5b, 0xe9, 0x00,
+      0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60,
+      0x82,
+  };
+  CFDataRef data = CFDataCreate(NULL, png, sizeof(png));
+  CGDataProviderRef provider = CGDataProviderCreateWithCFData(data);
+  CGImageRef image = CGImageCreateWithPNGDataProvider(provider, NULL, false, 0);
+  CFRelease(provider);
+  CFRelease(data);
+  if (!image)
+    return -1;
+
+  // Check the source layout and that a cropped image keeps it.
+  CGImageRef cropped = CGImageCreateWithImageInRect(image, CGRectMake(1, 0, 1, 2));
+  CGImageRef images[] = {image, cropped};
+  for (int i = 0; i < 2; ++i) {
+    CGImageRef current = images[i];
+    if (!current || CGImageGetBitsPerPixel(current) != 8 ||
+        CGImageGetAlphaInfo(current) != kCGImageAlphaNone ||
+        CGColorSpaceGetNumberOfComponents(CGImageGetColorSpace(current)) != 1)
+      return -2;
+    size_t row = CGImageGetBytesPerRow(current);
+    CFDataRef raw = CGDataProviderCopyData(CGImageGetDataProvider(current));
+    if (!raw || row < 2 - i || CFDataGetLength(raw) < 2 * row)
+      return -3;
+    const unsigned char *samples = CFDataGetBytePtr(raw);
+    bool valid = i == 0
+                     ? samples[0] == 0 && samples[1] == 64 &&
+                           samples[row] == 128 && samples[row + 1] == 255
+                     : samples[0] == 64 && samples[row] == 255;
+    CFRelease(raw);
+    if (!valid)
+      return -4;
+  }
+  CGImageRelease(cropped);
+  CGImageRelease(image);
   return 0;
 }
 
@@ -8673,6 +8746,7 @@ struct {
     FUNC_DEF(test_CGGeometry),
     FUNC_DEF(test_CFURLHasDirectoryPath),
     FUNC_DEF(test_CGImage_JPEG),
+    FUNC_DEF(test_CGImage_grayscale_PNG),
     FUNC_DEF(test_NSRange_functions),
     FUNC_DEF(test_timegm_utc_conversion),
     FUNC_DEF(test_NSMutableString_deleteCharactersInRange),
@@ -8724,6 +8798,7 @@ struct {
     FUNC_DEF(test_NSLock_deadlines),
     FUNC_DEF(test_UIApplication_canOpenURL_own_registered_scheme),
     FUNC_DEF(test_NSBundle_subbundleCacheRetainsAutoreleasedBundle),
+    FUNC_DEF(test_NSBundle_resource_subdirectory),
     FUNC_DEF(test_dlsym_executable_exports),
     FUNC_DEF(test_dladdr_image_and_symbols),
     FUNC_DEF(test_dlopen_handle_lifetime_and_constants),

@@ -268,7 +268,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.objc.borrow_mut::<UIImageHostObject>(this).cg_image = get_dummy_cg_image(env);
         return this;
     };
-    let Ok(image) = Image::from_bytes(&bytes) else {
+    let Ok(image) = Image::from_bytes_with_channels(&bytes) else {
         log!(
             "UIImage: could not decode image file {:?} ({} bytes); \
              substituting a blank image",
@@ -291,7 +291,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         1.0
     };
-    let cg = cg_image::from_image(env, image);
+    let cg = cg_image::from_decoded_image(env, image);
     let host = env.objc.borrow_mut::<UIImageHostObject>(this);
     host.cg_image = cg;
     host.scale = scale;
@@ -316,7 +316,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         return this;
     }
     let slice = ns_data::to_rust_slice(env, data);
-    let Ok(image) = Image::from_bytes(slice) else {
+    let Ok(image) = Image::from_bytes_with_channels(slice) else {
         log!(
             "UIImage: could not decode {} bytes of image data; \
              substituting a blank image",
@@ -328,7 +328,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         host.scale = normalized_scale;
         return this;
     };
-    let cg = cg_image::from_image(env, image);
+    let cg = cg_image::from_decoded_image(env, image);
     let host = env.objc.borrow_mut::<UIImageHostObject>(this);
     host.cg_image = cg;
     host.scale = normalized_scale;

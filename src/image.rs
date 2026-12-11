@@ -44,10 +44,15 @@ const PNG_MAGIC_NUMBER: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
 
 impl Image {
     pub fn from_bytes(bytes: &[u8]) -> Result<Image, String> {
+        Self::from_bytes_with_channels(bytes).map(|(image, _)| image)
+    }
+
+    /// The channel count describes the decoded source before expansion to RGBA.
+    pub fn from_bytes_with_channels(bytes: &[u8]) -> Result<(Image, c_int), String> {
         let len: c_int = bytes.len().try_into().unwrap();
         let mut x: c_int = 0;
         let mut y: c_int = 0;
-        let mut _channels_in_file: c_int = 0;
+        let mut channels_in_file: c_int = 0;
 
         // TODO: we're currently assuming this is sRGB, can we check somehow?
         let pixels = unsafe {
@@ -65,7 +70,7 @@ impl Image {
                 len,
                 &mut x,
                 &mut y,
-                &mut _channels_in_file,
+                &mut channels_in_file,
                 4,
             )
         };
@@ -92,10 +97,13 @@ impl Image {
             }
         }
 
-        Ok(Image {
-            pixels: PixelStore::StbImage(pixels),
-            dimensions: (width, height),
-        })
+        Ok((
+            Image {
+                pixels: PixelStore::StbImage(pixels),
+                dimensions: (width, height),
+            },
+            channels_in_file,
+        ))
     }
 
     /// TODO: This shouldn't really exist, it's a workaround for `CGImage`
