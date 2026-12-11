@@ -763,6 +763,38 @@ static int test_NSNetServices_error_keys(void) {
   return initialized && receivedError ? 0 : -1;
 }
 
+@interface NSObject (ClassObjectCopyingTest)
++ (id)copy;
++ (id)copyWithZone:(void *)zone;
++ (id)mutableCopy;
++ (id)mutableCopyWithZone:(void *)zone;
+@end
+
+@interface NSMutableDictionary : NSDictionary
+- (void)setObject:(id)object forKey:(id)key;
+@end
+
+// https://github.com/apple-oss-distributions/objc4/blob/fb265098298302243cd7eeaa1f63f0ba7786dd9a/runtime/NSObject.mm
+static int test_dictionary_class_keys(void) {
+  Class key = [NetServiceErrorProbe class];
+  if ([NetServiceErrorProbe copy] != key ||
+      [NetServiceErrorProbe copyWithZone:NULL] != key ||
+      [NetServiceErrorProbe mutableCopy] != key ||
+      [NetServiceErrorProbe mutableCopyWithZone:NULL] != key ||
+      [(id)key autorelease] != key)
+    return -1;
+
+  Class other = [NSString class];
+  NSMutableDictionary *dictionary = [[NSMutableDictionary alloc] init];
+  [dictionary setObject:@"first" forKey:(id)key];
+  [dictionary setObject:@"second" forKey:(id)other];
+  BOOL found = [dictionary count] == 2 &&
+               [[dictionary objectForKey:(id)key] isEqual:@"first"] &&
+               [[dictionary objectForKey:(id)other] isEqual:@"second"];
+  [dictionary release];
+  return found ? 0 : -2;
+}
+
 // A UIView subclass opts in to EAGL by overriding the backing-layer class.
 @interface HyperHLETestEAGLView : UIView
 @end
@@ -8624,6 +8656,7 @@ struct {
     FUNC_DEF(test_UITextField_text_snapshot_and_selection),
     FUNC_DEF(test_CFTimeZone_notification_name),
     FUNC_DEF(test_NSNetServices_error_keys),
+    FUNC_DEF(test_dictionary_class_keys),
     FUNC_DEF(test_cxa_finalize_callbacks),
     FUNC_DEF(test_CFUUIDCreateString_ownership),
     FUNC_DEF(test_aligned_heap_allocations),
