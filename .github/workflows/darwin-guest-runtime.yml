@@ -1,0 +1,89 @@
+name: Darwin guest runtime replay
+on:
+  push:
+    branches: [ci/darwin-guest-runtime]
+    paths: [.github/workflows/darwin-guest-runtime.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {revision: android-log, run: '48766683962', game: gorebox}
+          - {revision: trunk, run: '48870048917', game: gorebox}
+          - {revision: trunk, run: '48870048917', game: wispin}
+          - {revision: trunk, run: '48870048917', game: enigmo}
+    env:
+      GH_REPO: ${{ github.repository }}
+      GAME: ${{ matrix.game }}
+      ARTIFACT_RUN: ${{ matrix.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install display and audio capture tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 pulseaudio pulseaudio-utils mesa-utils
+      - name: Wait for the Linux build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..40}; do
+            if gh api "repos/$GH_REPO/actions/runs/$ARTIFACT_RUN/artifacts" \
+                --jq '.artifacts[].name' | grep -Fxq HyperHLE_Linux_x86_64; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Select the exact input and launch with ai-tap-sequence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod +x emulator/HyperHLE
+          xvfb-run -a glxinfo -B
+          if [[ "$GAME" == gorebox ]]; then
+            jq '. += [{
+              id: "gorebox", release: "ci-runtime-gorebox-20261211",
+              asset: "GoreBox.3.fps.edition.ipa", steps: ["0:-","3:-","12:-","25:-","15:-"]
+            }]' dev-scripts/compatibility/games.json > "$RUNNER_TEMP/games.json"
+            cp "$RUNNER_TEMP/games.json" dev-scripts/compatibility/games.json
+          fi
+          python3 dev-scripts/compatibility/run-game.py "$GAME"
+          jq -e '.status == "observed"' "results/$GAME/result.json"
+          if [[ "$GAME" == gorebox ]]; then
+            jq -e '.sha256 == "bfbce9d1a098e9040dc585ca82cae6eb2ed015c61dae268ae3c51fb3a25ef39d"' "results/$GAME/result.json"
+          fi
+      - name: Summarize runtime diagnostics
+        if: always()
+        run: |
+          shopt -s nullglob
+          for log in "results/$GAME/"{headless,tap,visual-internal}.log "results/$GAME/shots/emulator.log"; do
+            [[ -f "$log" ]] || continue
+            echo "Summary of $log"
+            tail -n 20 "$log" | cut -c 1-350
+            grep -Ei 'warning|error|unimplemented|unsupported|fatal signal|unadapted|panic' "$log" |
+              sed -E 's/^\[[ 0-9.]+\] //; s/\(occurrence [0-9]+ of at most [0-9]+\)/(occurrence N)/g' |
+              sort | uniq -c | sort -rn | head -n 25 || true
+          done
+          if [[ -f "results/$GAME/result.json" ]]; then
+            jq 'del(.source)' "results/$GAME/result.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.revision }}-${{ matrix.game }}
+          path: results/${{ matrix.game }}/
+          if-no-files-found: error
