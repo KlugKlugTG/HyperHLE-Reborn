@@ -1,0 +1,74 @@
+name: Issue 550 resource and guest loop diagnostics
+
+on:
+  push:
+    branches: [ci/issue-550-replay]
+    paths: [.github/workflows/issue-550-resources.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: candy
+            url: https://archive.org/download/candy-crush-saga-ios-all-version/027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa
+            pc: '4c290'
+          - name: papa-pear
+            url: https://archive.org/download/papapearsaga1ios/PapaPearSaga%201.0.ipa
+            pc: 'f83d6'
+    env:
+      GAME_URL: ${{ matrix.url }}
+      GUEST_PC: ${{ matrix.pc }}
+    steps:
+      - name: Inspect the relevant resources and guest instruction range
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq llvm-18
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 "$GAME_URL" -o "$RUNNER_TEMP/game.ipa"
+          mkdir results
+          python3 - "$RUNNER_TEMP/game.ipa" <<'PYCODE' | tee results/resources.txt
+          import plistlib, struct, sys, xml.etree.ElementTree as ET, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as ipa:
+              prefix = next(x[:-len('Info.plist')] for x in ipa.namelist() if x.startswith('Payload/') and x.endswith('/Info.plist') and x.count('/') == 2)
+              info = plistlib.loads(ipa.read(prefix + 'Info.plist'))
+              data = ipa.read(prefix + info['CFBundleExecutable'])
+              if data[:4] == bytes.fromhex('cafebabe'):
+                  for cpu, subtype, offset, size, align in struct.iter_unpack('>IIIII', data[8:8 + 20 * int.from_bytes(data[4:8], 'big')]):
+                      if cpu == 12 and subtype & 0xff == 9:
+                          data = data[offset:offset + size]
+                          break
+              with open('guest-armv7', 'wb') as f:
+                  f.write(data)
+              for filename in ipa.namelist():
+                  short = filename.rsplit('/', 1)[-1].lower()
+                  if short in ('loading_screen.xml', 'loading_screen_layout.xml') or 'cannonnumbers_48' in short:
+                      data = ipa.read(filename)
+                      print(filename, len(data))
+                      if short == 'loading_screen.xml':
+                          for e in ET.fromstring(data).iter():
+                              if len(e) or e.attrib:
+                                  print('  ',e.tag,e.attrib)
+          PYCODE
+          llvm-objdump-18 --macho --arch=armv7 --disassemble --mattr=+neon --symbolize-operands --demangle guest-armv7 > "$RUNNER_TEMP/guest.asm"
+          python3 - "$RUNNER_TEMP/guest.asm" <<'PYCODE' > results/assembly.txt
+          import os, re, sys
+          pc = int(os.environ['GUEST_PC'], 16)
+          name = ''
+          for line in open(sys.argv[1]):
+              if line.strip().endswith(':') and not line[:1].isspace():
+                  name = line
+              match = re.match(r'^\s+([0-9a-f]+):', line)
+              if match and abs(int(match[1], 16) - pc) < 560:
+                  print(name.rstrip(), line.rstrip())
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-resources-${{ matrix.name }}
+          path: results/
