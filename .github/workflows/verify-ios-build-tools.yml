@@ -1,0 +1,27 @@
+name: Verify iOS build tools
+
+on:
+  push:
+    branches: [ci/eagl-ios-build-tools]
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    runs-on: macos-15-intel
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run the release workflow dependency setup
+        run: |
+          ruby -ryaml -e '
+            workflow = YAML.load_file(".github/workflows/HyperHLE_release.yml")
+            step = workflow.dig("jobs", "build-ios", "steps").find { |item| item["name"] == "Install build tools" }
+            print step.fetch("run")
+          ' > "$RUNNER_TEMP/install-ios-build-tools.sh"
+          bash -eo pipefail "$RUNNER_TEMP/install-ios-build-tools.sh"
+          command -v ninja
+          command -v ldid
