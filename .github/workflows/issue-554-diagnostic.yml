@@ -18,6 +18,12 @@ jobs:
         include:
           - version: '1.0'
             sha1: 8fd9596fac0996ac460448ec9eaa7c1a268b08ca
+            run: 48770039543
+            artifact: HyperHLE_Linux_x86_64
+          - version: '1.1.2'
+            sha1: b292a9fd147322f01e7a6a4fab2cca2fff95db37
+            run: 48817009781
+            artifact: issue-554-emulator
     env:
       ALSOFT_DRIVERS: 'null'
       TOUCHHLE_TRACE_OPEN: '1'
@@ -32,8 +38,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 48770039543
-          name: HyperHLE_Linux_x86_64
+          run-id: ${{ matrix.run }}
+          name: ${{ matrix.artifact }}
           path: emulator
       - name: Install display tools and fetch the IPA
         run: |
@@ -47,12 +53,16 @@ jobs:
           chmod +x emulator/HyperHLE
       - name: Follow the menu and capture startup with the tap tool
         run: |
-          steps=(
-            --step '9:0.50,0.77' --step '2:0.59,0.60'
-            --step '6:0.50,0.50' --step '8:0.50,0.50'
-            --step '7:0.84,0.85' --step '5:0.87,0.93'
-            --step '5:-' --step '9:-' --step '12:-'
-          )
+          if [[ "$VERSION" == 1.0 ]]; then
+            steps=(
+              --step '9:0.50,0.77' --step '2:0.59,0.60'
+              --step '6:0.50,0.50' --step '8:0.50,0.50'
+              --step '7:0.84,0.85' --step '5:0.87,0.93'
+              --step '5:0.50,0.48' --step '6:-' --step '8:-'
+            )
+          else
+            steps=(--step '2:-' --step '12:-' --step '8:-')
+          fi
           xvfb-run -a -s '-screen 0 1024x768x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
               --exe emulator/HyperHLE --cwd emulator --out results \
@@ -71,6 +81,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-554-stage-1-${{ matrix.version }}
+          name: issue-554-boot-and-gameplay-${{ matrix.version }}
           path: results/
           if-no-files-found: warn
