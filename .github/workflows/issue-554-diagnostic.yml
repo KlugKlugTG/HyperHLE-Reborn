@@ -1,0 +1,66 @@
+name: Issue 554 gameplay diagnostics
+
+on:
+  push:
+    branches: [ci/issue-554]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '1.0'
+            sha1: 8fd9596fac0996ac460448ec9eaa7c1a268b08ca
+          - version: '1.1.2'
+            sha1: b292a9fd147322f01e7a6a4fab2cca2fff95db37
+    env:
+      ALSOFT_DRIVERS: 'null'
+      VERSION: ${{ matrix.version }}
+      GAME_SHA1: ${{ matrix.sha1 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48770039543
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Install display tools and fetch the IPA
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          curl -fsSL --retry 3 --max-time 240 \
+            "https://archive.org/download/ios_2_ipa/A4ER_v${VERSION}_os221.ipa" \
+            -o "$RUNNER_TEMP/game.ipa"
+          sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+          chmod +x emulator/HyperHLE
+      - name: Capture startup with the tap tool
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+              --exe emulator/HyperHLE --cwd emulator --out results \
+              --step '1:-' --step '12:-' --step '10:-' --step '10:-' \
+              --final-wait 4 --require-nonblack-frame --require-eagl-frames \
+              -- --no-error-popup --overlay=off --landscape-left
+      - name: Summarize guest diagnostics
+        if: always()
+        run: |
+          if [[ -f results/emulator.log ]]; then
+            tail -45 results/emulator.log | cut -c1-500
+            sed -E 's/^\[[^]]*\] //' results/emulator.log \
+              | grep -Ei 'panic|warning|assert|failed|undefined|unimplemented|not implemented' \
+              | sort | uniq -c | sort -rn | head -25 | cut -c1-450 || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-554-baseline-${{ matrix.version }}
+          path: results/
+          if-no-files-found: warn
