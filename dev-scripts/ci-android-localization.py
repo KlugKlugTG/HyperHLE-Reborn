@@ -44,7 +44,10 @@ def locale(tag):
 
     def ready():
         pid = shell("pidof", "system_server")
-        return pid and pid != old_pid and tag[:2] in shell("am", "get-config")
+        if not pid or pid == old_pid:
+            return False
+        language, region = tag.split("-")
+        return re.search(rf"[-+]{language}[-+]r?{region}[-+]", shell("am", "get-config"))
 
     wait_for(ready, f"Android system language did not become {tag}")
     print(tag, shell("am", "get-config").splitlines()[0], flush=True)
@@ -112,7 +115,8 @@ def main():
     settings_file = OUT / "initial-settings.txt"
     settings_file.write_text("show_lock_screen=false\nlanguage_tag=5\n")
 
-    adb("install", "-r", APK)
+    print("Android ABI list:", shell("getprop", "ro.product.cpu.abilist"), flush=True)
+    print(adb("install", "-r", APK).decode(), flush=True)
     locale("es-ES")
     shell("mkdir", "-p", f"{data_dir}/HyperHLE_apps")
     adb("push", settings_file, f"{data_dir}/HyperHLE_picker_settings.txt")

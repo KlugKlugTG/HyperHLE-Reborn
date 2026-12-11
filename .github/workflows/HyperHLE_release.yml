@@ -2,229 +2,30 @@ name: Build HyperHLE
 
 on: workflow_dispatch
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
-  build-android:
+  android-locales:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
-    env:
-      # Fat LTO with one codegen unit is mostly single-threaded and doubles the
-      # build time. Use it only for builds that become a GitHub release; every
-      # other run (pull requests, ordinary trunk pushes) uses thin LTO.
-      CARGO_PROFILE_RELEASE_LTO: thin
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
-      HYPERHLE_ANDROID_ABIS: x86_64
-      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
-      # crates, which rust-cache does not keep, so CMake rebuilt them from
-      # scratch on every run. sccache caches their objects by content instead.
-      # Its directory is cached as one archive: sccache's own GitHub Actions
-      # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/.sccache
-      SCCACHE_CACHE_SIZE: 2G
-      # Keep the server (and its statistics) alive through long Rust builds.
-      SCCACHE_IDLE_TIMEOUT: "0"
-      CMAKE_C_COMPILER_LAUNCHER: sccache
-      CMAKE_CXX_COMPILER_LAUNCHER: sccache
-
+      actions: read
     steps:
-    - name: Checkout HyperHLE
-      uses: actions/checkout@main
+    - uses: actions/checkout@v4
       with:
-        submodules: recursive
-        fetch-depth: 0
-        fetch-tags: true
+        sparse-checkout: dev-scripts
 
-    - name: Install the Rust toolchain
-      # Runner images ship different Rust and C compiler versions, and the
-      # caches only match a build made by the same compiler. Installing the
-      # current stable Rust makes the Rust caches match on every image; the C
-      # compiler's version goes into the sccache key so that each image
-      # restores the objects its own compiler made.
-      id: toolchain
-      shell: bash
-      run: |
-        set -euo pipefail
-        rustup toolchain install stable --profile minimal --no-self-update
-        rustup default stable
-        rustc -vV
-        cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
-        echo "C compiler: $cc_version"
-        echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-        echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-
-    # Restore always, save only from trunk (see build-linux).
-    - name: Restore Rust build artifacts
-      id: cargo-cache
-      uses: actions/cache/restore@v4
-      with:
-        path: |
-          ~/.cargo/registry
-          ~/.cargo/git
-          target
-        key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}-lto-${{ env.CARGO_PROFILE_RELEASE_LTO }}
-        restore-keys: |
-          ${{ runner.os }}-cargo-
-
-    - name: Set up sccache
-      uses: mozilla-actions/sccache-action@v0.0.9
-
-    - name: Restore the C/C++ compiler cache
-      id: sccache-cache
-      uses: actions/cache/restore@v4
-      with:
-        path: ${{ github.workspace }}/.sccache
-        key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
-        restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
-
-    - name: Try to get cached copy of Boost
-      id: cache-boost
-      uses: actions/cache@main
-      with:
-        path: vendor/boost
-        key: boost_1_81_0
-
-    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
-      name: Download Boost
-      run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"
-
-    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
-      name: Extract Boost
-      run: 7z -ovendor x boost_1_81_0.7z && mv vendor/boost_1_81_0 vendor/boost
-
-    - name: Try to get cached copy of cmake
-      id: cache-cmake
-      uses: actions/cache@main
-      with:
-        path: vendor/cmake
-        key: cmake_3_31_6_linux
-
-    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
-      name: Download Cmake
-      run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz"
-
-    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
-      name: Extract Cmake
-      run: tar xzvf "cmake-3.31.6-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-3.31.6-linux-x86_64 vendor/cmake
-
-    - name: Install x86_64 Android Rust toolchain
-      run: rustup target add x86_64-linux-android
-
-    - name: Install cargo-ndk
-      run: cargo install cargo-ndk@3.5.4
-
-    - name: Try to get a cached copy of Gradle
-      id: cache-gradle
-      uses: actions/cache@main
-      with:
-        path: gradle
-        key: gradle-8.11.1
-
-    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
-      name: Download Gradle
-      run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -o gradle-8.11.1-bin.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
-
-    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
-      name: Extract Gradle
-      # unzip, not 7-Zip: 7-Zip 26.00 refuses the symlink chains that
-      # Gradle/NDK zips contain ("Dangerous link via another link was
-      # ignored") and exits with code 2.
-      run: mkdir -p gradle && unzip -q gradle-8.11.1-bin.zip -d gradle
-
-    - name: Try to get a cached copy of Android NDK
-      id: cache-android-ndk
-      uses: actions/cache@main
-      with:
-        path: android-ndk
-        key: android-ndk-r25c
-
-    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
-      name: Download Android NDK
-      # -f so an HTTP error is an error instead of a saved error page, and
-      # --retry for the transient reset dl.google.com sometimes serves.
-      run: curl -fL --retry 3 --retry-delay 5 -o android-ndk-r25c-linux.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
-
-    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
-      name: Extract Android NDK
-      # The download sometimes yields a truncated/HTML body, and the GitHub
-      # runners' 7z cannot read the .zip format the archive actually uses.
-      # Fall back to unzip, and say so loudly when the archive is not a zip.
-      run: |
-        set -u
-        ls -l android-ndk-r25c-linux.zip
-        file android-ndk-r25c-linux.zip || true
-        if ! 7z -oandroid-ndk -snld x android-ndk-r25c-linux.zip; then
-          echo "::warning::7z could not extract the NDK archive; trying unzip"
-          unzip -q -o android-ndk-r25c-linux.zip -d android-ndk
-        fi
-        test -d android-ndk/android-ndk-r25c || {
-          echo "::error::the NDK archive did not contain android-ndk-r25c"
-          head -c 400 android-ndk-r25c-linux.zip | tr -c '[:print:]\n' '.' || true
-          exit 1
-        }
-
-    - name: Link Android NDK
-      # On Linux runners the SDK root's ndk directory already exists; on images
-      # that pre-install a newer NDK, relinking would point Gradle at r30,
-      # which no longer has the ALooper_pollAll SDL calls.
-      run: |
-        set -eu
-        mkdir -p "$ANDROID_SDK_ROOT/ndk"
-        if [ -e "$ANDROID_SDK_ROOT/ndk/25.2.9519653" ]; then
-          echo "pinned NDK path already present: $(readlink -f "$ANDROID_SDK_ROOT/ndk/25.2.9519653")"
-        else
-          ln -s "$PWD/android-ndk/android-ndk-r25c" "$ANDROID_SDK_ROOT/ndk/25.2.9519653"
-        fi
-        grep Pkg.Revision "$ANDROID_SDK_ROOT/ndk/25.2.9519653/source.properties" || true
-
-    - name: Generate local.properties file
-      run: echo 'sdk.dir='$ANDROID_SDK_ROOT > android/local.properties
-
-    - name: Set up JDK 17
-      uses: actions/setup-java@v5
-      with:
-        distribution: temurin
-        java-version: '17'
-
-    # SDL's checked-in wrapper was generated by Gradle 3.4, whose JARs are
-    # non-reproducible. Regenerate it with our installed Gradle before the
-    # checksum validation, without resolving the Android project's plugins.
-    # https://github.com/gradle/actions/blob/v5/docs/wrapper-validation.md#unverifiable-wrapper-jars
-    - name: Regenerate the legacy SDL Gradle wrapper
-      run: |
-        wrapper_project=$(mktemp -d)
-        touch "$wrapper_project/settings.gradle"
-        gradle/gradle-8.11.1/bin/gradle -p "$wrapper_project" wrapper --gradle-version 7.3 --distribution-type bin --no-daemon
-        cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
-
-    - name: Cache Android Gradle dependencies
-      uses: gradle/actions/setup-gradle@v5
-      with:
-        cache-read-only: true
-
-    - name: Build for Android
-      run: |
-        set -o pipefail
-        cd android
-        ../gradle/gradle-8.11.1/bin/gradle assembleRelease 2>&1 | tee ../build.log || {
-          cd ..
-          bash dev-scripts/ci-annotate-build.sh build.log || true
-          grep -nE 'NDK|ndk|error:|FAILED' build.log | tail -40 || true
-          exit 1
-        }
-        mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk
+    - name: Download the ARM64 phone APK
       env:
-        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
-        CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake
-
-
-    - uses: actions/upload-artifact@v4
-      with:
-        name: android-localization-check-apk
-        path: HyperHLE-Reborn.apk
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        for attempt in $(seq 1 60); do
+          if gh run download 48766683962 --name HyperHLE_Android_AArch64; then
+            test -f HyperHLE-Reborn.apk
+            exit 0
+          fi
+          sleep 10
+        done
+        exit 1
 
     - name: Enable KVM
       run: |
@@ -242,7 +43,7 @@ jobs:
     - name: Exercise system languages and manual selection
       uses: reactivecircus/android-emulator-runner@v2
       with:
-        api-level: 30
+        api-level: 34
         target: google_apis
         arch: x86_64
         disable-animations: true
