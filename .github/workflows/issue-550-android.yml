@@ -1,4 +1,4 @@
-name: Issue 550 Android replay
+name: Issue 550 Android first level
 
 on:
   push:
@@ -17,8 +17,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 48145364960
-          name: gameplay-android-x86_64
+          run-id: 48841085722
+          name: issue-550-android-apk
       - name: Enable KVM and fetch the 1.23.0 app
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -66,8 +66,14 @@ jobs:
           adb exec-out screencap -p > results/step00.png
           sleep 12
           adb exec-out screencap -p > results/step01.png
-          adb shell input tap 320 480
-          sleep 30
+          adb shell input tap 490 744
+          sleep 5
+          adb exec-out screencap -p > results/step02.png
+          adb shell input tap 320 505
+          sleep 15
+          adb exec-out screencap -p > results/step03.png
+          adb shell input tap 288 690
+          sleep 12
           adb exec-out screencap -p > results/final.png
           adb shell pidof "$package"
           adb logcat -d -s 'SDL/APP:*' > results/hyperhle.log
@@ -88,5 +94,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-550-android-replay
+          name: issue-550-android-first-level
           path: results/
