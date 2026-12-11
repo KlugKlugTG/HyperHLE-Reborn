@@ -3208,16 +3208,32 @@ fn decimal_prefix_value(s: &str) -> i64 {
 }
 
 fn float_value_common<F: std::str::FromStr + Default>(env: &mut Environment, string: id) -> F {
-    let st = to_rust_string(env, string);
-    let st = st.trim_start();
-    let mut cutoff = st.len();
-    for (i, c) in st.char_indices() {
-        if !c.is_ascii_digit() && c != '.' && c != '+' && c != '-' {
-            cutoff = i;
-            break;
+    let string = to_rust_string(env, string);
+    floating_point_prefix(string.trim_start())
+        .and_then(|prefix| prefix.parse().ok())
+        .unwrap_or_default()
+}
+
+/// The leading decimal number after the caller skips any whitespace.
+/// https://github.com/apple-oss-distributions/CF/blob/main/CFStringScanner.c
+pub(super) fn floating_point_prefix(input: &str) -> Option<&str> {
+    let is_digit = |c: char| c.is_ascii_digit();
+    let unsigned = input.strip_prefix(['+', '-']).unwrap_or(input);
+    let after_integer = unsigned.trim_start_matches(is_digit);
+    let fraction = after_integer.strip_prefix('.').unwrap_or(after_integer);
+    let mut rest = fraction.trim_start_matches(is_digit);
+    if after_integer.len() == unsigned.len() && rest.len() == fraction.len() {
+        return None;
+    }
+
+    if let Some(exponent) = rest.strip_prefix(['e', 'E']) {
+        let exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        let after_exponent = exponent.trim_start_matches(is_digit);
+        if after_exponent.len() != exponent.len() {
+            rest = after_exponent;
         }
     }
-    st[..cutoff].parse().unwrap_or(Default::default())
+    Some(&input[..input.len() - rest.len()])
 }
 
 fn line_range_helper(

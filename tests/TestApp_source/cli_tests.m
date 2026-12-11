@@ -8789,7 +8789,29 @@ int test_NSUserDefaults_persistentDomain(void) {
 - (BOOL)scanString:(NSString *)string intoString:(NSString **)result;
 - (BOOL)scanUpToString:(NSString *)string intoString:(NSString **)result;
 - (BOOL)scanInt:(int *)result;
+- (BOOL)scanFloat:(float *)result;
+- (BOOL)scanDouble:(double *)result;
 @end
+
+// https://developer.apple.com/documentation/foundation/nsstring/floatvalue
+static int test_foundation_floating_point_prefix(void) {
+  if ([@"12.0.0" floatValue] != 12.0f || [@"12.0.0" doubleValue] != 12.0)
+    return -1;
+  if ([@"  -1.25E+2fps" floatValue] != -125.0f ||
+      [@"+.5ms" doubleValue] != 0.5 || [@"-.text" doubleValue] != 0.0)
+    return -2;
+
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  NSScanner *scanner = [NSScanner scannerWithString:@"  -1.25E+2 12.0.0"];
+  float first;
+  double second;
+  const BOOL success =
+      [scanner scanFloat:&first] && first == -125.0f &&
+      [scanner scanDouble:&second] && second == 12.0 &&
+      [scanner scanLocation] == 15;
+  [pool drain];
+  return success ? 0 : -3;
+}
 
 // https://developer.apple.com/documentation/foundation/scanner/casesensitive
 // https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/Foundation/Scanner.swift
@@ -8870,6 +8892,7 @@ struct {
     FUNC_DEF(test_CTFont_descriptor_attribute_merging),
     FUNC_DEF(test_CTTypesetter_ranges_utf16_metrics),
     FUNC_DEF(test_NSScanner_case_sensitivity),
+    FUNC_DEF(test_foundation_floating_point_prefix),
     FUNC_DEF(test_NSProcessInfo_allocated_instance),
     FUNC_DEF(test_objc_struct_return_imp),
     FUNC_DEF(test_objc_struct_return_imp_initialization),
