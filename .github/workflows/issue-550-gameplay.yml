@@ -1,0 +1,66 @@
+name: Issue 550 startup and gameplay
+
+on:
+  push:
+    branches: [ci/issue-550-replay]
+    paths: [.github/workflows/issue-550-gameplay.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: candy-default
+            memory: 'off'
+          - label: candy-32mib
+            memory: '32'
+    env:
+      ALSOFT_DRIVERS: 'null'
+      TOUCHHLE_FRAME_TIMES: '1'
+      TOUCHHLE_TRACE_OPEN: '1'
+      MEMORY_LIMIT: ${{ matrix.memory }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48840938243
+          name: issue-550-emulator
+          path: emulator
+      - name: Install display tools and fetch the IPA
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
+            'https://archive.org/download/candy-crush-saga-ios-all-version/027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa' \
+            -o "$RUNNER_TEMP/game.ipa"
+          sha1sum -c <<< "29196fc85448f2117528cd2c6d80f5fbd7f3da75  $RUNNER_TEMP/game.ipa"
+          chmod +x emulator/HyperHLE
+      - name: Capture splash, menu and responses to touch
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+              --exe emulator/HyperHLE --cwd emulator --out results \
+              --step '3:-' --step '20:0.74,0.77' --step '5:0.50,0.53' --step '12:-' \
+              --final-wait 5 --require-frame-content --require-eagl-frames --require-frame-change \
+              -- --no-error-popup --overlay=off --memory-limit="$MEMORY_LIMIT"
+      - name: Read resource requests and timing
+        if: always()
+        run: |
+          if [[ -f results/emulator.log ]]; then
+            tail -26 results/emulator.log | cut -c1-420
+            rg 'OPEN-DIAG.*(cutscenes/loading_screen.xml|scenes/loading_screen.xml)' results/emulator.log | cut -c1-420 || true
+            cat results/metrics.json || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-gameplay-${{ matrix.label }}
+          path: results/
