@@ -1,0 +1,43 @@
+name: EAGL same-runner frame timing
+
+on:
+  push:
+    branches: [ci/eagl-thor-replay]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: eagl-emulator
+          path: baseline-emulator
+          run-id: 48856011152
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: eagl-emulator
+          path: emulator
+          run-id: 48862503070
+          github-token: ${{ github.token }}
+      - name: Install virtual display tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
+          chmod +x baseline-emulator/HyperHLE emulator/HyperHLE
+      - name: Replay the THOR menu twice on each revision
+        run: python3 dev-scripts/compatibility/replay-thor-eagl.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eagl-thor-same-runner
+          path: results/thor/
+          if-no-files-found: error
