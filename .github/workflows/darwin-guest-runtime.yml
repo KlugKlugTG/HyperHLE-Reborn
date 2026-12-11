@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {revision: android-log, run: '48766683962', game: gorebox}
-          - {revision: trunk, run: '48870048917', game: gorebox}
-          - {revision: trunk, run: '48870048917', game: wispin}
-          - {revision: trunk, run: '48870048917', game: enigmo}
+          - {revision: priority, run: '48872390065', game: gorebox}
+          - {revision: priority, run: '48872390065', game: wispin}
+          - {revision: trunk, run: '48870048917', game: rolando}
+          - {revision: trunk, run: '48870048917', game: thor}
     env:
       GH_REPO: ${{ github.repository }}
       GAME: ${{ matrix.game }}
