@@ -1,0 +1,137 @@
+name: Issue 550 startup state trace
+
+on:
+  push:
+    branches: [ci/issue-550-replay]
+    paths: [.github/workflows/issue-550-breakpoints.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      ALSOFT_DRIVERS: 'null'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48825582021
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Install display tools and fetch the app
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
+            'https://archive.org/download/candy-crush-saga-ios-all-version/027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa' \
+            -o "$RUNNER_TEMP/game.ipa"
+          sha1sum -c <<< "29196fc85448f2117528cd2c6d80f5fbd7f3da75  $RUNNER_TEMP/game.ipa"
+          chmod +x emulator/HyperHLE
+      - name: Capture startup checkpoints
+        run: |
+          mkdir results
+          cat > "$RUNNER_TEMP/checkpoints.py" <<'PYCODE'
+          import socket, struct, time
+
+          port = 23946
+          for attempt in range(120):
+              try:
+                  sock = socket.create_connection(('127.0.0.1', port), timeout=0.5)
+                  break
+              except OSError:
+                  time.sleep(0.25)
+          else:
+              raise RuntimeError('HyperHLE debug socket did not open')
+          sock.settimeout(30)
+          wire = sock.makefile('rb')
+
+          def command(message):
+              payload = message.encode('ascii')
+              sock.sendall(b'$' + payload + b'#' + f'{sum(payload) & 255:02x}'.encode())
+              byte = wire.read(1)
+              while byte and byte != b'$':
+                  byte = wire.read(1)
+              if not byte:
+                  raise EOFError('HyperHLE closed the debugger connection')
+              response = bytearray()
+              while (byte := wire.read(1)) != b'#':
+                  if not byte:
+                      raise EOFError('Incomplete debugger response')
+                  response.extend(byte)
+              wire.read(2)
+              sock.sendall(b'+')
+              return response.decode('ascii')
+
+          def memory(address, size):
+              return bytes.fromhex(command(f'm{address:x},{size:x}'))
+
+          checkpoints = {
+              0x17644: 'load entry',
+              0x17f6a: 'initialize splash',
+              0x17fa6: 'create HTTP sender',
+              0x17faa: 'HTTP sender returned',
+              0x17fe0: 'create JSON-RPC sender',
+              0x180fc: 'open tracking log',
+              0x1817c: 'load settings',
+              0x181e4: 'load collaboration locks',
+              0x18282: 'load sounds',
+              0x1876e: 'initialize connection check',
+              0x1998a: 'notify social manager',
+              0x19a06: 'show menu',
+              0x1b6f0: 'update entry',
+              0x1b7f2: 'update state',
+              0x1abe9c: 'enqueue HTTP request',
+              0x136540: 'sample frame clock',
+          }
+          restore = {}
+          for address, label in checkpoints.items():
+              restore[address] = memory(address, 2)
+              written = command(f'M{address:x},2:00be')
+              if written != 'OK':
+                  raise RuntimeError(f'{label}: {written}')
+          print('Armed checkpoints', flush=True)
+          next_command = 'c'
+          try:
+              while restore:
+                  status = command(next_command)
+                  regs = struct.unpack('<16I', bytes.fromhex(command('g'))[:64])
+                  addr = regs[15] & ~1
+                  if addr not in restore and addr - 2 in restore:
+                      addr -= 2
+                  if addr not in restore:
+                      print(f'Unexpected stop {status} at {addr:#x}', flush=True)
+                      break
+                  print(f'{checkpoints[addr]} pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
+                  if addr == 0x1b6f0:
+                      print(f'  timer={memory(regs[1], 16).hex()} state={memory(regs[0] + 0x260, 4).hex()}', flush=True)
+                  if addr == 0x1b7f2:
+                      print(f'  update state={memory(regs[4] + 0x260, 4).hex()}', flush=True)
+                  original = restore.pop(addr).hex()
+                  assert command(f'M{addr:x},2:{original}') == 'OK'
+                  next_command = f'c{addr | 1:x}'
+          except (TimeoutError, EOFError) as e:
+              print(type(e).__name__, str(e), flush=True)
+          finally:
+              print('Unreached:', [checkpoints[a] for a in restore], flush=True)
+          PYCODE
+          python3 "$RUNNER_TEMP/checkpoints.py" > results/checkpoints.txt 2>&1 &
+          debugger=$!
+          status=0
+          xvfb-run -a -s '-screen 0 1024x768x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+              --exe emulator/HyperHLE --cwd emulator --out results \
+              --step '12:-' --step '15:0.5,0.5' --final-wait 10 \
+              -- --no-error-popup --overlay=off --gdb=127.0.0.1:23946 || status=$?
+          wait "$debugger"
+          cat results/checkpoints.txt
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-checkpoints
+          path: results/
