@@ -62,8 +62,7 @@ const SIGUSR2: i32 = 31;
 const NSIG: i32 = 32;
 
 // `sa_flags` bits used below (Darwin's `sys/signal.h`).
-/// Restart syscalls interrupted by the signal. Stored, but touchHLE has
-/// no restartable guest syscalls, so it has no observable effect.
+/// Restart eligible blocking syscalls interrupted by the signal.
 const SA_RESTART: i32 = 0x0002;
 /// Reset the disposition to `SIG_DFL` before running the handler.
 const SA_RESETHAND: i32 = 0x0004;
@@ -117,6 +116,15 @@ pub struct State {
 impl State {
     pub(crate) fn has_deliverable_signal(&self, thread: &ThreadSignals) -> bool {
         thread.unmasked(self.pending) != 0
+    }
+
+    pub(crate) fn interrupts_restartable_syscall(&self, thread: &ThreadSignals) -> bool {
+        let pending = thread.unmasked(self.pending);
+        self.actions.iter().any(|(&signum, action)| {
+            action.handler > SIG_IGN
+                && action.flags & SA_RESTART == 0
+                && pending & signal_bit(signum) != 0
+        })
     }
 }
 

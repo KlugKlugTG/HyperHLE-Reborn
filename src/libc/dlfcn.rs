@@ -299,6 +299,13 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
             .flat_map(|list| list.iter())
             .find(|(name, _)| *name == symbol)
         {
+            // Ports can forward an embedded ELF loader's syscall import
+            // through dlsym. Keep its trampoline distinct from Darwin's.
+            let (name, function) = if name == "_syscall" && env.options.linux_arm_syscalls {
+                super::linux_arm::SYSCALL
+            } else {
+                (name, function)
+            };
             let address = env.dyld.create_host_proc_address(
                 &mut env.mem,
                 &mut env.cpu,
@@ -361,6 +368,28 @@ pub const FUNCTIONS: FunctionExports = &[
 mod tests {
     use super::*;
     use crate::mach_o::MachO;
+
+    #[test]
+    fn linux_arm_syscall_lookup_has_a_distinct_trampoline() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env = Environment::new_without_app(options, icon).unwrap();
+        let name = env.mem.alloc_and_write_cstr(b"syscall").cast_const();
+        let darwin = dlsym(&mut env, RTLD_DEFAULT, name);
+        assert!(!darwin.is_null());
+        env.options.linux_arm_syscalls = true;
+        let linux = dlsym(&mut env, RTLD_DEFAULT, name);
+        assert!(!linux.is_null());
+        assert_ne!(linux, darwin);
+        assert_eq!(dlsym(&mut env, RTLD_DEFAULT, name), linux);
+        env.options.linux_arm_syscalls = false;
+        assert_eq!(dlsym(&mut env, RTLD_DEFAULT, name), darwin);
+    }
 
     // The requested library must win over earlier-loaded dependencies, and
     // RTLD_SELF/NEXT must use the caller's dependency scope rather than every

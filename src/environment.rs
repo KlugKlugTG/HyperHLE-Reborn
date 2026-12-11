@@ -367,6 +367,8 @@ pub enum ThreadBlock {
     TimedMutex(MutexId, Instant),
     // Thread is waiting on a semaphore.
     Semaphore(Rc<libc::semaphore::SemaphoreWaiter>),
+    // Thread is waiting on a Linux futex word.
+    LinuxFutex(Rc<libc::linux_arm::FutexWaiter>),
     // Thread is waiting on a condition variable
     Condition(MutPtr<pthread_cond_t>, Option<Duration>),
     // Thread is waiting for another thread to finish (joining).
@@ -2135,6 +2137,7 @@ impl Environment {
                         ThreadBlock::Sleeping(due) => Some(due),
                         ThreadBlock::GuestSleeping(due) | ThreadBlock::TimedMutex(_, due) => Some(self.guest_clock.host_deadline_at(due, scan_now)),
                         ThreadBlock::Semaphore(ref waiter) => waiter.deadline.map(|due| self.guest_clock.host_deadline_at(due, scan_now)),
+                        ThreadBlock::LinuxFutex(ref waiter) => waiter.deadline.map(|due| self.guest_clock.host_deadline_at(due, scan_now)),
                         _ => None,
                     };
                     deadline.is_some_and(|due| due < scan_deadline)
@@ -4358,6 +4361,18 @@ impl Environment {
                             let host_due = self.guest_clock.host_deadline_at(due, now);
                             next_awakening =
                                 Some(next_awakening.map_or(host_due, |d| d.min(host_due)));
+                        }
+                    }
+                    ThreadBlock::LinuxFutex(ref waiter) => {
+                        let interrupted = has_signal
+                            && self.libc_state.signal.interrupts_restartable_syscall(&candidate.signals);
+                        if waiter.is_ready(guest_now, interrupted) {
+                            candidate.blocked_by = ThreadBlock::NotBlocked;
+                            return thread_id;
+                        }
+                        if let Some(due) = waiter.deadline {
+                            let host_due = self.guest_clock.host_deadline_at(due, now);
+                            next_awakening = Some(next_awakening.map_or(host_due, |d| d.min(host_due)));
                         }
                     }
                     ThreadBlock::Condition(cond, deadline) => {

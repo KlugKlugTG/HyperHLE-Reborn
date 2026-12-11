@@ -329,6 +329,8 @@ pub struct Options {
     pub preserve_dyld_stubs: bool,
     /// Resolve mapped image addresses for dladdr().
     pub dladdr: bool,
+    /// Use Linux ARM numbering for dynamically resolved libSystem syscall().
+    pub linux_arm_syscalls: bool,
     /// CPU affinity policy for the emulator thread on Android
     /// (`--affinity=`): `None` = default (big cores), or one of
     /// `all` / `off` / `big` / an explicit CPU list like `4-7`.
@@ -589,6 +591,7 @@ impl Default for Options {
             direct_memory_access: true,
             preserve_dyld_stubs: true,
             dladdr: true,
+            linux_arm_syscalls: false,
             affinity: None,
             gdb_listen_addrs: None,
             preferred_languages: None,
@@ -869,6 +872,10 @@ impl Options {
             self.dladdr = true;
         } else if arg == "--no-dladdr" {
             self.dladdr = false;
+        } else if arg == "--linux-arm-syscalls" {
+            self.linux_arm_syscalls = true;
+        } else if arg == "--no-linux-arm-syscalls" {
+            self.linux_arm_syscalls = false;
         } else if let Some(address) = arg.strip_prefix("--gdb=") {
             let addrs = address
                 .to_socket_addrs()
