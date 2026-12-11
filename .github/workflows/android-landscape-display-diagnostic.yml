@@ -164,24 +164,14 @@ jobs:
         from pathlib import Path
         path = Path("android/app/src/main/java/org/touchhle/android/MainActivity.java")
         source = path.read_text()
-        marker = "    public static android.app.Activity getActivity() {"
-        position = source.index("    // Public accessor")
+        marker = "    protected String[] getArguments() {"
         assert source.count(marker) == 1
-        trace = """    @Override
-            protected String[] getArguments() {
-                nativeSetenv("TOUCHHLE_TRACE_ROTATION", "1");
-                nativeSetenv("TOUCHHLE_TRACE_PRESENT", "1");
-                nativeSetenv("TOUCHHLE_TRACE_PRESENT_ROUTE", "1");
-                nativeSetenv("TOUCHHLE_TRACE_FBO", "1");
-                nativeSetenv("TOUCHHLE_TRACE_TOUCHES", "1");
-                nativeSetenv("TOUCHHLE_TRACE_TOUCH_REMAP", "1");
-                nativeSetenv("TOUCHHLE_DUMP_LAYER_TREE", "1");
-                nativeSetenv("TOUCHHLE_FRAME_TIMES", "1");
-                return super.getArguments();
-            }
-
-        """
-        path.write_text(source[:position] + trace + source[position:])
+        flags = (
+            "TRACE_ROTATION", "TRACE_PRESENT", "TRACE_PRESENT_ROUTE", "TRACE_FBO",
+            "TRACE_TOUCHES", "TRACE_TOUCH_REMAP", "DUMP_LAYER_TREE", "FRAME_TIMES",
+        )
+        trace = "".join(f'\n        nativeSetenv("TOUCHHLE_{flag}", "1");' for flag in flags)
+        path.write_text(source.replace(marker, marker + trace))
         PYTHON
 
     - name: Build for Android
