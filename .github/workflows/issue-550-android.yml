@@ -1,4 +1,4 @@
-name: Issue 550 Android first level
+name: Issue 550 Android tutorial move
 
 on:
   push:
@@ -73,7 +73,13 @@ jobs:
           sleep 15
           adb exec-out screencap -p > results/step03.png
           adb shell input tap 288 690
+          sleep 7
+          adb exec-out screencap -p > results/step04.png
+          adb shell input tap 320 630
           sleep 12
+          adb exec-out screencap -p > results/step05.png
+          adb shell input swipe 490 435 420 435 400
+          sleep 8
           adb exec-out screencap -p > results/final.png
           adb shell pidof "$package"
           adb logcat -d -s 'SDL/APP:*' > results/hyperhle.log
@@ -94,5 +100,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-550-android-first-level
+          name: issue-550-android-move
           path: results/

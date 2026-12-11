@@ -1,4 +1,4 @@
-name: Issue 550 playable board replay
+name: Issue 550 tutorial move replay
 
 on:
   push:
@@ -47,7 +47,8 @@ jobs:
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
               --exe emulator/HyperHLE --cwd emulator --out results \
               --step '3:-' --step '20:0.74,0.77' --step '5:0.50,0.53' \
-              --step '12:0.45,0.72' --step '5:0.50,0.65' --step '12:-' \
+              --step '12:0.45,0.72' --step '5:0.50,0.65' \
+              --step '12:0.77,0.45>0.65,0.45@0.40' --step '8:-' \
               --final-wait 5 --require-frame-content --require-eagl-frames --require-frame-change --require-touch-delivery \
               -- --no-error-popup --overlay=off --trace-gl-errors --memory-limit="$MEMORY_LIMIT"
       - name: Read resource requests and timing
@@ -61,5 +62,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-550-board-${{ matrix.label }}
+          name: issue-550-move-${{ matrix.label }}
           path: results/
