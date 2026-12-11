@@ -17,8 +17,6 @@ jobs:
         include:
           - version: '1.23'
             file: 027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa
-          - version: '1.15'
-            file: 016%20Candy%20Crush%20Saga%201.15.0%20%2815741650%29.ipa
     env:
       GAME_FILE: ${{ matrix.file }}
     steps:
@@ -43,11 +41,12 @@ jobs:
               with open('guest-armv7', 'wb') as out:
                   out.write(data)
           PYCODE
-          llvm-objdump-18 --macho --arch=armv7 --disassemble --symbolize-operands --demangle guest-armv7 > "$RUNNER_TEMP/guest.asm"
+          llvm-objdump-18 --macho --arch=armv7 --disassemble --mattr=+neon --symbolize-operands --demangle guest-armv7 > "$RUNNER_TEMP/guest.asm"
           python3 - "$RUNNER_TEMP/guest.asm" <<'PYCODE'
           import re, sys
           groups = dict(
               startup=r'^__ZN(?:11CAppUpdater|7CIosApp|4CApp|5CGame|12CCoreSystems|12CLoadingTime|6CTimer)|^__ZNK6CTimer|\[-?(?:CandyCrush)?AppDelegate |\[EAGLView (?:application|drawView)',
+              cutscene=r'^__ZN(?:14CLoadingScreen|9CCutScene|5CTime|22CSceneObjectAnimations)',
               timing=r'^__ZN\w*(?:Time|Clock)\w*(?:Now|Seconds|GetTime)|_gettimeofday|_time @|_mach_absolute_time',
               loading=r'^__ZN(?:14CLoadingScreen|4Http13CRequestQueue|15CTextureManager|11COglContext)(?:[0-9]+(?:Load|Set|Show|Update|Push|Pop))|\b_CGImageGetColorSpace\b|\b_CGColorSpaceGetNumberOfComponents\b',
           )
