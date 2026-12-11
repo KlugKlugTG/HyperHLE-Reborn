@@ -1,4 +1,4 @@
-name: Issue 550 startup state trace
+name: Issue 550 resource lookup trace
 
 on:
   push:
@@ -20,11 +20,9 @@ jobs:
           - label: baseline
             run: 48825582021
             artifact: HyperHLE_Linux_x86_64
-          - label: candidate
-            run: 48835385732
-            artifact: issue-550-emulator
     env:
       ALSOFT_DRIVERS: 'null'
+      TOUCHHLE_TRACE_OPEN: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -83,13 +81,26 @@ jobs:
           def memory(address, size):
               return bytes.fromhex(command(f'm{address:x},{size:x}'))
 
+          def words(address, count):
+              return struct.unpack(f'<{count}I', memory(address, count * 4))
+
+          def cstring(address, length=128):
+              if not address:
+                  return None
+              return memory(address, length).split(b'\0', 1)[0].decode('utf-8', errors='backslashreplace')
+
           checkpoints = {
-              0x176b2: 'load consults splash',
-              0x1b962: 'update advanced splash',
-              0x1804e: 'start second load stage',
-              0x9d2bc: 'splash receives a cutscene transition',
-              0x4a690: 'cutscene dispatches triggers',
+              0x9ce42: ('layout locator input', 'locate'),
+              0x9ce44: ('layout locator result', 'located'),
+              0x9ceaa: ('scene locator input', 'locate'),
+              0x9ceac: ('scene locator result', 'located'),
+              0x9cf44: ('cutscene locator input', 'locate'),
+              0x9cf46: ('cutscene locator result', 'located'),
+              0x4ba30: ('cutscene loader path', 'file'),
+              0x4bc14: ('cutscene parser entered', 'regs'),
+              0x4c290: ('cutscene trigger parser entered', 'regs'),
           }
+
           restore = {}
 
           def arm(address):
@@ -98,8 +109,8 @@ jobs:
 
           for address in checkpoints:
               arm(address)
-          samples = 0
           print('Armed checkpoints', flush=True)
+          output = 0
           next_command = 'c'
           try:
               while restore:
@@ -111,45 +122,21 @@ jobs:
                   if addr not in restore:
                       print(f'Unexpected stop {status} at {addr:#x} regs={[hex(r) for r in regs]}', flush=True)
                       break
-                  print(f'{checkpoints[addr]} pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
+                  description, kind = checkpoints[addr]
+                  print(f'{description}: pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
                   original = restore.pop(addr).hex()
                   assert command(f'M{addr:x},2:{original}') == 'OK'
-                  if addr == 0x176b2:
-                      updater = regs[5]
-                      if 0x1b962 not in restore:
-                          arm(0x1b962)
-                  elif addr == 0x1b962:
-                      updater = regs[4]
-                      samples += 1
-                      if samples < 4:
-                          arm(0x176b2)
-                  else:
-                      updater = 0
-                  if updater:
-                      screen, = struct.unpack('<I', memory(updater + 0x208, 4))
-                      timer = struct.unpack('<df', memory(updater + 0x278, 12))
-                      flags = memory(updater + 0x3c8, 20).hex()
-                      state = struct.unpack('<III', memory(screen + 0x14, 12)) if screen else None
-                      print(f'  timer={timer} splash={state} flags={flags}', flush=True)
-                      if screen:
-                          cutscene, = struct.unpack('<I', memory(screen + 0x2c, 4))
-                          data = memory(cutscene, 0x138)
-                          now, playing = struct.unpack_from('<fI', data)
-                          begin, end = struct.unpack_from('<ff', data, 0x28)
-                          events, _, num_events = struct.unpack_from('<III', data, 0x34)
-                          labels, _, num_labels = struct.unpack_from('<III', data, 0x44)
-                          listener, = struct.unpack_from('<I', data, 0x134)
-                          print(f'  cutscene={cutscene:#x} time={now} playing={playing} range={(begin, end)} listener={listener:#x}', flush=True)
-                          if num_events in range(1, 32):
-                              print('  triggers:', [(time, hex(key)) for time, key in
-                                    (struct.unpack_from('<fI', memory(events + index * 28, 8)) for index in range(num_events))], flush=True)
-                          else:
-                              print('  event count:', num_events, flush=True)
-                          if num_labels in range(1, 32):
-                              print('  labels:', [(hex(key), time) for key, time in
-                                    struct.iter_unpack('<If', memory(labels, num_labels * 8))], flush=True)
-                          else:
-                              print('  label count:', num_labels, flush=True)
+                  if kind == 'locate':
+                      output = regs[2]
+                      print('  requested:', repr(cstring(regs[1])), 'output:', hex(output), flush=True)
+                      print('  locator:', [hex(v) for v in words(regs[0], 20)], flush=True)
+                      if addr == 0x9cf44:
+                          target = regs[3] & ~1
+                          print('  locator entry:', hex(target), 'code:', memory(target, 48).hex(), flush=True)
+                  elif kind == 'located':
+                      print('  resolved:', repr(cstring(output)) if regs[0] else None, flush=True)
+                  elif kind == 'file':
+                      print('  path:', repr(cstring(regs[1])), flush=True)
                   next_command = f'c{addr | 1:x}'
           except (TimeoutError, EOFError) as e:
               print(type(e).__name__, str(e), flush=True)
@@ -166,9 +153,10 @@ jobs:
               -- --no-error-popup --overlay=off --gdb=127.0.0.1:23946 || status=$?
           wait "$debugger"
           cat results/checkpoints.txt
+          rg -i 'loading_screen|pause_text' results/emulator.log | cut -c1-420 || true
           exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-550-cutscene-${{ matrix.label }}
+          name: issue-550-paths-${{ matrix.label }}
           path: results/
