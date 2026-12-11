@@ -1627,7 +1627,7 @@ mod segment_validation_tests {
 
     #[test]
     fn function_starts_are_relative_to_the_slid_header() {
-        // 0x2005 is Thumb, then 0x2010 is ARM. Ignore bytes after the terminator.
+        // 0x2005 is Thumb and 0x2010 is ARM. Bytes after zero are ignored.
         assert_eq!(
             read_function_starts(&[5, 11, 0, 0xff], 0x2000),
             Ok(vec![0x2004, 0x2010])

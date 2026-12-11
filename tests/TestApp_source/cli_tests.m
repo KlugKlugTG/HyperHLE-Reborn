@@ -3580,6 +3580,65 @@ int test_sigsuspend() {
   return 0;
 }
 
+static pthread_cond_t signal_condition = PTHREAD_COND_INITIALIZER;
+static pthread_mutex_t signal_mutex = PTHREAD_MUTEX_INITIALIZER;
+static int condition_worker_ready;
+static int condition_worker_released;
+static volatile sig_atomic_t condition_handler_entered;
+static volatile sig_atomic_t condition_handler_resumed;
+
+static void nested_signal_handler(int sig) {
+  if (sig == SIGUSR2) {
+    condition_handler_resumed = 1;
+    return;
+  }
+  const sigset_t unblocked = 0;
+  condition_handler_entered = 1;
+  while (!condition_handler_resumed)
+    sigsuspend(&unblocked);
+}
+
+static void *condition_signal_worker(void *arg) {
+  pthread_mutex_lock(&signal_mutex);
+  condition_worker_ready = 1;
+  pthread_cond_signal(&signal_condition);
+  while (!condition_worker_released)
+    pthread_cond_wait(&signal_condition, &signal_mutex);
+  pthread_mutex_unlock(&signal_mutex);
+  return condition_handler_resumed ? arg : NULL;
+}
+
+int test_signal_while_waiting_for_condition() {
+  if (signal(SIGUSR1, nested_signal_handler) == SIG_ERR ||
+      signal(SIGUSR2, nested_signal_handler) == SIG_ERR)
+    return 1;
+  pthread_t worker;
+  if (pthread_create(&worker, NULL, condition_signal_worker, &signal_condition))
+    return 2;
+  pthread_mutex_lock(&signal_mutex);
+  while (!condition_worker_ready)
+    pthread_cond_wait(&signal_condition, &signal_mutex);
+  pthread_mutex_unlock(&signal_mutex);
+  if (pthread_kill(worker, SIGUSR1) != 0)
+    return 3;
+  for (int i = 0; !condition_handler_entered && i < 500; i++)
+    usleep(1000);
+  if (!condition_handler_entered)
+    return 4;
+
+  pthread_mutex_lock(&signal_mutex);
+  condition_worker_released = 1;
+  pthread_cond_signal(&signal_condition);
+  pthread_mutex_unlock(&signal_mutex);
+  void *result = NULL;
+  if (pthread_kill(worker, SIGUSR2) != 0 ||
+      pthread_join(worker, &result) != 0 || result != &signal_condition)
+    return 5;
+  signal(SIGUSR1, SIG_DFL);
+  signal(SIGUSR2, SIG_DFL);
+  return 0;
+}
+
 int test_strncpy() {
   char *src = "test\0abcd";
   char dst[10];
@@ -8758,6 +8817,7 @@ struct {
     FUNC_DEF(test_pthread_custom_stack),
     FUNC_DEF(test_guest_priority),
     FUNC_DEF(test_sigsuspend),
+    FUNC_DEF(test_signal_while_waiting_for_condition),
     FUNC_DEF(test_pthread_static_tls),
     FUNC_DEF(test_pthread_dynamic_tls),
     FUNC_DEF(test_cpp_virtual_inheritance),

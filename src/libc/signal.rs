@@ -7,8 +7,9 @@
 //!
 //! Guest handlers run on their receiving guest thread at a scheduler boundary
 //! or synchronously when the current thread raises or unmasks a signal.
-//! There are no external signal sources. Existing blocking calls other than
-//! pause and sigsuspend finish their own wait before handling queued signals.
+//! A blocked thread can run a handler during its wait. The original wait
+//! remains registered while the handler runs, including nested sigsuspend.
+//! All signal sources belong to the emulated process.
 
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
@@ -452,6 +453,12 @@ pub(crate) fn raise_signal(env: &mut Environment, signum: i32, synchronous: bool
             } else {
                 None
             };
+            // A signal can interrupt guest code with live caller-saved
+            // registers. Restore the entire ARM user state on normal return.
+            let regs = *env.cpu.regs();
+            let cpsr = env.cpu.cpsr();
+            let vfp_regs = *env.cpu.extregs();
+            let fpscr = env.cpu.fpscr();
             match siginfo_context {
                 // `void (*)(int, siginfo_t *, void *)`. Passing nothing for
                 // the second and third arguments leaves r1/r2 holding
@@ -463,6 +470,12 @@ pub(crate) fn raise_signal(env: &mut Environment, signum: i32, synchronous: bool
                 None => {
                     let _: () = func.call_from_host(env, (signum,));
                 }
+            }
+            if !env.is_guest_termination_requested() && !env.is_guest_control_flow_redirected() {
+                *env.cpu.regs_mut() = regs;
+                env.cpu.set_cpsr(cpsr);
+                *env.cpu.extregs_mut() = vfp_regs;
+                env.cpu.set_fpscr(fpscr);
             }
             if let Some((siginfo, ucontext)) = siginfo_context {
                 let context: ConstPtr<u32> = ucontext.cast_const().cast();

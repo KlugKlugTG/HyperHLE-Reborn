@@ -4192,8 +4192,28 @@ impl Environment {
             self.current_thread,
             thread_block
         );
+        let thread_id = self.current_thread;
+        self.threads[thread_id].blocked_by = thread_block;
+        loop {
+            self.suspend_current_thread();
+            if !self.threads[thread_id].is_blocked() {
+                return;
+            }
+
+            // The scheduler resumed this coroutine to run a signal handler.
+            // Keep the original wait registered so a notification during the
+            // handler can still wake it, even if the handler also suspends.
+            let wait = std::mem::replace(
+                &mut self.threads[thread_id].blocked_by,
+                ThreadBlock::NotBlocked,
+            );
+            libc::signal::deliver_pending_signals(self);
+            self.threads[thread_id].blocked_by = wait;
+        }
+    }
+
+    fn suspend_current_thread(&mut self) {
         unsafe {
-            self.threads[self.current_thread].blocked_by = thread_block;
             // The yielder is set up by `with_yielder` when a coroutine starts
             // executing this thread. If we ever reach `yield_thread` without
             // an active yielder (for example when host code invokes us
@@ -4238,7 +4258,6 @@ impl Environment {
                 }
             }
         }
-        assert!(!self.threads[self.current_thread].is_blocked());
     }
 
     /// Find the next thread to execute, and set it up to be switched to.
@@ -4272,13 +4291,10 @@ impl Environment {
                 if !candidate.active {
                     continue;
                 }
+                let has_signal = self.libc_state.signal.has_deliverable_signal(&candidate.signals);
                 match candidate.blocked_by {
                     ThreadBlock::Signal => {
-                        if self
-                            .libc_state
-                            .signal
-                            .has_deliverable_signal(&candidate.signals)
-                        {
+                        if has_signal {
                             candidate.blocked_by = ThreadBlock::NotBlocked;
                             return thread_id;
                         }
@@ -4451,6 +4467,7 @@ impl Environment {
                     ThreadBlock::Suspended(cnt, _) => {
                         // Original enforced assertion
                         assert!(cnt > 0);
+                        continue;
                     }
                     ThreadBlock::KeymgrLock(key) => {
                         if self.libc_state.keymgr_processwide_ptr_is_unlocked(key) {
@@ -4458,6 +4475,11 @@ impl Environment {
                             return thread_id;
                         }
                     }
+                }
+                if has_signal {
+                    // The normal wake condition is unresolved. Leave the
+                    // wait in place and let the coroutine run the handler.
+                    return thread_id;
                 }
             }
 
