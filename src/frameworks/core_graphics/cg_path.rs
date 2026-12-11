@@ -41,6 +41,52 @@ pub(crate) enum PathElement {
     Close,
 }
 
+/// Approximate a circular arc with cubic segments no longer than 90°.
+pub(crate) fn arc_elements(
+    center: CGPoint,
+    radius: CGFloat,
+    start: CGFloat,
+    end: CGFloat,
+    positive: bool,
+    connect: bool,
+) -> Vec<PathElement> {
+    use std::f32::consts::{FRAC_PI_2, TAU};
+    if radius < 0.0 || ![center.x, center.y, radius, start, end].iter().all(|v| v.is_finite()) {
+        return Vec::new();
+    }
+    let angle = end - start;
+    let sweep = if angle.abs() >= TAU {
+        if positive { TAU } else { -TAU }
+    } else if positive {
+        angle.rem_euclid(TAU)
+    } else {
+        -(-angle).rem_euclid(TAU)
+    };
+    let point = |angle: CGFloat| CGPoint {
+        x: center.x + radius * angle.cos(),
+        y: center.y + radius * angle.sin(),
+    };
+    let mut elements = vec![if connect {
+        PathElement::LineTo(point(start))
+    } else {
+        PathElement::MoveTo(point(start))
+    }];
+    let steps = (sweep.abs() / FRAC_PI_2).ceil() as u32;
+    for index in 0..steps {
+        let a = start + sweep * index as f32 / steps as f32;
+        let b = start + sweep * (index + 1) as f32 / steps as f32;
+        let k = radius * (4.0 / 3.0) * ((b - a) / 4.0).tan();
+        let from = point(a);
+        let to = point(b);
+        elements.push(PathElement::CurveTo {
+            c1: CGPoint { x: from.x - k * a.sin(), y: from.y + k * a.cos() },
+            c2: CGPoint { x: to.x + k * b.sin(), y: to.y - k * b.cos() },
+            to,
+        });
+    }
+    elements
+}
+
 #[derive(Default)]
 pub(crate) struct CGPathHostObject {
     pub(crate) elements: Vec<PathElement>,
@@ -111,7 +157,7 @@ fn CGPathCreateMutable(env: &mut Environment) -> CGMutablePathRef {
     alloc_path(env, true)
 }
 
-fn CGPathCreateCopy(env: &mut Environment, path: CGPathRef) -> CGPathRef {
+pub(crate) fn CGPathCreateCopy(env: &mut Environment, path: CGPathRef) -> CGPathRef {
     if path.is_null() {
         return path;
     }

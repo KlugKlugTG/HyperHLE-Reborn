@@ -5,10 +5,10 @@
  */
 //! POSIX `sys/stat.h`
 
-use super::{off_t, FileDescriptor, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
+use super::{off_t, FileDescriptor};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::{resolve_path, FsError, GuestFile, GuestPath};
-use crate::libc::errno::{set_errno, EACCES, EBADF, EEXIST, ENOENT};
+use crate::libc::errno::{set_errno, EACCES, EBADF, EEXIST, EFAULT, ENOENT, ENOTDIR};
 use crate::libc::time::timespec;
 use crate::mem::{ConstPtr, MutPtr, SafeRead};
 use crate::Environment;
@@ -62,97 +62,50 @@ pub struct stat {
 unsafe impl SafeRead for stat {}
 
 fn mkdir(env: &mut Environment, path: ConstPtr<u8>, mode: mode_t) -> i32 {
-    set_errno(env, 0);
-
-    // Безопасное чтение пути, чтобы избежать panic через unwrap()
-    let path_str = match env.mem.cstr_at_utf8(path) {
-        Ok(s) => {
-            // Collapse doubled separators (`a//b` -> `a/b`). Some guests build
-            // paths by joining a directory that already ends in `/` with a
-            // sub-path, producing `//`. Previously mkdir bailed out with a fake
-            // `return 0` on any `//` path (the "XaView BypassMkdirLoop" hack),
-            // which stopped one game's retry loop but meant the directory was
-            // never actually created. Minecraft PE relies on mkdir of such a
-            // `//` path (e.g. `minecraftWorlds//<id>/db/db`) genuinely creating
-            // the directory before it opens LevelDB files inside it, so the
-            // fake-success caused world creation to fail with "cannot open".
-            // Normalising and then really creating the directory satisfies both
-            // cases: the retry loop stops (mkdir succeeds) and the directory
-            // exists.
-            let mut collapsed = String::with_capacity(s.len());
-            let mut prev_slash = false;
-            for c in s.chars() {
-                if c == '/' {
-                    if !prev_slash {
-                        collapsed.push(c);
-                    }
-                    prev_slash = true;
-                } else {
-                    collapsed.push(c);
-                    prev_slash = false;
-                }
-            }
-            collapsed
-        }
-        Err(_) => {
-            set_errno(env, ENOENT);
-            return 0;
-        }
-    };
-
-    // Защита от пустой строки (POSIX требует ENOENT)
-    if path_str.is_empty() {
-        log_dbg!("mkdir(empty string) -> ENOENT");
+    if path.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    let path = env.mem.cstr_at_utf8_lossy(path).into_owned();
+    if path.is_empty() {
         set_errno(env, ENOENT);
         return -1;
     }
 
-    match env.fs.create_dir(GuestPath::new(&path_str)) {
+    let path = GuestPath::new(&path);
+    match env.fs.create_dir(path) {
         Ok(()) => {
-            log_dbg!("mkdir({:?} {:?}, {:#x}) => 0", path, path_str, mode);
-            0
-        }
-        Err(err) => {
-            // ИСПРАВЛЕНИЕ: Убираем спам в консоль через log! (превращаем в
-            // log_dbg!),
-            // так как приложения в iOS часто вызывают mkdir на уже существующих
-            // папках просто для гарантии их наличия (ожидая поведение EEXIST).
-            match err {
-                FsError::AlreadyExist => {
-                    log_dbg!(
-                        "mkdir({:?} {:?}, {:#x}) failed with AlreadyExist, returning -1 (EEXIST)",
-                        path,
-                        path_str,
-                        mode
-                    );
-                    set_errno(env, EEXIST);
-                }
-                FsError::NonexistentParentDir => {
-                    log_dbg!("mkdir({:?} {:?}, {:#x}) failed with NonexistentParentDir, returning -1 (ENOENT)", path, path_str, mode);
-                    set_errno(env, ENOENT);
-                }
-                FsError::ReadonlyParentDir => {
-                    log_dbg!("mkdir({:?} {:?}, {:#x}) failed with ReadonlyParentDir, returning -1 (EACCES)", path, path_str, mode);
-                    set_errno(env, EACCES);
-                }
-                _ => {
-                    // ИСПРАВЛЕНИЕ: Убрана заглушка unimplemented!(), которая
-                    // могла вызвать краш.
-                    // Если произошла другая системная ошибка файловой системы,
-                    // возвращаем ENOENT.
-                    log_dbg!(
-                        "mkdir({:?} {:?}, {:#x}) failed with {:?}, returning -1 (ENOENT)",
-                        path,
-                        path_str,
-                        mode,
-                        err
-                    );
-                    set_errno(env, ENOENT);
-                }
+            let mode = mode & !env.libc_state.posix_io.umask;
+            if env.fs.set_mode(path, mode).is_ok() {
+                0
+            } else {
+                let _ = env.fs.remove(path);
+                set_errno(env, EACCES);
+                -1
             }
+        }
+        Err(error) => {
+            set_errno(env, match error {
+                FsError::AlreadyExist => EEXIST,
+                FsError::InvalidParentDir => ENOTDIR,
+                FsError::AccessDenied | FsError::ReadonlyParentDir => EACCES,
+                _ => ENOENT,
+            });
             -1
         }
     }
+}
+
+pub(crate) const MOBILE_UID: uid_t = 501;
+pub(crate) const MOBILE_GID: gid_t = 501;
+
+fn set_file_mode(output: &mut stat, mode: mode_t, app_owned: bool) {
+    output.st_mode |= mode;
+    if app_owned {
+        output.st_uid = MOBILE_UID;
+        output.st_gid = MOBILE_GID;
+    }
+    output.st_nlink = if output.st_mode & S_IFDIR != 0 { 2 } else { 1 };
 }
 
 /// `st_dev` reported for every guest file: they all live on one file system.
@@ -191,24 +144,6 @@ fn random_device_stat(minor: dev_t) -> stat {
 
 /// Helper for [stat()] and [fstat()] that fills the data in the stat struct
 fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> i32 {
-    // Apple `man 2 fstat`: the standard streams (stdin/stdout/stderr) are
-    // always valid file descriptors on iOS — they are connected to either a
-    // terminal-style character device or, when the app is launched by
-    // SpringBoard, an Apple System Log pipe.  Returning EBADF here breaks
-    // managed runtimes (Mono's `System.Console..cctor()` calls
-    // `MonoIO.GetFileType()` which goes through `fstat()`; an EBADF result
-    // makes `FileStream..ctor(IntPtr handle, ...)` throw
-    // `ArgumentException("handle", "Invalid")` and aborts the process at
-    // launch — observed with Bad Piggies / Unity 3.5).  Report the streams
-    // as character devices so callers see a valid handle.
-    if matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO) {
-        let mut stat = stat::default();
-        stat.st_mode = S_IFCHR | 0o600;
-        stat.st_nlink = 1;
-        env.mem.write(buf, stat);
-        return 0;
-    }
-
     let Some(file) = env.libc_state.posix_io.file_for_fd(fd) else {
         set_errno(env, EBADF);
         return -1;
@@ -219,6 +154,7 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
     // only wants a small part of it.
     let mut stat = stat::default();
 
+    let open_mode = file.mode.as_ref().map(|mode| mode.get());
     let inode_path = match file.file {
         GuestFile::File(_)
         | GuestFile::IpaBundleFile(_)
@@ -250,6 +186,18 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
             stat.st_mode |= S_IFDIR;
             // TODO: st_size
         }
+        GuestFile::Console(_) => {
+            stat.st_mode = S_IFCHR | 0o600;
+            stat.st_uid = MOBILE_UID;
+            stat.st_gid = MOBILE_GID;
+            stat.st_nlink = 1;
+        }
+        GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => {
+            stat.st_mode = S_IFIFO | 0o600;
+            stat.st_uid = MOBILE_UID;
+            stat.st_gid = MOBILE_GID;
+            stat.st_nlink = 1;
+        }
         GuestFile::Random(device) => {
             stat = random_device_stat(device.minor);
         }
@@ -266,6 +214,11 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
     }
 
     if let Some(path) = inode_path {
+        if let Some(mode) = open_mode {
+            set_file_mode(&mut stat, mode, true);
+        } else if let Some((mode, owned)) = env.fs.mode_and_owner(GuestPath::new(&path)) {
+            set_file_mode(&mut stat, mode, owned);
+        }
         stat.st_dev = GUEST_DEVICE;
         stat.st_ino = inode_for_path(env, &path);
     }
@@ -314,12 +267,9 @@ pub(crate) fn stat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>)
     if let Some(minor) = env.fs.random_device_minor(guest_path) {
         st = random_device_stat(minor);
     } else {
-        if env.fs.is_dir(guest_path) {
-            st.st_mode = S_IFDIR | 0o755;
-            st.st_nlink = 2;
-        } else {
-            st.st_mode = S_IFREG | 0o644;
-            st.st_nlink = 1;
+        st.st_mode = if env.fs.is_dir(guest_path) { S_IFDIR } else { S_IFREG };
+        if let Some((mode, owned)) = env.fs.mode_and_owner(guest_path) {
+            set_file_mode(&mut st, mode, owned);
         }
 
         match env.fs.size(guest_path) {

@@ -6,9 +6,9 @@
 //! `UIKeyboard` — host soft keyboard bridge and notification constants.
 
 use crate::dyld::{ConstantExports, HostConstant};
-use crate::frameworks::core_graphics::CGSize;
+use crate::frameworks::core_graphics::{CGRect, CGSize};
 use crate::frameworks::foundation::NSInteger;
-use crate::objc::{id, msg_class, nil, objc_classes, ClassExports, TrivialHostObject};
+use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, TrivialHostObject};
 
 // MARK: - Notification names
 
@@ -170,6 +170,26 @@ pub fn stop_text_input(env: &mut crate::Environment) {
     if env.window.is_some() {
         env.on_parent_stack_in_coroutine(|window, _| window.stop_text_input());
     }
+}
+
+/// Report where the keyboard ends in guest coordinates. SDL's text input
+/// bridge does not place a keyboard window in the guest view hierarchy.
+pub(super) fn post_visibility_notification(env: &mut crate::Environment, name: &'static str, sender: id) {
+    let screen: id = msg_class![env; UIScreen mainScreen];
+    let bounds: CGRect = msg![env; screen bounds];
+    let frame = CGRect {
+        origin: crate::frameworks::core_graphics::CGPoint {
+            x: bounds.origin.x,
+            y: bounds.origin.y + bounds.size.height,
+        },
+        size: CGSize { width: bounds.size.width, height: 0.0 },
+    };
+    let value: id = msg_class![env; NSValue valueWithCGRect:frame];
+    let key = crate::frameworks::foundation::ns_string::get_static_str(env, UIKeyboardFrameEndUserInfoKey);
+    let info: id = msg_class![env; NSDictionary dictionaryWithObject:value forKey:key];
+    let center: id = msg_class![env; NSNotificationCenter defaultCenter];
+    let name = crate::frameworks::foundation::ns_string::get_static_str(env, name);
+    () = msg![env; center postNotificationName:name object:sender userInfo:info];
 }
 
 pub fn is_text_input_active(env: &mut crate::Environment) -> bool {

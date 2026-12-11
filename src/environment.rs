@@ -351,6 +351,7 @@ enum GuestTrapRecovery {
 pub enum ThreadBlock {
     // Default state. (thread is not blocked)
     NotBlocked,
+    PipeRead(crate::libc::posix_io::FileDescriptor),
     // Thread is sleeping. (until Instant)
     Sleeping(Instant),
     // Guest deadline, rescaled dynamically by the game clock.
@@ -4242,6 +4243,13 @@ impl Environment {
                     continue;
                 }
                 match candidate.blocked_by {
+                    ThreadBlock::PipeRead(fd) => {
+                        if self.libc_state.posix_io.pipe_read_ready(fd) {
+                            candidate.blocked_by = ThreadBlock::NotBlocked;
+                            return thread_id;
+                        }
+                    }
+
                     ThreadBlock::Sleeping(sleeping_until) => {
                         if sleeping_until <= now {
                             log_dbg!("Thread {} finished sleeping.", thread_id);

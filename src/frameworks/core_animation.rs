@@ -18,6 +18,7 @@ pub mod ca_keyframe_animation; // <-- ДОБАВЛЕН НОВЫЙ МОДУЛЬ
 pub mod ca_layer;
 pub mod ca_media_timing_function;
 pub mod ca_transaction;
+mod ca_shape_layer;
 pub mod ca_transform3d; // <-- НАШ НОВЫЙ МОДУЛЬ ДЛЯ ТРАНСФОРМАЦИЙ
 
 mod animation;
@@ -45,6 +46,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ca_gradient_layer::CLASSES,
         ca_keyframe_animation::CLASSES, // <-- КЛАСС ЭКСПОРТИРОВАН
         ca_layer::CLASSES,
+        ca_shape_layer::CLASSES,
         ca_media_timing_function::CLASSES,
         ca_transaction::CLASSES,
     ],
@@ -63,6 +65,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 
 #[derive(Default)]
 pub struct State {
+    shapes: ca_shape_layer::State,
     ca_media_timing_function: ca_media_timing_function::State,
     ca_transaction: ca_transaction::State,
     composition: composition::State,

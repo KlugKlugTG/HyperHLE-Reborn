@@ -9,10 +9,10 @@ use crate::abi::DotDotDot;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::{FsError, GuestPath};
 use crate::libc::errno::{
-    set_errno, EACCES, EEXIST, EFAULT, EINVAL, ENOENT, ENOSYS, ENOTDIR, ENOTEMPTY, ENOTSUP, ENOTTY,
+    set_errno, EACCES, EBADF, EEXIST, EFAULT, EINVAL, ENOENT, ENOSYS, ENOTDIR, ENOTEMPTY, ENOTSUP, ENOTTY,
     EPERM,
 };
-use crate::libc::posix_io::{FileDescriptor, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
+use crate::libc::posix_io::FileDescriptor;
 use crate::mem::{
     ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, MutPtr, MutVoidPtr, PAGE_SIZE,
 };
@@ -107,32 +107,26 @@ fn getppid(_env: &mut Environment) -> pid_t {
     0
 }
 fn getgid(_env: &mut Environment) -> gid_t {
-    // Not a real value
-    0
+    super::posix_io::stat::MOBILE_GID
 }
-fn getegid(_env: &mut Environment) -> gid_t {
-    0
+fn getegid(env: &mut Environment) -> gid_t {
+    getgid(env)
 }
 fn getuid(_env: &mut Environment) -> gid_t {
-    // touchHLE simulates a single, unprivileged user. The exact value is
-    // mostly irrelevant — apps usually only check `getuid() == 0` (root)
-    // or feed it into a hash for analytics.
-    501
+    super::posix_io::stat::MOBILE_UID
 }
 fn geteuid(env: &mut Environment) -> gid_t {
     getuid(env)
 }
 
 fn isatty(env: &mut Environment, fd: FileDescriptor) -> i32 {
-    if [STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO].contains(&fd) {
-        1
-    } else {
-        // POSIX: isatty() on a non-terminal descriptor returns 0 with errno
-        // ENOTTY. Our std streams are pipes rather than ttys, but reporting
-        // them as ttys is harmless and keeps line-buffered logging sane.
-        set_errno(env, ENOTTY);
-        0
-    }
+    let error = match env.libc_state.posix_io.guest_file(fd) {
+        Some(crate::fs::GuestFile::Console(_)) => return 1,
+        Some(_) => ENOTTY,
+        None => EBADF,
+    };
+    set_errno(env, error);
+    0
 }
 
 /// Whether `mode` is a valid `access()` mode: `F_OK`, or any combination of
@@ -608,26 +602,6 @@ fn sbrk(env: &mut Environment, increment: GuestISize) -> GuestISize {
     -1
 }
 
-fn chmod(env: &mut Environment, path: ConstPtr<u8>, _mode: u32) -> i32 {
-    // touchHLE guest filesystem is read-only for bundle files.
-    // chmod is a no-op — return success to keep apps happy.
-    log_dbg!(
-        "chmod('{}', ...) -> 0 (stubbed)",
-        env.mem.cstr_at_utf8(path).unwrap_or_default()
-    );
-    0
-}
-
-/// `int fchmod(int fd, mode_t mode);`
-///
-/// Per Apple's `fchmod(2)` man page
-/// (<https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fchmod.2.html>):
-///
-/// > Th
-fn fchmod(_env: &mut Environment, _fd: i32, _mode: u32) -> i32 {
-    0
-}
-
 // Darwin/XNU `<sys/syscall.h>` selector numbers used by the few syscalls
 // touchHLE knows how to implement directly. The full list is enormous; we
 // only enumerate the ones we resolve here.
@@ -934,8 +908,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(confstr(_, _, _)),
     export_c_func!(fork()),
     export_c_func!(sbrk(_)),
-    export_c_func!(chmod(_, _)),
-    export_c_func!(fchmod(_, _)),
     export_c_func!(sync()),
     export_c_func!(setpriority(_, _, _)),
     export_c_func!(getiopolicy_np(_, _)),

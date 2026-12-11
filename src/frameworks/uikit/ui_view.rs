@@ -120,6 +120,7 @@ pub struct State {
     pub ui_window: ui_window::State,
     pub(super) animation_blocks: Vec<AnimationBlockState>,
     pub(super) animations_enabled: bool,
+    layout_pending: bool,
     pub(super) doodle_jump_popup_dismissed: bool,
 }
 impl Default for State {
@@ -130,6 +131,7 @@ impl Default for State {
             ui_window: Default::default(),
             animation_blocks: Vec::new(),
             animations_enabled: true,
+            layout_pending: false,
             doodle_jump_popup_dismissed: false,
         }
     }
@@ -140,6 +142,8 @@ pub(crate) struct UIViewHostObject {
     pub(crate) subviews: Vec<id>,
     pub(crate) superview: id,
     view_controller: id,
+    needs_layout: bool,
+    laying_out: bool,
     interface_rotation: Option<crate::window::DeviceOrientation>,
     /// Only used by UIWindow. Strong reference for the iOS 4
     /// rootViewController property.
@@ -198,6 +202,8 @@ impl Default for UIViewHostObject {
             subviews: Vec::new(),
             superview: nil,
             view_controller: nil,
+            needs_layout: true,
+            laying_out: false,
             interface_rotation: None,
             root_view_controller: nil,
             tag: 0,
@@ -328,8 +334,56 @@ fn resize_subviews_with_old_size(env: &mut Environment, view: id, old_size: CGSi
             bounds.size
         };
         if new_subview_size != old_subview_size {
-            () = msg![env; subview layoutSubviews];
+            layout_if_needed(env, subview);
         }
+    }
+}
+
+fn set_needs_layout(env: &mut Environment, view: id) {
+    env.objc.borrow_mut::<UIViewHostObject>(view).needs_layout = true;
+    env.framework_state.uikit.ui_view.layout_pending = true;
+}
+
+/// Run a layout pass even if the view's size has not changed since init.
+/// https://developer.apple.com/documentation/uikit/uiview/layoutifneeded()
+fn layout_if_needed(env: &mut Environment, view: id) {
+    let host = env.objc.borrow_mut::<UIViewHostObject>(view);
+    if host.laying_out {
+        return;
+    }
+    host.laying_out = true;
+    if std::mem::take(&mut host.needs_layout) {
+        let controller = host.view_controller;
+        retain(env, controller);
+        () = msg![env; controller viewWillLayoutSubviews];
+        () = msg![env; view layoutSubviews];
+        () = msg![env; controller viewDidLayoutSubviews];
+        release(env, controller);
+    }
+    let subviews = env.objc.borrow::<UIViewHostObject>(view).subviews.clone();
+    for &child in &subviews {
+        retain(env, child);
+    }
+    for child in subviews {
+        if env.objc.borrow::<UIViewHostObject>(child).superview == view {
+            layout_if_needed(env, child);
+        }
+        release(env, child);
+    }
+    env.objc.borrow_mut::<UIViewHostObject>(view).laying_out = false;
+}
+
+pub(crate) fn layout_windows_if_needed(env: &mut Environment) {
+    if env.current_thread != 0 || !std::mem::take(&mut env.framework_state.uikit.ui_view.layout_pending) {
+        return;
+    }
+    let windows = env.framework_state.uikit.ui_view.ui_window.windows.clone();
+    for &window in &windows {
+        retain(env, window);
+    }
+    for window in windows {
+        layout_if_needed(env, window);
+        release(env, window);
     }
 }
 
@@ -1296,7 +1350,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setTranslatesAutoresizingMaskIntoConstraints:(bool)_translates { }
 - (bool)translatesAutoresizingMaskIntoConstraints { true }
-- (())setNeedsLayout { }
+- (())setNeedsLayout { set_needs_layout(env, this); }
 // Apple's
 // <https://developer.apple.com/documentation/uikit/uiview/1622450-setneedsupdateconstraints>:
 // "Sets whether the view needs to update its constraints." Auto Layout is not
@@ -1467,9 +1521,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 // Per Apple docs: "Use this method to force the view to update its layout
 // immediately. [...] This method acts on the root view of the receiver's
 // subtree, laying out the entire subtree starting from that root."
-// In our simplified implementation, we just call layoutSubviews.
 - (())layoutIfNeeded {
-    () = msg![env; this layoutSubviews];
+    retain(env, this);
+    layout_if_needed(env, this);
+    release(env, this);
 }
 
 // MARK: - Gesture recognizers
@@ -1637,6 +1692,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         this_obj.subviews.push(view);
         let this_layer = this_obj.layer;
         () = msg![env; this_layer addSublayer:subview_layer];
+        set_needs_layout(env, this);
+        set_needs_layout(env, view);
     }
 }
 
@@ -1779,6 +1836,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if let Some(idx) = subviews.iter().position(|&subview| subview == this) {
         let subview = subviews.remove(idx);
         assert!(subview == this);
+        set_needs_layout(env, superview);
         release(env, this);
     }
 }
@@ -1841,7 +1899,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)clipsToBounds { env.objc.borrow::<UIViewHostObject>(this).clips_to_bounds }
-- (())setClipsToBounds:(bool)clips { env.objc.borrow_mut::<UIViewHostObject>(this).clips_to_bounds = clips; }
+- (())setClipsToBounds:(bool)clips {
+    let host = env.objc.borrow_mut::<UIViewHostObject>(this);
+    host.clips_to_bounds = clips;
+    let layer = host.layer;
+    () = msg![env; layer setMasksToBounds:clips];
+}
 
 - (())setStyle:(u32)_style { }
 - (id)context { nil }
@@ -2003,6 +2066,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
     let old_bounds: CGRect = msg![env; layer bounds];
     () = msg![env; layer setBounds:bounds];
+    if bounds != old_bounds {
+        set_needs_layout(env, this);
+    }
     resize_subviews_with_old_size(env, this, old_bounds.size);
     rotation_diag_eagl_view(env, this, "setBounds: (after)");
 }
@@ -2063,6 +2129,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
     let old_bounds: CGRect = msg![env; layer bounds];
     () = msg![env; layer setFrame:frame];
+    let bounds: CGRect = msg![env; layer bounds];
+    if bounds != old_bounds {
+        set_needs_layout(env, this);
+    }
     resize_subviews_with_old_size(env, this, old_bounds.size);
     rotation_diag_eagl_view(env, this, "setFrame: (after)");
 }

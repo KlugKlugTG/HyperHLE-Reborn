@@ -148,25 +148,16 @@ impl Image {
         }
     }
 
-    /// Get value of a pixel as linear RGBA (not sRGB!) with premultiplied
-    /// alpha. 0 on the y axis is the top of the image.
+    /// Get a premultiplied sRGB pixel. The first row is the top of the image.
     ///
     /// Returns [None] if `at` is out-of-bounds.
-    pub fn get_pixel(&self, at: (i32, i32)) -> Option<(f32, f32, f32, f32)> {
+    pub fn get_pixel(&self, at: (u32, u32)) -> Option<[u8; 4]> {
         let (x, y) = at;
-        let (x_usize, y_usize) = (x as usize, y as usize);
         let (width, height) = self.dimensions;
-        let (width, height) = (width as usize, height as usize);
 
-        if x >= 0 && x_usize < width && y >= 0 && y_usize < height {
-            let rgba = &self.pixels()[y_usize * width * 4 + x_usize * 4..][..4];
-            let [r, g, b, a]: [u8; 4] = rgba.try_into().unwrap();
-            Some((
-                gamma_decode(r as f32 / 255.0),
-                gamma_decode(g as f32 / 255.0),
-                gamma_decode(b as f32 / 255.0),
-                a as f32 / 255.0, // alpha is linear
-            ))
+        if x < width && y < height {
+            let offset = (y as usize * width as usize + x as usize) * 4;
+            Some(self.pixels()[offset..offset + 4].try_into().unwrap())
         } else {
             None
         }

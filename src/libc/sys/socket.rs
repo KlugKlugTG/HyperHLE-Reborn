@@ -22,13 +22,14 @@
 
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::libc::errno::{
-    get_errno, set_errno, EACCES, EADDRINUSE, EADDRNOTAVAIL, EAFNOSUPPORT, EAGAIN, EBADF,
-    ECONNABORTED, ECONNREFUSED, ECONNRESET, EFAULT, EINVAL, EIO, EISCONN, ENETUNREACH,
-    ENOPROTOOPT, ENOTCONN, ENOSYS, ENOTSUP, ENOTTY, EPROTONOSUPPORT, ESOCKTNOSUPPORT, ETIMEDOUT,
+    get_errno, set_errno, EACCES, EADDRINUSE, EADDRNOTAVAIL, EAFNOSUPPORT, EAGAIN, EALREADY, EBADF,
+    ECONNABORTED, ECONNREFUSED, ECONNRESET, EFAULT, EHOSTUNREACH, EINPROGRESS, EINTR, EINVAL, EIO,
+    EISCONN, ENETUNREACH, ENOPROTOOPT, ENOSYS, ENOTCONN, ENOTSUP, ENOTTY, EPROTONOSUPPORT,
+    ESOCKTNOSUPPORT, ETIMEDOUT,
 };
 use crate::libc::posix_io::{
-    close, find_or_create_socket, is_nonblocking, is_socket, set_nonblocking, FileDescriptor,
-    POLLERR, POLLHUP, POLLIN, POLLOUT, POLLPRI, POLLRDNORM, POLLWRNORM,
+    close, evaluate_poll_fd, find_or_create_socket, is_nonblocking, is_socket, set_nonblocking,
+    FileDescriptor, POLLERR, POLLHUP, POLLIN, POLLNVAL, POLLOUT, POLLPRI, POLLRDNORM, POLLWRNORM,
 };
 use crate::libc::time::timeval;
 use crate::mem::{
@@ -38,12 +39,14 @@ use crate::Environment;
 
 use crate::abi::DotDotDot;
 use crate::libc::netdb::{socklen_t, IPPROTO_TCP, IPPROTO_UDP};
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::io::{Read, Write};
 use std::net::{
     Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6, TcpListener, TcpStream, UdpSocket,
 };
+use std::rc::{Rc, Weak};
 
 pub const AF_INET: i32 = 2;
 pub const AF_INET6: i32 = 30;
@@ -185,8 +188,9 @@ struct SocketHostObject {
     tcp_listener: Option<TcpListener>,
     /// TCP socket which was connected on host, but not (yet) on the guest side
     pending_tcp_stream: Option<TcpStream>,
-    /// Already connected TCP socket
-    tcp_stream: Option<TcpStream>,
+    /// A connection attempt and its stream belong to the open socket, shared
+    /// by all descriptors returned by dup and fcntl(F_DUPFD).
+    tcp: Rc<RefCell<TcpConnection>>,
     /// UDP socket
     udp_socket: Option<UdpSocket>,
     /// Domain of the socket
@@ -195,6 +199,91 @@ struct SocketHostObject {
     /// socket never gets a host socket: it can be bound and listened on, but
     /// no connection ever arrives (see [socket]).
     offline_address: Option<SocketAddr>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum TcpConnectState {
+    #[default]
+    Unconnected,
+    InProgress,
+    Connected,
+    Failed(i32),
+}
+
+#[derive(Default)]
+struct TcpConnection {
+    stream: Option<Rc<TcpStream>>,
+    state: TcpConnectState,
+    pending_error: i32,
+}
+
+impl TcpConnection {
+    fn new(stream: TcpStream, state: TcpConnectState) -> Self {
+        Self {
+            stream: Some(Rc::new(stream)),
+            state,
+            pending_error: 0,
+        }
+    }
+
+    fn readiness(&mut self) -> TcpConnectState {
+        if self.state == TcpConnectState::InProgress {
+            let stream = self.stream.as_ref().unwrap();
+            self.state = match stream.take_error() {
+                Ok(Some(error)) | Err(error) => TcpConnectState::Failed(tcp_connect_errno(&error)),
+                Ok(None) if stream.peer_addr().is_ok() => TcpConnectState::Connected,
+                Ok(None) => TcpConnectState::InProgress,
+            };
+        }
+        self.state
+    }
+
+    fn take_error(&mut self) -> i32 {
+        match self.readiness() {
+            TcpConnectState::Failed(error) => {
+                self.state = TcpConnectState::Failed(0);
+                error
+            }
+            TcpConnectState::Connected => {
+                self.connection_has_error();
+                std::mem::take(&mut self.pending_error)
+            }
+            _ => 0,
+        }
+    }
+
+    fn connection_has_error(&mut self) -> bool {
+        if self.pending_error == 0 {
+            if let Some(stream) = &self.stream {
+                if let Ok(Some(error)) = stream.take_error() {
+                    self.pending_error = tcp_connect_errno(&error);
+                }
+            }
+        }
+        self.pending_error != 0
+    }
+}
+
+impl SocketHostObject {
+    fn tcp_stream(&self) -> Option<Rc<TcpStream>> {
+        self.tcp.borrow().stream.clone()
+    }
+
+    fn connected_stream(&self) -> Result<Rc<TcpStream>, i32> {
+        let mut tcp = self.tcp.borrow_mut();
+        match tcp.readiness() {
+            TcpConnectState::Connected if tcp.pending_error == 0 => {
+                Ok(tcp.stream.as_ref().unwrap().clone())
+            }
+            TcpConnectState::Connected => Err(std::mem::take(&mut tcp.pending_error)),
+            TcpConnectState::InProgress => Err(EAGAIN),
+            TcpConnectState::Failed(error) if error != 0 => {
+                tcp.state = TcpConnectState::Failed(0);
+                Err(error)
+            }
+            _ => Err(ENOTCONN),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -250,7 +339,7 @@ fn socket(env: &mut Environment, domain: i32, type_: i32, protocol: i32) -> File
         options: Default::default(),
         tcp_listener: None,
         pending_tcp_stream: None,
-        tcp_stream: None,
+        tcp: Rc::new(RefCell::new(TcpConnection::default())),
         udp_socket: None,
         domain,
         offline_address: None,
@@ -335,7 +424,7 @@ fn socket_bytes_available(env: &mut Environment, fd: i32) -> i32 {
         let mut buf = vec![0u8; PEEK_CAP];
         return (udp.peek(&mut buf).unwrap_or(0).min(i32::MAX as usize)) as i32;
     }
-    if let Some(stream) = sock.tcp_stream.as_ref() {
+    if let Some(stream) = sock.tcp_stream() {
         let mut buf = vec![0u8; PEEK_CAP];
         return match stream.peek(&mut buf) {
             Ok(n) => (n.min(i32::MAX as usize)) as i32,
@@ -378,7 +467,13 @@ fn getsockopt(
 
     // Write the integer answer for the common 4-byte options.
     let int_answer: Option<i32> = match (level, option_name) {
-        (SOL_SOCKET, SO_ERROR) => Some(0), // no pending error is ever tracked
+        (SOL_SOCKET, SO_ERROR) => {
+            if option_len_val < guest_size_of::<i32>() {
+                set_errno(env, EINVAL);
+                return -1;
+            }
+            Some(sock.tcp.borrow_mut().take_error())
+        }
         (SOL_SOCKET, SO_TYPE) => Some(sock.type_),
         (SOL_SOCKET, SO_SNDBUF) | (SOL_SOCKET, SO_RCVBUF) => {
             // Plausible default; host buffer sizes are not exposed by
@@ -543,13 +638,7 @@ fn setsockopt(
             };
 
             if type_ == SOCK_STREAM {
-                if let Some(_stream) = State::get(env)
-                    .sockets
-                    .get(&socket)
-                    .unwrap()
-                    .tcp_stream
-                    .as_ref()
-                {
+                if let Some(_stream) = State::get(env).sockets.get(&socket).unwrap().tcp_stream() {
                     // Имитируем успешную установку SO_LINGER. Реальный вызов
                     // stream.set_linger
                     // заменен на логирование, так как фича `tcp_linger`
@@ -588,12 +677,7 @@ fn setsockopt(
                 }
                 let val: i32 = env.mem.read(option_value.cast());
                 if type_ == SOCK_STREAM {
-                    if let Some(stream) = State::get(env)
-                        .sockets
-                        .get(&socket)
-                        .unwrap()
-                        .tcp_stream
-                        .as_ref()
+                    if let Some(stream) = State::get(env).sockets.get(&socket).unwrap().tcp_stream()
                     {
                         if let Err(e) = stream.set_nodelay(val != 0) {
                             log!("setsockopt TCP_NODELAY failed: {}", e);
@@ -601,14 +685,16 @@ fn setsockopt(
                             return -1;
                         }
                     }
-                    // If stream doesn't exist yet, store it for later.
+                    // Remember the option for a stream created by connect().
+                    let options = &mut State::get_mut(env)
+                        .sockets
+                        .get_mut(&socket)
+                        .unwrap()
+                        .options;
                     if val != 0 {
-                        State::get_mut(env)
-                            .sockets
-                            .get_mut(&socket)
-                            .unwrap()
-                            .options
-                            .insert(TCP_NODELAY);
+                        options.insert(TCP_NODELAY);
+                    } else {
+                        options.remove(&TCP_NODELAY);
                     }
                 }
                 0
@@ -829,6 +915,46 @@ fn listen(env: &mut Environment, socket: i32, backlog: i32) -> i32 {
     0 // Success
 }
 
+fn tcp_connect_errno(error: &io::Error) -> i32 {
+    match error.kind() {
+        io::ErrorKind::ConnectionRefused => ECONNREFUSED,
+        io::ErrorKind::ConnectionReset => ECONNRESET,
+        io::ErrorKind::ConnectionAborted => ECONNABORTED,
+        io::ErrorKind::TimedOut => ETIMEDOUT,
+        io::ErrorKind::AddrNotAvailable => EADDRNOTAVAIL,
+        io::ErrorKind::AddrInUse => EADDRINUSE,
+        io::ErrorKind::NetworkUnreachable => ENETUNREACH,
+        io::ErrorKind::HostUnreachable => EHOSTUNREACH,
+        io::ErrorKind::PermissionDenied => EACCES,
+        io::ErrorKind::Interrupted => EINTR,
+        io::ErrorKind::NotConnected => ENOTCONN,
+        _ => EIO,
+    }
+}
+
+fn start_tcp_connect(address: SocketAddr) -> io::Result<(TcpStream, TcpConnectState)> {
+    let socket = socket2::Socket::new(
+        socket2::Domain::for_address(address),
+        socket2::Type::STREAM,
+        Some(socket2::Protocol::TCP),
+    )?;
+    socket.set_nonblocking(true)?;
+    let state = match socket.connect(&address.into()) {
+        Ok(()) => TcpConnectState::Connected,
+        Err(error) => {
+            // Winsock reports WSAEWOULDBLOCK. BSD and Linux report EINPROGRESS.
+            let pending = error.kind() == io::ErrorKind::WouldBlock;
+            #[cfg(unix)]
+            let pending = pending || error.raw_os_error() == Some(::libc::EINPROGRESS);
+            if !pending {
+                return Err(error);
+            }
+            TcpConnectState::InProgress
+        }
+    };
+    Ok((socket.into(), state))
+}
+
 fn connect(
     env: &mut Environment,
     socket: i32,
@@ -872,49 +998,64 @@ fn connect(
         return -1;
     }
 
-    if State::get(env)
-        .sockets
-        .get(&socket)
-        .unwrap()
-        .tcp_stream
-        .is_some()
-    {
-        set_errno(env, EISCONN);
+    let host = &State::get(env).sockets[&socket];
+    let previous_state = host.tcp.borrow_mut().readiness();
+    if matches!(
+        previous_state,
+        TcpConnectState::Connected | TcpConnectState::InProgress
+    ) {
+        let errno = if previous_state == TcpConnectState::Connected {
+            EISCONN
+        } else {
+            EALREADY
+        };
+        set_errno(env, errno);
+        return -1;
+    }
+    let (stream, state) = match start_tcp_connect(socket_address) {
+        Ok(connection) => connection,
+        Err(error) => {
+            log_dbg!("connect({socket_address}) failed: {error}");
+            set_errno(env, tcp_connect_errno(&error));
+            return -1;
+        }
+    };
+    let no_delay = host.options.contains(&TCP_NODELAY);
+    if no_delay {
+        let _ = stream.set_nodelay(true);
+    }
+    *host.tcp.borrow_mut() = TcpConnection::new(stream, state);
+    let attempt = Rc::downgrade(&host.tcp);
+    if state == TcpConnectState::Connected {
+        return 0;
+    }
+    if is_nonblocking(env, socket) {
+        set_errno(env, EINPROGRESS);
         return -1;
     }
 
-    match TcpStream::connect(socket_address) {
-        Ok(host_stream) => {
-            if let Err(e) = host_stream.set_nonblocking(true) {
-                log!("connect: set_nonblocking failed: {}", e);
-                set_errno(env, EIO);
-                return -1;
+    // A blocking guest connect waits without blocking the other guest threads.
+    loop {
+        env.sleep(BLOCKING_IO_POLL_INTERVAL);
+        let Some(host) = State::get(env)
+            .sockets
+            .get(&socket)
+            .filter(|host| Weak::ptr_eq(&Rc::downgrade(&host.tcp), &attempt))
+        else {
+            set_errno(env, EBADF);
+            return -1;
+        };
+        let error = {
+            let mut tcp = host.tcp.borrow_mut();
+            match tcp.readiness() {
+                TcpConnectState::Connected => return 0,
+                TcpConnectState::InProgress => continue,
+                TcpConnectState::Failed(error) if error != 0 => tcp.take_error(),
+                _ => ENOTCONN,
             }
-            State::get_mut(env)
-                .sockets
-                .get_mut(&socket)
-                .unwrap()
-                .tcp_stream = Some(host_stream);
-            0 // Success
-        }
-        Err(e) => {
-            log!(
-                "connect: TcpStream::connect({:?}) failed: {}",
-                socket_address,
-                e
-            );
-            let errno = match e.kind() {
-                std::io::ErrorKind::ConnectionRefused => ECONNREFUSED,
-                std::io::ErrorKind::TimedOut => ETIMEDOUT,
-                std::io::ErrorKind::AddrNotAvailable => EADDRNOTAVAIL,
-                std::io::ErrorKind::AddrInUse => EADDRINUSE,
-                std::io::ErrorKind::NetworkUnreachable => ENETUNREACH,
-                std::io::ErrorKind::PermissionDenied => EACCES,
-                _ => EIO,
-            };
-            set_errno(env, errno);
-            -1
-        }
+        };
+        set_errno(env, error);
+        return -1;
     }
 }
 
@@ -988,10 +1129,13 @@ fn select(
             count += process_set(env, &mut read_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in read_set at fd: {}", fd);
                 if !is_socket(env, fd) {
-                    log!("select: read_set contains non-socket fd {}; ignoring", fd);
-                    *bits &= !(1 << bit_index);
-                    invalid_fd = true;
-                    return false;
+                    let events = evaluate_poll_fd(env, fd, POLLIN);
+                    invalid_fd |= events & POLLNVAL != 0;
+                    let ready = events & (POLLIN | POLLHUP | POLLERR) != 0;
+                    if !ready {
+                        *bits &= !(1 << bit_index);
+                    }
+                    return ready;
                 }
                 // Clean bit in the set for the current socket
                 *bits &= !(1 << bit_index);
@@ -999,6 +1143,14 @@ fn select(
                     Some(s) => s,
                     None => return false,
                 };
+                match socket_host_object.tcp.borrow_mut().readiness() {
+                    TcpConnectState::InProgress => return false,
+                    TcpConnectState::Failed(_) => {
+                        *bits |= 1 << bit_index;
+                        return true;
+                    }
+                    _ => {}
+                }
                 let type_ = socket_host_object.type_;
                 match type_ {
                     SOCK_DGRAM => {
@@ -1046,7 +1198,7 @@ fn select(
                         }
                     }
                     SOCK_STREAM => {
-                        if socket_host_object.tcp_stream.is_none() {
+                        if socket_host_object.tcp.borrow().stream.is_none() {
                             // If we don't have a TCP stream it probably means
                             // that a listener is waiting for connection
                             let Some(listener) = socket_host_object.tcp_listener.as_ref() else {
@@ -1107,7 +1259,7 @@ fn select(
                                 }
                             }
                         }
-                        let Some(stream) = socket_host_object.tcp_stream.as_ref() else {
+                        let Some(stream) = socket_host_object.tcp_stream() else {
                             // Neither listening on nor connected to the host
                             // network (e.g. bound while network access is
                             // disabled), so it never becomes readable.
@@ -1182,10 +1334,13 @@ fn select(
             count += process_set(env, &mut write_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in write_set at fd: {}", fd);
                 if !is_socket(env, fd) {
-                    log!("select: write_set contains non-socket fd {}; ignoring", fd);
-                    *bits &= !(1 << bit_index);
-                    invalid_fd = true;
-                    return false;
+                    let events = evaluate_poll_fd(env, fd, POLLOUT);
+                    invalid_fd |= events & POLLNVAL != 0;
+                    let ready = events & (POLLOUT | POLLERR) != 0;
+                    if !ready {
+                        *bits &= !(1 << bit_index);
+                    }
+                    return ready;
                 }
                 // Clean bit in the current socket set
                 *bits &= !(1 << bit_index);
@@ -1193,13 +1348,21 @@ fn select(
                     Some(s) => s,
                     None => return false,
                 };
+                match socket_host_object.tcp.borrow_mut().readiness() {
+                    TcpConnectState::InProgress => return false,
+                    TcpConnectState::Failed(_) => {
+                        *bits |= 1 << bit_index;
+                        return true;
+                    }
+                    _ => {}
+                }
                 let type_ = socket_host_object.type_;
                 match type_ {
                     SOCK_STREAM => {
                         // A connected stream is writable; a listening socket
                         // is too (it can accept). Without either there is
                         // nothing to write to yet.
-                        if socket_host_object.tcp_stream.is_some()
+                        if socket_host_object.tcp.borrow().stream.is_some()
                             || socket_host_object.tcp_listener.is_some()
                         {
                             // Set bit back
@@ -1242,9 +1405,8 @@ fn select(
             count += process_set(env, &mut error_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in error_set at fd: {}", fd);
                 if !is_socket(env, fd) {
-                    log!("select: error_set contains non-socket fd {}; ignoring", fd);
                     *bits &= !(1 << bit_index);
-                    invalid_fd = true;
+                    invalid_fd |= !env.libc_state.posix_io.is_fd_open(fd);
                     return false;
                 }
                 // Clean bit in the current socket set
@@ -1256,33 +1418,9 @@ fn select(
                 let type_ = socket_host_object.type_;
                 match type_ {
                     SOCK_STREAM => {
-                        let Some(stream) = socket_host_object.tcp_stream.as_ref() else {
-                            // No connected stream: no error state to report.
-                            return false;
-                        };
-                        match stream.take_error() {
-                            Ok(None) => {
-                                log_dbg!("No error on TCP socket {}", fd);
-                                false
-                            }
-                            Ok(Some(error)) => {
-                                log!(
-                                    "select: TCP socket {} has a pending error: {:?}; \
-                                     reporting it via the error_fds set.",
-                                    fd,
-                                    error
-                                );
-                                // Set bit back so the guest observes the error
-                                // on this socket rather than us panicking.
-                                true
-                            }
-                            Err(error) => {
-                                log!(
-                                    "select: TCP socket {fd} take_error failed: {error:?}; treating as no-error."
-                                );
-                                false
-                            }
-                        }
+                        // Darwin signals failed connect through the ordinary
+                        // read/write sets. The exception set is for OOB data.
+                        false
                     }
                     SOCK_DGRAM => {
                         // UDP is connectionless, so there is no per-socket
@@ -1323,6 +1461,15 @@ fn select(
         }
     }
     if invalid_fd {
+        for (pointer, original) in [
+            (read_fds, read_orig),
+            (write_fds, write_orig),
+            (error_fds, error_orig),
+        ] {
+            if let Some(original) = original {
+                env.mem.write(pointer, original);
+            }
+        }
         set_errno(env, EBADF);
         return -1;
     }
@@ -1402,7 +1549,10 @@ fn accept(
             options: Default::default(),
             tcp_listener: None,
             pending_tcp_stream: None,
-            tcp_stream: Some(stream),
+            tcp: Rc::new(RefCell::new(TcpConnection::new(
+                stream,
+                TcpConnectState::Connected,
+            ))),
             udp_socket: None,
             domain,
             offline_address: None,
@@ -1447,7 +1597,10 @@ fn accept(
                 options: Default::default(),
                 tcp_listener: None,
                 pending_tcp_stream: None,
-                tcp_stream: Some(stream),
+                tcp: Rc::new(RefCell::new(TcpConnection::new(
+                    stream,
+                    TcpConnectState::Connected,
+                ))),
                 udp_socket: None,
                 domain,
                 offline_address: None,
@@ -1535,9 +1688,8 @@ fn try_recvfrom(
             }
         }
         SOCK_STREAM => {
-            let Some(mut tcp_stream) = socket_host_object.tcp_stream.as_ref() else {
-                return Err(ENOTCONN);
-            };
+            let stream = socket_host_object.connected_stream()?;
+            let mut tcp_stream = stream.as_ref();
             let buf = env.mem.bytes_at_mut_for_io(buffer.cast(), length);
             let read = match if peek {
                 tcp_stream.peek(buf)
@@ -1649,7 +1801,7 @@ fn recvfrom(
                         .get(&socket)
                         .is_some_and(|socket| match type_ {
                             SOCK_DGRAM => socket.udp_socket.is_some(),
-                            SOCK_STREAM => socket.tcp_stream.is_some(),
+                            SOCK_STREAM => socket.tcp.borrow().stream.is_some(),
                             _ => false,
                         });
                 if blocking_recvfrom_should_wait(nonblocking, flags, has_host_socket) {
@@ -1693,18 +1845,15 @@ fn send(
 
     match type_ {
         SOCK_STREAM => {
-            let Some(mut stream) = State::get(env)
-                .sockets
-                .get(&socket)
-                .unwrap()
-                .tcp_stream
-                .as_ref()
-            else {
-                set_errno(env, ENOTCONN);
-                return -1;
+            let stream = match sock.connected_stream() {
+                Ok(stream) => stream,
+                Err(error) => {
+                    set_errno(env, error);
+                    return -1;
+                }
             };
             let buf = env.mem.bytes_at_for_io(buffer.cast(), length);
-            match stream.write(buf) {
+            match stream.as_ref().write(buf) {
                 Ok(n) => {
                     log_dbg!("send: wrote {} bytes to TCP socket {}", n, socket);
                     n.min(i32::MAX as usize) as i32
@@ -1962,7 +2111,7 @@ fn shutdown(env: &mut Environment, socket: i32, how: i32) -> i32 {
         // A partial shutdown leaves the fd valid, so only touch an
         // underlying connected stream; listeners and UDP sockets are
         // effectively unaffected by SHUT_RD/SHUT_WR.
-        if let Some(stream) = sock.tcp_stream.as_ref() {
+        if let Some(stream) = sock.tcp_stream() {
             if let Err(e) = stream.shutdown(direction) {
                 log!("shutdown: socket {} stream shutdown failed: {}", socket, e);
                 set_errno(env, EIO);
@@ -1988,7 +2137,7 @@ fn getsockname(
     let domain = sock.domain;
     let local_addr: SocketAddr = match sock.type_ {
         SOCK_STREAM => {
-            if let Some(stream) = &sock.tcp_stream {
+            if let Some(stream) = sock.tcp_stream() {
                 match stream.local_addr() {
                     Ok(addr) => addr,
                     Err(e) => {
@@ -2054,12 +2203,12 @@ fn getpeername(
         return -1;
     };
     let domain = sock.domain;
-    let peer_addr: SocketAddr = match &sock.tcp_stream {
+    let peer_addr: SocketAddr = match sock.tcp_stream() {
         Some(stream) => match stream.peer_addr() {
             Ok(addr) => addr,
             Err(e) => {
                 log!("getpeername: peer_addr failed: {}", e);
-                set_errno(env, EINVAL);
+                set_errno(env, tcp_connect_errno(&e));
                 return -1;
             }
         },
@@ -2080,11 +2229,7 @@ fn getpeername(
 /// откладывается в `pending_tcp_stream` до гостевого `accept()`).
 /// Возвращает `revents`: нормальные биты отфильтрованы по `events`,
 /// POLLERR/POLLHUP — безусловно (POSIX).
-pub(crate) fn socket_poll_events(
-    env: &mut Environment,
-    fd: FileDescriptor,
-    events: i16,
-) -> i16 {
+pub(crate) fn socket_poll_events(env: &mut Environment, fd: FileDescriptor, events: i16) -> i16 {
     let want_read = events & (POLLIN | POLLPRI) != 0;
     let want_write = events & POLLOUT != 0;
 
@@ -2095,9 +2240,15 @@ pub(crate) fn socket_poll_events(
             // Записи в сокет-таблице нет — как в select(): не готов.
             return 0;
         };
+        match sock.tcp.borrow_mut().readiness() {
+            TcpConnectState::InProgress => return 0,
+            TcpConnectState::Failed(0) => return POLLHUP,
+            TcpConnectState::Failed(_) => return POLLERR | POLLHUP,
+            _ => {}
+        }
         (
             sock.type_,
-            sock.tcp_stream.is_some(),
+            sock.tcp.borrow().stream.is_some(),
             sock.tcp_listener.is_some(),
             sock.udp_socket.is_some(),
         )
@@ -2107,23 +2258,20 @@ pub(crate) fn socket_poll_events(
     let mut hangup = false;
 
     // Фаза 1: опрос ошибок TCP (POLLERR безусловный).
-    if type_ == SOCK_STREAM && has_stream {
-        if let Some(sock) = State::get(env).sockets.get(&fd) {
-            if let Some(stream) = sock.tcp_stream.as_ref() {
-                match stream.take_error() {
-                    Ok(Some(_)) => ready |= POLLERR,
-                    Ok(None) => {}
-                    Err(e) => log_dbg!("poll: take_error for socket {} failed: {}", fd, e),
-                }
-            }
-        }
+    if has_stream
+        && State::get(env).sockets[&fd]
+            .tcp
+            .borrow_mut()
+            .connection_has_error()
+    {
+        ready |= POLLERR;
     }
 
     // Фаза 2: чтение.
     if want_read {
         if type_ == SOCK_STREAM && has_stream {
             if let Some(sock) = State::get(env).sockets.get(&fd) {
-                if let Some(stream) = sock.tcp_stream.as_ref() {
+                if let Some(stream) = sock.tcp_stream() {
                     let mut buf = [0u8; 1];
                     match stream.peek(&mut buf) {
                         // EOF: remote закрыл соединение → читаемо + HUP.
@@ -2135,8 +2283,7 @@ pub(crate) fn socket_poll_events(
                         // On Windows, if we receive more bytes than we peek,
                         // it will error, but it means that there is some data.
                         Err(ref e)
-                            if cfg!(target_os = "windows")
-                                && e.raw_os_error() == Some(10040) =>
+                            if cfg!(target_os = "windows") && e.raw_os_error() == Some(10040) =>
                         {
                             ready |= POLLIN | POLLRDNORM;
                         }
@@ -2191,8 +2338,7 @@ pub(crate) fn socket_poll_events(
                     match udp.peek(&mut buf) {
                         Ok(_) => ready |= POLLIN | POLLRDNORM,
                         Err(ref e)
-                            if cfg!(target_os = "windows")
-                                && e.raw_os_error() == Some(10040) =>
+                            if cfg!(target_os = "windows") && e.raw_os_error() == Some(10040) =>
                         {
                             ready |= POLLIN | POLLRDNORM;
                         }
@@ -2304,11 +2450,7 @@ fn try_clone_host_socket<T>(what: &str, result: io::Result<T>) -> Option<T> {
     match result {
         Ok(socket) => Some(socket),
         Err(e) => {
-            log!(
-                "Warning: duplicate_socket: could not clone {}: {}",
-                what,
-                e
-            );
+            log!("Warning: duplicate_socket: could not clone {}: {}", what, e);
             None
         }
     }
@@ -2342,11 +2484,7 @@ pub fn duplicate_socket(env: &mut Environment, old_fd: i32, new_fd: i32) -> bool
             .as_ref()
             .map(|stream| try_clone_host_socket("pending_tcp_stream", stream.try_clone()))
             .flatten(),
-        tcp_stream: socket
-            .tcp_stream
-            .as_ref()
-            .map(|stream| try_clone_host_socket("tcp_stream", stream.try_clone()))
-            .flatten(),
+        tcp: socket.tcp.clone(),
         udp_socket: socket
             .udp_socket
             .as_ref()
@@ -2624,6 +2762,60 @@ fn unspecified_socket_addr(domain: i32) -> SocketAddr {
 #[cfg(test)]
 mod socket_tests {
     use super::*;
+
+    fn wait_for_connect(connection: &mut TcpConnection) -> TcpConnectState {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            let state = connection.readiness();
+            if state != TcpConnectState::InProgress {
+                return state;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "connect did not complete"
+            );
+            std::thread::sleep(BLOCKING_IO_POLL_INTERVAL);
+        }
+    }
+
+    #[test]
+    fn tcp_connect_completes_on_a_nonblocking_stream() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let (stream, state) = start_tcp_connect(address).unwrap();
+        let mut connection = TcpConnection::new(stream, state);
+        assert_eq!(
+            wait_for_connect(&mut connection),
+            TcpConnectState::Connected
+        );
+        assert_eq!(connection.take_error(), 0);
+        assert_eq!(connection.stream.unwrap().peer_addr().unwrap(), address);
+    }
+
+    #[test]
+    fn tcp_connect_failure_is_reported_until_so_error_reads_it() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let address = listener.local_addr().unwrap();
+        // Darwin can leave SYNs to a bound, non-listening socket pending.
+        // Close the listener so the loopback stack rejects the connection.
+        drop(listener);
+        match start_tcp_connect(address) {
+            Err(error) => assert_eq!(tcp_connect_errno(&error), ECONNREFUSED),
+            Ok((stream, state)) => {
+                let mut connection = TcpConnection::new(stream, state);
+                assert_eq!(
+                    wait_for_connect(&mut connection),
+                    TcpConnectState::Failed(ECONNREFUSED)
+                );
+                assert_eq!(
+                    connection.readiness(),
+                    TcpConnectState::Failed(ECONNREFUSED)
+                );
+                assert_eq!(connection.take_error(), ECONNREFUSED);
+                assert_eq!(connection.take_error(), 0);
+            }
+        }
+    }
 
     #[test]
     fn recvfrom_waiting_respects_nonblocking_flags_and_socket_state() {

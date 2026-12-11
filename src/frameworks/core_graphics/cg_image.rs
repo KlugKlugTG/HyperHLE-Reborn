@@ -53,6 +53,47 @@ pub type CGBitmapInfo = u32;
 pub const kCGBitmapAlphaInfoMask: CGBitmapInfo = 0x1F;
 pub const kCGBitmapByteOrderMask: CGBitmapInfo = kCGImageByteOrderMask;
 
+/// RGB component locations in memory. The alpha info names the component
+/// order of a big-endian pixel word. Little-endian words reverse that order.
+pub(super) fn rgb_pixel_offsets(
+    alpha_info: CGImageAlphaInfo,
+    byte_order: CGImageByteOrderInfo,
+    bytes_per_pixel: usize,
+) -> (usize, usize, usize, Option<usize>) {
+    let (r, g, b, a) = match alpha_info {
+        kCGImageAlphaNone | kCGImageAlphaNoneSkipLast => (0, 1, 2, None),
+        kCGImageAlphaNoneSkipFirst => (1, 2, 3, None),
+        kCGImageAlphaPremultipliedFirst | kCGImageAlphaFirst => (1, 2, 3, Some(0)),
+        kCGImageAlphaOnly => (0, 0, 0, Some(0)),
+        _ => (0, 1, 2, Some(3)),
+    };
+    if byte_order == kCGImageByteOrder32Little && bytes_per_pixel == 4 {
+        (3 - r, 3 - g, 3 - b, a.map(|a| 3 - a))
+    } else {
+        (r, g, b, a)
+    }
+}
+
+#[test]
+fn image_component_order_matches_the_bitmap_word() {
+    assert_eq!(
+        rgb_pixel_offsets(kCGImageAlphaPremultipliedFirst, kCGImageByteOrder32Little, 4),
+        (2, 1, 0, Some(3)),
+    );
+    assert_eq!(
+        rgb_pixel_offsets(kCGImageAlphaPremultipliedLast, kCGImageByteOrder32Little, 4),
+        (3, 2, 1, Some(0)),
+    );
+    assert_eq!(
+        rgb_pixel_offsets(kCGImageAlphaNoneSkipFirst, kCGImageByteOrder32Little, 4),
+        (2, 1, 0, None),
+    );
+    assert_eq!(
+        rgb_pixel_offsets(kCGImageAlphaPremultipliedFirst, kCGImageByteOrder32Big, 4),
+        (1, 2, 3, Some(0)),
+    );
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 (env, this, _cmd);
 
@@ -76,6 +117,7 @@ struct CGImageHostObject {
     /// component, top bit unused). The pixels are still stored as RGBA8; this
     /// only changes the format the image reports to the app.
     rgb555: bool,
+    grayscale_clip: bool,
     /// Set for images created by `CGImageMaskCreate`. An image mask is a
     /// single-component coverage bitmap, not colour data, and CoreGraphics
     /// reports a different format for it (`CGImageIsMask` is true,
@@ -234,6 +276,17 @@ pub fn from_rgb555_image(env: &mut Environment, image: Image) -> CGImageRef {
     cg_image
 }
 
+pub(super) fn clip_image(objc: &ObjC, image: CGImageRef) -> (&Image, bool) {
+    let host = objc.borrow::<CGImageHostObject>(image);
+    (&host.image, host.grayscale_clip)
+}
+
+pub(super) fn from_grayscale_image(env: &mut Environment, image: Image) -> CGImageRef {
+    let image = from_image(env, image);
+    env.objc.borrow_mut::<CGImageHostObject>(image).grayscale_clip = true;
+    image
+}
+
 fn image_mask<'a>(objc: &'a ObjC, image: CGImageRef) -> Option<&'a ImageMask> {
     objc.borrow::<CGImageHostObject>(image).mask.as_ref()
 }
@@ -250,17 +303,19 @@ pub fn borrow_mask_samples<'a>(objc: &'a ObjC, image: CGImageRef) -> Option<&'a 
 /// Copy a `CGImage`, keeping every format flag (`rgb555`, image mask and its
 /// packed samples). The pixels themselves are shared, like `CGImageCreateCopy`.
 fn copy_image(env: &mut Environment, image: CGImageRef) -> CGImageRef {
-    let (image_data, rgb555, mask) = {
+    let (image_data, rgb555, grayscale_clip, mask) = {
         let host_obj = env.objc.borrow::<CGImageHostObject>(image);
         (
             host_obj.image.clone(),
             host_obj.rgb555,
+            host_obj.grayscale_clip,
             host_obj.mask.clone(),
         )
     };
     let new_host_obj = CGImageHostObject {
         image: image_data,
         rgb555,
+        grayscale_clip,
         mask,
     };
     let class = env.objc.get_known_class("_touchHLE_CGImage", &mut env.mem);
@@ -627,7 +682,7 @@ fn CGImageCreate(
     _should_interpolate: bool,
     _intent: i32,
 ) -> CGImageRef {
-    if provider.is_null() || width == 0 || height == 0 {
+    if provider.is_null() || width == 0 || height == 0 || bits_per_component == 0 {
         return nil;
     }
 
@@ -636,7 +691,10 @@ fn CGImageCreate(
     let alpha_info = bitmap_info & kCGBitmapAlphaInfoMask;
     let byte_order = bitmap_info & kCGBitmapByteOrderMask;
 
-    let expected_len = bytes_per_row as usize * height as usize;
+    let Some(expected_len) = bytes_per_row.checked_mul(height) else {
+        return nil;
+    };
+    let expected_len = expected_len as usize;
     if src.len() < expected_len {
         log!(
             "CGImageCreate: provider has {} bytes but {}×{} at {} bpr needs {}",
@@ -649,50 +707,44 @@ fn CGImageCreate(
         return nil;
     }
 
-    let mut dst = vec![0u8; (width * height * 4) as usize];
-
     let src_components = (bits_per_pixel / bits_per_component) as usize;
     let src_bytes_per_pixel = (bits_per_pixel / 8) as usize;
+    if width as u64 * src_bytes_per_pixel as u64 > bytes_per_row as u64 {
+        return nil;
+    }
+    let Some(dst_len) = width.checked_mul(height).and_then(|pixels| pixels.checked_mul(4)) else {
+        return nil;
+    };
+    let mut dst = vec![0u8; dst_len as usize];
+    let (r, g, b, a) = rgb_pixel_offsets(alpha_info, byte_order, src_bytes_per_pixel);
+    let straight_alpha = matches!(alpha_info, kCGImageAlphaFirst | kCGImageAlphaLast);
 
     for row in 0..height as usize {
         for col in 0..width as usize {
             let si = row * bytes_per_row as usize + col * src_bytes_per_pixel;
             let di = (row * width as usize + col) * 4;
 
-            if bits_per_component == 8 && src_components >= 3 {
-                let (r, g, b, a) = match (alpha_info, byte_order) {
-                    (kCGImageAlphaPremultipliedFirst, _)
-                    | (kCGImageAlphaFirst, _)
-                    | (kCGImageAlphaNoneSkipFirst, _) => {
-                        let a = if alpha_info == kCGImageAlphaNoneSkipFirst {
-                            255
-                        } else {
-                            src[si]
-                        };
-                        (src[si + 1], src[si + 2], src[si + 3], a)
-                    }
-                    (kCGImageAlphaPremultipliedLast, _) | (kCGImageAlphaLast, _) => {
-                        (src[si], src[si + 1], src[si + 2], src[si + 3])
-                    }
-                    (kCGImageAlphaNoneSkipLast, _) => (src[si], src[si + 1], src[si + 2], 255),
-                    _ => {
-                        if src_components >= 4 {
-                            (src[si], src[si + 1], src[si + 2], src[si + 3])
-                        } else {
-                            (src[si], src[si + 1], src[si + 2], 255)
-                        }
-                    }
-                };
-                dst[di] = r;
-                dst[di + 1] = g;
-                dst[di + 2] = b;
-                dst[di + 3] = a;
+            if bits_per_component == 8 && src_components >= 4 {
+                let alpha = a.map_or(255, |offset| src[si + offset]);
+                for (output, offset) in dst[di..di + 3].iter_mut().zip([r, g, b]) {
+                    let value = src[si + offset];
+                    *output = if straight_alpha {
+                        ((u16::from(value) * u16::from(alpha) + 127) / 255) as u8
+                    } else {
+                        value
+                    };
+                }
+                dst[di + 3] = alpha;
+            } else if bits_per_component == 8 && src_components == 3 {
+                dst[di..di + 3].copy_from_slice(&src[si..si + 3]);
+                dst[di + 3] = 255;
             } else if bits_per_component == 8 && src_components == 1 {
                 let v = src[si];
-                dst[di] = v;
-                dst[di + 1] = v;
-                dst[di + 2] = v;
-                dst[di + 3] = 255;
+                if alpha_info == kCGImageAlphaOnly {
+                    dst[di + 3] = v;
+                } else {
+                    dst[di..di + 4].copy_from_slice(&[v, v, v, 255]);
+                }
             } else {
                 dst[di] = 0;
                 dst[di + 1] = 0;
@@ -703,7 +755,11 @@ fn CGImageCreate(
     }
 
     let image = Image::from_pixels(width, height, dst);
-    from_image(env, image)
+    if src_components == 1 && alpha_info == kCGImageAlphaNone {
+        from_grayscale_image(env, image)
+    } else {
+        from_image(env, image)
+    }
 }
 
 /// `CGImageMaskCreate` — create an image mask from a one-component bitmap.

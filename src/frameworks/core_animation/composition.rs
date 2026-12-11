@@ -408,6 +408,8 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         return None;
     }
 
+    crate::frameworks::uikit::ui_view::layout_windows_if_needed(env);
+
     // Advance any UIImageView frame animations before compositing.
     crate::frameworks::uikit::ui_view::ui_image_view::update_animations(env);
 
@@ -802,6 +804,8 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         gles.Disable(gles11::STENCIL_TEST);
         gles.Disable(gles11::SCISSOR_TEST);
         gles.Disable(gles11::CULL_FACE);
+        gles.FrontFace(gles11::CW);
+        gles.CullFace(gles11::BACK);
         gles.ColorMask(gles11::TRUE, gles11::TRUE, gles11::TRUE, gles11::TRUE);
         gles.DepthMask(gles11::TRUE);
         gles.StencilMask(!0);
@@ -817,10 +821,10 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         // an extra multiply to composite_layer_recursive.
         load_matrix(
             gles.as_mut(),
-            Matrix::from(&Matrix::scale_2d(
+            flatten_depth().multiply(&Matrix::from(&Matrix::scale_2d(
                 2.0 / screen_bounds.size.width,
                 -2.0 / screen_bounds.size.height,
-            ))
+            )))
             .multiply(&Matrix::translate_3d(-1.0, 1.0, 0.0)),
         );
         gles.MatrixMode(gles11::MODELVIEW);
@@ -905,6 +909,9 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                 root_layer,
                 cumulative_transform,
                 opacity,
+                (scale_hack * ui_scale) as f32,
+                fb_height as f32,
+                None,
             );
         }
     }
@@ -918,6 +925,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         gles.Viewport(0, 0, fb_width as _, fb_height as _);
         gles.Color4f(1.0, 1.0, 1.0, 1.0);
         gles.Disable(gles11::BLEND);
+        gles.Disable(gles11::CULL_FACE);
         gles.MatrixMode(gles11::PROJECTION);
         gles.LoadIdentity();
         gles.MatrixMode(gles11::MODELVIEW);
@@ -1002,6 +1010,62 @@ fn display_layers(env: &mut Environment, root_layer: id) {
     }
 }
 
+fn flatten_depth() -> Matrix<4> {
+    let mut columns = *Matrix::<4>::identity().columns();
+    columns[2][2] = 0.0;
+    Matrix::from_columns(columns)
+}
+
+/// Convert the axis-aligned screen extents of layer bounds to glScissor
+/// coordinates and intersect them with the ancestor's clipping region.
+fn layer_scissor(
+    bounds: CGRect,
+    transform: Matrix<4>,
+    scale: f32,
+    framebuffer_height: f32,
+    ancestor: Option<[i32; 4]>,
+) -> Option<[i32; 4]> {
+    let x = bounds.origin.x;
+    let y = bounds.origin.y;
+    let right = x + bounds.size.width;
+    let bottom = y + bounds.size.height;
+    let mut min = [f32::INFINITY; 2];
+    let mut max = [f32::NEG_INFINITY; 2];
+    for (x, y) in [(x, y), (right, y), (right, bottom), (x, bottom)] {
+        let [x, y, _, w] = transform.transform([x, y, 0.0, 1.0]);
+        if w <= 0.0 {
+            // The projected bounds cross the viewing plane. Use the
+            // ancestor clip instead of clipping a potentially visible edge.
+            return ancestor;
+        }
+        for (axis, value) in [x / w * scale, framebuffer_height - y / w * scale].into_iter().enumerate() {
+            min[axis] = min[axis].min(value);
+            max[axis] = max[axis].max(value);
+        }
+    }
+    let mut rect = [
+        min[0].floor() as i32, min[1].floor() as i32,
+        max[0].ceil() as i32, max[1].ceil() as i32,
+    ];
+    if let Some(parent) = ancestor {
+        rect[0] = rect[0].max(parent[0]);
+        rect[1] = rect[1].max(parent[1]);
+        rect[2] = rect[2].min(parent[2]);
+        rect[3] = rect[3].min(parent[3]);
+    }
+    Some(rect)
+}
+
+unsafe fn apply_scissor(gles: &mut dyn GLES, clip: Option<[i32; 4]>) {
+    if let Some([left, bottom, right, top]) = clip {
+        gles.Enable(gles11::SCISSOR_TEST);
+        gles.Scissor(left, bottom,
+            right.saturating_sub(left).max(0), top.saturating_sub(bottom).max(0));
+    } else {
+        gles.Disable(gles11::SCISSOR_TEST);
+    }
+}
+
 /// Traverses the layer tree and draws each layer.
 unsafe fn composite_layer_recursive(
     env: &mut Environment,
@@ -1009,6 +1073,9 @@ unsafe fn composite_layer_recursive(
     layer: id,
     cumulative_transform: Matrix<4>,
     opacity: CGFloat,
+    scale: f32,
+    framebuffer_height: f32,
+    ancestor_clip: Option<[i32; 4]>,
 ) {
     // TODO: this can't handle zPosition among other things, but it is not
     //       supported yet :)
@@ -1085,37 +1152,51 @@ unsafe fn composite_layer_recursive(
         return;
     }
 
+    let cumulative_transform = host_obj.compositing_transform().multiply(&cumulative_transform);
+    let children_transform = {
+        let transform = host_obj.compositing_sublayer_transform();
+        let transform = if host_obj.preserves_3d {
+            transform
+        } else {
+            transform.multiply(&flatten_depth())
+        };
+        transform.multiply(&cumulative_transform)
+    };
     let opacity = opacity * host_obj.opacity;
-    if opacity <= 0.0 {
-        // Skip GL work for transparent subtrees, but still advance child
-        // animations and deliver their start/stop callbacks on time.
-        for child in host_obj.sublayers {
-            composite_layer_recursive(env, animation_state, child, cumulative_transform, opacity);
-        }
+    if opacity <= 0.0 || host_obj.preserves_3d {
+        // Transform layers contribute geometry and opacity to each child.
+        // Transparent descendants still advance their animations.
+        composite_sublayers(
+            env, animation_state, host_obj.sublayers, children_transform,
+            opacity, scale, framebuffer_height, ancestor_clip,
+        );
         return;
     }
 
     let window = env.window.as_mut().unwrap();
     let mut gles = window.make_internal_gl_ctx_current();
-    let cumulative_transform = {
-        let CALayerHostObject { bounds, .. } = host_obj;
+    if host_obj.double_sided {
+        gles.Disable(gles11::CULL_FACE);
+    } else {
+        gles.Enable(gles11::CULL_FACE);
+    }
+    let bounds = host_obj.bounds;
+    gles.MatrixMode(gles11::MODELVIEW);
+    load_matrix(
+        gles.as_mut(),
+        Matrix::<4>::from(&Matrix::scale_2d(bounds.size.width, bounds.size.height))
+            .multiply(&Matrix::translate_3d(bounds.origin.x, bounds.origin.y, 0.0))
+            .multiply(&cumulative_transform),
+    );
 
-        // Update the transform to match this layer's co-ordinate space.
-        let cumulative_transform =
-            <Matrix<4> as From<_>>::from(host_obj.superlayer_to_layer_transform())
-                .multiply(&cumulative_transform);
-
-        // Reposition and scale the unit quad (see ARRAY_BUFFER binding)
-        // so it will have the right size in this layer's co-ordinate space.
-        gles.MatrixMode(gles11::MODELVIEW);
-        load_matrix(
-            gles.as_mut(),
-            Matrix::<4>::from(&Matrix::scale_2d(bounds.size.width, bounds.size.height))
-                .multiply(&Matrix::translate_3d(bounds.origin.x, bounds.origin.y, 0.0))
-                .multiply(&cumulative_transform),
+    let clip = if host_obj.masks_to_bounds {
+        let clip = layer_scissor(
+            host_obj.bounds, cumulative_transform, scale, framebuffer_height, ancestor_clip,
         );
-
-        cumulative_transform
+        apply_scissor(gles.as_mut(), clip);
+        clip
+    } else {
+        ancestor_clip
     };
 
     // Draw background color, if any
@@ -1458,30 +1539,45 @@ unsafe fn composite_layer_recursive(
     }
     std::mem::drop(gles);
 
+    composite_sublayers(
+        env, animation_state, host_obj.sublayers, children_transform,
+        opacity, scale, framebuffer_height, clip,
+    );
+    if host_obj.masks_to_bounds {
+        let mut gles = env.window.as_mut().unwrap().make_internal_gl_ctx_current();
+        apply_scissor(gles.as_mut(), ancestor_clip);
+    }
+}
+
+unsafe fn composite_sublayers(
+    env: &mut Environment,
+    animation_state: &mut animation::State,
+    mut sublayers: Vec<id>,
+    transform: Matrix<4>,
+    opacity: CGFloat,
+    scale: f32,
+    framebuffer_height: f32,
+    clip: Option<[i32; 4]>,
+) {
     // Sort sublayers by zPosition for correct back-to-front compositing.
     // Per Apple's CALayer documentation (iOS 2.0+):
     //   "Sublayers that share the same value in their zPosition property
     //    are rendered in the order they appear in the sublayers array."
-    // We clone the sublayer list, sort by zPosition (stable sort preserves
-    // order of equal elements), then composite each child.
-    let sorted_sublayers = {
-        let original_host_obj = env.objc.borrow::<CALayerHostObject>(layer);
-        let mut sublayers_copy = original_host_obj.sublayers.clone();
-        sublayers_copy.sort_by(|&a, &b| {
-            let z_a = env.objc.borrow::<CALayerHostObject>(a).z_position;
-            let z_b = env.objc.borrow::<CALayerHostObject>(b).z_position;
-            z_a.partial_cmp(&z_b).unwrap_or(std::cmp::Ordering::Equal)
-        });
-        sublayers_copy
-    };
-
-    for child_layer in sorted_sublayers {
+    sublayers.sort_by(|&a, &b| {
+        let z_a = env.objc.borrow::<CALayerHostObject>(a).z_position;
+        let z_b = env.objc.borrow::<CALayerHostObject>(b).z_position;
+        z_a.partial_cmp(&z_b).unwrap_or(std::cmp::Ordering::Equal)
+    });
+    for child_layer in sublayers {
         composite_layer_recursive(
             env,
             animation_state,
             child_layer,
-            cumulative_transform,
+            transform,
             opacity,
+            scale,
+            framebuffer_height,
+            clip,
         )
     }
 }
