@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! `sys/resource.h` (Darwin): `getrlimit` / `setrlimit`
+//! Darwin process resource limits and scheduling priorities.
 //!
 //! A previously-unimplemented pair of functions. Games that link C++
 //! runtimes (e.g. Unreal/UE3 titles such as the iOS port of BioShock)
@@ -20,18 +20,26 @@
 use crate::dyld::FunctionExports;
 use crate::environment::Environment;
 use crate::export_c_func;
-use crate::libc::errno::{set_errno, EFAULT, EINVAL};
+use crate::libc::errno::{set_errno, EACCES, EFAULT, EINVAL, ESRCH};
 use crate::mem::{MutPtr, SafeRead};
+use crate::ThreadId;
+use std::collections::HashSet;
 
 pub struct State {
     /// The emulated per-resource limits, indexed by `which`.
     limits: [rlimit; RLIMIT_COUNT],
+    nice: i32,
+    background_process: bool,
+    background_threads: HashSet<ThreadId>,
 }
 
 impl Default for State {
     fn default() -> Self {
         Self {
             limits: DEFAULT_LIMITS,
+            nice: 0,
+            background_process: false,
+            background_threads: HashSet::new(),
         }
     }
 }
@@ -171,7 +179,82 @@ fn setrlimit(env: &mut Environment, which: i32, rlp: MutPtr<rlimit>) -> i32 {
     0
 }
 
+// https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/getpriority.2
+const PRIO_PROCESS: i32 = 0;
+const PRIO_PGRP: i32 = 1;
+const PRIO_USER: i32 = 2;
+const PRIO_DARWIN_THREAD: i32 = 3;
+const PRIO_DARWIN_PROCESS: i32 = 4;
+const PRIO_DARWIN_BG: i32 = 0x1000;
+
+fn check_priority_target(env: &mut Environment, which: i32, who: i32) -> Result<(), i32> {
+    if who < 0 {
+        return Err(EINVAL);
+    }
+    let target = match which {
+        // The only guest process is also the leader of its process group.
+        PRIO_PROCESS | PRIO_PGRP | PRIO_DARWIN_PROCESS => crate::libc::unistd::getpid(env),
+        PRIO_USER => crate::libc::posix_io::stat::MOBILE_UID as i32,
+        PRIO_DARWIN_THREAD if who == 0 => return Ok(()),
+        _ => return Err(EINVAL),
+    };
+    if who == 0 || who == target {
+        Ok(())
+    } else {
+        Err(ESRCH)
+    }
+}
+
+fn getpriority(env: &mut Environment, which: i32, who: i32) -> i32 {
+    if let Err(errno) = check_priority_target(env, which, who) {
+        set_errno(env, errno);
+        return -1;
+    }
+    let state = &env.libc_state.resource;
+    match which {
+        PRIO_DARWIN_THREAD => i32::from(state.background_threads.contains(&env.current_thread)),
+        PRIO_DARWIN_PROCESS => i32::from(state.background_process),
+        _ => state.nice,
+    }
+}
+
+fn setpriority(env: &mut Environment, which: i32, who: i32, priority: i32) -> i32 {
+    if let Err(errno) = check_priority_target(env, which, who) {
+        set_errno(env, errno);
+        return -1;
+    }
+    let state = &mut env.libc_state.resource;
+    match which {
+        PRIO_DARWIN_THREAD | PRIO_DARWIN_PROCESS => {
+            if priority != 0 && priority != PRIO_DARWIN_BG {
+                set_errno(env, EINVAL);
+                return -1;
+            }
+            if which == PRIO_DARWIN_PROCESS {
+                state.background_process = priority == PRIO_DARWIN_BG;
+            } else if priority == PRIO_DARWIN_BG {
+                state.background_threads.insert(env.current_thread);
+            } else {
+                state.background_threads.remove(&env.current_thread);
+            }
+        }
+        _ => {
+            let nice = priority.clamp(-20, 20);
+            // The emulated app runs as the mobile user and can reduce its
+            // own priority. Scheduling the host remains independent.
+            if nice < state.nice {
+                set_errno(env, EACCES);
+                return -1;
+            }
+            state.nice = nice;
+        }
+    }
+    0
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(getpriority(_, _)),
+    export_c_func!(setpriority(_, _, _)),
     export_c_func!(getrlimit(_, _)),
     export_c_func!(setrlimit(_, _)),
 ];

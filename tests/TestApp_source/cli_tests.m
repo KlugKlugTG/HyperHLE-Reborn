@@ -42,6 +42,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <sys/time.h>
@@ -3464,6 +3465,66 @@ int test_pthread_get_stacksize_np() {
   if (second_thread_stack_res != 0)
     return -4;
 
+  return 0;
+}
+
+struct custom_stack {
+  void *base;
+  size_t size;
+};
+
+static void *check_custom_stack(void *arg) {
+  struct custom_stack *stack = arg;
+  uintptr_t top = (uintptr_t)stack->base + stack->size;
+  if ((uintptr_t)pthread_get_stackaddr_np(pthread_self()) != top ||
+      check_thread_stack(stack->size) != 0)
+    return NULL;
+  return arg;
+}
+
+int test_pthread_custom_stack() {
+  size_t page = getpagesize();
+  struct custom_stack stack = {NULL, 256 * 1024};
+  if (posix_memalign(&stack.base, page, stack.size) != 0)
+    return 1;
+  pthread_attr_t attr;
+  if (pthread_attr_init(&attr) != 0)
+    return 2;
+  if (pthread_attr_setstack(&attr, (char *)stack.base + 1, stack.size) != EINVAL)
+    return 3;
+  if (pthread_attr_setstack(&attr, stack.base, stack.size) != 0)
+    return 4;
+  void *base = NULL;
+  size_t size = 0;
+  if (pthread_attr_getstack(&attr, &base, &size) != 0 ||
+      base != stack.base || size != stack.size)
+    return 5;
+
+  *(unsigned char *)stack.base = 0x5a;
+  pthread_t thread;
+  void *result = NULL;
+  if (pthread_create(&thread, &attr, check_custom_stack, &stack) != 0 ||
+      pthread_attr_destroy(&attr) != 0 ||
+      pthread_join(thread, &result) != 0 || result != &stack)
+    return 6;
+  if (*(unsigned char *)stack.base != 0x5a)
+    return 7;
+  free(stack.base);
+  return 0;
+}
+
+int test_guest_priority() {
+  errno = 0;
+  if (getpriority(PRIO_PROCESS, 0) != 0 || errno != 0)
+    return 1;
+  if (setpriority(PRIO_PROCESS, getpid(), 4) != 0 ||
+      getpriority(PRIO_PGRP, 0) != 4 || getpriority(PRIO_USER, getuid()) != 4)
+    return 2;
+  if (setpriority(PRIO_PROCESS, 0, 0) != -1 || errno != EACCES ||
+      getpriority(PRIO_PROCESS, 0) != 4)
+    return 3;
+  if (getpriority(-1, 0) != -1 || errno != EINVAL)
+    return 4;
   return 0;
 }
 
@@ -8642,6 +8703,8 @@ struct {
     FUNC_DEF(test_synchronized),
     FUNC_DEF(test_read_directory_as_fd),
     FUNC_DEF(test_pthread_get_stacksize_np),
+    FUNC_DEF(test_pthread_custom_stack),
+    FUNC_DEF(test_guest_priority),
     FUNC_DEF(test_pthread_static_tls),
     FUNC_DEF(test_pthread_dynamic_tls),
     FUNC_DEF(test_cpp_virtual_inheritance),

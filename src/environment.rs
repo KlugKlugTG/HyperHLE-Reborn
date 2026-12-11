@@ -99,6 +99,8 @@ pub struct Thread {
     /// Address range of this thread's stack, used to check if addresses are in
     /// range while producing a stack trace.
     pub stack: Option<std::ops::RangeInclusive<u32>>,
+    /// Whether the emulator may free the stack after the thread exits.
+    owns_stack: bool,
 }
 
 impl Thread {
@@ -1054,6 +1056,7 @@ impl Environment {
             guest_context: None,
             host_context: Some(main_thread_init_routine),
             stack: Some(mem::Mem::MAIN_THREAD_STACK_LOW_END..=mem::Mem::MAIN_THREAD_STACK_HIGH_END),
+            owns_stack: false,
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         };
@@ -1280,6 +1283,7 @@ impl Environment {
             guest_context: None,
             host_context: None,
             stack: Some(mem::Mem::MAIN_THREAD_STACK_LOW_END..=mem::Mem::MAIN_THREAD_STACK_HIGH_END),
+            owns_stack: false,
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         };
@@ -1708,8 +1712,9 @@ impl Environment {
         start_routine: abi::GuestFunction,
         user_data: mem::MutVoidPtr,
         stack_size: GuestUSize,
+        stack_base: Option<MutVoidPtr>,
     ) -> ThreadId {
-        let stack_alloc = self.mem.alloc(stack_size);
+        let stack_alloc = stack_base.unwrap_or_else(|| self.mem.alloc(stack_size));
         let stack_high_addr = stack_alloc.to_bits() + stack_size;
         assert!(stack_high_addr.is_multiple_of(4));
 
@@ -1751,6 +1756,7 @@ impl Environment {
             guest_context: Some(Box::new(cpu::CpuContext::new())),
             host_context: Some(thread_routine),
             stack: Some(stack_alloc.to_bits()..=(stack_high_addr - 1)),
+            owns_stack: stack_base.is_none(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         });
@@ -2217,11 +2223,11 @@ impl Environment {
                 self.threads[self.current_thread].active = false;
                 let finished_thread = self.current_thread;
                 libc::pthread::key::release_thread_tsd(&mut self, finished_thread);
-                let stack = self.threads[self.current_thread].stack.take().unwrap();
-                let stack: mem::MutVoidPtr = mem::Ptr::from_bits(*stack.start());
-                log_dbg!("Freeing thread {} stack {:?}", self.current_thread, stack);
-                // The main stack is a fixed mapping, not a heap allocation.
-                if self.current_thread != 0 {
+                let thread = &mut self.threads[finished_thread];
+                let stack = thread.stack.take().unwrap();
+                if thread.owns_stack {
+                    let stack = mem::Ptr::from_bits(*stack.start());
+                    log_dbg!("Freeing thread {} stack {:?}", finished_thread, stack);
                     self.mem.free(stack);
                 }
                 None
@@ -4807,7 +4813,8 @@ mod shutdown_tests {
             env.new_thread(
                 worker,
                 mem::MutVoidPtr::null(),
-                mem::Mem::SECONDARY_THREAD_DEFAULT_STACK_SIZE
+                mem::Mem::SECONDARY_THREAD_DEFAULT_STACK_SIZE,
+                None,
             ),
             1
         );

@@ -155,6 +155,7 @@ pub(crate) fn ensure_capacity(env: &mut Environment) {
                 entry,
                 Ptr::from_bits(handle),
                 Mem::SECONDARY_THREAD_DEFAULT_STACK_SIZE,
+                None,
             );
             get_state(env)
                 .worker_queues

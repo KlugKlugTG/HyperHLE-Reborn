@@ -771,10 +771,6 @@ fn syscall(env: &mut Environment, number: i32, args: DotDotDot) -> i32 {
 /// users into thinking persistence was broken.
 fn sync(_env: &mut Environment) {}
 
-fn setpriority(_env: &mut Environment, _which: i32, _who: i32, _priority: i32) -> i32 {
-    0
-}
-
 /// I/O policy types (`sys/iopolicy.h`). Only `IOPOL_TYPE_DISK` is meaningful
 /// to guest apps; the VFS knobs are accepted for compatibility.
 const IOPOL_TYPE_DISK: i32 = 0;
@@ -909,7 +905,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(fork()),
     export_c_func!(sbrk(_)),
     export_c_func!(sync()),
-    export_c_func!(setpriority(_, _, _)),
     export_c_func!(getiopolicy_np(_, _)),
     export_c_func!(setiopolicy_np(_, _, _)),
     export_c_func!(getprogname()),
