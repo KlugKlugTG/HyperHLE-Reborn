@@ -904,6 +904,11 @@ jobs:
           if [[ -n "$(brew list --versions openssl@1.1)" ]]; then
             brew unlink openssl@1.1
           fi
+          # Some runner images retain the link after the keg was removed.
+          openssl_link="$(brew --prefix)/bin/openssl"
+          if [[ -L "$openssl_link" && "$(readlink "$openssl_link")" == */openssl@1.1/* ]]; then
+            unlink "$openssl_link"
+          fi
           brew install ninja ldid
 
       - name: Install the iOS Rust target
