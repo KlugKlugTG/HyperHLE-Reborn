@@ -16,9 +16,23 @@
 @interface UIScreen (StatusBarLaunchTest)
 - (CGRect)bounds;
 @end
+@interface UIView (StatusBarLaunchTest)
+- (void)layoutIfNeeded;
+@end
 
 static BOOL expectedHidden;
 static int launchResult;
+static int layoutCalls;
+static UIWindow *launchWindow;
+
+@interface StatusBarLaunchView : UIView
+@end
+@implementation StatusBarLaunchView
+- (void)layoutSubviews {
+  ++layoutCalls;
+  [super layoutSubviews];
+}
+@end
 
 // UIStatusBarHidden specifies the *initial* state. applicationFrame must use
 // it while a custom UIApplication subclass constructs its window, and an
@@ -45,6 +59,22 @@ static int launchResult;
 - (void)applicationDidFinishLaunching:(UIApplication *)application {
   if (application != self || [self isStatusBarHidden] == expectedHidden)
     launchResult = 3;
+
+  CGRect bounds = [[UIScreen mainScreen] bounds];
+  launchWindow = [[UIWindow alloc] initWithFrame:bounds];
+  UIView *view = [[StatusBarLaunchView alloc] initWithFrame:bounds];
+  [launchWindow addSubview:view];
+  [view release];
+  [launchWindow makeKeyAndVisible];
+}
+- (void)applicationDidBecomeActive:(UIApplication *)unusedApplication {
+  // Launch lays out the dirty view once. With no new invalidation, the
+  // next layoutIfNeeded must leave it alone.
+  if (launchResult == 0 && layoutCalls != 1)
+    launchResult = 4;
+  [launchWindow layoutIfNeeded];
+  if (launchResult == 0 && layoutCalls != 1)
+    launchResult = 5;
   printf("Status bar launch probe: %s (%d)\n",
          launchResult == 0 ? "OK" : "FAIL", launchResult);
   fflush(stdout);
