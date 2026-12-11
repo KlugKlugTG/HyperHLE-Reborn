@@ -1,0 +1,266 @@
+name: Issue 550 Android candidate
+
+on:
+  push:
+    branches: [ci/issue-550-android]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+
+    steps:
+    - name: Checkout HyperHLE
+      uses: actions/checkout@main
+      with:
+        submodules: recursive
+        fetch-depth: 0
+
+    - name: Cache Rust dependencies
+      uses: actions/cache@main
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+        key: android-x86-dependencies-${{ hashFiles('**/Cargo.lock') }}
+
+    - name: Try to get cached copy of Boost
+      id: cache-boost
+      uses: actions/cache@main
+      with:
+        path: vendor/boost
+        key: boost_1_81_0
+
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+      name: Download Boost
+      run: curl -L -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"
+
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+      name: Extract Boost
+      run: 7z -ovendor x boost_1_81_0.7z && mv vendor/boost_1_81_0 vendor/boost
+
+    - name: Try to get cached copy of cmake
+      id: cache-cmake
+      uses: actions/cache@main
+      with:
+        path: vendor/cmake
+        key: cmake_3_31_6_linux
+
+    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
+      name: Download Cmake
+      run: curl -L -O "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz"
+
+    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
+      name: Extract Cmake
+      run: tar xzvf "cmake-3.31.6-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-3.31.6-linux-x86_64 vendor/cmake
+
+    - name: Install x86_64 Android Rust toolchain
+      run: rustup target add x86_64-linux-android
+
+    - name: Install cargo-ndk
+      run: cargo install cargo-ndk@3.5.4
+
+    - name: Try to get a cached copy of Gradle
+      id: cache-gradle
+      uses: actions/cache@main
+      with:
+        path: gradle
+        key: gradle-8.11.1
+
+    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
+      name: Download Gradle
+      run: curl -L -o gradle-8.11.1-bin.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+
+    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
+      name: Extract Gradle
+      # unzip, not 7-Zip: 7-Zip 26.00 refuses the symlink chains that
+      # Gradle/NDK zips contain ("Dangerous link via another link was
+      # ignored") and exits with code 2.
+      run: mkdir -p gradle && unzip -q gradle-8.11.1-bin.zip -d gradle
+
+    - name: Try to get a cached copy of Android NDK
+      id: cache-android-ndk
+      uses: actions/cache@main
+      with:
+        path: android-ndk
+        key: android-ndk-r25c
+
+    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
+      name: Download Android NDK
+      # -f so an HTTP error is an error instead of a saved error page, and
+      # --retry for the transient reset dl.google.com sometimes serves.
+      run: curl -fL --retry 3 --retry-delay 5 -o android-ndk-r25c-linux.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+
+    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
+      name: Extract Android NDK
+      # The download sometimes yields a truncated/HTML body, and the GitHub
+      # runners' 7z cannot read the .zip format the archive actually uses.
+      # Fall back to unzip, and say so loudly when the archive is not a zip.
+      run: |
+        set -u
+        ls -l android-ndk-r25c-linux.zip
+        file android-ndk-r25c-linux.zip || true
+        if ! 7z -oandroid-ndk -snld x android-ndk-r25c-linux.zip; then
+          echo "::warning::7z could not extract the NDK archive; trying unzip"
+          unzip -q -o android-ndk-r25c-linux.zip -d android-ndk
+        fi
+        test -d android-ndk/android-ndk-r25c || {
+          echo "::error::the NDK archive did not contain android-ndk-r25c"
+          head -c 400 android-ndk-r25c-linux.zip | tr -c '[:print:]\n' '.' || true
+          exit 1
+        }
+        rm -f android-ndk-r25c-linux.zip
+
+    - name: Link Android NDK
+      # On Linux runners the SDK root's ndk directory already exists; on images
+      # that pre-install a newer NDK, relinking would point Gradle at r30,
+      # which no longer has the ALooper_pollAll SDL calls.
+      run: |
+        set -eu
+        mkdir -p "$ANDROID_SDK_ROOT/ndk"
+        if [ -e "$ANDROID_SDK_ROOT/ndk/25.2.9519653" ]; then
+          echo "pinned NDK path already present: $(readlink -f "$ANDROID_SDK_ROOT/ndk/25.2.9519653")"
+        else
+          ln -s "$PWD/android-ndk/android-ndk-r25c" "$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+        fi
+        grep Pkg.Revision "$ANDROID_SDK_ROOT/ndk/25.2.9519653/source.properties" || true
+
+    - name: Generate local.properties file
+      run: echo 'sdk.dir='$ANDROID_SDK_ROOT > android/local.properties
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    # SDL's checked-in wrapper was generated by Gradle 3.4, whose JARs are
+    # non-reproducible. Regenerate it with our installed Gradle before the
+    # checksum validation, without resolving the Android project's plugins.
+    # https://github.com/gradle/actions/blob/v4/docs/wrapper-validation.md#unverifiable-wrapper-jars
+    - name: Regenerate the legacy SDL Gradle wrapper
+      run: |
+        wrapper_project=$(mktemp -d)
+        touch "$wrapper_project/settings.gradle"
+        gradle/gradle-8.11.1/bin/gradle -p "$wrapper_project" wrapper --gradle-version 7.3 --distribution-type bin --no-daemon
+        cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
+
+    - name: Cache Android Gradle dependencies
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        cache-read-only: false
+
+    - name: Build for Android
+      run: |
+        set -o pipefail
+        df -h "$PWD"
+        mkdir -p target/x86_64-linux-android/release/deps
+        cd android
+        ../gradle/gradle-8.11.1/bin/gradle assembleRelease 2>&1 | tee ../build.log || {
+          cd ..
+          df -h "$PWD"
+          ls -ld target/x86_64-linux-android/release/deps || true
+          bash dev-scripts/ci-annotate-build.sh build.log || true
+          grep -nE 'NDK|ndk|error:|FAILED' build.log | tail -40 || true
+          exit 1
+        }
+        mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk
+      env:
+        CFLAGS: -std=gnu17
+        HYPERHLE_ANDROID_ABIS: x86_64
+        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
+        CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: issue-550-android-apk
+        path: HyperHLE-Reborn.apk
+        if-no-files-found: error
+
+  replay:
+    needs: build-android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: issue-550-android-apk
+      - name: Enable KVM and fetch the 1.23.0 app
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
+            'https://archive.org/download/candy-crush-saga-ios-all-version/027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa' \
+            -o "$RUNNER_TEMP/game.ipa"
+          sha1sum -c <<< "29196fc85448f2117528cd2c6d80f5fbd7f3da75  $RUNNER_TEMP/game.ipa"
+          cat > "$RUNNER_TEMP/capture.sh" <<'CAPTURE'
+          set -euo pipefail
+          mkdir -p results
+          trap 'adb logcat -d -v threadtime > results/logcat.txt || true' EXIT
+          adb install HyperHLE-Reborn.apk
+          package=$(adb shell pm list packages org.hyperhle.reborn | tr -d '\r' | sed 's/^package://')
+          test -n "$package"
+          component="$package/org.touchhle.android.MainActivity"
+          app_files="/data/media/0/Android/data/$package/files"
+          adb shell wm size 640x960
+          adb shell wm density 160
+          adb shell input keyevent 82
+          adb shell am start -W -n "$component"
+          adb root
+          adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          for _ in {1..45}; do
+            if adb shell test -d "$app_files/HyperHLE_apps"; then
+              break
+            fi
+            sleep 1
+          done
+          adb shell test -d "$app_files/HyperHLE_apps"
+          adb shell am force-stop "$package"
+          adb push "$RUNNER_TEMP/game.ipa" "$app_files/HyperHLE_apps/game.ipa"
+          printf '%s\n' game.ipa > "$RUNNER_TEMP/auto-launch.txt"
+          printf '%s\n' 'com.midasplayer.apps.candycrushsaga: --no-error-popup --overlay=off --print-fps' > "$RUNNER_TEMP/options.txt"
+          adb push "$RUNNER_TEMP/auto-launch.txt" "$app_files/HyperHLE_auto_launch.txt"
+          adb push "$RUNNER_TEMP/options.txt" "$app_files/HyperHLE_options.txt"
+          adb shell restorecon -R "$app_files"
+          adb logcat -c
+          adb shell am start -W -n "$component"
+          sleep 8
+          adb exec-out screencap -p > results/step00.png
+          sleep 12
+          adb exec-out screencap -p > results/step01.png
+          adb shell input tap 320 480
+          sleep 30
+          adb exec-out screencap -p > results/final.png
+          adb shell pidof "$package"
+          adb logcat -d -s 'SDL/APP:*' > results/hyperhle.log
+          grep -F 'Identifier: com.midasplayer.apps.candycrushsaga' results/hyperhle.log
+          grep -F 'presentRenderbuffer:' results/hyperhle.log | tail -6
+          CAPTURE
+      - name: Capture the Android startup
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: bash "$RUNNER_TEMP/capture.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-android-candidate
+          path: results/
