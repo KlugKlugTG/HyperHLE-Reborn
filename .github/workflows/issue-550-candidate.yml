@@ -1,0 +1,156 @@
+name: Issue 550 candidate
+
+on:
+  push:
+    branches: [ci/issue-550-candidate]
+
+permissions:
+  contents: read
+
+env:
+  CFLAGS: -std=gnu17
+  CARGO_PROFILE_RELEASE_LTO: thin
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+  RUSTFLAGS: -C link-arg=-latomic
+  ALSOFT_DRIVERS: 'null'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    outputs:
+      packaged: ${{ steps.binary.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - name: Install Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: '~3.29.0'
+      - name: Build HyperHLE
+        run: cargo build --release --locked
+      - name: Package the candidate
+        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE
+      - uses: actions/upload-artifact@v4
+        id: binary
+        with:
+          name: issue-550-emulator
+          path: dev-scripts/HyperHLE_linux_bundle/
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL --retry 3 https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - name: Install the TestApp SDK
+        run: curl -fsSL --retry 3 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Run the full test suite including TestApp
+        run: cargo test --release --locked
+
+  replay:
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.packaged == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - game: candy-1.23
+            url: https://archive.org/download/candy-crush-saga-ios-all-version/027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa
+            sha1: 29196fc85448f2117528cd2c6d80f5fbd7f3da75
+          - game: candy-1.15
+            url: https://archive.org/download/candy-crush-saga-ios-all-version/016%20Candy%20Crush%20Saga%201.15.0%20%2815741650%29.ipa
+            sha1: 1f3ae5ac74da7d45805393a35830e19248a250d1
+          - game: candy-1.11
+            url: https://archive.org/download/candy-crush-saga-ios-all-version/012%20Candy%20Crush%20Saga%201.0.11%20%281.11%29%20%2815097254%29.ipa
+            sha1: 0d69170ba20a8aba58dded1df836373a565d2892
+          - game: pet-rescue
+            url: https://archive.org/download/Pet_Rescue_Saga_1.41.0_ios_5.0/Pet_Rescue_Saga_1.41.0_ios_5.0.ipa
+            sha1: 565363b446aeb176ad79cbe47a8ca22bae4274d0
+          - game: papa-pear
+            url: https://archive.org/download/papapearsaga1ios/PapaPearSaga%201.0.ipa
+            sha1: be4b37e55cc5c3f460d7fc619c0c6489b395db7c
+          - game: wispin
+            url: https://archive.org/download/iOSObscura/iPhoneOS%203/9X8UEF6RBG.com.GrumpyFace.Wispin/Wispin-(9X8UEF6RBG.com.GrumpyFace.Wispin)-006-(iOS_3.0)-222e7a928fabff32213d8ad6d16f0196.ipa
+    env:
+      GAME: ${{ matrix.game }}
+      GAME_URL: ${{ matrix.url }}
+      GAME_SHA1: ${{ matrix.sha1 }}
+      TOUCHHLE_TRACE_MSGS: '1'
+      TOUCHHLE_TRACE_MACHSEM: '1'
+      TOUCHHLE_FRAME_TIMES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: issue-550-emulator
+          path: emulator
+      - name: Install display tools and fetch the IPA
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          curl -fsSL --retry 3 --max-time 240 \
+            "$GAME_URL" -o "$RUNNER_TEMP/game.ipa"
+          if [[ -n "$GAME_SHA1" ]]; then
+            sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+          fi
+          chmod +x emulator/HyperHLE
+      - name: Replay using the tap tool
+        run: |
+          options=()
+          case "$GAME" in
+            candy-1.23)
+              steps=(--step '4:-' --step '20:-' --step '22:-')
+              ;;
+            candy-1.11|candy-1.15)
+              steps=(--step '5:-' --step '17:0.74,0.77' --step '7:-')
+              ;;
+            wispin)
+              steps=(--step '5:-' --step '20:0.69,0.48' --step '5:-')
+              ;;
+            *)
+              steps=(--step '4:-' --step '14:-' --step '24:-')
+              ;;
+          esac
+          xvfb-run -a -s '-screen 0 1024x768x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+              --exe emulator/HyperHLE --cwd emulator --out results \
+              "${steps[@]}" --final-wait 5 --require-frame-content --require-eagl-frames \
+              -- --no-error-popup --overlay=off "${options[@]}"
+      - name: Summarize guest diagnostics
+        if: always()
+        run: |
+          if [[ -f results/emulator.log ]]; then
+            tail -50 results/emulator.log | cut -c1-450
+            sed -E 's/^\[[^]]*\] //' results/emulator.log \
+              | grep -Ei 'panic|warning|assert|failed|undefined|unimplemented|not implemented' \
+              | sort | uniq -c | sort -rn | head -25 | cut -c1-450 || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-candidate-${{ matrix.game }}
+          path: results/
+          if-no-files-found: warn
