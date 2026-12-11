@@ -74,17 +74,17 @@ jobs:
               return bytes.fromhex(command(f'm{address:x},{size:x}'))
 
           checkpoints = {
-              0x1b7d4: ('update flags', 5),
-              0x176b2: ('load checks existing loading screen', 4),
-              0x176d6: ('load advances', 4),
+              0x1b7d4: ('update flags', 1),
+              0x176b2: ('load checks existing loading screen', 1),
+              0x176d6: ('load advances', 1),
               0x1804e: ('start second load stage', 1),
               0x1b5c4: ('app resumes', 1),
-              0x1bd90: ('app notified to recreate GL context', 2),
-              0x1a92e: ('recreate waits for loading screen', 3),
-              0x1b7de: ('update enters recreation path', 3),
-              0x1363e4: ('resize from layer', 3),
+              0x1bd90: ('app notified to recreate GL context', 1),
+              0x1a92e: ('recreate waits for loading screen', 1),
+              0x1b7de: ('update enters recreation path', 1),
+              0x1363e4: ('resize from layer', 1),
               0x133f58: ('view becomes active', 1),
-              0x1b95e: ('normal update advances loading screen', 3),
+              0x1b95e: ('normal update advances loading screen', 1),
           }
           restore = {}
           for address, label in checkpoints.items():
