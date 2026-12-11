@@ -50,7 +50,7 @@ jobs:
           steps=(
             --step '9:0.50,0.77' --step '2:0.59,0.60'
             --step '6:0.50,0.50' --step '8:0.50,0.50'
-            --step '7:0.50,0.50' --step '4:-'
+            --step '7:0.84,0.85' --step '6:-' --step '7:-'
           )
           xvfb-run -a -s '-screen 0 1024x768x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
@@ -70,6 +70,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-554-post-story-${{ matrix.version }}
+          name: issue-554-mission-select-${{ matrix.version }}
           path: results/
           if-no-files-found: warn
