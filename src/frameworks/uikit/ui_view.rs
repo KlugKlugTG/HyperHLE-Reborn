@@ -115,7 +115,6 @@ impl Default for AnimationBlockState {
 }
 
 pub struct State {
-    pub(super) views: Vec<id>,
     pub ui_image_view: ui_image_view::State,
     pub ui_window: ui_window::State,
     pub(super) animation_blocks: Vec<AnimationBlockState>,
@@ -126,7 +125,6 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         State {
-            views: Vec::new(),
             ui_image_view: Default::default(),
             ui_window: Default::default(),
             animation_blocks: Vec::new(),
@@ -418,7 +416,6 @@ fn init_common(env: &mut Environment, this: id) -> id {
 
     // A view's backing layer is not retained by the view.
     env.objc.borrow_mut::<UIViewHostObject>(this).layer = layer;
-    env.framework_state.uikit.ui_view.views.push(this);
 
     this
 }
@@ -1878,11 +1875,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, accessibility_value);
     release(env, accessibility_identifier);
     release(env, accessibility_language);
-
-    let state = &mut env.framework_state.uikit.ui_view.views;
-    if let Some(pos) = state.iter().position(|&v| v == this) {
-        state.swap_remove(pos);
-    }
 
     env.objc.dealloc_object(this, &mut env.mem);
 }
