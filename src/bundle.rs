@@ -530,6 +530,11 @@ impl Bundle {
         orientations_for_key(&self.plist, "UISupportedInterfaceOrientations", family)
     }
 
+    pub(crate) fn uses_supported_launch_orientations(&self, family: DeviceFamily) -> bool {
+        !self.supported_interface_orientations(family).is_empty()
+            && orientations_for_key(&self.plist, "UIInterfaceOrientation", family).is_empty()
+    }
+
     pub fn initial_interface_orientation(&self, family: DeviceFamily) -> DeviceOrientation {
         let supported = self.supported_interface_orientations(family);
         let legacy = orientations_for_key(&self.plist, "UIInterfaceOrientation", family);

@@ -1122,6 +1122,11 @@ impl Environment {
                 Some(std::fs::File::create(&env.options.dumping_file).map_err(|e| e.to_string())?);
         }
 
+        env.options.interface_oriented_screen = frameworks::uikit::use_interface_oriented_screen(&env);
+        if let Some(window) = env.window.as_mut() {
+            window.set_interface_oriented_screen(env.options.interface_oriented_screen);
+        }
+
         env.set_up_initial_env_vars();
         dyld::Dyld::do_late_linking(&mut env);
 

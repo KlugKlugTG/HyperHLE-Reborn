@@ -82,6 +82,29 @@ pub(in crate::frameworks::uikit) fn orientation_controller(env: &mut Environment
     ui_view_controller::top_full_screen_controller(env, window, root)
 }
 
+pub(in crate::frameworks::uikit) fn resize_fullscreen_windows(
+    env: &mut Environment,
+    previous_bounds: CGRect,
+) {
+    let screen: id = msg_class![env; UIScreen mainScreen];
+    let bounds: CGRect = msg![env; screen bounds];
+    if bounds == previous_bounds {
+        return;
+    }
+
+    let windows = env.framework_state.uikit.ui_view.ui_window.windows.clone();
+    for &window in &windows {
+        retain(env, window);
+    }
+    for window in windows {
+        let frame: CGRect = msg![env; window frame];
+        if frame == previous_bounds {
+            () = msg![env; window setFrame:bounds];
+        }
+        release(env, window);
+    }
+}
+
 pub(in crate::frameworks::uikit) fn layout_oriented_view(
     env: &mut Environment,
     window: id,
@@ -113,11 +136,16 @@ pub(in crate::frameworks::uikit) fn layout_oriented_view(
         () = msg![env; window setFrame:frame];
     }
     let window_bounds: CGRect = msg![env; window bounds];
-    let (mut bounds, center, transform) = ui_orientation::oriented_view_geometry(window_bounds, pose);
+    let interface_space = env.options.interface_oriented_screen;
+    let layout_pose = if interface_space { DeviceOrientation::Portrait } else { pose };
+    let (mut bounds, center, transform) =
+        ui_orientation::oriented_view_geometry(window_bounds, layout_pose);
     let old_bounds: CGRect = msg![env; view bounds];
     bounds.origin = old_bounds.origin;
     env.objc.borrow_mut::<UIViewHostObject>(view).interface_rotation = Some(pose);
-    () = msg![env; view setTransform:transform];
+    if !interface_space {
+        () = msg![env; view setTransform:transform];
+    }
     () = msg![env; view setCenter:center];
     () = msg![env; view setBounds:bounds];
     if let Some(duration) = duration {

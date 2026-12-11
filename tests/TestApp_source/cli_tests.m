@@ -806,7 +806,8 @@ int test_view_backing_layer(void) {
   UIViewController *controller = [[UIViewController alloc] init];
   BOOL portrait = [controller shouldAutorotateToInterfaceOrientation:1];
   [controller release];
-  if (!portrait || [HyperHLETestEAGLView layerClass] != objc_getClass("CAEAGLLayer"))
+  if (!portrait || [UIView layerClass] != objc_getClass("CALayer") ||
+      [HyperHLETestEAGLView layerClass] != objc_getClass("CAEAGLLayer"))
     return -1;
   UIView *view = [[HyperHLETestEAGLView alloc] initWithFrame:(CGRect){{0, 0}, {3, 5}}];
   if ([view contentScaleFactor] != 1 || [[view layer] contentsScale] != 1)

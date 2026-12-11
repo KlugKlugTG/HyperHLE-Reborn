@@ -49,8 +49,7 @@ struct EaglPresentOptions {
     skip_rotation: bool,
     /// Rotation, in radians, that Core Animation would have applied to the
     /// presented layer before it reached the screen (its `affineTransform`
-    /// plus those of its ancestors). Zero when the layer is not transformed or
-    /// when the drawable is not the layer that is being presented as fullscreen.
+    /// plus those of its ancestors).
     layer_rotation: f32,
 }
 
@@ -1664,11 +1663,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                     .borrow::<EAGLContextHostObject>(this)
                     .drawable_framebuffer,
                 skip_rotation: use_ios_es2_direct_path,
-                layer_rotation: if drawable == fullscreen_layer {
-                    layer_screen_rotation(env, drawable)
-                } else {
-                    0.0
-                },
+                layer_rotation: layer_screen_rotation(env, drawable),
             };
             // Tell the Core Animation compositor this layer is live, so it
             // takes its CAEAGLLayer fast path instead of compositing (and
@@ -3510,7 +3505,7 @@ unsafe fn present_renderbuffer(
         log_once!("TOUCHHLE_DISABLE_PRESENT_ROTATION=1: disabling EAGL window rotation");
         crate::matrix::Matrix::<2>::identity()
     } else {
-        env.window().rotation_matrix()
+        env.window().screen_rotation_matrix()
     };
     // Fixed present-rotation override: the `--present-rotate=N` option (per-app
     // via the default options file) takes precedence, then the live
