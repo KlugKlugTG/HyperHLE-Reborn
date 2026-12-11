@@ -10,8 +10,9 @@
 //! and launches the Android package installer.
 
 use super::classic;
+use super::localization::{Language, Text};
 use super::{
-    animate_for, make_settings_app_icon, new_label, new_view, rect, set_view_x,
+    animate_for, make_settings_app_icon, new_label, new_view, rect, set_picker_button_title, set_view_x,
     AppPickerDelegateHostObject, SETTINGS_GROUP_INSET, SETTINGS_NAV_BAR_HEIGHT,
 };
 use crate::frameworks::core_graphics::{CGFloat, CGRect, CGSize};
@@ -78,13 +79,14 @@ enum ScreenPhase {
     Error,
 }
 
-/// Runs the iOS 6-style "Software Update" sub-screen on top of `Settings`.
+/// Runs the iOS 6-style "Software Update" sub-screen on top of Settings.
 pub(super) fn run_software_update(
     env: &mut Environment,
     run_loop: id,
     delegate: id,
     super_view: id,
     app_frame: CGRect,
+    language: Language,
 ) {
     let width = app_frame.size.width;
     let height = app_frame.size.height;
@@ -107,7 +109,7 @@ pub(super) fn run_software_update(
     let cell_fill = classic::rgb(env, classic::CELL);
     let outline_color = classic::rgb(env, classic::RULE);
 
-    // Navigation bar with pointed "< General" back button and "Software Update" title.
+    // Navigation bar with a pointed Back button and the Software Update title.
     let status_color = classic::rgb(env, [70, 97, 131]);
     let nav_bar = new_view(
         env,
@@ -124,8 +126,7 @@ pub(super) fn run_software_update(
 
     let back_btn: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
     () = msg![env; back_btn setFrame:(rect(6.0, status_offset + 7.0, 68.0, 30.0))];
-    let back_text = ns_string::get_static_str(env, "  General");
-    () = msg![env; back_btn setTitle:back_text forState:UIControlStateNormal];
+    set_picker_button_title(env, back_btn, &format!("  {}", language.text(Text::General)));
     () = msg![env; back_btn layoutSubviews];
     () = msg![env; back_btn setTitleColor:white forState:UIControlStateNormal];
     let back_label: id = msg![env; back_btn titleLabel];
@@ -142,7 +143,7 @@ pub(super) fn run_software_update(
     let nav_title = new_label(
         env,
         rect(78.0, status_offset, width - 96.0, SETTINGS_NAV_BAR_HEIGHT),
-        "Software Update",
+        language.text(Text::SoftwareUpdate),
         19.5,
         true,
         white,
@@ -151,7 +152,7 @@ pub(super) fn run_software_update(
     classic::etch(env, nav_title, false);
     () = msg![env; root_view addSubview:nav_title];
 
-    // Centered status label used during "Checking for Update...", "Up to date", and errors.
+    // Centered status label used while checking, up to date, or on error.
     let center_status_label = new_label(
         env,
         rect(
@@ -160,7 +161,7 @@ pub(super) fn run_software_update(
             width - 40.0,
             72.0,
         ),
-        "Checking for Update...",
+        language.text(Text::CheckingForUpdate),
         16.0,
         true,
         header_color,
@@ -328,7 +329,7 @@ pub(super) fn run_software_update(
     let progress_status_label = new_label(
         env,
         rect(HEADER_TEXT_X, 61.0, header_width, 16.0),
-        "Estimating time remaining...",
+        language.text(Text::EstimatingDownload),
         12.0,
         false,
         grey_sub,
@@ -372,7 +373,7 @@ pub(super) fn run_software_update(
             card_width - 44.0,
             LEARN_MORE_ROW_HEIGHT,
         ),
-        "Learn More",
+        language.text(Text::LearnMore),
         16.0,
         true,
         black,
@@ -411,7 +412,7 @@ pub(super) fn run_software_update(
     let note_label = new_label(
         env,
         rect(22.0, note_y, width - 44.0, 36.0),
-        "This update downloads the latest trunk build for Android.",
+        language.text(Text::UpdateNote),
         13.5,
         false,
         header_color,
@@ -421,7 +422,7 @@ pub(super) fn run_software_update(
     classic::etch(env, note_label, true);
     () = msg![env; scroll addSubview:note_label];
 
-    // Grouped action button ("Download and Install" / "Downloading..." / "Install Now").
+    // Grouped action button for downloading and installing an update.
     let action_y = note_y + 44.0;
     let action_outline = new_view(
         env,
@@ -444,8 +445,7 @@ pub(super) fn run_software_update(
         card_width,
         ACTION_BUTTON_HEIGHT,
     ))];
-    let action_text = ns_string::get_static_str(env, "Download and Install");
-    () = msg![env; action_btn setTitle:action_text forState:UIControlStateNormal];
+    set_picker_button_title(env, action_btn, language.text(Text::DownloadAndInstall));
     () = msg![env; action_btn layoutSubviews];
     () = msg![env; action_btn setTitleColor:header_color forState:UIControlStateNormal];
     let action_label: id = msg![env; action_btn titleLabel];
@@ -473,7 +473,7 @@ pub(super) fn run_software_update(
     clear_update_flags(env, delegate);
 
     let (tx, rx): (mpsc::Sender<WorkerMessage>, Receiver<WorkerMessage>) = mpsc::channel();
-    spawn_update_check(tx.clone());
+    spawn_update_check(tx.clone(), language);
 
     let mut phase = ScreenPhase::Checking;
     let mut update_info: Option<UpdateInfo> = None;
@@ -491,7 +491,7 @@ pub(super) fn run_software_update(
                     set_label_str(
                         env,
                         center_status_label,
-                        &format!("{current_build}\nYour software is up to date."),
+                        &language.format(Text::UpToDate, &[&current_build]),
                     );
                     () = msg![env; center_status_label setHidden:false];
                     () = msg![env; scroll setHidden:true];
@@ -503,13 +503,13 @@ pub(super) fn run_software_update(
                     let size_str = info
                         .size_bytes
                         .map(format_megabytes)
-                        .unwrap_or_else(|| "Android APK".to_string());
+                        .unwrap_or_else(|| language.text(Text::AndroidApk).to_string());
                     set_label_str(env, size_label, &size_str);
                     set_label_str(env, notes_label, &info.notes);
                     set_label_str(
                         env,
                         note_label,
-                        "This update downloads the latest trunk build for Android.",
+                        language.text(Text::UpdateNote),
                     );
                     () = msg![env; size_label setHidden:false];
                     () = msg![env; progress_track_view setHidden:true];
@@ -518,7 +518,7 @@ pub(super) fn run_software_update(
                     set_action_button(
                         env,
                         action_btn,
-                        "Download and Install",
+                        language.text(Text::DownloadAndInstall),
                         header_color,
                         true,
                     );
@@ -531,7 +531,7 @@ pub(super) fn run_software_update(
                     set_label_str(
                         env,
                         center_status_label,
-                        &format!("Software Update Failed\n{error}"),
+                        &language.format(Text::UpdateFailed, &[&error]),
                     );
                     () = msg![env; center_status_label setHidden:false];
                     () = msg![env; scroll setHidden:true];
@@ -550,6 +550,7 @@ pub(super) fn run_software_update(
                         () = msg![env; progress_fill_view setFrame:frame];
 
                         let status = format_download_status(
+                            language,
                             downloaded,
                             total,
                             download_started_at,
@@ -562,13 +563,13 @@ pub(super) fn run_software_update(
                     let mut frame: CGRect = msg![env; progress_fill_view frame];
                     frame.size.width = header_width;
                     () = msg![env; progress_fill_view setFrame:frame];
-                    set_label_str(env, progress_status_label, "Ready to install");
+                    set_label_str(env, progress_status_label, language.text(Text::ReadyToInstall));
                     set_label_str(
                         env,
                         note_label,
-                        "Download complete. Opening Android package installer…",
+                        language.text(Text::UpdateDownloaded),
                     );
-                    set_action_button(env, action_btn, "Install Now", value_color, true);
+                    set_action_button(env, action_btn, language.text(Text::InstallNow), value_color, true);
                     launch_android_apk_installer(env, &apk_path);
                     downloaded_apk = Some(apk_path);
                 }
@@ -578,11 +579,11 @@ pub(super) fn run_software_update(
                     () = msg![env; progress_fill_view setHidden:true];
                     () = msg![env; progress_status_label setHidden:true];
                     () = msg![env; size_label setHidden:false];
-                    set_label_str(env, note_label, &format!("Download failed: {error}"));
+                    set_label_str(env, note_label, &language.format(Text::DownloadFailed, &[&error]));
                     set_action_button(
                         env,
                         action_btn,
-                        "Download and Install",
+                        language.text(Text::DownloadAndInstall),
                         header_color,
                         true,
                     );
@@ -630,13 +631,13 @@ pub(super) fn run_software_update(
                         set_label_str(
                             env,
                             progress_status_label,
-                            "Estimating time remaining...",
+                            language.text(Text::EstimatingDownload),
                         );
                         () = msg![env; progress_status_label setHidden:false];
                         set_action_button(
                             env,
                             action_btn,
-                            "Downloading...",
+                            language.text(Text::Downloading),
                             disabled_grey,
                             false,
                         );
@@ -655,8 +656,8 @@ pub(super) fn run_software_update(
                 }
                 ScreenPhase::Error => {
                     phase = ScreenPhase::Checking;
-                    set_label_str(env, center_status_label, "Checking for Update...");
-                    spawn_update_check(tx.clone());
+                    set_label_str(env, center_status_label, language.text(Text::CheckingForUpdate));
+                    spawn_update_check(tx.clone(), language);
                 }
                 ScreenPhase::Checking | ScreenPhase::UpToDate | ScreenPhase::Downloading => {}
             }
@@ -698,9 +699,7 @@ fn set_action_button(
     color: id,
     enabled: bool,
 ) {
-    let ns = ns_string::from_rust_string(env, title.to_string());
-    () = msg![env; button setTitle:ns forState:UIControlStateNormal];
-    release(env, ns);
+    set_picker_button_title(env, button, title);
     () = msg![env; button setTitleColor:color forState:UIControlStateNormal];
     () = msg![env; button setEnabled:enabled];
 }
@@ -718,9 +717,9 @@ fn launch_android_apk_installer(env: &mut Environment, apk_path: &Path) {
     }
 }
 
-fn spawn_update_check(sender: mpsc::Sender<WorkerMessage>) {
+fn spawn_update_check(sender: mpsc::Sender<WorkerMessage>, language: Language) {
     std::thread::spawn(move || {
-        let result = check_for_trunk_update();
+        let result = check_for_trunk_update(language);
         let _ = sender.send(WorkerMessage::Checked(result));
     });
 }
@@ -786,7 +785,7 @@ fn normalized_local_commit() -> &'static str {
     raw.strip_suffix("-dirty").unwrap_or(raw)
 }
 
-fn check_for_trunk_update() -> Result<CheckOutcome, String> {
+fn check_for_trunk_update(language: Language) -> Result<CheckOutcome, String> {
     let repo = touchHLE_version::GITHUB_REPOSITORY.unwrap_or(DEFAULT_GITHUB_REPO);
     let commits_url = format!("https://api.github.com/repos/{repo}/commits?sha=trunk&per_page=6");
     let commits_json = fetch_github_json(&commits_url)?;
@@ -813,9 +812,7 @@ fn check_for_trunk_update() -> Result<CheckOutcome, String> {
     }
 
     // Build a readable changelog from the recent trunk commits.
-    let mut notes = String::from(
-        "This update from the trunk branch contains the latest improvements and bug fixes:\n",
-    );
+    let mut notes = language.text(Text::UpdateChanges).to_owned();
     for commit_entry in commits.iter().take(5) {
         let sha = commit_entry
             .get("sha")
@@ -827,7 +824,7 @@ fn check_for_trunk_update() -> Result<CheckOutcome, String> {
             .and_then(|c| c.get("message"))
             .and_then(Value::as_str)
             .and_then(|m| m.lines().next())
-            .unwrap_or("Update")
+            .unwrap_or(language.text(Text::Update))
             .trim();
         if !sha.is_empty() && !subject.is_empty() {
             notes.push_str(&format!("\n• {sha}: {subject}"));
@@ -1026,40 +1023,34 @@ fn format_megabytes(bytes: u64) -> String {
 }
 
 fn format_download_status(
+    language: Language,
     downloaded: u64,
     total: Option<u64>,
     started_at: Option<Instant>,
 ) -> String {
     let Some(total) = total.filter(|&t| t > 0) else {
-        return format!("{} downloaded…", format_megabytes(downloaded));
+        return language.format(Text::BytesDownloaded, &[&format_megabytes(downloaded)]);
     };
     let elapsed = started_at
         .map(|t| t.elapsed().as_secs_f64())
         .unwrap_or(0.0);
     if elapsed < 0.8 || downloaded == 0 {
-        return "Estimating time remaining...".to_string();
+        return language.text(Text::EstimatingDownload).to_owned();
     }
     let speed = downloaded as f64 / elapsed;
     let remaining_bytes = total.saturating_sub(downloaded) as f64;
     let remaining_secs = (remaining_bytes / speed.max(1.0)).ceil() as u64;
+    let downloaded = format_megabytes(downloaded);
+    let total = format_megabytes(total);
     if remaining_secs <= 1 {
-        format!(
-            "{} of {} (about 1 second remaining)",
-            format_megabytes(downloaded),
-            format_megabytes(total)
-        )
+        language.format(Text::DownloadOneSecond, &[&downloaded, &total])
     } else if remaining_secs < 60 {
-        format!(
-            "{} of {} ({remaining_secs} seconds remaining)",
-            format_megabytes(downloaded),
-            format_megabytes(total)
+        language.format(
+            Text::DownloadSeconds,
+            &[&downloaded, &total, &remaining_secs.to_string()],
         )
     } else {
         let mins = (remaining_secs + 30) / 60;
-        format!(
-            "{} of {} (about {mins} min remaining)",
-            format_megabytes(downloaded),
-            format_megabytes(total)
-        )
+        language.format(Text::DownloadMinutes, &[&downloaded, &total, &mins.to_string()])
     }
 }

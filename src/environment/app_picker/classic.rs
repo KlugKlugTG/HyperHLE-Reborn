@@ -2,11 +2,12 @@
 //! points. RETableViewManager's June 2013 Controls capture is the reference
 //! for the navigation gradient, grouped background and cell surfaces.
 use super::{
-    cg_image, id, msg, msg_class, new_label, nil, ns_string, rect, release,
+    cg_image, id, msg, msg_class, nil, ns_string, rect, release,
     rounded_rect_distance, set_view_x, ui_color, AppPickerDelegateHostObject, Environment,
     CGFloat, CGPoint, CGRect, CGSize, Image, UITextAlignmentCenter,
 };
 use crate::objc::SEL;
+use super::localization::{LocalizedViews, Text};
 use std::time::Instant;
 
 pub(super) const CELL: [u8; 3] = [247, 247, 247];
@@ -257,13 +258,10 @@ pub(super) struct SwitchTracking {
 
 pub(super) fn make_switch(
     env: &mut Environment, delegate: id, frame: CGRect, images: &SwitchImages,
-    label: &str, action: SEL, on: bool, enabled: bool,
+    localized: &mut LocalizedViews, action: SEL, on: bool, enabled: bool,
 ) -> id {
     let control: id = msg_class![env; UIControl alloc];
     let control: id = msg![env; control initWithFrame:frame];
-    let name = ns_string::from_rust_string(env, label.to_owned());
-    () = msg![env; control setAccessibilityLabel:name];
-    release(env, name);
     () = msg![env; control setSelected:on];
     () = msg![env; control setEnabled:enabled];
     let y = (frame.size.height - SWITCH_HEIGHT) / 2.0;
@@ -275,8 +273,8 @@ pub(super) fn make_switch(
     () = msg![env; strip setTag:2i32];
     let white: id = msg_class![env; UIColor whiteColor];
     let gray = rgb(env, [133, 133, 133]);
-    for (tag, text, color) in [(3, "ON", white), (4, "OFF", gray)] {
-        let label = new_label(env, rect(0.0, y, TRAVEL, SWITCH_HEIGHT), text, 16.0, true, color);
+    for (tag, text, color) in [(3, Text::SwitchOn, white), (4, Text::SwitchOff, gray)] {
+        let label = localized.label(env, rect(0.0, y, TRAVEL, SWITCH_HEIGHT), text, 16.0, true, color);
         () = msg![env; label setTextAlignment:UITextAlignmentCenter];
         etch(env, label, tag == 4);
         () = msg![env; label setTag:(tag as i32)];

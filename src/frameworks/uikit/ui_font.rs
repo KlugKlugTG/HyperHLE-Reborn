@@ -51,6 +51,14 @@ impl State {
     }
 }
 
+/// Use the mixed Latin/Arabic font only in the launcher environment.
+#[cfg(target_os = "android")]
+pub(crate) fn set_launcher_arabic_fonts(env: &mut Environment, regular: Font, bold: Font) {
+    let state = &mut env.framework_state.uikit.ui_font;
+    state.sans_regular_ar = Some(regular);
+    state.sans_bold_ar = Some(bold);
+}
+
 #[derive(Copy, Clone, Default, PartialEq, Eq, Hash)]
 enum FontKind {
     #[default]
@@ -643,7 +651,7 @@ fn is_cjk_char(c: u32) -> bool {
 /// Returns `true` if the codepoint belongs to one of the Arabic Unicode blocks.
 /// The Latin/serif/CJK fonts have no Arabic glyphs, so such text needs the
 /// Noto Sans Arabic fallback.
-fn is_arabic_char(c: u32) -> bool {
+pub(crate) fn is_arabic_char(c: u32) -> bool {
     (0x0600..=0x06FF).contains(&c) || // Arabic
     (0x0750..=0x077F).contains(&c) || // Arabic Supplement
     (0x08A0..=0x08FF).contains(&c) || // Arabic Extended-A
