@@ -197,57 +197,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (id)pathForResource:(id)name          // NSString*
                ofType:(id)extension     // NSString*
           inDirectory:(id)directory {   // NSString*
-    let path = path_for_resource_helper(env, this, name, nil, directory, extension);
-    if path != nil {
-        return path;
-    }
-    // Try preferred languages in order.
-    let langs: id = msg_class![env; NSLocale preferredLanguages];
-    let lang_count: NSUInteger = msg![env; langs count];
-    let mut unknown_codes = HashSet::new();
-    for i in 0..lang_count {
-        let lang_code: id = msg![env; langs objectAtIndex:i];
-        let lang_code_str = ns_string::to_rust_string(env, lang_code);
-        if let Some(&(_, lprojs)) = LANG_ID_TO_LANG_PROJ
-            .iter()
-            .find(|&&(code, _)| code == lang_code_str)
-        {
-            for lproj in lprojs {
-                let lproj_ns: id = ns_string::get_static_str(env, lproj);
-                let localized_path =
-                    path_for_resource_helper(env, this, name, lproj_ns, directory, extension);
-                if localized_path != nil {
-                    return localized_path;
-                }
-            }
-        } else {
-            unknown_codes.insert(lang_code_str.into_owned());
-        }
-    }
-    if !unknown_codes.is_empty() {
-        log!(
-            "TODO: language codes {:?} aren't mapped to a language name, falling back to English",
-            unknown_codes
-        );
-    }
-    // Fallback to English.
-    for lproj in ["English.lproj", "en.lproj"] {
-        let lproj_ns: id = ns_string::get_static_str(env, lproj);
-        let path = path_for_resource_helper(env, this, name, lproj_ns, directory, extension);
-        if path != nil {
-            return path;
-        }
-    }
-    // Base.lproj is Apple's Base internationalization fallback used by
-    // storyboards and other resources that don't have a per-language copy.
-    {
-        let lproj_ns: id = ns_string::get_static_str(env, "Base.lproj");
-        let path = path_for_resource_helper(env, this, name, lproj_ns, directory, extension);
-        if path != nil {
-            return path;
-        }
-    }
-    nil
+    path_for_resource(env, this, name, directory, extension)
 }
 
 + (id)allBundles {
@@ -661,57 +611,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)pathForResource:(id)name          // NSString*
                ofType:(id)extension     // NSString*
           inDirectory:(id)directory {   // NSString*
-    let path = path_for_resource_helper(env, this, name, nil, directory, extension);
-    if path != nil {
-        return path;
-    }
-    // Try preferred languages in order.
-    let langs: id = msg_class![env; NSLocale preferredLanguages];
-    let lang_count: NSUInteger = msg![env; langs count];
-    let mut unknown_codes = HashSet::new();
-    for i in 0..lang_count {
-        let lang_code: id = msg![env; langs objectAtIndex:i];
-        let lang_code_str = ns_string::to_rust_string(env, lang_code);
-        if let Some(&(_, lprojs)) = LANG_ID_TO_LANG_PROJ
-            .iter()
-            .find(|&&(code, _)| code == lang_code_str)
-        {
-            for lproj in lprojs {
-                let lproj_ns: id = ns_string::get_static_str(env, lproj);
-                let localized_path =
-                    path_for_resource_helper(env, this, name, lproj_ns, directory, extension);
-                if localized_path != nil {
-                    return localized_path;
-                }
-            }
-        } else {
-            unknown_codes.insert(lang_code_str.into_owned());
-        }
-    }
-    if !unknown_codes.is_empty() {
-        log!(
-            "TODO: language codes {:?} aren't mapped to a language name, falling back to English",
-            unknown_codes
-        );
-    }
-    // Fallback to English.
-    for lproj in ["English.lproj", "en.lproj"] {
-        let lproj_ns: id = ns_string::get_static_str(env, lproj);
-        let path = path_for_resource_helper(env, this, name, lproj_ns, directory, extension);
-        if path != nil {
-            return path;
-        }
-    }
-    // Base.lproj is Apple's Base internationalization fallback used by
-    // storyboards and other resources that don't have a per-language copy.
-    {
-        let lproj_ns: id = ns_string::get_static_str(env, "Base.lproj");
-        let path = path_for_resource_helper(env, this, name, lproj_ns, directory, extension);
-        if path != nil {
-            return path;
-        }
-    }
-    nil
+    path_for_resource(env, this, name, directory, extension)
 }
 
 - (id)pathForResource:(id)name        // NSString*
@@ -1070,9 +970,68 @@ fn localized_info_dictionary(env: &mut Environment, bundle: id) -> id {
     autorelease(env, merged)
 }
 
-// =========================================================================
-// MARK: - path_for_resource_helper
-// =========================================================================
+fn path_for_resource(
+    env: &mut Environment,
+    bundle: id,
+    name: id,
+    directory: id,
+    extension: id,
+) -> id {
+    if name == nil {
+        return nil;
+    }
+    let path = path_for_resource_helper(env, bundle, name, nil, directory, extension);
+    if path != nil {
+        return path;
+    }
+    // Try preferred languages in order.
+    let langs: id = msg_class![env; NSLocale preferredLanguages];
+    let lang_count: NSUInteger = msg![env; langs count];
+    let mut unknown_codes = HashSet::new();
+    for i in 0..lang_count {
+        let lang_code: id = msg![env; langs objectAtIndex:i];
+        let lang_code_str = ns_string::to_rust_string(env, lang_code);
+        if let Some(&(_, lprojs)) = LANG_ID_TO_LANG_PROJ
+            .iter()
+            .find(|&&(code, _)| code == lang_code_str)
+        {
+            for lproj in lprojs {
+                let lproj_ns: id = ns_string::get_static_str(env, lproj);
+                let localized_path =
+                    path_for_resource_helper(env, bundle, name, lproj_ns, directory, extension);
+                if localized_path != nil {
+                    return localized_path;
+                }
+            }
+        } else {
+            unknown_codes.insert(lang_code_str.into_owned());
+        }
+    }
+    if !unknown_codes.is_empty() {
+        log!(
+            "TODO: language codes {:?} aren't mapped to a language name, falling back to English",
+            unknown_codes
+        );
+    }
+    // Fallback to English.
+    for lproj in ["English.lproj", "en.lproj"] {
+        let lproj_ns: id = ns_string::get_static_str(env, lproj);
+        let path = path_for_resource_helper(env, bundle, name, lproj_ns, directory, extension);
+        if path != nil {
+            return path;
+        }
+    }
+    // Base.lproj is Apple's Base internationalization fallback used by
+    // storyboards and other resources that don't have a per-language copy.
+    {
+        let lproj_ns: id = ns_string::get_static_str(env, "Base.lproj");
+        let path = path_for_resource_helper(env, bundle, name, lproj_ns, directory, extension);
+        if path != nil {
+            return path;
+        }
+    }
+    find_unqualified_resource(env, bundle, name, directory, extension)
+}
 
 fn path_for_resource_helper(
     env: &mut Environment,
@@ -1207,71 +1166,59 @@ fn path_for_resource_helper(
         return data_path;
     }
 
-    // Case-insensitive fallback: scan the parent directory.
-    let path_str = ns_string::to_rust_string(env, path);
-    let rust_path = std::path::Path::new(path_str.as_ref());
-    if let (Some(parent), Some(file_name)) = (rust_path.parent(), rust_path.file_name()) {
-        let parent_str = parent.to_str().unwrap_or("");
-        let target_name = file_name.to_str().unwrap_or("").to_lowercase();
-        let parent_guest = crate::fs::GuestPath::new(parent_str);
-        // Collect all entries first so env.fs borrow is dropped before we call
-        // from_rust_string (which needs a mutable borrow on env).
-        let found: Option<String> = env.fs.enumerate(parent_guest).ok().and_then(|mut entries| {
-            entries
-                .find(|e| e.to_lowercase() == target_name)
-                .map(|e| format!("{}/{}", parent_str, e))
-        });
-        if let Some(full) = found {
-            return ns_string::from_rust_string(env, full);
-        }
-    }
+    nil
+}
 
-    // Last-resort fallback: scan the whole bundle tree for a file whose
-    // name matches case-insensitively. Some middleware (e.g. ObjectAL's
-    // `+[OALTools urlForPath:]`, which resolves bare effect filenames
-    // via `pathForResource:ofType:`) ships assets in bundle
-    // subdirectories; the strict NSBundle lookups above miss them and
-    // the guest then floods the log with "Could not find full path of
-    // file …" errors and plays no sound. Reached only when every
-    // stricter lookup has failed.
-    if let Some(file_name) = rust_path.file_name() {
-        let wanted = file_name.to_str().unwrap_or("").to_lowercase();
-        if !wanted.is_empty() {
-            let root: id = msg![env; bundle resourcePath];
-            let root_str = ns_string::to_rust_string(env, root);
-            let mut stack: Vec<String> = Vec::new();
-            if !root_str.is_empty() {
-                stack.push(root_str.into_owned());
-            }
-            let mut visited_dirs = 0usize;
-            while let Some(dir) = stack.pop() {
-                if visited_dirs >= 1000 {
-                    break;
+/// Some audio middleware looks up bare filenames for assets stored in
+/// subdirectories. Only use the recursive search for an unqualified name
+/// after the normal bundle and localization lookups have failed.
+fn find_unqualified_resource(
+    env: &mut Environment,
+    bundle: id,
+    name: id,
+    directory: id,
+    extension: id,
+) -> id {
+    if directory != nil && !ns_string::to_rust_string(env, directory).is_empty() {
+        return nil;
+    }
+    let name = ns_string::to_rust_string(env, name);
+    let extension = (extension != nil).then(|| ns_string::to_rust_string(env, extension));
+    let extension = extension.as_deref().unwrap_or("");
+    if name.contains('/') || extension.contains('/') {
+        return nil;
+    }
+    let wanted = if extension.is_empty() {
+        name.to_lowercase()
+    } else {
+        format!("{name}.{extension}").to_lowercase()
+    };
+    let root: id = msg![env; bundle resourcePath];
+    let mut pending = vec![ns_string::to_rust_string(env, root).into_owned()];
+    let mut found = None;
+
+    for _ in 0..1000 {
+        let Some(directory) = pending.pop() else {
+            return found.map_or(nil, |path| {
+                let string = ns_string::from_rust_string(env, path);
+                autorelease(env, string)
+            });
+        };
+        let Ok(entries) = env
+            .fs
+            .enumerate_with_types(crate::fs::GuestPath::new(&directory))
+        else {
+            continue;
+        };
+        for (entry, kind) in entries {
+            if matches!(kind, crate::fs::FsNodeType::Directory) {
+                pending.push(format!("{directory}/{entry}"));
+            } else if entry.to_lowercase() == wanted {
+                // A bare filename cannot identify one of several matches.
+                if found.is_some() {
+                    return nil;
                 }
-                visited_dirs += 1;
-                let Ok(entries) =
-                    env.fs.enumerate_with_types(crate::fs::GuestPath::new(&dir))
-                else {
-                    continue;
-                };
-                // Collect first so the env.fs borrow ends before we
-                // recurse into ns_string / msg!.
-                let entries: Vec<(String, bool)> = entries
-                    .map(|(name, ty)| {
-                        (
-                            name.to_owned(),
-                            matches!(ty, crate::fs::FsNodeType::Directory),
-                        )
-                    })
-                    .collect();
-                for (entry, is_dir) in entries {
-                    let full = format!("{}/{}", dir, entry);
-                    if is_dir {
-                        stack.push(full);
-                    } else if entry.to_lowercase() == wanted {
-                        return ns_string::from_rust_string(env, full);
-                    }
-                }
+                found = Some(format!("{directory}/{entry}"));
             }
         }
     }
