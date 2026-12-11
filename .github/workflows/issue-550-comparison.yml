@@ -1,4 +1,4 @@
-name: Issue 550 comparison baseline
+name: Issue 550 comparison gameplay
 
 on:
   push:
@@ -17,9 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: papa-pear
-            url: https://archive.org/download/papapearsaga1ios/PapaPearSaga%201.0.ipa
-            sha1: be4b37e55cc5c3f460d7fc619c0c6489b395db7c
+          - name: wispin
+            url: https://archive.org/download/iOSObscura/iPhoneOS%203/9X8UEF6RBG.com.GrumpyFace.Wispin/Wispin-(9X8UEF6RBG.com.GrumpyFace.Wispin)-006-(iOS_3.0)-222e7a928fabff32213d8ad6d16f0196.ipa
           - name: pet-rescue
             url: https://archive.org/download/Pet_Rescue_Saga_1.41.0_ios_5.0/Pet_Rescue_Saga_1.41.0_ios_5.0.ipa
             sha1: 565363b446aeb176ad79cbe47a8ca22bae4274d0
@@ -28,6 +27,7 @@ jobs:
             sha1: 3a38861778d0fd25ccba0305cca08313c2335d25
     name: ${{ matrix.name }}
     env:
+      GAME: ${{ matrix.name }}
       GAME_URL: ${{ matrix.url }}
       GAME_SHA1: ${{ matrix.sha1 }}
       TOUCHHLE_TRACE_GUEST_THREADS: '1'
@@ -42,8 +42,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 48825582021
-          name: HyperHLE_Linux_x86_64
+          run-id: 48840938243
+          name: issue-550-emulator
           path: emulator
       - name: Install display tools and fetch the IPA
         run: |
@@ -52,15 +52,22 @@ jobs:
           curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
             "$GAME_URL" \
             -o "$RUNNER_TEMP/game.ipa"
-          sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+          if [[ -n "$GAME_SHA1" ]]; then
+            sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+          fi
           ls -la emulator
           chmod +x emulator/HyperHLE
-      - name: Capture and profile the first 20 seconds
+      - name: Replay games and capture resulting screens
         run: |
+          case "$GAME" in
+            wispin) steps=(--step '4:-' --step '20:0.69,0.48' --step '6:0.33,0.39' --step '15:-') ;;
+            pet-rescue) steps=(--step '4:-' --step '20:0.5,0.61' --step '15:-') ;;
+            *) steps=(--step '4:-' --step '20:-' --step '30:-') ;;
+          esac
           xvfb-run -a -s '-screen 0 1024x768x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
               --exe emulator/HyperHLE --cwd emulator --out results \
-              --step '4:-' --step '10:-' --step '15:-' --final-wait 5 \
+              "${steps[@]}" --final-wait 5 \
               --require-frame-content --require-eagl-frames \
               -- --no-error-popup --overlay=off --trace-gl-errors
       - name: Summarize guest diagnostics
@@ -76,5 +83,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-550-baseline-${{ matrix.name }}
+          name: issue-550-comparison-${{ matrix.name }}
           path: results/
