@@ -1,0 +1,103 @@
+name: Android display follow-up probes
+on:
+  push:
+    branches: [ci/android-display-probes]
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: The Android APK build to replay
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  ready:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CANDIDATE: ${{ inputs.candidate || '48896780537' }}
+    outputs:
+      candidate: ${{ steps.artifact.outputs.candidate }}
+    steps:
+    - id: artifact
+      name: Wait for the diagnostic APK
+      run: |
+        for attempt in {1..120}; do
+          if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE/artifacts" --jq '.artifacts[].name' | grep -Fx android-display-apk; then
+            echo "candidate=$CANDIDATE" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sleep 10
+        done
+        exit 1
+  games:
+    needs: ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { game: hill-climb-early, mode: version-1-3, options: "--gles1=gles1_on_gles2", size: 640x1280 }
+        - { game: hill-climb, mode: default-backend, options: "", size: 640x1280 }
+        - { game: angry-birds-hd, mode: readback, options: "--gles1=gles1_on_gles2 --present-mode=readback", size: 640x1280 }
+        - { game: angry-birds-hd, mode: composition, options: "--gles1=gles1_on_gles2 --force-composition", size: 640x1280 }
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v8
+      with:
+        name: android-display-apk
+        path: candidate
+        run-id: ${{ needs.ready.outputs.candidate }}
+        github-token: ${{ github.token }}
+    - uses: actions/download-artifact@v8
+      with:
+        name: android-display-apk
+        path: baseline
+        run-id: '48891521955'
+        github-token: ${{ github.token }}
+    - name: Enable KVM and download the fixture
+      env:
+        GAME: ${{ matrix.game }}
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+          sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+        ls -l /dev/kvm
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq aria2 python3-pil
+        python3 dev-scripts/compatibility/prepare-android-display.py "$GAME"
+    - name: Capture the Android window and game frames
+      uses: reactivecircus/android-emulator-runner@v2
+      env:
+        GAME: ${{ matrix.game }}
+        PROFILE: ${{ matrix.mode }}
+        SCREEN_SIZE: ${{ matrix.size }}
+        GUEST_OPTIONS: ${{ matrix.options }}
+      with:
+        api-level: 30
+        arch: x86_64
+        target: google_apis
+        ram-size: 3072M
+        disk-size: 4096M
+        emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+        disable-animations: true
+        script: |
+          result=0
+          if [ "$GAME" = hill-climb-early ]; then
+            bash dev-scripts/compatibility/capture-android-display.sh before baseline/HyperHLE-Reborn.apk || result=$?
+          fi
+          bash dev-scripts/compatibility/capture-android-display.sh after candidate/HyperHLE-Reborn.apk || result=$?
+          exit "$result"
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: android-probe-${{ matrix.game }}-${{ matrix.mode }}
+        path: results/
+        if-no-files-found: error

@@ -13,6 +13,7 @@ game_id = sys.argv[1]
 fixtures = {game["id"]: game for game in json.loads(
     (runner.ROOT / "dev-scripts/compatibility/games.json").read_text())}
 fixtures.update({
+    "hill-climb-early": {"url": "https://archive.org/download/com.fingersoft.hillclimbracing-ios4.3-clutch-2.0.4_version1.3.0/com.fingersoft.hillclimbracing-iOS4.3-%28Clutch-2.0.4%29_%28Version1.3.0%29_%2832-Bit%29.ipa"},
     "hill-climb": {"url": "https://archive.org/download/seychells-big-mega-.ipa-collection-ios-apps-and-games/iPad%204th%20gen%20Black%20A1460%20Wi-Fi%20+%20Cellular%2032GB%20iOS%207.1.1%20Apps%20.ipa%20Collection/Cracked/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa"},
     "rollercoaster": {"url": "https://archive.org/download/Over700iOSGames/3D%20Rollercoaster%20Rush%20-%20New%20York.ipa"},
 })

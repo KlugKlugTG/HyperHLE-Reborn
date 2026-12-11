@@ -40,6 +40,7 @@ adb shell am start -W -n "$component"
 
 aspect=1.5
 case "$GAME:$revision" in
+  hill-climb-early:*) steps=(--step '5:-' --step '23:-' --step '6:-') ;;
   hill-climb:before) steps=(--step '5:-' --step '18:-' --step '8:-') ;;
   hill-climb:after) steps=(--step '5:-' --step '18:0.81,0.74' --step '6:0.81,0.74' --step '6:0.81,0.74' --step '4:-') ;;
   rollercoaster:*) steps=(--step '8:0.5,0.5' --step '65:0.78,0.59' --step '8:0.78,0.60' --step '8:-') ;;
@@ -51,6 +52,7 @@ esac
 python3 dev-scripts/ai-tap-sequence.py --android "$package" --out "$out" --viewport-aspect "$aspect" \
   "${steps[@]}" --final-wait 6 | tee "$out/driver.log"
 adb logcat -d -s 'SDL/APP:*' > "$out/emulator.log"
+adb shell dumpsys SurfaceFlinger > "$out/surfaceflinger.txt"
 adb shell wm size > "$out/surface.txt"
 adb shell dumpsys window displays | grep -E 'mCurrentFocus|mDisplayRotation|DisplayInfo|mDisplayFrames|appBounds' >> "$out/surface.txt"
 grep -m5 -F "$bundle_id" "$out/emulator.log"
@@ -72,7 +74,7 @@ for im in (before_tap, after_tap):
 if game == "hill-climb":
     width, height = after_tap.size
     assert (width > height) == (revision == "after"), f"Unexpected display rotation in {out}: {after_tap.size}"
-if game != "hill-climb" or revision == "after":
+if game != "hill-climb-early" and (game != "hill-climb" or revision == "after"):
     assert "TOUCH-END" in (out / "emulator.log").read_text(errors="replace"), "Tap did not reach the guest"
     if before_tap.size == after_tap.size:
         assert ImageChops.difference(before_tap, after_tap).getbbox(), "Capture is unchanged after taps"
