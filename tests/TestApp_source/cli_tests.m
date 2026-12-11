@@ -32,6 +32,7 @@
 #include <mach/thread_info.h>
 #include <malloc/malloc.h>
 #include <math.h>
+#include <poll.h>
 #include <pthread.h>
 #include <semaphore.h>
 #include <setjmp.h>
@@ -44,6 +45,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <sys/time.h>
@@ -3636,6 +3638,71 @@ int test_signal_while_waiting_for_condition() {
     return 5;
   signal(SIGUSR1, SIG_DFL);
   signal(SIGUSR2, SIG_DFL);
+  return 0;
+}
+
+int test_local_socketpair_stream() {
+  int pair[2];
+  char buffer[4] = {0};
+  const char data[] = "pair";
+  if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0)
+    return 1;
+  int alias = dup(pair[0]);
+  if (alias < 0 || close(pair[0]) != 0)
+    return 2;
+
+  struct pollfd waiting = {pair[1], POLLIN, 0};
+  if (fcntl(pair[1], F_SETFL, O_NONBLOCK) != 0 ||
+      read(pair[1], buffer, sizeof(buffer)) != -1 || errno != EAGAIN ||
+      poll(&waiting, 1, 0) != 0)
+    return 3;
+  if (write(alias, data, sizeof(buffer)) != sizeof(buffer) ||
+      poll(&waiting, 1, 0) != 1 || !(waiting.revents & POLLIN))
+    return 4;
+
+  fd_set readers;
+  FD_ZERO(&readers);
+  FD_SET(pair[1], &readers);
+  struct timeval timeout = {0, 0};
+  if (select(pair[1] + 1, &readers, NULL, NULL, &timeout) != 1 ||
+      !FD_ISSET(pair[1], &readers))
+    return 5;
+  if (recv(pair[1], buffer, sizeof(buffer), MSG_PEEK) != sizeof(buffer) ||
+      memcmp(buffer, data, sizeof(buffer)) != 0 ||
+      read(pair[1], buffer, sizeof(buffer)) != sizeof(buffer))
+    return 6;
+
+  struct sockaddr address;
+  socklen_t address_length = sizeof(address);
+  if (getpeername(alias, &address, &address_length) != 0 ||
+      address.sa_family != AF_UNIX || address_length < 2)
+    return 7;
+  if (shutdown(alias, SHUT_WR) != 0 || read(pair[1], buffer, 1) != 0 ||
+      send(pair[1], "x", 1, 0) != 1 || read(alias, buffer, 1) != 1 ||
+      buffer[0] != 'x')
+    return 8;
+  if (close(pair[1]) != 0)
+    return 9;
+  int no_signal = 1;
+  if (setsockopt(alias, SOL_SOCKET, SO_NOSIGPIPE, &no_signal,
+                 sizeof(no_signal)) != 0 ||
+      send(alias, "x", 1, 0) != -1 || errno != EPIPE || close(alias) != 0)
+    return 10;
+  return 0;
+}
+
+int test_local_socketpair_datagram() {
+  int pair[2];
+  char buffer[4] = {0};
+  if (socketpair(AF_UNIX, SOCK_DGRAM, 0, pair) != 0)
+    return 1;
+  if (send(pair[0], "123", 3, 0) != 3 || send(pair[0], "Z", 1, 0) != 1)
+    return 2;
+  if (recv(pair[1], buffer, 1, 0) != 1 || buffer[0] != '1' ||
+      recv(pair[1], buffer, sizeof(buffer), 0) != 1 || buffer[0] != 'Z')
+    return 3;
+  if (close(pair[0]) != 0 || close(pair[1]) != 0)
+    return 4;
   return 0;
 }
 
@@ -8818,6 +8885,8 @@ struct {
     FUNC_DEF(test_guest_priority),
     FUNC_DEF(test_sigsuspend),
     FUNC_DEF(test_signal_while_waiting_for_condition),
+    FUNC_DEF(test_local_socketpair_stream),
+    FUNC_DEF(test_local_socketpair_datagram),
     FUNC_DEF(test_pthread_static_tls),
     FUNC_DEF(test_pthread_dynamic_tls),
     FUNC_DEF(test_cpp_virtual_inheritance),
