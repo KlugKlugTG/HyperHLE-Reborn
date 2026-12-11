@@ -6,10 +6,10 @@
 //! The `NSScanner` class.
 
 use crate::frameworks::foundation::ns_string::{
-    from_u16_vec, to_rust_string, NSCaseInsensitiveSearch,
+    floating_point_prefix, from_u16_vec, to_rust_string, NSCaseInsensitiveSearch,
 };
 use crate::frameworks::foundation::{unichar, NSInteger, NSNotFound, NSRange, NSUInteger};
-use crate::mem::MutPtr;
+use crate::mem::{MutPtr, SafeWrite};
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr,
@@ -407,96 +407,38 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)scanFloat:(MutPtr<f32>)result {
-    skip_characters(env, this);
-
-    let NSScannerHostObject { to_be_skipped, string, len, pos, case_sensitive } = std::mem::take(env.objc.borrow_mut::<NSScannerHostObject>(this));
-    let left: id = msg![env; string substringFromIndex:pos];
-    if left == nil {
-        *env.objc.borrow_mut::<NSScannerHostObject>(this) = NSScannerHostObject { to_be_skipped, string, len, pos, case_sensitive };
-        return false;
-    }
-
-    let st = to_rust_string(env, left);
-    let mut cutoff = 0;
-    let mut seen_dot = false;
-    let mut seen_digit = false;
-
-    for (i, c) in st.char_indices() {
-        if c.is_ascii_digit() {
-            seen_digit = true;
-            cutoff = i + 1;
-        } else if c == '.' && !seen_dot {
-            seen_dot = true;
-            cutoff = i + 1;
-        } else if (c == '-' || c == '+') && i == 0 {
-            cutoff = i + 1;
-        } else {
-            break;
-        }
-    }
-
-    if !seen_digit {
-        log_dbg!("scanFloat: no valid float found for '{}'", st);
-        *env.objc.borrow_mut::<NSScannerHostObject>(this) = NSScannerHostObject { to_be_skipped, string, len, pos, case_sensitive };
-        return false;
-    }
-
-    if !result.is_null() {
-        let res: f32 = st[..cutoff].parse().unwrap_or(0.0);
-        log_dbg!("scanFloat: from '{}' -> {}", st, res);
-        env.mem.write(result, res);
-    }
-
-    *env.objc.borrow_mut::<NSScannerHostObject>(this) = NSScannerHostObject { to_be_skipped, string, len, case_sensitive, pos: pos + cutoff as NSUInteger };
-    true
+    scan_floating_point(env, this, result)
 }
 
 - (bool)scanDouble:(MutPtr<f64>)result {
-    skip_characters(env, this);
-
-    let NSScannerHostObject { to_be_skipped, string, len, pos, case_sensitive } = std::mem::take(env.objc.borrow_mut::<NSScannerHostObject>(this));
-    let left: id = msg![env; string substringFromIndex:pos];
-    if left == nil {
-        *env.objc.borrow_mut::<NSScannerHostObject>(this) = NSScannerHostObject { to_be_skipped, string, len, pos, case_sensitive };
-        return false;
-    }
-
-    let st = to_rust_string(env, left);
-    let mut cutoff = 0;
-    let mut seen_dot = false;
-    let mut seen_digit = false;
-
-    for (i, c) in st.char_indices() {
-        if c.is_ascii_digit() {
-            seen_digit = true;
-            cutoff = i + 1;
-        } else if c == '.' && !seen_dot {
-            seen_dot = true;
-            cutoff = i + 1;
-        } else if (c == '-' || c == '+') && i == 0 {
-            cutoff = i + 1;
-        } else {
-            break;
-        }
-    }
-
-    if !seen_digit {
-        *env.objc.borrow_mut::<NSScannerHostObject>(this) = NSScannerHostObject { to_be_skipped, string, len, pos, case_sensitive };
-        return false;
-    }
-
-    if !result.is_null() {
-        let res: f64 = st[..cutoff].parse().unwrap_or(0.0);
-        env.mem.write(result, res);
-    }
-
-    *env.objc.borrow_mut::<NSScannerHostObject>(this) = NSScannerHostObject { to_be_skipped, string, len, case_sensitive, pos: pos + cutoff as NSUInteger };
-    true
+    scan_floating_point(env, this, result)
 }
 
 @end
 
 };
+
+fn scan_floating_point<F: SafeWrite + std::str::FromStr + Default>(
+    env: &mut Environment,
+    scanner: id,
+    result: MutPtr<F>,
+) -> bool {
+    skip_characters(env, scanner);
+    let &NSScannerHostObject { string, pos, .. } = env.objc.borrow(scanner);
+    let left: id = msg![env; string substringFromIndex:pos];
+    if left == nil {
+        return false;
+    }
+    let left = to_rust_string(env, left);
+    let Some(prefix) = floating_point_prefix(&left) else {
+        return false;
+    };
+    if !result.is_null() {
+        env.mem.write(result, prefix.parse().unwrap_or_default());
+    }
+    env.objc.borrow_mut::<NSScannerHostObject>(scanner).pos = pos + prefix.len() as NSUInteger;
+    true
+}
 
 // Helper functions, skips characters from `charactersToBeSkipped` set
 fn skip_characters(env: &mut Environment, scanner: id) {
