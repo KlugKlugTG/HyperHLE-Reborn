@@ -71,8 +71,12 @@ const SO_LINGER: i32 = 0x80;
 const SO_SNDBUF: i32 = 0x1001;
 const SO_RCVBUF: i32 = 0x1002;
 const SO_NOSIGPIPE: i32 = 0x1022;
+// Darwin's sys/socket.h message flags.
+const MSG_OOB: i32 = 0x1;
+const MSG_PEEK: i32 = 0x2;
+const MSG_WAITALL: i32 = 0x40;
 const MSG_DONTWAIT: i32 = 0x80;
-const MSG_NOSIGNAL: i32 = 0x800;
+const MSG_NOSIGNAL: i32 = 0x80000;
 
 #[derive(Copy, Clone, Debug)]
 #[repr(C, packed)]
@@ -1802,8 +1806,6 @@ fn recvfrom(
 
     // MSG_PEEK and MSG_DONTWAIT are handled below; MSG_WAITALL is currently a
     // no-op and MSG_NOSIGNAL is unnecessary because we never raise SIGPIPE.
-    const MSG_PEEK: i32 = 0x1;
-    const MSG_WAITALL: i32 = 0x40;
     let peek = flags & MSG_PEEK != 0;
     let nonblocking = is_nonblocking(env, socket);
     let ignored = flags & !(MSG_PEEK | MSG_DONTWAIT | MSG_WAITALL | MSG_NOSIGNAL);
@@ -1885,7 +1887,6 @@ fn send(
     // MSG_NOSIGNAL is a no-op here (we never raise SIGPIPE) and MSG_DONTWAIT
     // matches our always-non-blocking host sockets. MSG_OOB is genuinely
     // unsupported; ignore it with a warning rather than crashing.
-    const MSG_OOB: i32 = 0x4;
     if flags & MSG_OOB != 0 {
         log!(
             "Warning: send({}, ...) ignoring unsupported MSG_OOB flag",
