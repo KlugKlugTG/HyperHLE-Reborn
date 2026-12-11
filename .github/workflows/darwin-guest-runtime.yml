@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {revision: final, run: '48881650118', game: gorebox}
-          - {revision: final, run: '48881650118', game: wispin}
-          - {revision: final, run: '48881650118', game: rolando}
-          - {revision: final, run: '48881650118', game: thor}
+          - {revision: final, run: '48883822731', game: gorebox}
+          - {revision: final, run: '48883822731', game: wispin}
+          - {revision: final, run: '48883822731', game: rolando}
+          - {revision: final, run: '48883822731', game: thor}
     env:
       GH_REPO: ${{ github.repository }}
       GAME: ${{ matrix.game }}
@@ -57,7 +57,7 @@ jobs:
           if [[ "$GAME" == gorebox ]]; then
             jq '. += [{
               id: "gorebox", release: "ci-runtime-gorebox-20261211",
-              asset: "GoreBox.3.fps.edition.ipa", steps: ["0:-","50:-","65:-","65:0.124,0.947","8:0.080,0.281","25:-","45:-","45:-"]
+              asset: "GoreBox.3.fps.edition.ipa", steps: ["0:-","30:-","40:-","65:-","45:0.124,0.947","8:0.080,0.281","25:-","45:-","45:-"]
             }]' dev-scripts/compatibility/games.json > "$RUNNER_TEMP/games.json"
             cp "$RUNNER_TEMP/games.json" dev-scripts/compatibility/games.json
             sed -i 's/"300s"/"390s"/' dev-scripts/compatibility/run-game.py
@@ -105,7 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ddcab48736a097705b370788c18d63b8e14e9dd0
+          ref: 345a3fc50f60749eccefeb4b8d53a5fe48c05351
           submodules: recursive
           persist-credentials: false
       - name: Install build dependencies
