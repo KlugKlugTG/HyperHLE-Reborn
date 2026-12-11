@@ -16,6 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
+    outputs:
+      packaged: ${{ steps.binary.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,6 +47,7 @@ jobs:
       - name: Package the candidate
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE
       - uses: actions/upload-artifact@v4
+        id: binary
         with:
           name: issue-554-emulator
           path: dev-scripts/HyperHLE_linux_bundle/
@@ -65,21 +68,29 @@ jobs:
 
   replay:
     needs: build
+    if: ${{ !cancelled() && needs.build.outputs.packaged == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     strategy:
       fail-fast: false
       matrix:
         include:
+          - game: returns-v1.0
+            url: https://archive.org/download/ios_2_ipa/A4ER_v1.0_os221.ipa
+            sha1: 8fd9596fac0996ac460448ec9eaa7c1a268b08ca
           - game: returns-v1.1.2
-            file: A4ER_v1.1.2_os221.ipa
+            url: https://archive.org/download/ios_2_ipa/A4ER_v1.1.2_os221.ipa
             sha1: b292a9fd147322f01e7a6a4fab2cca2fff95db37
           - game: alive-4-ever
-            file: Alive4ever_v1.0.3_os221.ipa
+            url: https://archive.org/download/ios_2_ipa/Alive4ever_v1.0.3_os221.ipa
             sha1: ab61a6ea256da323a3f5e13b74157f89d9d1515b
+          - game: wispin
+            url: https://archive.org/download/iOSObscura/iPhoneOS%203/9X8UEF6RBG.com.GrumpyFace.Wispin/Wispin-(9X8UEF6RBG.com.GrumpyFace.Wispin)-006-(iOS_3.0)-222e7a928fabff32213d8ad6d16f0196.ipa
+          - game: fargoal
+            url: https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa
     env:
       GAME: ${{ matrix.game }}
-      GAME_FILE: ${{ matrix.file }}
+      GAME_URL: ${{ matrix.url }}
       GAME_SHA1: ${{ matrix.sha1 }}
       TOUCHHLE_TRACE_MSGS: '1'
       TOUCHHLE_FRAME_TIMES: '1'
@@ -94,17 +105,45 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
           curl -fsSL --retry 3 --max-time 240 \
-            "https://archive.org/download/ios_2_ipa/$GAME_FILE" -o "$RUNNER_TEMP/game.ipa"
-          sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+            "$GAME_URL" -o "$RUNNER_TEMP/game.ipa"
+          if [[ -n "$GAME_SHA1" ]]; then
+            sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+          fi
           chmod +x emulator/HyperHLE
       - name: Replay using the tap tool
         run: |
+          options=()
+          case "$GAME" in
+            returns-*)
+              steps=(
+                --step '10:0.50,0.77' --step '3:0.59,0.60'
+                --step '6:0.50,0.50' --step '8:0.50,0.50'
+                --step '9:0.84,0.85' --step '6:0.87,0.93'
+                --step '10:0.50,0.48' --step '6:-'
+                --step '4:0.15,0.77>0.29,0.62@0.9'
+              )
+              options=(--landscape-left)
+              ;;
+            alive-4-ever)
+              steps=(--step '1:-' --step '16:-' --step '12:-')
+              options=(--landscape-left)
+              ;;
+            wispin)
+              steps=(--step '5:-' --step '20:0.69,0.48' --step '5:-')
+              ;;
+            fargoal)
+              steps=(--step '8:-' --step '24:-' --step '5:0.50,0.50' --step '6:-')
+              ;;
+          esac
           xvfb-run -a -s '-screen 0 1024x768x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
               --exe emulator/HyperHLE --cwd emulator --out results \
-              --step '1:-' --step '14:-' --step '13:-' --final-wait 8 \
-              --require-nonblack-frame --require-eagl-frames \
-              -- --no-error-popup --overlay=off --landscape-left
+              "${steps[@]}" --final-wait 5 --require-frame-content --require-eagl-frames \
+              -- --no-error-popup --overlay=off "${options[@]}"
+          if [[ "$GAME" == returns-* ]]; then
+            grep -Fm 1 '[GameSceneController loadResources]' results/emulator.log
+            grep -Fm 1 '[GameSceneController useScene:]' results/emulator.log
+          fi
       - name: Summarize guest diagnostics
         if: always()
         run: |
