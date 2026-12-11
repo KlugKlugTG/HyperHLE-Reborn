@@ -74,24 +74,20 @@ jobs:
               return bytes.fromhex(command(f'm{address:x},{size:x}'))
 
           checkpoints = {
-              0x1b7d4: ('update flags', 1),
-              0x176b2: ('load checks existing loading screen', 1),
-              0x176d6: ('load advances', 1),
-              0x1804e: ('start second load stage', 1),
-              0x1b5c4: ('app resumes', 1),
-              0x1bd90: ('app notified to recreate GL context', 1),
-              0x1a92e: ('recreate waits for loading screen', 1),
-              0x1b7de: ('update enters recreation path', 1),
-              0x1363e4: ('resize from layer', 1),
-              0x133f58: ('view becomes active', 1),
-              0x1b95e: ('normal update advances loading screen', 1),
+              0x176b2: 'load consults splash',
+              0x1b962: 'update advanced splash',
+              0x1804e: 'start second load stage',
+              0x9d2bc: 'splash receives a cutscene transition',
           }
           restore = {}
-          for address, label in checkpoints.items():
+
+          def arm(address):
               restore[address] = memory(address, 2)
-              written = command(f'M{address:x},2:00be')
-              if written != 'OK':
-                  raise RuntimeError(f'{label}: {written}')
+              assert command(f'M{address:x},2:00be') == 'OK'
+
+          for address in checkpoints:
+              arm(address)
+          samples = 0
           print('Armed checkpoints', flush=True)
           next_command = 'c'
           try:
@@ -104,22 +100,27 @@ jobs:
                   if addr not in restore:
                       print(f'Unexpected stop {status} at {addr:#x} regs={[hex(r) for r in regs]}', flush=True)
                       break
-                  label, left = checkpoints[addr]
-                  print(f'{label} pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
-                  if addr == 0x1b7d4:
-                      print(f'  app flags={memory(regs[4] + 0x3c8, 20).hex()}', flush=True)
-                  if addr == 0x176b2 and regs[4]:
-                      print(f'  splash phase={memory(regs[4] + 0x1c, 4).hex()}', flush=True)
-                  original = restore[addr].hex()
+                  print(f'{checkpoints[addr]} pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
+                  original = restore.pop(addr).hex()
                   assert command(f'M{addr:x},2:{original}') == 'OK'
-                  if left > 1:
-                      checkpoints[addr] = (label, left - 1)
-                      assert command(f's{addr | 1:x}') == 'S05'
-                      assert command(f'M{addr:x},2:00be') == 'OK'
-                      next_command = 'c'
+                  if addr == 0x176b2:
+                      updater = regs[5]
+                      if 0x1b962 not in restore:
+                          arm(0x1b962)
+                  elif addr == 0x1b962:
+                      updater = regs[4]
+                      samples += 1
+                      if samples < 8:
+                          arm(0x176b2)
                   else:
-                      del restore[addr]
-                      next_command = f'c{addr | 1:x}'
+                      updater = 0
+                  if updater:
+                      screen, = struct.unpack('<I', memory(updater + 0x208, 4))
+                      timer = struct.unpack('<df', memory(updater + 0x278, 12))
+                      flags = memory(updater + 0x3c8, 20).hex()
+                      state = struct.unpack('<III', memory(screen + 0x14, 12)) if screen else None
+                      print(f'  timer={timer} splash={state} flags={flags}', flush=True)
+                  next_command = f'c{addr | 1:x}'
           except (TimeoutError, EOFError) as e:
               print(type(e).__name__, str(e), flush=True)
           finally:
