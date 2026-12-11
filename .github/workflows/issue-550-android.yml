@@ -1,0 +1,92 @@
+name: Issue 550 Android replay
+
+on:
+  push:
+    branches: [ci/issue-550-replay]
+    paths: [.github/workflows/issue-550-android.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48145364960
+          name: gameplay-android-x86_64
+      - name: Enable KVM and fetch the 1.23.0 app
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
+            'https://archive.org/download/candy-crush-saga-ios-all-version/027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa' \
+            -o "$RUNNER_TEMP/game.ipa"
+          sha1sum -c <<< "29196fc85448f2117528cd2c6d80f5fbd7f3da75  $RUNNER_TEMP/game.ipa"
+          cat > "$RUNNER_TEMP/capture.sh" <<'CAPTURE'
+          set -euo pipefail
+          mkdir -p results
+          trap 'adb logcat -d -v threadtime > results/logcat.txt || true' EXIT
+          adb install HyperHLE-Reborn.apk
+          package=$(adb shell pm list packages org.hyperhle.reborn | tr -d '\r' | sed 's/^package://')
+          test -n "$package"
+          component="$package/org.touchhle.android.MainActivity"
+          app_files="/data/media/0/Android/data/$package/files"
+          adb shell wm size 640x960
+          adb shell wm density 160
+          adb shell input keyevent 82
+          adb shell am start -W -n "$component"
+          adb root
+          adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          for _ in {1..45}; do
+            if adb shell test -d "$app_files/HyperHLE_apps"; then
+              break
+            fi
+            sleep 1
+          done
+          adb shell test -d "$app_files/HyperHLE_apps"
+          adb shell am force-stop "$package"
+          adb push "$RUNNER_TEMP/game.ipa" "$app_files/HyperHLE_apps/game.ipa"
+          printf '%s\n' game.ipa > "$RUNNER_TEMP/auto-launch.txt"
+          printf '%s\n' 'com.midasplayer.apps.candycrushsaga: --no-error-popup --overlay=off --print-fps --memory-limit=32' > "$RUNNER_TEMP/options.txt"
+          adb push "$RUNNER_TEMP/auto-launch.txt" "$app_files/HyperHLE_auto_launch.txt"
+          adb push "$RUNNER_TEMP/options.txt" "$app_files/HyperHLE_options.txt"
+          adb shell restorecon -R "$app_files"
+          adb logcat -c
+          adb shell am start -W -n "$component"
+          sleep 8
+          adb exec-out screencap -p > results/step00.png
+          sleep 12
+          adb exec-out screencap -p > results/step01.png
+          adb shell input tap 320 480
+          sleep 30
+          adb exec-out screencap -p > results/final.png
+          adb shell pidof "$package"
+          adb logcat -d -s 'SDL/APP:*' > results/hyperhle.log
+          grep -F 'Identifier: com.midasplayer.apps.candycrushsaga' results/hyperhle.log
+          grep -F 'presentRenderbuffer:' results/hyperhle.log | tail -6
+          CAPTURE
+      - name: Capture the Android startup
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: bash "$RUNNER_TEMP/capture.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-android-replay
+          path: results/

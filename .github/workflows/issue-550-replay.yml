@@ -3,6 +3,7 @@ name: Issue 550 startup replay
 on:
   push:
     branches: [ci/issue-550-replay]
+    paths: [.github/workflows/issue-550-replay.yml]
   workflow_dispatch:
 
 permissions:
