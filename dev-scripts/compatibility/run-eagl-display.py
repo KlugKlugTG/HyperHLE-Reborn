@@ -67,7 +67,7 @@ def capture(out, temp, ipa, mode, steps, options, require_eagl):
     shots.mkdir()
     readbacks = Path("/tmp/a8run")
     readbacks.mkdir(exist_ok=True)
-    env = dict(os.environ, TOUCHHLE_DUMP_READBACK="1", ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
+    env = dict(os.environ, TOUCHHLE_DUMP_READBACK="1", TOUCHHLE_TRACE_MSGS="1", TOUCHHLE_TRACE_TOUCH_REMAP="1", ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
                TOUCHHLE_TRACE_ROTATION="1", TOUCHHLE_TRACE_PRESENT="1",
                TOUCHHLE_TRACE_PRESENT_ROUTE="1", TOUCHHLE_TRACE_FBO="1",
                TOUCHHLE_TRACE_TOUCHES="1", TOUCHHLE_DUMP_LAYER_TREE="1",
@@ -141,6 +141,11 @@ def main(game_id):
                 with (out / "macho-headers.txt").open("w") as headers:
                     subprocess.run([objdump, "--macho", "--private-headers", "--arch=all",
                                     str(binary)], stdout=headers, stderr=subprocess.STDOUT)
+                objc_data = subprocess.run([objdump, "--macho", "--objc-meta-data",
+                                            str(binary)], capture_output=True, text=True)
+                matches = [line for line in objc_data.stdout.splitlines()
+                           if re.search(r"EAGLView|iDCDisplay|iDCAppNavController|application:didFinish|shouldAutorotate|supportedInterfaceOrientations|UIDevice|UIScreen|UIWindow|statusBar|applicationFrame", line)]
+                (out / "display-selectors.txt").write_text("\n".join(matches) + "\n")
         keys = ("CFBundleIdentifier", "CFBundleVersion", "UIDeviceFamily", "DTSDKName",
                 "MinimumOSVersion", "UIInterfaceOrientation", "UISupportedInterfaceOrientations",
                 "UISupportedInterfaceOrientations~ipad", "UIRequiredDeviceCapabilities")
