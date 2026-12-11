@@ -28,14 +28,27 @@ TRACE_MARKERS = re.compile(
     r"device family is chosen|UIScreen|PRESENT-GEOM|RBSIZE-DIAG|glViewport|glScissor|"
     r"FBO-TRACE|renderbufferStorage:fromDrawable:|FULLSCREEN-DIAG|PRESENT-ROUTE|"
     r"first call \(app reached first frame\)|First present_renderbuffer|"
-    r"TOUCH-DIAG|TOUCH-END|SDL mouse-down|EAGL presenter|panicked|FATAL SIGNAL"
+    r"TOUCH-DIAG|TOUCH-END|SDL mouse-down|EAGL presenter|panicked|FATAL SIGNAL|LAYER |ROTATION-DIAG.*(interface|setTransform)|Dumped renderbuffer"
 )
 
 
 def scenarios(game_id, game):
     observe = ["4:-", "8:-", "12:-", "10:-"]
-    if game_id in TARGETS:
-        return [("windowed", observe, [], True)]
+    if game_id == "hill-climb":
+        return [
+            ("default", ["4:-", "12:0.26,0.81", "4:-"], [], True),
+            ("ios7", observe, ["--ios-version=7.1"], True),
+            ("interface-bounds", observe,
+             ["--landscape-uiscreen-bounds", "--present-rotate=0"], True),
+        ]
+    if game_id == "rollercoaster":
+        return [
+            ("direct-no-rotation", ["4:-", "24:0.78,0.59", "6:-"],
+             ["--present-rotate=0"], True),
+            ("composited", observe, ["--force-composition"], True),
+            ("interface-bounds", observe,
+             ["--landscape-uiscreen-bounds", "--present-rotate=0"], True),
+        ]
     if game_id == "thor":
         return [("retina", ["4:-", "8:-", "7:-", "16:0.041,0.055", "4:-"],
                  ["--device-family=iphone-4s"], True)]
@@ -52,7 +65,9 @@ def capture(out, temp, ipa, mode, steps, options, require_eagl):
     shutil.copytree(ROOT / "emulator", runtime)
     shots = out / mode
     shots.mkdir()
-    env = dict(os.environ, ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
+    readbacks = Path("/tmp/a8run")
+    readbacks.mkdir(exist_ok=True)
+    env = dict(os.environ, TOUCHHLE_DUMP_READBACK="1", ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1",
                TOUCHHLE_TRACE_ROTATION="1", TOUCHHLE_TRACE_PRESENT="1",
                TOUCHHLE_TRACE_PRESENT_ROUTE="1", TOUCHHLE_TRACE_FBO="1",
                TOUCHHLE_TRACE_TOUCHES="1", TOUCHHLE_DUMP_LAYER_TREE="1",
@@ -74,6 +89,10 @@ def capture(out, temp, ipa, mode, steps, options, require_eagl):
     for path in runtime.glob("rb_dump_*.ppm"):
         subprocess.run([convert, str(path), "-flip", str(shots / (path.stem + ".png"))],
                        check=True)
+    for path in readbacks.glob("readback_f*.ppm"):
+        subprocess.run([convert, str(path), "-flip", str(shots / (path.stem + ".png"))],
+                       check=True)
+        path.unlink()
     log = shots / "emulator.log"
     if log.exists():
         unique = set()
@@ -113,6 +132,15 @@ def main(game_id):
             info = next(name for name in archive.namelist()
                         if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", name))
             plist = plistlib.loads(archive.read(info))
+            executable = info.rsplit("/", 1)[0] + "/" + plist["CFBundleExecutable"]
+            binary = temp / "app-macho"
+            with archive.open(executable) as source, binary.open("wb") as destination:
+                shutil.copyfileobj(source, destination)
+            objdump = shutil.which("llvm-objdump") or shutil.which("llvm-objdump-18")
+            if objdump:
+                with (out / "macho-headers.txt").open("w") as headers:
+                    subprocess.run([objdump, "--macho", "--private-headers", "--arch=all",
+                                    str(binary)], stdout=headers, stderr=subprocess.STDOUT)
         keys = ("CFBundleIdentifier", "CFBundleVersion", "UIDeviceFamily", "DTSDKName",
                 "MinimumOSVersion", "UIInterfaceOrientation", "UISupportedInterfaceOrientations",
                 "UISupportedInterfaceOrientations~ipad", "UIRequiredDeviceCapabilities")

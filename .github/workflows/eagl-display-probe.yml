@@ -1,0 +1,43 @@
+name: EAGL display path probes
+
+on:
+  push:
+    branches: [ci/eagl-display-probe]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [hill-climb, rollercoaster]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: eagl-emulator
+          path: emulator
+          run-id: 48856011152
+          github-token: ${{ github.token }}
+      - name: Install virtual display tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - name: Compare orientation and presentation routes
+        env:
+          GAME: ${{ matrix.game }}
+        run: python3 dev-scripts/compatibility/run-eagl-display.py "$GAME"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eagl-probe-${{ matrix.game }}
+          path: results/${{ matrix.game }}/
+          if-no-files-found: error
