@@ -1,0 +1,268 @@
+name: Android landscape display diagnostics
+
+on:
+  push:
+    branches: [ci/android-landscape-display]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+
+    steps:
+    - name: Checkout HyperHLE
+      uses: actions/checkout@main
+      with:
+        submodules: recursive
+        fetch-depth: 0
+
+    - name: Cache Rust dependencies
+      uses: actions/cache@main
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+        key: android-x86-dependencies-${{ hashFiles('**/Cargo.lock') }}
+
+    - name: Try to get cached copy of Boost
+      id: cache-boost
+      uses: actions/cache@main
+      with:
+        path: vendor/boost
+        key: boost_1_81_0
+
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+      name: Download Boost
+      run: curl -L -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"
+
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+      name: Extract Boost
+      run: 7z -ovendor x boost_1_81_0.7z && mv vendor/boost_1_81_0 vendor/boost
+
+    - name: Try to get cached copy of cmake
+      id: cache-cmake
+      uses: actions/cache@main
+      with:
+        path: vendor/cmake
+        key: cmake_3_31_6_linux
+
+    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
+      name: Download Cmake
+      run: curl -L -O "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz"
+
+    - if: ${{ steps.cache-cmake.outputs.cache-hit != 'true' }}
+      name: Extract Cmake
+      run: tar xzvf "cmake-3.31.6-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-3.31.6-linux-x86_64 vendor/cmake
+
+    - name: Install x86_64 Android Rust toolchain
+      run: rustup target add x86_64-linux-android
+
+    - name: Install cargo-ndk
+      run: cargo install cargo-ndk@3.5.4
+
+    - name: Try to get a cached copy of Gradle
+      id: cache-gradle
+      uses: actions/cache@main
+      with:
+        path: gradle
+        key: gradle-8.11.1
+
+    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
+      name: Download Gradle
+      run: curl -L -o gradle-8.11.1-bin.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+
+    - if: ${{ steps.cache-gradle.outputs.cache-hit != 'true' }}
+      name: Extract Gradle
+      # unzip, not 7-Zip: 7-Zip 26.00 refuses the symlink chains that
+      # Gradle/NDK zips contain ("Dangerous link via another link was
+      # ignored") and exits with code 2.
+      run: mkdir -p gradle && unzip -q gradle-8.11.1-bin.zip -d gradle
+
+    - name: Try to get a cached copy of Android NDK
+      id: cache-android-ndk
+      uses: actions/cache@main
+      with:
+        path: android-ndk
+        key: android-ndk-r25c
+
+    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
+      name: Download Android NDK
+      # -f so an HTTP error is an error instead of a saved error page, and
+      # --retry for the transient reset dl.google.com sometimes serves.
+      run: curl -fL --retry 3 --retry-delay 5 -o android-ndk-r25c-linux.zip "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+
+    - if: ${{ steps.cache-android-ndk.outputs.cache-hit != 'true' }}
+      name: Extract Android NDK
+      # The download sometimes yields a truncated/HTML body, and the GitHub
+      # runners' 7z cannot read the .zip format the archive actually uses.
+      # Fall back to unzip, and say so loudly when the archive is not a zip.
+      run: |
+        set -u
+        ls -l android-ndk-r25c-linux.zip
+        file android-ndk-r25c-linux.zip || true
+        if ! 7z -oandroid-ndk -snld x android-ndk-r25c-linux.zip; then
+          echo "::warning::7z could not extract the NDK archive; trying unzip"
+          unzip -q -o android-ndk-r25c-linux.zip -d android-ndk
+        fi
+        test -d android-ndk/android-ndk-r25c || {
+          echo "::error::the NDK archive did not contain android-ndk-r25c"
+          head -c 400 android-ndk-r25c-linux.zip | tr -c '[:print:]\n' '.' || true
+          exit 1
+        }
+        rm -f android-ndk-r25c-linux.zip
+
+    - name: Link Android NDK
+      # On Linux runners the SDK root's ndk directory already exists; on images
+      # that pre-install a newer NDK, relinking would point Gradle at r30,
+      # which no longer has the ALooper_pollAll SDL calls.
+      run: |
+        set -eu
+        mkdir -p "$ANDROID_SDK_ROOT/ndk"
+        if [ -e "$ANDROID_SDK_ROOT/ndk/25.2.9519653" ]; then
+          echo "pinned NDK path already present: $(readlink -f "$ANDROID_SDK_ROOT/ndk/25.2.9519653")"
+        else
+          ln -s "$PWD/android-ndk/android-ndk-r25c" "$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+        fi
+        grep Pkg.Revision "$ANDROID_SDK_ROOT/ndk/25.2.9519653/source.properties" || true
+
+    - name: Generate local.properties file
+      run: echo 'sdk.dir='$ANDROID_SDK_ROOT > android/local.properties
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    # SDL's checked-in wrapper was generated by Gradle 3.4, whose JARs are
+    # non-reproducible. Regenerate it with our installed Gradle before the
+    # checksum validation, without resolving the Android project's plugins.
+    # https://github.com/gradle/actions/blob/v4/docs/wrapper-validation.md#unverifiable-wrapper-jars
+    - name: Regenerate the legacy SDL Gradle wrapper
+      run: |
+        wrapper_project=$(mktemp -d)
+        touch "$wrapper_project/settings.gradle"
+        gradle/gradle-8.11.1/bin/gradle -p "$wrapper_project" wrapper --gradle-version 7.3 --distribution-type bin --no-daemon
+        cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
+
+    - name: Cache Android Gradle dependencies
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        cache-read-only: false
+
+    - name: Enable diagnostic logging for the Android capture
+      run: |
+        python3 - <<'PYTHON'
+        from pathlib import Path
+        path = Path("android/app/src/main/java/org/touchhle/android/MainActivity.java")
+        source = path.read_text()
+        marker = "    public static android.app.Activity getActivity() {"
+        position = source.index("    // Public accessor")
+        assert source.count(marker) == 1
+        trace = """    @Override
+            protected String[] getArguments() {
+                nativeSetenv("TOUCHHLE_TRACE_ROTATION", "1");
+                nativeSetenv("TOUCHHLE_TRACE_PRESENT", "1");
+                nativeSetenv("TOUCHHLE_TRACE_PRESENT_ROUTE", "1");
+                nativeSetenv("TOUCHHLE_TRACE_FBO", "1");
+                nativeSetenv("TOUCHHLE_TRACE_TOUCHES", "1");
+                nativeSetenv("TOUCHHLE_TRACE_TOUCH_REMAP", "1");
+                nativeSetenv("TOUCHHLE_DUMP_LAYER_TREE", "1");
+                nativeSetenv("TOUCHHLE_FRAME_TIMES", "1");
+                return super.getArguments();
+            }
+
+        """
+        path.write_text(source[:position] + trace + source[position:])
+        PYTHON
+
+    - name: Build for Android
+      run: |
+        set -o pipefail
+        df -h "$PWD"
+        mkdir -p target/x86_64-linux-android/release/deps
+        cd android
+        ../gradle/gradle-8.11.1/bin/gradle assembleRelease 2>&1 | tee ../build.log || {
+          cd ..
+          df -h "$PWD"
+          ls -ld target/x86_64-linux-android/release/deps || true
+          bash dev-scripts/ci-annotate-build.sh build.log || true
+          grep -nE 'NDK|ndk|error:|FAILED' build.log | tail -40 || true
+          exit 1
+        }
+        mv app/build/outputs/apk/release/HyperHLE-Reborn-release.apk ../HyperHLE-Reborn.apk
+      env:
+        CFLAGS: -std=gnu17
+        HYPERHLE_ANDROID_ABIS: x86_64
+        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
+        CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: android-display-apk
+        path: HyperHLE-Reborn.apk
+        if-no-files-found: error
+
+  replay:
+    needs: build-android
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { game: hill-climb, mode: wide, size: 1080x2400 }
+          - { game: hill-climb, mode: classic, size: 640x960 }
+          - { game: hill-climb, mode: auto, size: 1080x2400, options: "--device-family=auto" }
+          - { game: rollercoaster, mode: wide, size: 1080x2400 }
+          - { game: wispin, mode: wide, size: 1080x2400 }
+          - { game: floe, mode: portrait, size: 720x1280 }
+          - { game: angry-birds-hd, mode: tablet, size: 1200x1600 }
+          - { game: thor, mode: retina, size: 720x1280, options: "--device-family=iphone-4s" }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-display-apk
+      - name: Enable hardware virtualization and download the fixture
+        env:
+          GAME: ${{ matrix.game }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          python3 dev-scripts/compatibility/prepare-android-display.py "$GAME"
+      - name: Replay with the tap-sequence tool on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GAME: ${{ matrix.game }}
+          PROFILE: ${{ matrix.mode }}
+          SCREEN_SIZE: ${{ matrix.size }}
+          GUEST_OPTIONS: ${{ matrix.options }}
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: bash dev-scripts/compatibility/capture-android-display.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-display-${{ matrix.game }}-${{ matrix.mode }}
+          path: results/
+          if-no-files-found: error

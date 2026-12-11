@@ -340,8 +340,48 @@ def wait_for_process(proc, seconds):
     return proc.poll() is None
 
 
+def android_main(argv):
+    # Android's SDL window owns the device display. ADB provides the same
+    # screenshot-before-tap sequence as the desktop driver.
+    import struct
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("package")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--step", action="append", default=[])
+    parser.add_argument("--final-wait", type=float, default=7)
+    args = parser.parse_args(argv)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    def capture(name, delay):
+        time.sleep(float(delay))
+        subprocess.run(["adb", "shell", "pidof", args.package], check=True)
+        png = subprocess.check_output(["adb", "exec-out", "screencap", "-p"])
+        if png[:8] != bytes.fromhex("89504e470d0a1a0a"):
+            raise RuntimeError("ADB did not return a PNG screenshot")
+        (out / name).write_bytes(png)
+        width, height = struct.unpack_from(">II", png, 16)
+        print(f"{name} ({width} x {height})", flush=True)
+        return width, height
+
+    for index, step in enumerate(args.step):
+        wait, _, position = step.partition(":")
+        width, height = capture(f"step{index:02d}.png", wait)
+        if position != "-":
+            position, count = parse_step_position(position)
+            x, y = map(float, position.split(","))
+            for _ in range(count):
+                subprocess.run(["adb", "shell", "input", "tap", str(int(x * width)),
+                                str(int(y * height))], check=True)
+    capture("final.png", args.final_wait)
+    return 0
+
+
 def main():
     argv = sys.argv[1:]
+    if argv and argv[0] == "--android":
+        return android_main(argv[1:])
     extra = []
     if "--" in argv:
         i = argv.index("--")
