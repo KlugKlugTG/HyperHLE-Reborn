@@ -9,6 +9,7 @@
 //! peers. Both are thin wrappers over the real mDNS/DNS-SD stack in
 //! `core_foundation::cf_net_service`.
 
+use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::core_foundation::cf_net_service::{
     browse_services, cf_service_from_parts, cf_service_get_txt_records,
     cf_service_register_with_options, cf_service_resolve_with_timeout, cf_service_set_txt_data_with_dict,
@@ -24,9 +25,21 @@ use crate::Environment;
 
 // NSNetServiceError domain/codes (NSNetServices.h).
 const NS_NET_SERVICES_ERROR_DOMAIN: &str = "NSNetServicesErrorDomain";
+const NS_NET_SERVICES_ERROR_CODE: &str = "NSNetServicesErrorCode";
 // kNSNetServicesUnknownError_ etc. — only -72003 (activity in progress) and
 // -72004 (bad argument) matter for callers that check codes.
 const NS_NET_SERVICES_ACTIVITY_IN_PROGRESS: i32 = -72003;
+
+pub const CONSTANTS: ConstantExports = &[
+    (
+        "_NSNetServicesErrorCode",
+        HostConstant::NSString(NS_NET_SERVICES_ERROR_CODE),
+    ),
+    (
+        "_NSNetServicesErrorDomain",
+        HostConstant::NSString(NS_NET_SERVICES_ERROR_DOMAIN),
+    ),
+];
 
 /// Resolved data for a service, exposed through `addresses` / `hostName`.
 #[derive(Default)]

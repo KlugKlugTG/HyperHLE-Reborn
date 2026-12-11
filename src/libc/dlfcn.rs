@@ -293,18 +293,19 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
                 .unwrap()
                 .cast_mut();
         }
-        if library
+        if let Some(&(name, function)) = library
             .function_exports
             .iter()
             .flat_map(|list| list.iter())
-            .any(|(name, _)| *name == symbol)
+            .find(|(name, _)| *name == symbol)
         {
-            if let Ok(address) = env
-                .dyld
-                .create_proc_address(&mut env.mem, &mut env.cpu, &symbol)
-            {
-                return Ptr::from_bits(address.addr_with_thumb_bit());
-            }
+            let address = env.dyld.create_host_proc_address(
+                &mut env.mem,
+                &mut env.cpu,
+                name,
+                function,
+            );
+            return Ptr::from_bits(address.addr_with_thumb_bit());
         }
     }
     error(env, format!("dlsym: symbol not found: {symbol}"));
@@ -441,5 +442,29 @@ mod tests {
         assert!(dlsym(&mut env, handle, shared).is_null());
         assert!(!dlerror(&mut env).is_null());
         assert_eq!(dlclose(&mut env, first), 0);
+
+        // Darwin's CRT uses a libSystem handle to get past its own wrapper.
+        // https://github.com/apple-oss-distributions/gcc/blob/24a5ff4087d09b1170bc4653c85bf2d8361b2320/gcc/config/darwin-crt3.c
+        let main = &mut env.bins[0];
+        for (name, address) in [
+            ("___cxa_atexit", 0x1201),
+            ("___cxa_throw", 0x1301),
+            ("___gxx_personality_sj0", 0x1401),
+            ("__Unwind_SjLj_RaiseException", 0x1501),
+            ("__Unwind_SjLj_Register", 0x1601),
+        ] {
+            main.external_symbols.insert(name.to_owned(), address);
+            main.exported_symbols.insert(name.to_owned(), address);
+        }
+        env.dyld.register_guest_cxxabi_exports(&env.bins);
+        let libsystem = env.mem.alloc_and_write_cstr(b"/usr/lib/libSystem.B.dylib");
+        let handle = dlopen(&mut env, libsystem.cast_const(), 0x10); // RTLD_NOLOAD
+        let symbol = env.mem.alloc_and_write_cstr(b"__cxa_atexit").cast_const();
+        assert_eq!(dlsym(&mut env, RTLD_DEFAULT, symbol).to_bits(), 0x1201);
+        let system_atexit = dlsym(&mut env, handle, symbol);
+        assert!(!system_atexit.is_null());
+        assert_ne!(system_atexit.to_bits(), 0x1201);
+        assert_eq!(dlsym(&mut env, handle, symbol), system_atexit);
+        assert_eq!(dlclose(&mut env, handle), 0);
     }
 }

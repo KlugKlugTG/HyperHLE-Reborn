@@ -9,7 +9,7 @@
 //! - [Itanium C++ ABI specification](https://itanium-cxx-abi.github.io/cxx-abi/abi.html)
 //! - [SjLj-style exception unwinding overview](https://gcc.gnu.org/wiki/SjLjEH)
 
-use crate::abi::{GuestFunction, FRAME_POINTER};
+use crate::abi::{CallFromHost, GuestFunction, FRAME_POINTER};
 use crate::cpu::Cpu;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr, Ptr};
@@ -18,37 +18,53 @@ use std::sync::Mutex;
 
 // === atexit / finalize ===
 
-static ATEXIT_HANDLERS: Mutex<Vec<(GuestFunction, MutVoidPtr, MutVoidPtr)>> =
-    Mutex::new(Vec::new());
-
-fn __cxa_atexit(_env: &mut Environment, func: GuestFunction, p: MutVoidPtr, d: MutVoidPtr) -> i32 {
-    if let Ok(mut handlers) = ATEXIT_HANDLERS.lock() {
-        handlers.push((func, p, d));
-        0
-    } else {
-        -1
-    }
+#[derive(Default)]
+pub struct State {
+    atexit_handlers: Vec<ExitHandler>,
 }
 
-fn __cxa_finalize(_env: &mut Environment, d: MutVoidPtr) {
-    let mut to_run = Vec::new();
-    if let Ok(mut handlers) = ATEXIT_HANDLERS.lock() {
-        if d.is_null() {
-            to_run = handlers.drain(..).collect();
+struct ExitHandler {
+    function: GuestFunction,
+    argument: Option<MutVoidPtr>,
+    dso: MutVoidPtr,
+}
+
+pub(super) fn register_atexit(env: &mut Environment, function: GuestFunction) {
+    env.libc_state.cxxabi.atexit_handlers.push(ExitHandler {
+        function,
+        argument: None,
+        dso: MutVoidPtr::null(),
+    });
+}
+
+fn __cxa_atexit(env: &mut Environment, function: GuestFunction, arg: MutVoidPtr, dso: MutVoidPtr) -> i32 {
+    env.libc_state.cxxabi.atexit_handlers.push(ExitHandler {
+        function,
+        argument: Some(arg),
+        dso,
+    });
+    0
+}
+
+pub(super) fn __cxa_finalize(env: &mut Environment, dso: MutVoidPtr) {
+    // Remove each entry before calling guest code. A callback can register
+    // another callback or recursively finalize the same DSO.
+    while let Some(index) = env
+        .libc_state
+        .cxxabi
+        .atexit_handlers
+        .iter()
+        .rposition(|handler| dso.is_null() || handler.dso == dso)
+    {
+        let handler = env.libc_state.cxxabi.atexit_handlers.remove(index);
+        if let Some(argument) = handler.argument {
+            let _: () = handler.function.call_from_host(env, (argument,));
         } else {
-            let mut i = 0;
-            while i < handlers.len() {
-                if handlers[i].2 == d {
-                    to_run.push(handlers.remove(i));
-                } else {
-                    i += 1;
-                }
-            }
+            let _: () = handler.function.call_from_host(env, ());
         }
-    }
-    for (_func, _p, _d) in to_run.into_iter().rev() {
-        // touchHLE relies on host-process exit for cleanup; we just drop
-        // the registered destructors.
+        if env.is_guest_termination_requested() {
+            return;
+        }
     }
 }
 
