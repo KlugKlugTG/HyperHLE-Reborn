@@ -22,7 +22,10 @@ jobs:
             sha1: b292a9fd147322f01e7a6a4fab2cca2fff95db37
     env:
       ALSOFT_DRIVERS: 'null'
-      TOUCHHLE_TRACE_OPEN_FAILED: '1'
+      TOUCHHLE_TRACE_OPEN: '1'
+      TOUCHHLE_TRACE_RESOURCES: '1'
+      TOUCHHLE_TRACE_MSGS: '1'
+      TOUCHHLE_STALL_DIAG: '1'
       VERSION: ${{ matrix.version }}
       GAME_SHA1: ${{ matrix.sha1 }}
     steps:
@@ -43,12 +46,18 @@ jobs:
           sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
           ldd --version | head -1
           chmod +x emulator/HyperHLE
-      - name: Capture startup with the tap tool
+      - name: Follow the menu and capture startup with the tap tool
         run: |
+          if [[ "$VERSION" == 1.0 ]]; then
+            steps=(--step '10:0.50,0.77' --step '4:-')
+          else
+            export TOUCHHLE_TRACE_HOST_CALLS=1200
+            steps=(--step '2:-' --step '16:-' --step '20:-')
+          fi
           xvfb-run -a -s '-screen 0 1024x768x24' \
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
               --exe emulator/HyperHLE --cwd emulator --out results \
-              --step '1:-' --step '12:-' --step '10:-' --step '10:-' \
+              "${steps[@]}" \
               --final-wait 4 --require-nonblack-frame --require-eagl-frames \
               -- --no-error-popup --overlay=off --landscape-left
       - name: Summarize guest diagnostics
@@ -63,6 +72,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-554-baseline-${{ matrix.version }}
+          name: issue-554-trace-${{ matrix.version }}
           path: results/
           if-no-files-found: warn
