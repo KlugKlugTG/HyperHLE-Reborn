@@ -1,0 +1,80 @@
+name: Issue 550 comparison baseline
+
+on:
+  push:
+    branches: [ci/issue-550-replay]
+    paths: [.github/workflows/issue-550-comparison.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: papa-pear
+            url: https://archive.org/download/papapearsaga1ios/PapaPearSaga%201.0.ipa
+            sha1: be4b37e55cc5c3f460d7fc619c0c6489b395db7c
+          - name: pet-rescue
+            url: https://archive.org/download/Pet_Rescue_Saga_1.41.0_ios_5.0/Pet_Rescue_Saga_1.41.0_ios_5.0.ipa
+            sha1: 565363b446aeb176ad79cbe47a8ca22bae4274d0
+          - name: farm-heroes
+            url: https://archive.org/download/farm-heroes-saga-i-os-6.0-clutch-2.0.4/Farm_Heroes_Saga-iOS6.0-%28Clutch-2.0.4%29.ipa
+            sha1: 3a38861778d0fd25ccba0305cca08313c2335d25
+    name: ${{ matrix.name }}
+    env:
+      GAME_URL: ${{ matrix.url }}
+      GAME_SHA1: ${{ matrix.sha1 }}
+      TOUCHHLE_TRACE_GUEST_THREADS: '1'
+      TOUCHHLE_STALL_DIAG: '1'
+      TOUCHHLE_TRACE_OPEN: '1'
+      TOUCHHLE_TRACE_MSGS: '1'
+      TOUCHHLE_PROFILE_RUNTIME: '1'
+      ALSOFT_DRIVERS: 'null'
+      TOUCHHLE_FRAME_TIMES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48825582021
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Install display tools and fetch the IPA
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 ripgrep
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
+            "$GAME_URL" \
+            -o "$RUNNER_TEMP/game.ipa"
+          sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+          ls -la emulator
+          chmod +x emulator/HyperHLE
+      - name: Capture and profile the first 20 seconds
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+              --exe emulator/HyperHLE --cwd emulator --out results \
+              --step '4:-' --step '10:-' --step '15:-' --final-wait 5 \
+              --require-frame-content --require-eagl-frames \
+              -- --no-error-popup --overlay=off --trace-gl-errors
+      - name: Summarize guest diagnostics
+        if: always()
+        run: |
+          if [[ -f results/emulator.log ]]; then
+            tail -38 results/emulator.log | cut -c1-450
+            sed -E 's/^\[[^]]*\] //' results/emulator.log \
+              | grep -Ei 'panic|warning|assert|failed|undefined|unimplemented|not implemented|malloc|mem cap|exit|invalid|skipping|stubb' \
+              | sort | uniq -c | sort -rn | head -35 | cut -c1-450 || true
+            cat results/metrics.json 2>/dev/null || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-baseline-${{ matrix.name }}
+          path: results/
