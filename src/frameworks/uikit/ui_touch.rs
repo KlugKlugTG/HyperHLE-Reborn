@@ -859,17 +859,22 @@ fn touchhle_window_has_content(env: &mut Environment, window: id) -> bool {
 }
 
 /// Returns true for a view that cannot itself be a meaningful touch target:
-/// a plain `UIView` (not a `UIControl` or custom subclass) with no subviews,
-/// no gesture recognizers, no layer contents, and a clear background color.
+/// a leaf `UIView` or the emulator's navigation container, with no
+/// gesture recognizers, no layer contents, and a clear background.
 fn touchhle_is_empty_overlay(env: &mut Environment, view: id) -> bool {
     let class: crate::objc::Class = msg![env; view class];
-    if env.objc.get_class_name(class) != "UIView" {
-        return false;
-    }
-    let subviews: id = msg![env; view subviews];
-    let count: NSUInteger = msg![env; subviews count];
-    if count != 0 {
-        return false;
+    match env.objc.get_class_name(class) {
+        "UIView" => {
+            let subviews: id = msg![env; view subviews];
+            let count: NSUInteger = msg![env; subviews count];
+            if count != 0 {
+                return false;
+            }
+        }
+        // The hit-test retry searches the controller's interactive children
+        // first. The transparent wrapper itself has no visible control.
+        "TouchHLENavigationControllerView" => {}
+        _ => return false,
     }
     let recognizers: id = msg![env; view gestureRecognizers];
     if recognizers != nil {

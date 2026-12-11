@@ -1374,6 +1374,7 @@ pub struct Window {
     preserve_aspect_ratio: bool,
     scale_hack: NonZeroU32,
     host_screen_size: Option<(u32, u32)>,
+    interface_oriented_screen: bool,
     internal_gl_ins: Option<Box<dyn GLESContext>>,
     perf_context_token: usize,
     /// Host window damage and input can change emulator overlays even when
@@ -1825,6 +1826,7 @@ impl Window {
             preserve_aspect_ratio,
             scale_hack,
             host_screen_size,
+            interface_oriented_screen: options.interface_oriented_screen,
             internal_gl_ins: None,
             perf_context_token: crate::gles::perf_overlay::allocate_context_token(),
             presentation_revision: 0,
@@ -2083,8 +2085,9 @@ impl Window {
             // interface space: the touch must be mapped into that same space,
             // without the portrait-space rotation below, and scaled by the
             // interface size rather than the portrait one.
-            let interface_space = crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS");
-            if interface_space {
+            let interface_override = crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS");
+            let interface_space = window.interface_oriented_screen || interface_override;
+            if interface_override {
                 log_once!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS=1: mapping touches in interface space");
             }
             // rotate
@@ -3608,6 +3611,10 @@ impl Window {
             .unwrap_or_else(|| self.device_family.portrait_size())
     }
 
+    pub(crate) fn set_interface_oriented_screen(&mut self, enabled: bool) {
+        self.interface_oriented_screen = enabled;
+    }
+
     pub fn screen_scale(&self) -> f32 {
         if self.host_screen_size.is_some() {
             1.0
@@ -3708,11 +3715,20 @@ impl Window {
         if app_w <= 0.0 || app_h <= 0.0 || vp_w == 0 || vp_h == 0 {
             return (0, 0, 0, 0);
         }
-        let sx = vp_w as f32 / app_w;
-        let sy = vp_h as f32 / app_h;
-        // Rotate the guest rect into the device orientation, then scale to
-        // viewport pixels (mirrors the composition rotation).
-        let (x, y, w, h) = match self.device_orientation {
+        let (display_w, display_h) = if self.device_orientation.is_landscape() {
+            (app_h, app_w)
+        } else {
+            (app_w, app_h)
+        };
+        let sx = vp_w as f32 / display_w;
+        let sy = vp_h as f32 / display_h;
+        // Rotate fixed-screen guest coordinates before scaling to the viewport.
+        let rotation = if self.interface_oriented_screen {
+            DeviceOrientation::Portrait
+        } else {
+            self.device_orientation
+        };
+        let (x, y, w, h) = match rotation {
             crate::window::DeviceOrientation::Portrait => (
                 frame.origin.x as f32,
                 frame.origin.y as f32,
@@ -3776,6 +3792,15 @@ impl Window {
     /// rotating input co-ordinates, invert the matrix.
     pub fn rotation_matrix(&self) -> Matrix<2> {
         Matrix::z_rotation(self.device_orientation.rotation_angle())
+    }
+
+    /// Map the guest's screen texture into the host drawable's orientation.
+    pub(crate) fn screen_rotation_matrix(&self) -> Matrix<2> {
+        if self.interface_oriented_screen {
+            Matrix::identity()
+        } else {
+            self.rotation_matrix()
+        }
     }
 
     pub fn is_screen_saver_enabled(&self) -> bool {

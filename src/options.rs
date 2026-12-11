@@ -291,6 +291,9 @@ pub struct Options {
     pub initial_orientation: DeviceOrientation,
     /// iOS version reported to guest applications. `None` uses the latest compatibility version.
     pub ios_version: Option<(i32, i32, i32)>,
+    /// Whether UIKit uses interface-oriented coordinates for the guest screen.
+    /// Derived from the app's launch configuration after loading its binary.
+    pub(crate) interface_oriented_screen: bool,
     /// On iOS, present an OpenGL ES 2.0 renderbuffer directly even when its
     /// CAEAGLayer is not the fullscreen layer, instead of going through the
     /// Core Animation composition path.
@@ -567,6 +570,7 @@ impl Default for Options {
             host_screen_size: None,
             initial_orientation: DeviceOrientation::Portrait,
             ios_version: None,
+            interface_oriented_screen: false,
             ios_es2_direct_present: false,
             scale_hack: NonZeroU32::new(1).unwrap(),
             ui_scale: NonZeroU32::new(2).unwrap(),

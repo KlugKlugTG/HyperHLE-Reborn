@@ -14,6 +14,7 @@ use std::time::Instant;
 
 mod orientation_diagnostics;
 mod ui_orientation;
+pub(crate) use ui_orientation::use_interface_oriented_screen;
 
 use crate::dyld::{export_c_func, FunctionExports, HostConstant};
 use crate::frameworks::core_graphics::cg_geometry::CGSize;

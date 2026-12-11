@@ -6,6 +6,9 @@
 //! `UIScreen`.
 
 use crate::dyld::{ConstantExports, HostConstant};
+use crate::frameworks::core_graphics::cg_affine_transform::{
+    CGAffineTransform, CGAffineTransformIdentity,
+};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::NSInteger;
 use crate::frameworks::uikit::ui_geometry::UIEdgeInsets;
@@ -65,30 +68,37 @@ fn screen_pixel_size_for_current_orientation(env: &mut crate::Environment) -> (C
     (width as CGFloat * scale, height as CGFloat * scale)
 }
 
-fn screen_size_for_current_orientation(env: &mut crate::Environment) -> (u32, u32) {
-    // Use the window's effective screen size, which honours a custom resolution
-    // set via `--screen-size=WxH` or `--device-family=auto` (`host_screen_size`)
-    // and otherwise falls back to the selected device family's fixed point size.
-    // Previously this read `device_family().portrait_size()` directly, so a
-    // custom/auto resolution was stored but never actually exposed to the guest
-    // — the app kept rendering at the device's native point size.
-    let (portrait_size, orientation) = if let Some(window) = &env.window {
-        (window.screen_size(), window.current_rotation())
+fn fixed_screen_size(env: &crate::Environment) -> (u32, u32) {
+    if let Some(window) = &env.window {
+        window.screen_size()
     } else {
-        let size = env
-            .options
+        env.options
             .host_screen_size
             .map(|(width, height)| (width.min(height), width.max(height)))
-            .unwrap_or_else(|| {
-                env.options
-                    .device_family
-                    .unwrap_or(crate::window::DeviceFamily::iPhone)
-                    .portrait_size()
-            });
-        (size, super::ui_orientation::display_pose(env))
-    };
-    let landscape_bounds = crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS");
-    screen_size_for_orientation(portrait_size, orientation, landscape_bounds)
+            .unwrap_or_else(|| env.device_family().portrait_size())
+    }
+}
+
+fn screen_orientation(env: &crate::Environment) -> crate::window::DeviceOrientation {
+    env.window
+        .as_ref()
+        .map_or_else(|| super::ui_orientation::display_pose(env), |window| window.current_rotation())
+}
+
+fn screen_size_for_current_orientation(env: &crate::Environment) -> (u32, u32) {
+    let landscape_bounds = env.options.interface_oriented_screen
+        || crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS");
+    screen_size_for_orientation(fixed_screen_size(env), screen_orientation(env), landscape_bounds)
+}
+
+fn screen_bounds(size: (u32, u32), scale: CGFloat) -> CGRect {
+    CGRect {
+        origin: CGPoint { x: 0.0, y: 0.0 },
+        size: CGSize {
+            width: size.0 as CGFloat * scale,
+            height: size.1 as CGFloat * scale,
+        },
+    }
 }
 
 fn screen_size_for_orientation(
@@ -208,29 +218,54 @@ fn new_trait_collection(
     autorelease(env, collection)
 }
 
-/// Backing object for the `id<UICoordinateSpace>` values that `UIScreen`
-/// returns. It only needs `bounds`, because conversions between the screen's
-/// own coordinate spaces are the identity.
-#[derive(Default)]
 struct UICoordinateSpaceHostObject {
     bounds: CGRect,
+    to_fixed: CGAffineTransform,
+}
+impl Default for UICoordinateSpaceHostObject {
+    fn default() -> Self {
+        Self {
+            bounds: CGRect::default(),
+            to_fixed: CGAffineTransformIdentity,
+        }
+    }
 }
 impl HostObject for UICoordinateSpaceHostObject {}
 
 /// Create the coordinate-space object for `screen`. Apple returns a
 /// long-lived object here; we return an autoreleased one because nothing in
 /// the emulator retains it.
-fn new_screen_coordinate_space(env: &mut crate::Environment, screen: id) -> id {
-    let bounds: CGRect = msg![env; screen bounds];
-    let class = env
-        .objc
-        .get_known_class("UICoordinateSpace", &mut env.mem);
+fn new_screen_coordinate_space(env: &mut crate::Environment, bounds: CGRect, fixed: bool) -> id {
+    let to_fixed = if env.options.interface_oriented_screen && !fixed {
+        let rotation = CGAffineTransform::make_rotation(-screen_orientation(env).rotation_angle());
+        let origin = rotation.apply_to_rect(bounds).origin;
+        rotation.concat(CGAffineTransform::make_translation(-origin.x, -origin.y))
+    } else {
+        CGAffineTransformIdentity
+    };
+    let class = env.objc.get_known_class("UICoordinateSpace", &mut env.mem);
     let object = env.objc.alloc_object(
         class,
-        Box::new(UICoordinateSpaceHostObject { bounds }),
+        Box::new(UICoordinateSpaceHostObject { bounds, to_fixed }),
         &mut env.mem,
     );
     autorelease(env, object)
+}
+
+fn screen_space_transform(
+    env: &mut crate::Environment,
+    from: id,
+    to: id,
+) -> CGAffineTransform {
+    let class = env.objc.get_known_class("UICoordinateSpace", &mut env.mem);
+    let from_is_screen_space: bool = msg![env; from isKindOfClass:class];
+    let to_is_screen_space: bool = msg![env; to isKindOfClass:class];
+    if from == to || !from_is_screen_space || !to_is_screen_space {
+        return CGAffineTransformIdentity;
+    }
+    let from = env.objc.borrow::<UICoordinateSpaceHostObject>(from).to_fixed;
+    let to = env.objc.borrow::<UICoordinateSpaceHostObject>(to).to_fixed;
+    from.concat(to.invert())
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -289,29 +324,18 @@ pub const CLASSES: ClassExports = objc_classes! {
             );
         });
     }
-    CGRect {
-        origin: CGPoint { x: 0.0, y: 0.0 },
-        size: CGSize {
-            width:  width  as CGFloat,
-            height: height as CGFloat,
-        },
-    }
+    screen_bounds((width, height), 1.0)
 }
 
 - (CGRect)nativeBounds {
-    // Same as bounds at scale 1 — we don't model the physical pixel grid.
-    // nativeBounds is the physical screen in pixels (bounds.size * scale);
-    // aliasing it to point-sized bounds made games render at half resolution
-    // on Retina device profiles.
-    let bounds: CGRect = msg![env; this bounds];
-    let scale = screen_scale(env);
-    CGRect {
-        origin: CGPoint { x: 0.0, y: 0.0 },
-        size: CGSize {
-            width:  bounds.size.width as CGFloat * scale,
-            height: bounds.size.height as CGFloat * scale,
-        },
-    }
+    // Native pixels stay in the device's portrait coordinate space.
+    // https://developer.apple.com/documentation/uikit/uiscreen/nativebounds
+    let size = if crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS") {
+        screen_size_for_current_orientation(env)
+    } else {
+        fixed_screen_size(env)
+    };
+    screen_bounds(size, screen_scale(env))
 }
 
 - (CGRect)applicationFrame {
@@ -491,17 +515,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 // screen's coordinate system and other coordinate systems." The screen space
 // always has its origin at the top-left corner and `bounds` as its extent.
 - (id)coordinateSpace {
-    new_screen_coordinate_space(env, this)
+    let bounds: CGRect = msg![env; this bounds];
+    new_screen_coordinate_space(env, bounds, false)
 }
 
 // Apple's
 // <https://developer.apple.com/documentation/uikit/uiscreen/1617823-fixedcoordinatespace>:
 // "The fixed coordinate space of the screen. ... unlike the coordinateSpace
 // property, this coordinate space does not change when the interface
-// rotates." The built-in screen always reports portrait-oriented bounds, so
-// both properties describe the same space.
+// rotates."
 - (id)fixedCoordinateSpace {
-    new_screen_coordinate_space(env, this)
+    let bounds = screen_bounds(fixed_screen_size(env), 1.0);
+    new_screen_coordinate_space(env, bounds, true)
 }
 
 // `- (NSInteger)maximumFramesPerSecond` (iOS 10.3+)
@@ -524,20 +549,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow::<UICoordinateSpaceHostObject>(this).bounds
 }
 
-// The only coordinate spaces this emulator hands out describe the same
-// screen-sized, origin-at-zero space, so converting between them, or between
-// them and themselves, never changes the value.
-- (CGPoint)convertPoint:(CGPoint)point toCoordinateSpace:(id)_space {
-    point
+- (CGPoint)convertPoint:(CGPoint)point toCoordinateSpace:(id)space {
+    screen_space_transform(env, this, space).apply_to_point(point)
 }
-- (CGPoint)convertPoint:(CGPoint)point fromCoordinateSpace:(id)_space {
-    point
+- (CGPoint)convertPoint:(CGPoint)point fromCoordinateSpace:(id)space {
+    screen_space_transform(env, space, this).apply_to_point(point)
 }
-- (CGRect)convertRect:(CGRect)rect toCoordinateSpace:(id)_space {
-    rect
+- (CGRect)convertRect:(CGRect)rect toCoordinateSpace:(id)space {
+    screen_space_transform(env, this, space).apply_to_rect(rect)
 }
-- (CGRect)convertRect:(CGRect)rect fromCoordinateSpace:(id)_space {
-    rect
+- (CGRect)convertRect:(CGRect)rect fromCoordinateSpace:(id)space {
+    screen_space_transform(env, space, this).apply_to_rect(rect)
 }
 
 @end

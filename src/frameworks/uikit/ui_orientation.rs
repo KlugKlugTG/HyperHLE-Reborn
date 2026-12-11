@@ -65,6 +65,19 @@ pub(super) fn uses_modern_rotation(env: &Environment) -> bool {
     os.0 >= 6 && env.bins.first().and_then(|app| app.ios_sdk_major).is_some_and(|sdk| sdk >= 6)
 }
 
+pub(crate) fn use_interface_oriented_screen(env: &Environment) -> bool {
+    // iOS 8 introduced the interface-oriented screen coordinate space.
+    // Keep fixed coordinates for the legacy launch and manual rotation paths.
+    // https://developer.apple.com/documentation/uikit/uiscreen/bounds
+    let os = env.options.ios_version.unwrap_or(crate::options::LATEST_IOS_VERSION);
+    os.0 >= 8
+        && uses_modern_rotation(env)
+        && !env.options.manual_ui_rotation
+        && env.options.present_rotate.is_none()
+        && !crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS")
+        && env.bundle.uses_supported_launch_orientations(env.device_family())
+}
+
 fn mask_for(orientation: UIInterfaceOrientation) -> NSUInteger {
     if PLACEMENTS.contains(&orientation) { 1 << orientation } else { 0 }
 }
@@ -268,10 +281,20 @@ fn transition(env: &mut Environment, window: id, controller: id, target: UIInter
             () = msg![env; controller willRotateToInterfaceOrientation:target duration:duration];
         }
         status_bar_notification(env, UIApplicationWillChangeStatusBarOrientationNotification, target);
+        let previous_bounds = if env.options.interface_oriented_screen {
+            let screen: id = msg_class![env; UIScreen mainScreen];
+            let bounds: CGRect = msg![env; screen bounds];
+            Some(bounds)
+        } else {
+            None
+        };
         env.framework_state.uikit.orientation.interface = Some(target);
         if env.window.is_some() {
             let pose = display_pose(env);
             env.on_parent_stack_in_coroutine(|window, _| window.rotate_device(pose));
+        }
+        if let Some(bounds) = previous_bounds {
+            ui_window::resize_fullscreen_windows(env, bounds);
         }
     }
 

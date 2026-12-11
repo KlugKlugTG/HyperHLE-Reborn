@@ -122,7 +122,7 @@ fn snapshot_scene(env: &mut Environment) -> Option<CompositedScene> {
     Some(CompositedScene {
         layers,
         viewport: window.gl_viewport(),
-        rotation: window.rotation_matrix(),
+        rotation: window.screen_rotation_matrix(),
         cursor: window.virtual_cursor_visible_at(),
         scale: (env.options.scale_hack.get(), env.options.ui_scale.get()),
         framebuffer: window.host_framebuffer(),
@@ -503,11 +503,20 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     let fb_height = screen_bounds.size.height as u32 * scale_hack * ui_scale;
     let present_frame_args = (
         env.window().gl_viewport(),
-        env.window().rotation_matrix(),
+        env.window().screen_rotation_matrix(),
         env.window().virtual_cursor_visible_at(),
         env.window().perf_context_token(),
     );
     let host_framebuffer = env.window().host_framebuffer();
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+        let viewport = present_frame_args.0;
+        let orientation = env.window().current_rotation();
+        let scale = env.window().screen_scale();
+        log_once!(
+            "PRESENT-GEOM compositor screen={screen_bounds:?} scale={scale} \
+             framebuffer={fb_width}x{fb_height} viewport={viewport:?} orientation={orientation:?}"
+        );
+    }
 
     // TODO: draw status bar if it's not hidden
 
