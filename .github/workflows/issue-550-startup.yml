@@ -1,0 +1,76 @@
+name: Issue 550 guest startup analysis
+
+on:
+  push:
+    branches: [ci/issue-550-replay]
+    paths: [.github/workflows/issue-550-startup.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  functions:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '1.23'
+            file: 027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa
+          - version: '1.15'
+            file: 016%20Candy%20Crush%20Saga%201.15.0%20%2815741650%29.ipa
+    env:
+      GAME_FILE: ${{ matrix.file }}
+    steps:
+      - name: Fetch the guest and read the startup functions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq llvm-18
+          mkdir results
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
+            "https://archive.org/download/candy-crush-saga-ios-all-version/$GAME_FILE" \
+            -o "$RUNNER_TEMP/game.ipa"
+          python3 - "$RUNNER_TEMP/game.ipa" <<'PYCODE'
+          import struct, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as ipa:
+              name = next(n for n in ipa.namelist() if n.endswith('.app/candycrushsaga'))
+              data = ipa.read(name)
+              if data[:4] == bytes.fromhex('cafebabe'):
+                  for cpu, subtype, offset, size, align in struct.iter_unpack('>IIIII', data[8:8 + 20 * int.from_bytes(data[4:8], 'big')]):
+                      if cpu == 12 and subtype & 0xff == 9:
+                          data = data[offset:offset + size]
+                          break
+              with open('guest-armv7', 'wb') as out:
+                  out.write(data)
+          PYCODE
+          llvm-objdump-18 --macho --arch=armv7 --disassemble --symbolize-operands --demangle guest-armv7 > "$RUNNER_TEMP/guest.asm"
+          python3 - "$RUNNER_TEMP/guest.asm" <<'PYCODE'
+          import re, sys
+          groups = dict(
+              startup=r'^__ZN(?:11CAppUpdater|7CIosApp|4CApp|5CGame|12CCoreSystems|12CLoadingTime|6CTimer)|^__ZNK6CTimer|\[-?(?:CandyCrush)?AppDelegate |\[EAGLView (?:application|drawView)',
+              timing=r'^__ZN\w*(?:Time|Clock)\w*(?:Now|Seconds|GetTime)|_gettimeofday|_time @|_mach_absolute_time',
+              loading=r'^__ZN(?:14CLoadingScreen|4Http13CRequestQueue|15CTextureManager|11COglContext)(?:[0-9]+(?:Load|Set|Show|Update|Push|Pop))|\b_CGImageGetColorSpace\b|\b_CGColorSpaceGetNumberOfComponents\b',
+          )
+          for group, pattern in groups.items():
+              active = False
+              match = re.compile(pattern)
+              buffer = []
+              with open(sys.argv[1]) as source, open(f'results/{group}.txt', 'w') as out:
+                  for line in source:
+                      if line.strip().endswith(':') and not line[:1].isspace():
+                          if active:
+                              out.writelines(buffer)
+                          buffer = [line]
+                          active = match.search(line) is not None
+                      else:
+                          buffer.append(line)
+                          active |= match.search(line) is not None
+                  if active:
+                      out.writelines(buffer)
+          PYCODE
+          wc -l results/*.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-startup-${{ matrix.version }}
+          path: results/
