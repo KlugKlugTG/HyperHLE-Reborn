@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {revision: candidate, run: '48873527528', game: gorebox}
-          - {revision: candidate, run: '48873527528', game: wispin}
-          - {revision: candidate, run: '48873527528', game: rolando}
-          - {revision: candidate, run: '48873527528', game: thor}
+          - {revision: signals, run: '48875950187', game: gorebox}
+          - {revision: signals, run: '48875950187', game: wispin}
+          - {revision: signals, run: '48875950187', game: rolando}
+          - {revision: signals, run: '48875950187', game: thor}
     env:
       GH_REPO: ${{ github.repository }}
       GAME: ${{ matrix.game }}
@@ -60,11 +60,14 @@ jobs:
               asset: "GoreBox.3.fps.edition.ipa", steps: ["0:-","3:-","12:-","25:-","15:-"]
             }]' dev-scripts/compatibility/games.json > "$RUNNER_TEMP/games.json"
             cp "$RUNNER_TEMP/games.json" dev-scripts/compatibility/games.json
+            sed -i 's/\["--final-wait", "6", "--",/["--final-wait", "6", "--require-frame-content", "--require-eagl-frames", "--",/' dev-scripts/compatibility/run-game.py
+            export TOUCHHLE_TRACE_GUEST_THREADS=1
           fi
           python3 dev-scripts/compatibility/run-game.py "$GAME"
           jq -e '.status == "observed"' "results/$GAME/result.json"
           if [[ "$GAME" == gorebox ]]; then
             jq -e '.sha256 == "bfbce9d1a098e9040dc585ca82cae6eb2ed015c61dae268ae3c51fb3a25ef39d"' "results/$GAME/result.json"
+            jq -e '.tap_exit == 0' "results/$GAME/result.json"
           fi
       - name: Summarize runtime diagnostics
         if: always()
@@ -100,7 +103,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 360c76fd47010947621801bd954c719d7608fc5d
+          ref: 24a1b0b01881f0d56126f5859b228f0448b0ce14
           submodules: recursive
           persist-credentials: false
       - name: Install build dependencies
@@ -132,7 +135,9 @@ jobs:
       - name: Get the TestApp SDK
         run: curl -fsSL --retry 4 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
       - name: Full test suite including TestApp
-        run: cargo test --locked 2>&1 | tee test-app.log
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee test-app.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
