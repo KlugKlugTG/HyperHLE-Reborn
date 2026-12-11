@@ -206,6 +206,7 @@ pub fn app_picker(options: Options, show_lock_screen: bool) -> Result<(PathBuf, 
     show_app_picker_gui(options, apps, show_lock_screen)
 }
 
+#[derive(Debug)]
 enum AppListError {
     MissingDirectory,
     ReadDirectory(std::io::Error),
