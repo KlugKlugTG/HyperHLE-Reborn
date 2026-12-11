@@ -712,11 +712,55 @@ static int test_cxa_finalize_callbacks(void) {
 extern NSString *const NSNetServicesErrorCode;
 extern NSString *const NSNetServicesErrorDomain;
 
+@interface NSNetService : NSObject
+- (instancetype)initWithDomain:(NSString *)domain
+                          type:(NSString *)type
+                          name:(NSString *)name
+                          port:(int)port;
+- (NSString *)name;
+- (NSInteger)port;
+@end
+
+@interface NSNetServiceBrowser : NSObject
+- (void)setDelegate:(id)delegate;
+- (void)searchForServicesOfType:(NSString *)type inDomain:(NSString *)domain;
+@end
+
+@interface NetServiceErrorProbe : NSObject {
+@public
+  BOOL receivedError;
+}
+@end
+
+@implementation NetServiceErrorProbe
+- (void)netServiceBrowser:(NSNetServiceBrowser *)browser
+             didNotSearch:(NSDictionary *)error {
+  receivedError = [error count] == 2 &&
+                  [[error objectForKey:NSNetServicesErrorCode]
+                      isEqual:[NSNumber numberWithInt:-72004]] &&
+                  [[error objectForKey:NSNetServicesErrorDomain]
+                      isEqual:[NSNumber numberWithInt:10]];
+}
+@end
+
+// https://developer.apple.com/documentation/foundation/netservicebrowserdelegate/netservicebrowser(_:didnotsearch:)
 static int test_NSNetServices_error_keys(void) {
-  return [NSNetServicesErrorCode isEqualToString:@"NSNetServicesErrorCode"] &&
-                 [NSNetServicesErrorDomain isEqualToString:@"NSNetServicesErrorDomain"]
-             ? 0
-             : -1;
+  NSNetService *service = [[NSNetService alloc] initWithDomain:@"local."
+                                                         type:@"_test._tcp."
+                                                         name:@"TestApp"
+                                                         port:1234];
+  BOOL initialized = [[service name] isEqualToString:@"TestApp"] &&
+                     [service port] == 1234;
+  [service release];
+
+  NSNetServiceBrowser *browser = [[NSNetServiceBrowser alloc] init];
+  NetServiceErrorProbe *probe = [[NetServiceErrorProbe alloc] init];
+  [browser setDelegate:probe];
+  [browser searchForServicesOfType:@"" inDomain:@"local."];
+  BOOL receivedError = probe->receivedError;
+  [browser release];
+  [probe release];
+  return initialized && receivedError ? 0 : -1;
 }
 
 // A UIView subclass opts in to EAGL by overriding the backing-layer class.
