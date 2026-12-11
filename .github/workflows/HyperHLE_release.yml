@@ -893,7 +893,13 @@ jobs:
           xcodebuild -version
 
       - name: Install build tools
-        run: brew install ninja ldid
+        run: |
+          # The Intel runner can have OpenSSL 1.1 linked in Homebrew's bin
+          # directory. The OpenSSL 3 dependency of ldid needs that link.
+          if [[ -n "$(brew list --versions openssl@1.1)" ]]; then
+            brew unlink openssl@1.1
+          fi
+          brew install ninja ldid
 
       - name: Install the iOS Rust target
         run: |
