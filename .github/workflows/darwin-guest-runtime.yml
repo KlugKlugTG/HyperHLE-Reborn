@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {revision: priority, run: '48872390065', game: gorebox}
-          - {revision: priority, run: '48872390065', game: wispin}
-          - {revision: trunk, run: '48870048917', game: rolando}
-          - {revision: trunk, run: '48870048917', game: thor}
+          - {revision: candidate, run: '48873527528', game: gorebox}
+          - {revision: candidate, run: '48873527528', game: wispin}
+          - {revision: candidate, run: '48873527528', game: rolando}
+          - {revision: candidate, run: '48873527528', game: thor}
     env:
       GH_REPO: ${{ github.repository }}
       GAME: ${{ matrix.game }}
@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for attempt in {1..40}; do
+          for attempt in {1..64}; do
             if gh api "repos/$GH_REPO/actions/runs/$ARTIFACT_RUN/artifacts" \
                 --jq '.artifacts[].name' | grep -Fxq HyperHLE_Linux_x86_64; then
               exit 0
@@ -87,3 +87,54 @@ jobs:
           name: ${{ matrix.revision }}-${{ matrix.game }}
           path: results/${{ matrix.game }}/
           if-no-files-found: error
+
+  test-app-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    permissions:
+      contents: read
+    env:
+      CFLAGS: -std=gnu17
+      RUSTFLAGS: "-C link-arg=-latomic"
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 360c76fd47010947621801bd954c719d7608fc5d
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 4 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL --retry 4 https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - name: Get the TestApp SDK
+        run: curl -fsSL --retry 4 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: cargo test --locked 2>&1 | tee test-app.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-app-linux
+          path: test-app.log
