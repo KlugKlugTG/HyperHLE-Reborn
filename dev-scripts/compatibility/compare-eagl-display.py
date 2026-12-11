@@ -42,3 +42,11 @@ for game, mode, first, second in SCENES:
         str(out / f"{game}-{mode}.png"),
     ], check=True)
     print(f"| {game} | {mode} | `{first}` | `{second}` |")
+
+tablet = Path("after/angry-birds-hd")
+tablet_output = out / "angry-birds-hd-tablet-touch"
+tablet_output.mkdir()
+for revision in ("before", "after"):
+    fixture = tablet / f"tablet-{revision}-touch"
+    for screenshot in ("step00.png", "final.png"):
+        shutil.copyfile(fixture / screenshot, tablet_output / f"{revision}-{screenshot}")

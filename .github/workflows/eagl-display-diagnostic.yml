@@ -65,11 +65,21 @@ jobs:
         with:
           name: eagl-emulator
           path: emulator
+      - uses: actions/download-artifact@v8
+        if: matrix.game == 'angry-birds-hd'
+        with:
+          name: eagl-emulator
+          path: baseline-emulator
+          run-id: 48856011152
+          github-token: ${{ github.token }}
       - name: Install virtual display tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
           chmod +x emulator/HyperHLE
+          if [[ -d baseline-emulator ]]; then
+            chmod +x baseline-emulator/HyperHLE
+          fi
       - name: Download fixture and record display geometry and input
         env:
           GAME: ${{ matrix.game }}

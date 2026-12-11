@@ -28,17 +28,17 @@ TRACE_MARKERS = re.compile(
     r"device family is chosen|UIScreen|PRESENT-GEOM|RBSIZE-DIAG|glViewport|glScissor|"
     r"FBO-TRACE|renderbufferStorage:fromDrawable:|FULLSCREEN-DIAG|PRESENT-ROUTE|"
     r"first call \(app reached first frame\)|First present_renderbuffer|"
-    r"TOUCH-(?:DIAG|END|TARGET)|TOUCH-REMAP|SDL mouse-down|EAGL presenter|panicked|FATAL SIGNAL"
+    r"TOUCH-(?:DIAG|END|TARGET)|TOUCHHLE_TRACE_TOUCH_REMAP:|SDL mouse-down|EAGL presenter|panicked|FATAL SIGNAL"
 )
 
 
 def scenarios(game_id, game):
     observe = ["4:-", "8:-", "12:-", "10:-"]
     if game_id == "hill-climb":
-        return [("windowed", ["4:-", "8:-", "12:0.81,0.74", "4:0.81,0.74", "6:-"],
+        return [("windowed", ["4:-", "8:-", "12:0.81,0.74", "6:0.81,0.74", "6:0.81,0.74", "3:-", "3:-"],
                  [], True)]
     if game_id == "rollercoaster":
-        return [("windowed", ["4:-", "8:-", "18:0.78,0.59", "5:-"], [], True)]
+        return [("windowed", ["4:-", "8:-", "18:0.78,0.59", "6:0.78,0.60", "6:-"], [], True)]
     if game_id == "thor":
         return [("retina", ["4:-", "8:-", "7:-", "16:0.041,0.055", "4:-"],
                  ["--device-family=iphone-4s"], True)]
@@ -50,9 +50,9 @@ def scenarios(game_id, game):
     return [("windowed", game.get("steps", observe), [], False)]
 
 
-def capture(out, temp, ipa, mode, steps, options, require_eagl):
+def capture(out, temp, ipa, mode, steps, options, require_eagl, bundle="emulator"):
     runtime = temp / mode
-    shutil.copytree(ROOT / "emulator", runtime)
+    shutil.copytree(ROOT / bundle, runtime)
     shots = out / mode
     shots.mkdir()
     readbacks = Path("/tmp/a8run")
@@ -130,6 +130,12 @@ def main(game_id):
         for mode, steps, options, require_eagl in scenarios(game_id, game):
             code = capture(out, temp, ipa, mode, steps, options, require_eagl)
             results["captures"][mode] = {"options": options, "steps": steps, "exit_code": code}
+        if game_id == "angry-birds-hd" and (ROOT / "baseline-emulator").is_dir():
+            steps = ["24:0.50,0.55", "6:-"]
+            for label, bundle in [("before", "baseline-emulator"), ("after", "emulator")]:
+                mode = f"tablet-{label}-touch"
+                code = capture(out, temp, ipa, mode, steps, [], True, bundle)
+                results["captures"][mode] = {"steps": steps, "exit_code": code}
         result = json.dumps(results, indent=2)
         print(result, flush=True)
         (out / "fixture.json").write_text(result + "\n")
