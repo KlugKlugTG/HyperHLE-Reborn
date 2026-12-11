@@ -1,0 +1,86 @@
+name: Issue 550 startup replay
+
+on:
+  push:
+    branches: [ci/issue-550-replay]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release-1.23
+            file: 027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa
+            sha1: 29196fc85448f2117528cd2c6d80f5fbd7f3da75
+          - name: release-1.23-32mb
+            file: 027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa
+            sha1: 29196fc85448f2117528cd2c6d80f5fbd7f3da75
+            memory: --memory-limit=32
+          - name: release-1.15-32mb
+            file: 016%20Candy%20Crush%20Saga%201.15.0%20%2815741650%29.ipa
+            sha1: 1f3ae5ac74da7d45805393a35830e19248a250d1
+            memory: --memory-limit=32
+          - name: release-1.11-32mb
+            file: 012%20Candy%20Crush%20Saga%201.0.11%20%281.11%29%20%2815097254%29.ipa
+            sha1: 0d69170ba20a8aba58dded1df836373a565d2892
+            memory: --memory-limit=32
+    name: ${{ matrix.name }}
+    env:
+      GAME_FILE: ${{ matrix.file }}
+      GAME_SHA1: ${{ matrix.sha1 }}
+      MEMORY: ${{ matrix.memory }}
+      ALSOFT_DRIVERS: 'null'
+      TOUCHHLE_FRAME_TIMES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48562643115
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Install display tools and fetch the IPA
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
+            "https://archive.org/download/candy-crush-saga-ios-all-version/$GAME_FILE" \
+            -o "$RUNNER_TEMP/game.ipa"
+          sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+          ls -la emulator
+          chmod +x emulator/HyperHLE
+      - name: Capture launch through 95 seconds
+        run: |
+          options=()
+          if [[ -n "$MEMORY" ]]; then
+            options+=("$MEMORY")
+          fi
+          xvfb-run -a -s '-screen 0 1024x768x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+              --exe emulator/HyperHLE --cwd emulator --out results \
+              --step '3:-' --step '12:-' --step '25:-' --step '40:-' --final-wait 15 \
+              --require-frame-content --require-eagl-frames \
+              -- --no-error-popup --overlay=off "${options[@]}"
+      - name: Summarize guest diagnostics
+        if: always()
+        run: |
+          if [[ -f results/emulator.log ]]; then
+            tail -38 results/emulator.log | cut -c1-450
+            sed -E 's/^\[[^]]*\] //' results/emulator.log \
+              | grep -Ei 'panic|warning|assert|failed|undefined|unimplemented|not implemented|malloc|mem cap|exit|invalid|skipping|stubb' \
+              | sort | uniq -c | sort -rn | head -35 | cut -c1-450 || true
+            cat results/metrics.json 2>/dev/null || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-${{ matrix.name }}
+          path: results/
