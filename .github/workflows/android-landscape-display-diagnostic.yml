@@ -4,6 +4,14 @@ on:
   push:
     branches: [ci/android-landscape-display]
   workflow_dispatch:
+    inputs:
+      apk_run:
+        description: Reuse the instrumented APK from this run
+        type: string
+      capture:
+        description: Use the recorded menu taps
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -11,6 +19,7 @@ permissions:
 
 jobs:
   build-android:
+    if: inputs.apk_run == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -202,6 +211,7 @@ jobs:
         if-no-files-found: error
 
   replay:
+    if: always() && (needs.build-android.result == 'success' || inputs.apk_run != '')
     needs: build-android
     runs-on: ubuntu-latest
     timeout-minutes: 28
@@ -224,6 +234,8 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: android-display-apk
+          run-id: ${{ inputs.apk_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Enable hardware virtualization and download the fixture
         env:
           GAME: ${{ matrix.game }}
@@ -240,7 +252,8 @@ jobs:
           GAME: ${{ matrix.game }}
           PROFILE: ${{ matrix.mode }}
           SCREEN_SIZE: ${{ matrix.size }}
-          GUEST_OPTIONS: ${{ matrix.options }}
+          GUEST_OPTIONS: --gles1=gles1_on_gles2 ${{ matrix.options }}
+          CAPTURE_TOUCH: ${{ inputs.capture }}
         with:
           api-level: 30
           arch: x86_64
