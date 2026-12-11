@@ -146,6 +146,7 @@ pub fn bind(
     // Non-lazy and weak binds share the pointer-writing shape; weak binds add
     // an addend, which the symbol carries.
     if let Some((offset, size)) = image.bind_streams.bind {
+        log_dbg!("bind stream: {size:#x} bytes at {offset:#x}");
         let payload = stream(slice, offset, size)?;
         for symbol in Bind::parse(payload, 8) {
             let address = slot_address(image, symbol.segment_index, symbol.symbol_offset)?;
@@ -169,6 +170,7 @@ pub fn bind(
     // observe the difference, and it avoids re-entering guest code from the
     // middle of a stub.
     if let Some((offset, size)) = image.bind_streams.lazy_bind {
+        log_dbg!("lazy bind stream: {size:#x} bytes at {offset:#x}");
         let payload = stream(slice, offset, size)?;
         for symbol in LazyBind::parse(payload, 8) {
             let address = slot_address(image, symbol.segment_index, symbol.symbol_offset)?;
@@ -183,6 +185,13 @@ pub fn bind(
         report.chained = apply_chained_fixups(image, payload, mem, resolver, &mut report)?;
     }
 
+    log_dbg!(
+        "bound {} pointers ({} lazy), {} chained, {} unresolved",
+        report.bound,
+        report.lazy_bound,
+        report.chained,
+        report.unresolved.len()
+    );
     report.dedupe();
     Ok(report)
 }

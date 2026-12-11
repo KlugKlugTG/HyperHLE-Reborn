@@ -560,6 +560,12 @@ impl Loader {
                 .alloc_fixed(base as crate::mem::GuestUSize, span as u32)
         };
         if !claimed {
+            for (free_base, free_size) in super::memory::free_ranges(mem).iter().take(8) {
+                log_dbg!(
+                    "  free range {free_base:#x}..{:#x}",
+                    u64::from(*free_base) + u64::from(*free_size)
+                );
+            }
             return Err(LoadError::OutOfAddressSpace {
                 needed: span,
                 available: available.saturating_sub(span),

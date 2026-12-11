@@ -277,7 +277,11 @@ impl HostBridge {
         if page == 0 {
             // The stub page is the first thing the runtime asks for, so a
             // failure here means the guest heap is already unusable. Name the
-            // size: "out of guest memory" with no number is unactionable.
+            // size and print the map: "out of guest memory" with no number
+            // and no map is unactionable.
+            for (base, size) in mem.free_ranges().iter().take(8) {
+                log_dbg!("  free range {base:#x}..{:#x}", u64::from(*base) + u64::from(*size));
+            }
             return Err(MachineError::AllocationFailed {
                 size: u64::from(PAGE_SIZE),
             });

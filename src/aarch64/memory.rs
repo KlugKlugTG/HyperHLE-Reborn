@@ -82,6 +82,17 @@ impl AddrError {
 
 impl std::error::Error for AddrError {}
 
+/// The free ranges in the guest window, largest first (diagnostics only).
+///
+/// Early 64-bit allocations happen before any guest code runs, so when one
+/// fails the map is the only evidence of what went wrong.
+pub fn free_ranges(mem: &mut Mem) -> Vec<(GuestAddr, u64)> {
+    mem.free_ranges()
+        .into_iter()
+        .map(|(base, size)| (u64::from(base), u64::from(size)))
+        .collect()
+}
+
 /// Convert a 64-bit guest address into an address [Mem] can use.
 pub fn try_window(addr: GuestAddr) -> Result<GuestUSize, AddrError> {
     if addr < WINDOW_SIZE {
