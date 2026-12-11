@@ -8,10 +8,6 @@ on:
       apk_run:
         description: Reuse the instrumented APK from this run
         type: string
-      capture:
-        description: Use the recorded menu taps
-        type: boolean
-        default: false
 
 permissions:
   actions: read
@@ -178,6 +174,7 @@ jobs:
         flags = (
             "TRACE_ROTATION", "TRACE_PRESENT", "TRACE_PRESENT_ROUTE", "TRACE_FBO",
             "TRACE_TOUCHES", "TRACE_TOUCH_REMAP", "DUMP_LAYER_TREE", "FRAME_TIMES",
+            "TRACE_MSGS",
         )
         trace = "".join(f'\n        nativeSetenv("TOUCHHLE_{flag}", "1");' for flag in flags)
         path.write_text(source.replace(marker, marker + trace))
@@ -234,7 +231,14 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: android-display-apk
+          path: candidate
           run-id: ${{ inputs.apk_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-display-apk
+          path: baseline
+          run-id: 48891521955
           github-token: ${{ github.token }}
       - name: Enable hardware virtualization and download the fixture
         env:
@@ -245,6 +249,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aria2 python3-pil
           python3 dev-scripts/compatibility/prepare-android-display.py "$GAME"
       - name: Replay with the tap-sequence tool on Android
         uses: reactivecircus/android-emulator-runner@v2
@@ -253,7 +259,6 @@ jobs:
           PROFILE: ${{ matrix.mode }}
           SCREEN_SIZE: ${{ matrix.size }}
           GUEST_OPTIONS: --gles1=gles1_on_gles2 ${{ matrix.options }}
-          CAPTURE_TOUCH: ${{ inputs.capture }}
         with:
           api-level: 30
           arch: x86_64
@@ -262,7 +267,11 @@ jobs:
           disk-size: 4096M
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           disable-animations: true
-          script: bash dev-scripts/compatibility/capture-android-display.sh
+          script: |
+            result=0
+            bash dev-scripts/compatibility/capture-android-display.sh before baseline/HyperHLE-Reborn.apk || result=$?
+            bash dev-scripts/compatibility/capture-android-display.sh after candidate/HyperHLE-Reborn.apk || result=$?
+            exit "$result"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

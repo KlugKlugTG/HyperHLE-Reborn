@@ -19,7 +19,7 @@ fixtures.update({
 if os.environ.get("GITHUB_ACTIONS") != "true":
     raise SystemExit("The Android game capture runs in GitHub Actions.")
 fixture = fixtures[game_id]
-if game_id == "thor":
+if game_id in ("thor", "angry-birds-hd"):
     fixture["parallel_download"] = True
 out = Path("results")
 out.mkdir()
@@ -32,6 +32,35 @@ with zipfile.ZipFile(ipa) as archive:
     plist = plistlib.loads(archive.read(info))
 keys = ("CFBundleIdentifier", "CFBundleVersion", "UIDeviceFamily", "DTSDKName",
         "MinimumOSVersion", "UIInterfaceOrientation", "UISupportedInterfaceOrientations")
+if game_id == "hill-climb":
+    import shutil
+    import subprocess
+
+    objdump = shutil.which("llvm-objdump") or shutil.which("llvm-objdump-18")
+    if objdump:
+        macho = temp / "hill-climb"
+        with zipfile.ZipFile(ipa) as archive:
+            guest = f"{info.removesuffix('Info.plist')}{plist['CFBundleExecutable']}"
+            macho.write_bytes(archive.read(guest))
+        with (out / "window-setup.txt").open("w") as stream:
+            for start, stop in (("0x169730", "0x169810"), ("0x169fb8", "0x16a06c"),
+                                ("0x16eba4", "0x16ebdc")):
+                subprocess.run([objdump, "--macho", "--arch=armv7", "--disassemble",
+                                f"--start-address={start}", f"--stop-address={stop}",
+                                str(macho)], stdout=stream, stderr=subprocess.STDOUT)
+        # Keep the selected source ranges if this llvm-objdump ignores bounds.
+        dump = out / "window-setup.txt"
+        if dump.stat().st_size > 50000:
+            lines = dump.read_text(errors="replace").splitlines()
+            def wanted(line):
+                match = re.match(r"\s*([\da-f]{6,8})[:\s]", line)
+                if not match:
+                    return False
+                address = int(match[1], 16)
+                return any(lo <= address < hi for lo, hi in (
+                    (0x169730, 0x169810), (0x169fb8, 0x16a06c), (0x16eba4, 0x16ebdc),
+                ))
+            dump.write_text("\n".join(line for line in lines if wanted(line)) + "\n")
 metadata = {"url": url, "sha256": sha, "revision": os.environ["GITHUB_SHA"],
             "plist": {key: plist[key] for key in keys if key in plist}}
 (out / "fixture.json").write_text(json.dumps(metadata, indent=2) + "\n")

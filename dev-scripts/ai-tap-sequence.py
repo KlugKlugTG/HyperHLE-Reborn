@@ -349,6 +349,7 @@ def android_main(argv):
     parser.add_argument("package")
     parser.add_argument("--out", required=True)
     parser.add_argument("--step", action="append", default=[])
+    parser.add_argument("--viewport-aspect", type=float)
     parser.add_argument("--final-wait", type=float, default=7)
     args = parser.parse_args(argv)
     out = Path(args.out)
@@ -371,9 +372,17 @@ def android_main(argv):
         if position != "-":
             position, count = parse_step_position(position)
             x, y = map(float, position.split(","))
+            if args.viewport_aspect is None:
+                view_width, view_height = width, height
+            else:
+                view_width = min(width, int(height * args.viewport_aspect))
+                view_height = min(height, int(width / args.viewport_aspect))
+            tap_x = int((width - view_width) / 2 + x * view_width)
+            tap_y = int((height - view_height) / 2 + y * view_height)
+            print(f"Tap at ({tap_x}, {tap_y}) in {width} x {height}", flush=True)
             for _ in range(count):
-                subprocess.run(["adb", "shell", "input", "tap", str(int(x * width)),
-                                str(int(y * height))], check=True)
+                subprocess.run(["adb", "shell", "input", "tap", str(tap_x),
+                                str(tap_y)], check=True)
     capture("final.png", args.final_wait)
     return 0
 
