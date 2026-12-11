@@ -17,10 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: stacks-1.23
+          - name: symbols-1.23
             file: 027%20Candy%20Crush%20Saga%201.23.0%20%28310213307%29.ipa
             sha1: 29196fc85448f2117528cd2c6d80f5fbd7f3da75
-          - name: stacks-1.15
+          - name: symbols-1.15
             file: 016%20Candy%20Crush%20Saga%201.15.0%20%2815741650%29.ipa
             sha1: 1f3ae5ac74da7d45805393a35830e19248a250d1
     name: ${{ matrix.name }}
@@ -52,7 +52,7 @@ jobs:
       - name: Install display tools and fetch the IPA
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 llvm-18
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 llvm-18 ripgrep
           curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
             "https://archive.org/download/candy-crush-saga-ios-all-version/$GAME_FILE" \
             -o "$RUNNER_TEMP/game.ipa"
@@ -86,6 +86,22 @@ jobs:
           PYCODE
           llvm-objdump-18 --macho --syms guest-armv7 > results/guest-symbols.txt
           llvm-objdump-18 --macho --indirect-symbols guest-armv7 > results/guest-stubs.txt
+      - name: Read app startup and loading callbacks
+        run: |
+          llvm-objdump-18 --macho --arch=armv7 --disassemble --symbolize-operands --demangle guest-armv7 > "$RUNNER_TEMP/guest.asm"
+          python3 - "$RUNNER_TEMP/guest.asm" > results/guest-frames.txt <<'PYCODE'
+          import re, sys
+          match = re.compile(r'AppUpdater::|\[-?(?:CandyCrush)?AppDelegate |\[EAGLView (?:application|drawView)|CRequestQueue::(?:Push|Pop)|CLoadingTime::|CLoadingScreen::|CCoreSystems::(?:Update|Init)|CApp::(?:Update|Init)')
+          active = False
+          for line in open(sys.argv[1]):
+              if line.strip().endswith(':') and not line[:1].isspace():
+                  active = match.search(line) is not None
+              if active:
+                  print(line, end='')
+          PYCODE
+          wc -l "$RUNNER_TEMP/guest.asm" results/guest-frames.txt
+          head -6 "$RUNNER_TEMP/guest.asm"
+
       - name: Capture and profile the first 20 seconds
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' \
@@ -94,19 +110,6 @@ jobs:
               --step '3:-' --step '7:-' --step '2:0.5,0.5' --final-wait 5 \
               --require-frame-content --require-eagl-frames \
               -- --no-error-popup --overlay=off --trace-gl-errors
-      - name: Disassemble guest frames after the replay
-        if: always()
-        run: |
-          if [[ -f guest-armv7 && -f results/emulator.log ]]; then
-            rg -o 'LR=0x[0-9a-f]+|PC=0x[0-9a-f]+|[0-9]+\. 0x[0-9a-f]+|lr=0x[0-9a-f]+' results/emulator.log \
-              | sed -E 's/.*0x//' | sort -u | head -60 | while read -r address; do
-                base=$((16#$address & ~1))
-                if (( base >= 4096 && base < 0x400000 )); then
-                  llvm-objdump-18 --disassemble --triple=thumbv7-apple-ios \
-                    --start-address="$((base - 32))" --stop-address="$((base + 56))" guest-armv7
-                fi
-              done > results/guest-frames.txt
-          fi
       - name: Summarize guest diagnostics
         if: always()
         run: |
