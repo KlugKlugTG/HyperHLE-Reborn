@@ -47,7 +47,8 @@ jobs:
                   time.sleep(0.25)
           else:
               raise RuntimeError('HyperHLE debug socket did not open')
-          sock.settimeout(30)
+          sock.settimeout(25)
+          sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
           wire = sock.makefile('rb')
           sock.sendall(b'+')
           assert wire.read(1) == b'+'
@@ -73,27 +74,17 @@ jobs:
               return bytes.fromhex(command(f'm{address:x},{size:x}'))
 
           checkpoints = {
-              0x17fe4: 'JSON-RPC sender returned',
-              0x1800a: 'create ID generator',
-              0x1800e: 'ID generator returned',
-              0x1804e: 'get initial time',
-              0x18052: 'initial time returned',
-              0x1806e: 'assign initial string',
-              0x18072: 'initial string assigned',
-              0x18086: 'resolve setting string',
-              0x1808a: 'setting string resolved',
-              0x18090: 'setting length returned',
-              0x1809c: 'assign setting string',
-              0x180a0: 'setting string assigned',
-              0x180c0: 'get formatting function',
-              0x180c4: 'formatting function returned',
-              0x180d0: 'resolve tracking path',
-              0x180d2: 'tracking path returned',
-              0x180f2: 'format tracking path',
-              0x180f4: 'tracking path formatted',
-              0x180fc: 'open tracking log',
-              0x1818a: 'follow alternate load path',
-              0x1b7fe: 'load returned to update',
+              0x1b7d4: ('update flags', 5),
+              0x176b2: ('load checks existing loading screen', 4),
+              0x176d6: ('load advances', 4),
+              0x1804e: ('start second load stage', 1),
+              0x1b5c4: ('app resumes', 1),
+              0x1bd90: ('app notified to recreate GL context', 2),
+              0x1a92e: ('recreate waits for loading screen', 3),
+              0x1b7de: ('update enters recreation path', 3),
+              0x1363e4: ('resize from layer', 3),
+              0x133f58: ('view becomes active', 1),
+              0x1b95e: ('normal update advances loading screen', 3),
           }
           restore = {}
           for address, label in checkpoints.items():
@@ -113,16 +104,22 @@ jobs:
                   if addr not in restore:
                       print(f'Unexpected stop {status} at {addr:#x} regs={[hex(r) for r in regs]}', flush=True)
                       break
-                  print(f'{checkpoints[addr]} pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
-                  if addr in (0x1806e, 0x1809c, 0x180f2, 0x180fc):
-                      pointer = regs[0] if addr == 0x180fc else regs[1]
-                      if pointer >= 4096:
-                          print(f'  string={memory(pointer, 96).split(bytes(1))[0]!r}', flush=True)
-                  if addr == 0x1b7fe:
-                      print(f'  update state={memory(regs[4] + 0x260, 4).hex()}', flush=True)
-                  original = restore.pop(addr).hex()
+                  label, left = checkpoints[addr]
+                  print(f'{label} pc={addr:#x} r0-r3={[hex(r) for r in regs[:4]]} lr={regs[14]:#x}', flush=True)
+                  if addr == 0x1b7d4:
+                      print(f'  app flags={memory(regs[4] + 0x3c8, 20).hex()}', flush=True)
+                  if addr == 0x176b2 and regs[4]:
+                      print(f'  splash phase={memory(regs[4] + 0x1c, 4).hex()}', flush=True)
+                  original = restore[addr].hex()
                   assert command(f'M{addr:x},2:{original}') == 'OK'
-                  next_command = f'c{addr | 1:x}'
+                  if left > 1:
+                      checkpoints[addr] = (label, left - 1)
+                      assert command(f's{addr | 1:x}') == 'S05'
+                      assert command(f'M{addr:x},2:00be') == 'OK'
+                      next_command = 'c'
+                  else:
+                      del restore[addr]
+                      next_command = f'c{addr | 1:x}'
           except (TimeoutError, EOFError) as e:
               print(type(e).__name__, str(e), flush=True)
           finally:
