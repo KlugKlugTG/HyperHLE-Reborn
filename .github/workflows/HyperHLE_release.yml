@@ -74,6 +74,7 @@ jobs:
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
+          ref: ${{ github.sha }}
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
@@ -236,6 +237,7 @@ jobs:
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
+          ref: ${{ github.sha }}
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
@@ -396,6 +398,7 @@ jobs:
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
+          ref: ${{ github.sha }}
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
@@ -556,6 +559,7 @@ jobs:
     - name: Checkout HyperHLE
       uses: actions/checkout@main
       with:
+        ref: ${{ github.sha }}
         submodules: recursive
         fetch-depth: 0
         fetch-tags: true
@@ -873,6 +877,7 @@ jobs:
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
+          ref: ${{ github.sha }}
           submodules: recursive
           # Full history and tags: the app version comes from the latest
           # release tag and the build number from the commit count.
@@ -898,6 +903,11 @@ jobs:
           # directory. The OpenSSL 3 dependency of ldid needs that link.
           if [[ -n "$(brew list --versions openssl@1.1)" ]]; then
             brew unlink openssl@1.1
+          fi
+          # Some runner images retain the link after the keg was removed.
+          openssl_link="$(brew --prefix)/bin/openssl"
+          if [[ -L "$openssl_link" && "$(readlink "$openssl_link")" == */openssl@1.1/* ]]; then
+            unlink "$openssl_link"
           fi
           brew install ninja ldid
 
@@ -1121,6 +1131,7 @@ jobs:
     - name: Checkout HyperHLE
       uses: actions/checkout@main
       with:
+        ref: ${{ github.sha }}
         submodules: recursive
         
     - name: Install the Rust toolchain

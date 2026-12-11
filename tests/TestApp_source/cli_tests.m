@@ -32,9 +32,11 @@
 #include <mach/thread_info.h>
 #include <malloc/malloc.h>
 #include <math.h>
+#include <poll.h>
 #include <pthread.h>
 #include <semaphore.h>
 #include <setjmp.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -42,6 +44,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <sys/time.h>
@@ -3464,6 +3468,241 @@ int test_pthread_get_stacksize_np() {
   if (second_thread_stack_res != 0)
     return -4;
 
+  return 0;
+}
+
+struct custom_stack {
+  void *base;
+  size_t size;
+};
+
+static void *check_custom_stack(void *arg) {
+  struct custom_stack *stack = arg;
+  uintptr_t top = (uintptr_t)stack->base + stack->size;
+  if ((uintptr_t)pthread_get_stackaddr_np(pthread_self()) != top ||
+      check_thread_stack(stack->size) != 0)
+    return NULL;
+  return arg;
+}
+
+int test_pthread_custom_stack() {
+  size_t page = getpagesize();
+  struct custom_stack stack = {NULL, 256 * 1024};
+  if (posix_memalign(&stack.base, page, stack.size) != 0)
+    return 1;
+  pthread_attr_t attr;
+  if (pthread_attr_init(&attr) != 0)
+    return 2;
+  if (pthread_attr_setstack(&attr, (char *)stack.base + 1, stack.size) != EINVAL)
+    return 3;
+  if (pthread_attr_setstack(&attr, stack.base, stack.size) != 0)
+    return 4;
+  void *base = NULL;
+  size_t size = 0;
+  if (pthread_attr_getstack(&attr, &base, &size) != 0 ||
+      base != stack.base || size != stack.size)
+    return 5;
+
+  *(unsigned char *)stack.base = 0x5a;
+  pthread_t thread;
+  void *result = NULL;
+  if (pthread_create(&thread, &attr, check_custom_stack, &stack) != 0 ||
+      pthread_attr_destroy(&attr) != 0 ||
+      pthread_join(thread, &result) != 0 || result != &stack)
+    return 6;
+  if (*(unsigned char *)stack.base != 0x5a)
+    return 7;
+  free(stack.base);
+  return 0;
+}
+
+int test_guest_priority() {
+  errno = 0;
+  if (getpriority(PRIO_PROCESS, 0) != 0 || errno != 0)
+    return 1;
+  if (setpriority(PRIO_PROCESS, getpid(), 4) != 0 ||
+      getpriority(PRIO_PGRP, 0) != 4 || getpriority(PRIO_USER, getuid()) != 4)
+    return 2;
+  if (setpriority(PRIO_PROCESS, 0, 0) != -1 || errno != EACCES ||
+      getpriority(PRIO_PROCESS, 0) != 4)
+    return 3;
+  if (getpriority(-1, 0) != -1 || errno != EINVAL)
+    return 4;
+  return 0;
+}
+
+static volatile sig_atomic_t suspend_signal_count;
+static pthread_t signal_waiter;
+
+static void suspend_signal_handler(int sig) {
+  if (sig == SIGUSR1 && pthread_equal(pthread_self(), signal_waiter))
+    suspend_signal_count++;
+}
+
+static void *signal_waiting_thread(void *unused) {
+  sigset_t mask = 0;
+  int error = pthread_sigmask(SIG_SETMASK, NULL, &mask);
+  pthread_kill(signal_waiter, SIGUSR1);
+  return error == 0 && (mask & (1U << (SIGUSR1 - 1))) ? &signal_waiter : NULL;
+}
+
+int test_sigsuspend() {
+  const sigset_t blocked = 1U << (SIGUSR1 - 1);
+  const sigset_t unblocked = 0;
+  sigset_t old_mask = 0;
+  sigset_t current_mask = 0;
+  sigset_t pending = 0;
+  signal_waiter = pthread_self();
+  if (signal(SIGUSR1, suspend_signal_handler) == SIG_ERR ||
+      pthread_sigmask(SIG_BLOCK, &blocked, &old_mask) != 0)
+    return 1;
+  if (raise(SIGUSR1) != 0 || suspend_signal_count != 0 ||
+      sigpending(&pending) != 0 || !(pending & blocked))
+    return 2;
+  errno = 0;
+  if (sigsuspend(&unblocked) != -1 || errno != EINTR ||
+      suspend_signal_count != 1)
+    return 3;
+  if (pthread_sigmask(SIG_SETMASK, NULL, &current_mask) != 0 ||
+      current_mask != (old_mask | blocked))
+    return 4;
+
+  pthread_t sender;
+  if (pthread_create(&sender, NULL, signal_waiting_thread, NULL) != 0)
+    return 5;
+  if (sigsuspend(&unblocked) != -1 || errno != EINTR ||
+      suspend_signal_count != 2)
+    return 6;
+  void *result = NULL;
+  if (pthread_join(sender, &result) != 0 || result != &signal_waiter)
+    return 7;
+  if (pthread_sigmask(SIG_SETMASK, &old_mask, NULL) != 0)
+    return 8;
+  signal(SIGUSR1, SIG_DFL);
+  return 0;
+}
+
+static pthread_cond_t signal_condition = PTHREAD_COND_INITIALIZER;
+static pthread_mutex_t signal_mutex = PTHREAD_MUTEX_INITIALIZER;
+static int condition_worker_ready;
+static int condition_worker_released;
+static volatile sig_atomic_t condition_handler_entered;
+static volatile sig_atomic_t condition_handler_resumed;
+
+static void nested_signal_handler(int sig) {
+  if (sig == SIGUSR2) {
+    condition_handler_resumed = 1;
+    return;
+  }
+  const sigset_t unblocked = 0;
+  condition_handler_entered = 1;
+  while (!condition_handler_resumed)
+    sigsuspend(&unblocked);
+}
+
+static void *condition_signal_worker(void *arg) {
+  pthread_mutex_lock(&signal_mutex);
+  condition_worker_ready = 1;
+  pthread_cond_signal(&signal_condition);
+  while (!condition_worker_released)
+    pthread_cond_wait(&signal_condition, &signal_mutex);
+  pthread_mutex_unlock(&signal_mutex);
+  return condition_handler_resumed ? arg : NULL;
+}
+
+int test_signal_while_waiting_for_condition() {
+  if (signal(SIGUSR1, nested_signal_handler) == SIG_ERR ||
+      signal(SIGUSR2, nested_signal_handler) == SIG_ERR)
+    return 1;
+  pthread_t worker;
+  if (pthread_create(&worker, NULL, condition_signal_worker, &signal_condition))
+    return 2;
+  pthread_mutex_lock(&signal_mutex);
+  while (!condition_worker_ready)
+    pthread_cond_wait(&signal_condition, &signal_mutex);
+  pthread_mutex_unlock(&signal_mutex);
+  if (pthread_kill(worker, SIGUSR1) != 0)
+    return 3;
+  for (int i = 0; !condition_handler_entered && i < 500; i++)
+    usleep(1000);
+  if (!condition_handler_entered)
+    return 4;
+
+  pthread_mutex_lock(&signal_mutex);
+  condition_worker_released = 1;
+  pthread_cond_signal(&signal_condition);
+  pthread_mutex_unlock(&signal_mutex);
+  void *result = NULL;
+  if (pthread_kill(worker, SIGUSR2) != 0 ||
+      pthread_join(worker, &result) != 0 || result != &signal_condition)
+    return 5;
+  signal(SIGUSR1, SIG_DFL);
+  signal(SIGUSR2, SIG_DFL);
+  return 0;
+}
+
+int test_local_socketpair_stream() {
+  int pair[2];
+  char buffer[4] = {0};
+  const char data[] = "pair";
+  if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0)
+    return 1;
+  int alias = dup(pair[0]);
+  if (alias < 0 || close(pair[0]) != 0)
+    return 2;
+
+  struct pollfd waiting = {pair[1], POLLIN, 0};
+  if (fcntl(pair[1], F_SETFL, O_NONBLOCK) != 0 ||
+      read(pair[1], buffer, sizeof(buffer)) != -1 || errno != EAGAIN ||
+      poll(&waiting, 1, 0) != 0)
+    return 3;
+  if (write(alias, data, sizeof(buffer)) != sizeof(buffer) ||
+      poll(&waiting, 1, 0) != 1 || !(waiting.revents & POLLIN))
+    return 4;
+
+  fd_set readers;
+  FD_ZERO(&readers);
+  FD_SET(pair[1], &readers);
+  struct timeval timeout = {0, 0};
+  if (select(pair[1] + 1, &readers, NULL, NULL, &timeout) != 1 ||
+      !FD_ISSET(pair[1], &readers))
+    return 5;
+  if (recv(pair[1], buffer, sizeof(buffer), MSG_PEEK) != sizeof(buffer) ||
+      memcmp(buffer, data, sizeof(buffer)) != 0 ||
+      read(pair[1], buffer, sizeof(buffer)) != sizeof(buffer))
+    return 6;
+
+  struct sockaddr address;
+  socklen_t address_length = sizeof(address);
+  if (getpeername(alias, &address, &address_length) != 0 ||
+      address.sa_family != AF_UNIX || address_length < 2)
+    return 7;
+  if (shutdown(alias, SHUT_WR) != 0 || read(pair[1], buffer, 1) != 0 ||
+      send(pair[1], "x", 1, 0) != 1 || read(alias, buffer, 1) != 1 ||
+      buffer[0] != 'x')
+    return 8;
+  if (close(pair[1]) != 0)
+    return 9;
+  int no_signal = 1;
+  if (setsockopt(alias, SOL_SOCKET, SO_NOSIGPIPE, &no_signal,
+                 sizeof(no_signal)) != 0 ||
+      send(alias, "x", 1, 0) != -1 || errno != EPIPE || close(alias) != 0)
+    return 10;
+  return 0;
+}
+
+int test_local_socketpair_datagram() {
+  int pair[2];
+  char buffer[4] = {0};
+  if (socketpair(AF_UNIX, SOCK_DGRAM, 0, pair) != 0)
+    return 1;
+  if (send(pair[0], "123", 3, 0) != 3 || send(pair[0], "Z", 1, 0) != 1)
+    return 2;
+  if (recv(pair[1], buffer, 1, 0) != 1 || buffer[0] != '1' ||
+      recv(pair[1], buffer, sizeof(buffer), 0) != 1 || buffer[0] != 'Z')
+    return 3;
+  if (close(pair[0]) != 0 || close(pair[1]) != 0)
+    return 4;
   return 0;
 }
 
@@ -8642,6 +8881,12 @@ struct {
     FUNC_DEF(test_synchronized),
     FUNC_DEF(test_read_directory_as_fd),
     FUNC_DEF(test_pthread_get_stacksize_np),
+    FUNC_DEF(test_pthread_custom_stack),
+    FUNC_DEF(test_guest_priority),
+    FUNC_DEF(test_sigsuspend),
+    FUNC_DEF(test_signal_while_waiting_for_condition),
+    FUNC_DEF(test_local_socketpair_stream),
+    FUNC_DEF(test_local_socketpair_datagram),
     FUNC_DEF(test_pthread_static_tls),
     FUNC_DEF(test_pthread_dynamic_tls),
     FUNC_DEF(test_cpp_virtual_inheritance),

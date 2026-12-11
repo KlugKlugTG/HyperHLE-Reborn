@@ -3,33 +3,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! `signal.h` — signal dispositions and synchronous signal delivery.
+//! Darwin signal dispositions, per-thread masks, and in-process delivery.
 //!
-//! touchHLE does not run guest signal handlers on the host. Instead a
-//! "signal" is delivered synchronously, on the guest thread that raised
-//! it, exactly like a real `raise()`/`pthread_kill()` call does for the
-//! calling thread. That is enough for the uses early iOS apps actually
-//! have: crash reporters, Unity's unhandled-exception shim, `abort()`
-//! implementations, and games that install a handler for `SIGSEGV` or
-//! `SIGABRT` and then deliberately `raise()` it.
-//!
-//! What is *not* modelled (and is documented as such below):
-//!
-//! * `sigprocmask`/`pthread_sigmask` — signal masks are accepted but
-//!   never block delivery, because delivery is synchronous.
-//! * `SA_SIGINFO` — handlers receive a synthesized `siginfo_t` and
-//!   `ucontext_t` built from the current guest CPU state, not the real
-//!   kernel-captured fault context.
-//! * Asynchronous signals from outside the process (`kill()` from
-//!   another process, timers, faults) — there is no other process.
-//!
-//! Reference: Apple's `sys/signal.h` and `signal(3)` man pages.
+//! Guest handlers run on their receiving guest thread at a scheduler boundary
+//! or synchronously when the current thread raises or unmasks a signal.
+//! A blocked thread can run a handler during its wait. The original wait
+//! remains registered while the handler runs, including nested sigsuspend.
+//! All signal sources belong to the emulated process.
 
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
-use crate::libc::errno::{set_errno, EINTR, EINVAL};
+use crate::environment::ThreadBlock;
+use crate::libc::errno::{set_errno, EFAULT, EINTR, EINVAL, ESRCH};
 use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, Ptr};
-use crate::Environment;
+use crate::{Environment, ThreadId};
 use std::collections::HashMap;
 
 /// `SIG_DFL`: the default disposition.
@@ -43,7 +30,7 @@ const SIG_ERR: u32 = u32::MAX;
 const SIGHUP: i32 = 1;
 const SIGINT: i32 = 2;
 const SIGQUIT: i32 = 3;
-const SIGILL: i32 = 4;
+pub(crate) const SIGILL: i32 = 4;
 const SIGTRAP: i32 = 5;
 pub(crate) const SIGABRT: i32 = 6;
 const SIGEMT: i32 = 7;
@@ -52,7 +39,7 @@ const SIGKILL: i32 = 9;
 const SIGBUS: i32 = 10;
 const SIGSEGV: i32 = 11;
 const SIGSYS: i32 = 12;
-const SIGPIPE: i32 = 13;
+pub(crate) const SIGPIPE: i32 = 13;
 const SIGALRM: i32 = 14;
 const SIGTERM: i32 = 15;
 const SIGURG: i32 = 16;
@@ -75,11 +62,11 @@ const SIGUSR2: i32 = 31;
 const NSIG: i32 = 32;
 
 // `sa_flags` bits used below (Darwin's `sys/signal.h`).
-/// Restart syscalls interrupted by the signal. Stored, but touchHLE has
-/// no restartable guest syscalls, so it has no observable effect.
+/// Restart eligible blocking syscalls interrupted by the signal.
 const SA_RESTART: i32 = 0x0002;
 /// Reset the disposition to `SIG_DFL` before running the handler.
 const SA_RESETHAND: i32 = 0x0004;
+const SA_NODEFER: i32 = 0x0010;
 /// The handler expects `(int, siginfo_t *, void *)` arguments.
 const SA_SIGINFO: i32 = 0x0040;
 
@@ -92,25 +79,53 @@ const SA_SIGINFO: i32 = 0x0040;
 struct SignalAction {
     /// `SIG_DFL`, `SIG_IGN`, or the address of a guest handler.
     handler: u32,
-    /// `sa_mask`; recorded for `sigaction()` round-trips only.
+    /// Signals blocked while the handler runs.
     mask: u32,
-    /// `sa_flags`; only `SA_RESETHAND` and `SA_SIGINFO` are observed.
+    /// Darwin `sa_flags`.
     flags: i32,
+}
+
+#[derive(Default)]
+pub(crate) struct ThreadSignals {
+    blocked: u32,
+    pending: u32,
+}
+
+impl ThreadSignals {
+    pub(crate) fn inherit_mask(&self) -> Self {
+        Self {
+            blocked: self.blocked,
+            pending: 0,
+        }
+    }
+
+    fn unmasked(&self, process_pending: u32) -> u32 {
+        (self.pending | process_pending) & !self.blocked
+    }
 }
 
 /// Per-process signal state.
 #[derive(Default)]
 pub struct State {
-    /// Dispositions set via `signal()` or `sigaction()`. Signals that
-    /// were never touched have no entry and behave like `SIG_DFL`.
     actions: HashMap<i32, SignalAction>,
-    /// Signals whose handler is running right now. The kernel blocks a
-    /// signal while its own handler executes, so a nested `raise()` of
-    /// the same signal must not re-enter the handler (it would recurse
-    /// forever); re-raising it performs the default action instead.
-    handling: Vec<i32>,
+    pending: u32,
     /// Whether a hardware-fault signal was delivered to a guest handler.
     pub(crate) fatal_delivered: bool,
+}
+
+impl State {
+    pub(crate) fn has_deliverable_signal(&self, thread: &ThreadSignals) -> bool {
+        thread.unmasked(self.pending) != 0
+    }
+
+    pub(crate) fn interrupts_restartable_syscall(&self, thread: &ThreadSignals) -> bool {
+        let pending = thread.unmasked(self.pending);
+        self.actions.iter().any(|(&signum, action)| {
+            action.handler > SIG_IGN
+                && action.flags & SA_RESTART == 0
+                && pending & signal_bit(signum) != 0
+        })
+    }
 }
 
 // Guest-visible sizes from Darwin's `sys/signal.h` and `mach/arm/_structs.h`
@@ -126,6 +141,7 @@ const SIGINFO_SI_ADDR: u32 = 24;
 /// `ucontext_t`: `uc_onstack`, `uc_sigmask`, `uc_stack`, `uc_link`,
 /// `uc_mcsize`, `uc_mcontext`.
 const UCONTEXT_SIZE: u32 = 32;
+const UCONTEXT_UC_SIGMASK: u32 = 4;
 const UCONTEXT_UC_MCSIZE: u32 = 24;
 const UCONTEXT_UC_MCONTEXT: u32 = 28;
 /// `_STRUCT_MCONTEXT`: ARM exception state (3 words), thread state
@@ -140,7 +156,11 @@ const MCONTEXT_THREAD_STATE: u32 = 3 * 4;
 /// `si_signo`/`si_addr` and walk `ucontext->uc_mcontext->__ss` to produce a
 /// backtrace. Handing them garbage or NULL registers turns a survivable
 /// delivery into a nil-page fault inside the handler.
-fn alloc_siginfo_context(env: &mut Environment, signum: i32) -> (MutVoidPtr, MutVoidPtr) {
+fn alloc_siginfo_context(
+    env: &mut Environment,
+    signum: i32,
+    saved_mask: u32,
+) -> (MutVoidPtr, MutVoidPtr) {
     let siginfo: MutVoidPtr = env.mem.alloc(SIGINFO_SIZE);
     env.mem.bytes_at_mut(siginfo.cast(), SIGINFO_SIZE).fill(0);
     let siginfo_words: MutPtr<u32> = siginfo.cast();
@@ -165,8 +185,10 @@ fn alloc_siginfo_context(env: &mut Environment, signum: i32) -> (MutVoidPtr, Mut
     let mcontext_words: MutPtr<u32> = mcontext.cast();
     // __ss: r0-r12, sp, lr, pc, cpsr, in that order.
     for i in 0..13 {
-        env.mem
-            .write(mcontext_words + MCONTEXT_THREAD_STATE / 4 + i, regs[i as usize]);
+        env.mem.write(
+            mcontext_words + MCONTEXT_THREAD_STATE / 4 + i,
+            regs[i as usize],
+        );
     }
     let thread_state = mcontext_words + MCONTEXT_THREAD_STATE / 4;
     env.mem.write(thread_state + 13, regs[crate::cpu::Cpu::SP]);
@@ -177,6 +199,8 @@ fn alloc_siginfo_context(env: &mut Environment, signum: i32) -> (MutVoidPtr, Mut
     let ucontext: MutVoidPtr = env.mem.alloc(UCONTEXT_SIZE);
     env.mem.bytes_at_mut(ucontext.cast(), UCONTEXT_SIZE).fill(0);
     let ucontext_words: MutPtr<u32> = ucontext.cast();
+    env.mem
+        .write(ucontext_words + UCONTEXT_UC_SIGMASK / 4, saved_mask);
     env.mem
         .write(ucontext_words + UCONTEXT_UC_MCSIZE / 4, MCONTEXT_SIZE);
     env.mem.write(
@@ -222,8 +246,33 @@ fn get_action(env: &Environment, signum: i32) -> SignalAction {
         .unwrap_or_default()
 }
 
+const fn signal_bit(signum: i32) -> u32 {
+    1 << (signum - 1)
+}
+
+const UNBLOCKABLE: u32 = signal_bit(SIGKILL) | signal_bit(SIGSTOP);
+const SIG_BLOCK: i32 = 1;
+const SIG_UNBLOCK: i32 = 2;
+const SIG_SETMASK: i32 = 3;
+
+fn signal_is_ignored(action: SignalAction, signum: i32) -> bool {
+    action.handler == SIG_IGN
+        || (action.handler == SIG_DFL
+            && matches!(
+                signum,
+                SIGURG | SIGCHLD | SIGIO | SIGWINCH | SIGINFO | SIGCONT
+            ))
+}
+
 /// Install `new` as the disposition of `signum`, returning the old one.
 fn set_action(env: &mut Environment, signum: i32, new: SignalAction) -> SignalAction {
+    if signal_is_ignored(new, signum) {
+        let clear = !signal_bit(signum);
+        env.libc_state.signal.pending &= clear;
+        for thread in &mut env.threads {
+            thread.signals.pending &= clear;
+        }
+    }
     env.libc_state
         .signal
         .actions
@@ -309,7 +358,7 @@ pub(crate) enum RaiseOutcome {
 ///
 /// Fatal signals end the guest session through the return-to-host boundary.
 /// They cannot be recovered by returning to a guest caller frame.
-fn default_signal_action(env: &mut Environment, signum: i32) {
+fn default_signal_action(env: &mut Environment, signum: i32, synchronous: bool) {
     let name = signal_name(signum);
     match signum {
         // Darwin ignores these by default.
@@ -326,7 +375,11 @@ fn default_signal_action(env: &mut Environment, signum: i32) {
         }
         // SIGCONT only resumes a stopped process; we never stop.
         SIGCONT => {
-            log_dbg!("Signal {} ({}) ignored (process is not stopped)", signum, name);
+            log_dbg!(
+                "Signal {} ({}) ignored (process is not stopped)",
+                signum,
+                name
+            );
         }
         // Legacy ad and analytics SDKs frequently omit SIG_IGN/SO_NOSIGPIPE
         // before writing to closed sockets; ignore SIGPIPE in GUI game runs.
@@ -341,16 +394,21 @@ fn default_signal_action(env: &mut Environment, signum: i32) {
         SIGHUP | SIGINT | SIGQUIT | SIGILL | SIGTRAP | SIGABRT | SIGEMT | SIGFPE | SIGKILL
         | SIGBUS | SIGSEGV | SIGSYS | SIGPIPE | SIGALRM | SIGTERM | SIGXCPU | SIGXFSZ
         | SIGVTALRM | SIGPROF | SIGUSR1 | SIGUSR2 => {
-            log!(
-                "Guest received fatal signal {} ({}) via raise().",
-                signum,
-                name
-            );
-            crate::libc::stdlib::recover_or_end_guest_termination(
-                env,
-                &format!("raise({signum}) [signal {name}]"),
-                crate::environment::GuestTermination::Signal(signum),
-            );
+            log!("Guest received fatal signal {} ({}).", signum, name);
+            let termination = crate::environment::GuestTermination::Signal(signum);
+            if synchronous {
+                crate::libc::stdlib::recover_or_end_guest_termination(
+                    env,
+                    &format!("raise({signum}) [signal {name}]"),
+                    termination,
+                );
+            } else {
+                crate::libc::stdlib::end_guest_termination(
+                    env,
+                    &format!("signal delivery ({signum}: {name})"),
+                    termination,
+                );
+            }
         }
         _ => {
             log!(
@@ -362,40 +420,19 @@ fn default_signal_action(env: &mut Environment, signum: i32) {
     }
 }
 
-/// Deliver `signum` to the calling guest thread, as `raise()` does.
-///
-/// Returns what happened so that callers with extra obligations (notably
-/// `abort()`, which must terminate even if a handler returned) can react.
-pub(crate) fn raise_signal(env: &mut Environment, signum: i32) -> RaiseOutcome {
+/// Deliver a signal on the receiving guest thread. Legacy GUI recovery
+/// requires a synchronous caller frame to unwind.
+pub(crate) fn raise_signal(env: &mut Environment, signum: i32, synchronous: bool) -> RaiseOutcome {
     let action = get_action(env, signum);
+    if signal_is_ignored(action, signum) {
+        return RaiseOutcome::Ignored;
+    }
     match action.handler {
         SIG_DFL => {
-            default_signal_action(env, signum);
+            default_signal_action(env, signum, synchronous);
             RaiseOutcome::DefaultActionPerformed
         }
-        SIG_IGN => {
-            log_dbg!("Signal {} ignored (SIG_IGN)", signum);
-            RaiseOutcome::Ignored
-        }
         handler => {
-            if env.libc_state.signal.handling.contains(&signum) {
-                // Signals are blocked while their own handler runs, so a
-                // nested raise() of the same signal cannot re-enter the
-                // handler. Real kernels would deliver it again after the
-                // handler returned; ending the guest session now is the
-                // safe approximation, and it is what the crash-reporting
-                // idiom (`signal(sig, SIG_DFL); raise(sig);` inside the
-                // handler) would do if the handler had reset first.
-                log!(
-                    "Warning: signal {} ({}) was raised from inside its own \
-                     handler; performing the default action instead of \
-                     re-entering the handler.",
-                    signum,
-                    signal_name(signum)
-                );
-                default_signal_action(env, signum);
-                return RaiseOutcome::DefaultActionPerformed;
-            }
             // A one-shot handler is reset *before* the guest code runs,
             // matching the kernel's ordering (the handler itself may
             // re-install a disposition).
@@ -410,13 +447,26 @@ pub(crate) fn raise_signal(env: &mut Environment, signum: i32) -> RaiseOutcome {
             if matches!(signum, SIGILL | SIGBUS | SIGFPE | SIGSEGV | SIGSYS) {
                 env.libc_state.signal.fatal_delivered = true;
             }
-            env.libc_state.signal.handling.push(signum);
+            let thread_id = env.current_thread;
+            let mut saved_mask = env.threads[thread_id].signals.blocked;
+            let auto_block = if action.flags & SA_NODEFER == 0 {
+                signal_bit(signum)
+            } else {
+                0
+            };
+            env.threads[thread_id].signals.blocked |= (action.mask | auto_block) & !UNBLOCKABLE;
             let func = GuestFunction::from_addr_with_thumb_bit(handler);
             let siginfo_context = if action.flags & SA_SIGINFO != 0 {
-                Some(alloc_siginfo_context(env, signum))
+                Some(alloc_siginfo_context(env, signum, saved_mask))
             } else {
                 None
             };
+            // A signal can interrupt guest code with live caller-saved
+            // registers. Restore the entire ARM user state on normal return.
+            let regs = *env.cpu.regs();
+            let cpsr = env.cpu.cpsr();
+            let vfp_regs = *env.cpu.extregs();
+            let fpscr = env.cpu.fpscr();
             match siginfo_context {
                 // `void (*)(int, siginfo_t *, void *)`. Passing nothing for
                 // the second and third arguments leaves r1/r2 holding
@@ -429,56 +479,179 @@ pub(crate) fn raise_signal(env: &mut Environment, signum: i32) -> RaiseOutcome {
                     let _: () = func.call_from_host(env, (signum,));
                 }
             }
+            if !env.is_guest_termination_requested() && !env.is_guest_control_flow_redirected() {
+                *env.cpu.regs_mut() = regs;
+                env.cpu.set_cpsr(cpsr);
+                *env.cpu.extregs_mut() = vfp_regs;
+                env.cpu.set_fpscr(fpscr);
+            }
             if let Some((siginfo, ucontext)) = siginfo_context {
+                let context: ConstPtr<u32> = ucontext.cast_const().cast();
+                saved_mask = env.mem.read(context + UCONTEXT_UC_SIGMASK / 4);
                 free_siginfo_context(env, siginfo, ucontext);
             }
-            // The handler usually returns; if it terminated the guest
-            // session instead, this bookkeeping no longer matters.
-            if let Some(position) = env
-                .libc_state
-                .signal
-                .handling
-                .iter()
-                .rposition(|&signal| signal == signum)
-            {
-                env.libc_state.signal.handling.remove(position);
-            }
+            env.threads[thread_id].signals.blocked = saved_mask & !UNBLOCKABLE;
             RaiseOutcome::HandlerCalled
         }
     }
 }
 
-/// `int raise(int sig)` — send `sig` to the calling thread.
-///
-/// Implemented on top of the disposition store above rather than as a
-/// return-0 stub, so handlers installed with `signal()`/`sigaction()`
-/// actually run. `errno` is set to `EINVAL` for an invalid signal.
-pub(crate) fn raise(env: &mut Environment, signum: i32) -> i32 {
-    set_errno(env, 0);
-    if !valid_signal(signum) {
-        set_errno(env, EINVAL);
-        return -1;
+fn next_pending_signal(env: &mut Environment) -> Option<i32> {
+    let process = &mut env.libc_state.signal;
+    let thread = &mut env.threads[env.current_thread].signals;
+    let ready = thread.unmasked(process.pending);
+    if ready == 0 {
+        return None;
     }
-    let _ = raise_signal(env, signum);
+    let signum = ready.trailing_zeros() as i32 + 1;
+    let bit = signal_bit(signum);
+    if thread.pending & bit != 0 {
+        thread.pending &= !bit;
+    } else {
+        process.pending &= !bit;
+    }
+    Some(signum)
+}
+
+pub(crate) fn deliver_pending_signals(env: &mut Environment) {
+    while let Some(signum) = next_pending_signal(env) {
+        raise_signal(env, signum, false);
+        if env.is_guest_termination_requested() || env.is_guest_control_flow_redirected() {
+            break;
+        }
+    }
+}
+
+pub(super) fn send_thread_signal(env: &mut Environment, target: ThreadId, signum: i32) -> i32 {
+    if !valid_signal(signum) {
+        return EINVAL;
+    }
+    if !signal_is_ignored(get_action(env, signum), signum) {
+        let bit = signal_bit(signum);
+        if target == env.current_thread && env.threads[target].signals.blocked & bit == 0 {
+            raise_signal(env, signum, true);
+        } else {
+            env.threads[target].signals.pending |= bit;
+        }
+    }
     0
 }
 
-fn sigprocmask(env: &mut Environment, _how: i32, _set: ConstVoidPtr, _old_set: MutVoidPtr) -> i32 {
-    // Signal delivery is synchronous, so blocking is not modelled; report
-    // success so callers that block signals around critical sections work.
-    set_errno(env, 0);
+fn raise(env: &mut Environment, signum: i32) -> i32 {
+    let target = env.current_thread;
+    let error = send_thread_signal(env, target, signum);
+    if error != 0 {
+        set_errno(env, error);
+        return -1;
+    }
+    0
+}
+
+fn kill(env: &mut Environment, pid: i32, signum: i32) -> i32 {
+    if signum != 0 && !valid_signal(signum) {
+        set_errno(env, EINVAL);
+        return -1;
+    }
+    let own_pid = crate::libc::unistd::getpid(env);
+    if !matches!(pid, 0 | -1) && pid != own_pid && pid != -own_pid {
+        set_errno(env, ESRCH);
+        return -1;
+    }
+    if signum != 0 && !signal_is_ignored(get_action(env, signum), signum) {
+        env.libc_state.signal.pending |= signal_bit(signum);
+        deliver_pending_signals(env);
+    }
+    0
+}
+
+// https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/sigprocmask.2
+fn pthread_sigmask(
+    env: &mut Environment,
+    how: i32,
+    set: ConstPtr<u32>,
+    old_set: MutPtr<u32>,
+) -> i32 {
+    let thread = &mut env.threads[env.current_thread].signals;
+    let previous = thread.blocked;
+    if !set.is_null() {
+        let set = env.mem.read(set);
+        thread.blocked = match how {
+            SIG_BLOCK => previous | set,
+            SIG_UNBLOCK => previous & !set,
+            SIG_SETMASK => set,
+            _ => return EINVAL,
+        } & !UNBLOCKABLE;
+    }
+    if !old_set.is_null() {
+        env.mem.write(old_set, previous);
+    }
+    if !set.is_null() {
+        deliver_pending_signals(env);
+    }
+    0
+}
+
+fn sigprocmask(env: &mut Environment, how: i32, set: ConstPtr<u32>, old_set: MutPtr<u32>) -> i32 {
+    let error = pthread_sigmask(env, how, set, old_set);
+    if error != 0 {
+        set_errno(env, error);
+        return -1;
+    }
+    0
+}
+
+fn sigpending(env: &mut Environment, set: MutPtr<u32>) -> i32 {
+    if set.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    let thread = &env.threads[env.current_thread].signals;
+    env.mem.write(
+        set,
+        (thread.pending | env.libc_state.signal.pending) & thread.blocked,
+    );
     0
 }
 
 fn sigaltstack(env: &mut Environment, _ss: ConstVoidPtr, _old_ss: MutVoidPtr) -> i32 {
-    // We never run a handler on an alternate stack; accept and ignore.
+    // Guest handlers currently run on the receiving thread's ordinary stack.
     set_errno(env, 0);
     0
 }
 
-// `int pause(void)` — suspend until a signal arrives. There is no signal
-// delivery thread, so report EINTR immediately rather than hanging the guest.
+// https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/sigsuspend.2
+fn sigsuspend(env: &mut Environment, set: ConstPtr<u32>) -> i32 {
+    if set.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    let mask = env.mem.read(set);
+    wait_with_signal_mask(env, mask)
+}
+
 fn pause(env: &mut Environment) -> i32 {
+    let current_mask = env.threads[env.current_thread].signals.blocked;
+    wait_with_signal_mask(env, current_mask)
+}
+
+fn wait_with_signal_mask(env: &mut Environment, mask: u32) -> i32 {
+    let thread = env.current_thread;
+    let previous = std::mem::replace(
+        &mut env.threads[thread].signals.blocked,
+        mask & !UNBLOCKABLE,
+    );
+    loop {
+        if let Some(signum) = next_pending_signal(env) {
+            if raise_signal(env, signum, false) != RaiseOutcome::Ignored {
+                break;
+            }
+        } else {
+            // Mask replacement and yielding are atomic with respect to guest
+            // threads because the scheduler switches only at a yield.
+            env.yield_thread(ThreadBlock::Signal);
+        }
+    }
+    env.threads[thread].signals.blocked = previous;
     set_errno(env, EINTR);
     -1
 }
@@ -487,8 +660,12 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(sigaction(_, _, _)),
     export_c_func!(signal(_, _)),
     export_c_func!(raise(_)),
-    export_c_func!(sigprocmask(_, _, _)), // Строго 3 аргумента (how, set, old_set)
-    export_c_func!(sigaltstack(_, _)),    // Строго 2 аргумента (ss, old_ss)
+    export_c_func!(kill(_, _)),
+    export_c_func!(pthread_sigmask(_, _, _)),
+    export_c_func!(sigprocmask(_, _, _)),
+    export_c_func!(sigpending(_)),
+    export_c_func!(sigaltstack(_, _)),
+    export_c_func!(sigsuspend(_)),
     export_c_func!(pause()),
 ];
 

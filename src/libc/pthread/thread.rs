@@ -37,9 +37,9 @@ pub struct pthread_attr_t {
     // ИСПРАВЛЕНИЕ: Добавляем реальные поля для политики и параметров
     sched_policy: i32,
     sched_param: sched_param,
-    // Уменьшаем _unused с 7 до 5, так как добавили два 4-байтовых поля (чтобы
-    // сохранить общий размер в 40 байт)
-    _unused: [u32; 5],
+    // Darwin stores the exclusive high address of a downward-growing stack.
+    stack_top: MutVoidPtr,
+    _unused: [u32; 4],
 }
 unsafe impl SafeRead for pthread_attr_t {}
 
@@ -56,7 +56,8 @@ const DEFAULT_ATTR: pthread_attr_t = pthread_attr_t {
     stacksize: mem::Mem::SECONDARY_THREAD_DEFAULT_STACK_SIZE,
     sched_policy: 1, // SCHED_OTHER (дефолтная политика планирования в POSIX)
     sched_param: sched_param { sched_priority: 0 },
-    _unused: [0; 5],
+    stack_top: MutVoidPtr::null(),
+    _unused: [0; 4],
 };
 
 /// Apple's implementation is a 4-byte magic number followed by a massive
@@ -158,17 +159,26 @@ pub fn pthread_attr_setdetachstate(
     0
 }
 
+fn read_stack_attributes(
+    env: &Environment,
+    attr: ConstPtr<pthread_attr_t>,
+) -> Option<pthread_attr_t> {
+    if attr.is_null() {
+        return None;
+    }
+    let attr = env.mem.read(attr);
+    (attr.magic == MAGIC_ATTR).then_some(attr)
+}
+
 fn pthread_attr_getstacksize(
     env: &mut Environment,
-    attr: MutPtr<pthread_attr_t>,
+    attr: ConstPtr<pthread_attr_t>,
     stacksize: MutPtr<GuestUSize>,
 ) -> i32 {
-    if attr.is_null() {
+    let Some(attr) = read_stack_attributes(env, attr) else {
         return EINVAL;
-    }
-    check_magic!(env, attr, MAGIC_ATTR);
-    let size = env.mem.read(attr).stacksize;
-    env.mem.write(stacksize, size);
+    };
+    env.mem.write(stacksize, attr.stacksize);
     0
 }
 
@@ -177,69 +187,84 @@ pub fn pthread_attr_setstacksize(
     attr: MutPtr<pthread_attr_t>,
     stacksize: GuestUSize,
 ) -> i32 {
-    if attr.is_null() || stacksize < PTHREAD_STACK_MIN || !stacksize.is_multiple_of(PAGE_SIZE) {
+    let Some(mut attributes) = read_stack_attributes(env, attr.cast_const()) else {
+        return EINVAL;
+    };
+    if stacksize < PTHREAD_STACK_MIN || !stacksize.is_multiple_of(PAGE_SIZE) {
         return EINVAL;
     }
-    check_magic!(env, attr, MAGIC_ATTR);
-    let mut attr_copy = env.mem.read(attr);
-    attr_copy.stacksize = stacksize;
-    env.mem.write(attr, attr_copy);
+    attributes.stacksize = stacksize;
+    env.mem.write(attr, attributes);
     0
 }
 
-/// `int pthread_attr_setstack(pthread_attr_t *attr, void *stackaddr,
-///                            size_t stacksize)` —
-/// Per Apple's manpage and POSIX: sets both the stack base address and
-/// the stack size in one call. The combined attribute supersedes any
-/// previous `pthread_attr_setstackaddr` / `pthread_attr_setstacksize`
-/// values. Returns EINVAL if `attr` is NULL, `stacksize < PTHREAD_STACK_MIN`,
-/// or `stacksize` is not a multiple of the system page size.
-///
-/// touchHLE creates the actual thread stack itself when the thread is
-/// spawned (see [pthread_create]) so the supplied `stackaddr` is recorded
-/// for introspection but is not honoured as the literal allocation site —
-/// real Apple libpthread also reserves the right to ignore the addr if
-/// the kernel can't accommodate it.
+// The combined API uses the low address. The older set/getstackaddr API
+// uses the exclusive high address.
+// https://github.com/apple-oss-distributions/libpthread/blob/libpthread-105.1.4/src/pthread.c
+fn pthread_attr_getstack(
+    env: &mut Environment,
+    attr: ConstPtr<pthread_attr_t>,
+    stackaddr: MutPtr<MutVoidPtr>,
+    stacksize: MutPtr<GuestUSize>,
+) -> i32 {
+    let Some(attr) = read_stack_attributes(env, attr) else {
+        return EINVAL;
+    };
+    let base = attr.stack_top.to_bits().wrapping_sub(attr.stacksize);
+    env.mem.write(stackaddr, Ptr::from_bits(base));
+    env.mem.write(stacksize, attr.stacksize);
+    0
+}
+
 pub fn pthread_attr_setstack(
     env: &mut Environment,
     attr: MutPtr<pthread_attr_t>,
     stackaddr: MutVoidPtr,
     stacksize: GuestUSize,
 ) -> i32 {
-    if attr.is_null() || stacksize < PTHREAD_STACK_MIN || !stacksize.is_multiple_of(PAGE_SIZE) {
+    let Some(mut attributes) = read_stack_attributes(env, attr.cast_const()) else {
+        return EINVAL;
+    };
+    if !stackaddr.to_bits().is_multiple_of(PAGE_SIZE)
+        || stacksize < PTHREAD_STACK_MIN
+        || !stacksize.is_multiple_of(PAGE_SIZE)
+    {
         return EINVAL;
     }
-    check_magic!(env, attr, MAGIC_ATTR);
-    let mut attr_copy = env.mem.read(attr);
-    attr_copy.stacksize = stacksize;
-    env.mem.write(attr, attr_copy);
-    log_dbg!(
-        "pthread_attr_setstack({:?}, addr={:?}, size={:#x}) — size recorded; stack address noted",
-        attr,
-        stackaddr,
-        stacksize
-    );
+    let Some(top) = stackaddr.to_bits().checked_add(stacksize) else {
+        return EINVAL;
+    };
+    attributes.stack_top = Ptr::from_bits(top);
+    attributes.stacksize = stacksize;
+    env.mem.write(attr, attributes);
     0
 }
 
-/// `int pthread_attr_setstackaddr(pthread_attr_t *attr, void *stackaddr)` —
-/// legacy POSIX function (deprecated by Apple in favour of `pthread_attr_setstack`).
-/// We accept and record the call for completeness; the actual stack is
-/// allocated by touchHLE when the thread starts.
+fn pthread_attr_getstackaddr(
+    env: &mut Environment,
+    attr: ConstPtr<pthread_attr_t>,
+    stackaddr: MutPtr<MutVoidPtr>,
+) -> i32 {
+    let Some(attr) = read_stack_attributes(env, attr) else {
+        return EINVAL;
+    };
+    env.mem.write(stackaddr, attr.stack_top);
+    0
+}
+
 pub fn pthread_attr_setstackaddr(
     env: &mut Environment,
     attr: MutPtr<pthread_attr_t>,
     stackaddr: MutVoidPtr,
 ) -> i32 {
-    if attr.is_null() {
+    let Some(mut attributes) = read_stack_attributes(env, attr.cast_const()) else {
+        return EINVAL;
+    };
+    if !stackaddr.to_bits().is_multiple_of(PAGE_SIZE) {
         return EINVAL;
     }
-    check_magic!(env, attr, MAGIC_ATTR);
-    log_dbg!(
-        "pthread_attr_setstackaddr({:?}, addr={:?}) — recorded",
-        attr,
-        stackaddr
-    );
+    attributes.stack_top = stackaddr;
+    env.mem.write(attr, attributes);
     0
 }
 
@@ -302,6 +327,7 @@ fn pthread_attr_destroy(env: &mut Environment, attr: MutPtr<pthread_attr_t>) -> 
             stacksize: 0,
             sched_policy: 0,
             sched_param: sched_param { sched_priority: 0 },
+            stack_top: MutVoidPtr::null(),
             _unused: Default::default(),
         },
     );
@@ -319,13 +345,25 @@ pub fn pthread_create(
     start_routine: GuestFunction,
     user_data: MutVoidPtr,
 ) -> i32 {
-    let attr = if !attr.is_null() {
-        check_magic!(env, attr, MAGIC_ATTR);
-        env.mem.read(attr)
-    } else {
+    let attr = if attr.is_null() {
         DEFAULT_ATTR
+    } else if let Some(attr) = read_stack_attributes(env, attr) {
+        attr
+    } else {
+        return EINVAL;
     };
-    let thread_id = env.new_thread(start_routine, user_data, attr.stacksize);
+    let stack_base = if attr.stack_top.is_null() {
+        None
+    } else {
+        let Some(base) = attr.stack_top.to_bits().checked_sub(attr.stacksize) else {
+            return EINVAL;
+        };
+        if base < env.mem.null_segment_size() {
+            return EINVAL;
+        }
+        Some(Ptr::from_bits(base))
+    };
+    let thread_id = env.new_thread(start_routine, user_data, attr.stacksize, stack_base);
 
     let opaque = env.mem.alloc_and_write(OpaqueThread {
         magic: MAGIC_THREAD,
@@ -706,29 +744,23 @@ fn _pthread_from_mach_thread_np(env: &mut Environment, port: mach_port_t) -> pth
 }
 
 fn pthread_get_stackaddr_np(env: &mut Environment, thread: pthread_t) -> MutVoidPtr {
-    if let Some(thread_id) = State::get(env).threads.get(&thread).map(|t| t.thread_id) {
-        // Darwin returns the high, exclusive address of a downward-growing
-        // stack. Thread::stack includes the final addressable byte.
-        let last_byte = env.threads[thread_id].stack.as_ref().unwrap().end();
-        Ptr::from_bits(last_byte + 1)
+    let thread_id = thread_id_for_pthread(env, thread);
+    if let Some(stack) = thread_id.and_then(|id| env.threads[id].stack.as_ref()) {
+        Ptr::from_bits(stack.end() + 1)
     } else {
-        Ptr::from_bits(0)
+        Ptr::null()
     }
 }
 
 fn pthread_get_stacksize_np(env: &mut Environment, thread: pthread_t) -> GuestUSize {
-    if let Some(thread_id) = State::get(env).threads.get(&thread).map(|t| t.thread_id) {
-        let start_unadjusted = env.threads[thread_id].stack.as_ref().unwrap().start();
-        let start = if thread_id == 0 {
-            *start_unadjusted + PAGE_SIZE
-        } else {
-            *start_unadjusted
-        };
-        let end = env.threads[thread_id].stack.as_ref().unwrap().end();
-        end.wrapping_add(1).wrapping_sub(start)
-    } else {
-        0
-    }
+    let Some(thread_id) = thread_id_for_pthread(env, thread) else {
+        return 0;
+    };
+    let Some(stack) = &env.threads[thread_id].stack else {
+        return 0;
+    };
+    let guard_size = if thread_id == 0 { PAGE_SIZE } else { 0 };
+    stack.end().wrapping_add(1) - stack.start() - guard_size
 }
 
 /// `int pthread_getschedparam(pthread_t thread, int *policy,
@@ -784,66 +816,18 @@ fn pthread_setschedparam(
 }
 
 // =========================================================================
-// MARK: - Signals & scope (stubs for compatibility)
+// MARK: - Signals & scope
 // =========================================================================
 
-/// `pthread_sigmask` — change or examine the signal mask for the calling thread.
-/// In touchHLE signals are not emulated, so this is a no-op returning success.
-fn pthread_sigmask(
-    _env: &mut Environment,
-    how: i32,
-    set: ConstVoidPtr,
-    old_set: MutVoidPtr,
-) -> i32 {
-    log_dbg!(
-        "pthread_sigmask(how={}, set={:?}, old_set={:?}) -> stub 0",
-        how,
-        set,
-        old_set
-    );
-    // If old_set is non-NULL, real POSIX would write the previous mask.
-    // In our HLE environment signals don't exist, so we leave it zeroed /
-    // untouched.  Returning 0 = success.
-    0
-}
-
-/// `pthread_kill` — send a signal to a specific thread.
-///
-/// Signal delivery in touchHLE is synchronous and runs on the calling guest
-/// thread (see `crate::libc::signal`), so a signal aimed at the calling
-/// thread is exactly `raise()`. A signal aimed at any *other* thread is
-/// delivered on the calling thread as well: refusing it would hang the
-/// crash reporters that signal a worker thread, and the only observable
-/// difference is the receiver's `pthread_self()`.
 fn pthread_kill(env: &mut Environment, thread: pthread_t, sig: i32) -> i32 {
-    // `sig == 0` is the documented way of asking whether a thread exists,
-    // without sending anything.
-    if sig == 0 {
-        return if State::get(env).threads.contains_key(&thread) {
-            0
-        } else {
-            ESRCH
-        };
-    }
-    let Some(target_thread) = State::get(env).threads.get(&thread).map(|t| t.thread_id) else {
-        // A stale or foreign pthread_t: this is what the real kernel
-        // reports when the thread does not exist.
+    let Some(target) = thread_id_for_pthread(env, thread).filter(|&id| env.threads[id].active)
+    else {
         return ESRCH;
     };
-    if target_thread != env.current_thread {
-        log!(
-            "Warning: pthread_kill() targets thread {} while running on \
-             thread {}; delivering signal {} on the calling thread.",
-            target_thread,
-            env.current_thread,
-            sig
-        );
+    if sig == 0 {
+        return 0;
     }
-    if crate::libc::signal::raise(env, sig) == 0 {
-        0
-    } else {
-        EINVAL
-    }
+    crate::libc::signal::send_thread_signal(env, target, sig)
 }
 
 /// `pthread_attr_setscope` — set the contention scope attribute.
@@ -943,7 +927,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(pthread_attr_setdetachstate(_, _)),
     export_c_func!(pthread_attr_getstacksize(_, _)),
     export_c_func!(pthread_attr_setstacksize(_, _)),
+    export_c_func!(pthread_attr_getstack(_, _, _)),
     export_c_func!(pthread_attr_setstack(_, _, _)),
+    export_c_func!(pthread_attr_getstackaddr(_, _)),
     export_c_func!(pthread_attr_setstackaddr(_, _)),
     export_c_func!(pthread_attr_setinheritsched(_, _)),
     export_c_func!(pthread_attr_setschedpolicy(_, _)),
@@ -966,7 +952,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(pthread_setcanceltype(_, _)),
     export_c_func!(pthread_testcancel()),
     // Signals
-    export_c_func!(pthread_sigmask(_, _, _)),
     export_c_func!(pthread_kill(_, _)),
     // Darwin extensions
     export_c_func!(pthread_mach_thread_np(_)),

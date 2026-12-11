@@ -297,6 +297,11 @@ Debugging options:
         Resolve addresses to their loaded image and nearest symbol (default).
         Use --no-dladdr to select the legacy failure stub.
 
+    --linux-arm-syscalls / --no-linux-arm-syscalls
+        Use the Linux ARM ABI when embedded Android code obtains libSystem's
+        syscall() through dlsym(). Supports futex wait/wake and CPU affinity.
+        Linked iOS syscall() imports continue to use the Darwin ABI.
+
     --disable-direct-memory-access
         Force dynarmic to always access guest memory via the memory access
         callbacks, rather than using the fast direct access path (page tables).

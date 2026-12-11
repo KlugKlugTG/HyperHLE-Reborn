@@ -1462,7 +1462,7 @@ fn start_audio_unit_render_thread(env: &mut Environment, unit: AudioUnit) {
             "_touchHLE_audio_unit_render_thread",
         )
         .unwrap();
-    let thread = env.new_thread(routine, unit.cast(), 128 * 1024);
+    let thread = env.new_thread(routine, unit.cast(), 128 * 1024, None);
     audio_components::State::get(&mut env.framework_state)
         .audio_component_instances
         .get_mut(&unit)

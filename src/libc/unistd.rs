@@ -523,12 +523,6 @@ fn execl(
     -1
 }
 
-/// `int kill(pid_t pid, int sig)` — there is only one guest process, so
-/// signal delivery is a successful no-op.
-fn kill(_env: &mut Environment, _pid: i32, _sig: i32) -> i32 {
-    0
-}
-
 /// `size_t confstr(int name, char *buf, size_t len)` — returns a
 /// configuration-defined string for `name`. As documented, the return value
 /// is the buffer size needed (including the terminating NUL) regardless of
@@ -771,10 +765,6 @@ fn syscall(env: &mut Environment, number: i32, args: DotDotDot) -> i32 {
 /// users into thinking persistence was broken.
 fn sync(_env: &mut Environment) {}
 
-fn setpriority(_env: &mut Environment, _which: i32, _who: i32, _priority: i32) -> i32 {
-    0
-}
-
 /// I/O policy types (`sys/iopolicy.h`). Only `IOPOL_TYPE_DISK` is meaningful
 /// to guest apps; the VFS knobs are accepted for compatibility.
 const IOPOL_TYPE_DISK: i32 = 0;
@@ -903,13 +893,11 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(sysconf(_)),
     export_c_func!(pipe(_)),
     export_c_func!(execl(_, _, _)),
-    export_c_func!(kill(_, _)),
     export_c_func!(utimes(_, _)),
     export_c_func!(confstr(_, _, _)),
     export_c_func!(fork()),
     export_c_func!(sbrk(_)),
     export_c_func!(sync()),
-    export_c_func!(setpriority(_, _, _)),
     export_c_func!(getiopolicy_np(_, _)),
     export_c_func!(setiopolicy_np(_, _, _)),
     export_c_func!(getprogname()),

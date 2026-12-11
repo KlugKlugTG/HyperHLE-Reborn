@@ -20,11 +20,14 @@
 //! Useful resources:
 //! - [Beej's Guide to Network Programming](https://beej.us/guide/bgnet/html/index-wide.html)
 
+mod local_pair;
+
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::libc::errno::{
     get_errno, set_errno, EACCES, EADDRINUSE, EADDRNOTAVAIL, EAFNOSUPPORT, EAGAIN, EALREADY, EBADF,
     ECONNABORTED, ECONNREFUSED, ECONNRESET, EFAULT, EHOSTUNREACH, EINPROGRESS, EINTR, EINVAL, EIO,
-    EISCONN, ENETUNREACH, ENOPROTOOPT, ENOSYS, ENOTCONN, ENOTSUP, ENOTTY, EPROTONOSUPPORT,
+    EISCONN, ENETUNREACH, ENOPROTOOPT, ENOTCONN, ENOTSUP, ENOTTY, EOPNOTSUPP, EPIPE,
+    EPROTONOSUPPORT,
     ESOCKTNOSUPPORT, ETIMEDOUT,
 };
 use crate::libc::posix_io::{
@@ -48,6 +51,7 @@ use std::net::{
 };
 use std::rc::{Rc, Weak};
 
+const AF_UNIX: i32 = 1;
 pub const AF_INET: i32 = 2;
 pub const AF_INET6: i32 = 30;
 pub const SOCK_STREAM: i32 = 1;
@@ -67,7 +71,12 @@ const SO_LINGER: i32 = 0x80;
 const SO_SNDBUF: i32 = 0x1001;
 const SO_RCVBUF: i32 = 0x1002;
 const SO_NOSIGPIPE: i32 = 0x1022;
+// Darwin's sys/socket.h message flags.
+const MSG_OOB: i32 = 0x1;
+const MSG_PEEK: i32 = 0x2;
+const MSG_WAITALL: i32 = 0x40;
 const MSG_DONTWAIT: i32 = 0x80;
+const MSG_NOSIGNAL: i32 = 0x80000;
 
 #[derive(Copy, Clone, Debug)]
 #[repr(C, packed)]
@@ -151,6 +160,18 @@ fn write_sockaddr_bounded(
         return;
     }
     let bytes = socket_addr_to_sockaddr_bytes(socket_addr_for_domain(value, domain));
+    write_socket_address_bytes(env, address, address_len, &bytes);
+}
+
+fn write_socket_address_bytes(
+    env: &mut Environment,
+    address: MutPtr<sockaddr>,
+    address_len: MutPtr<socklen_t>,
+    bytes: &[u8],
+) {
+    if address.is_null() {
+        return;
+    }
     let full_len = bytes.len() as u32;
     let provided = if address_len.is_null() {
         full_len
@@ -193,6 +214,7 @@ struct SocketHostObject {
     tcp: Rc<RefCell<TcpConnection>>,
     /// UDP socket
     udp_socket: Option<UdpSocket>,
+    local: Option<Rc<local_pair::Endpoint>>,
     /// Domain of the socket
     domain: i32,
     /// Address recorded by `bind()` while network access is disabled. Such a
@@ -265,6 +287,20 @@ impl TcpConnection {
 }
 
 impl SocketHostObject {
+    fn new(domain: i32, type_: i32) -> Self {
+        Self {
+            type_,
+            options: Default::default(),
+            tcp_listener: None,
+            pending_tcp_stream: None,
+            tcp: Rc::new(RefCell::new(TcpConnection::default())),
+            udp_socket: None,
+            local: None,
+            domain,
+            offline_address: None,
+        }
+    }
+
     fn tcp_stream(&self) -> Option<Rc<TcpStream>> {
         self.tcp.borrow().stream.clone()
     }
@@ -297,6 +333,13 @@ impl State {
     fn get_mut(env: &mut Environment) -> &mut Self {
         &mut env.libc_state.socket
     }
+}
+
+fn is_local_socket(env: &Environment, fd: FileDescriptor) -> bool {
+    State::get(env)
+        .sockets
+        .get(&fd)
+        .is_some_and(|socket| socket.local.is_some())
 }
 
 fn socket(env: &mut Environment, domain: i32, type_: i32, protocol: i32) -> FileDescriptor {
@@ -334,16 +377,7 @@ fn socket(env: &mut Environment, domain: i32, type_: i32, protocol: i32) -> File
             fd
         );
     }
-    let host_object = SocketHostObject {
-        type_,
-        options: Default::default(),
-        tcp_listener: None,
-        pending_tcp_stream: None,
-        tcp: Rc::new(RefCell::new(TcpConnection::default())),
-        udp_socket: None,
-        domain,
-        offline_address: None,
-    };
+    let host_object = SocketHostObject::new(domain, type_);
     State::get_mut(env).sockets.insert(fd, host_object);
 
     log_dbg!("socket({}, {}, {}) => {}", domain, type_, protocol, fd);
@@ -420,6 +454,9 @@ fn socket_bytes_available(env: &mut Environment, fd: i32) -> i32 {
     let Some(sock) = State::get(env).sockets.get(&fd) else {
         return 0;
     };
+    if let Some(local) = &sock.local {
+        return local.bytes_available();
+    }
     if let Some(udp) = sock.udp_socket.as_ref() {
         let mut buf = vec![0u8; PEEK_CAP];
         return (udp.peek(&mut buf).unwrap_or(0).min(i32::MAX as usize)) as i32;
@@ -1128,7 +1165,7 @@ fn select(
             log_dbg!("select: read_set before {:?}", read_set);
             count += process_set(env, &mut read_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in read_set at fd: {}", fd);
-                if !is_socket(env, fd) {
+                if !is_socket(env, fd) || is_local_socket(env, fd) {
                     let events = evaluate_poll_fd(env, fd, POLLIN);
                     invalid_fd |= events & POLLNVAL != 0;
                     let ready = events & (POLLIN | POLLHUP | POLLERR) != 0;
@@ -1333,7 +1370,7 @@ fn select(
             log_dbg!("select: write_set before {:?}", write_set);
             count += process_set(env, &mut write_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in write_set at fd: {}", fd);
-                if !is_socket(env, fd) {
+                if !is_socket(env, fd) || is_local_socket(env, fd) {
                     let events = evaluate_poll_fd(env, fd, POLLOUT);
                     invalid_fd |= events & POLLNVAL != 0;
                     let ready = events & (POLLOUT | POLLERR) != 0;
@@ -1404,7 +1441,7 @@ fn select(
             log_dbg!("select: error_set before {:?}", error_set);
             count += process_set(env, &mut error_set, n_fds, |env, fd, bits, bit_index| {
                 log_dbg!("select: bit set in error_set at fd: {}", fd);
-                if !is_socket(env, fd) {
+                if !is_socket(env, fd) || is_local_socket(env, fd) {
                     *bits &= !(1 << bit_index);
                     invalid_fd |= !env.libc_state.posix_io.is_fd_open(fd);
                     return false;
@@ -1554,6 +1591,7 @@ fn accept(
                 TcpConnectState::Connected,
             ))),
             udp_socket: None,
+            local: None,
             domain,
             offline_address: None,
         };
@@ -1602,6 +1640,7 @@ fn accept(
                     TcpConnectState::Connected,
                 ))),
                 udp_socket: None,
+                local: None,
                 domain,
                 offline_address: None,
             };
@@ -1665,6 +1704,14 @@ fn try_recvfrom(
     };
     if socket_host_object.type_ != type_ {
         return Err(EBADF);
+    }
+
+    if let Some(local) = &socket_host_object.local {
+        if length != 0 && buffer.is_null() {
+            return Err(EFAULT);
+        }
+        let buf = env.mem.bytes_at_mut_for_io(buffer.cast(), length);
+        return local.recv(buf, peek).map(|count| (count, None));
     }
 
     match type_ {
@@ -1759,9 +1806,6 @@ fn recvfrom(
 
     // MSG_PEEK and MSG_DONTWAIT are handled below; MSG_WAITALL is currently a
     // no-op and MSG_NOSIGNAL is unnecessary because we never raise SIGPIPE.
-    const MSG_PEEK: i32 = 0x1;
-    const MSG_WAITALL: i32 = 0x40;
-    const MSG_NOSIGNAL: i32 = 0x800;
     let peek = flags & MSG_PEEK != 0;
     let nonblocking = is_nonblocking(env, socket);
     let ignored = flags & !(MSG_PEEK | MSG_DONTWAIT | MSG_WAITALL | MSG_NOSIGNAL);
@@ -1779,7 +1823,9 @@ fn recvfrom(
     loop {
         match try_recvfrom(env, socket, type_, buffer, length, peek) {
             Ok((num_bytes_read, addr)) => {
-                if let Some(addr) = addr {
+                if domain == AF_UNIX {
+                    write_socket_address_bytes(env, address, address_len, &[2, AF_UNIX as u8]);
+                } else if let Some(addr) = addr {
                     if !address.is_null() {
                         write_sockaddr_bounded(env, address, address_len, addr, domain);
                     }
@@ -1799,10 +1845,13 @@ fn recvfrom(
                     State::get(env)
                         .sockets
                         .get(&socket)
-                        .is_some_and(|socket| match type_ {
-                            SOCK_DGRAM => socket.udp_socket.is_some(),
-                            SOCK_STREAM => socket.tcp.borrow().stream.is_some(),
-                            _ => false,
+                        .is_some_and(|socket| {
+                            socket.local.is_some()
+                                || match type_ {
+                                    SOCK_DGRAM => socket.udp_socket.is_some(),
+                                    SOCK_STREAM => socket.tcp.borrow().stream.is_some(),
+                                    _ => false,
+                                }
                         });
                 if blocking_recvfrom_should_wait(nonblocking, flags, has_host_socket) {
                     env.sleep(BLOCKING_IO_POLL_INTERVAL);
@@ -1831,11 +1880,13 @@ fn send(
         set_errno(env, EBADF);
         return -1;
     };
+    if sock.local.is_some() {
+        return send_local(env, socket, buffer, length, flags);
+    }
     let type_ = sock.type_;
     // MSG_NOSIGNAL is a no-op here (we never raise SIGPIPE) and MSG_DONTWAIT
     // matches our always-non-blocking host sockets. MSG_OOB is genuinely
     // unsupported; ignore it with a warning rather than crashing.
-    const MSG_OOB: i32 = 0x4;
     if flags & MSG_OOB != 0 {
         log!(
             "Warning: send({}, ...) ignoring unsupported MSG_OOB flag",
@@ -1914,6 +1965,44 @@ fn send(
     }
 }
 
+fn send_local(
+    env: &mut Environment,
+    socket: FileDescriptor,
+    buffer: MutVoidPtr,
+    length: GuestUSize,
+    flags: i32,
+) -> i32 {
+    if length != 0 && buffer.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    let wait = flags & MSG_DONTWAIT == 0 && !is_nonblocking(env, socket);
+    loop {
+        let Some(sock) = State::get(env).sockets.get(&socket) else {
+            set_errno(env, EBADF);
+            return -1;
+        };
+        let Some(local) = &sock.local else {
+            set_errno(env, EBADF);
+            return -1;
+        };
+        let no_sigpipe = sock.options.contains(&SO_NOSIGPIPE) || flags & MSG_NOSIGNAL != 0;
+        let buf = env.mem.bytes_at_for_io(buffer.cast(), length);
+        match local.send(buf) {
+            Ok(count) => return count as i32,
+            Err(EAGAIN) if wait => env.sleep(BLOCKING_IO_POLL_INTERVAL),
+            Err(error) => {
+                set_errno(env, error);
+                if error == EPIPE && !no_sigpipe {
+                    let thread = env.current_thread;
+                    crate::libc::signal::send_thread_signal(env, thread, crate::libc::signal::SIGPIPE);
+                }
+                return -1;
+            }
+        }
+    }
+}
+
 fn sendto(
     env: &mut Environment,
     socket: i32,
@@ -1925,6 +2014,13 @@ fn sendto(
 ) -> i32 {
     // errno is set on every failure path below.
     set_errno(env, 0);
+    if is_local_socket(env, socket) {
+        if dest_address.is_null() {
+            return send(env, socket, buffer, length, flags);
+        }
+        set_errno(env, EISCONN);
+        return -1;
+    }
     let type_ = match State::get(env).sockets.get(&socket) {
         Some(s) => s.type_,
         None => {
@@ -2098,6 +2194,18 @@ fn shutdown(env: &mut Environment, socket: i32, how: i32) -> i32 {
         set_errno(env, EBADF);
         return -1;
     };
+    if let Some(local) = &sock.local {
+        match how {
+            SHUT_RD => local.shutdown(true, false),
+            SHUT_WR => local.shutdown(false, true),
+            SHUT_RDWR => local.shutdown(true, true),
+            _ => {
+                set_errno(env, EINVAL);
+                return -1;
+            }
+        }
+        return 0;
+    }
     let host_shutdown = match how {
         SHUT_RD => Some(std::net::Shutdown::Read),
         SHUT_WR => Some(std::net::Shutdown::Write),
@@ -2134,6 +2242,10 @@ fn getsockname(
         set_errno(env, EBADF);
         return -1;
     };
+    if sock.local.is_some() {
+        write_socket_address_bytes(env, address, address_len, &[2, AF_UNIX as u8]);
+        return 0;
+    }
     let domain = sock.domain;
     let local_addr: SocketAddr = match sock.type_ {
         SOCK_STREAM => {
@@ -2202,6 +2314,10 @@ fn getpeername(
         set_errno(env, EBADF);
         return -1;
     };
+    if sock.local.is_some() {
+        write_socket_address_bytes(env, address, address_len, &[2, AF_UNIX as u8]);
+        return 0;
+    }
     let domain = sock.domain;
     let peer_addr: SocketAddr = match sock.tcp_stream() {
         Some(stream) => match stream.peer_addr() {
@@ -2240,6 +2356,9 @@ pub(crate) fn socket_poll_events(env: &mut Environment, fd: FileDescriptor, even
             // Записи в сокет-таблице нет — как в select(): не готов.
             return 0;
         };
+        if let Some(local) = &sock.local {
+            return local.poll(events);
+        }
         match sock.tcp.borrow_mut().readiness() {
             TcpConnectState::InProgress => return 0,
             TcpConnectState::Failed(0) => return POLLHUP,
@@ -2402,17 +2521,41 @@ fn link_ntoa(env: &mut Environment, _sdl: ConstVoidPtr) -> MutPtr<u8> {
     env.mem.alloc_and_write_cstr(b"lo0")
 }
 
-/// `int socketpair(int domain, int type, int protocol, int sv[2])` — touchHLE's
-// socket layer only models TCP/UDP host sockets, not AF_UNIX pairs.
+/// Create two connected sockets in the guest's UNIX domain.
+/// https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/socketpair.2
 fn socketpair(
     env: &mut Environment,
-    _domain: i32,
-    _type: i32,
-    _protocol: i32,
-    _sv: MutPtr<i32>,
+    domain: i32,
+    type_: i32,
+    protocol: i32,
+    sv: MutPtr<FileDescriptor>,
 ) -> i32 {
-    set_errno(env, ENOSYS);
-    -1
+    let error = if domain == AF_INET || domain == AF_INET6 {
+        Some(EOPNOTSUPP)
+    } else if domain != AF_UNIX {
+        Some(EAFNOSUPPORT)
+    } else if type_ != SOCK_STREAM && type_ != SOCK_DGRAM {
+        Some(ESOCKTNOSUPPORT)
+    } else if protocol != 0 {
+        Some(EPROTONOSUPPORT)
+    } else if sv.is_null() || env.mem.get_bytes_fallible_mut(sv.cast_const().cast(), 8).is_none() {
+        Some(EFAULT)
+    } else {
+        None
+    };
+    if let Some(error) = error {
+        set_errno(env, error);
+        return -1;
+    }
+
+    for (index, endpoint) in local_pair::Endpoint::pair(type_).into_iter().enumerate() {
+        let fd = find_or_create_socket(env);
+        let mut socket = SocketHostObject::new(AF_UNIX, type_);
+        socket.local = Some(endpoint);
+        State::get_mut(env).sockets.insert(fd, socket);
+        env.mem.write(sv + index as u32, fd);
+    }
+    0
 }
 
 pub const FUNCTIONS: FunctionExports = &[
@@ -2490,6 +2633,7 @@ pub fn duplicate_socket(env: &mut Environment, old_fd: i32, new_fd: i32) -> bool
             .as_ref()
             .map(|udp| try_clone_host_socket("udp_socket", udp.try_clone()))
             .flatten(),
+        local: socket.local.clone(),
         domain: socket.domain,
         offline_address: socket.offline_address,
     };
@@ -2536,6 +2680,9 @@ pub fn read_socket(
         return -1;
     }
 
+    if is_local_socket(env, socket) {
+        return recv(env, socket, buffer, length, 0);
+    }
     let nonblocking = is_nonblocking(env, socket);
     let deadline = std::time::Instant::now() + BLOCKING_IO_TIMEOUT;
 
@@ -2588,6 +2735,9 @@ pub fn write_socket(
         return -1;
     }
 
+    if is_local_socket(env, socket) {
+        return send(env, socket, buffer.cast_mut(), length, 0);
+    }
     // Byte-wise base pointer, so partial writes can advance it.
     let base: ConstPtr<u8> = buffer.cast();
     let nonblocking = is_nonblocking(env, socket);

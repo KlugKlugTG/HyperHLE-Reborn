@@ -23,8 +23,9 @@ use crate::fs::{Fs, GuestPath};
 use crate::mem::{GuestUSize, Mem, Ptr};
 use mach_object::{
     cpu_subtype_t, vm_prot_t, Bind, BindSymbolType, DyLib, ExportKind, ExportTrie, LoadCommand,
-    MachCommand, OFile, Rebase, Symbol, SymbolIter, ThreadState, N_ARM_THUMB_DEF,
-    S_LAZY_SYMBOL_POINTERS, S_MOD_INIT_FUNC_POINTERS, S_NON_LAZY_SYMBOL_POINTERS, S_SYMBOL_STUBS,
+    MachCommand, OFile, Rebase, SectionAttributes, Symbol, SymbolIter, ThreadState,
+    N_ARM_THUMB_DEF, S_LAZY_SYMBOL_POINTERS, S_MOD_INIT_FUNC_POINTERS, S_NON_LAZY_SYMBOL_POINTERS,
+    S_SYMBOL_STUBS,
 };
 use std::collections::HashMap;
 use std::io::{Cursor, Seek, SeekFrom};
@@ -48,6 +49,8 @@ pub struct MachO {
     pub slide: u32,
     /// Metadata related to sections.
     pub sections: Vec<Section>,
+    /// Slid entry addresses from LC_FUNCTION_STARTS, with Thumb bits removed.
+    pub function_starts: Vec<u32>,
     /// All defined symbols in the binary, including local symbols. Use
     /// `external_symbols` for dependent-dylib resolution. Thumb function symbols
     /// always have the Thumb bit set.
@@ -99,6 +102,8 @@ pub struct Section {
     pub size: u32,
     /// What type of section is this?
     pub type_: SectionType,
+    /// Whether the Mach-O section flags identify machine instructions.
+    pub has_instruction_flags: bool,
     /// Information specific to special dynamic linker sections, if this is one.
     pub dyld_indirect_symbol_info: Option<DyldIndirectSymbolInfo>,
 }
@@ -614,6 +619,7 @@ impl MachO {
         let mut text_segment_base: Option<u32> = None;
         let mut all_sections = Vec::new();
         let mut sym_tab_info: Option<(u32, u32, u32, u32)> = None;
+        let mut function_starts_command = None;
         let mut segment_offsets = Vec::new();
         let mut last_segment_end: u32 = 0;
 
@@ -687,10 +693,8 @@ impl MachO {
                         // `__S3E_DATA` is a data segment used by the Marmalade SDK
                         // (formerly Airplay SDK), which some older iOS games link with.
                         "__S3E_DATA" => true,
-                        _ => {
-                            log!("Warning: Unexpected segment name: {}", segname);
-                            true
-                        }
+                        // Mach-O allows arbitrary names for ordinary segments.
+                        _ => true,
                     };
 
                     // Apple's xnu kernel (`bsd/kern/mach_loader.c`,
@@ -748,6 +752,7 @@ impl MachO {
                     segment_offsets.push(vmaddr);
                     last_segment_end = last_segment_end.max(vmaddr + vmsize + slide);
                 }
+                LoadCommand::FunctionStarts(data) => function_starts_command = Some(data),
                 LoadCommand::SymTab {
                     symoff,
                     nsyms,
@@ -1323,10 +1328,36 @@ impl MachO {
                     addr,
                     size,
                     type_,
+                    has_instruction_flags: section.flags.sect_attrs().intersects(
+                        SectionAttributes::S_ATTR_PURE_INSTRUCTIONS
+                            | SectionAttributes::S_ATTR_SOME_INSTRUCTIONS,
+                    ),
                     dyld_indirect_symbol_info,
                 }
             })
             .collect();
+
+        let text_base = text_segment_base.unwrap_or(first_segment_base.unwrap_or(0));
+        let function_starts = function_starts_command.map_or_else(Vec::new, |table| {
+            let start = table.off as usize;
+            let payload = start
+                .checked_add(table.size as usize)
+                .and_then(|end| bytes.get(start..end));
+            match payload
+                .ok_or("table extends past end of file")
+                .and_then(|payload| read_function_starts(payload, text_base))
+            {
+                Ok(addresses) => addresses,
+                Err(error) => {
+                    log!(
+                        "Warning: invalid LC_FUNCTION_STARTS in {:?}: {}",
+                        name,
+                        error
+                    );
+                    Vec::new()
+                }
+            }
+        });
 
         Ok(MachO {
             loaded_path: name.clone(),
@@ -1335,6 +1366,7 @@ impl MachO {
             run_paths,
             slide,
             sections,
+            function_starts,
             exported_symbols,
             symbol_locations,
             external_symbols,
@@ -1342,7 +1374,7 @@ impl MachO {
             entry_point_pc,
             entry_point_is_lc_main,
             last_segment_end,
-            text_base: text_segment_base.unwrap_or(first_segment_base.unwrap_or(0)),
+            text_base,
             mapped_segments,
             linked_before_ios_4,
             ios_sdk_major,
@@ -1437,6 +1469,19 @@ impl MachO {
         Err("No free address range for bundled image")
     }
 
+    pub(crate) fn is_code_address(&self, address: u32) -> bool {
+        let address = address & !GuestFunction::THUMB_BIT;
+        self.sections.iter().any(|section| {
+            let is_code = section.has_instruction_flags
+                || section.type_ == SectionType::SymbolStubs
+                || matches!(
+                    section.name.as_str(),
+                    "__text" | "__textcoal" | "__textcoal_nt" | "__stub_helper" | "__StaticInit"
+                );
+            is_code && address >= section.addr && address - section.addr < section.size
+        })
+    }
+
     /// Get a section by its name (`&str`) or type ([SectionType]).
     pub fn get_section<P: SectionPredicate>(&self, by: P) -> Option<&Section> {
         self.sections.iter().find(|section| by.test(section))
@@ -1518,19 +1563,44 @@ fn record_lazy_bindings(
     Ok(())
 }
 
+// LC_FUNCTION_STARTS encodes successive ULEB128 deltas from the Mach-O
+// header, followed by zero. On ARM a start can have the Thumb bit set.
+fn read_function_starts(payload: &[u8], text_base: u32) -> Result<Vec<u32>, &'static str> {
+    let mut bytes = payload.iter();
+    let mut address = text_base;
+    let mut starts = Vec::new();
+    while !bytes.as_slice().is_empty() {
+        let delta: u32 = read_unsigned_leb128(&mut bytes)?
+            .try_into()
+            .map_err(|_| "function start delta exceeds ARM32")?;
+        if delta == 0 {
+            return Ok(starts);
+        }
+        address = address
+            .checked_add(delta)
+            .ok_or("function start overflows")?;
+        starts.push(address & !GuestFunction::THUMB_BIT);
+    }
+    if payload.is_empty() {
+        Ok(starts)
+    } else {
+        Err("missing function starts terminator")
+    }
+}
+
 fn read_unsigned_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<u64, &'static str> {
     let mut value = 0u64;
     for shift in (0..64).step_by(7) {
-        let byte = *bytes.next().ok_or("Truncated lazy binding operand")?;
+        let byte = *bytes.next().ok_or("Truncated ULEB128 operand")?;
         if shift == 63 && byte > 1 {
-            return Err("Lazy binding operand overflow");
+            return Err("ULEB128 operand overflow");
         }
         value |= u64::from(byte & 0x7f) << shift;
         if byte & 0x80 == 0 {
             return Ok(value);
         }
     }
-    Err("Lazy binding operand overflow")
+    Err("ULEB128 operand overflow")
 }
 
 fn read_signed_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<i64, &'static str> {
@@ -1554,6 +1624,21 @@ fn read_signed_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<i6
 #[cfg(test)]
 mod segment_validation_tests {
     use super::*;
+
+    #[test]
+    fn function_starts_are_relative_to_the_slid_header() {
+        // 0x2005 is Thumb and 0x2010 is ARM. Bytes after zero are ignored.
+        assert_eq!(
+            read_function_starts(&[5, 11, 0, 0xff], 0x2000),
+            Ok(vec![0x2004, 0x2010])
+        );
+        assert_eq!(
+            read_function_starts(&[0x80, 1, 0], 0x3000),
+            Ok(vec![0x3080])
+        );
+        assert!(read_function_starts(&[1], 0x2000).is_err());
+        assert!(read_function_starts(&[4, 0], u32::MAX - 3).is_err());
+    }
 
     #[test]
     fn display_compatibility_uses_linked_sdk_before_foundation_fallback() {

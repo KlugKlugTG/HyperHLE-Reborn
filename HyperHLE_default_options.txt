@@ -418,3 +418,6 @@ com.notdoppler.EarntoDie: --preserve-dyld-stubs --present-mode=readback
 # request times out and the game continues, and let the launcher-era Vungle
 # SDK recreate its SQLite journal files.
 fi.twomenandadog.zombiecatchers: --ignore-main-runloop-stop --device-family=iphone-4
+
+# GoreBox's iOS port forwards syscall() from its embedded Android libraries.
+local.gorebox.ios6: --linux-arm-syscalls
