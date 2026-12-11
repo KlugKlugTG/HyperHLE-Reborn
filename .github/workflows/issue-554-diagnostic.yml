@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   replay:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -22,6 +22,7 @@ jobs:
             sha1: b292a9fd147322f01e7a6a4fab2cca2fff95db37
     env:
       ALSOFT_DRIVERS: 'null'
+      TOUCHHLE_TRACE_OPEN_FAILED: '1'
       VERSION: ${{ matrix.version }}
       GAME_SHA1: ${{ matrix.sha1 }}
     steps:
@@ -40,6 +41,7 @@ jobs:
             "https://archive.org/download/ios_2_ipa/A4ER_v${VERSION}_os221.ipa" \
             -o "$RUNNER_TEMP/game.ipa"
           sha1sum -c <<< "$GAME_SHA1  $RUNNER_TEMP/game.ipa"
+          ldd --version | head -1
           chmod +x emulator/HyperHLE
       - name: Capture startup with the tap tool
         run: |
