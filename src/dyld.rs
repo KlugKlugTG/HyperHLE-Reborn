@@ -535,18 +535,7 @@ impl Dyld {
         self.thread_exit_routine.unwrap()
     }
 
-    /// Do linking-related tasks that need doing right after loading the
-    /// binaries.
-    pub fn do_initial_linking(
-        &mut self,
-        bundle: &bundle::Bundle,
-        bins: &[MachO],
-        mem: &mut Mem,
-        objc: &mut ObjC,
-        preserve_stubs: bool,
-    ) {
-        assert!(self.return_to_host_routine.is_none());
-        assert!(self.thread_exit_routine.is_none());
+    pub(crate) fn register_guest_cxxabi_exports(&mut self, bins: &[MachO]) {
         self.guest_sjlj_runtime_available = has_guest_sjlj_runtime(|symbol| {
             bins.iter()
                 .any(|bin| bin.external_symbols.contains_key(symbol))
@@ -576,6 +565,21 @@ impl Dyld {
                 self.guest_cxxabi_exports.len()
             );
         }
+    }
+
+    /// Do linking-related tasks that need doing right after loading the
+    /// binaries.
+    pub fn do_initial_linking(
+        &mut self,
+        bundle: &bundle::Bundle,
+        bins: &[MachO],
+        mem: &mut Mem,
+        objc: &mut ObjC,
+        preserve_stubs: bool,
+    ) {
+        assert!(self.return_to_host_routine.is_none());
+        assert!(self.thread_exit_routine.is_none());
+        self.register_guest_cxxabi_exports(bins);
         self.return_to_host_routine =
             Some(write_return_to_host_routine(mem, Self::SVC_RETURN_TO_HOST));
         self.thread_exit_routine = Some(write_return_to_host_routine(mem, Self::SVC_THREAD_EXIT));
@@ -2109,21 +2113,45 @@ impl Dyld {
             return Ok(stub);
         }
 
-        // `dlsym`-style lookups must not hand out a host C++ ABI stub when the
-        // app brought its own working SjLj runtime: the host can only fake a
-        // non-local return, which makes `throw` skip the guest's catch block
-        // and re-throw forever. Return the real guest implementation instead.
+        // Unscoped linking must preserve a complete guest C++ runtime so
+        // exceptions reach the guest's catch blocks.
         if let Some(addr) = self.guest_cxxabi_export(symbol) {
             return Ok(GuestFunction::from_addr_with_thumb_bit(addr));
         }
 
         let &(symbol, f) = search_host_dylibs(|dylib| dylib.function_exports, symbol).ok_or(())?;
+        Ok(self.host_proc_address_no_inval(mem, symbol, f))
+    }
+
+    /// Create a trampoline after symbol lookup has selected a host library.
+    /// A guest definition outside that lookup scope cannot replace it.
+    pub(crate) fn create_host_proc_address(
+        &mut self,
+        mem: &mut Mem,
+        cpu: &mut Cpu,
+        symbol: &'static str,
+        f: HostFunction,
+    ) -> GuestFunction {
+        let function_ptr = self
+            .cxxabi_intercept(mem, symbol)
+            .unwrap_or_else(|| self.host_proc_address_no_inval(mem, symbol, f));
+        let size = 4 * (guest_function_prefix(symbol).len() as u32 + 2);
+        cpu.invalidate_cache_range(function_ptr.addr_without_thumb_bit(), size);
+        function_ptr
+    }
+
+    fn host_proc_address_no_inval(
+        &mut self,
+        mem: &mut Mem,
+        symbol: &'static str,
+        f: HostFunction,
+    ) -> GuestFunction {
         if let Some(&cached_fn) = self.non_lazy_host_functions.get(symbol) {
-            return Ok(cached_fn);
+            return cached_fn;
         }
         let function_ptr = self.create_guest_function(mem, symbol, f);
         self.non_lazy_host_functions.insert(symbol, function_ptr);
-        Ok(function_ptr)
+        function_ptr
     }
 
     pub fn create_guest_function(

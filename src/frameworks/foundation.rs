@@ -1599,6 +1599,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ns_file_manager::CONSTANTS,
         ns_keyed_unarchiver::CONSTANTS,
         ns_locale::CONSTANTS,
+        ns_net_service::CONSTANTS,
         ns_persistent_store_coordinator::CONSTANTS,
         ns_run_loop::CONSTANTS,
         STUB_CONSTANTS,

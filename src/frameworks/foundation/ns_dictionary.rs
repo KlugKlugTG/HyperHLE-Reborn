@@ -81,6 +81,7 @@ impl DictionaryHostObject {
             if candidate_key == key || msg![env; candidate_key isEqual:key] {
                 release(env, *existing_value);
                 *existing_value = value;
+                release(env, key);
                 return;
             }
         }

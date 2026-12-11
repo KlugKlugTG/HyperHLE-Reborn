@@ -155,6 +155,40 @@ fn deliver_kvo_notification(
     release(env, change_dict);
 }
 
+fn make_perform_selector_timer(
+    env: &mut Environment,
+    receiver: id,
+    selector: SEL,
+    argument: id,
+    delay: NSTimeInterval,
+) -> id {
+    let selector_name = selector.as_str(&env.mem).to_owned();
+    let sel_key = get_static_str(env, "SEL");
+    let sel_str = from_rust_string(env, selector_name);
+    let arg_key = get_static_str(env, "arg");
+    let user_info = dict_from_keys_and_objects(env, &[(sel_key, sel_str), (arg_key, argument)]);
+    let fire_selector = env
+        .objc
+        .lookup_selector_or_register("_touchHLE_timerFireMethod:", &mut env.mem);
+    let timer: id = msg_class![env;
+        NSTimer timerWithTimeInterval:delay
+                               target:receiver
+                             selector:fire_selector
+                             userInfo:user_info
+                              repeats:false
+    ];
+    release(env, user_info);
+    release(env, sel_str);
+    // A zero-delay selector is ready on the next run-loop pass. NSTimer
+    // clamps its interval to 0.1 ms, so set the fire date independently.
+    // https://developer.apple.com/documentation/objectivec/nsobject/perform(_:with:afterdelay:)
+    if delay <= 0.0 {
+        let now: id = msg_class![env; NSDate date];
+        () = msg![env; timer setFireDate:now];
+    }
+    timer
+}
+
 fn perform_selector_on_thread(
     env: &mut Environment,
     receiver: id,
@@ -192,20 +226,7 @@ fn perform_selector_on_thread(
         return;
     }
 
-    let sel_key: id = get_static_str(env, "SEL");
-    let sel_str = from_rust_string(env, selector_name);
-    let arg_key: id = get_static_str(env, "arg");
-    let user_info = dict_from_keys_and_objects(env, &[(sel_key, sel_str), (arg_key, argument)]);
-    let fire_selector = env
-        .objc
-        .lookup_selector_or_register("_touchHLE_timerFireMethod:", &mut env.mem);
-    let timer: id = msg_class![env;
-        NSTimer timerWithTimeInterval:(0.0 as NSTimeInterval)
-                               target:receiver
-                             selector:fire_selector
-                             userInfo:user_info
-                              repeats:false
-    ];
+    let timer = make_perform_selector_timer(env, receiver, selector, argument, 0.0);
 
     let semaphore = if wait_until_done {
         Some(host_create_semaphore(env, 0))
@@ -353,7 +374,26 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 + (())release {
 }
-+ (())autorelease {
++ (id)autorelease {
+    this
+}
+
+// Classes are permanent objects that retain their identity when copied.
+// https://github.com/apple-oss-distributions/objc4/blob/fb265098298302243cd7eeaa1f63f0ba7786dd9a/runtime/NSObject.mm
++ (id)copy {
+    this
+}
+
++ (id)copyWithZone:(NSZonePtr)_zone {
+    this
+}
+
++ (id)mutableCopy {
+    this
+}
+
++ (id)mutableCopyWithZone:(NSZonePtr)_zone {
+    this
 }
 
 + (())layoutSubviews {
@@ -819,19 +859,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())performSelector:(SEL)sel withObject:(id)arg afterDelay:(NSTimeInterval)delay {
     log_dbg!("performSelector:{} withObject:{:?} afterDelay:{}", sel.as_str(&env.mem), arg, delay);
-    let sel_key: id = get_static_str(env, "SEL");
-    let sel_str = from_rust_string(env, sel.as_str(&env.mem).to_string());
-    let arg_key: id = get_static_str(env, "arg");
-    let dict = dict_from_keys_and_objects(env, &[(sel_key, sel_str), (arg_key, arg)]);
-
-    let selector = env.objc.lookup_selector_or_register("_touchHLE_timerFireMethod:", &mut env.mem);
-    let timer:id = msg_class![env;
-        NSTimer timerWithTimeInterval:delay
-                               target:this
-                             selector:selector
-                             userInfo:dict
-                              repeats:false
-    ];
+    let timer = make_perform_selector_timer(env, this, sel, arg, delay);
     let run_loop: id = msg_class![env; NSRunLoop mainRunLoop];
     let mode: id = get_static_str(env, NSDefaultRunLoopMode);
     () = msg![env; run_loop addTimer:timer forMode:mode];
@@ -926,21 +954,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             sel_name_owned, env.current_thread
         );
 
-        let sel_key: id = get_static_str(env, "SEL");
-        let sel_str = from_rust_string(env, sel_name_owned);
-        let arg_key: id = get_static_str(env, "arg");
-        let dict = dict_from_keys_and_objects(env, &[(sel_key, sel_str), (arg_key, arg)]);
-
-        let fire_selector = env
-            .objc
-            .lookup_selector_or_register("_touchHLE_timerFireMethod:", &mut env.mem);
-        let timer: id = msg_class![env;
-            NSTimer timerWithTimeInterval:(0.0 as NSTimeInterval)
-                                   target:this
-                                 selector:fire_selector
-                                 userInfo:dict
-                                  repeats:false
-        ];
+        let timer = make_perform_selector_timer(env, this, sel, arg, 0.0);
 
         let sem = host_create_semaphore(env, 0);
         SYNC_PERFORM_SEMAPHORES

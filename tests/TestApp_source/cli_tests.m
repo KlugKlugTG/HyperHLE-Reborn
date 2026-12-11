@@ -668,6 +668,133 @@ int test_dlopen_handle_lifetime_and_constants(void) {
   return dlclose(mainOnly);
 }
 
+// Darwin's CRT registers another handler while probing __cxa_finalize.
+// https://github.com/apple-oss-distributions/gcc/blob/24a5ff4087d09b1170bc4653c85bf2d8361b2320/gcc/config/darwin-crt3.c
+struct ExitHandlerProbe {
+  int (*registerHandler)(void (*)(void *), void *, void *);
+  int sequence;
+};
+
+static void exit_probe_first(void *arg) {
+  struct ExitHandlerProbe *probe = arg;
+  probe->sequence = probe->sequence * 10 + 1;
+}
+
+static void exit_probe_second(void *arg) {
+  struct ExitHandlerProbe *probe = arg;
+  probe->sequence = probe->sequence * 10 + 2;
+  if (probe->registerHandler(exit_probe_first, probe, probe) != 0)
+    probe->sequence = -1;
+}
+
+static int test_cxa_finalize_callbacks(void) {
+  void *libsystem = dlopen("/usr/lib/libSystem.B.dylib", RTLD_NOLOAD);
+  if (!libsystem)
+    return -1;
+  struct ExitHandlerProbe probe = {dlsym(libsystem, "__cxa_atexit"), 0};
+  void (*finalize)(void *) = dlsym(libsystem, "__cxa_finalize");
+  if (!probe.registerHandler || !finalize) {
+    dlclose(libsystem);
+    return -2;
+  }
+  int otherDSO;
+  int registered = probe.registerHandler(exit_probe_first, &probe, &otherDSO) |
+                   probe.registerHandler(exit_probe_second, &probe, &probe);
+  finalize(&probe);
+  int firstPass = probe.sequence;
+  finalize(&probe);
+  finalize(&otherDSO);
+  dlclose(libsystem);
+  return registered == 0 && firstPass == 21 && probe.sequence == 211 ? 0 : -3;
+}
+
+// https://developer.apple.com/documentation/foundation/netservice/errorcode-swift.type.property
+extern NSString *const NSNetServicesErrorCode;
+extern NSString *const NSNetServicesErrorDomain;
+
+@interface NSNetService : NSObject
+- (instancetype)initWithDomain:(NSString *)domain
+                          type:(NSString *)type
+                          name:(NSString *)name
+                          port:(int)port;
+- (NSString *)name;
+- (NSInteger)port;
+@end
+
+@interface NSNetServiceBrowser : NSObject
+- (void)setDelegate:(id)delegate;
+- (void)searchForServicesOfType:(NSString *)type inDomain:(NSString *)domain;
+@end
+
+@interface NetServiceErrorProbe : NSObject {
+@public
+  BOOL receivedError;
+}
+@end
+
+@implementation NetServiceErrorProbe
+- (void)netServiceBrowser:(NSNetServiceBrowser *)browser
+             didNotSearch:(NSDictionary *)error {
+  receivedError = [error count] == 2 &&
+                  [[error objectForKey:NSNetServicesErrorCode]
+                      isEqual:[NSNumber numberWithInt:-72004]] &&
+                  [[error objectForKey:NSNetServicesErrorDomain]
+                      isEqual:[NSNumber numberWithInt:10]];
+}
+@end
+
+// https://developer.apple.com/documentation/foundation/netservicebrowserdelegate/netservicebrowser(_:didnotsearch:)
+static int test_NSNetServices_error_keys(void) {
+  NSNetService *service = [[NSNetService alloc] initWithDomain:@"local."
+                                                         type:@"_test._tcp."
+                                                         name:@"TestApp"
+                                                         port:1234];
+  BOOL initialized = [[service name] isEqualToString:@"TestApp"] &&
+                     [service port] == 1234;
+  [service release];
+
+  NSNetServiceBrowser *browser = [[NSNetServiceBrowser alloc] init];
+  NetServiceErrorProbe *probe = [[NetServiceErrorProbe alloc] init];
+  [browser setDelegate:probe];
+  [browser searchForServicesOfType:@"" inDomain:@"local."];
+  BOOL receivedError = probe->receivedError;
+  [browser release];
+  [probe release];
+  return initialized && receivedError ? 0 : -1;
+}
+
+@interface NSObject (ClassObjectCopyingTest)
++ (id)copy;
++ (id)copyWithZone:(void *)zone;
++ (id)mutableCopy;
++ (id)mutableCopyWithZone:(void *)zone;
+@end
+
+@interface NSMutableDictionary : NSDictionary
+- (void)setObject:(id)object forKey:(id)key;
+@end
+
+// https://github.com/apple-oss-distributions/objc4/blob/fb265098298302243cd7eeaa1f63f0ba7786dd9a/runtime/NSObject.mm
+static int test_dictionary_class_keys(void) {
+  Class key = [NetServiceErrorProbe class];
+  if ([NetServiceErrorProbe copy] != key ||
+      [NetServiceErrorProbe copyWithZone:NULL] != key ||
+      [NetServiceErrorProbe mutableCopy] != key ||
+      [NetServiceErrorProbe mutableCopyWithZone:NULL] != key ||
+      [(id)key autorelease] != key)
+    return -1;
+
+  Class other = [NSString class];
+  NSMutableDictionary *dictionary = [[NSMutableDictionary alloc] init];
+  [dictionary setObject:@"first" forKey:(id)key];
+  [dictionary setObject:@"second" forKey:(id)other];
+  BOOL found = [dictionary count] == 2 &&
+               [[dictionary objectForKey:(id)key] isEqual:@"first"] &&
+               [[dictionary objectForKey:(id)other] isEqual:@"second"];
+  [dictionary release];
+  return found ? 0 : -2;
+}
+
 // A UIView subclass opts in to EAGL by overriding the backing-layer class.
 @interface HyperHLETestEAGLView : UIView
 @end
@@ -8528,6 +8655,9 @@ struct {
     FUNC_DEF(test_CFBitVector_operations),
     FUNC_DEF(test_UITextField_text_snapshot_and_selection),
     FUNC_DEF(test_CFTimeZone_notification_name),
+    FUNC_DEF(test_NSNetServices_error_keys),
+    FUNC_DEF(test_dictionary_class_keys),
+    FUNC_DEF(test_cxa_finalize_callbacks),
     FUNC_DEF(test_CFUUIDCreateString_ownership),
     FUNC_DEF(test_aligned_heap_allocations),
     FUNC_DEF(test_label_layer_draws_text),

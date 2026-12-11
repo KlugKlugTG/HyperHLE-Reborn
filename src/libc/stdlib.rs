@@ -34,7 +34,6 @@ pub struct State {
     /// `a = 0x5DEECE66D`, `c = 0xB`, and the documented initial seed of
     /// `0x1234ABCD330E` until `srand48`/`seed48` are called.
     drand48: Drand48State,
-    pub atexit_handlers: Vec<GuestFunction>,
     /// Buffer returned by the last `ecvt`/`fcvt` call.
     cvt_buffer: Option<MutPtr<u8>>,
 }
@@ -353,8 +352,7 @@ fn free(env: &mut Environment, ptr: MutVoidPtr) {
 
 fn atexit(env: &mut Environment, func: GuestFunction) -> i32 {
     set_errno(env, 0);
-    // Регистрируем функцию в стейте эмулятора
-    env.libc_state.stdlib.atexit_handlers.push(func);
+    super::cxxabi::register_atexit(env, func);
     0 // 0 означает успешную регистрацию
 }
 
@@ -902,14 +900,9 @@ pub(crate) fn recover_or_end_guest_termination(
 pub(crate) fn exit_session(env: &mut Environment, exit_code: i32) {
     set_errno(env, 0);
     let termination = format!("exit({exit_code})");
-    let handlers = std::mem::take(&mut env.libc_state.stdlib.atexit_handlers);
-    for func in handlers.into_iter().rev() {
-        log_dbg!("Executing atexit handler: {:?}", func);
-        let _: () = func.call_from_host(env, ());
-        if env.is_guest_termination_requested() {
-            log_dbg!("An atexit handler requested controlled guest termination.");
-            return;
-        }
+    super::cxxabi::__cxa_finalize(env, MutVoidPtr::null());
+    if env.is_guest_termination_requested() {
+        return;
     }
 
     end_guest_termination(env, &termination, GuestTermination::Exit(exit_code));

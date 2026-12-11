@@ -368,7 +368,8 @@ jobs:
   build-linux:
     needs: [check-hyperhle-release]
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    # Keep the Linux bundle runnable on the Ubuntu 24.04 LTS glibc.
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       # Fat LTO with one codegen unit is mostly single-threaded and doubles the
