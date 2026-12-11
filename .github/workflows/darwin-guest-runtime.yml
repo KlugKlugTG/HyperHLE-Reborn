@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {revision: extended, run: '48875950187', game: gorebox}
+          - {revision: play, run: '48875950187', game: gorebox}
     env:
       GH_REPO: ${{ github.repository }}
       GAME: ${{ matrix.game }}
@@ -54,11 +54,10 @@ jobs:
           if [[ "$GAME" == gorebox ]]; then
             jq '. += [{
               id: "gorebox", release: "ci-runtime-gorebox-20261211",
-              asset: "GoreBox.3.fps.edition.ipa", steps: ["0:-","3:-","12:-","20:-","25:-","30:-","30:-","30:-","30:-"]
+              asset: "GoreBox.3.fps.edition.ipa", steps: ["0:-","45:-","60:-","65:0.124,0.947","8:-","22:-","25:-"]
             }]' dev-scripts/compatibility/games.json > "$RUNNER_TEMP/games.json"
             cp "$RUNNER_TEMP/games.json" dev-scripts/compatibility/games.json
-            sed -i 's/\["--final-wait", "6", "--",/["--final-wait", "6", "--require-frame-content", "--require-eagl-frames", "--",/' dev-scripts/compatibility/run-game.py
-            export TOUCHHLE_TRACE_GUEST_THREADS=1
+            sed -i 's/\["--final-wait", "6", "--",/["--final-wait", "6", "--require-frame-content", "--require-eagl-frames", "--require-touch-delivery", "--",/' dev-scripts/compatibility/run-game.py
           fi
           python3 dev-scripts/compatibility/run-game.py "$GAME"
           jq -e '.status == "observed"' "results/$GAME/result.json"
