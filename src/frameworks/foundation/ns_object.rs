@@ -353,7 +353,26 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 + (())release {
 }
-+ (())autorelease {
++ (id)autorelease {
+    this
+}
+
+// Classes are permanent objects that retain their identity when copied.
+// https://github.com/apple-oss-distributions/objc4/blob/fb265098298302243cd7eeaa1f63f0ba7786dd9a/runtime/NSObject.mm
++ (id)copy {
+    this
+}
+
++ (id)copyWithZone:(NSZonePtr)_zone {
+    this
+}
+
++ (id)mutableCopy {
+    this
+}
+
++ (id)mutableCopyWithZone:(NSZonePtr)_zone {
+    this
 }
 
 + (())layoutSubviews {
