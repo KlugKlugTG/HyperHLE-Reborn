@@ -13,6 +13,16 @@ jobs:
   trace:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: baseline
+            run: 48825582021
+            artifact: HyperHLE_Linux_x86_64
+          - label: candidate
+            run: 48835385732
+            artifact: issue-550-emulator
     env:
       ALSOFT_DRIVERS: 'null'
     steps:
@@ -20,8 +30,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 48825582021
-          name: HyperHLE_Linux_x86_64
+          run-id: ${{ matrix.run }}
+          name: ${{ matrix.artifact }}
           path: emulator
       - name: Install display tools and fetch the app
         run: |
@@ -78,6 +88,7 @@ jobs:
               0x1b962: 'update advanced splash',
               0x1804e: 'start second load stage',
               0x9d2bc: 'splash receives a cutscene transition',
+              0x4a690: 'cutscene dispatches triggers',
           }
           restore = {}
 
@@ -110,7 +121,7 @@ jobs:
                   elif addr == 0x1b962:
                       updater = regs[4]
                       samples += 1
-                      if samples < 8:
+                      if samples < 4:
                           arm(0x176b2)
                   else:
                       updater = 0
@@ -120,6 +131,25 @@ jobs:
                       flags = memory(updater + 0x3c8, 20).hex()
                       state = struct.unpack('<III', memory(screen + 0x14, 12)) if screen else None
                       print(f'  timer={timer} splash={state} flags={flags}', flush=True)
+                      if screen:
+                          cutscene, = struct.unpack('<I', memory(screen + 0x2c, 4))
+                          data = memory(cutscene, 0x138)
+                          now, playing = struct.unpack_from('<fI', data)
+                          begin, end = struct.unpack_from('<ff', data, 0x28)
+                          events, _, num_events = struct.unpack_from('<III', data, 0x34)
+                          labels, _, num_labels = struct.unpack_from('<III', data, 0x44)
+                          listener, = struct.unpack_from('<I', data, 0x134)
+                          print(f'  cutscene={cutscene:#x} time={now} playing={playing} range={(begin, end)} listener={listener:#x}', flush=True)
+                          if num_events in range(1, 32):
+                              print('  triggers:', [(time, hex(key)) for time, key in
+                                    (struct.unpack_from('<fI', memory(events + index * 28, 8)) for index in range(num_events))], flush=True)
+                          else:
+                              print('  event count:', num_events, flush=True)
+                          if num_labels in range(1, 32):
+                              print('  labels:', [(hex(key), time) for key, time in
+                                    struct.iter_unpack('<If', memory(labels, num_labels * 8))], flush=True)
+                          else:
+                              print('  label count:', num_labels, flush=True)
                   next_command = f'c{addr | 1:x}'
           except (TimeoutError, EOFError) as e:
               print(type(e).__name__, str(e), flush=True)
@@ -140,5 +170,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue-550-checkpoints
+          name: issue-550-cutscene-${{ matrix.label }}
           path: results/
