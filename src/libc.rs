@@ -201,7 +201,7 @@ pub struct State {
     pub xattr: sys::xattr::State,
     stdlib: stdlib::State,
     string: string::State,
-    signal: signal::State,
+    pub(crate) signal: signal::State,
     stdio: stdio::State,
     time: time::State,
     errno: errno::State,

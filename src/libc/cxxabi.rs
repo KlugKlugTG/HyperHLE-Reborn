@@ -149,15 +149,6 @@ pub(crate) fn frame_record_caller_sp(
     Some(caller_sp)
 }
 
-fn address_is_in_image(env: &Environment, address: u32) -> bool {
-    let address = address & !1;
-    address != 0
-        && env
-            .bins
-            .iter()
-            .any(|image| (image.text_base..image.last_segment_end).contains(&address))
-}
-
 #[cfg(test)]
 mod frame_record_tests {
     use super::frame_record_caller_sp;
@@ -182,15 +173,6 @@ mod frame_record_tests {
             None
         );
     }
-}
-
-fn address_is_in_main_executable(env: &Environment, address: u32) -> bool {
-    let address = address & !1;
-    address != 0
-        && env
-            .bins
-            .first()
-            .is_some_and(|image| (image.text_base..image.last_segment_end).contains(&address))
 }
 
 /// Best-effort non-local return to an app frame.
@@ -248,7 +230,22 @@ pub(crate) fn unwind_to_app_frame(env: &mut Environment) -> Option<GuestFunction
             break;
         }
 
-        if address_is_in_main_executable(env, saved_lr) {
+        if let Some(image) = env
+            .bins
+            .first()
+            .filter(|image| image.is_code_address(saved_lr))
+        {
+            // A noreturn call can end a function immediately. Its saved LR
+            // then lands in a different function whose arguments and frame
+            // were never set up.
+            if image
+                .function_starts
+                .binary_search(&(saved_lr & !1))
+                .is_ok()
+            {
+                log!("Cannot unwind guest termination to function entry {saved_lr:#010x}.");
+                return None;
+            }
             // Returning from the selected frame later needs the selected
             // caller's LR, not the LR left behind by the host-function stub.
             // If that value cannot be validated, use thread-exit as the safe
@@ -260,7 +257,10 @@ pub(crate) fn unwind_to_app_frame(env: &mut Environment) -> Option<GuestFunction
                 let candidate: u32 = env.mem.read(ConstPtr::<u32>::from_bits(previous_fp + 4));
                 if candidate == return_to_host
                     || candidate == thread_exit
-                    || address_is_in_image(env, candidate)
+                    || env
+                        .bins
+                        .iter()
+                        .any(|image| image.is_code_address(candidate))
                 {
                     candidate
                 } else {

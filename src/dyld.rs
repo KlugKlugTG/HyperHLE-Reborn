@@ -2567,8 +2567,10 @@ mod lazy_link_recovery_tests {
                 addr: 0x1000,
                 size: 0x100,
                 type_: SectionType::Normal,
+                has_instruction_flags: false,
                 dyld_indirect_symbol_info: None,
             }],
+            function_starts: Vec::new(),
             exported_symbols,
             symbol_locations: HashMap::new(),
             external_symbols,
@@ -2618,6 +2620,7 @@ mod lazy_link_recovery_tests {
             addr: stubs.to_bits(),
             size: 32,
             type_: SectionType::SymbolStubs,
+            has_instruction_flags: true,
             dyld_indirect_symbol_info: Some(DyldIndirectSymbolInfo {
                 entry_size: 16,
                 indirect_undef_symbols: vec![None, Some("_objc_retain".to_owned())],
@@ -2666,6 +2669,7 @@ mod lazy_link_recovery_tests {
                 addr: stub.to_bits(),
                 size: entry_size,
                 type_: SectionType::SymbolStubs,
+                has_instruction_flags: true,
                 dyld_indirect_symbol_info: Some(DyldIndirectSymbolInfo {
                     entry_size,
                     indirect_undef_symbols: vec![Some("_stub_target".to_owned())],

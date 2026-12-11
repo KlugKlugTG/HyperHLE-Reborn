@@ -951,7 +951,7 @@ fn quick_exit(env: &mut Environment, exit_code: i32) {
 }
 
 fn abort(env: &mut Environment) {
-    let outcome = raise_signal(env, SIGABRT);
+    let outcome = raise_signal(env, SIGABRT, true);
     if outcome == RaiseOutcome::DefaultActionPerformed
         || env.is_guest_termination_requested()
         || env.is_guest_control_flow_redirected()

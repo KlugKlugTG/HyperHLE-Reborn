@@ -816,66 +816,18 @@ fn pthread_setschedparam(
 }
 
 // =========================================================================
-// MARK: - Signals & scope (stubs for compatibility)
+// MARK: - Signals & scope
 // =========================================================================
 
-/// `pthread_sigmask` — change or examine the signal mask for the calling thread.
-/// In touchHLE signals are not emulated, so this is a no-op returning success.
-fn pthread_sigmask(
-    _env: &mut Environment,
-    how: i32,
-    set: ConstVoidPtr,
-    old_set: MutVoidPtr,
-) -> i32 {
-    log_dbg!(
-        "pthread_sigmask(how={}, set={:?}, old_set={:?}) -> stub 0",
-        how,
-        set,
-        old_set
-    );
-    // If old_set is non-NULL, real POSIX would write the previous mask.
-    // In our HLE environment signals don't exist, so we leave it zeroed /
-    // untouched.  Returning 0 = success.
-    0
-}
-
-/// `pthread_kill` — send a signal to a specific thread.
-///
-/// Signal delivery in touchHLE is synchronous and runs on the calling guest
-/// thread (see `crate::libc::signal`), so a signal aimed at the calling
-/// thread is exactly `raise()`. A signal aimed at any *other* thread is
-/// delivered on the calling thread as well: refusing it would hang the
-/// crash reporters that signal a worker thread, and the only observable
-/// difference is the receiver's `pthread_self()`.
 fn pthread_kill(env: &mut Environment, thread: pthread_t, sig: i32) -> i32 {
-    // `sig == 0` is the documented way of asking whether a thread exists,
-    // without sending anything.
-    if sig == 0 {
-        return if State::get(env).threads.contains_key(&thread) {
-            0
-        } else {
-            ESRCH
-        };
-    }
-    let Some(target_thread) = State::get(env).threads.get(&thread).map(|t| t.thread_id) else {
-        // A stale or foreign pthread_t: this is what the real kernel
-        // reports when the thread does not exist.
+    let Some(target) = thread_id_for_pthread(env, thread).filter(|&id| env.threads[id].active)
+    else {
         return ESRCH;
     };
-    if target_thread != env.current_thread {
-        log!(
-            "Warning: pthread_kill() targets thread {} while running on \
-             thread {}; delivering signal {} on the calling thread.",
-            target_thread,
-            env.current_thread,
-            sig
-        );
+    if sig == 0 {
+        return 0;
     }
-    if crate::libc::signal::raise(env, sig) == 0 {
-        0
-    } else {
-        EINVAL
-    }
+    crate::libc::signal::send_thread_signal(env, target, sig)
 }
 
 /// `pthread_attr_setscope` — set the contention scope attribute.
@@ -1000,7 +952,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(pthread_setcanceltype(_, _)),
     export_c_func!(pthread_testcancel()),
     // Signals
-    export_c_func!(pthread_sigmask(_, _, _)),
     export_c_func!(pthread_kill(_, _)),
     // Darwin extensions
     export_c_func!(pthread_mach_thread_np(_)),

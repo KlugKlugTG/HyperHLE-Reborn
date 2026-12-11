@@ -101,6 +101,7 @@ pub struct Thread {
     pub stack: Option<std::ops::RangeInclusive<u32>>,
     /// Whether the emulator may free the stack after the thread exits.
     owns_stack: bool,
+    pub(crate) signals: libc::signal::ThreadSignals,
 }
 
 impl Thread {
@@ -354,6 +355,8 @@ pub enum ThreadBlock {
     // Default state. (thread is not blocked)
     NotBlocked,
     PipeRead(crate::libc::posix_io::FileDescriptor),
+    // Thread is waiting for an unmasked signal.
+    Signal,
     // Thread is sleeping. (until Instant)
     Sleeping(Instant),
     // Guest deadline, rescaled dynamically by the game clock.
@@ -1057,6 +1060,7 @@ impl Environment {
             host_context: Some(main_thread_init_routine),
             stack: Some(mem::Mem::MAIN_THREAD_STACK_LOW_END..=mem::Mem::MAIN_THREAD_STACK_HIGH_END),
             owns_stack: false,
+            signals: Default::default(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         };
@@ -1284,6 +1288,7 @@ impl Environment {
             host_context: None,
             stack: Some(mem::Mem::MAIN_THREAD_STACK_LOW_END..=mem::Mem::MAIN_THREAD_STACK_HIGH_END),
             owns_stack: false,
+            signals: Default::default(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         };
@@ -1757,6 +1762,7 @@ impl Environment {
             host_context: Some(thread_routine),
             stack: Some(stack_alloc.to_bits()..=(stack_high_addr - 1)),
             owns_stack: stack_base.is_none(),
+            signals: self.threads[self.current_thread].signals.inherit_mask(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         });
@@ -2621,18 +2627,7 @@ impl Environment {
         {
             return true;
         }
-        self.bins.iter().any(|bin| {
-            bin.sections.iter().any(|section| {
-                let is_code_section = section.type_ == mach_o::SectionType::SymbolStubs
-                    || matches!(
-                        &*section.name,
-                        "__text" | "__textcoal_nt" | "__stub_helper" | "__StaticInit"
-                    );
-                is_code_section
-                    && addr >= section.addr
-                    && addr.wrapping_sub(section.addr) < section.size
-            })
-        })
+        self.bins.iter().any(|bin| bin.is_code_address(addr))
     }
 
     /// Best-effort recovery for a guest that jumped into garbage: scan the
@@ -2646,8 +2641,12 @@ impl Environment {
     /// skips whatever the abandoned call was supposed to do.
     fn validated_stack_return_address(&self, sp: u32) -> Option<(u32, u32)> {
         const MAX_SCAN_WORDS: u32 = 64;
+        let stack = self.threads[self.current_thread].stack.as_ref()?;
         let mut addr = sp;
         for _ in 0..MAX_SCAN_WORDS {
+            if !stack.contains(&addr) || addr.checked_add(3)? > *stack.end() {
+                return None;
+            }
             let word = self.read_guest_u32_fallible(addr)?;
             let candidate = word & !1;
             if self.is_guest_code_address(candidate)
@@ -3323,6 +3322,31 @@ impl Environment {
                 let pc = fault_pc;
                 let trap_kind = self.classify_guest_trap(pc, is_thumb, instruction_len);
 
+                if matches!(trap_kind, GuestTrapKind::OutsideCode)
+                    && (lr & !1) < self.mem.null_segment_size().max(1)
+                {
+                    if let Some(frame) = self.validated_guest_frame_record() {
+                        self.apply_guest_trap_recovery(
+                            GuestTrapRecovery::UnwindFrame {
+                                frame,
+                                reason: "the return register points into the null page",
+                            },
+                            pc,
+                            instruction_len,
+                        );
+                    } else {
+                        log_no_panic!(
+                            "Guest {error:?} at {pc:#x} has no return frame and LR={lr:#x} \
+                             points into the null page."
+                        );
+                        self.stack_trace_current();
+                        self.request_guest_termination(GuestTermination::Signal(
+                            libc::signal::SIGILL,
+                        ));
+                    }
+                    return;
+                }
+
                 // A real instruction in a code section that dynarmic simply
                 // could not decode (unsupported/unimplemented encoding) is
                 // not an abort: the function it sits in is meant to keep
@@ -3976,9 +4000,20 @@ impl Environment {
                 .remaining_ticks
                 .is_none_or(|remaining_ticks| remaining_ticks > 0)
             {
+                if self
+                    .libc_state
+                    .signal
+                    .has_deliverable_signal(&self.threads[initial_thread].signals)
+                {
+                    libc::signal::deliver_pending_signals(self);
+                    if self.is_guest_termination_requested() {
+                        return;
+                    }
+                }
                 let state = {
                     let _profile = crate::runtime_profile::scope(self.current_thread, "guest.cpu");
-                    self.cpu.run_or_step(&mut self.mem, self.remaining_ticks.as_mut())
+                    self.cpu
+                        .run_or_step(&mut self.mem, self.remaining_ticks.as_mut())
                 };
                 let diag_pc = self.cpu.regs()[crate::cpu::Cpu::PC];
                 std::sync::atomic::AtomicU32::store(
@@ -4134,6 +4169,9 @@ impl Environment {
                     ThreadNextAction::ReturnToHost => return,
                     ThreadNextAction::DebugCpuError(e) => {
                         self.debug_cpu_error(e);
+                        if self.is_guest_termination_requested() {
+                            return;
+                        }
                     }
                 }
                 if self.remaining_ticks.is_none() {
@@ -4235,6 +4273,16 @@ impl Environment {
                     continue;
                 }
                 match candidate.blocked_by {
+                    ThreadBlock::Signal => {
+                        if self
+                            .libc_state
+                            .signal
+                            .has_deliverable_signal(&candidate.signals)
+                        {
+                            candidate.blocked_by = ThreadBlock::NotBlocked;
+                            return thread_id;
+                        }
+                    }
                     ThreadBlock::PipeRead(fd) => {
                         if self.libc_state.posix_io.pipe_read_ready(fd) {
                             candidate.blocked_by = ThreadBlock::NotBlocked;

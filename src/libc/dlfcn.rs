@@ -383,6 +383,7 @@ mod tests {
             run_paths: Vec::new(),
             slide: 0,
             sections: Vec::new(),
+            function_starts: Vec::new(),
             exported_symbols: HashMap::new(),
             symbol_locations: HashMap::new(),
             external_symbols: HashMap::new(),

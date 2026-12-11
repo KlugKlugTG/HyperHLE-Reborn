@@ -35,6 +35,7 @@
 #include <pthread.h>
 #include <semaphore.h>
 #include <setjmp.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -3525,6 +3526,57 @@ int test_guest_priority() {
     return 3;
   if (getpriority(-1, 0) != -1 || errno != EINVAL)
     return 4;
+  return 0;
+}
+
+static volatile sig_atomic_t suspend_signal_count;
+static pthread_t signal_waiter;
+
+static void suspend_signal_handler(int sig) {
+  if (sig == SIGUSR1 && pthread_equal(pthread_self(), signal_waiter))
+    suspend_signal_count++;
+}
+
+static void *signal_waiting_thread(void *unused) {
+  sigset_t mask = 0;
+  int error = pthread_sigmask(SIG_SETMASK, NULL, &mask);
+  pthread_kill(signal_waiter, SIGUSR1);
+  return error == 0 && (mask & (1U << (SIGUSR1 - 1))) ? &signal_waiter : NULL;
+}
+
+int test_sigsuspend() {
+  const sigset_t blocked = 1U << (SIGUSR1 - 1);
+  const sigset_t unblocked = 0;
+  sigset_t old_mask = 0;
+  sigset_t current_mask = 0;
+  sigset_t pending = 0;
+  signal_waiter = pthread_self();
+  if (signal(SIGUSR1, suspend_signal_handler) == SIG_ERR ||
+      pthread_sigmask(SIG_BLOCK, &blocked, &old_mask) != 0)
+    return 1;
+  if (raise(SIGUSR1) != 0 || suspend_signal_count != 0 ||
+      sigpending(&pending) != 0 || !(pending & blocked))
+    return 2;
+  errno = 0;
+  if (sigsuspend(&unblocked) != -1 || errno != EINTR ||
+      suspend_signal_count != 1)
+    return 3;
+  if (pthread_sigmask(SIG_SETMASK, NULL, &current_mask) != 0 ||
+      current_mask != (old_mask | blocked))
+    return 4;
+
+  pthread_t sender;
+  if (pthread_create(&sender, NULL, signal_waiting_thread, NULL) != 0)
+    return 5;
+  if (sigsuspend(&unblocked) != -1 || errno != EINTR ||
+      suspend_signal_count != 2)
+    return 6;
+  void *result = NULL;
+  if (pthread_join(sender, &result) != 0 || result != &signal_waiter)
+    return 7;
+  if (pthread_sigmask(SIG_SETMASK, &old_mask, NULL) != 0)
+    return 8;
+  signal(SIGUSR1, SIG_DFL);
   return 0;
 }
 
@@ -8705,6 +8757,7 @@ struct {
     FUNC_DEF(test_pthread_get_stacksize_np),
     FUNC_DEF(test_pthread_custom_stack),
     FUNC_DEF(test_guest_priority),
+    FUNC_DEF(test_sigsuspend),
     FUNC_DEF(test_pthread_static_tls),
     FUNC_DEF(test_pthread_dynamic_tls),
     FUNC_DEF(test_cpp_virtual_inheritance),
