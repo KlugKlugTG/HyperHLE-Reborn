@@ -1,0 +1,136 @@
+name: Issue 550 Papa Pear input trace
+
+on:
+  push:
+    branches: [ci/issue-550-replay]
+    paths: [.github/workflows/issue-550-papa-pear.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: baseline
+            run: 48825582021
+            artifact: HyperHLE_Linux_x86_64
+    env:
+      ALSOFT_DRIVERS: 'null'
+      TOUCHHLE_TRACE_OPEN: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+          name: ${{ matrix.artifact }}
+          path: emulator
+      - name: Install display tools and fetch the app
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 180 \
+            'https://archive.org/download/papapearsaga1ios/PapaPearSaga%201.0.ipa' \
+            -o "$RUNNER_TEMP/game.ipa"
+          sha1sum -c <<< "be4b37e55cc5c3f460d7fc619c0c6489b395db7c  $RUNNER_TEMP/game.ipa"
+          chmod +x emulator/HyperHLE
+      - name: Capture startup checkpoints
+        run: |
+          mkdir results
+          cat > "$RUNNER_TEMP/checkpoints.py" <<'PYCODE'
+          import socket, struct, time
+
+          port = 23946
+          for attempt in range(120):
+              try:
+                  sock = socket.create_connection(('127.0.0.1', port), timeout=0.5)
+                  break
+              except OSError:
+                  time.sleep(0.25)
+          else:
+              raise RuntimeError('HyperHLE debug socket did not open')
+          sock.settimeout(25)
+          sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+          wire = sock.makefile('rb')
+          sock.sendall(b'+')
+          assert wire.read(1) == b'+'
+
+          def command(message):
+              payload = message.encode('ascii')
+              sock.sendall(b'$' + payload + b'#' + f'{sum(payload) & 255:02x}'.encode())
+              byte = wire.read(1)
+              while byte and byte != b'$':
+                  byte = wire.read(1)
+              if not byte:
+                  raise EOFError('HyperHLE closed the debugger connection')
+              response = bytearray()
+              while (byte := wire.read(1)) != b'#':
+                  if not byte:
+                      raise EOFError('Incomplete debugger response')
+                  response.extend(byte)
+              wire.read(2)
+              sock.sendall(b'+')
+              return response.decode('ascii')
+
+          def memory(address, size):
+              return bytes.fromhex(command(f'm{address:x},{size:x}'))
+
+          first = 0xf83da
+          second = 0xf8414
+          original = {pc: memory(pc, 2).hex() for pc in (first, second)}
+
+          def enable(pc):
+              assert command(f'M{pc:x},2:00be') == 'OK'
+
+          def disable(pc):
+              assert command(f'M{pc:x},2:{original[pc]}') == 'OK'
+
+          enable(first)
+          next_command = 'c'
+          for _ in range(180):
+              command(next_command)
+              regs = struct.unpack('<16I', bytes.fromhex(command('g'))[:64])
+              pc = regs[15] & ~1
+              if pc not in original:
+                  print(f'unexpected stop: {pc:#x}', flush=True)
+                  break
+              disable(pc)
+              if pc == first and regs[4] == 0xffffffff:
+                  data, offset, size = regs[11], regs[10], regs[5]
+                  print(f'XML scan exhausted: address={data:#x} size={size} offset={offset}', flush=True)
+                  if 0 < size < 10000000:
+                      sample = min(size, 100)
+                      print('head:', repr(memory(data, sample)), flush=True)
+                      print('tail:', repr(memory(data + size - sample, sample)), flush=True)
+                  sock.settimeout(30)
+                  try:
+                      command(f'c{pc | 1:x}')
+                  except (TimeoutError, EOFError):
+                      pass
+                  break
+              enable(second if pc == first else first)
+              next_command = f'c{pc | 1:x}'
+          PYCODE
+          python3 "$RUNNER_TEMP/checkpoints.py" > results/checkpoints.txt 2>&1 &
+          debugger=$!
+          status=0
+          xvfb-run -a -s '-screen 0 1024x768x24' \
+            python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
+              --exe emulator/HyperHLE --cwd emulator --out results \
+              --step '12:-' --step '15:0.5,0.5' --final-wait 10 \
+              -- --no-error-popup --overlay=off --gdb=127.0.0.1:23946 || status=$?
+          wait "$debugger"
+          cat results/checkpoints.txt
+          rg -i 'OPEN-DIAG' results/emulator.log | tail -14 | cut -c1-420 || true
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-550-papa-pear-input-${{ matrix.label }}
+          path: results/
