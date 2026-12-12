@@ -11,11 +11,11 @@ on:
       tap_sequence:
         description: Space-separated WAIT:X,Y steps (WAIT:- only takes a screenshot)
         type: string
-        default: "1:- 10:- 20:- 30:- 45:- 60:-"
+        default: "8:- 2:0.5,0.5 5:- 10:0.5,0.5 5:- 10:0.5,0.5 5:- 10:0.5,0.5 5:- 10:0.5,0.5 5:- 10:0.5,0.5 5:-"
       final_wait:
         description: Seconds to wait after the last step
         type: string
-        default: "5"
+        default: "10"
 
 permissions:
   contents: read
@@ -124,6 +124,11 @@ jobs:
           sha1sum "$RUNNER_TEMP/game/game.ipa" | tee results/ipa-sha1.txt
           unzip -tq "$RUNNER_TEMP/game/game.ipa" | tee -a results/ipa-sha1.txt
           unzip -Z -1 "$RUNNER_TEMP/game/game.ipa" | head -80 > results/ipa-files.txt
+          unzip -p "$RUNNER_TEMP/game/game.ipa" Payload/gm64E.app/LaunchImage@2x.png \
+            > results/LaunchImage@2x.png
+          unzip -p "$RUNNER_TEMP/game/game.ipa" Payload/gm64E.app/LaunchImage.png \
+            > results/LaunchImage.png
+          file results/LaunchImage@2x.png results/LaunchImage.png | tee results/launch-images.txt
 
       - name: Start virtual display
         run: |
@@ -134,10 +139,14 @@ jobs:
 
       - name: Run title and menu tap sequence
         env:
-          TAP_SEQUENCE: ${{ inputs.tap_sequence || '1:- 10:- 20:- 30:- 45:- 60:-' }}
-          FINAL_WAIT: ${{ inputs.final_wait || '5' }}
+          TAP_SEQUENCE: ${{ inputs.tap_sequence || '8:- 2:0.5,0.5 5:- 10:0.5,0.5 5:- 10:0.5,0.5 5:- 10:0.5,0.5 5:- 10:0.5,0.5 5:- 10:0.5,0.5 5:-' }}
+          FINAL_WAIT: ${{ inputs.final_wait || '10' }}
           TOUCHHLE_TRACE_TOUCHES: "1"
           TOUCHHLE_TRACE_TOUCH_REMAP: "1"
+          TOUCHHLE_STALL_DIAG: "1"
+          TOUCHHLE_TRACE_PRESENT: "1"
+          TOUCHHLE_TRACE_PRESENT_ROUTE: "1"
+          TOUCHHLE_PROFILE_RUNTIME: "1"
         run: |
           set +e
           read -r -a taps <<< "$TAP_SEQUENCE"
@@ -151,12 +160,15 @@ jobs:
             "${tap_args[@]}" \
             --final-wait "$FINAL_WAIT" \
             --require-nonblack-frame \
+            --require-frame-content \
+            --require-frame-change \
+            --require-eagl-frames \
             --require-touch-delivery \
             -- --device-family=iphone-4s --overlay=off --no-error-popup \
-               --fix-texture-min-filter --trace-gl-errors \
+               --fix-texture-min-filter \
             > results/tap-sequence.txt 2>&1
           echo "$?" > results/tap-sequence-status.txt
-          cp emulator/HyperHLE_log.txt results/emulator.log 2>/dev/null || true
+          cp emulator/HyperHLE_log.txt results/HyperHLE_log.txt 2>/dev/null || true
           exit 0
 
       - name: Summarize touch lifecycle and errors
@@ -177,6 +189,15 @@ jobs:
               "touch_ended": len(re.findall(r"TOUCH-END #", text)),
               "out_of_free_touches": text.count("Out of free touches!"),
               "playerloop_recursive": text.count("PlayerLoop internal function has been called recursively"),
+              "eagl_fps": len(re.findall(r"EAGLContext .* FPS:", text)),
+              "compositor_fps": len(re.findall(r"Core Animation compositor FPS:", text)),
+              "present_first": text.count("presentRenderbuffer:] first call"),
+              "present_frame": text.count("presentRenderbuffer:] frame "),
+              "present_route": text.count("PRESENT-ROUTE"),
+              "stall_diag": text.count("STALL-DIAG"),
+              "profile": text.count("RUNTIME-PROFILE"),
+              "gl_0x500": len(re.findall(r"glGetError\(\) = 0x500|GL Error: 0x500", text)),
+              "launch_image": text.count("Using launch image:"),
           }
           patterns = (
               "Unimplemented", "unimplemented", "not implemented", "unsupported",
@@ -211,6 +232,16 @@ jobs:
             [ -e "$image" ] || continue
             identify "$image" >> results/screenshots.txt 2>&1 || true
           done
+          if [ -f results/LaunchImage@2x.png ]; then
+            convert results/LaunchImage@2x.png -resize 320x480\! /tmp/launch320.png
+            for image in results/step*.png results/final.png; do
+              [ -e "$image" ] || continue
+              metric=$(compare -metric RMSE "$image" /tmp/launch320.png null: 2>&1 || true)
+              printf '%s vs LaunchImage@2x.png: %s\n' "$image" "$metric" \
+                >> results/image-compare.txt
+            done
+          fi
+          cat results/image-compare.txt 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()
