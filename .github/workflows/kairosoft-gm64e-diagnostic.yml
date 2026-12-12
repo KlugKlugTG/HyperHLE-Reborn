@@ -1,0 +1,220 @@
+name: Kairosoft gm64E gameplay diagnostics
+
+on:
+  push:
+    branches: ["fix/kairosoft-gm64e-gameplay"]
+    paths:
+      - .github/workflows/kairosoft-gm64e-diagnostic.yml
+      - src/**
+  workflow_dispatch:
+    inputs:
+      tap_sequence:
+        description: Space-separated WAIT:X,Y steps (WAIT:- only takes a screenshot)
+        type: string
+        default: "1:- 10:- 20:- 30:- 45:- 60:-"
+      final_wait:
+        description: Seconds to wait after the last step
+        type: string
+        default: "5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kairosoft-gm64e-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GAME_URL: "https://archive.org/download/nXG-eBay-iPhone-4S-Apps/nXG-eBay-iPhone-4S-Apps.zip/nXG-eBay-iPhone-4S-Apps/com.kairosoft.gm64E-iOS7.0-(Clutch-2.0.4).ipa"
+  GAME_ZIP_URL: "https://archive.org/download/nXG-eBay-iPhone-4S-Apps/nXG-eBay-iPhone-4S-Apps.zip"
+  GAME_MEMBER: "nXG-eBay-iPhone-4S-Apps/com.kairosoft.gm64E-iOS7.0-(Clutch-2.0.4).ipa"
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev mesa-vulkan-drivers \
+            xvfb xauth xdotool x11-utils imagemagick ffmpeg
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz \
+            | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Run library unit tests
+        run: cargo test --lib --locked
+
+      - name: Build emulator
+        run: cargo build --release --locked 2>&1 | tee build.log
+
+      - name: Bundle emulator
+        run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/HyperHLE
+          mv HyperHLE_linux_bundle ../emulator
+
+      - name: Download the IPA on the runner
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/game" results
+          direct_ok=0
+          if curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 \
+              --max-time 900 "$GAME_URL" -o "$RUNNER_TEMP/game/game.ipa"; then
+            size=$(stat -c %s "$RUNNER_TEMP/game/game.ipa")
+            if [ "$size" -gt 1000000 ] && unzip -tq "$RUNNER_TEMP/game/game.ipa" >/dev/null; then
+              direct_ok=1
+            fi
+          fi
+          if [ "$direct_ok" != 1 ]; then
+            echo "Direct zip-member download failed; downloading the whole ZIP."
+            rm -f "$RUNNER_TEMP/game/game.ipa"
+            curl -fL --retry 3 --retry-delay 5 --connect-timeout 30 \
+              --max-time 2400 "$GAME_ZIP_URL" -o "$RUNNER_TEMP/game/archive.zip"
+            python3 - "$RUNNER_TEMP/game/archive.zip" "$GAME_MEMBER" \
+              "$RUNNER_TEMP/game/game.ipa" <<'PY'
+          import os
+          import sys
+          import zipfile
+
+          archive, member, output = sys.argv[1:]
+          with zipfile.ZipFile(archive) as zf:
+              info = zf.getinfo(member)
+              print(f"Extracting {info.filename} ({info.file_size} bytes)")
+              with zf.open(info) as source, open(output, "wb") as dest:
+                  while chunk := source.read(1024 * 1024):
+                      dest.write(chunk)
+          assert os.path.getsize(output) > 1000000
+          PY
+          fi
+          ls -lh "$RUNNER_TEMP/game/game.ipa"
+          sha1sum "$RUNNER_TEMP/game/game.ipa" | tee results/ipa-sha1.txt
+          unzip -tq "$RUNNER_TEMP/game/game.ipa" | tee -a results/ipa-sha1.txt
+          unzip -Z -1 "$RUNNER_TEMP/game/game.ipa" | head -80 > results/ipa-files.txt
+
+      - name: Start virtual display
+        run: |
+          Xvfb :99 -screen 0 1280x960x24 -ac > results/xvfb.log 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+          sleep 2
+          xdpyinfo -display :99 >/dev/null
+
+      - name: Run title and menu tap sequence
+        env:
+          TAP_SEQUENCE: ${{ inputs.tap_sequence || '1:- 10:- 20:- 30:- 45:- 60:-' }}
+          FINAL_WAIT: ${{ inputs.final_wait || '5' }}
+          TOUCHHLE_TRACE_TOUCHES: "1"
+          TOUCHHLE_TRACE_TOUCH_REMAP: "1"
+        run: |
+          set +e
+          read -r -a taps <<< "$TAP_SEQUENCE"
+          tap_args=()
+          for tap in "${taps[@]}"; do tap_args+=(--step "$tap"); done
+          python3 dev-scripts/ai-tap-sequence.py \
+            "$RUNNER_TEMP/game/game.ipa" \
+            --exe "$GITHUB_WORKSPACE/emulator/HyperHLE" \
+            --cwd "$GITHUB_WORKSPACE/emulator" \
+            --out results \
+            "${tap_args[@]}" \
+            --final-wait "$FINAL_WAIT" \
+            --require-nonblack-frame \
+            --require-touch-delivery \
+            -- --device-family=iphone-4s --overlay=off --no-error-popup \
+               --fix-texture-min-filter --trace-gl-errors \
+            > results/tap-sequence.txt 2>&1
+          echo "$?" > results/tap-sequence-status.txt
+          cp emulator/HyperHLE_log.txt results/emulator.log 2>/dev/null || true
+          exit 0
+
+      - name: Summarize touch lifecycle and errors
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import collections
+          import re
+          from pathlib import Path
+
+          out = Path("results")
+          log_path = out / "emulator.log"
+          text = log_path.read_text(errors="replace") if log_path.exists() else ""
+          lines = text.splitlines()
+          status = (out / "tap-sequence-status.txt").read_text().strip() if (out / "tap-sequence-status.txt").exists() else "missing"
+          counts = {
+              "touch_began": len(re.findall(r"TOUCH-DIAG #", text)),
+              "touch_ended": len(re.findall(r"TOUCH-END #", text)),
+              "out_of_free_touches": text.count("Out of free touches!"),
+              "playerloop_recursive": text.count("PlayerLoop internal function has been called recursively"),
+          }
+          patterns = (
+              "Unimplemented", "unimplemented", "not implemented", "unsupported",
+              "Warning:", "ERROR", "Error", "error", "FAILED", "Failed", "failed",
+              "PANIC", "panic", "FATAL", "fatal", "signal",
+          )
+          frequent = collections.Counter()
+          for line in lines:
+              if any(pattern in line for pattern in patterns):
+                  normalized = re.sub(r"0x[0-9a-f]+", "0xADDR", line, flags=re.I)
+                  normalized = re.sub(r"gm64E\[\d+\]", "gm64E[N]", normalized)
+                  frequent[normalized[:300]] += 1
+          summary = [f"tap-sequence exit status: {status}", "counts:"] + [f"  {k}: {v}" for k, v in counts.items()]
+          summary += ["", "most frequent error/warning lines:"]
+          summary += [f"{n:6d} {line}" for line, n in frequent.most_common(60)]
+          summary += ["", "last 120 log lines:"]
+          summary += lines[-120:]
+          report = "\n".join(summary) + "\n"
+          (out / "summary.txt").write_text(report)
+          print(report)
+          Path("step-summary.txt").write_text(report)
+          Path("counts.txt").write_text(
+              "\n".join(f"{key}={value}" for key, value in counts.items()) + "\n"
+          )
+          PY
+          cat step-summary.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Downscale screenshots for review
+        if: always()
+        run: |
+          for image in results/*.png; do
+            [ -e "$image" ] || continue
+            identify "$image" >> results/screenshots.txt 2>&1 || true
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kairosoft-gm64e-diagnostics
+          path: results/
+          if-no-files-found: warn
