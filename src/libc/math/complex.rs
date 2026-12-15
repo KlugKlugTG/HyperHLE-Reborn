@@ -6,17 +6,30 @@
 //! Double-complex compiler builtins for the Darwin ARM soft-float ABI.
 //! See https://github.com/llvm/llvm-project/tree/main/compiler-rt/lib/builtins
 
-use crate::abi::impl_GuestRet_for_large_struct;
-use crate::mem::SafeRead;
+use crate::abi::GuestRet;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[repr(C, packed)]
 pub(super) struct Complex {
     pub real: f64,
     pub imag: f64,
 }
-unsafe impl SafeRead for Complex {}
-impl_GuestRet_for_large_struct!(Complex);
+
+// Darwin ARM returns a C double _Complex in r0-r3. Treating it as a
+// two-field struct would consume r0 for a hidden pointer and shift all
+// four arguments, including the two doubles passed on the stack.
+impl GuestRet for Complex {
+    fn from_regs(regs: &[u32]) -> Self {
+        Self {
+            real: f64::from_regs(regs),
+            imag: f64::from_regs(&regs[2..]),
+        }
+    }
+
+    fn to_regs(self, regs: &mut [u32]) {
+        self.real.to_regs(regs);
+        self.imag.to_regs(&mut regs[2..]);
+    }
+}
 
 fn unit_if_infinite(x: f64) -> f64 {
     (if x.is_infinite() { 1.0_f64 } else { 0.0 }).copysign(x)
@@ -113,6 +126,16 @@ pub(super) fn divide(a: f64, b: f64, c: f64, d: f64) -> Complex {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn complex_return_uses_four_registers() {
+        let mut regs = [0x12345678; 5];
+        let value = Complex { real: 11., imag: -2. };
+        value.to_regs(&mut regs);
+        assert_eq!(regs, [0, 0x40260000, 0, 0xc0000000, 0x12345678]);
+        assert_eq!(Complex::from_regs(&regs), value);
+        assert_eq!(Complex::SIZE_IN_MEM, None);
+    }
 
     #[test]
     fn double_complex_arithmetic() {
