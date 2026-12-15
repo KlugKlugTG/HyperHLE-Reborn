@@ -288,6 +288,58 @@ fn fullscreen_frame_matches_screen(frame: CGRect, screen: CGRect) -> bool {
         && nearly_equal(frame_size.height, screen_size.height, TOLERANCE)
 }
 
+// A detached landscape view can have the right size in the root's local
+// coordinates while covering only part of the portrait-native window.
+fn fits_rotated_root(
+    root: &CALayerHostObject,
+    drawable: &CALayerHostObject,
+    screen: CGRect,
+    orientation: crate::window::DeviceOrientation,
+) -> bool {
+    use crate::window::DeviceOrientation::{LandscapeLeft, LandscapeRight};
+    if !matches!(orientation, LandscapeLeft | LandscapeRight)
+        || root.hidden
+        || root.opacity != 1.0
+        || !root.sublayers.is_empty()
+        || classify_fullscreen_layer_transform(root.affine_transform, orientation)
+            != Some(FullscreenLayerTransform::DeviceRotation)
+        || !nearly_equal_transform(drawable.affine_transform, CGAffineTransformIdentity)
+    {
+        return false;
+    }
+    let root_frame = root.superlayer_to_layer_transform().apply_to_rect(root.bounds);
+    let local_frame = drawable
+        .superlayer_to_layer_transform()
+        .apply_to_rect(drawable.bounds);
+    fullscreen_frame_matches_screen(root_frame, screen)
+        && fullscreen_frame_matches_screen(local_frame, root.bounds)
+}
+
+pub(crate) fn rotated_root_for_drawable(
+    env: &Environment,
+    window: id,
+    drawable: id,
+    screen: CGRect,
+    view_class: Class,
+) -> Option<id> {
+    use crate::frameworks::uikit::ui_view::UIViewHostObject;
+    let children = &env.objc.borrow::<UIViewHostObject>(window).subviews;
+    let &[root] = children.as_slice() else {
+        return None;
+    };
+    if crate::objc::ObjC::read_isa(root, &env.mem) != view_class {
+        return None;
+    }
+    let layer = env.objc.borrow::<UIViewHostObject>(root).layer;
+    fits_rotated_root(
+        env.objc.borrow::<CALayerHostObject>(layer),
+        env.objc.borrow::<CALayerHostObject>(drawable),
+        screen,
+        env.window.as_ref()?.current_rotation(),
+    )
+    .then_some(root)
+}
+
 /// `find_fullscreen_eagl_layer` is consulted on every compositor frame, so
 /// the `FULLSCREEN-DIAG` lines (TOUCHHLE_TRACE_PRESENT=1) are rate-limited:
 /// the first few rejections, then one every few seconds.
@@ -606,6 +658,18 @@ mod fullscreen_layer_tests {
         );
         assert!(!fullscreen_frame_matches_screen(local_frame, screen));
         assert!(fullscreen_frame_matches_screen(screen_frame, screen));
+
+        root_view_layer.opacity = 1.0;
+        let fits = |root: &CALayerHostObject, orientation| {
+            fits_rotated_root(root, &eagl_layer, screen, orientation)
+        };
+        assert!(fits(&root_view_layer, DeviceOrientation::LandscapeLeft));
+        assert!(!fits(&root_view_layer, DeviceOrientation::Portrait));
+        root_view_layer.hidden = true;
+        assert!(!fits(&root_view_layer, DeviceOrientation::LandscapeLeft));
+        root_view_layer.hidden = false;
+        root_view_layer.position.x = 100.0;
+        assert!(!fits(&root_view_layer, DeviceOrientation::LandscapeLeft));
     }
 
     #[test]

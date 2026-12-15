@@ -9,7 +9,7 @@ use super::software_vao::VertexArrayState;
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::core_animation::ca_eagl_layer::{
     find_fullscreen_eagl_layer, get_pixels_vec_for_presenting, layer_screen_rotation,
-    mark_presented_directly, present_pixels,
+    mark_presented_directly, present_pixels, rotated_root_for_drawable,
 };
 use crate::frameworks::core_graphics::{CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
@@ -4700,6 +4700,15 @@ fn attach_orphaned_eagl_view_to_root(env: &mut Environment, drawable: id) -> boo
         {
             continue;
         }
+        // Older apps install a rotated root without a rootViewController.
+        // Attaching a landscape drawable beside it clips the frame and
+        // forces readback. Use its coordinate space when both frames fit.
+        let parent = if parent == window && rotated_orientation && !same_orientation {
+            rotated_root_for_drawable(env, window, drawable, parent_bounds, ui_view_class)
+                .unwrap_or(window)
+        } else {
+            parent
+        };
         let _: () = msg![env; parent addSubview:view];
         let attached_superview: id = msg![env; view superview];
         if attached_superview == parent {

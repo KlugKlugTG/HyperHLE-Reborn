@@ -551,8 +551,7 @@ impl ObjC {
     }
 
     fn find_template(name: &str) -> Option<&'static ClassTemplate> {
-        crate::dyld::search_host_dylibs(|dylib| dylib.class_exports, name)
-            .map(|&(_name, ref template)| template)
+        crate::dyld::host_class(name)
     }
 
     /// For use by [crate::dyld]: get the class or metaclass referenced by an

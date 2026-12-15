@@ -508,6 +508,7 @@ fn test_app() -> Result<(), Box<dyn Error>> {
         "objc_terminate did not terminate through the guest runtime: {stderr}"
     );
 
+    run_test_app(&tests_dir, "AudioUnitThread", &extra_compile_args, &[])?;
     run_test_app(
         &tests_dir,
         "AudioUnitThread",

@@ -13,7 +13,7 @@ use crate::dyld::{ConstantExports, HostConstant};
 use crate::environment::ThreadId;
 use crate::frameworks::audio_toolbox::audio_queue::{handle_audio_queue, AudioQueueRef};
 use crate::frameworks::audio_toolbox::audio_services::tick_system_sound_completions;
-use crate::frameworks::audio_toolbox::audio_unit::{render_audio_unit, AudioUnit};
+use crate::frameworks::audio_toolbox::audio_unit::{render_audio_unit_on_run_loop, AudioUnit};
 use crate::frameworks::core_animation::ca_transaction;
 use crate::frameworks::core_foundation::cf_run_loop::{
     kCFRunLoopCommonModes, kCFRunLoopDefaultMode, CFRunLoopRef,
@@ -515,9 +515,7 @@ pub fn run_run_loop(
             .extend_from_slice(&env.objc.borrow::<NSRunLoopHostObject>(run_loop).audio_units);
 
         for audio_unit in audio_units_tmp.drain(..) {
-            if !env.options.audio_unit_render_thread {
-                render_audio_unit(env, audio_unit);
-            }
+            render_audio_unit_on_run_loop(env, audio_unit);
         }
 
         // Process Audio Services completion callbacks. Apple's
