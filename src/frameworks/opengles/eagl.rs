@@ -48,15 +48,16 @@ struct EaglPresentOptions {
     /// already in display orientation.
     skip_rotation: bool,
     /// Rotation, in radians, that Core Animation would have applied to the
-    /// presented layer when it has been verified to cover the screen.
-    layer_rotation: Option<f32>,
+    /// presented layer before it reached the screen (its `affineTransform`
+    /// plus those of its ancestors).
+    layer_rotation: f32,
 }
 
 // A fixed angle describes the final frame. Only automatic presentation
 // reconstructs Core Animation's rotation of the drawable and its parents.
 fn presentation_rotation(
     screen: crate::matrix::Matrix<2>,
-    layer: Option<f32>,
+    layer: f32,
     skip: bool,
     fixed: Option<u32>,
 ) -> crate::matrix::Matrix<2> {
@@ -68,10 +69,8 @@ fn presentation_rotation(
         Some(180) => Matrix::z_rotation(PI),
         Some(270) => Matrix::z_rotation(-FRAC_PI_2),
         _ if skip => Matrix::identity(),
-        _ => match layer {
-            Some(angle) if angle != 0.0 => screen.multiply(&Matrix::z_rotation(angle)),
-            _ => screen,
-        },
+        _ if layer != 0.0 => screen.multiply(&Matrix::z_rotation(layer)),
+        _ => screen,
     }
 }
 
@@ -82,29 +81,15 @@ fn direct_presentation_rotates_legacy_frames_once_and_respects_overrides() {
     let upright = Matrix::<2>::identity();
     for angle in [FRAC_PI_2, -FRAC_PI_2] {
         let screen = Matrix::z_rotation(angle);
-        assert_eq!(presentation_rotation(screen, None, false, None), screen);
-        assert_eq!(presentation_rotation(screen, Some(-angle), false, None), upright);
-        assert_eq!(presentation_rotation(screen, Some(angle), false, Some(0)), upright);
-        assert_eq!(presentation_rotation(screen, Some(angle), true, None), upright);
+        assert_eq!(presentation_rotation(screen, 0.0, false, None), screen);
+        assert_eq!(presentation_rotation(screen, -angle, false, None), upright);
+        assert_eq!(presentation_rotation(screen, angle, false, Some(0)), upright);
+        assert_eq!(presentation_rotation(screen, angle, true, None), upright);
         assert_eq!(
-            presentation_rotation(screen, Some(angle), true, Some(90)),
+            presentation_rotation(screen, angle, true, Some(90)),
             Matrix::z_rotation(FRAC_PI_2)
         );
     }
-}
-
-#[test]
-fn fallback_drawable_does_not_inherit_fullscreen_layer_rotation() {
-    use crate::matrix::Matrix;
-    use std::f32::consts::FRAC_PI_2;
-
-    let screen = Matrix::identity();
-    let angle = Some(FRAC_PI_2);
-    assert_eq!(
-        presentation_rotation(screen, angle, false, None),
-        Matrix::z_rotation(FRAC_PI_2),
-    );
-    assert_eq!(presentation_rotation(screen, None, false, None), screen);
 }
 
 // EAGL drawables belong to the Core Animation layer tree. A movie layer
@@ -1717,11 +1702,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                     .borrow::<EAGLContextHostObject>(this)
                     .drawable_framebuffer,
                 skip_rotation: use_ios_es2_direct_path,
-                // The fallback can show a different drawable at fullscreen
-                // size. Its parent transforms are in the layer tree's local
-                // geometry and do not describe that fullscreen presentation.
-                layer_rotation: (drawable == fullscreen_layer)
-                    .then(|| layer_screen_rotation(env, drawable)),
+                layer_rotation: layer_screen_rotation(env, drawable),
             };
             // Tell the Core Animation compositor this layer is live, so it
             // takes its CAEAGLLayer fast path instead of compositing (and
@@ -3580,7 +3561,7 @@ unsafe fn present_renderbuffer(
         static GEOM_LOGGED: std::sync::Once = std::sync::Once::new();
         GEOM_LOGGED.call_once(|| {
             log!(
-                "PRESENT-GEOM viewport={viewport:?} orientation={device_orientation:?} layer_rotation={:?}",
+                "PRESENT-GEOM viewport={viewport:?} orientation={device_orientation:?} layer_rotation={}",
                 options.layer_rotation
             );
         });
