@@ -173,34 +173,51 @@ pub enum HostConstant {
 /// See also [FunctionExports], [ClassExports].
 pub type ConstantExports = &'static [(&'static str, HostConstant)];
 
-/// Search the list of [HostDylib]s for a class/constant/function by its symbol.
-///
-/// Example usage: `search_host_dylibs(|dylib| dylib.function_exports, "_foo")`
-pub fn search_host_dylibs<T, F>(get_exports: F, symbol: &str) -> Option<&'static (&'static str, T)>
-where
-    F: Fn(&HostDylib) -> &'static [&'static [(&'static str, T)]],
-{
-    // TODO: In general, we should rarely if ever need to search the full set
-    //       of dylibs for a symbol. Now that we know which symbols belong to
-    //       which libraries, we should at least only search libraries that are
-    //       referenced by the app and currently "loaded". We probably should
-    //       also implement the Mach-O two-level symbol namespacing eventually.
-    DYLIB_LIST
-        .iter()
-        .copied()
-        .map(get_exports)
-        .find_map(|lists| search_lists(lists, symbol))
+// Export tables are immutable. Index only host declarations, never guest
+// addresses or lazy-link results, which are specific to each environment.
+type ExportIndex<T> = HashMap<&'static str, &'static (&'static str, T)>;
+
+fn index_exports<T: 'static>(
+    lists: impl Iterator<Item = &'static [(&'static str, T)]>,
+) -> ExportIndex<T> {
+    let mut index = HashMap::new();
+    for entry in lists.flatten() {
+        // Keep the same first match as a linear walk in DYLIB_LIST order.
+        index.entry(entry.0).or_insert(entry);
+    }
+    index
 }
 
-/// Helper for working with [ClassExports]/[ConstantExports]/[FunctionExports].
-fn search_lists<T>(
-    lists: &'static [&'static [(&'static str, T)]],
-    symbol: &str,
-) -> Option<&'static (&'static str, T)> {
-    lists
-        .iter()
-        .flat_map(|&n| n)
-        .find(|&(sym, _)| *sym == symbol)
+// Host function trait objects are not Sync. Each emulation thread builds
+// each table on first use and reuses it across app launches.
+thread_local! {
+    static FUNCTIONS: ExportIndex<HostFunction> =
+        index_exports(DYLIB_LIST.iter().flat_map(|lib| lib.function_exports.iter().copied()));
+    static CONSTANTS: ExportIndex<HostConstant> =
+        index_exports(DYLIB_LIST.iter().flat_map(|lib| lib.constant_exports.iter().copied()));
+    static CLASSES: ExportIndex<crate::objc::ClassTemplate> =
+        index_exports(DYLIB_LIST.iter().flat_map(|lib| lib.class_exports.iter().copied()));
+}
+
+fn host_function(symbol: &str) -> Option<&'static (&'static str, HostFunction)> {
+    FUNCTIONS.with(|index| index.get(symbol).copied())
+}
+
+fn host_constant(symbol: &str) -> Option<&'static (&'static str, HostConstant)> {
+    CONSTANTS.with(|index| index.get(symbol).copied())
+}
+
+pub(crate) fn host_class(name: &str) -> Option<&'static crate::objc::ClassTemplate> {
+    CLASSES.with(|index| index.get(name).copied().map(|entry| &entry.1))
+}
+
+#[test]
+fn export_index_preserves_first_definition() {
+    const LISTS: &[&[(&str, u32)]] = &[&[("shared", 1)], &[("shared", 2), ("other", 3)]];
+    let index = index_exports(LISTS.iter().copied());
+    assert_eq!(index["shared"].1, 1);
+    assert_eq!(index["other"].1, 3);
+    assert!(!index.contains_key("absent"));
 }
 
 fn encode_a32_svc(imm: u32) -> u32 {
@@ -752,7 +769,7 @@ impl Dyld {
                     continue 'sym;
                 }
             }
-            if let Some((_, _)) = search_host_dylibs(|dylib| dylib.function_exports, symbol) {
+            if let Some((_, _)) = host_function(symbol) {
                 writeln!(
                     file,
                     "        {{ \"symbol\": \"{symbol}\", \"linked_to\": \"host\"}}{comma}"
@@ -1315,9 +1332,7 @@ impl Dyld {
                     }
                     swift_runtime::SwiftLink::Data(slot) => slot,
                 }
-            } else if let Some((symbol, _)) =
-                search_host_dylibs(|dylib| dylib.function_exports, name)
-            {
+            } else if let Some((symbol, _)) = host_function(name) {
                 // We want the same symbol name to always point to the same
                 // function.
                 let trampoline_ptr = self
@@ -1330,9 +1345,7 @@ impl Dyld {
                     trampoline_ptr
                 );
                 trampoline_ptr
-            } else if let Some((symbol, _)) =
-                search_host_dylibs(|dylib| dylib.constant_exports, name)
-            {
+            } else if let Some((symbol, _)) = host_constant(name) {
                 // Constants from host dylibs need late linking (they may
                 // require a full Environment to resolve, e.g. NSString
                 // objects). Store for resolution in do_late_linking().
@@ -1427,7 +1440,7 @@ impl Dyld {
                 continue;
             }
 
-            if let Some((symbol, _)) = search_host_dylibs(|dylib| dylib.function_exports, symbol) {
+            if let Some((symbol, _)) = host_function(symbol) {
                 // We want the same symbol name to always point to the same
                 // function. It could point to a specific stub entry, but it's
                 // easier to just create a new function and point all the stub
@@ -1445,7 +1458,7 @@ impl Dyld {
                 log_dbg!("{:?}", self.non_lazy_host_functions);
                 continue;
             }
-            if let Some((symbol, _)) = search_host_dylibs(|dylib| dylib.constant_exports, symbol) {
+            if let Some((symbol, _)) = host_constant(symbol) {
                 // Delay linking of constant until we have a `&mut Environment`,
                 // that makes it much easier to build NSString objects etc.
                 self.constants_to_link_later.push((ptr_ptr, symbol));
@@ -1670,7 +1683,7 @@ impl Dyld {
         if let Some(&address) = env.dyld.host_constant_addresses.get(symbol) {
             return Some(address);
         }
-        let &(symbol, ref template) = search_host_dylibs(|dylib| dylib.constant_exports, symbol)?;
+        let &(symbol, ref template) = host_constant(symbol)?;
         let address = match template {
             HostConstant::NSString(value) => {
                 let value = ns_string::get_static_str(env, value);
@@ -1985,7 +1998,7 @@ impl Dyld {
             }
         }
 
-        if let Some(&(symbol, f)) = search_host_dylibs(|dylib| dylib.function_exports, symbol) {
+        if let Some(&(symbol, f)) = host_function(symbol) {
             // Allocate an SVC ID for this host function
             let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
             let mut svc = idx + Self::SVC_LINKED_FUNCTIONS_BASE;
@@ -2119,7 +2132,7 @@ impl Dyld {
             return Ok(GuestFunction::from_addr_with_thumb_bit(addr));
         }
 
-        let &(symbol, f) = search_host_dylibs(|dylib| dylib.function_exports, symbol).ok_or(())?;
+        let &(symbol, f) = host_function(symbol).ok_or(())?;
         Ok(self.host_proc_address_no_inval(mem, symbol, f))
     }
 
@@ -2188,7 +2201,7 @@ impl Dyld {
         let f = if sym == "___dynamic_cast" {
             // Guest libstdc++ uses type_info vtable methods that touchHLE stubs.
             // Route casts through the host RTTI walker even when guest SjLj is present.
-            let (_, f) = *search_host_dylibs(|dylib| dylib.function_exports, sym)?;
+            let (_, f) = *host_function(sym)?;
             f
         } else {
             let (_, f) = export_c_func!(cxxabi_throw_intercept(_, _, _));
