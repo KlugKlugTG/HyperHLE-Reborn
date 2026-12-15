@@ -39,6 +39,8 @@ pub(super) struct State {
     fps_counter: Option<FpsCounter>,
     misc_gl_objects: Option<MiscGlObjects>,
     last_scene: Option<CompositedScene>,
+    last_readback_geometry: Option<(id, u32, u32, Matrix<4>)>,
+    readback_geometry_reports: u8,
 }
 
 #[derive(PartialEq)]
@@ -1135,34 +1137,33 @@ unsafe fn composite_layer_recursive(
         }
     }
 
-    // DIAG (TOUCHHLE_DUMP_LAYER_TREE=1): the geometry a CAEAGLLayer's
-    // presented pixels are actually drawn with. The layer-tree dump reads the
-    // model layer; this is the presentation layer plus the accumulated
-    // transform, i.e. what ends up in the MODELVIEW matrix.
-    if crate::env_flag_cached!("TOUCHHLE_DUMP_LAYER_TREE")
-        && host_obj.presented_pixels.is_some()
-    {
-        use std::sync::atomic::{AtomicU32, Ordering};
-        static N: AtomicU32 = AtomicU32::new(0);
-        if N.fetch_add(1, Ordering::Relaxed) % 120 == 0 {
-            log!(
-                "PRESENT-GEOM layer={:?} bounds={:?} pos={:?} anchor={:?} transform={:?} cumulative={:?} pixels={:?}",
-                layer,
-                host_obj.bounds,
-                host_obj.position,
-                host_obj.anchor_point,
-                host_obj.affine_transform,
-                cumulative_transform,
-                host_obj.presented_pixels.as_ref().map(|p| (p.1, p.2))
-            );
-        }
-    }
-
     if host_obj.hidden {
         return;
     }
 
     let cumulative_transform = host_obj.compositing_transform().multiply(&cumulative_transform);
+    // Report the transform used to draw the readback surface, including
+    // this layer and its ancestors. Limit output per emulated app.
+    if let Some((_, width, height)) = &host_obj.presented_pixels {
+        let geometry = (layer, *width, *height, cumulative_transform);
+        let state = &mut env.framework_state.core_animation.composition;
+        if state.readback_geometry_reports < 4
+            && state.last_readback_geometry.as_ref() != Some(&geometry)
+        {
+            state.last_readback_geometry = Some(geometry);
+            state.readback_geometry_reports += 1;
+            let window = env.window();
+            log!(
+                "PRESENT-GEOM readback layer={layer:?} pixels={width}x{height} \
+                 bounds={:?} modelview={cumulative_transform:?} screen_rotation={:?} \
+                 orientation={:?} viewport={:?}",
+                host_obj.bounds,
+                window.screen_rotation_matrix(),
+                window.current_rotation(),
+                window.gl_viewport(),
+            );
+        }
+    }
     let children_transform = {
         let transform = host_obj.compositing_sublayer_transform();
         let transform = if host_obj.preserves_3d {

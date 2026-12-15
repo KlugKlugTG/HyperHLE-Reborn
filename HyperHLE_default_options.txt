@@ -401,10 +401,6 @@ com.gamevil.illusia: --landscape-left
 # 480x320 space it lays its controls out in.
 com.gameloft.asphaltmotorsports: --landscape-uiscreen-bounds --present-rotate=0
 
-# Asphalt 8's Jet renderer already uses landscape drawable coordinates.
-# Preserve that orientation in both EAGL and Core Animation readback.
-com.gameloft.asphalt8: --landscape-uiscreen-bounds --present-rotate=0
-
 # Exploration/Kiloblocks rotates its GL projection and framebuffer touch
 # coordinates itself. Keep its EAGL view in portrait space to avoid applying
 # the root-view rotation a second time.

@@ -73,18 +73,7 @@ fn supports_rotating_screen(os_major: i32, sdk_major: Option<u32>) -> bool {
     os_major >= 8 && sdk_major.is_some_and(|sdk| sdk >= 8)
 }
 
-// These options describe an app that already draws in interface space.
-// Treat its entire screen that way so readback and direct presentation
-// agree on the rotation, including when a movie forces composition.
-fn explicit_interface_screen(options: &crate::options::Options) -> bool {
-    options.landscape_uiscreen_bounds && options.present_rotate == Some(0)
-}
-
 pub(crate) fn use_interface_oriented_screen(env: &Environment) -> bool {
-    if explicit_interface_screen(&env.options) {
-        return true;
-    }
-
     // iOS 8 introduced the interface-oriented screen coordinate space.
     // Keep fixed coordinates for the legacy launch and manual rotation paths.
     // https://developer.apple.com/documentation/uikit/uiscreen/bounds
@@ -376,24 +365,6 @@ mod tests {
     use super::*;
     use crate::frameworks::core_graphics::CGSize;
     use crate::matrix::Matrix;
-
-    #[test]
-    fn explicit_landscape_screen_uses_interface_space_for_composition() {
-        let options = crate::options::Options::default();
-        for (bounds, rotation, expected) in [
-            (false, Some(0), false),
-            (true, None, false),
-            (true, Some(90), false),
-            (true, Some(0), true),
-        ] {
-            let options = crate::options::Options {
-                landscape_uiscreen_bounds: bounds,
-                present_rotate: rotation,
-                ..options.clone()
-            };
-            assert_eq!(explicit_interface_screen(&options), expected);
-        }
-    }
 
     #[test]
     fn screen_coordinates_require_both_ios_8_and_the_ios_8_sdk() {
