@@ -65,16 +65,24 @@ pub(super) fn uses_modern_rotation(env: &Environment) -> bool {
     os.0 >= 6 && env.bins.first().and_then(|app| app.ios_sdk_major).is_some_and(|sdk| sdk >= 6)
 }
 
+// Controller autorotation changed in iOS 6. The screen coordinate
+// space changed separately in iOS 8. Engines linked against older SDKs
+// still expect a portrait framebuffer and rotate their own projection.
+// https://developer.apple.com/documentation/uikit/uicoordinatespace
+fn supports_rotating_screen(os_major: i32, sdk_major: Option<u32>) -> bool {
+    os_major >= 8 && sdk_major.is_some_and(|sdk| sdk >= 8)
+}
+
 pub(crate) fn use_interface_oriented_screen(env: &Environment) -> bool {
     // iOS 8 introduced the interface-oriented screen coordinate space.
     // Keep fixed coordinates for the legacy launch and manual rotation paths.
     // https://developer.apple.com/documentation/uikit/uiscreen/bounds
     let os = env.options.ios_version.unwrap_or(crate::options::LATEST_IOS_VERSION);
-    os.0 >= 8
-        && uses_modern_rotation(env)
+    let sdk = env.bins.first().and_then(|app| app.ios_sdk_major);
+    supports_rotating_screen(os.0, sdk)
         && !env.options.manual_ui_rotation
         && env.options.present_rotate.is_none()
-        && !crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS")
+        && !env.options.landscape_uiscreen_bounds
         && env.bundle.uses_supported_launch_orientations(env.device_family())
 }
 
@@ -357,6 +365,16 @@ mod tests {
     use super::*;
     use crate::frameworks::core_graphics::CGSize;
     use crate::matrix::Matrix;
+
+    #[test]
+    fn screen_coordinates_require_both_ios_8_and_the_ios_8_sdk() {
+        for sdk in [None, Some(5), Some(6), Some(7)] {
+            assert!(!supports_rotating_screen(12, sdk));
+        }
+        assert!(!supports_rotating_screen(7, Some(8)));
+        assert!(supports_rotating_screen(8, Some(8)));
+        assert!(supports_rotating_screen(12, Some(10)));
+    }
 
     #[test]
     fn interface_landscape_values_follow_uikit() {

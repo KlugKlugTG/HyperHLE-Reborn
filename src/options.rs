@@ -291,6 +291,8 @@ pub struct Options {
     pub initial_orientation: DeviceOrientation,
     /// iOS version reported to guest applications. `None` uses the latest compatibility version.
     pub ios_version: Option<(i32, i32, i32)>,
+    /// Legacy compatibility override, scoped to one app launch.
+    pub(crate) landscape_uiscreen_bounds: bool,
     /// Whether UIKit uses interface-oriented coordinates for the guest screen.
     /// Derived from the app's launch configuration after loading its binary.
     pub(crate) interface_oriented_screen: bool,
@@ -572,6 +574,8 @@ impl Default for Options {
             host_screen_size: None,
             initial_orientation: DeviceOrientation::Portrait,
             ios_version: None,
+            landscape_uiscreen_bounds: std::env::var_os("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS")
+                .is_some(),
             interface_oriented_screen: false,
             ios_es2_direct_present: false,
             scale_hack: NonZeroU32::new(1).unwrap(),
@@ -947,14 +951,7 @@ impl Options {
         } else if arg == "--no-vsync" {
             self.vsync = VsyncMode::Off;
         } else if arg == "--landscape-uiscreen-bounds" {
-            // Report UIScreen.bounds (and therefore the EAGL layer / renderbuffer
-            // size) as landscape instead of the iOS-accurate portrait-native
-            // bounds. Apps that lay their render target out directly from
-            // UIScreen.bounds without applying the interface-orientation
-            // rotation (e.g. Minecraft: Story Mode) otherwise render a portrait
-            // frame that gets stretched into the landscape window. The GLES
-            // layer reads this via the env var, so set it here.
-            std::env::set_var("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS", "1");
+            self.landscape_uiscreen_bounds = true;
         } else if let Some(value) = arg.strip_prefix("--present-rotate=") {
             let deg: u32 = value
                 .parse()
@@ -1279,6 +1276,18 @@ mod option_parsing_tests {
             .parse_argument("--no-reverse-attrib-locations")
             .unwrap());
         assert!(!options.reverse_attrib_locations);
+    }
+
+    #[test]
+    fn landscape_bounds_do_not_leak_into_the_next_launch() {
+        let defaults = Options::default();
+        let mut game = defaults.clone();
+        assert!(game.parse_argument("--landscape-uiscreen-bounds").unwrap());
+        assert!(game.landscape_uiscreen_bounds);
+        assert_eq!(
+            Options::default().landscape_uiscreen_bounds,
+            defaults.landscape_uiscreen_bounds
+        );
     }
 
     #[test]

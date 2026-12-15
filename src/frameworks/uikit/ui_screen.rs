@@ -87,7 +87,7 @@ fn screen_orientation(env: &crate::Environment) -> crate::window::DeviceOrientat
 
 fn screen_size_for_current_orientation(env: &crate::Environment) -> (u32, u32) {
     let landscape_bounds = env.options.interface_oriented_screen
-        || crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS");
+        || env.options.landscape_uiscreen_bounds;
     screen_size_for_orientation(fixed_screen_size(env), screen_orientation(env), landscape_bounds)
 }
 
@@ -311,14 +311,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (CGRect)bounds {
     let (width, height) = screen_size_for_current_orientation(env);
-    if crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS") {
+    if env.options.landscape_uiscreen_bounds {
         // `-bounds` is called hundreds of times during app launch, and every
         // `log!` costs a logcat round trip plus a write to the log file, so
         // report the override once instead of on every call.
         static REPORTED: std::sync::Once = std::sync::Once::new();
         REPORTED.call_once(|| {
             log!(
-                "TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS=1: UIScreen bounds reporting {}x{}",
+                "Landscape override: UIScreen bounds reporting {}x{}",
                 width,
                 height
             );
@@ -330,7 +330,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (CGRect)nativeBounds {
     // Native pixels stay in the device's portrait coordinate space.
     // https://developer.apple.com/documentation/uikit/uiscreen/nativebounds
-    let size = if crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS") {
+    let size = if env.options.landscape_uiscreen_bounds {
         screen_size_for_current_orientation(env)
     } else {
         fixed_screen_size(env)

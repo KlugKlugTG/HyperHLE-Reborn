@@ -1374,6 +1374,7 @@ pub struct Window {
     preserve_aspect_ratio: bool,
     scale_hack: NonZeroU32,
     host_screen_size: Option<(u32, u32)>,
+    landscape_uiscreen_bounds: bool,
     interface_oriented_screen: bool,
     internal_gl_ins: Option<Box<dyn GLESContext>>,
     perf_context_token: usize,
@@ -1826,6 +1827,7 @@ impl Window {
             preserve_aspect_ratio,
             scale_hack,
             host_screen_size,
+            landscape_uiscreen_bounds: options.landscape_uiscreen_bounds,
             interface_oriented_screen: options.interface_oriented_screen,
             internal_gl_ins: None,
             perf_context_token: crate::gles::perf_overlay::allocate_context_token(),
@@ -2077,19 +2079,9 @@ impl Window {
             };
             // Clamp touches in letterbox bars to the nearest visible edge.
             let (x, y) = geometry::normalize_viewport_coords((in_x, in_y), (vx, vy, vw, vh));
-            // `TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS=1` (e.g. Asphalt Xtreme) makes
-            // UIScreen.bounds report the interface-oriented size, and the window
-            // it is forced to match is landscape too. The presenter's device
-            // rotation is cancelled by the autorotation transform the window
-            // applies to the view, so the presented image is already in
-            // interface space: the touch must be mapped into that same space,
-            // without the portrait-space rotation below, and scaled by the
-            // interface size rather than the portrait one.
-            let interface_override = crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS");
-            let interface_space = window.interface_oriented_screen || interface_override;
-            if interface_override {
-                log_once!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS=1: mapping touches in interface space");
-            }
+            // Scale and rotate touches in the same space as UIScreen.bounds.
+            let interface_space =
+                window.interface_oriented_screen || window.landscape_uiscreen_bounds;
             // rotate
             //
             // If the final EAGL presentation is not being rotated, the touch
@@ -2101,7 +2093,6 @@ impl Window {
             // touch event, and each std::env::var_os is a global-lock environ
             // scan with allocation.
             let [x, y] = if interface_space {
-                // Logged above; the presented frame is already in interface space.
                 [x, y]
             } else if crate::env_flag_cached!("TOUCHHLE_DISABLE_PRESENT_ROTATION")
                 || crate::env_flag_cached!("TOUCHHLE_DISABLE_TOUCH_ROTATION")

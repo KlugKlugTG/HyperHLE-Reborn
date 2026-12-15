@@ -116,7 +116,7 @@ pub(in crate::frameworks::uikit) fn layout_oriented_view(
     if view == nil || env.objc.borrow::<UIViewHostObject>(view).superview != window {
         return;
     }
-    if crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS")
+    if env.options.landscape_uiscreen_bounds
         && env.options.present_rotate == Some(0)
     {
         return;

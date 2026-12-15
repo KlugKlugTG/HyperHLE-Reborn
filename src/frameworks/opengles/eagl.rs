@@ -53,6 +53,45 @@ struct EaglPresentOptions {
     layer_rotation: f32,
 }
 
+// A fixed angle describes the final frame. Only automatic presentation
+// reconstructs Core Animation's rotation of the drawable and its parents.
+fn presentation_rotation(
+    screen: crate::matrix::Matrix<2>,
+    layer: f32,
+    skip: bool,
+    fixed: Option<u32>,
+) -> crate::matrix::Matrix<2> {
+    use crate::matrix::Matrix;
+    use std::f32::consts::{FRAC_PI_2, PI};
+    match fixed {
+        Some(0) => Matrix::identity(),
+        Some(90) => Matrix::z_rotation(FRAC_PI_2),
+        Some(180) => Matrix::z_rotation(PI),
+        Some(270) => Matrix::z_rotation(-FRAC_PI_2),
+        _ if skip => Matrix::identity(),
+        _ if layer != 0.0 => screen.multiply(&Matrix::z_rotation(layer)),
+        _ => screen,
+    }
+}
+
+#[test]
+fn direct_presentation_rotates_legacy_frames_once_and_respects_overrides() {
+    use crate::matrix::Matrix;
+    use std::f32::consts::FRAC_PI_2;
+    let upright = Matrix::<2>::identity();
+    for angle in [FRAC_PI_2, -FRAC_PI_2] {
+        let screen = Matrix::z_rotation(angle);
+        assert_eq!(presentation_rotation(screen, 0.0, false, None), screen);
+        assert_eq!(presentation_rotation(screen, -angle, false, None), upright);
+        assert_eq!(presentation_rotation(screen, angle, false, Some(0)), upright);
+        assert_eq!(presentation_rotation(screen, angle, true, None), upright);
+        assert_eq!(
+            presentation_rotation(screen, angle, true, Some(90)),
+            Matrix::z_rotation(FRAC_PI_2)
+        );
+    }
+}
+
 // EAGL drawables belong to the Core Animation layer tree. A movie layer
 // above the drawable must be composited with it, even if the game keeps
 // presenting or has enabled the iOS ES2 direct-presentation workaround.
@@ -3507,33 +3546,15 @@ unsafe fn present_renderbuffer(
     } else {
         env.window().screen_rotation_matrix()
     };
-    // Fixed present-rotation override: the `--present-rotate=N` option (per-app
-    // via the default options file) takes precedence, then the live
-    // TOUCHHLE_PRESENT_ROTATE env var, else the orientation-derived matrix.
-    let rotate_override = env
-        .options
-        .present_rotate
-        .map(|d| d.to_string())
-        .or_else(|| crate::env_var_cached!("TOUCHHLE_PRESENT_ROTATE").map(|s| s.to_string()));
-    let rotation_matrix = match rotate_override.as_deref() {
-        Some("0") => crate::matrix::Matrix::<2>::identity(),
-        Some("90") => crate::matrix::Matrix::z_rotation(std::f32::consts::FRAC_PI_2),
-        Some("180") => crate::matrix::Matrix::z_rotation(std::f32::consts::PI),
-        Some("270") => crate::matrix::Matrix::z_rotation(-std::f32::consts::FRAC_PI_2),
-        _ => rotation_matrix,
-    };
-    // The iOS ES 2.0 direct presenter bypasses Core Animation, which is where
-    // the rotation would otherwise have been applied, and the guest has already
-    // drawn in display orientation, so rotating again would turn it sideways.
-    let rotation_matrix = if options.skip_rotation && rotate_override.is_none() {
-        crate::matrix::Matrix::<2>::identity()
-    } else if options.layer_rotation != 0.0 {
-        // The layer transform is what Core Animation would have applied, so
-        // compose it with the window's rotation instead of guessing.
-        rotation_matrix.multiply(&crate::matrix::Matrix::z_rotation(options.layer_rotation))
-    } else {
-        rotation_matrix
-    };
+    let rotate_override = env.options.present_rotate.or_else(|| {
+        crate::env_var_cached!("TOUCHHLE_PRESENT_ROTATE").and_then(|s| s.parse().ok())
+    });
+    let rotation_matrix = presentation_rotation(
+        rotation_matrix,
+        options.layer_rotation,
+        options.skip_rotation,
+        rotate_override,
+    );
     let virtual_cursor_visible_at = env.window.as_mut().unwrap().virtual_cursor_visible_at();
 
     if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {

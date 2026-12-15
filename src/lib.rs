@@ -475,12 +475,8 @@ fn run_session<T: Iterator<Item = String>>(
     // Gangstar Rio is landscape-only. Keep UIScreen's point and pixel axes
     // aligned with the active orientation; portrait axes leave its EAGL scene
     // occupying only a small portion of the display.
-    if app_id == "com.gameloft.gangstar3"
-        && std::env::var_os("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS").is_none()
-    {
-        unsafe {
-            std::env::set_var("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS", "1");
-        }
+    if app_id == "com.gameloft.gangstar3" {
+        options.landscape_uiscreen_bounds = true;
     }
 
     // ULTRAHLE_MINIONJUMP_SCREEN_BEGIN
@@ -545,8 +541,8 @@ fn run_session<T: Iterator<Item = String>>(
     // menu and gameplay layers are laid out the way they are on a real device.
     if app_id == "com.turner.mfm" {
         log!("Applying Mutant Fridge landscape screen and Cocos compatibility profile.");
+        options.landscape_uiscreen_bounds = true;
         unsafe {
-            std::env::set_var("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS", "1");
             std::env::set_var("TOUCHHLE_FORCE_LANDSCAPE_VIEWPORT", "1");
             std::env::set_var("TOUCHHLE_COCOS_TOUCH_REMAP", "1");
             std::env::set_var("TOUCHHLE_COCOS_TOUCH_MODE", "identity");
@@ -688,13 +684,7 @@ fn run_session<T: Iterator<Item = String>>(
         let parse_result = options.parse_argument(&option_arg);
         assert!(parse_result == Ok(true));
     }
-    // Options that tweak the emulated device profile work by setting
-    // `TOUCHHLE_*` environment variables, and several subsystems cache those
-    // flags for the lifetime of the process. The app picker runs the same
-    // UIKit/OpenGL ES code as the app and can read them before this point
-    // (`UIScreen.bounds` reading `TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS`), so make
-    // every cached flag re-read the environment now that all options for this
-    // app are known.
+    // Discard any compatibility flags cached by the app picker.
     crate::env_flags::invalidate_caches();
     // The GLES buffer layer has no `Options` access of its own, so publish
     // the switch here. Re-applied on every launch because this process can
