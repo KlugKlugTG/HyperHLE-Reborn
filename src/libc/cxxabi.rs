@@ -1069,6 +1069,28 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(_Unwind_SjLj_Resume_or_Rethrow(_)),
 ];
 
+#[test]
+fn host_sjlj_accessors_use_the_darwin_function_context() {
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let mut env = Environment::new_without_app(options, icon).unwrap();
+    let ctx = env.mem.calloc(32).cast::<u32>();
+    env.mem.write(ctx + 7, 0x1234);
+
+    _Unwind_SetIP(&mut env, ctx, 23);
+    _Unwind_SetGR(&mut env, ctx, 1, 42);
+    assert_eq!(_Unwind_GetIP(&mut env, ctx.cast_const()), 23);
+    assert_eq!(env.mem.read(ctx + 1), 22);
+    assert_eq!(env.mem.read(ctx + 3), 42);
+    assert_eq!(_Unwind_GetRegionStart(&mut env, ctx.cast_const()), 0);
+    assert_eq!(_Unwind_GetLanguageSpecificData(&mut env, ctx.cast_const()), 0x1234);
+}
+
 #[cfg(test)]
 mod dynamic_cast_tests {
     use super::{rtti_cast_from_subobjects, RttiSubobject};

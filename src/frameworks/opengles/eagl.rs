@@ -1830,6 +1830,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             }
         }
         present_pixels(env, drawable, pixels_vec, width, height);
+        crate::frameworks::core_animation::note_eagl_readback(env, drawable);
 
         // The slow path stores the freshly rendered frame in `presented_pixels`
         // on the drawable, but the *screen* is only updated when the Core
@@ -1941,6 +1942,7 @@ unsafe fn present_renderbuffer_readback(env: &mut Environment, renderbuffer: GLu
     };
     dump_readback_ppm(&pixels, width, height);
     present_pixels(env, drawable, pixels, width, height);
+    crate::frameworks::core_animation::note_eagl_readback(env, drawable);
     let force_composition = env.options.force_composition;
     env.options.force_composition = true;
     crate::frameworks::core_animation::recomposite_if_necessary(env, true);
@@ -3536,6 +3538,8 @@ unsafe fn present_renderbuffer(
     // Capture this up front because the env borrow is moved into the GL
     // context machinery below.
     let trace_gl_errors = options.trace_gl_errors;
+
+    env.window.as_mut().unwrap().set_landscape_readback(false);
 
     // Save these for when we need to draw the frame
     let viewport = env.window().gl_viewport();

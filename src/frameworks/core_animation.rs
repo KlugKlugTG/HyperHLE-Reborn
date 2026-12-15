@@ -24,6 +24,7 @@ pub mod ca_transform3d; // <-- НАШ НОВЫЙ МОДУЛЬ ДЛЯ ТРАНС�
 mod animation;
 mod composition;
 
+pub(crate) use composition::note_eagl_readback;
 pub use composition::recomposite_if_necessary;
 
 use crate::abi::{impl_GuestRet_for_large_struct, GuestArg};

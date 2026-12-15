@@ -25,27 +25,16 @@ static int test_system_imports(void) {
       "thread_switch", "mach_port_type", "malloc_zone_pressure_relief",
       "posix_madvise", "mincore", "posix_spawn", "CAST_ecb_encrypt",
       "_Unwind_GetRegionStart", "_Unwind_DeleteException",
+      "_Unwind_GetIP", "_Unwind_SetIP", "_Unwind_SetGR",
+      "_Unwind_GetLanguageSpecificData",
   };
   for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
     if (!dlsym(RTLD_DEFAULT, names[i]))
       return -10 - (int)i;
   }
 
-  // ARM SjLj context layout, including the biased instruction pointer.
-  // https://github.com/llvm/llvm-project/blob/main/libunwind/src/Unwind-sjlj.c
-  unsigned (*get_ip)(void *) = dlsym(RTLD_DEFAULT, "_Unwind_GetIP");
-  void (*set_ip)(void *, unsigned) = dlsym(RTLD_DEFAULT, "_Unwind_SetIP");
-  void (*set_gr)(void *, int, unsigned) = dlsym(RTLD_DEFAULT, "_Unwind_SetGR");
-  unsigned (*get_lsda)(void *) =
-      dlsym(RTLD_DEFAULT, "_Unwind_GetLanguageSpecificData");
-  if (!get_ip || !set_ip || !set_gr || !get_lsda)
-    return -20;
-  unsigned context[8] = {0, 0, 0, 0, 0, 0, 0, 0x1234};
-  set_ip(context, 23);
-  set_gr(context, 1, 42);
-  if (get_ip(context) != 23 || context[1] != 22 || context[3] != 42 ||
-      get_lsda(context) != 0x1234)
-    return -21;
+  // TestApp may load libgcc, whose opaque context is different from the
+  // host SjLj context. A Rust test exercises the host accessors directly.
 
   // Verify the four double arguments and the implicit result pointer.
   typedef struct { double re, im; } Pair;
