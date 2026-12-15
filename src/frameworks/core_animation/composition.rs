@@ -39,6 +39,7 @@ pub(super) struct State {
     fps_counter: Option<FpsCounter>,
     misc_gl_objects: Option<MiscGlObjects>,
     last_scene: Option<CompositedScene>,
+    readback_drawable: Option<id>,
     last_readback_geometry: Option<(id, u32, u32, Matrix<4>)>,
     readback_geometry_reports: u8,
 }
@@ -124,7 +125,7 @@ fn snapshot_scene(env: &mut Environment) -> Option<CompositedScene> {
     Some(CompositedScene {
         layers,
         viewport: window.gl_viewport(),
-        rotation: window.screen_rotation_matrix(),
+        rotation: window.compositor_rotation_matrix(),
         cursor: window.virtual_cursor_visible_at(),
         scale: (env.options.scale_hack.get(), env.options.ui_scale.get()),
         framebuffer: window.host_framebuffer(),
@@ -495,17 +496,25 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         })
         .collect();
 
-    let screen_bounds: CGRect = {
+    let mut screen_bounds: CGRect = {
         let screen: id = msg_class![env; UIScreen mainScreen];
         msg![env; screen bounds]
     };
+    let landscape_readback = landscape_readback_canvas(env, &window_layers, screen_bounds);
+    if landscape_readback {
+        screen_bounds.size = CGSize {
+            width: screen_bounds.size.height,
+            height: screen_bounds.size.width,
+        };
+    }
+    env.window.as_mut().unwrap().set_landscape_readback(landscape_readback);
     let scale_hack: u32 = env.options.scale_hack.get();
     let ui_scale: u32 = env.options.ui_scale.get();
     let fb_width = screen_bounds.size.width as u32 * scale_hack * ui_scale;
     let fb_height = screen_bounds.size.height as u32 * scale_hack * ui_scale;
     let present_frame_args = (
         env.window().gl_viewport(),
-        env.window().screen_rotation_matrix(),
+        env.window().compositor_rotation_matrix(),
         env.window().virtual_cursor_visible_at(),
         env.window().perf_context_token(),
     );
@@ -1022,6 +1031,96 @@ fn display_layers(env: &mut Environment, root_layer: id) {
     }
 }
 
+// A legacy app can place a landscape-sized drawable directly in
+// screen coordinates while UIScreen continues reporting portrait bounds.
+// Require the drawable to cover the rotated screen without a transform
+// that changes its axes. A landscape buffer inside an autorotated view
+// still belongs to the normal portrait compositor.
+fn covers_landscape_canvas(
+    bounds: CGRect,
+    transform: Matrix<4>,
+    canvas: CGSize,
+) -> bool {
+    let point = |x, y| transform.transform([x, y, 0.0, 1.0]);
+    let x = bounds.origin.x;
+    let y = bounds.origin.y;
+    let origin = point(x, y);
+    let right = point(x + bounds.size.width, y);
+    let bottom = point(x, y + bounds.size.height);
+    let near = |a: f32, b: f32| (a - b).abs() < 0.01;
+    near(origin[0], 0.0)
+        && near(origin[1], 0.0)
+        && near(right[0], canvas.width)
+        && near(right[1], 0.0)
+        && near(bottom[0], 0.0)
+        && near(bottom[1], canvas.height)
+        && [origin, right, bottom].iter().all(|p| near(p[3], 1.0))
+}
+
+pub(crate) fn note_eagl_readback(env: &mut Environment, drawable: id) {
+    env.framework_state.core_animation.composition.readback_drawable = Some(drawable);
+}
+
+fn landscape_readback_canvas(env: &Environment, roots: &[id], screen: CGRect) -> bool {
+    let Some(drawable) = env.framework_state.core_animation.composition.readback_drawable else {
+        return false;
+    };
+    if !env.window().current_rotation().is_landscape()
+        || screen.size.width >= screen.size.height
+    {
+        return false;
+    }
+
+    fn visit(
+        objc: &ObjC,
+        layer: id,
+        drawable: id,
+        parent: Matrix<4>,
+        canvas: CGSize,
+        depth: usize,
+    ) -> bool {
+        let host = objc.borrow::<CALayerHostObject>(layer);
+        if depth >= 128 || host.hidden || host.opacity != 1.0 {
+            return false;
+        }
+        let transform = host.compositing_transform().multiply(&parent);
+        let covers_canvas = covers_landscape_canvas(host.bounds, transform, canvas);
+        if host.masks_to_bounds && !covers_canvas {
+            return false;
+        }
+        if layer == drawable
+            && host.presented_pixels.as_ref().is_some_and(|(_, w, h)| w > h)
+            && covers_canvas
+            && host.animations.is_empty()
+            && host.anonymous_animations.is_empty()
+        {
+            return true;
+        }
+        if !host.animations.is_empty() || !host.anonymous_animations.is_empty() {
+            return false;
+        }
+        let sublayers = host.compositing_sublayer_transform();
+        let sublayers = if host.preserves_3d {
+            sublayers
+        } else {
+            sublayers.multiply(&flatten_depth())
+        };
+        let parent = sublayers.multiply(&transform);
+        host.sublayers
+            .iter()
+            .rev()
+            .any(|&child| visit(objc, child, drawable, parent, canvas, depth + 1))
+    }
+
+    let canvas = CGSize {
+        width: screen.size.height,
+        height: screen.size.width,
+    };
+    roots.iter().rev().any(|&root| {
+        visit(&env.objc, root, drawable, Matrix::identity(), canvas, 0)
+    })
+}
+
 fn flatten_depth() -> Matrix<4> {
     let mut columns = *Matrix::<4>::identity().columns();
     columns[2][2] = 0.0;
@@ -1158,7 +1257,7 @@ unsafe fn composite_layer_recursive(
                  bounds={:?} modelview={cumulative_transform:?} screen_rotation={:?} \
                  orientation={:?} viewport={:?}",
                 host_obj.bounds,
-                window.screen_rotation_matrix(),
+                window.compositor_rotation_matrix(),
                 window.current_rotation(),
                 window.gl_viewport(),
             );
@@ -1635,6 +1734,23 @@ mod presented_contents_tests {
         kCAGravityResizeAspect, kCAGravityResizeAspectFill,
     };
     use crate::frameworks::core_graphics::CGPoint;
+
+    #[test]
+    fn only_a_fullscreen_upright_drawable_can_use_the_landscape_canvas() {
+        use crate::frameworks::core_graphics::CGPoint;
+        let canvas = CGSize { width: 480.0, height: 320.0 };
+        let bounds = CGRect { origin: CGPoint::default(), size: canvas };
+        assert!(covers_landscape_canvas(bounds, Matrix::identity(), canvas));
+        let shifted = Matrix::translate_3d(20.0, 0.0, 0.0);
+        assert!(!covers_landscape_canvas(bounds, shifted, canvas));
+        let rotated = Matrix::from(&Matrix::z_rotation(std::f32::consts::FRAC_PI_2));
+        assert!(!covers_landscape_canvas(bounds, rotated, canvas));
+        let portrait = CGRect {
+            origin: CGPoint::default(),
+            size: CGSize { width: 320.0, height: 480.0 },
+        };
+        assert!(!covers_landscape_canvas(portrait, Matrix::identity(), canvas));
+    }
 
     #[test]
     fn fits_and_crops_video_in_local_layer_coordinates() {

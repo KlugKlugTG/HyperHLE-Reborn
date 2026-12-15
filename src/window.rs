@@ -1375,6 +1375,7 @@ pub struct Window {
     scale_hack: NonZeroU32,
     host_screen_size: Option<(u32, u32)>,
     landscape_uiscreen_bounds: bool,
+    landscape_readback: bool,
     interface_oriented_screen: bool,
     internal_gl_ins: Option<Box<dyn GLESContext>>,
     perf_context_token: usize,
@@ -1828,6 +1829,7 @@ impl Window {
             scale_hack,
             host_screen_size,
             landscape_uiscreen_bounds: options.landscape_uiscreen_bounds,
+            landscape_readback: false,
             interface_oriented_screen: options.interface_oriented_screen,
             internal_gl_ins: None,
             perf_context_token: crate::gles::perf_overlay::allocate_context_token(),
@@ -2081,7 +2083,9 @@ impl Window {
             let (x, y) = geometry::normalize_viewport_coords((in_x, in_y), (vx, vy, vw, vh));
             // Scale and rotate touches in the same space as UIScreen.bounds.
             let interface_space =
-                window.interface_oriented_screen || window.landscape_uiscreen_bounds;
+                window.interface_oriented_screen
+                    || window.landscape_uiscreen_bounds
+                    || window.landscape_readback;
             // rotate
             //
             // If the final EAGL presentation is not being rotated, the touch
@@ -3577,6 +3581,7 @@ impl Window {
             }
         }
 
+        self.set_landscape_readback(false);
         self.device_orientation = new_orientation;
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         self.aspect_ratio_constraint.set(
@@ -3714,7 +3719,7 @@ impl Window {
         let sx = vp_w as f32 / display_w;
         let sy = vp_h as f32 / display_h;
         // Rotate fixed-screen guest coordinates before scaling to the viewport.
-        let rotation = if self.interface_oriented_screen {
+        let rotation = if self.interface_oriented_screen || self.landscape_readback {
             DeviceOrientation::Portrait
         } else {
             self.device_orientation
@@ -3791,6 +3796,21 @@ impl Window {
             Matrix::identity()
         } else {
             self.rotation_matrix()
+        }
+    }
+
+    pub(crate) fn set_landscape_readback(&mut self, enabled: bool) {
+        if self.landscape_readback != enabled {
+            self.landscape_readback = enabled;
+            self.presentation_revision = self.presentation_revision.wrapping_add(1);
+        }
+    }
+
+    pub(crate) fn compositor_rotation_matrix(&self) -> Matrix<2> {
+        if self.landscape_readback {
+            Matrix::identity()
+        } else {
+            self.screen_rotation_matrix()
         }
     }
 
