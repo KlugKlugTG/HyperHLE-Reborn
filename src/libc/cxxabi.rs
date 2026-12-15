@@ -888,6 +888,69 @@ fn __dynamic_cast(
 // are no-ops. `_Unwind_SjLj_RaiseException` and `_Unwind_SjLj_Resume`
 // fall through to the same frame-pointer bypass as __cxa_throw.
 
+// ARM Darwin uses the SjLj function context. Words 0..7 are the
+// previous frame, call site, four landing-pad arguments, personality
+// and LSDA. The personality sees the call site plus one as the IP.
+// https://github.com/llvm/llvm-project/blob/main/libunwind/src/Unwind-sjlj.c
+#[allow(non_snake_case)]
+fn _Unwind_GetIP(env: &mut Environment, ctx: ConstPtr<u32>) -> u32 {
+    if forward_to_guest_cxxabi(env, "__Unwind_GetIP", &[ctx.to_bits()]) || ctx.is_null() {
+        return 0;
+    }
+    env.mem.read(ctx + 1).wrapping_add(1)
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_SetIP(env: &mut Environment, ctx: MutPtr<u32>, ip: u32) {
+    if !forward_to_guest_cxxabi(env, "__Unwind_SetIP", &[ctx.to_bits(), ip]) && !ctx.is_null() {
+        env.mem.write(ctx + 1, ip.wrapping_sub(1));
+    }
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_SetGR(env: &mut Environment, ctx: MutPtr<u32>, index: u32, value: u32) {
+    if !forward_to_guest_cxxabi(env, "__Unwind_SetGR", &[ctx.to_bits(), index, value])
+        && !ctx.is_null()
+        && index < 4
+    {
+        env.mem.write(ctx + (2 + index), value);
+    }
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_GetLanguageSpecificData(env: &mut Environment, ctx: ConstPtr<u32>) -> u32 {
+    if forward_to_guest_cxxabi(env, "__Unwind_GetLanguageSpecificData", &[ctx.to_bits()])
+        || ctx.is_null()
+    {
+        return 0;
+    }
+    env.mem.read(ctx + 7)
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_GetRegionStart(env: &mut Environment, ctx: ConstPtr<u32>) -> u32 {
+    // SjLj tables use call site indices, with no region base.
+    forward_to_guest_cxxabi(env, "__Unwind_GetRegionStart", &[ctx.to_bits()]);
+    0
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_DeleteException(env: &mut Environment, exception: MutPtr<u32>) {
+    if forward_to_guest_cxxabi(env, "__Unwind_DeleteException", &[exception.to_bits()])
+        || exception.is_null()
+    {
+        return;
+    }
+    // The cleanup callback follows the 64-bit exception class. It owns
+    // disposal of the object, which need not be a malloc allocation.
+    let cleanup = env.mem.read(exception + 2);
+    if cleanup != 0 {
+        const URC_FOREIGN_EXCEPTION_CAUGHT: i32 = 1;
+        let function = GuestFunction::from_addr_with_thumb_bit(cleanup);
+        let _: () = function.call_from_host(env, (URC_FOREIGN_EXCEPTION_CAUGHT, exception));
+    }
+}
+
 #[allow(non_snake_case)]
 fn _Unwind_SjLj_Register(env: &mut Environment, jmpbuf: MutVoidPtr) {
     // The guest libgcc registers its SjLj frames itself. A host-side no-op
@@ -976,6 +1039,12 @@ fn _Unwind_SjLj_Resume_or_Rethrow(env: &mut Environment, exc: MutVoidPtr) -> i32
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(_Unwind_GetIP(_)),
+    export_c_func!(_Unwind_SetIP(_, _)),
+    export_c_func!(_Unwind_SetGR(_, _, _)),
+    export_c_func!(_Unwind_GetLanguageSpecificData(_)),
+    export_c_func!(_Unwind_GetRegionStart(_)),
+    export_c_func!(_Unwind_DeleteException(_)),
     export_c_func!(__cxa_atexit(_, _, _)),
     export_c_func!(__cxa_finalize(_)),
     export_c_func!(__cxa_guard_acquire(_)),

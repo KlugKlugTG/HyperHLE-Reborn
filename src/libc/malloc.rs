@@ -166,7 +166,19 @@ fn malloc_zone_memalign(
     super::stdlib::malloc_aligned(env, alignment, size)
 }
 
+/// The guest allocator immediately returns freed blocks to its free
+/// list. It keeps no per-zone cache or purgeable allocations, so there
+/// are no additional bytes to release, even for a null zone (all zones).
+fn malloc_zone_pressure_relief(
+    _env: &mut Environment,
+    _zone: MutPtr<malloc_zone_t>,
+    _goal: GuestUSize,
+) -> GuestUSize {
+    0
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(malloc_zone_pressure_relief(_, _)),
     export_c_func!(malloc_create_zone(_, _)),
     export_c_func!(malloc_default_zone()),
     export_c_func!(malloc_destroy_zone(_)),

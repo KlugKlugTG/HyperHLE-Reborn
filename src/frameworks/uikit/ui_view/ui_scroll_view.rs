@@ -47,7 +47,7 @@ pub struct UIScrollViewHostObject {
     maximum_zoom_scale: CGFloat,
     zoom_scale: CGFloat,
     keyboard_dismiss_mode: UIScrollViewKeyboardDismissMode,
-    decelerates: bool,
+    deceleration_rate: CGFloat,
     scrolls_to_top: bool,             // (с прошлого фикса)
     can_cancel_content_touches: bool, // <-- ДОБАВЛЕНО
     /// `UIScrollViewIndicatorStyle` — specifies the look of the scroll
@@ -82,7 +82,7 @@ impl Default for UIScrollViewHostObject {
             maximum_zoom_scale: 1.0,
             zoom_scale: 1.0,
             keyboard_dismiss_mode: UIScrollViewKeyboardDismissModeNone,
-            decelerates: true,
+            deceleration_rate: crate::frameworks::uikit::SCROLL_VIEW_DECELERATION_RATE_NORMAL,
             scrolls_to_top: true,
             can_cancel_content_touches: true, // <-- ДОБАВЛЕНО
             indicator_style: 0,               // UIScrollViewIndicatorStyleDefault
@@ -252,6 +252,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())flashScrollIndicators {
     // No-op — we don't render scroll indicators.
+}
+
+// https://developer.apple.com/documentation/uikit/uiscrollview/decelerationrate-swift.property
+- (CGFloat)decelerationRate {
+    env.objc.borrow::<UIScrollViewHostObject>(this).deceleration_rate
+}
+- (())setDecelerationRate:(CGFloat)rate {
+    env.objc.borrow_mut::<UIScrollViewHostObject>(this).deceleration_rate = rate;
 }
 
 // MARK: - Paging & locking
@@ -442,3 +450,27 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+
+#[test]
+fn deceleration_rate_is_local_to_each_scroll_view() {
+    use crate::objc::{msg_class, release};
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let env = &mut crate::Environment::new_without_app(options, icon).unwrap();
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let first: id = msg_class![env; UIScrollView new];
+    let second: id = msg_class![env; UIScrollView new];
+    () = msg![env; first setDecelerationRate:0.975f32];
+    let rate: CGFloat = msg![env; first decelerationRate];
+    let normal: CGFloat = msg![env; second decelerationRate];
+    assert_eq!(rate, 0.975);
+    assert_eq!(normal, 0.998);
+    release(env, first);
+    release(env, second);
+    release(env, pool);
+}

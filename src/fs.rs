@@ -40,6 +40,14 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::UNIX_EPOCH;
 
+/// Signed nanoseconds keep pre-1970 guest timestamps representable.
+pub(crate) fn unix_nanos(time: std::time::SystemTime) -> i128 {
+    match time.duration_since(UNIX_EPOCH) {
+        Ok(delta) => delta.as_nanos() as i128,
+        Err(error) => -(error.duration().as_nanos() as i128),
+    }
+}
+
 /// The actual location of a file outside the virtual filesystem, e.g. a host
 /// file path.
 #[derive(Debug)]
@@ -1554,55 +1562,27 @@ impl Fs {
         }
     }
 
-    pub fn modified(&self, path: &GuestPath) -> Result<i64, ()> {
-        // TODO: error handling
-        let node = self.lookup_node(path).ok_or(())?;
-        match node {
-            FsNode::File { location, .. } => match location {
-                // Note: the returned time is consistent with 'Date' and 'Time'
-                // of files inside IPA archive as reported by 7-zip.
-                // But it can be few hours off in comparison with modification
-                // time reported by NSFileModificationDate for app bundle files
-                // and changes if system timezone changes and apps gets
-                // re-installed!
-                // This shouldn't be a big problem as we're always assuming
-                // GMT in the codebase right now.
-                // TODO: double check that when we support different timezones
-                FileLocation::IpaFileRef(ipa_file_ref) => {
-                    Ok(ipa_file_ref.get_last_modified().into())
-                }
-                FileLocation::Path(path) => {
-                    // TODO: account for the current timezone, here it's in GMT
-                    fs::metadata(path)
-                        .and_then(|m| m.modified())
-                        .map(|t| {
-                            t.duration_since(UNIX_EPOCH)
-                                .unwrap()
-                                .as_secs()
-                                .try_into()
-                                .unwrap()
-                        })
-                        .map_err(|_| ())
-                }
-                FileLocation::ResourceFilePath(_) | FileLocation::RandomDevice(_) => Ok(0),
-            },
-            FsNode::Directory { writeable, .. } => {
-                if let Some(host_path) = writeable {
-                    fs::metadata(host_path)
-                        .and_then(|m| m.modified())
-                        .map(|t| {
-                            t.duration_since(UNIX_EPOCH)
-                                .unwrap()
-                                .as_secs()
-                                .try_into()
-                                .unwrap()
-                        })
-                        .map_err(|_| ())
-                } else {
-                    Ok(0)
-                }
+    pub(crate) fn file_times(&self, path: &GuestPath) -> Result<(i128, i128), ()> {
+        let path = match self.lookup_node(path).ok_or(())? {
+            FsNode::File { location: FileLocation::Path(path), .. } => path,
+            FsNode::Directory { writeable: Some(path), .. } => path,
+            FsNode::File { location: FileLocation::IpaFileRef(file), .. } => {
+                // ZIP stores a single local timestamp. As elsewhere in the
+                // emulator, interpret that timestamp in GMT.
+                let modified = i128::from(file.get_last_modified()) * 1_000_000_000;
+                return Ok((modified, modified));
             }
-        }
+            _ => return Ok((0, 0)),
+        };
+        let metadata = fs::metadata(path).map_err(|_| ())?;
+        let modified = metadata.modified().map_err(|_| ())?;
+        let accessed = metadata.accessed().unwrap_or(modified);
+        Ok((unix_nanos(accessed), unix_nanos(modified)))
+    }
+
+    pub fn modified(&self, path: &GuestPath) -> Result<i64, ()> {
+        let (_, modified) = self.file_times(path)?;
+        Ok(modified.div_euclid(1_000_000_000) as i64)
     }
 
     pub fn size(&self, path: &GuestPath) -> Result<u64, ()> {

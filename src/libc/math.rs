@@ -15,6 +15,16 @@ use crate::mem::{ConstPtr, MutPtr, SafeRead};
 use crate::Environment;
 use std::num::FpCategory;
 
+mod complex;
+
+fn __muldc3(_env: &mut Environment, a: f64, b: f64, c: f64, d: f64) -> complex::Complex {
+    complex::multiply(a, b, c, d)
+}
+
+fn __divdc3(_env: &mut Environment, a: f64, b: f64, c: f64, d: f64) -> complex::Complex {
+    complex::divide(a, b, c, d)
+}
+
 /// Apple's `__float2` type from `<math.h>`:
 ///
 /// ```c
@@ -1772,6 +1782,8 @@ fn _ZN9SingletonI12TimerManagerE11getInstanceEv(env: &mut Environment) -> u32 {
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(__muldc3(_, _, _, _)),
+    export_c_func!(__divdc3(_, _, _, _)),
     export_c_func!(abs(_)),
     export_c_func!(fabs(_)),
     // Trigonometric functions

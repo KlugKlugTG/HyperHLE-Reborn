@@ -6,10 +6,27 @@
 //! CommonCrypto and friends
 
 use crate::dyld::FunctionExports;
-use crate::mem::{ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr};
+use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr};
 use crate::{export_c_func, Environment};
 use digest::Digest;
 use md5::Md5;
+
+mod cast;
+
+#[allow(non_snake_case)]
+fn CAST_ecb_encrypt(
+    env: &mut Environment,
+    input: ConstPtr<u8>,
+    output: MutPtr<u8>,
+    schedule: ConstPtr<u32>,
+    encrypt: i32,
+) {
+    // Read before writing so input and output can alias.
+    let block = env.mem.bytes_at(input, 8).try_into().unwrap();
+    let key = std::array::from_fn(|i| env.mem.read(schedule + i as u32));
+    let result = cast::transform(block, &key, encrypt != 0);
+    env.mem.bytes_at_mut(output, 8).copy_from_slice(&result);
+}
 
 fn CC_MD5(env: &mut Environment, data: ConstVoidPtr, len: u32, md: MutPtr<u8>) -> MutPtr<u8> {
     let mut hasher = Md5::new();
@@ -196,6 +213,7 @@ fn CCHmacFinal(env: &mut Environment, ctx: MutVoidPtr, mac: MutPtr<u8>) {
 
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CAST_ecb_encrypt(_, _, _, _)),
     export_c_func!(CC_MD5(_, _, _)),
     export_c_func!(CC_MD4(_, _, _)),
     export_c_func!(CC_MD2(_, _, _)),

@@ -216,6 +216,24 @@ fn nonexistent_path_errno(env: &Environment, path: &str) -> i32 {
     }
 }
 
+/// Copy only the guest attributes. Host extended attributes are private
+/// to the host file system.
+pub(crate) fn copy_fd_attributes(
+    env: &mut Environment,
+    src: FileDescriptor,
+    dst: FileDescriptor,
+) -> Result<(), i32> {
+    let source = resolve_fd(env, src)?;
+    let destination = resolve_fd(env, dst)?;
+    let files = &mut env.libc_state.xattr.files;
+    if let Some(attrs) = files.get(&source).cloned() {
+        files.insert(destination, attrs);
+    } else {
+        files.remove(&destination);
+    }
+    Ok(())
+}
+
 /// Resolve an open file descriptor for an extended-attribute call.
 fn resolve_fd(env: &Environment, fd: FileDescriptor) -> Result<String, i32> {
     if matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO) {

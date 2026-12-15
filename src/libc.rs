@@ -141,6 +141,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         netdb::FUNCTIONS,
         notify::FUNCTIONS,
         posix_io::FUNCTIONS,
+        posix_io::copyfile::FUNCTIONS,
         posix_io::stat::FUNCTIONS,
         posix_io::statvfs::FUNCTIONS,
         pthread::cond::FUNCTIONS,

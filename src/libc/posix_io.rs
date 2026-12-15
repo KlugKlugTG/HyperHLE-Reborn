@@ -6,6 +6,7 @@
  */
 //! POSIX I/O functions (`fcntl.h`, parts of `unistd.h`, etc)
 
+pub mod copyfile;
 pub mod stat;
 pub mod statvfs;
 
@@ -29,6 +30,7 @@ use std::rc::Rc;
 pub struct State {
     /// File descriptors indexed by their guest descriptor number.
     files: Vec<Option<PosixFileHostObject>>,
+    copy_states: std::collections::HashSet<MutVoidPtr>,
     pub(crate) umask: stat::mode_t,
 }
 
@@ -52,7 +54,7 @@ impl Default for State {
                 flock_state: None,
             }))
             .collect();
-        Self { files, umask: 0o022 }
+        Self { files, copy_states: Default::default(), umask: 0o022 }
     }
 }
 impl State {

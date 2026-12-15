@@ -134,11 +134,13 @@ fn ui_window_level_alert(env: &mut Environment) -> ConstVoidPtr {
     ptr.cast().cast_const()
 }
 
+const SCROLL_VIEW_DECELERATION_RATE_NORMAL: f32 = 0.998;
+
 /// UIScrollViewDecelerationRateNormal = 0.998 (CGFloat)
 /// https://developer.apple.com/documentation/uikit/uiscrollview/1619438-decelerationratenormal
 fn ui_scroll_view_deceleration_rate_normal(env: &mut Environment) -> ConstVoidPtr {
     let ptr: MutPtr<u32> = env.mem.alloc(4).cast();
-    env.mem.write(ptr, 0.998f32.to_bits());
+    env.mem.write(ptr, SCROLL_VIEW_DECELERATION_RATE_NORMAL.to_bits());
     ptr.cast().cast_const()
 }
 

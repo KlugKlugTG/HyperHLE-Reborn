@@ -201,6 +201,28 @@ fn access(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> i32 {
     }
 }
 
+// posix_spawn returns an error number directly and leaves pid untouched
+// on failure. Guest apps cannot start another process in the iOS sandbox.
+fn posix_spawn(
+    env: &mut Environment,
+    _pid: MutPtr<pid_t>,
+    path: ConstPtr<u8>,
+    _actions: ConstVoidPtr,
+    _attr: ConstVoidPtr,
+    _argv: ConstVoidPtr,
+    _envp: ConstVoidPtr,
+) -> i32 {
+    if path.is_null() {
+        return EFAULT;
+    }
+    let path = env.mem.cstr_at_utf8_lossy(path);
+    if path.is_empty() || !env.fs.exists(GuestPath::new(&path)) {
+        ENOENT
+    } else {
+        EPERM
+    }
+}
+
 fn fork(env: &mut Environment) -> i32 {
     // fork() is not supported in touchHLE — iOS does not support forking
     // Return -1 and set errno to ENOSYS
@@ -870,6 +892,7 @@ fn tcflush(_env: &mut Environment, _fd: i32, _queue_selector: i32) -> i32 {
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(posix_spawn(_, _, _, _, _, _)),
     export_c_func!(syscall(_, _)),
     export_c_func!(sleep(_)),
     export_c_func!(usleep(_)),

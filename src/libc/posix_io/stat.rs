@@ -142,6 +142,16 @@ fn random_device_stat(minor: dev_t) -> stat {
     }
 }
 
+fn set_times(st: &mut stat, accessed: i128, modified: i128) {
+    let timestamp = |ns: i128| timespec {
+        tv_sec: ns.div_euclid(1_000_000_000) as i32,
+        tv_nsec: ns.rem_euclid(1_000_000_000) as i32,
+    };
+    st.st_atimespec = timestamp(accessed);
+    st.st_mtimespec = timestamp(modified);
+    st.st_ctimespec = st.st_mtimespec;
+}
+
 /// Helper for [stat()] and [fstat()] that fills the data in the stat struct
 fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> i32 {
     let Some(file) = env.libc_state.posix_io.file_for_fd(fd) else {
@@ -167,7 +177,18 @@ fn fstat_inner(env: &mut Environment, fd: FileDescriptor, buf: MutPtr<stat>) -> 
     match file.file {
         GuestFile::File(_) | GuestFile::IpaBundleFile(_) | GuestFile::ResourceFile(_) => {
             stat.st_mode |= S_IFREG;
-            // TODO: use `std::fs::metadata()` instead
+            if let GuestFile::File(handle) = &file.file {
+                if let Ok(metadata) = handle.metadata() {
+                    if let Ok(modified) = metadata.modified() {
+                        let accessed = metadata.accessed().unwrap_or(modified);
+                        set_times(
+                            &mut stat,
+                            crate::fs::unix_nanos(accessed),
+                            crate::fs::unix_nanos(modified),
+                        );
+                    }
+                }
+            }
 
             // Obtain file size
             stat.st_size = match file.file.stream_len() {
@@ -291,20 +312,8 @@ pub(crate) fn stat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>)
             }
         }
 
-        if let Ok(mtime) = env.fs.modified(guest_path) {
-            let sec = mtime as i32;
-            st.st_mtimespec = timespec {
-                tv_sec: sec,
-                tv_nsec: 0,
-            };
-            st.st_atimespec = timespec {
-                tv_sec: sec,
-                tv_nsec: 0,
-            };
-            st.st_ctimespec = timespec {
-                tv_sec: sec,
-                tv_nsec: 0,
-            };
+        if let Ok((accessed, modified)) = env.fs.file_times(guest_path) {
+            set_times(&mut st, accessed, modified);
         }
     }
     st.st_dev = GUEST_DEVICE;
@@ -326,7 +335,83 @@ fn lstat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>) -> i32 {
     result
 }
 
+// Only app-owned files have a mutable mode handle. IDs are virtual:
+// never transfer ownership of a host file to a guest-supplied ID.
+fn fchown(env: &mut Environment, fd: FileDescriptor, owner: uid_t, group: gid_t) -> i32 {
+    let Some(file) = env.libc_state.posix_io.file_for_fd(fd) else {
+        set_errno(env, EBADF);
+        return -1;
+    };
+    if (owner == uid_t::MAX && group == gid_t::MAX)
+        || (file.mode.is_some()
+            && matches!(owner, MOBILE_UID | uid_t::MAX)
+            && matches!(group, MOBILE_GID | gid_t::MAX))
+    {
+        return 0;
+    }
+    set_errno(env, crate::libc::errno::EPERM);
+    -1
+}
+
+fn file_time(value: crate::libc::time::timeval) -> Option<std::time::SystemTime> {
+    use std::time::{Duration, UNIX_EPOCH};
+    let micros = value.tv_usec;
+    if !(0..1_000_000).contains(&micros) {
+        return None;
+    }
+    let total = i64::from(value.tv_sec) * 1_000_000 + i64::from(micros);
+    let delta = Duration::from_micros(total.unsigned_abs());
+    if total < 0 {
+        UNIX_EPOCH.checked_sub(delta)
+    } else {
+        UNIX_EPOCH.checked_add(delta)
+    }
+}
+
+fn futimes(
+    env: &mut Environment,
+    fd: FileDescriptor,
+    times: ConstPtr<crate::libc::time::timeval>,
+) -> i32 {
+    use crate::libc::errno::{EINVAL, EIO, EPERM};
+    let Some(file) = env.libc_state.posix_io.file_for_fd(fd) else {
+        set_errno(env, EBADF);
+        return -1;
+    };
+    let GuestFile::File(handle) = &file.file else {
+        set_errno(env, EPERM);
+        return -1;
+    };
+    if file.mode.is_none() {
+        set_errno(env, EPERM);
+        return -1;
+    }
+    let (accessed, modified) = if times.is_null() {
+        let now = std::time::SystemTime::now();
+        (now, now)
+    } else {
+        let Some(accessed) = file_time(env.mem.read(times)) else {
+            set_errno(env, EINVAL);
+            return -1;
+        };
+        let Some(modified) = file_time(env.mem.read(times + 1)) else {
+            set_errno(env, EINVAL);
+            return -1;
+        };
+        (accessed, modified)
+    };
+    let dates = std::fs::FileTimes::new().set_accessed(accessed).set_modified(modified);
+    if let Err(error) = handle.set_times(dates) {
+        let denied = error.kind() == std::io::ErrorKind::PermissionDenied;
+        set_errno(env, if denied { EPERM } else { EIO });
+        return -1;
+    }
+    0
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(fchown(_, _, _)),
+    export_c_func!(futimes(_, _)),
     export_c_func!(mkdir(_, _)),
     export_c_func!(fstat(_, _)),
     export_c_func!(stat(_, _)),

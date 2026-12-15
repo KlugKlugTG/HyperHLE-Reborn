@@ -339,7 +339,7 @@ const MACH_EXCEPTION_CODES: exception_behavior_t = 0x8000_0000;
 
 /// Whether `target_act` names a thread we know about (same port-numbering
 /// convention as `thread_resume`/`thread_suspend`: `thread_id + 1`).
-fn thread_port_is_valid(env: &Environment, target_act: thread_inspect_t) -> bool {
+pub(super) fn thread_port_is_valid(env: &Environment, target_act: thread_inspect_t) -> bool {
     target_act != MACH_PORT_NULL
         && target_act != MACH_PORT_DEAD
         && ((target_act - 1) as usize) < env.threads.len()
@@ -491,7 +491,28 @@ fn thread_swap_exception_ports(
     KERN_SUCCESS
 }
 
+// https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/syscall_subr.c
+// The target is a hint. Our cooperative scheduler has no priority
+// depression, so DEPRESS yields to another runnable guest thread.
+fn thread_switch(
+    env: &mut Environment,
+    _hint: mach_port_t,
+    option: i32,
+    time: u32,
+) -> kern_return_t {
+    use std::time::Duration;
+    let delay = match option {
+        0 | 1 | 4 => Duration::ZERO, // NONE, DEPRESS, OSLOCK_DEPRESS
+        2 | 5 => Duration::from_millis(time.into()), // WAIT, OSLOCK_WAIT
+        3 => Duration::from_micros(time.into()), // DISPATCH_CONTENTION
+        _ => return KERN_INVALID_ARGUMENT,
+    };
+    env.sleep(delay);
+    KERN_SUCCESS
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(thread_switch(_, _, _)),
     export_c_func!(thread_get_exception_ports(_, _, _, _, _, _, _)),
     export_c_func!(thread_info(_, _, _, _)),
     export_c_func!(thread_policy_set(_, _, _, _)),
