@@ -4,6 +4,7 @@
 
 use crate::abi::{GuestArg, GuestRet};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
+use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string;
 use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr, SafeRead};
@@ -142,7 +143,24 @@ fn NSDefaultMallocZone(env: &mut Environment) -> MutVoidPtr {
     ptr
 }
 
+// Legacy UIKit geometry exports. Keep rotations and scale factors intact
+// when aligning a view's translation to whole points.
+// https://github.com/PoomSmart/IDAObjcTypes/blob/master/UIKit/UIKit.h
+fn UIIntegralTransform(_env: &mut Environment, mut t: CGAffineTransform) -> CGAffineTransform {
+    t.tx = t.tx.round();
+    t.ty = t.ty.round();
+    t
+}
+
+fn UIRectCenteredIntegralRect(_env: &mut Environment, mut rect: CGRect, bounds: CGRect) -> CGRect {
+    rect.origin.x = (bounds.origin.x + (bounds.size.width - rect.size.width) / 2.0).round();
+    rect.origin.y = (bounds.origin.y + (bounds.size.height - rect.size.height) / 2.0).round();
+    rect
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(UIIntegralTransform(_)),
+    export_c_func!(UIRectCenteredIntegralRect(_, _)),
     export_c_func!(CGPointFromString(_)),
     export_c_func!(CGSizeFromString(_)),
     export_c_func!(CGRectFromString(_)),
