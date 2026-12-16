@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a8ba44dc336cf3f91cd087f6a939c9835439e689
+          ref: 20bc7c508cbed70aa993bae4fff77b307baf3a31
           submodules: recursive
           fetch-depth: 1
       - name: Install build dependencies
@@ -69,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bff8e26703f46cfd08f66ac97ad8bacd3812f9dc
+          ref: 20bc7c508cbed70aa993bae4fff77b307baf3a31
       - uses: actions/download-artifact@v4
         with:
           name: emulator
@@ -83,7 +83,7 @@ jobs:
         env:
           GAME: ${{ matrix.game }}
       - run: |
-          args=(--step 6:0.38,0.79 --step 1:0.87,0.66 --step 1:0.62,0.79 --step 1:0.86,0.88 --final-wait 2 --require-touch-delivery --require-frame-change)
+          args=(--step 9:0.38,0.79 --step 1:0.87,0.66 --step 1:0.62,0.79 --step 1:0.86,0.88 --step 1:- --step 1:0.87,0.42 --step 1:0.15,0.67 --step 1:0.86,0.88 --final-wait 2 --require-touch-delivery --require-frame-change)
           timeout -k 5 95 xvfb-run -a python3 -u dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots "${args[@]}"
         env:
           ALSOFT_DRIVERS: "null"
@@ -104,7 +104,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a8ba44dc336cf3f91cd087f6a939c9835439e689
+          ref: 20bc7c508cbed70aa993bae4fff77b307baf3a31
           submodules: recursive
           fetch-depth: 1
       - name: Install build dependencies

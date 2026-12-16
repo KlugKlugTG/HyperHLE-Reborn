@@ -130,9 +130,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                        exponent:(i16)exponent
                      isNegative:(bool)is_negative {
     let new: id = msg![env; this alloc];
-    let value = mantissa as f64 * 10f64.powi(exponent as i32)
-        * if is_negative { -1.0 } else { 1.0 };
-    env.objc.borrow_mut::<NSDecimalNumberHostObject>(new).value = value;
+    let new: id = msg![env; new initWithMantissa:mantissa exponent:exponent isNegative:is_negative];
     autorelease(env, new)
 }
 
@@ -160,10 +158,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)initWithMantissa:(u64)mantissa
               exponent:(i16)exponent
             isNegative:(bool)is_negative {
-    let value = mantissa as f64 * 10f64.powi(exponent as i32)
-        * if is_negative { -1.0 } else { 1.0 };
-    env.objc.borrow_mut::<NSDecimalNumberHostObject>(this).value = value;
-    this
+    let decimal = NSDecimal::new(mantissa.into(), exponent.into(), is_negative);
+    msg![env; this initWithDecimal:decimal]
 }
 
 // Convenience init from double.
@@ -504,7 +500,13 @@ impl NSDecimal {
         }
         let len = 8 - value.leading_zeros() / 16;
         let flags = (exponent as u8 as u32) | len << 8 | (negative as u32) << 12 | 1 << 13;
-        Self([flags, value as u32, (value >> 32) as u32, (value >> 64) as u32, (value >> 96) as u32])
+        Self([
+            flags,
+            value as u32,
+            (value >> 32) as u32,
+            (value >> 64) as u32,
+            (value >> 96) as u32,
+        ])
     }
 
     fn parts(self) -> Option<(u128, i32, bool)> {
@@ -525,7 +527,10 @@ impl NSDecimal {
         let text = text.strip_prefix(['+', '-']).unwrap_or(text);
         let (mantissa, exp) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
         let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-        let (Ok(exp), Ok(value)) = (exp.parse::<i16>(), format!("{whole}{fraction}").parse::<u128>()) else {
+        let (Ok(exp), Ok(value)) = (
+            exp.parse::<i16>(),
+            format!("{whole}{fraction}").parse::<u128>(),
+        ) else {
             return Self::NAN;
         };
         Self::new(value, i32::from(exp) - fraction.len() as i32, negative)
@@ -554,6 +559,7 @@ impl NSDecimal {
         s
     }
 
+    // https://github.com/swiftlang/swift-foundation/blob/main/Sources/FoundationEssentials/Decimal/Decimal+Math.swift
     fn rounded(self, scale: i32, mode: NSRoundingMode) -> Self {
         let Some((value, exponent, negative)) = self.parts() else {
             return self;
@@ -564,7 +570,15 @@ impl NSDecimal {
         }
         let (quotient, remainder, half) = match 10u128.checked_pow(places as u32) {
             Some(divisor) => (value / divisor, value % divisor, divisor / 2),
-            None => (0, value, u128::MAX),
+            None => {
+                return Self::new(
+                    u128::from(
+                        (mode == NSRoundDown && negative) || (mode == NSRoundUp && !negative),
+                    ),
+                    scale.saturating_neg(),
+                    negative,
+                )
+            }
         };
         let increment = match mode {
             NSRoundDown => negative && remainder != 0,
@@ -572,19 +586,37 @@ impl NSDecimal {
             NSRoundBankers => remainder > half || (remainder == half && quotient % 2 == 1),
             _ => remainder >= half,
         };
-        Self::new(quotient + increment as u128, scale.saturating_neg(), negative)
+        Self::new(
+            quotient + increment as u128,
+            scale.saturating_neg(),
+            negative,
+        )
     }
 }
 
-fn NSDecimalRound(env: &mut crate::Environment, result: crate::mem::MutPtr<NSDecimal>, number: crate::mem::ConstPtr<NSDecimal>, scale: NSInteger, mode: NSRoundingMode) {
+fn NSDecimalRound(
+    env: &mut crate::Environment,
+    result: crate::mem::MutPtr<NSDecimal>,
+    number: crate::mem::ConstPtr<NSDecimal>,
+    scale: NSInteger,
+    mode: NSRoundingMode,
+) {
     let rounded = env.mem.read(number).rounded(scale, mode);
     env.mem.write(result, rounded);
 }
 
-fn NSDecimalString(env: &mut crate::Environment, number: crate::mem::ConstPtr<NSDecimal>, locale: id) -> id {
+fn NSDecimalString(
+    env: &mut crate::Environment,
+    number: crate::mem::ConstPtr<NSDecimal>,
+    locale: id,
+) -> id {
     let decimal = env.mem.read(number);
     let key = ns_string::get_static_str(env, "NSLocaleDecimalSeparator");
-    let separator: id = msg![env; locale objectForKey:key];
+    let mut separator: id = msg![env; locale objectForKey:key];
+    if locale != nil && separator == nil {
+        let legacy = ns_string::get_static_str(env, "NSDecimalSeparator");
+        separator = msg![env; locale objectForKey:legacy];
+    }
     let text = if separator == nil {
         decimal.string(".")
     } else {
@@ -612,9 +644,17 @@ fn decimal_layout_and_rounding() {
         ("1.35", 1, NSRoundBankers, "1.4"),
         ("999.9", -2, NSRoundPlain, "1000"),
         ("0.0012", 4, NSRoundPlain, "0.0012"),
-        ("123456789012345678901234567890.555", 2, NSRoundPlain, "123456789012345678901234567890.56"),
+        (
+            "123456789012345678901234567890.555",
+            2,
+            NSRoundPlain,
+            "123456789012345678901234567890.56",
+        ),
     ] {
-        assert_eq!(NSDecimal::parse(input).rounded(scale, mode).string("."), expected);
+        assert_eq!(
+            NSDecimal::parse(input).rounded(scale, mode).string("."),
+            expected
+        );
     }
 }
 

@@ -368,6 +368,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 
+@implementation UITextTapRecognizer: UITapGestureRecognizer
+@end
+
 @implementation UISwipeGestureRecognizer: UIGestureRecognizer
 
 + (id)allocWithZone:(NSZonePtr)_zone {
