@@ -1,0 +1,57 @@
+name: Validate Android arm64 packages
+on:
+  push:
+    branches: [ci/device-check16]
+permissions: {contents: read, actions: read}
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {github-token: "${{ github.token }}", run-id: 49853704455, name: HyperHLE_Android_AArch64, path: current}
+      - uses: actions/download-artifact@v4
+        with: {github-token: "${{ github.token }}", run-id: 49754256629, name: HyperHLE_Android_AArch64, path: prior}
+      - name: Validate signatures and metadata
+        run: |
+          mkdir report
+          BIN=$(dirname "$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)")
+          for apk in prior/*.apk current/*.apk;do
+            stat -c '%n %s' "$apk"
+            sha256sum "$apk"
+            unzip -tqq "$apk"
+            "$BIN/apksigner" verify --verbose --print-certs "$apk" | tee "report/${apk%/*}-signature"
+            "$BIN/aapt" dump badging "$apk" > "report/${apk%/*}-package"
+            grep -E '^(package|sdkVersion|targetSdkVersion|native-code|launchable-activity)' "report/${apk%/*}-package"
+            "$BIN/zipalign" -c 4 "$apk"
+            "$BIN/zipalign" -c -P 16 4 "$apk" || echo 'Check 16 KB compatibility'
+          done
+          cp current/*.apk HyperHLE-d29296d1-arm64.apk
+      - name: Test Android update and clean install
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          img='system-images;android-33;google_apis;x86_64'
+          sdkmanager --install "emulator" "$img" >report/sdk.log
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n verify -k "$img" --device pixel_2 --force
+          find "$HOME" -name verify.ini -print 2>/dev/null || true
+          location=$(find "$HOME" -name verify.ini -print -quit)
+          export ANDROID_AVD_HOME=$(dirname "$location")
+          emulator -list-avds
+          emulator -avd verify -no-window -no-audio -no-boot-anim -gpu swiftshader -accel on -no-snapshot > report/boot.log 2>&1 &
+          timeout 140 adb wait-for-device
+          for i in {1..90};do if [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]];then break;fi;sleep 2;done
+          adb shell getprop ro.product.cpu.abilist
+          pkg=$(head -1 report/current-package | cut -d"'" -f2)
+          adb install prior/*.apk 2>&1 | tee report/previous.txt
+          adb install -r current/*.apk 2>&1 | tee report/update.txt || true
+          adb uninstall "$pkg"
+          adb install current/*.apk 2>&1 | tee report/clean.txt
+          adb shell dumpsys package "$pkg" >report/details.txt
+          adb logcat -d >report/logcat.txt
+          grep -q Success report/update.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: installation-results, path: report}
