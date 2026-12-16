@@ -190,6 +190,58 @@ int test_AVPlayerItem_preparation(void) {
   return result;
 }
 
+// NSDecimal.h on 32-bit iOS. Exercise the structure return, by-value
+// argument and in-place rounding through the guest ABI.
+typedef struct {
+  uint32_t flags;
+  uint16_t limbs[8];
+} GuestDecimal;
+
+@interface NSNumber (DecimalProbe)
++ (id)decimalNumberWithString:(NSString *)value;
++ (id)decimalNumberWithDecimal:(GuestDecimal)value;
+- (GuestDecimal)decimalValue;
+@end
+
+static int test_calculate_expression(void) {
+  void *library = dlopen("/System/Library/PrivateFrameworks/Calculate.framework/"
+                         "Calculate", RTLD_LAZY);
+  if (!library)
+    return -1;
+  int (*evaluate)(const char *, int, int, char *) =
+      dlsym(library, "CalculatePerformExpression");
+  char answer[1024] = {0};
+  int result = 0;
+  if (!evaluate || !evaluate("(2+3)*4", 12, 1, answer) ||
+      strcmp(answer, "20") != 0)
+    result = -2;
+  else if (evaluate("1/0", 12, 1, answer) || answer[0] != 0)
+    result = -3;
+  dlclose(library);
+  return result;
+}
+
+static int test_decimal_round_trip(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  Class cls = objc_getClass("NSDecimalNumber");
+  void (*roundDecimal)(GuestDecimal *, const GuestDecimal *, int, unsigned) =
+      dlsym(RTLD_DEFAULT, "NSDecimalRound");
+  NSString *(*stringDecimal)(const GuestDecimal *, id) =
+      dlsym(RTLD_DEFAULT, "NSDecimalString");
+  int result = -1;
+  if (cls && roundDecimal && stringDecimal) {
+    NSNumber *number = [cls decimalNumberWithString:@"123456789012345678.125"];
+    GuestDecimal decimal = [number decimalValue];
+    roundDecimal(&decimal, &decimal, 2, 3);
+    NSNumber *copy = [cls decimalNumberWithDecimal:decimal];
+    if ([stringDecimal(&decimal, nil) isEqual:@"123456789012345678.12"] &&
+        [[copy stringValue] isEqual:@"123456789012345678.12"])
+      result = 0;
+  }
+  [pool drain];
+  return result;
+}
+
 @interface ApplicationStorageProbe : UIApplication {
 @public
   void *engine;
@@ -1199,7 +1251,12 @@ int test_performSelectorOnMainThread_mainThreadDeferred(void) {
 
 int test_UIApplication_canOpenURL_own_registered_scheme(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  UIApplication **slot = dlsym(RTLD_DEFAULT, "UIApp");
   UIApplication *application = [[UIApplication alloc] init];
+  if (!slot || *slot != application || [UIApplication sharedApplication] != application) {
+    [pool drain];
+    return -4;
+  }
   NSURL *registered = [NSURL URLWithString:@"HYPERHLE-TEST://callback"];
   NSURL *unregistered =
       [NSURL URLWithString:@"hyperhle-unregistered://callback"];
@@ -9010,6 +9067,8 @@ struct {
     FUNC_DEF(test_CFStringFind),
     FUNC_DEF(test_strcspn),
     FUNC_DEF(test_mbstowcs),
+    FUNC_DEF(test_calculate_expression),
+    FUNC_DEF(test_decimal_round_trip),
     FUNC_DEF(test_UIApplication_subclass_storage),
     FUNC_DEF(test_AVPlayerItem_preparation),
     FUNC_DEF(test_UITextField_return_in_alert),

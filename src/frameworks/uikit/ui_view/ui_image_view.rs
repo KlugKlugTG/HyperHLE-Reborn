@@ -28,6 +28,8 @@ struct UIImageViewHostObject {
     superclass: super::UIViewHostObject,
     /// `UIImage*`
     image: id,
+    highlighted_image: id,
+    highlighted: bool,
     /// `NSArray<UIImage *>*`
     animation_images: id,
     /// Total duration of one animation cycle. `0.0` means the default
@@ -76,10 +78,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     let &UIImageViewHostObject {
         superclass: _,
         image,
+        highlighted_image,
         animation_images,
         ..
     } = env.objc.borrow(this);
     release(env, image);
+    release(env, highlighted_image);
     release(env, animation_images);
     msg_super![env; this dealloc]
 }
@@ -120,6 +124,33 @@ pub const CLASSES: ClassExports = objc_classes! {
     this
 }
 
+- (id)initWithImage:(id)image highlightedImage:(id)highlighted {
+    let this: id = msg![env; this initWithImage:image];
+    () = msg![env; this setHighlightedImage:highlighted];
+    this
+}
+
+- (id)highlightedImage {
+    env.objc.borrow::<UIImageViewHostObject>(this).highlighted_image
+}
+
+- (())setHighlightedImage:(id)image {
+    retain(env, image);
+    let host = env.objc.borrow_mut::<UIImageViewHostObject>(this);
+    let old = std::mem::replace(&mut host.highlighted_image, image);
+    release(env, old);
+    refresh_image(env, this);
+}
+
+- (bool)isHighlighted {
+    env.objc.borrow::<UIImageViewHostObject>(this).highlighted
+}
+
+- (())setHighlighted:(bool)highlighted {
+    env.objc.borrow_mut::<UIImageViewHostObject>(this).highlighted = highlighted;
+    refresh_image(env, this);
+}
+
 - (id)image {
     env.objc.borrow::<UIImageViewHostObject>(this).image
 }
@@ -130,10 +161,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     retain(env, new_image);
     release(env, old_image);
 
-    // While animating, the animation frames take precedence over the image.
-    if env.objc.borrow::<UIImageViewHostObject>(this).animation_start.is_none() {
-        set_layer_contents(env, this, new_image);
-    }
+    refresh_image(env, this);
 }
 
 - (id)animationImages {
@@ -202,9 +230,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let state = &mut env.framework_state.uikit.ui_view.ui_image_view;
     state.animating_views.retain(|&view| view != this);
 
-    // Restore the normal image.
-    let image = env.objc.borrow::<UIImageViewHostObject>(this).image;
-    set_layer_contents(env, this, image);
+    refresh_image(env, this);
 
     release(env, this);
 }
@@ -227,6 +253,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+
+fn refresh_image(env: &mut Environment, this: id) {
+    let view = env.objc.borrow::<UIImageViewHostObject>(this);
+    if view.animation_start.is_some() {
+        return;
+    }
+    let image = if view.highlighted && view.highlighted_image != nil {
+        view.highlighted_image
+    } else {
+        view.image
+    };
+    set_layer_contents(env, this, image);
+}
 
 fn set_layer_contents(env: &mut Environment, this: id, image: id) {
     let layer: id = msg![env; this layer];
