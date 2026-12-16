@@ -3304,6 +3304,33 @@ fn glPushMatrix(env: &mut Environment) {
 fn glPopMatrix(env: &mut Environment) {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.PopMatrix() });
 }
+// Reject invalid projections before they reach the host. Otherwise
+// presentation can consume the error before the guest calls glGetError.
+// https://registry.khronos.org/OpenGL-Refpages/es1.1/glFrustum.xml
+// https://registry.khronos.org/OpenGL-Refpages/es1.1/glOrtho.xml
+fn invalid_projection<T: PartialOrd + Default>(
+    [left, right, bottom, top, near, far]: [T; 6],
+    perspective: bool,
+) -> bool {
+    left == right
+        || bottom == top
+        || near == far
+        || (perspective && (near <= T::default() || far <= T::default()))
+}
+
+#[test]
+fn projection_bounds_obey_es1_depth_rules() {
+    assert!(invalid_projection([-1, 1, -1, 1, 0, 1], true));
+    assert!(invalid_projection([-1.0, 1.0, -1.0, 1.0, 1.0, -1.0], true));
+    assert!(!invalid_projection([-1, 1, -1, 1, -1, 1], false));
+    assert!(!invalid_projection([1, -1, 1, -1, 2, 1], true));
+    for perspective in [true, false] {
+        assert!(invalid_projection([1, 1, -1, 1, 1, 2], perspective));
+        assert!(invalid_projection([-1, 1, 1, 1, 1, 2], perspective));
+        assert!(invalid_projection([-1, 1, -1, 1, 1, 1], perspective));
+    }
+}
+
 fn glOrthof(
     env: &mut Environment,
     left: GLfloat,
@@ -3325,7 +3352,11 @@ fn glOrthof(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], false) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Orthof(left, right, bottom, top, near, far)
     });
 }
@@ -3350,7 +3381,11 @@ fn glOrthox(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], false) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Orthox(left, right, bottom, top, near, far)
     });
 }
@@ -3375,7 +3410,11 @@ fn glFrustumf(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], true) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Frustumf(left, right, bottom, top, near, far)
     });
 }
@@ -3400,7 +3439,11 @@ fn glFrustumx(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], true) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Frustumx(left, right, bottom, top, near, far)
     });
 }

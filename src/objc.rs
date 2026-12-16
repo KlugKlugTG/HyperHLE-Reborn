@@ -129,6 +129,10 @@ pub struct ObjC {
     /// "SUPER HACK!" lines. One warning per pair is enough for diagnosis.
     fake_borrow_warned: std::sync::Mutex<std::collections::HashSet<(id, std::any::TypeId)>>,
 
+    /// Report each stubbed method once per guest session. Some SDKs poll
+    /// their network and sign-in state every frame.
+    reported_stubs: FxHashSet<(Class, SEL)>,
+
     /// Known classes.
     ///
     /// Look at the `isa` to get the metaclass for a class.
@@ -242,6 +246,7 @@ impl ObjC {
             property_locks: FxHashMap::default(),
             message_type_info: None,
             initialized_classes: FxHashSet::default(),
+            reported_stubs: FxHashSet::default(),
             weak_refs: FxHashMap::default(),
             associated_objects: FxHashMap::default(),
             method_handles: FxHashMap::default(),
