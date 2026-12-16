@@ -1,0 +1,161 @@
+name: Launch diagnostics
+
+on:
+  push:
+    branches: ["fix/launch-568*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: launch568-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    env:
+      CFLAGS: -std=gnu17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bff8e26703f46cfd08f66ac97ad8bacd3812f9dc
+          submodules: recursive
+          fetch-depth: 1
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: |
+          cargo build --release --locked
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/HyperHLE
+          strip HyperHLE_linux_bundle/HyperHLE
+          tar czf ../emu.tgz -C HyperHLE_linux_bundle .
+        env:
+          RUSTFLAGS: "-C link-arg=-latomic"
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator
+          path: emu.tgz
+  games:
+    needs: launch
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [f1, angry-birds-hd, wispin, floe]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bff8e26703f46cfd08f66ac97ad8bacd3812f9dc
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator
+      - run: |
+          mkdir emu
+          tar xzf emu.tgz -C emu
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          if [[ "$GAME" == f1 ]]; then
+            url=https://archive.org/download/F1_2010_Game__1.0.4_ios_4.0/F1_2010_Game__1.0.4_ios_4.0.ipa
+          else
+            url=$(jq -r --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
+          fi
+          curl --retry 3 --max-time 360 -fsSL "$url" -o game.ipa
+          if [[ "$GAME" == f1 ]]; then
+            echo "f1724b9f9196517121477a213c0e1649  game.ipa" | md5sum -c
+          fi
+        env:
+          GAME: ${{ matrix.game }}
+      - run: |
+          args=(--step 5:- --step 15:- --final-wait 10)
+          if [[ "$GAME" == f1 ]]; then
+            args=(--step 5:- --step 15:0.94,0.45 --step 3:0.54,0.52 --step 3:0.27,0.58 --step 3:0.70,0.58 --step 4:- --step 6:- --final-wait 10 --require-touch-delivery --require-frame-change --require-eagl-frames)
+          fi
+          timeout -k 5 95 xvfb-run -a python3 -u dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots "${args[@]}"
+        env:
+          ALSOFT_DRIVERS: "null"
+          MESA_DEBUG: "1"
+          GAME: ${{ matrix.game }}
+      - if: always()
+        run: tail -30 shots/emulator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.game }}
+          path: shots
+  test-app:
+    runs-on: ubuntu-24.04
+    env:
+      CFLAGS: -std=gnu17
+      RUSTFLAGS: "-C link-arg=-latomic"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bff8e26703f46cfd08f66ac97ad8bacd3812f9dc
+          submodules: recursive
+          fetch-depth: 1
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        env:
+          ALSOFT_DRIVERS: "null"
+        run: cargo test --locked 2>&1 | tee test-app.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Launch_TestApp_diagnostics
+          path: |
+            test-app.log
+            tests/TestApp.app
+            tests/AudioUnitThread.app
