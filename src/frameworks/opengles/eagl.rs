@@ -311,6 +311,11 @@ mod no_gles3_tests {
 /// context (the presenter) always restores what it found, so the mirror stays
 /// valid across presents.
 pub(super) struct GLShadowState {
+    pub(super) matrix_mode: GLenum,
+    // Model-view and projection start with one identity matrix each.
+    // Texture stack depth is queried per active texture unit.
+    pub(super) matrix_depth: [GLint; 2],
+    pub(super) matrix_limits: [GLint; 3],
     /// Errors raised while emulating operations outside the host driver.
     pub(super) errors: std::collections::VecDeque<GLenum>,
     pub(super) resource_group_token: usize,
@@ -357,6 +362,9 @@ pub(super) struct GLShadowState {
 impl Default for GLShadowState {
     fn default() -> Self {
         GLShadowState {
+            matrix_mode: gles11::MODELVIEW,
+            matrix_depth: [1; 2],
+            matrix_limits: [0; 3],
             errors: std::collections::VecDeque::new(),
             resource_group_token: 0,
             array_buffer: 0,
