@@ -181,6 +181,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setWindowLevel:(f32)_level { }
 - (f32)windowLevel { 0.0 }
 
+// Early UIKit paired this initializer with setContentView:.
+- (id)initWithContentRect:(CGRect)rect {
+    msg![env; this initWithFrame:rect]
+}
+
 - (id)initWithFrame:(CGRect)frame {
     let this = msg_super![env; this initWithFrame:frame];
     // Undocumented: windows seem to be hidden by default on iOS, unlike views.

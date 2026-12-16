@@ -29,6 +29,7 @@ pub mod address_book_ui;
 pub mod assets_library;
 pub mod audio_toolbox;
 pub mod avfoundation;
+pub mod calculate;
 pub mod captive_network;
 pub mod carbon_core;
 pub mod cf_http_message;
