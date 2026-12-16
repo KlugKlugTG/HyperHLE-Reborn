@@ -2389,7 +2389,7 @@ unsafe fn get_renderbuffer_size(gles: &mut dyn GLES, renderbuffer: GLuint) -> (G
 
 /// `GL_RENDERBUFFER_INTERNAL_FORMAT` (spelled `..._OES` in the ES 1.1 headers;
 /// the value is the same in both APIs).
-const GL_RENDERBUFFER_INTERNAL_FORMAT: GLenum = 0x8d41;
+const GL_RENDERBUFFER_INTERNAL_FORMAT: GLenum = 0x8d44;
 /// `GL_RGBA4`. Required as both a renderbuffer and a texture format.
 const GL_RGBA4: GLenum = 0x8056;
 /// `GL_RGB5_A1`. Required as both a renderbuffer and a texture format.
@@ -4328,9 +4328,16 @@ unsafe fn present_renderbuffer(
         );
     }
     let old_matrix_mode: GLenum = get_int(gles, gles11::MATRIX_MODE) as _;
-    for mode in [gles11::MODELVIEW, gles11::PROJECTION, gles11::TEXTURE] {
-        gles.MatrixMode(mode);
-        gles.PushMatrix();
+    // The guest may already be at maximum stack depth. A failed push
+    // followed by a pop would overwrite and remove a guest matrix.
+    let matrices = [
+        (gles11::MODELVIEW, gles11::MODELVIEW_MATRIX),
+        (gles11::PROJECTION, gles11::PROJECTION_MATRIX),
+        (gles11::TEXTURE, gles11::TEXTURE_MATRIX),
+    ]
+    .map(|(mode, query)| (mode, get_floats::<16>(gles, query)));
+    for (mode, _) in &matrices {
+        gles.MatrixMode(*mode);
         gles.LoadIdentity();
     }
     {
@@ -4340,7 +4347,7 @@ unsafe fn present_renderbuffer(
             gles,
             trace_gl_errors,
             &SEEN,
-            "after matrix push+identity for all 3 stacks",
+            "after matrix save+identity for all 3 stacks",
         );
     }
     let old_color: [GLfloat; 4] = get_floats(gles, gles11::CURRENT_COLOR);
@@ -4484,15 +4491,15 @@ unsafe fn present_renderbuffer(
             gles.Disable(name);
         }
     }
-    for mode in [gles11::MODELVIEW, gles11::PROJECTION, gles11::TEXTURE] {
-        gles.MatrixMode(mode);
-        gles.PopMatrix();
+    for (mode, matrix) in &matrices {
+        gles.MatrixMode(*mode);
+        gles.LoadMatrixf(matrix.as_ptr());
     }
     gles.MatrixMode(old_matrix_mode);
     {
         static SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-        present_check(gles, trace_gl_errors, &SEEN, "after matrix pop+restore");
+        present_check(gles, trace_gl_errors, &SEEN, "after matrix restore");
     }
     gles.Color4f(old_color[0], old_color[1], old_color[2], old_color[3]);
     gles.Viewport(
