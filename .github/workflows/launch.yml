@@ -1,0 +1,45 @@
+name: Launch diagnostics
+
+on:
+  push:
+    branches: ["fix/launch-568*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: launch568-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          curl -fL --retry 3 https://archive.org/download/F1_2010_Game__1.0.4_ios_4.0/F1_2010_Game__1.0.4_ios_4.0.ipa -o game.ipa
+          echo "f1724b9f9196517121477a213c0e1649  game.ipa" | md5sum -c
+          unzip -p game.ipa 'Payload/*.app/F1_10_Game' > game
+          pip install capstone
+          python3 - <<'PY'
+          import capstone as c,struct
+          b=open('game','rb').read()
+          if b.startswith(bytes.fromhex('cafebabe')):
+              for i in range(struct.unpack_from('>I',b,4)[0]):
+                  cpu,sub,off,size,_=struct.unpack_from('>5I',b,8+i*20)
+                  if sub==9:
+                      b=b[off:off+size]
+                      break
+          m=c.Cs(c.CS_ARCH_ARM,c.CS_MODE_THUMB)
+          m.skipdata=True
+          print(b[:32].hex())
+          for a in m.disasm(b[0x2500:0x2850],0x3500):
+              print(hex(a.address),a.mnemonic,a.op_str)
+          for i in range(0x3690,0x3750,4):
+              v=struct.unpack_from('<I',b,i-4096)[0]
+              if 4096<=v<len(b)+4096: print(hex(i),hex(v),b[v-4096:v-4096+50])
+          PY
