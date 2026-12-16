@@ -1,0 +1,61 @@
+name: Launch diagnostics
+
+on:
+  push:
+    branches: ["fix/launch-568*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: launch568-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  games:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [f1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator
+          github-token: ${{ github.token }}
+          run-id: 49868544839
+      - run: |
+          mkdir emu
+          tar xzf emu.tgz -C emu
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          if [[ "$GAME" == f1 ]]; then
+            url=https://archive.org/download/F1_2010_Game__1.0.4_ios_4.0/F1_2010_Game__1.0.4_ios_4.0.ipa
+          else
+            url=$(jq -r --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
+          fi
+          curl --retry 3 --max-time 360 -fsSL "$url" -o game.ipa
+          if [[ "$GAME" == f1 ]]; then
+            echo "f1724b9f9196517121477a213c0e1649  game.ipa" | md5sum -c
+          fi
+        env:
+          GAME: ${{ matrix.game }}
+      - run: |
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots --step 5:- --step 15:0.94,0.45 --step 3:0.54,0.52 --step 3:0.27,0.58 --step 3:0.70,0.58 --step 4:- --final-wait 8 --require-touch-delivery
+        env:
+          MESA_DEBUG: "1"
+          ALSOFT_DRIVERS: "null"
+      - if: always()
+        run: tail -30 shots/emulator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.game }}
+          path: shots
