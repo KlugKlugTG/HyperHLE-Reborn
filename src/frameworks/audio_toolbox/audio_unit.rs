@@ -1503,7 +1503,9 @@ fn start_audio_unit_render_thread(env: &mut Environment, unit: AudioUnit) {
 /// Internal entry point for the guest audio worker, not an iOS API.
 fn touchHLE_audio_unit_render_thread(env: &mut Environment, unit: AudioUnit) -> MutVoidPtr {
     let mut previous = Instant::now();
-    let mut last_stall = previous;
+    let mut peak_since = previous;
+    // Prime with the full six-buffer reserve until the first observation window ends.
+    let mut poll_delay = Duration::MAX;
     loop {
         let Some(state) = audio_components::State::get(&mut env.framework_state)
             .audio_component_instances
@@ -1517,19 +1519,19 @@ fn touchHLE_audio_unit_render_thread(env: &mut Environment, unit: AudioUnit) -> 
         }
         let now = Instant::now();
         if state.initialized && state.started {
-            // A cooperative worker can be delayed by a long host call. Start
-            // with a full reserve, and rebuild it after a missed deadline.
-            if now.duration_since(previous) >= Duration::from_millis(30) {
-                last_stall = now;
+            // A single slow presentation should not force three seconds
+            // of maximum queue depth. Size the reserve in PCM time for
+            // the longest recent delay, including time spent in callbacks.
+            let gap = now.duration_since(previous);
+            if gap >= poll_delay || now.duration_since(peak_since) >= Duration::from_secs(3) {
+                poll_delay = gap;
+                peak_since = now;
             }
-            let schedule = if now.duration_since(last_stall) >= Duration::from_secs(3) {
-                RenderSchedule::Steady
-            } else {
-                RenderSchedule::Priming
-            };
+            let schedule = RenderSchedule::Worker(poll_delay);
             render_output(env, unit, schedule);
         } else {
-            last_stall = now;
+            peak_since = now;
+            poll_delay = Duration::MAX;
         }
         previous = now;
         env.sleep_guest(Duration::from_millis(5));
@@ -2392,8 +2394,7 @@ fn render_audio_unit_buses(
 #[derive(Clone, Copy)]
 enum RenderSchedule {
     RunLoop,
-    Priming,
-    Steady,
+    Worker(Duration),
 }
 
 impl RenderSchedule {
@@ -2403,9 +2404,16 @@ impl RenderSchedule {
         let target = match self {
             // Preserve the existing run-loop refill policy for other units.
             Self::RunLoop if remaining == 6 => return 1,
-            Self::RunLoop | Self::Priming => 6,
-            // Aim for 120 ms of PCM, with at least one spare buffer.
-            Self::Steady => ((0.120 * sample_rate / f64::from(frames)).ceil() as i32).clamp(2, 6),
+            Self::RunLoop => 6,
+            Self::Worker(delay) => {
+                // The current buffer can be almost empty. Keep another
+                // full buffer beyond the observed polling gap and never
+                // reduce the original steady-state reserve.
+                let buffers_per_second = sample_rate / f64::from(frames);
+                let steady = (0.120 * buffers_per_second).ceil();
+                let reserve = (delay.as_secs_f64() * buffers_per_second).ceil() + 2.0;
+                (steady.max(reserve) as i32).clamp(2, 6)
+            }
         };
         (target - remaining).max(0) as usize
     }
@@ -2921,6 +2929,12 @@ fn render_output(env: &mut Environment, audio_unit: AudioUnit, schedule: RenderS
                 let mut state = 0;
                 context.GetSourcei(al_source, AL_SOURCE_STATE, &mut state);
                 if state != AL_PLAYING {
+                    if state == 0x1014 { // AL_STOPPED, not the initial play
+                        log_once!(
+                            "RemoteIO: stopped source restarted ({} frames at {} Hz, {} buffers remaining before refill)",
+                            frames, output_sample_rate, remaining_buffers
+                        );
+                    }
                     context.SourcePlay(al_source);
                 }
                 let err = context.GetError();
@@ -3010,15 +3024,22 @@ mod tests {
 
     #[test]
     fn worker_depth_accounts_for_the_playing_buffer_and_sample_rate() {
-        use super::RenderSchedule::{Priming, RunLoop, Steady};
+        use super::RenderSchedule::{RunLoop, Worker};
+        use std::time::Duration;
+        let priming = Worker(Duration::MAX);
+        let steady = Worker(Duration::from_millis(5));
+        let delayed = Worker(Duration::from_millis(50));
+        assert_eq!(delayed.refill_count(0, 1024, 24_000.0), 4);
+        assert_eq!(delayed.refill_count(6, 1024, 24_000.0), 0);
+        assert_eq!(Worker(Duration::from_millis(200)).refill_count(0, 1024, 24_000.0), 6);
 
-        assert_eq!(Priming.refill_count(0, 1024, 24_000.0), 6);
-        assert_eq!(Steady.refill_count(0, 1024, 24_000.0), 3);
-        assert_eq!(Steady.refill_count(2, 1024, 24_000.0), 1);
-        assert_eq!(Steady.refill_count(3, 1024, 24_000.0), 0);
-        assert_eq!(Steady.refill_count(6, 1024, 24_000.0), 0);
-        assert_eq!(Steady.refill_count(0, 1024, 48_000.0), 6);
-        assert_eq!(Steady.refill_count(0, 64, 48_000.0), 6);
+        assert_eq!(priming.refill_count(0, 1024, 24_000.0), 6);
+        assert_eq!(steady.refill_count(0, 1024, 24_000.0), 3);
+        assert_eq!(steady.refill_count(2, 1024, 24_000.0), 1);
+        assert_eq!(steady.refill_count(3, 1024, 24_000.0), 0);
+        assert_eq!(steady.refill_count(6, 1024, 24_000.0), 0);
+        assert_eq!(steady.refill_count(0, 1024, 48_000.0), 6);
+        assert_eq!(steady.refill_count(0, 64, 48_000.0), 6);
         assert_eq!(RunLoop.refill_count(6, 1024, 24_000.0), 1);
     }
 
