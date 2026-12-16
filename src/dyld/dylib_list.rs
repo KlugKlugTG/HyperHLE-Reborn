@@ -31,15 +31,11 @@ pub const CORE_AUDIO: super::HostDylib = super::HostDylib {
 pub const CF_NETWORK: super::HostDylib = super::HostDylib {
     path: "/System/Library/Frameworks/CFNetwork.framework/CFNetwork",
     aliases: &[],
-    class_exports: &[
-        frameworks::cf_http_message::CLASSES,
-        frameworks::cf_http_message::authentication::CLASSES,
-    ],
+    class_exports: &[frameworks::cf_http_message::CLASSES],
     constant_exports: &[frameworks::cf_network::CONSTANTS],
     function_exports: &[
         frameworks::cf_network::FUNCTIONS,
         frameworks::cf_http_message::FUNCTIONS,
-        frameworks::cf_http_message::authentication::FUNCTIONS,
     ],
 };
 
@@ -218,6 +214,7 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::audio_toolbox::DYLIB,
     &frameworks::avfoundation::DYLIB,
     &frameworks::assets_library::DYLIB,
+    &frameworks::calculate::DYLIB,
     &frameworks::core_animation::DYLIB,
     &frameworks::core_foundation::DYLIB,
     &frameworks::core_graphics::DYLIB,

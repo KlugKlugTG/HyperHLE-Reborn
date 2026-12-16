@@ -12,9 +12,36 @@
 //! resolve that dependency without exporting private WebKit classes into the
 //! Objective-C runtime.
 
-use crate::dyld::FunctionExports;
+use crate::dyld::{export_c_func, FunctionExports};
+use crate::mem::{ConstPtr, MutPtr};
+use crate::objc::{id, msg, msg_class, nil};
+use crate::Environment;
 
-pub const FUNCTIONS: FunctionExports = &[];
+// https://github.com/appcelerator-archive/webkit_titanium/blob/master/Source/WebKit/mac/Misc/WebLocalizableStrings.mm
+// WebLocalizableStringsBundle contains an identifier and a cached NSBundle.
+fn WebLocalizedString(env: &mut Environment, info: MutPtr<id>, key: ConstPtr<u8>) -> id {
+    let key: id = msg_class![env; NSString stringWithUTF8String:key];
+    let bundle: id = if info.is_null() {
+        msg_class![env; NSBundle mainBundle]
+    } else {
+        let cached = env.mem.read(info + 1);
+        if cached != nil {
+            cached
+        } else {
+            let name = env.mem.read(info.cast::<ConstPtr<u8>>());
+            let identifier: id = msg_class![env; NSString stringWithUTF8String:name];
+            let bundle: id = msg_class![env; NSBundle bundleWithIdentifier:identifier];
+            env.mem.write(info + 1, bundle);
+            bundle
+        }
+    };
+    if bundle == nil {
+        return key;
+    }
+    msg![env; bundle localizedStringForKey:key value:key table:nil]
+}
+
+pub const FUNCTIONS: FunctionExports = &[export_c_func!(WebLocalizedString(_, _))];
 
 pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     path: "/System/Library/PrivateFrameworks/WebKit.framework/WebKit",
