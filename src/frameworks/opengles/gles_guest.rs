@@ -3269,7 +3269,15 @@ fn glMatrixMode(env: &mut Environment, mode: GLenum) {
         }
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe { gles.MatrixMode(mode) });
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        match mode {
+            gles11::MODELVIEW | gles11::PROJECTION | gles11::TEXTURE | gles11::MATRIX_PALETTE_OES => {
+                shadow.matrix_mode = mode;
+                gles.MatrixMode(mode);
+            }
+            _ => shadow.record_error(gles11::INVALID_ENUM),
+        }
+    });
 }
 fn glLoadIdentity(env: &mut Environment) {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.LoadIdentity() });
@@ -3298,12 +3306,95 @@ fn glMultMatrixx(env: &mut Environment, m: ConstPtr<GLfixed>) {
         unsafe { gles.MultMatrixx(m) };
     });
 }
+// https://registry.khronos.org/OpenGL-Refpages/es1.1/glPushMatrix.xml
+// A rejected operation leaves the matrix and stack depth unchanged.
+fn next_matrix_depth(depth: GLint, limit: GLint, push: bool) -> Result<GLint, GLenum> {
+    match push {
+        true if depth >= limit => Err(gles11::STACK_OVERFLOW),
+        false if depth <= 1 => Err(gles11::STACK_UNDERFLOW),
+        true => Ok(depth + 1),
+        false => Ok(depth - 1),
+    }
+}
+
+fn change_matrix_stack(env: &mut Environment, push: bool) {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        let (slot, query) = match shadow.matrix_mode {
+            gles11::MODELVIEW => (0, gles11::MAX_MODELVIEW_STACK_DEPTH),
+            gles11::PROJECTION => (1, gles11::MAX_PROJECTION_STACK_DEPTH),
+            gles11::TEXTURE => (2, gles11::MAX_TEXTURE_STACK_DEPTH),
+            _ => {
+                shadow.record_error(gles11::INVALID_OPERATION);
+                return;
+            }
+        };
+        let limit = &mut shadow.matrix_limits[slot];
+        if *limit == 0 {
+            gles.GetIntegerv(query, limit);
+        }
+        let mut texture_depth = 0;
+        let depth = if let Some(depth) = shadow.matrix_depth.get_mut(slot) {
+            depth
+        } else {
+            gles.GetIntegerv(gles11::TEXTURE_STACK_DEPTH, &mut texture_depth);
+            &mut texture_depth
+        };
+        match next_matrix_depth(*depth, *limit, push) {
+            Ok(next) => {
+                *depth = next;
+                if push {
+                    gles.PushMatrix();
+                } else {
+                    gles.PopMatrix();
+                }
+            }
+            Err(error) => shadow.record_error(error),
+        }
+    });
+}
+
 fn glPushMatrix(env: &mut Environment) {
-    with_ctx_and_mem(env, |gles, _mem| unsafe { gles.PushMatrix() });
+    change_matrix_stack(env, true);
 }
 fn glPopMatrix(env: &mut Environment) {
-    with_ctx_and_mem(env, |gles, _mem| unsafe { gles.PopMatrix() });
+    change_matrix_stack(env, false);
 }
+
+#[test]
+fn matrix_stack_includes_the_current_matrix() {
+    assert_eq!(next_matrix_depth(1, 2, true), Ok(2));
+    assert_eq!(next_matrix_depth(2, 2, true), Err(gles11::STACK_OVERFLOW));
+    assert_eq!(next_matrix_depth(2, 2, false), Ok(1));
+    assert_eq!(next_matrix_depth(1, 2, false), Err(gles11::STACK_UNDERFLOW));
+}
+
+// Reject invalid projections before they reach the host. Otherwise
+// presentation can consume the error before the guest calls glGetError.
+// https://registry.khronos.org/OpenGL-Refpages/es1.1/glFrustum.xml
+// https://registry.khronos.org/OpenGL-Refpages/es1.1/glOrtho.xml
+fn invalid_projection<T: PartialOrd + Default>(
+    [left, right, bottom, top, near, far]: [T; 6],
+    perspective: bool,
+) -> bool {
+    left == right
+        || bottom == top
+        || near == far
+        || (perspective && (near <= T::default() || far <= T::default()))
+}
+
+#[test]
+fn projection_bounds_obey_es1_depth_rules() {
+    assert!(invalid_projection([-1, 1, -1, 1, 0, 1], true));
+    assert!(invalid_projection([-1.0, 1.0, -1.0, 1.0, 1.0, -1.0], true));
+    assert!(!invalid_projection([-1, 1, -1, 1, -1, 1], false));
+    assert!(!invalid_projection([1, -1, 1, -1, 2, 1], true));
+    for perspective in [true, false] {
+        assert!(invalid_projection([1, 1, -1, 1, 1, 2], perspective));
+        assert!(invalid_projection([-1, 1, 1, 1, 1, 2], perspective));
+        assert!(invalid_projection([-1, 1, -1, 1, 1, 1], perspective));
+    }
+}
+
 fn glOrthof(
     env: &mut Environment,
     left: GLfloat,
@@ -3325,7 +3416,11 @@ fn glOrthof(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], false) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Orthof(left, right, bottom, top, near, far)
     });
 }
@@ -3350,7 +3445,11 @@ fn glOrthox(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], false) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Orthox(left, right, bottom, top, near, far)
     });
 }
@@ -3375,7 +3474,11 @@ fn glFrustumf(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], true) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Frustumf(left, right, bottom, top, near, far)
     });
 }
@@ -3400,7 +3503,11 @@ fn glFrustumx(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], true) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Frustumx(left, right, bottom, top, near, far)
     });
 }

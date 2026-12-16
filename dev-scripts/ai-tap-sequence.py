@@ -388,6 +388,10 @@ def main():
     env["RUST_BACKTRACE"] = "full"
     if args.require_touch_delivery:
         env["TOUCHHLE_TRACE_TOUCHES"] = "1"
+    # Modal loader errors block unattended runs. Capture the error and
+    # exit status in the subprocess log instead.
+    if "--no-error-popup" not in extra:
+        extra.append("--no-error-popup")
     start = time.monotonic()
     try:
         proc = subprocess.Popen(

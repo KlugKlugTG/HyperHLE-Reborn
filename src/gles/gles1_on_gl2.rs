@@ -1190,12 +1190,13 @@ impl GLES1OnGL2<'_> {
         let mut old_matrix_mode: GLint = 0;
         gl21::GetIntegerv(gl21::MATRIX_MODE, &mut old_matrix_mode);
         gl21::MatrixMode(gl21::MODELVIEW);
-        gl21::PushMatrix();
+        let mut modelview = [0.0; 16];
+        gl21::GetFloatv(gl21::MODELVIEW_MATRIX, modelview.as_mut_ptr());
         gl21::LoadIdentity();
 
         body();
 
-        gl21::PopMatrix();
+        gl21::LoadMatrixf(modelview.as_ptr());
         gl21::MatrixMode(old_matrix_mode as GLenum);
 
         // Restore the previous vertex array binding/pointer.
