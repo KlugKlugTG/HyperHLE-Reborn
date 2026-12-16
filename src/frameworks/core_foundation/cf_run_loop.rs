@@ -15,7 +15,6 @@ use crate::frameworks::core_foundation::cf_allocator::{kCFAllocatorDefault, CFAl
 use crate::frameworks::core_foundation::time::{CFAbsoluteTime, CFTimeInterval};
 use crate::frameworks::core_foundation::{CFIndex, CFRelease, CFRetain, CFTypeRef};
 use crate::frameworks::foundation::ns_run_loop;
-use crate::frameworks::foundation::ns_run_loop::run_run_loop_single_iteration;
 use crate::frameworks::foundation::ns_string;
 use crate::mem::{MutPtr, MutVoidPtr, SafeRead};
 use crate::objc::{
@@ -252,33 +251,36 @@ fn CFRunLoopRunInMode(
         log_dbg!("CFRunLoopRunInMode: unknown mode, treating as default mode");
     }
     let current = CFRunLoopGetCurrent(env);
-    if seconds == 0.0 {
-        run_run_loop_single_iteration(env, current);
+    let mode = ns_string::to_rust_string(env, mode).into_owned();
+    let limit = if seconds > 0.0 {
+        let date: id = msg_class![env; NSDate dateWithTimeIntervalSinceNow:seconds];
+        Some(msg![env; date timeIntervalSince1970])
     } else {
-        let limit: id = msg_class![env; NSDate dateWithTimeIntervalSinceNow:seconds];
-        let _: () = msg![env; current runUntilDate:limit];
+        None
+    };
+    let host = env.objc.borrow_mut::<ns_run_loop::NSRunLoopHostObject>(current);
+    let previous = host.current_mode.replace(mode);
+    let stopped = ns_run_loop::run_run_loop(env, current, limit.is_none(), limit);
+    env.objc.borrow_mut::<ns_run_loop::NSRunLoopHostObject>(current).current_mode = previous;
+    if stopped {
+        kCFRunLoopRunStopped
+    } else {
+        kCFRunLoopRunTimedOut
     }
-    kCFRunLoopRunFinished
 }
 
 fn CFRunLoopStop(env: &mut Environment, rl: CFRunLoopRef) {
     if rl.is_null() {
         return;
     }
-    // An SDK stopping the main run loop ends `UIApplicationMain` and the whole
-    // app, which is indistinguishable from a crash. Apps whose dead ad or
-    // analytics backends trip this on every launch can opt out
-    // (--ignore-main-runloop-stop): the request then simply times out and the
-    // game keeps running.
-    if env.options.ignore_main_runloop_stop && env.current_thread == 0 {
-        log_once!(
-            "CFRunLoopStop on the main run loop ignored (--ignore-main-runloop-stop)"
-        );
+    let host = env.objc.borrow_mut::<ns_run_loop::NSRunLoopHostObject>(rl);
+    if env.options.ignore_main_runloop_stop && host.owner_thread == 0 {
         return;
     }
-    env.objc
-        .borrow_mut::<crate::frameworks::foundation::ns_run_loop::NSRunLoopHostObject>(rl)
-        .stopped = true;
+    if host.activations.stop() {
+        log_once!("CFRunLoopStop: ending active invocation on thread {}", host.owner_thread);
+        CFRunLoopWakeUp(env, rl);
+    }
 }
 
 fn CFRunLoopWakeUp(env: &mut Environment, rl: CFRunLoopRef) {

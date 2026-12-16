@@ -1,0 +1,65 @@
+name: Launch diagnostics
+
+on:
+  push:
+    branches: ["fix/launch-568*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: launch568-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    env:
+      CFLAGS: -std=gnu17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: |
+          sudo apt-get install -y xvfb xauth xdotool x11-utils imagemagick
+          curl -fL --retry 3 https://archive.org/download/F1_2010_Game__1.0.4_ios_4.0/F1_2010_Game__1.0.4_ios_4.0.ipa -o game.ipa
+          echo "f1724b9f9196517121477a213c0e1649  game.ipa" | md5sum -c
+      - run: cargo build --release --locked
+        env:
+          RUSTFLAGS: "-C link-arg=-latomic"
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emu
+      - run: |
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots --step 5:- --step 12:- --step 12:- --step 10:- --final-wait 15
+        env:
+          ALSOFT_DRIVERS: "null"
+      - if: always()
+        run: tail -40 shots/emulator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch
+          path: shots

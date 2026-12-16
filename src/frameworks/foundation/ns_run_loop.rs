@@ -70,14 +70,33 @@ pub(crate) struct NSRunLoopHostObject {
     /// input, but tracking them keeps ownership correct and lets apps that
     /// attach a port purely to keep `-[NSRunLoop run]` alive work.
     ports: Vec<id>,
-    /// Set by CFRunLoopStop; cleared at the start of the next run.
-    pub(crate) stopped: bool,
+    pub(crate) activations: Activations,
     pub(crate) owner_thread: ThreadId,
     pub(crate) current_mode: Option<String>,
     pub(crate) common_modes: std::collections::HashSet<String>,
     pub(crate) blocks: Vec<(Vec<String>, crate::mem::MutVoidPtr)>,
 }
 impl HostObject for NSRunLoopHostObject {}
+
+// CFRunLoopStop only affects the innermost active invocation.
+// https://developer.apple.com/documentation/corefoundation/cfrunloopstop(_:)
+#[derive(Default)]
+pub(crate) struct Activations(Vec<bool>);
+
+impl Activations {
+    pub(crate) fn stop(&mut self) -> bool {
+        if let Some(flag) = self.0.last_mut() {
+            *flag = true;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn stopped(&self) -> bool {
+        self.0.last() == Some(&true)
+    }
+}
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -396,7 +415,7 @@ pub(crate) fn drain_blocks(env: &mut Environment, run_loop: id) {
 }
 
 pub fn run_run_loop_single_iteration(env: &mut Environment, run_loop: id) {
-    run_run_loop(env, run_loop, /* single_iteration: */ true, None)
+    run_run_loop(env, run_loop, /* single_iteration: */ true, None);
 }
 
 pub fn run_run_loop(
@@ -404,7 +423,8 @@ pub fn run_run_loop(
     run_loop: id,
     single_iteration: bool,
     unix_time_limit: Option<f64>,
-) {
+) -> bool {
+    env.objc.borrow_mut::<NSRunLoopHostObject>(run_loop).activations.0.push(false);
     let inserted_default_mode = env
         .objc
         .borrow::<NSRunLoopHostObject>(run_loop)
@@ -552,23 +572,7 @@ pub fn run_run_loop(
             crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopAfterWaiting,
         );
 
-        if single_iteration {
-            crate::frameworks::core_foundation::cf_run_loop::fire_observers(
-                env,
-                run_loop,
-                crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopExit,
-            );
-            break;
-        }
-
-        // CFRunLoopStop sets this flag to break out of the loop.
-        if env.objc.borrow::<NSRunLoopHostObject>(run_loop).stopped {
-            env.objc.borrow_mut::<NSRunLoopHostObject>(run_loop).stopped = false;
-            crate::frameworks::core_foundation::cf_run_loop::fire_observers(
-                env,
-                run_loop,
-                crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopExit,
-            );
+        if single_iteration || env.objc.borrow::<NSRunLoopHostObject>(run_loop).activations.stopped() {
             break;
         }
 
@@ -586,20 +590,22 @@ pub fn run_run_loop(
                 .unwrap_or_default()
                 .as_secs_f64();
             if now_secs >= limit {
-                crate::frameworks::core_foundation::cf_run_loop::fire_observers(
-                    env,
-                    run_loop,
-                    crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopExit,
-                );
                 break;
             }
         }
     }
+    let stopped = env.objc.borrow::<NSRunLoopHostObject>(run_loop).activations.stopped();
+    crate::frameworks::core_foundation::cf_run_loop::fire_observers(
+        env,
+        run_loop,
+        crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopExit,
+    );
+    let host = env.objc.borrow_mut::<NSRunLoopHostObject>(run_loop);
+    host.activations.0.pop();
     if inserted_default_mode {
-        env.objc
-            .borrow_mut::<NSRunLoopHostObject>(run_loop)
-            .current_mode = None;
+        host.current_mode = None;
     }
+    stopped
 }
 
 /// Helper method for `mainRunLoop` and `currentRunLoop` NSThread class methods
@@ -618,7 +624,7 @@ pub(crate) fn run_loop_for_thread(env: &mut Environment, this: Class, thread_id:
             sources: Vec::new(),
             observers: Vec::new(),
             ports: Vec::new(),
-            stopped: false,
+            activations: Activations::default(),
             owner_thread: thread_id,
             current_mode: None,
             common_modes: Default::default(),
