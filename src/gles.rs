@@ -197,6 +197,9 @@ impl GLESContext for LoggingGLESContext {
 }
 
 impl<'a> GLES for LoggingGLES<'a> {
+    fn supports_separate_framebuffer_bindings(&self) -> bool {
+        self.inner.supports_separate_framebuffer_bindings()
+    }
     fn supports_map_buffer_range(&self) -> bool {
         self.inner.supports_map_buffer_range()
     }

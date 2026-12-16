@@ -2273,6 +2273,45 @@ mod presentation_buffer_tests {
         }
     }
 
+    // All five window sample points are outside the 320x480 guest FBO.
+    // A real black window must still fail even if the guest FBO is bright.
+    #[test]
+    fn probe_reads_the_window_and_restores_the_guest_read_target() {
+        struct Probe {
+            read: GLuint,
+            window: GLuint,
+            brightness: u8,
+        }
+        #[allow(non_snake_case)]
+        impl GLES for Probe {
+            fn supports_separate_framebuffer_bindings(&self) -> bool { true }
+            unsafe fn GetIntegerv(&mut self, name: GLenum, out: *mut GLint) {
+                assert_eq!(name, 0x8caa);
+                *out = self.read as GLint;
+            }
+            unsafe fn BindFramebufferOES(&mut self, target: GLenum, id: GLuint) {
+                assert_eq!(target, 0x8ca8);
+                self.read = id;
+            }
+            unsafe fn GetError(&mut self) -> GLenum { 0 }
+            unsafe fn ReadPixels(
+                &mut self, _x: GLint, y: GLint, w: GLsizei, h: GLsizei,
+                _format: GLenum, _ty: GLenum, pixels: *mut GLvoid,
+            ) {
+                assert_eq!((w, h), (1, 1));
+                assert!(y >= 480);
+                assert_eq!(self.read, self.window);
+                *pixels.cast::<u8>() = self.brightness;
+            }
+        }
+        for (window, brightness) in [(0, 253), (7, 0)] {
+            let mut gl = Probe { read: 10, window, brightness };
+            let result = unsafe { probe_window_max(&mut gl, (0, 312, 1080, 1620), window) };
+            assert_eq!(result, brightness);
+            assert_eq!(gl.read, 10);
+        }
+    }
+
     // The read framebuffer can be multisampled even when the draw framebuffer
     // contains the drawable. The presenter must select the drawable for reads
     // and preserve both independent bindings.
@@ -2928,7 +2967,7 @@ unsafe fn present_renderbuffer_es2(
     // producing a black window while the source frame has content, mark the
     // GPU path as broken so the next frames present through readback.
     if let Some(source_max) = probe_source_max {
-        probe_direct_present(gles, viewport, source_max);
+        probe_direct_present(gles, viewport, source_max, window_framebuffer);
     }
 
     // Cheat Engine-style trainer overlay (floating button + panel), drawn
@@ -3156,9 +3195,8 @@ unsafe fn drain_gl_errors(gles: &mut dyn GLES) -> bool {
 // repeatedly has content while the window stays black, the GPU path is
 // considered broken and the session switches to readback.
 //
-// Only native ES 1.1 backends are probed (the desktop GL fallback and the ES
-// 2.0 shader presenter never used readback), and only while the decision is
-// pending, so the probe costs nothing in steady state.
+// Both native ES 1.1 and the shader presenter probe only while the decision
+// is pending, so the check costs nothing in steady state.
 
 /// Frames on which the source was too dark to draw a conclusion do count, so
 /// the probe can't run forever on a game with a long black loading screen.
@@ -3245,19 +3283,44 @@ unsafe fn probe_max_channel(
     max
 }
 
-/// Second half of the detector: called after the present quad was drawn into
-/// the window (framebuffer 0 bound), with the source sample from before.
+/// The present quad targets DRAW_FRAMEBUFFER. With separate bindings,
+/// ReadPixels would still sample the guest FBO at window coordinates,
+/// often entirely outside the smaller guest image on a phone.
+/// https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glBindFramebuffer.xhtml
+unsafe fn probe_window_max(
+    gles: &mut dyn GLES,
+    viewport: (u32, u32, u32, u32),
+    window_framebuffer: GLuint,
+) -> u8 {
+    let (read, binding, draw) = presentation_framebuffer_targets(gles);
+    let saved = if read != draw {
+        let old = get_int(gles, binding) as GLuint;
+        gles.BindFramebufferOES(read, window_framebuffer);
+        Some(old)
+    } else {
+        // Binding the window for drawing already selected it for reads.
+        None
+    };
+    let (x, y, w, h) = viewport;
+    let max = probe_max_channel(gles, x as GLint, y as GLint, w as GLint, h as GLint);
+    if let Some(old) = saved {
+        gles.BindFramebufferOES(read, old);
+    }
+    max
+}
+
+/// Compare the presented window with the source sampled before the draw.
 unsafe fn probe_direct_present(
     gles: &mut dyn GLES,
     viewport: (u32, u32, u32, u32),
     source_max: u8,
+    window_framebuffer: GLuint,
 ) {
     if source_max < DIRECT_PRESENT_PROBE_CONTENT_THRESHOLD {
         // Nothing (bright enough) to compare against; try again later.
         return;
     }
-    let (vx, vy, vw, vh) = viewport;
-    let window_max = probe_max_channel(gles, vx as GLint, vy as GLint, vw as GLint, vh as GLint);
+    let window_max = probe_window_max(gles, viewport, window_framebuffer);
     let (failures, successes) = if window_max <= DIRECT_PRESENT_PROBE_BLACK_THRESHOLD {
         (
             DIRECT_PRESENT_PROBE_FAILURES.fetch_add(1, Ordering::Relaxed) + 1,
@@ -4407,7 +4470,7 @@ unsafe fn present_renderbuffer(
     // Black-frame detector, part 2: compare what ended up in the window
     // with what the source looked like.
     if let Some(source_max) = probe_source_max {
-        probe_direct_present(gles, viewport, source_max);
+        probe_direct_present(gles, viewport, source_max, options.window_framebuffer);
     }
 
     // PERF: the present texture is cached across frames
