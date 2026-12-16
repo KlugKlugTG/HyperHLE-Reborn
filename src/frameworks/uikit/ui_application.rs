@@ -1075,7 +1075,13 @@ pub(super) fn UIApplicationMain(
     super::ui_device::publish_initial_orientation(env);
     super::orientation_diagnostics::did_finish_launching(env);
     let run_loop: id = msg_class![env; NSRunLoop mainRunLoop];
-    let _: () = msg![env; run_loop run];
+    // UIApplicationMain owns the event loop for the process lifetime.
+    // CFRunLoopStop ends one activation, not the application. Explicit
+    // termination still unwinds through the environment's exit path.
+    // https://developer.apple.com/documentation/uikit/uiapplicationmain(_:_:_:_:)
+    loop {
+        () = msg![env; run_loop run];
+    }
 }
 
 /// Dispatches `applicationWillResignActive:` and posts

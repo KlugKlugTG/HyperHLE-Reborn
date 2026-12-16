@@ -26,7 +26,7 @@ use crate::frameworks::foundation::ns_array;
 use crate::frameworks::foundation::ns_dictionary::dict_from_keys_and_objects;
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::mem::MutPtr;
-use crate::objc::{id, msg_class};
+use crate::objc::{id, msg, msg_class, nil};
 use crate::Environment;
 
 fn CFReadStreamCreateForHTTPRequest(env: &mut Environment, _alloc: u32, _request: u32) -> u32 {
@@ -58,7 +58,9 @@ fn CFReadStreamOpen(env: &mut Environment, stream: u32) -> bool {
 }
 
 fn CFReadStreamHasBytesAvailable(env: &mut Environment, stream: u32) -> bool {
-    crate::frameworks::core_foundation::cf_stream::cf_network_read_stream_has_bytes_available(env, stream)
+    crate::frameworks::core_foundation::cf_stream::cf_network_read_stream_has_bytes_available(
+        env, stream,
+    )
 }
 
 fn CFReadStreamRead(
@@ -179,7 +181,57 @@ fn CFNetworkCopyProxiesForURL(
     ns_array::from_vec(env, vec![direct])
 }
 
+// There is no JavaScript interpreter in the offline network backend.
+// Recognize an unconditional direct connection only. Never treat a
+// conditional or unsupported proxy policy as permission to go direct.
+fn direct_pac(script: &str) -> bool {
+    let Some(function) = script.trim().strip_prefix("function") else {
+        return false;
+    };
+    let Some(args) = function.trim_start().strip_prefix("FindProxyForURL") else {
+        return false;
+    };
+    let Some((params, body)) = args.trim().split_once('{') else {
+        return false;
+    };
+    let Some(statement) = body.trim().strip_suffix('}') else {
+        return false;
+    };
+    matches!(params.trim(), "(url, host)" | "(url,host)")
+        && matches!(
+            statement.trim().trim_end_matches(';').trim(),
+            "return 'DIRECT'" | "return \"DIRECT\""
+        )
+}
+
+fn CFNetworkCopyProxiesForAutoConfigurationScript(
+    env: &mut Environment,
+    script: id,
+    url: id,
+    error: MutPtr<id>,
+) -> CFArrayRef {
+    if script != nil
+        && url != nil
+        && direct_pac(&crate::frameworks::foundation::ns_string::to_rust_string(
+            env, script,
+        ))
+    {
+        if !error.is_null() {
+            env.mem.write(error, nil);
+        }
+        return CFNetworkCopyProxiesForURL(env, url, nil);
+    }
+    if !error.is_null() {
+        let domain = get_static_str(env, "kCFErrorDomainCFNetwork");
+        let object: id = msg_class![env; NSError alloc];
+        let object: id = msg![env; object initWithDomain:domain code:308i32 userInfo:nil];
+        env.mem.write(error, object);
+    }
+    nil
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFNetworkCopyProxiesForAutoConfigurationScript(_, _, _)),
     export_c_func!(CFReadStreamCreateForHTTPRequest(_, _)),
     export_c_func!(CFReadStreamCreateForStreamedHTTPRequest(_, _, _)),
     // Other CFReadStream* helpers are exported from
@@ -450,7 +502,7 @@ pub const CONSTANTS: ConstantExports = &[
     // CFStream error-domain identifiers (also exposed by CoreServices).
     (
         "_kCFStreamErrorDomainHTTP",
-        HostConstant::NSString("kCFStreamErrorDomainHTTP"),
+        HostConstant::Custom(|env| env.mem.alloc_and_write(4i32).cast().cast_const()),
     ),
     (
         "_kCFStreamErrorDomainSSL",
@@ -514,3 +566,16 @@ pub const CONSTANTS: ConstantExports = &[
         HostConstant::NSString("ProxyAutoConfigURLString"),
     ),
 ];
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn conditional_proxy_policy_is_not_direct() {
+        assert!(super::direct_pac(
+            "function FindProxyForURL(url, host) { return 'DIRECT'; }"
+        ));
+        assert!(!super::direct_pac(
+            "function FindProxyForURL(url, host) { if (ok) return 'DIRECT'; return 'PROXY p:80'; }"
+        ));
+    }
+}

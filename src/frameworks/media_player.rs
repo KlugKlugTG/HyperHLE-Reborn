@@ -44,6 +44,9 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 #[derive(Default)]
 pub struct State {
     movie_player: movie_player::State,
+    system_player: Option<crate::objc::id>,
+    application_player: Option<crate::objc::id>,
+    library: Option<crate::objc::id>,
 }
 
 /// For use by `NSRunLoop`: check media players' status, send notifications if
