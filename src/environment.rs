@@ -876,6 +876,7 @@ impl Environment {
         let mut objc = objc::ObjC::new();
 
         let mut dyld = dyld::Dyld::new();
+        dyld.require_atomic_host_calls = options.zero_stack_after_guest_to_host_call.is_some();
         dyld.do_initial_linking(
             &bundle,
             &bins,

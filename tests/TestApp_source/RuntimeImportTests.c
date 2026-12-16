@@ -36,17 +36,26 @@ static int test_system_imports(void) {
   // TestApp may load libgcc, whose opaque context is different from the
   // host SjLj context. A Rust test exercises the host accessors directly.
 
-  // Verify the four double arguments and the implicit result pointer.
-  typedef struct { double re, im; } Pair;
-  typedef Pair (*Binary)(double, double, double, double);
-  Binary mul = dlsym(RTLD_DEFAULT, "__muldc3");
-  Binary div_complex = dlsym(RTLD_DEFAULT, "__divdc3");
-  if (!mul || !div_complex)
-    return -22;
-  Pair x = mul(3, 4, 1, -2);
-  Pair y = div_complex(3, 4, 1, -2);
-  if (x.re != 11 || x.im != -2 || y.re != -1 || y.im != 2)
-    return -23;
+  // The compiler builtins return C complex values in registers on Darwin
+  // ARM. Exercise both the guest libgcc and the libSystem implementation.
+  // https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/builtins/muldc3.c
+  typedef double _Complex (*Binary)(double, double, double, double);
+  void *system = dlopen("/usr/lib/libSystem.B.dylib", RTLD_LAZY);
+  if (!system)
+    return -24;
+  void *handles[] = {RTLD_DEFAULT, system};
+  for (size_t i = 0; i < sizeof(handles) / sizeof(*handles); ++i) {
+    Binary mul = dlsym(handles[i], "__muldc3");
+    Binary div_complex = dlsym(handles[i], "__divdc3");
+    if (!mul || !div_complex)
+      return -22;
+    double _Complex x = mul(3, 4, 1, -2);
+    double _Complex y = div_complex(3, 4, 1, -2);
+    if (__real__ x != 11 || __imag__ x != -2 ||
+        __real__ y != -1 || __imag__ y != 2)
+      return -23;
+  }
+  dlclose(system);
   return 0;
 }
 

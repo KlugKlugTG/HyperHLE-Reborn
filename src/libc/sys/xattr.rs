@@ -33,9 +33,7 @@ use crate::libc::errno::{
     set_errno, E2BIG, EACCES, EBADF, EEXIST, EFAULT, EINVAL, ENAMETOOLONG, ENOATTR, ENOENT,
     ENOTDIR, ENOTSUP, ERANGE,
 };
-use crate::libc::posix_io::{
-    resolve_existing_guest_path, FileDescriptor, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO,
-};
+use crate::libc::posix_io::{resolve_existing_guest_path, FileDescriptor};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr};
 use crate::Environment;
 use std::collections::{BTreeMap, HashMap};
@@ -236,12 +234,10 @@ pub(crate) fn copy_fd_attributes(
 
 /// Resolve an open file descriptor for an extended-attribute call.
 fn resolve_fd(env: &Environment, fd: FileDescriptor) -> Result<String, i32> {
-    if matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO) {
-        // Character devices have no extended attributes.
-        return Err(ENOTSUP);
-    }
+    // Standard descriptor numbers can be reused after close or dup2.
+    // Inspect the current file, not the descriptor's original purpose.
     let Some(path) = env.libc_state.posix_io.path_for_fd(fd) else {
-        // A socket or a pipe: open, but not a file system object.
+        // Consoles, sockets and pipes have no backing path.
         return Err(if env.libc_state.posix_io.is_fd_open(fd) {
             ENOTSUP
         } else {
@@ -705,12 +701,22 @@ mod tests {
         assert_eq!(listxattr(&mut env, path, buf, 64, XATTR_CREATE), -1);
         assert_eq!(get_errno(&mut env), EINVAL);
 
+        use crate::libc::posix_io::{close, open_direct, O_RDONLY, STDOUT_FILENO};
+
         // Descriptor variants: a character device has no attributes, and a
         // descriptor that was never opened is EBADF.
         assert_eq!(flistxattr(&mut env, STDOUT_FILENO, buf, 64, 0), -1);
         assert_eq!(get_errno(&mut env), ENOTSUP);
         assert_eq!(flistxattr(&mut env, 42, buf, 64, 0), -1);
         assert_eq!(get_errno(&mut env), EBADF);
+
+        assert_eq!(close(&mut env, STDOUT_FILENO), 0);
+        assert_eq!(flistxattr(&mut env, STDOUT_FILENO, buf, 64, 0), -1);
+        assert_eq!(get_errno(&mut env), EBADF);
+        let reopened = open_direct(&mut env, path, O_RDONLY);
+        assert_eq!(reopened, STDOUT_FILENO);
+        assert_eq!(flistxattr(&mut env, reopened, buf, 64, 0), 0);
+        assert_eq!(close(&mut env, reopened), 0);
 
         // Nothing can be attached to a read-only part of the file system.
         assert_eq!(setxattr(&mut env, dev, name, value.cast_const(), 4, 0, 0), -1);

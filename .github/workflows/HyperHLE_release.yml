@@ -408,8 +408,15 @@ jobs:
         # the `bundled` SDL2 build), so the development headers for the audio,
         # video and input backends they detect must be available.
         run: |
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+          # These packages all come from Ubuntu. An unrelated third-party
+          # repository on the hosted runner can reject index requests.
+          sources=()
+          if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
+            sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources
+                     -o Dir::Etc::sourceparts=-)
+          fi
+          sudo apt-get "${sources[@]}" update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get "${sources[@]}" install -y -qq \
             build-essential \
             pkg-config \
             libasound2-dev \
