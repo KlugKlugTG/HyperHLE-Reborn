@@ -2351,6 +2351,39 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 @end
 
+// Legacy transition container. Like transitionFromView:toView: above,
+// perform the hierarchy change synchronously without a visual effect.
+// https://github.com/MP0w/iOS-Headers/blob/master/iOS6.0/Frameworks/UIKit/UITransitionView.h
+@implementation UITransitionView: UIView
+
+- (bool)transition:(i32)kind toView:(id)to {
+    let from: id = env.objc.borrow::<UIViewHostObject>(this)
+        .subviews.last().copied().unwrap_or(nil);
+    msg![env; this transition:kind fromView:from toView:to]
+}
+
+- (bool)transition:(i32)kind fromView:(id)from toView:(id)to {
+    msg![env; this transition:kind fromView:from toView:to removeFromView:true]
+}
+
+- (bool)transition:(i32)_kind fromView:(id)from toView:(id)to removeFromView:(bool)remove {
+    if from != to {
+        if to != nil {
+            () = msg![env; this addSubview:to];
+        }
+        if remove && from != nil {
+            () = msg![env; from removeFromSuperview];
+        }
+    }
+    true
+}
+
+- (f64)durationForTransition:(i32)_kind {
+    0.0
+}
+
+@end
+
 };
 
 // MARK: - Block-invocation helpers

@@ -270,6 +270,13 @@ impl TranslatorState {
     // driver has no corresponding state and rejects these ES1 query names.
     fn fixed_function_limit(&self, pname: GLenum) -> Option<GLint> {
         let count = match pname {
+            // ES 1.1 minimum capacities, including the current matrix.
+            // https://github.com/google/angle/blob/main/src/libANGLE/Caps.cpp
+            es1::MAX_MODELVIEW_STACK_DEPTH => 16,
+            es1::MAX_PROJECTION_STACK_DEPTH | es1::MAX_TEXTURE_STACK_DEPTH => 2,
+            es1::MODELVIEW_STACK_DEPTH => self.modelview.stack.len() + 1,
+            es1::PROJECTION_STACK_DEPTH => self.projection.stack.len() + 1,
+            es1::TEXTURE_STACK_DEPTH => self.texture[self.active_texture].stack.len() + 1,
             es1::MAX_TEXTURE_UNITS => self.texture.len(),
             es1::MAX_LIGHTS => self.lights.len(),
             es1::MAX_CLIP_PLANES => self.clip_planes.len(),
@@ -4406,6 +4413,12 @@ mod tests {
         // Each query returns one scalar, including when requested as GLfixed.
         // https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glGet.xml
         for (pname, expected) in [
+            (es1::MAX_MODELVIEW_STACK_DEPTH, 16),
+            (es1::MAX_PROJECTION_STACK_DEPTH, 2),
+            (es1::MAX_TEXTURE_STACK_DEPTH, 2),
+            (es1::MODELVIEW_STACK_DEPTH, 1),
+            (es1::PROJECTION_STACK_DEPTH, 1),
+            (es1::TEXTURE_STACK_DEPTH, 1),
             (es1::MAX_TEXTURE_UNITS, 4),
             (es1::MAX_LIGHTS, 8),
             (es1::MAX_CLIP_PLANES, 6),

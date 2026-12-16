@@ -38,14 +38,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)defaultMediaLibrary {
-    // Return a singleton. On real iOS this is a shared instance that
-    // represents the iPod/Music library on the device.
-    // We create a new instance each time but this is harmless — the app
-    // just gets an empty library and its queries return empty results.
-    let obj: id = msg_class![env; MPMediaLibrary alloc];
-    let obj: id = msg![env; obj init];
-    // Autorelease so caller gets +0 (class method convention)
-    crate::objc::autorelease(env, obj)
+    if let Some(library) = env.framework_state.media_player.library {
+        return library;
+    }
+    let library: id = msg_class![env; MPMediaLibrary alloc];
+    let library: id = msg![env; library init];
+    env.framework_state.media_player.library = Some(library);
+    library
 }
 
 // MPMediaLibrary instance methods that apps may call:

@@ -190,6 +190,40 @@ int test_AVPlayerItem_preparation(void) {
   return result;
 }
 
+// NSDecimal.h on 32-bit iOS. Exercise the structure return, by-value
+// argument and in-place rounding through the guest ABI.
+typedef struct {
+  uint32_t flags;
+  uint16_t limbs[8];
+} GuestDecimal;
+
+@interface NSNumber (DecimalProbe)
++ (id)decimalNumberWithString:(NSString *)value;
++ (id)decimalNumberWithDecimal:(GuestDecimal)value;
+- (GuestDecimal)decimalValue;
+@end
+
+static int test_decimal_round_trip(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  Class cls = objc_getClass("NSDecimalNumber");
+  void (*roundDecimal)(GuestDecimal *, const GuestDecimal *, int, unsigned) =
+      dlsym(RTLD_DEFAULT, "NSDecimalRound");
+  NSString *(*stringDecimal)(const GuestDecimal *, id) =
+      dlsym(RTLD_DEFAULT, "NSDecimalString");
+  int result = -1;
+  if (cls && roundDecimal && stringDecimal) {
+    NSNumber *number = [cls decimalNumberWithString:@"123456789012345678.125"];
+    GuestDecimal decimal = [number decimalValue];
+    roundDecimal(&decimal, &decimal, 2, 3);
+    NSNumber *copy = [cls decimalNumberWithDecimal:decimal];
+    if ([stringDecimal(&decimal, nil) isEqual:@"123456789012345678.12"] &&
+        [[copy stringValue] isEqual:@"123456789012345678.12"])
+      result = 0;
+  }
+  [pool drain];
+  return result;
+}
+
 @interface ApplicationStorageProbe : UIApplication {
 @public
   void *engine;
@@ -350,13 +384,27 @@ int test_UINib_top_level_objects_exclude_proxies(void) {
 @end
 @interface UIWindow (NibWindowTest)
 - (BOOL)isKeyWindow;
+- (void)makeKeyWindow;
+- (void)becomeKeyWindow;
+- (void)resignKeyWindow;
 @end
 
+static int windowBecameKey, windowResignedKey;
 static int nibWindowAwakes;
 static int nibWindowAwakeVisible;
 @interface NibWindowProbe : UIWindow
 @end
 @implementation NibWindowProbe
+- (void)becomeKeyWindow {
+  [super becomeKeyWindow];
+  if ([self isKeyWindow])
+    windowBecameKey++;
+}
+- (void)resignKeyWindow {
+  [super resignKeyWindow];
+  if (![self isKeyWindow])
+    windowResignedKey++;
+}
 - (void)awakeFromNib {
   nibWindowAwakes++;
   if (![self isHidden] || [self isKeyWindow])
@@ -370,6 +418,7 @@ static int nibWindowAwakeVisible;
 int test_UINib_visible_windows_become_key(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
   NSObject *owner = [NSObject new];
+  windowBecameKey = windowResignedKey = 0;
   nibWindowAwakes = nibWindowAwakeVisible = 0;
   NSArray *objects = [[NSBundle mainBundle] loadNibNamed:@"LaunchWindows" owner:owner options:nil];
   int result = 0;
@@ -386,6 +435,18 @@ int test_UINib_visible_windows_become_key(void) {
       result = -4;
     else if (nibWindowAwakes != 2 || nibWindowAwakeVisible != 0)
       result = -5;
+    else {
+      // https://developer.apple.com/documentation/uikit/uiwindow/resignkey()
+      [visible makeKeyWindow];
+      if (windowBecameKey != 1 || windowResignedKey != 0)
+        result = -6;
+      [hidden setHidden:NO];
+      [hidden makeKeyWindow];
+      if (windowBecameKey != 2 || windowResignedKey != 1)
+        result = -7;
+      [visible makeKeyWindow];
+      [hidden setHidden:YES];
+    }
   }
   [owner release];
   [pool drain];
@@ -1172,7 +1233,12 @@ int test_performSelectorOnMainThread_mainThreadDeferred(void) {
 
 int test_UIApplication_canOpenURL_own_registered_scheme(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  UIApplication **slot = dlsym(RTLD_DEFAULT, "UIApp");
   UIApplication *application = [[UIApplication alloc] init];
+  if (!slot || *slot != application || [UIApplication sharedApplication] != application) {
+    [pool drain];
+    return -4;
+  }
   NSURL *registered = [NSURL URLWithString:@"HYPERHLE-TEST://callback"];
   NSURL *unregistered =
       [NSURL URLWithString:@"hyperhle-unregistered://callback"];
@@ -8616,6 +8682,64 @@ static int test_pipe_blocking_read(void) {
 // FUNC_DEF table, so they have to be declared before it, like they were
 // before the revert.
 
+// The 3.0 SDK stubs omit several CFRunLoopSource symbols. Resolve them as
+// older apps do when supporting multiple OS versions.
+// https://developer.apple.com/documentation/corefoundation/cfrunloopstop(_:)
+struct NestedLoopProbe {
+  void *source;
+  void (*signal)(void *);
+  void (*stop)(CFRunLoopRef);
+  int (*run)(CFStringRef, double, Boolean);
+  int calls, inner;
+};
+
+static void nested_loop_perform(void *info) {
+  struct NestedLoopProbe *probe = info;
+  if (++probe->calls == 1) {
+    probe->signal(probe->source);
+    probe->inner = probe->run(CFSTR("NestedProbe"), 0, false);
+  } else {
+    probe->stop(CFRunLoopGetCurrent());
+  }
+}
+
+int test_CFRunLoop_nested_stop(void) {
+  struct NestedLoopProbe probe = {0};
+  probe.signal = dlsym(RTLD_DEFAULT, "CFRunLoopSourceSignal");
+  probe.stop = dlsym(RTLD_DEFAULT, "CFRunLoopStop");
+  probe.run = dlsym(RTLD_DEFAULT, "CFRunLoopRunInMode");
+  void *(*create)(CFAllocatorRef, CFIndex, void *) =
+      dlsym(RTLD_DEFAULT, "CFRunLoopSourceCreate");
+  void (*add)(CFRunLoopRef, void *, CFStringRef) =
+      dlsym(RTLD_DEFAULT, "CFRunLoopAddSource");
+  void (*removeSource)(CFRunLoopRef, void *, CFStringRef) =
+      dlsym(RTLD_DEFAULT, "CFRunLoopRemoveSource");
+  if (!create || !add || !removeSource || !probe.signal || !probe.stop ||
+      !probe.run)
+    return -1;
+  // Version zero CFRunLoopSourceContext, with no ownership callbacks.
+  struct {
+    CFIndex version;
+    void *info;
+    void *callbacks[7];
+    void (*perform)(void *);
+  } context = {0, &probe, {0}, nested_loop_perform};
+  probe.source = create(NULL, 0, &context);
+  if (!probe.source)
+    return -2;
+  CFRunLoopRef loop = CFRunLoopGetCurrent();
+  CFStringRef mode = CFSTR("NestedProbe");
+  add(loop, probe.source, mode);
+  probe.signal(probe.source);
+  int outer = probe.run(mode, 0, true);
+  int next = probe.run(mode, 0, false);
+  removeSource(loop, probe.source, mode);
+  CFRelease(probe.source);
+  // The inner activation stopped, the outer handled its source, and
+  // the next zero-duration poll timed out.
+  return probe.calls == 2 && probe.inner == 2 && outer == 4 && next == 3 ? 0 : -3;
+}
+
 int test_CFRunLoopTimerCreate_callout(void);
 int test_libxml_xpath_public_structs(void);
 int test_libxml_xpath_scalar_layouts(void);
@@ -8925,6 +9049,7 @@ struct {
     FUNC_DEF(test_CFStringFind),
     FUNC_DEF(test_strcspn),
     FUNC_DEF(test_mbstowcs),
+    FUNC_DEF(test_decimal_round_trip),
     FUNC_DEF(test_UIApplication_subclass_storage),
     FUNC_DEF(test_AVPlayerItem_preparation),
     FUNC_DEF(test_UITextField_return_in_alert),
@@ -9061,6 +9186,7 @@ struct {
     XFUNC_DEF(test_CFRunLoopTimerCreate_callout),
     XFUNC_DEF(test_CFRunLoopTimerSetNextFireDate_NSTimer),
     FUNC_DEF(test_CFRunLoopContainsTimer),
+    FUNC_DEF(test_CFRunLoop_nested_stop),
     FUNC_DEF(test_CFURLCreatePropertyFromResource),
     FUNC_DEF(test_stat_inode_identifies_file),
     FUNC_DEF(test_sandbox_file_permissions),

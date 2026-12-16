@@ -32,11 +32,12 @@ const NSCalculationDivideByZero: NSCalculationError = 4;
 
 // MARK: - Host object
 
-/// We store the value as an `f64` for simplicity.  Full BCD decimal storage
-/// is not needed for the game use-cases touchHLE targets.
+/// Preserve decimal inputs exactly for formatting and rounding. Existing
+/// arithmetic operations still use the floating-point approximation.
 #[derive(Default)]
 struct NSDecimalNumberHostObject {
     value: f64,
+    exact: Option<NSDecimal>,
 }
 impl HostObject for NSDecimalNumberHostObject {}
 
@@ -64,7 +65,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation NSDecimalNumber: NSNumber
 
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(NSDecimalNumberHostObject { value: 0.0 });
+    let host_object = Box::new(NSDecimalNumberHostObject::default());
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
@@ -120,10 +121,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)decimalNumberWithDecimal:(NSDecimal)decimal {
-    // NSDecimal is passed by pointer in the C API but as a value in ObjC.
-    // We receive it as a raw bytes blob via the host; treat as f64.
     let new: id = msg![env; this alloc];
-    env.objc.borrow_mut::<NSDecimalNumberHostObject>(new).value = decimal as f64;
+    let new: id = msg![env; new initWithDecimal:decimal];
     autorelease(env, new)
 }
 
@@ -143,9 +142,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         return nil;
     }
     let s = to_rust_string(env, string).into_owned();
-    let value = s.trim().parse::<f64>().unwrap_or(0.0);
-    env.objc.borrow_mut::<NSDecimalNumberHostObject>(this).value = value;
-    this
+    let decimal = NSDecimal::parse(&s);
+    msg![env; this initWithDecimal:decimal]
 }
 
 - (id)initWithString:(id)string locale:(id)_locale {
@@ -153,7 +151,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithDecimal:(NSDecimal)decimal {
-    env.objc.borrow_mut::<NSDecimalNumberHostObject>(this).value = decimal as f64;
+    let host = env.objc.borrow_mut::<NSDecimalNumberHostObject>(this);
+    host.exact = Some(decimal);
+    host.value = decimal.string(".").parse().unwrap_or(f64::NAN);
     this
 }
 
@@ -298,11 +298,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MARK: - Rounding
 
-- (id)decimalNumberByRoundingAccordingToBehavior:(id)_behavior {
-    // Round to nearest integer as a safe default.
-    let a = env.objc.borrow::<NSDecimalNumberHostObject>(this).value;
-    let result = decimal_from_f64(env, a.round());
-    autorelease(env, result)
+- (id)decimalNumberByRoundingAccordingToBehavior:(id)behavior {
+    let behavior: id = if behavior == nil {
+        msg_class![env; NSDecimalNumber defaultBehavior]
+    } else {
+        behavior
+    };
+    let mode: NSRoundingMode = msg![env; behavior roundingMode];
+    let scale: i16 = msg![env; behavior scale];
+    let decimal: NSDecimal = msg![env; this decimalValue];
+    let result = decimal.rounded(i32::from(scale), mode);
+    msg_class![env; NSDecimalNumber decimalNumberWithDecimal:result]
 }
 
 // MARK: - Comparison
@@ -334,8 +340,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Accessors
 
 - (NSDecimal)decimalValue {
-    // NSDecimal is a complex C struct; return value bits as f64.
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as NSDecimal
+    let host = env.objc.borrow::<NSDecimalNumberHostObject>(this);
+    host.exact.unwrap_or_else(|| NSDecimal::parse(&format!("{:e}", host.value)))
 }
 
 - (id)objCType {
@@ -354,12 +360,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)description {
-    let value = env.objc.borrow::<NSDecimalNumberHostObject>(this).value;
-    let s = if value.fract() == 0.0 && value.abs() < 1e15 {
-        format!("{}", value as i64)
-    } else {
-        format!("{}", value)
-    };
+    let decimal: NSDecimal = msg![env; this decimalValue];
+    let s = decimal.string(".");
     let ns = from_rust_string(env, s);
     autorelease(env, ns)
 }
@@ -460,8 +462,162 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
-// MARK: - Type alias (NSDecimal is an opaque struct — we use f64 as a proxy)
-type NSDecimal = f64;
+// NSDecimal.h packs an exponent, length and flags into the first word,
+// followed by eight little-endian 16-bit limbs. Keep the guest layout for
+// both by-value arguments and objc_msgSend_stret.
+// https://developer.apple.com/documentation/foundation/nsdecimal
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C, packed)]
+pub(super) struct NSDecimal([u32; 5]);
+unsafe impl crate::mem::SafeRead for NSDecimal {}
+crate::abi::impl_GuestRet_for_large_struct!(NSDecimal);
+impl crate::abi::GuestArg for NSDecimal {
+    const REG_COUNT: usize = 5;
+    fn from_regs(regs: &[u32]) -> Self {
+        Self(regs[..5].try_into().unwrap())
+    }
+    fn to_regs(self, regs: &mut [u32]) {
+        let words = self.0;
+        regs[..5].copy_from_slice(&words);
+    }
+}
+
+impl NSDecimal {
+    const NAN: Self = Self([1 << 12, 0, 0, 0, 0]);
+    fn new(mut value: u128, mut exponent: i32, negative: bool) -> Self {
+        if value == 0 {
+            return Self([0; 5]);
+        }
+        while value % 10 == 0 && exponent < 127 {
+            value /= 10;
+            exponent += 1;
+        }
+        while exponent > 127 {
+            let Some(next) = value.checked_mul(10) else {
+                return Self::NAN;
+            };
+            value = next;
+            exponent -= 1;
+        }
+        if exponent < -128 {
+            return Self::NAN;
+        }
+        let len = 8 - value.leading_zeros() / 16;
+        let flags = (exponent as u8 as u32) | len << 8 | (negative as u32) << 12 | 1 << 13;
+        Self([flags, value as u32, (value >> 32) as u32, (value >> 64) as u32, (value >> 96) as u32])
+    }
+
+    fn parts(self) -> Option<(u128, i32, bool)> {
+        let [header, a, b, c, d] = self.0;
+        let len = (header >> 8) & 15;
+        let negative = header & (1 << 12) != 0;
+        if len > 8 || (len == 0 && negative) {
+            return None;
+        }
+        let raw = a as u128 | (b as u128) << 32 | (c as u128) << 64 | (d as u128) << 96;
+        let value = raw & u128::MAX.checked_shr((8 - len) * 16).unwrap_or(0);
+        Some((value, header as i8 as i32, negative))
+    }
+
+    pub(super) fn parse(text: &str) -> Self {
+        let text = text.trim();
+        let negative = text.starts_with('-');
+        let text = text.strip_prefix(['+', '-']).unwrap_or(text);
+        let (mantissa, exp) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+        let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+        let (Ok(exp), Ok(value)) = (exp.parse::<i16>(), format!("{whole}{fraction}").parse::<u128>()) else {
+            return Self::NAN;
+        };
+        Self::new(value, i32::from(exp) - fraction.len() as i32, negative)
+    }
+
+    fn string(self, separator: &str) -> String {
+        let Some((value, exp, negative)) = self.parts() else {
+            return "NaN".into();
+        };
+        if value == 0 {
+            return "0".into();
+        }
+        let mut s = value.to_string();
+        if exp >= 0 {
+            s.push_str(&"0".repeat(exp as usize));
+        } else {
+            let places = (-exp) as usize;
+            if places >= s.len() {
+                s = format!("{:0>width$}", s, width = places + 1);
+            }
+            s.insert_str(s.len() - places, separator);
+        }
+        if negative {
+            s.insert(0, '-');
+        }
+        s
+    }
+
+    fn rounded(self, scale: i32, mode: NSRoundingMode) -> Self {
+        let Some((value, exponent, negative)) = self.parts() else {
+            return self;
+        };
+        let places = -i64::from(scale) - i64::from(exponent);
+        if places <= 0 || value == 0 {
+            return self;
+        }
+        let (quotient, remainder, half) = match 10u128.checked_pow(places as u32) {
+            Some(divisor) => (value / divisor, value % divisor, divisor / 2),
+            None => (0, value, u128::MAX),
+        };
+        let increment = match mode {
+            NSRoundDown => negative && remainder != 0,
+            NSRoundUp => !negative && remainder != 0,
+            NSRoundBankers => remainder > half || (remainder == half && quotient % 2 == 1),
+            _ => remainder >= half,
+        };
+        Self::new(quotient + increment as u128, scale.saturating_neg(), negative)
+    }
+}
+
+fn NSDecimalRound(env: &mut crate::Environment, result: crate::mem::MutPtr<NSDecimal>, number: crate::mem::ConstPtr<NSDecimal>, scale: NSInteger, mode: NSRoundingMode) {
+    let rounded = env.mem.read(number).rounded(scale, mode);
+    env.mem.write(result, rounded);
+}
+
+fn NSDecimalString(env: &mut crate::Environment, number: crate::mem::ConstPtr<NSDecimal>, locale: id) -> id {
+    let decimal = env.mem.read(number);
+    let key = ns_string::get_static_str(env, "NSLocaleDecimalSeparator");
+    let separator: id = msg![env; locale objectForKey:key];
+    let text = if separator == nil {
+        decimal.string(".")
+    } else {
+        decimal.string(&to_rust_string(env, separator))
+    };
+    let string = from_rust_string(env, text);
+    autorelease(env, string)
+}
+
+use crate::dyld::export_c_func;
+pub const FUNCTIONS: crate::dyld::FunctionExports = &[
+    export_c_func!(NSDecimalRound(_, _, _, _)),
+    export_c_func!(NSDecimalString(_, _)),
+];
+
+#[test]
+fn decimal_layout_and_rounding() {
+    assert_eq!(std::mem::size_of::<NSDecimal>(), 20);
+    assert_eq!(NSDecimal::parse("-1.25"), NSDecimal([0x31fe, 125, 0, 0, 0]));
+    for (input, scale, mode, expected) in [
+        ("-1.25", 1, NSRoundPlain, "-1.3"),
+        ("-1.25", 1, NSRoundDown, "-1.3"),
+        ("-1.25", 1, NSRoundUp, "-1.2"),
+        ("-1.25", 1, NSRoundBankers, "-1.2"),
+        ("1.35", 1, NSRoundBankers, "1.4"),
+        ("999.9", -2, NSRoundPlain, "1000"),
+        ("0.0012", 4, NSRoundPlain, "0.0012"),
+        ("123456789012345678901234567890.555", 2, NSRoundPlain, "123456789012345678901234567890.56"),
+    ] {
+        assert_eq!(NSDecimal::parse(input).rounded(scale, mode).string("."), expected);
+    }
+}
+
 type NSComparisonResult = NSInteger;
 
 // MARK: - Helpers
@@ -471,7 +627,7 @@ fn decimal_from_f64(env: &mut crate::Environment, value: f64) -> crate::objc::id
 
     env.objc.alloc_object(
         class,
-        Box::new(NSDecimalNumberHostObject { value }),
+        Box::new(NSDecimalNumberHostObject { value, exact: None }),
         &mut env.mem,
     )
 }

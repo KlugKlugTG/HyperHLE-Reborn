@@ -5,6 +5,7 @@
  */
 //! The `NSValue` class cluster, including `NSNumber`.
 
+use super::ns_decimal_number::NSDecimal;
 use super::ns_string::{from_rust_ordering, from_rust_string};
 use super::{
     _nib_archive_decoder, ns_keyed_unarchiver, NSComparisonResult, NSOrderedSame, NSRange,
@@ -1247,6 +1248,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (f32)floatValue {
     env.objc.borrow::<NSNumberHostObject>(this).as_float()
+}
+
+- (NSDecimal)decimalValue {
+    let text: id = msg![env; this stringValue];
+    NSDecimal::parse(&super::ns_string::to_rust_string(env, text))
 }
 
 - (f64)doubleValue {
