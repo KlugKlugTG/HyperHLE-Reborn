@@ -80,6 +80,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
+// imageNamed: already resolves device suffixes and scale variants.
++ (id)_deviceSpecificImageNamed:(id)name {
+    msg![env; this imageNamed:name]
+}
+
 + (id)imageNamed:(id)name { // NSString*
     if name == nil {
         return nil;

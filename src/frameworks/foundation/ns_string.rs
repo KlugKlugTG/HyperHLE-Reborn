@@ -1843,6 +1843,27 @@ pub const CLASSES: ClassExports = objc_classes! {
     ui_font::size_with_font(env, font, &text, None)
 }
 
+// UIStringDrawing.h pairs the returned point size with the fontSize:
+// variant of drawAtPoint:. Measure before applying the line break mode.
+- (CGSize)sizeWithFont:(id)font
+           minFontSize:(CGFloat)minimum
+        actualFontSize:(MutPtr<CGFloat>)actual
+              forWidth:(CGFloat)width
+         lineBreakMode:(UILineBreakMode)mode {
+    let original: CGFloat = msg![env; font pointSize];
+    let natural: CGSize = msg![env; this sizeWithFont:font];
+    let size = if natural.width > width && natural.width > 0.0 {
+        (original * width / natural.width).max(minimum).min(original)
+    } else {
+        original
+    };
+    if !actual.is_null() {
+        env.mem.write(actual, size);
+    }
+    let scaled: id = if size == original { font } else { msg![env; font fontWithSize:size] };
+    msg![env; this sizeWithFont:scaled forWidth:width lineBreakMode:mode]
+}
+
 - (CGSize)sizeWithFont:(id)font forWidth:(CGFloat)width lineBreakMode:(UILineBreakMode)line_break_mode {
     let text = to_rust_string(env, this);
     let size = CGSize { width, height: 99999.0 };
