@@ -203,6 +203,24 @@ typedef struct {
 - (GuestDecimal)decimalValue;
 @end
 
+static int test_calculate_expression(void) {
+  void *library = dlopen("/System/Library/PrivateFrameworks/Calculate.framework/"
+                         "Calculate", RTLD_LAZY);
+  if (!library)
+    return -1;
+  int (*evaluate)(const char *, int, int, char *) =
+      dlsym(library, "CalculatePerformExpression");
+  char answer[1024] = {0};
+  int result = 0;
+  if (!evaluate || !evaluate("(2+3)*4", 12, 1, answer) ||
+      strcmp(answer, "20") != 0)
+    result = -2;
+  else if (evaluate("1/0", 12, 1, answer) || answer[0] != 0)
+    result = -3;
+  dlclose(library);
+  return result;
+}
+
 static int test_decimal_round_trip(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   Class cls = objc_getClass("NSDecimalNumber");
@@ -9049,6 +9067,7 @@ struct {
     FUNC_DEF(test_CFStringFind),
     FUNC_DEF(test_strcspn),
     FUNC_DEF(test_mbstowcs),
+    FUNC_DEF(test_calculate_expression),
     FUNC_DEF(test_decimal_round_trip),
     FUNC_DEF(test_UIApplication_subclass_storage),
     FUNC_DEF(test_AVPlayerItem_preparation),

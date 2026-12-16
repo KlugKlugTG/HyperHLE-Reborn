@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 20bc7c508cbed70aa993bae4fff77b307baf3a31
+          ref: 061b808e0ff48b0b68a30c2062c3d4df9520921d
           submodules: recursive
           fetch-depth: 1
       - name: Install build dependencies
@@ -65,11 +65,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [calculator]
+        game: [calculator, floe, wispin, angry-birds-hd]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 20bc7c508cbed70aa993bae4fff77b307baf3a31
+          ref: 061b808e0ff48b0b68a30c2062c3d4df9520921d
       - uses: actions/download-artifact@v4
         with:
           name: emulator
@@ -79,11 +79,17 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y xvfb xauth xdotool x11-utils imagemagick libsndio7.0
           url=https://archive.org/download/misc-32-bit-ios-ipas/ipas/Calculator_1.0.0_Fixed_Compatibility.ipa
-          curl --retry 3 --max-time 360 -fsSL "$url" -o game.ipa
+          if [[ "$GAME" != calculator ]]; then
+            url=$(jq -r --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
+          fi
+          curl --retry 3 --connect-timeout 15 --max-time 100 -fsSL "$url" -o game.ipa
         env:
           GAME: ${{ matrix.game }}
       - run: |
-          args=(--step 9:0.38,0.79 --step 1:0.87,0.66 --step 1:0.62,0.79 --step 1:0.86,0.88 --step 1:- --step 1:0.87,0.42 --step 1:0.15,0.67 --step 1:0.86,0.88 --final-wait 2 --require-touch-delivery --require-frame-change)
+          args=(--step 6:- --step 8:- --final-wait 12)
+          if [[ "$GAME" == calculator ]]; then
+            args=(--step 9:0.378,0.804 --step 0.8:0.863,0.677 --step 0.8:0.622,0.804 --step 0.8:0.863,0.881 --step 0.8:0.863,0.421 --step 0.8:0.131,0.677 --step 0.8:0.863,0.881 --step 0.8:0.131,0.421 --step 0.8:0.131,0.548 --step 0.8:0.863,0.548 --step 0.8:0.622,0.548 --step 0.8:0.863,0.881 --step 0.8:0.131,0.421 --step 0.8:0.378,0.548 --step 0.8:0.622,0.421 --step 0.8:0.378,0.804 --step 0.8:0.863,0.881 --step 0.8:0.131,0.421 --step 0.8:0.237,0.933 --step 0.8:0.619,0.929 --step 0.8:0.131,0.804 --step 0.8:0.863,0.677 --step 0.8:0.237,0.933 --step 0.8:0.619,0.929 --step 0.8:0.378,0.804 --step 0.8:0.863,0.881 --step 0.8:0.131,0.421 --step 0.8:0.622,0.548 --step 0.8:0.622,0.421 --step 0.8:0.237,0.933 --step 0.8:0.863,0.881 --step 0.8:0.131,0.421 --step 0.8:0.622,0.677 --step 0.8:0.863,0.421 --step 0.8:0.131,0.548 --step 0.8:0.863,0.881 --final-wait 2 --require-touch-delivery --require-frame-change)
+          fi
           timeout -k 5 95 xvfb-run -a python3 -u dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots "${args[@]}"
         env:
           ALSOFT_DRIVERS: "null"
@@ -104,7 +110,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 20bc7c508cbed70aa993bae4fff77b307baf3a31
+          ref: 061b808e0ff48b0b68a30c2062c3d4df9520921d
           submodules: recursive
           fetch-depth: 1
       - name: Install build dependencies

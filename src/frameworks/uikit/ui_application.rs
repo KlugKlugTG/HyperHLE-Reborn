@@ -963,7 +963,10 @@ pub(super) fn UIApplicationMain(
                 // A legacy UIApplication subclass can implement its own
                 // launch callbacks without naming a separate delegate.
                 // Discovery must not construct a second application.
-                let delegate: id = if env.objc.class_is_subclass_of(principal_class, delegate_class) {
+                let application_class = env.objc.get_known_class("UIApplication", &mut env.mem);
+                let delegate: id = if env.objc.class_is_subclass_of(delegate_class, application_class)
+                    && env.objc.class_is_subclass_of(principal_class, delegate_class)
+                {
                     ui_application
                 } else {
                     msg![env; delegate_class new]

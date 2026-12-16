@@ -175,8 +175,8 @@ fn CalculatePerformExpression(
     let Ok(text) = env.mem.cstr_at_utf8(expression) else {
         return 0;
     };
-    let Some(result) = evaluate(&text, digits) else {
-        log_dbg!("Could not evaluate Calculate expression {:?}", text);
+    let Some(result) = evaluate(text, digits) else {
+        log_dbg!("Invalid or unsupported Calculate expression");
         env.mem.write(answer, 0);
         return 0;
     };

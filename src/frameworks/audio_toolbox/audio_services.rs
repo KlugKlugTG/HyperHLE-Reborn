@@ -14,13 +14,13 @@ use crate::audio::openal as al;
 use crate::audio::openal::al_types::*;
 use crate::audio::openal::{OpenAL, OpenALManager};
 
-use super::audio_queue::decode_buffer;
+use super::audio_queue::decode_buffer_from_bytes;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::carbon_core::{paramErr, OSStatus};
 use crate::frameworks::core_audio_types::{debug_fourcc, fourcc, AudioStreamBasicDescription};
 use crate::frameworks::core_foundation::cf_url::CFURLRef;
 use crate::frameworks::foundation::ns_url::to_rust_path;
-use crate::mem::{ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr};
+use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr};
 use crate::Environment;
 
 type AudioServicesPropertyID = u32;
@@ -130,7 +130,78 @@ fn AudioServicesSetProperty(
         "AudioServicesSetProperty: property {} is unimplemented",
         debug_fourcc(in_property_id)
     );
-    0
+    kAudioServicesUnsupportedPropertyError
+}
+
+fn upload_sound(
+    context: &OpenAL<'_>,
+    al_format: ALenum,
+    al_frequency: ALsizei,
+    decoded_data: &[u8],
+    name: &impl std::fmt::Debug,
+) -> SoundEntry {
+    let mut al_source = 0;
+    let mut al_buffer = 0;
+    let err = unsafe {
+        // Drain any pre-existing OpenAL error before checking ours.
+        let _ = context.GetError();
+        context.GenSources(1, &mut al_source);
+        let src_err = context.GetError();
+        if src_err != 0 || al_source == 0 {
+            src_err
+        } else {
+            context.GenBuffers(1, &mut al_buffer);
+            context.BufferData(
+                al_buffer,
+                al_format,
+                decoded_data.as_ptr() as *const ALvoid,
+                decoded_data.len().try_into().unwrap(),
+                al_frequency,
+            );
+            context.Sourcei(al_source, al::AL_BUFFER, al_buffer.try_into().unwrap());
+            context.GetError()
+        }
+    };
+    if err != 0 || al_source == 0 || al_buffer == 0 {
+        log!(
+            "Warning: OpenAL error {:#x} creating system sound {:?}; \
+                         falling back to Dummy entry.",
+            err,
+            name
+        );
+        unsafe {
+            if al_source != 0 {
+                context.DeleteSources(1, &al_source);
+            }
+            if al_buffer != 0 {
+                context.DeleteBuffers(1, &al_buffer);
+            }
+            let _ = context.GetError();
+        }
+        SoundEntry::Dummy
+    } else {
+        SoundEntry::Real(SystemSoundData {
+            al_source,
+            al_buffer,
+        })
+    }
+}
+
+// System sound 1104 is the built-in keyboard click (Tock). Synthesize
+// a brief damped pulse so no system audio files need to be distributed.
+// https://github.com/Thxsry/unixnu-elden/blob/main/drivers/haptics-p2/EldenHapticsPatterns.h
+const KEY_CLICK: SystemSoundID = 1104;
+const CLICK_RATE: ALsizei = 22050;
+
+fn key_click() -> Vec<u8> {
+    (0..CLICK_RATE / 32)
+        .flat_map(|i| {
+            let t = i as f32 / CLICK_RATE as f32;
+            let phase = 2.0 * std::f32::consts::PI * t;
+            let pulse = (phase * 910.0).sin() + 0.5 * (phase * 2350.0).sin();
+            ((pulse * (-230.0 * t).exp() * 7000.0) as i16).to_ne_bytes()
+        })
+        .collect()
 }
 
 fn AudioServicesCreateSystemSoundID(
@@ -158,14 +229,8 @@ fn AudioServicesCreateSystemSoundID(
             let format =
                 AudioStreamBasicDescription::from_audio_description(audio_file.audio_description());
             let size = audio_file.read_bytes(0, data.as_mut_slice()).unwrap();
-            let tmp = env.mem.alloc(size as GuestUSize);
-            env.mem
-                .bytes_at_mut(tmp.cast(), size as GuestUSize)
-                .copy_from_slice(data.as_slice());
-
             let (al_format, al_frequency, decoded_data) =
-                decode_buffer(&env.mem, &format, tmp.cast(), size as GuestUSize, &[]);
-            env.mem.free(tmp.cast());
+                decode_buffer_from_bytes(&format, &data[..size as usize], &[]);
             log!(
                 "AudioServicesCreateSystemSoundID: {:?} -> al_format=0x{:x}, al_freq={}, pcm_bytes={}",
                 path, al_format, al_frequency, decoded_data.len()
@@ -184,55 +249,7 @@ fn AudioServicesCreateSystemSoundID(
                 let (_, context) =
                     State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
 
-                let mut al_source = 0;
-                let mut al_buffer = 0;
-                let err = unsafe {
-                    // Drain any pre-existing OpenAL error before checking ours.
-                    let _ = context.GetError();
-                    context.GenSources(1, &mut al_source);
-                    let src_err = context.GetError();
-                    if src_err != 0 || al_source == 0 {
-                        src_err
-                    } else {
-                        context.GenBuffers(1, &mut al_buffer);
-                        context.BufferData(
-                            al_buffer,
-                            al_format,
-                            decoded_data.as_ptr() as *const ALvoid,
-                            decoded_data.len().try_into().unwrap(),
-                            al_frequency,
-                        );
-                        context.Sourcei(
-                            al_source,
-                            al::AL_BUFFER,
-                            al_buffer.try_into().unwrap(),
-                        );
-                        context.GetError()
-                    }
-                };
-                if err != 0 {
-                    log!(
-                        "Warning: OpenAL error {:#x} creating system sound {:?}; \
-                         falling back to Dummy entry.",
-                        err,
-                        path
-                    );
-                    unsafe {
-                        if al_source != 0 {
-                            context.DeleteSources(1, &al_source);
-                        }
-                        if al_buffer != 0 {
-                            context.DeleteBuffers(1, &al_buffer);
-                        }
-                        let _ = context.GetError();
-                    }
-                    SoundEntry::Dummy
-                } else {
-                    SoundEntry::Real(SystemSoundData {
-                        al_source,
-                        al_buffer,
-                    })
-                }
+                upload_sound(&context, al_format, al_frequency, &decoded_data, &path)
             }
         }
         Err(_) => {
@@ -314,6 +331,17 @@ fn AudioServicesPlaySystemSound(env: &mut Environment, in_system_sound_id: Syste
     let (state, context) =
         State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
 
+    if in_system_sound_id == KEY_CLICK {
+        state.system_sounds.entry(KEY_CLICK).or_insert_with(|| {
+            upload_sound(
+                &context,
+                al::AL_FORMAT_MONO16,
+                CLICK_RATE,
+                &key_click(),
+                &"Tock",
+            )
+        });
+    }
     if let Some(entry) = state.system_sounds.get(&in_system_sound_id) {
         match entry {
             SoundEntry::Real(SystemSoundData {
