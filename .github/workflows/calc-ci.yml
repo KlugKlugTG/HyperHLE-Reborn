@@ -1,0 +1,37 @@
+  games:
+    needs: launch
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [calculator]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bff8e26703f46cfd08f66ac97ad8bacd3812f9dc
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator
+      - run: |
+          mkdir emu
+          tar xzf emu.tgz -C emu
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          url=https://archive.org/download/misc-32-bit-ios-ipas/ipas/Calculator_1.0.0_Fixed_Compatibility.ipa
+          curl --retry 3 --max-time 360 -fsSL "$url" -o game.ipa
+        env:
+          GAME: ${{ matrix.game }}
+      - run: |
+          args=(--step 5:- --step 6:- --final-wait 3)
+          timeout -k 5 95 xvfb-run -a python3 -u dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots "${args[@]}"
+        env:
+          ALSOFT_DRIVERS: "null"
+          MESA_DEBUG: "1"
+          GAME: ${{ matrix.game }}
+      - if: always()
+        run: tail -30 shots/emulator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.game }}
+          path: shots
