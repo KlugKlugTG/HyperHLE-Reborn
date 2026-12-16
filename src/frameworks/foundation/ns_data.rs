@@ -74,7 +74,7 @@ fn base64_encode_with_options(input: &[u8], options: NSUInteger) -> Vec<u8> {
         .join(&line_ending[..])
 }
 
-fn base64_encode(input: &[u8]) -> Vec<u8> {
+pub(crate) fn base64_encode(input: &[u8]) -> Vec<u8> {
     const ALPHABET: &[u8; 64] =
         b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = Vec::with_capacity(input.len().div_ceil(3) * 4);

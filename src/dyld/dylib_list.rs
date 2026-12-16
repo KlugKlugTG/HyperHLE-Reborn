@@ -31,11 +31,15 @@ pub const CORE_AUDIO: super::HostDylib = super::HostDylib {
 pub const CF_NETWORK: super::HostDylib = super::HostDylib {
     path: "/System/Library/Frameworks/CFNetwork.framework/CFNetwork",
     aliases: &[],
-    class_exports: &[frameworks::cf_http_message::CLASSES],
+    class_exports: &[
+        frameworks::cf_http_message::CLASSES,
+        frameworks::cf_http_message::authentication::CLASSES,
+    ],
     constant_exports: &[frameworks::cf_network::CONSTANTS],
     function_exports: &[
         frameworks::cf_network::FUNCTIONS,
         frameworks::cf_http_message::FUNCTIONS,
+        frameworks::cf_http_message::authentication::FUNCTIONS,
     ],
 };
 

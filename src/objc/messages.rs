@@ -1138,13 +1138,15 @@ Type mismatch when sending message {} to {:?}!
                 env.cpu.regs_mut()[0..2].fill(0);
                 return;
             }
-            log!(
-                "Class \"{}\" ({:?}) is unimplemented. Call to {} method \"{}\".",
-                class_name_for_log,
-                class,
-                if is_metaclass { "class" } else { "instance" },
-                sel_name,
-            );
+            if env.objc.reported_stubs.insert((class, selector)) {
+                log!(
+                    "Class \"{}\" ({:?}) is unimplemented. Call to {} method \"{}\".",
+                    class_name_for_log,
+                    class,
+                    if is_metaclass { "class" } else { "instance" },
+                    sel_name,
+                );
+            }
             env.cpu.regs_mut()[0..2].fill(0);
             return;
         } else if let Some((class_name_for_log, is_metaclass)) = host_object
@@ -1169,29 +1171,19 @@ Type mismatch when sending message {} to {:?}!
             ) {
                 return;
             }
-            if let Some(result) =
-                fake_class_message_result(&class_name_for_log, is_metaclass, &sel_name)
-            {
+            let result = fake_class_message_result(&class_name_for_log, is_metaclass, &sel_name);
+            if env.objc.reported_stubs.insert((class, selector)) {
                 log!(
                     "Call to faked class \"{}\" ({:?}) {} method \"{}\". Returning {}.",
                     class_name_for_log,
                     class,
                     if is_metaclass { "class" } else { "instance" },
                     sel_name,
-                    result,
+                    result.unwrap_or(0),
                 );
-                env.cpu.regs_mut()[0] = result;
-                env.cpu.regs_mut()[1] = 0;
-                return;
             }
-            log!(
-                "Call to faked class \"{}\" ({:?}) {} method \"{}\". Behaving as if message was sent to nil.",
-                class_name_for_log,
-                class,
-                if is_metaclass { "class" } else { "instance" },
-                sel_name,
-            );
-            env.cpu.regs_mut()[0..2].fill(0);
+            env.cpu.regs_mut()[0] = result.unwrap_or(0);
+            env.cpu.regs_mut()[1] = 0;
             return;
         } else {
             let sel_name = selector.as_str(&env.mem).to_owned();
