@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 061b808e0ff48b0b68a30c2062c3d4df9520921d
+          ref: 9a66efe4d59a46603692858f79ece5fa64f25398
           submodules: recursive
           fetch-depth: 1
       - name: Install build dependencies
@@ -69,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 061b808e0ff48b0b68a30c2062c3d4df9520921d
+          ref: 9a66efe4d59a46603692858f79ece5fa64f25398
       - uses: actions/download-artifact@v4
         with:
           name: emulator
@@ -110,7 +110,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 061b808e0ff48b0b68a30c2062c3d4df9520921d
+          ref: 9a66efe4d59a46603692858f79ece5fa64f25398
           submodules: recursive
           fetch-depth: 1
       - name: Install build dependencies

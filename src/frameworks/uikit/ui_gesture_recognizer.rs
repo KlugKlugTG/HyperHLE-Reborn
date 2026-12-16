@@ -348,6 +348,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @implementation UITapGestureRecognizer: UIGestureRecognizer
 
++ (id)allocWithZone:(NSZonePtr)_zone {
+    let host_object = Box::new(UIGestureRecognizerHostObject::new(GestureKind::Tap));
+    env.objc.alloc_object(this, host_object, &mut env.mem)
+}
 - (CGFloat)allowableMovement { env.objc.borrow::<UIGestureRecognizerHostObject>(this).allowable_movement }
 - (())setAllowableMovement:(CGFloat)value {
     if value.is_finite() && value >= 0.0 {
@@ -355,10 +359,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 }
 
-+ (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(UIGestureRecognizerHostObject::new(GestureKind::Tap));
-    env.objc.alloc_object(this, host_object, &mut env.mem)
-}
 - (NSUInteger)numberOfTapsRequired {
     env.objc.borrow::<UIGestureRecognizerHostObject>(this).number_of_taps_required
 }
