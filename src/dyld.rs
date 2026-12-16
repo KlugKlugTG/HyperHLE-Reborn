@@ -27,7 +27,6 @@ use crate::abi::{CallFromGuest, GuestFunction};
 use crate::bundle;
 use crate::cpu::Cpu;
 use crate::frameworks::foundation::ns_string;
-use crate::libc::pthread::key::guest_function_prefix;
 use crate::mach_o::{MachO, SectionType};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr};
 use crate::objc::{nil, ClassExports, ObjC};
@@ -453,6 +452,8 @@ fn write_return_to_host_routine(mem: &mut Mem, svc: u32) -> GuestFunction {
 }
 
 pub struct Dyld {
+    /// Preserve the host return path for optional guest stack clearing.
+    pub(crate) require_atomic_host_calls: bool,
     /// List of host functions that have been "linked" and had SVCs assigned.
     ///
     /// The `&'static str` part here is purely for debugging and could be
@@ -508,8 +509,22 @@ impl Dyld {
     const SYMBOL_STUB_INSTRUCTIONS: [u32; 2] = [0xe59fc000, 0xe59cf000];
     const PIC_SYMBOL_STUB_INSTRUCTIONS: [u32; 3] = [0xe59fc004, 0xe08fc00c, 0xe59cf000];
 
+    fn guest_function_prefix(&self, mem: &Mem, symbol: &str) -> &'static [u32] {
+        // The atomic entry checks the first 64 KiB before any access.
+        // Use the host path for apps with a larger protected region.
+        match symbol {
+            "_OSAtomicAdd32" | "_OSAtomicAdd32Barrier"
+                if !self.require_atomic_host_calls && mem.null_segment_size() <= 0x10000 =>
+            {
+                crate::libc::libkern::os_atomic::ADD32_BARRIER
+            }
+            _ => crate::libc::pthread::key::guest_function_prefix(symbol),
+        }
+    }
+
     pub fn new() -> Dyld {
         Dyld {
+            require_atomic_host_calls: false,
             linked_host_functions: Vec::new(),
             return_to_host_routine: None,
             thread_exit_routine: None,
@@ -948,7 +963,9 @@ impl Dyld {
             // A 4-byte literal load encodes its own pointer-slot offset.
             let has_pointer_slot = entry_size != 4
                 || mem.read(ptr) & !0xfff == Self::SYMBOL_STUB1_INSTRUCTIONS[0];
-            if has_pointer_slot && (preserve || !guest_function_prefix(symbol).is_empty()) {
+            if has_pointer_slot
+                && (preserve || !self.guest_function_prefix(mem, symbol).is_empty())
+            {
                 // iOS dyld binds the pointer slot, leaving these instructions
                 // intact. Engines can therefore inspect/checksum their code.
                 // https://github.com/apple-oss-distributions/dyld/blob/dyld-210.2.3/src/ImageLoaderMachOClassic.cpp
@@ -2093,7 +2110,7 @@ impl Dyld {
     ) -> Result<GuestFunction, ()> {
         let function_ptr = self.create_proc_address_no_inval(mem, symbol)?;
         // Just in case
-        let size = 4 * (guest_function_prefix(symbol).len() as u32 + 2);
+        let size = 4 * (self.guest_function_prefix(mem, symbol).len() as u32 + 2);
         cpu.invalidate_cache_range(function_ptr.addr_without_thumb_bit(), size);
         Ok(function_ptr)
     }
@@ -2148,7 +2165,7 @@ impl Dyld {
         let function_ptr = self
             .cxxabi_intercept(mem, symbol)
             .unwrap_or_else(|| self.host_proc_address_no_inval(mem, symbol, f));
-        let size = 4 * (guest_function_prefix(symbol).len() as u32 + 2);
+        let size = 4 * (self.guest_function_prefix(mem, symbol).len() as u32 + 2);
         cpu.invalidate_cache_range(function_ptr.addr_without_thumb_bit(), size);
         function_ptr
     }
@@ -2179,7 +2196,7 @@ impl Dyld {
         self.linked_host_functions.push((symbol, f));
 
         // Create guest function to call this host function
-        let prefix = guest_function_prefix(symbol);
+        let prefix = self.guest_function_prefix(mem, symbol);
         let prefix_len = prefix.len() as u32;
         let function_ptr: MutPtr<u32> = mem.alloc((prefix_len + 2) * 4).cast();
         for (i, &instruction) in prefix.iter().enumerate() {

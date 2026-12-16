@@ -19,6 +19,87 @@ use crate::Environment;
 // MARK: - OSAtomicAdd
 // =========================================================================
 
+/// Keep contended add operations atomic even if the scheduler switches
+/// threads between LDREX and STREX. Context switches clear the reservation.
+/// The guarded slow path leaves both arguments intact for the host handler.
+/// https://github.com/apple-oss-distributions/libplatform/blob/main/src/os/atomic.c
+pub(crate) const ADD32_BARRIER: &[u32] = &[
+    0xe3510801, // cmp r1, #65536
+    0x3a00000a, // blo slow
+    0xe3110003, // tst r1, #3
+    0x1a000008, // bne slow
+    0xf57ff05b, // dmb ish
+    0xe1912f9f, // retry: ldrex r2, [r1]
+    0xe0822000, // add r2, r2, r0
+    0xe1813f92, // strex r3, r2, [r1]
+    0xe3530000, // cmp r3, #0
+    0x1afffffa, // bne retry
+    0xf57ff05b, // dmb ish
+    0xe1a00002, // mov r0, r2
+    0xe12fff1e, // bx lr
+    // slow: existing SVC and return
+];
+
+#[test]
+fn guest_add32_returns_wrapped_result_or_falls_through_without_writing() {
+    use crate::abi::GuestFunction;
+    use crate::cpu::{Cpu, CpuState};
+    use crate::mem::Mem;
+
+    for direct in [false, true] {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x4000);
+        let code = mem.alloc(4 * (ADD32_BARRIER.len() as u32 + 2)).cast::<u32>();
+        for (i, &insn) in ADD32_BARRIER.iter().enumerate() {
+            mem.write(code + i as u32, insn);
+        }
+        let slow = code + ADD32_BARRIER.len() as u32;
+        mem.write(slow, 0xef000001u32);
+        mem.write(slow + 1, 0xef000002u32);
+        let data = mem.alloc(0x20000).cast::<i32>() + 0x4000;
+        let mut cpu = Cpu::new(if direct { Some(&mut mem) } else { None });
+        for (addr, expected) in [
+            (0, 1),
+            (0xfffc, 1),
+            (data.to_bits() + 1, 1),
+            (data.to_bits(), 2),
+        ] {
+            mem.write(data, i32::MAX);
+            cpu.branch(GuestFunction::from_addr_with_thumb_bit(code.to_bits()));
+            cpu.regs_mut()[0] = 1;
+            cpu.regs_mut()[1] = addr;
+            cpu.regs_mut()[Cpu::LR] = (slow + 1).to_bits();
+            assert!(matches!(
+                cpu.run_or_step(&mut mem, Some(&mut 512)),
+                CpuState::Svc(v) if v == expected
+            ));
+            assert_eq!(cpu.regs()[0], if expected == 1 { 1 } else { i32::MIN as u32 });
+            assert_eq!(cpu.regs()[1], addr);
+            assert_eq!(mem.read(data), if expected == 1 { i32::MAX } else { i32::MIN });
+        }
+
+        // Interrupt the retry loop immediately after LDREX. On resumption
+        // STREX must fail and the retry must add to the new value.
+        let mut other = crate::cpu::CpuContext::new();
+        cpu.branch(GuestFunction::from_addr_with_thumb_bit(code.to_bits()));
+        cpu.regs_mut()[0] = 3;
+        cpu.regs_mut()[1] = data.to_bits();
+        cpu.regs_mut()[Cpu::LR] = (slow + 1).to_bits();
+        for _ in 0..6 {
+            assert!(matches!(cpu.run_or_step(&mut mem, None), CpuState::Normal));
+        }
+        cpu.swap_context(&mut other);
+        mem.write(data, 40);
+        cpu.swap_context(&mut other);
+        assert!(matches!(
+            cpu.run_or_step(&mut mem, Some(&mut 512)),
+            CpuState::Svc(2)
+        ));
+        assert_eq!(mem.read(data), 43);
+        assert_eq!(cpu.regs()[0], 43);
+    }
+}
+
 fn OSAtomicAdd32(env: &mut Environment, amount: i32, value_ptr: MutPtr<i32>) -> i32 {
     OSAtomicAdd32Barrier(env, amount, value_ptr)
 }
