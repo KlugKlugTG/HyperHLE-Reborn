@@ -15,7 +15,6 @@ use crate::frameworks::core_foundation::cf_allocator::{kCFAllocatorDefault, CFAl
 use crate::frameworks::core_foundation::time::{CFAbsoluteTime, CFTimeInterval};
 use crate::frameworks::core_foundation::{CFIndex, CFRelease, CFRetain, CFTypeRef};
 use crate::frameworks::foundation::ns_run_loop;
-use crate::frameworks::foundation::ns_run_loop::run_run_loop_single_iteration;
 use crate::frameworks::foundation::ns_string;
 use crate::mem::{MutPtr, MutVoidPtr, SafeRead};
 use crate::objc::{
@@ -175,12 +174,20 @@ fn CFRunLoopCopyAllModes(env: &mut Environment, _rl: CFRunLoopRef) -> CFTypeRef 
 }
 
 fn CFRunLoopContainsSource(
-    _env: &mut Environment,
-    _rl: CFRunLoopRef,
-    _source: CFRunLoopSourceRef,
-    _mode: CFRunLoopMode,
+    env: &mut Environment,
+    rl: CFRunLoopRef,
+    source: CFRunLoopSourceRef,
+    mode: CFRunLoopMode,
 ) -> bool {
-    false
+    if rl == nil || mode == nil || !CFRunLoopSourceIsValid(env, source) {
+        return false;
+    }
+    let mode = ns_string::to_rust_string(env, mode);
+    env.objc
+        .borrow::<ns_run_loop::NSRunLoopHostObject>(rl)
+        .sources
+        .iter()
+        .any(|(s, m)| *s == source && m == mode.as_ref())
 }
 
 fn CFRunLoopContainsObserver(
@@ -236,7 +243,7 @@ fn CFRunLoopRunInMode(
     env: &mut Environment,
     mode: CFRunLoopMode,
     seconds: CFTimeInterval,
-    _return_after_source_handled: bool,
+    return_after_source_handled: bool,
 ) -> i32 {
     // touchHLE's run loop is mode-agnostic: NSRunLoop stores its timers and
     // sources in a single global list and `addTimer:forMode:` ignores the mode
@@ -249,36 +256,52 @@ fn CFRunLoopRunInMode(
     // background, only the clear colour). Treat an unknown mode the same as the
     // default mode instead of skipping.
     if !is_known_mode(env, mode) {
-        log_dbg!("CFRunLoopRunInMode: unknown mode, treating as default mode");
+        return kCFRunLoopRunFinished;
     }
     let current = CFRunLoopGetCurrent(env);
-    if seconds == 0.0 {
-        run_run_loop_single_iteration(env, current);
+    let mode = ns_string::to_rust_string(env, mode).into_owned();
+    let limit = if seconds > 0.0 {
+        let date: id = msg_class![env; NSDate dateWithTimeIntervalSinceNow:seconds];
+        Some(msg![env; date timeIntervalSince1970])
     } else {
-        let limit: id = msg_class![env; NSDate dateWithTimeIntervalSinceNow:seconds];
-        let _: () = msg![env; current runUntilDate:limit];
+        None
+    };
+    let host = env
+        .objc
+        .borrow_mut::<ns_run_loop::NSRunLoopHostObject>(current);
+    let previous = host.current_mode.replace(mode);
+    let result = ns_run_loop::run_activation(
+        env,
+        current,
+        limit.is_none(),
+        limit,
+        return_after_source_handled,
+    );
+    env.objc
+        .borrow_mut::<ns_run_loop::NSRunLoopHostObject>(current)
+        .current_mode = previous;
+    match result {
+        ns_run_loop::RunResult::Stopped => kCFRunLoopRunStopped,
+        ns_run_loop::RunResult::TimedOut => kCFRunLoopRunTimedOut,
+        ns_run_loop::RunResult::HandledSource => kCFRunLoopRunHandledSource,
     }
-    kCFRunLoopRunFinished
 }
 
 fn CFRunLoopStop(env: &mut Environment, rl: CFRunLoopRef) {
     if rl.is_null() {
         return;
     }
-    // An SDK stopping the main run loop ends `UIApplicationMain` and the whole
-    // app, which is indistinguishable from a crash. Apps whose dead ad or
-    // analytics backends trip this on every launch can opt out
-    // (--ignore-main-runloop-stop): the request then simply times out and the
-    // game keeps running.
-    if env.options.ignore_main_runloop_stop && env.current_thread == 0 {
-        log_once!(
-            "CFRunLoopStop on the main run loop ignored (--ignore-main-runloop-stop)"
-        );
+    let host = env.objc.borrow_mut::<ns_run_loop::NSRunLoopHostObject>(rl);
+    if env.options.ignore_main_runloop_stop && host.owner_thread == 0 {
         return;
     }
-    env.objc
-        .borrow_mut::<crate::frameworks::foundation::ns_run_loop::NSRunLoopHostObject>(rl)
-        .stopped = true;
+    if host.activations.stop() {
+        log_dbg!(
+            "CFRunLoopStop: ending active invocation on thread {}",
+            host.owner_thread
+        );
+        CFRunLoopWakeUp(env, rl);
+    }
 }
 
 fn CFRunLoopWakeUp(env: &mut Environment, rl: CFRunLoopRef) {
@@ -349,19 +372,15 @@ fn CFRunLoopAddSource(
         log_dbg!("CFRunLoopAddSource: ignoring unknown mode");
         return;
     }
-    let already_contains = env
-        .objc
-        .borrow::<crate::frameworks::foundation::ns_run_loop::NSRunLoopHostObject>(rl)
-        .sources
-        .contains(&source);
-    if already_contains {
+    if !CFRunLoopSourceIsValid(env, source) || CFRunLoopContainsSource(env, rl, source, mode) {
         return;
     }
+    let name = ns_string::to_rust_string(env, mode).into_owned();
     CFRetain(env, source);
     env.objc
         .borrow_mut::<crate::frameworks::foundation::ns_run_loop::NSRunLoopHostObject>(rl)
         .sources
-        .push(source);
+        .push((source, name));
     let schedule = env
         .objc
         .borrow::<CFRunLoopSourceHostObject>(source)
@@ -381,12 +400,16 @@ fn CFRunLoopRemoveSource(
     if rl.is_null() || source.is_null() {
         return;
     }
+    if mode == nil {
+        return;
+    }
+    let name = ns_string::to_rust_string(env, mode);
     let pos = env
         .objc
         .borrow::<crate::frameworks::foundation::ns_run_loop::NSRunLoopHostObject>(rl)
         .sources
         .iter()
-        .position(|&s| s == source);
+        .position(|(s, m)| *s == source && m == name.as_ref());
     let Some(pos) = pos else { return };
     env.objc
         .borrow_mut::<crate::frameworks::foundation::ns_run_loop::NSRunLoopHostObject>(rl)
@@ -446,7 +469,10 @@ fn CFRunLoopSourceCreate(
     let retain_cb = env.objc.borrow::<CFRunLoopSourceHostObject>(source).retain;
     let info = env.objc.borrow::<CFRunLoopSourceHostObject>(source).info;
     if !retain_cb.to_ptr().is_null() {
-        let _: MutVoidPtr = retain_cb.call_from_host(env, (info,));
+        let retained: MutVoidPtr = retain_cb.call_from_host(env, (info,));
+        env.objc
+            .borrow_mut::<CFRunLoopSourceHostObject>(source)
+            .info = retained;
     }
     source
 }
@@ -488,6 +514,47 @@ fn CFRunLoopSourceSignal(env: &mut Environment, source: CFRunLoopSourceRef) {
     env.objc
         .borrow_mut::<CFRunLoopSourceHostObject>(source)
         .signaled = true;
+}
+
+// Snapshot only ready sources. Callbacks may remove or signal sources
+// (including themselves) and enter a nested loop.
+pub(crate) fn perform_sources(env: &mut Environment, rl: id, once: bool) -> bool {
+    let ready = |source: &CFRunLoopSourceHostObject| {
+        source.valid && source.signaled && !source.perform.to_ptr().is_null()
+    };
+    let mut pending = Vec::new();
+    let state = env.objc.borrow::<ns_run_loop::NSRunLoopHostObject>(rl);
+    for (source, mode) in &state.sources {
+        let host = env.objc.borrow::<CFRunLoopSourceHostObject>(*source);
+        if ready(host) && state.accepts_mode(mode) && !pending.contains(&(host.order, *source)) {
+            pending.push((host.order, *source));
+        }
+    }
+    pending.sort_by_key(|&(order, _)| order);
+    for &(_, source) in &pending {
+        retain(env, source);
+    }
+    let mut handled = false;
+    for (_, source) in pending {
+        let state = env.objc.borrow::<ns_run_loop::NSRunLoopHostObject>(rl);
+        if !(once && handled)
+            && !env.is_guest_termination_requested()
+            && state
+                .sources
+                .iter()
+                .any(|(s, m)| *s == source && state.accepts_mode(m))
+        {
+            let host = env.objc.borrow_mut::<CFRunLoopSourceHostObject>(source);
+            if ready(host) {
+                host.signaled = false;
+                let (perform, info) = (host.perform, host.info);
+                let _: () = perform.call_from_host(env, (info,));
+                handled = true;
+            }
+        }
+        release(env, source);
+    }
+    handled
 }
 
 fn CFRunLoopSourceGetOrder(env: &mut Environment, source: CFRunLoopSourceRef) -> i32 {
@@ -633,7 +700,10 @@ fn CFRunLoopObserverCreate(
         &mut env.mem,
     );
     if !retain_cb.to_ptr().is_null() {
-        let _: MutVoidPtr = retain_cb.call_from_host(env, (info,));
+        let retained: MutVoidPtr = retain_cb.call_from_host(env, (info,));
+        env.objc
+            .borrow_mut::<CFRunLoopSourceHostObject>(source)
+            .info = retained;
     }
     observer
 }
