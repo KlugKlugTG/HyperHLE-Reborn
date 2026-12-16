@@ -1,0 +1,61 @@
+name: Calculator diagnostics
+
+on:
+  push:
+    branches: ["fix/calc-ci-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: calc-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  games:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [calculator]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bff8e26703f46cfd08f66ac97ad8bacd3812f9dc
+      - uses: actions/download-artifact@v4
+        with:
+          name: HyperHLE_Linux_x86_64
+          path: emu
+          github-token: ${{ github.token }}
+          run-id: 49859018010
+      - run: |
+          chmod +x emu/HyperHLE
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          url=https://archive.org/download/misc-32-bit-ios-ipas/ipas/Calculator_1.0.0_Fixed_Compatibility.ipa
+          curl --retry 3 --max-time 360 -fsSL "$url" -o game.ipa
+          unzip -l game.ipa | head -45 || true
+          unzip -q game.ipa "Payload/*" -d app
+          find app -name Info.plist |head -1|xargs -d"\n" python3 -c "import plistlib,sys; print(plistlib.load(open(sys.argv[1],'rb')))"
+        env:
+          GAME: ${{ matrix.game }}
+      - run: |
+          args=(--step 2:- --step 4:- --final-wait 3)
+          timeout -k 5 95 xvfb-run -a python3 -u dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots "${args[@]}"
+        env:
+          ALSOFT_DRIVERS: "null"
+          MESA_DEBUG: "1"
+          GAME: ${{ matrix.game }}
+      - if: always()
+        run: tail -30 shots/emulator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.game }}
+          path: shots
