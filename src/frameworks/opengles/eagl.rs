@@ -2665,10 +2665,9 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
 /// underlying driver is a real OpenGL ES 2.0 driver (no fixed-function
 /// pipeline available).
 ///
-/// This is intentionally simpler than the fixed-function version: we save the
-/// minimum amount of ES 2.0 state, draw the textured quad with a small
-/// dedicated shader program, and restore. The app's matrices, vertex pointers
-/// etc. are not part of ES 2.0 state and thus need no save/restore.
+/// The quad and overlays all use DrawArrays and texture unit zero. Keep the
+/// guest's element buffer and other texture units untouched. Vertex attribute
+/// pointers do need restoring, including their individual buffer bindings.
 unsafe fn present_renderbuffer_es2(
     gles: &mut dyn GLES,
     renderbuffer: GLuint,
@@ -2686,31 +2685,26 @@ unsafe fn present_renderbuffer_es2(
     gles.GetIntegerv(gles2::CURRENT_PROGRAM, &mut old_program);
     let mut old_array_buffer: GLint = 0;
     gles.GetIntegerv(gles2::ARRAY_BUFFER_BINDING, &mut old_array_buffer);
-    let mut old_elem_buffer: GLint = 0;
-    gles.GetIntegerv(gles2::ELEMENT_ARRAY_BUFFER_BINDING, &mut old_elem_buffer);
     let mut old_active_texture: GLint = 0;
     gles.GetIntegerv(gles2::ACTIVE_TEXTURE, &mut old_active_texture);
-    let mut old_active_texture_binding: GLint = 0;
-    gles.GetIntegerv(gles2::TEXTURE_BINDING_2D, &mut old_active_texture_binding);
-    gles.ActiveTexture(gles2::TEXTURE0);
+    if old_active_texture as GLenum != gles2::TEXTURE0 {
+        gles.ActiveTexture(gles2::TEXTURE0);
+    }
     let mut old_texture0_binding: GLint = 0;
     gles.GetIntegerv(gles2::TEXTURE_BINDING_2D, &mut old_texture0_binding);
-    gles.ActiveTexture(old_active_texture as GLenum);
     let (read_target, read_binding, draw_target) = presentation_framebuffer_targets(gles);
     let mut old_framebuffer: GLint = 0;
     gles.GetIntegerv(gles2::FRAMEBUFFER_BINDING, &mut old_framebuffer);
-    let mut old_read_framebuffer: GLint = 0;
-    gles.GetIntegerv(read_binding, &mut old_read_framebuffer);
+    let mut old_read_framebuffer = old_framebuffer;
+    if read_target != draw_target {
+        gles.GetIntegerv(read_binding, &mut old_read_framebuffer);
+    }
     let mut old_viewport = [0i32; 4];
     gles.GetIntegerv(gles2::VIEWPORT, old_viewport.as_mut_ptr());
     let mut old_clear_color = [0.0f32; 4];
     gles.GetFloatv(gles2::COLOR_CLEAR_VALUE, old_clear_color.as_mut_ptr());
     let mut old_color_mask = [0u8; 4];
     gles.GetBooleanv(gles2::COLOR_WRITEMASK, old_color_mask.as_mut_ptr());
-    let mut old_depth_mask = 0u8;
-    gles.GetBooleanv(gles2::DEPTH_WRITEMASK, &mut old_depth_mask);
-    let mut old_stencil_mask: GLint = 0;
-    gles.GetIntegerv(gles2::STENCIL_WRITEMASK, &mut old_stencil_mask);
     let depth_test_was_on = gles.IsEnabled(gles2::DEPTH_TEST) != 0;
     let stencil_test_was_on = gles.IsEnabled(gles2::STENCIL_TEST) != 0;
     let cull_was_on = gles.IsEnabled(gles2::CULL_FACE) != 0;
@@ -2723,6 +2717,12 @@ unsafe fn present_renderbuffer_es2(
     let (width, height) = get_renderbuffer_size(gles, renderbuffer);
 
     let present_objects = ensure_present_objects(gles);
+    // Keep these settings for both the copy and the window draw. A guest
+    // scissor rectangle must not clip either operation.
+    if scissor_was_on {
+        gles.Disable(gles2::SCISSOR_TEST);
+    }
+    gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
     // Filled in by the copy step below (the source framebuffer is bound there)
     // and consumed after the quad is drawn, for the GPU present check.
     let mut probe_source_max: Option<u8> = None;
@@ -2781,14 +2781,6 @@ unsafe fn present_renderbuffer_es2(
         if present_finish {
             gles.Finish();
         }
-        // The guest's scissor test clips glCopyTexSubImage2D readouts the
-        // same way it clips the ES 1.1 path's copies (2D engines that keep
-        // scissor enabled at present time produce glitched frames). Save the
-        // enable state, copy with the test disabled, restore.
-        let es2_scissor_was_on = gles.IsEnabled(gles2::SCISSOR_TEST) != 0;
-        gles.Disable(gles2::SCISSOR_TEST);
-        gles.ActiveTexture(gles2::TEXTURE0);
-        gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
         // Sample the source frame for the GPU present check below, while the
         // framebuffer the copy reads from is still bound.
         probe_source_max = if direct_present_probe_pending() {
@@ -2822,19 +2814,15 @@ unsafe fn present_renderbuffer_es2(
             });
             DIRECT_PRESENT_BROKEN.store(true, Ordering::Relaxed);
         }
-        if es2_scissor_was_on {
-            gles.Enable(gles2::SCISSOR_TEST);
+        if !use_bound_framebuffer {
+            gles.BindFramebuffer(read_target, old_read_framebuffer as _);
         }
-        gles.BindFramebuffer(read_target, old_read_framebuffer as _);
         static LOGGED: std::sync::Once = std::sync::Once::new();
         LOGGED.call_once(|| {
             log!("GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path")
         });
     }
 
-    gles.ActiveTexture(gles2::TEXTURE0);
-    gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
-    gles.BindBuffer(gles2::ARRAY_BUFFER, present_objects.quad_vbo);
     gles.BindFramebuffer(draw_target, window_framebuffer);
 
     // Configure the destination viewport (the window) and clear.
@@ -2845,17 +2833,21 @@ unsafe fn present_renderbuffer_es2(
         viewport.3 as _,
     );
     gles.ClearColor(0.0, 0.0, 0.0, 1.0);
-    gles.Disable(gles2::DEPTH_TEST);
-    gles.Disable(gles2::STENCIL_TEST);
-    gles.Disable(gles2::CULL_FACE);
-    gles.Disable(gles2::BLEND);
-    gles.Disable(gles2::SCISSOR_TEST);
+    if depth_test_was_on {
+        gles.Disable(gles2::DEPTH_TEST);
+    }
+    if stencil_test_was_on {
+        gles.Disable(gles2::STENCIL_TEST);
+    }
+    if cull_was_on {
+        gles.Disable(gles2::CULL_FACE);
+    }
+    if blend_was_on {
+        gles.Disable(gles2::BLEND);
+    }
     gles.ColorMask(gles2::TRUE, gles2::TRUE, gles2::TRUE, gles2::TRUE);
-    gles.DepthMask(gles2::TRUE);
-    gles.StencilMask(!0);
-    // The window has no depth/stencil attachments (see window.rs) and the
-    // quad is drawn with depth/stencil testing off; only colour needs
-    // clearing (for the letterbox area).
+    // Only colour is cleared. With both tests off, leave depth and stencil
+    // write masks alone, including distinct front and back stencil masks.
     gles.Clear(gles2::COLOR_BUFFER_BIT);
 
     // Compile the present shader program once and cache it. If the shader
@@ -2870,12 +2862,11 @@ unsafe fn present_renderbuffer_es2(
             0
         });
         gles.BindBuffer(gles2::ARRAY_BUFFER, old_array_buffer as GLuint);
-        gles.BindBuffer(gles2::ELEMENT_ARRAY_BUFFER, old_elem_buffer as GLuint);
         gles.BindFramebuffer(draw_target, old_framebuffer as GLuint);
-        gles.ActiveTexture(gles2::TEXTURE0);
         gles.BindTexture(gles2::TEXTURE_2D, old_texture0_binding as GLuint);
-        gles.ActiveTexture(old_active_texture as GLenum);
-        gles.BindTexture(gles2::TEXTURE_2D, old_active_texture_binding as GLuint);
+        if old_active_texture as GLenum != gles2::TEXTURE0 {
+            gles.ActiveTexture(old_active_texture as GLenum);
+        }
         gles.Viewport(
             old_viewport[0],
             old_viewport[1],
@@ -2894,8 +2885,6 @@ unsafe fn present_renderbuffer_es2(
             old_color_mask[2],
             old_color_mask[3],
         );
-        gles.DepthMask(old_depth_mask);
-        gles.StencilMask(old_stencil_mask as _);
         if depth_test_was_on {
             gles.Enable(gles2::DEPTH_TEST);
         }
@@ -3010,12 +2999,12 @@ unsafe fn present_renderbuffer_es2(
         0
     });
     gles.BindBuffer(gles2::ARRAY_BUFFER, old_array_buffer as GLuint);
-    gles.BindBuffer(gles2::ELEMENT_ARRAY_BUFFER, old_elem_buffer as GLuint);
     gles.BindFramebuffer(draw_target, old_framebuffer as GLuint);
-    gles.ActiveTexture(gles2::TEXTURE0);
+    // The overlays restore the active unit they received (unit zero).
     gles.BindTexture(gles2::TEXTURE_2D, old_texture0_binding as GLuint);
-    gles.ActiveTexture(old_active_texture as GLenum);
-    gles.BindTexture(gles2::TEXTURE_2D, old_active_texture_binding as GLuint);
+    if old_active_texture as GLenum != gles2::TEXTURE0 {
+        gles.ActiveTexture(old_active_texture as GLenum);
+    }
     gles.Viewport(
         old_viewport[0],
         old_viewport[1],
@@ -3034,8 +3023,6 @@ unsafe fn present_renderbuffer_es2(
         old_color_mask[2],
         old_color_mask[3],
     );
-    gles.DepthMask(old_depth_mask);
-    gles.StencilMask(old_stencil_mask as _);
     if depth_test_was_on {
         gles.Enable(gles2::DEPTH_TEST);
     }
@@ -3065,7 +3052,7 @@ unsafe fn present_renderbuffer_es2(
     // `OpenGLES error 0x0502 in .../GlesHelper.mm` flood seen on Unity titles.
     // Drain the queue so the guest only ever observes errors it actually
     // caused, matching the real-device contract.
-    while gles.GetError() != 0 {}
+    drain_gl_errors(gles);
 }
 
 #[derive(Copy, Clone)]
