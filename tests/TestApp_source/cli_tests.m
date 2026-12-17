@@ -57,6 +57,7 @@
 
 #import "SyncTester.h"
 
+int test_table_touch_and_progress(void);
 int test_UITableViewCell_nib_controls(void);
 int test_ObjC_exception_catch_rethrow_cleanup(void);
 int test_ObjC_exception_nested_message_dispatch(void);
@@ -9201,6 +9202,7 @@ struct {
     FUNC_DEF(test_UINavigationController_modal_layout),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),
+    FUNC_DEF(test_table_touch_and_progress),
     FUNC_DEF(test_UITableViewCell_nib_controls),
     XFUNC_DEF(test_CFRunLoopTimerCreate_callout),
     XFUNC_DEF(test_CFRunLoopTimerSetNextFireDate_NSTimer),

@@ -7,7 +7,7 @@
 //! `UIWebView`.
 
 use crate::android_web_view;
-use crate::frameworks::core_graphics::{cg_image, CGRect};
+use crate::frameworks::core_graphics::{cg_image, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{self, to_rust_string};
 use crate::frameworks::foundation::NSUInteger;
 use crate::frameworks::uikit::ui_view::UIViewHostObject;
@@ -82,6 +82,8 @@ struct UIWebViewHostObject {
     pending_load: Option<PendingLoad>,
     snapshot: Option<Snapshot>,
     snapshot_timer: bool,
+    scroll_view: id,
+    document: id,
     /// How many times the deferred load has been retried on a timer so
     /// far (bounded so a view that never gets a frame can't poll forever).
     deferred_polls: u32,
@@ -123,6 +125,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         pending_load: None,
         snapshot: None,
         snapshot_timer: false,
+        scroll_view: nil,
+        document: nil,
         deferred_polls: 0,
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
@@ -133,15 +137,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 // =========================================================================
 
 - (id)init {
-    this
+    msg_super![env; this init]
 }
 
-- (id)initWithFrame:(CGRect)_frame {
-    this
+- (id)initWithFrame:(CGRect)frame {
+    msg_super![env; this initWithFrame:frame]
 }
 
-- (id)initWithCoder:(id)_coder {
-    this
+- (id)initWithCoder:(id)coder {
+    msg_super![env; this initWithCoder:coder]
 }
 
 // `UIWebView` conforms to `NSCoding` (unlike `UIView`), so archiving a view
@@ -168,7 +172,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, current_url);
     for url in back_stack    { release(env, url); }
     for url in forward_stack { release(env, url); }
-    env.objc.dealloc_object(this, &mut env.mem)
+    msg_super![env; this dealloc]
 }
 
 // =========================================================================
@@ -658,6 +662,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     retry_pending_load(env, this);
 }
 
+- (())layoutSubviews {
+    () = msg_super![env; this layoutSubviews];
+    let scroll = env.objc.borrow::<UIWebViewHostObject>(this).scroll_view;
+    if scroll != nil {
+        let bounds: CGRect = msg![env; this bounds];
+        () = msg![env; scroll setFrame:bounds];
+    }
+}
+
 // =========================================================================
 // MARK: - View hierarchy (overlay teardown)
 // =========================================================================
@@ -668,44 +681,21 @@ pub const CLASSES: ClassExports = objc_classes! {
         android_web_view::hide(overlay_id);
         env.objc.borrow_mut::<UIWebViewHostObject>(this).overlay_id = -1;
     }
-    // Mirror UIView's removeFromSuperview: detach from the superview. The
-    // layer detaches itself from the superlayer; the superview drops `this`
-    // from its `subviews` (which balances the retain taken by addSubview).
-    let superview = env
-        .objc
-        .borrow_mut::<UIWebViewHostObject>(this)
-        .superclass
-        .superview;
-    if superview == nil {
-        return;
-    }
-    let layer = env.objc.borrow::<UIWebViewHostObject>(this).superclass.layer;
-    let _: () = msg![env; layer removeFromSuperlayer];
-    let removed = {
-        let subviews = &mut env
-            .objc
-            .borrow_mut::<UIViewHostObject>(superview)
-            .subviews;
-        if let Some(idx) = subviews.iter().position(|&v| v == this) {
-            subviews.remove(idx);
-            true
-        } else {
-            false
-        }
-    };
-    if removed {
-        release(env, this);
-    }
+    () = msg_super![env; this removeFromSuperview];
 }
 
-// =========================================================================
-// MARK: - Scroll view
-// =========================================================================
-
-// Returns a stub scroll view so apps that access scrollView don't crash.
-- (id)scrollView { // UIScrollView*
-    // Return self as a passthrough — we don't have a real UIScrollView here.
-    this
+// https://developer.apple.com/documentation/uikit/uiwebview/scrollview
+- (id)scrollView {
+    let scroll = env.objc.borrow::<UIWebViewHostObject>(this).scroll_view;
+    if scroll != nil { return scroll; }
+    let bounds: CGRect = msg![env; this bounds];
+    let scroll: id = msg_class![env; UIScrollView alloc];
+    let scroll: id = msg![env; scroll initWithFrame:bounds];
+    () = msg![env; scroll setClipsToBounds:true];
+    () = msg![env; this addSubview:scroll];
+    env.objc.borrow_mut::<UIWebViewHostObject>(this).scroll_view = scroll;
+    release(env, scroll);
+    scroll
 }
 
 // =========================================================================
@@ -904,10 +894,28 @@ fn render_url_to_layer(env: &mut Environment, this: id, url: &str, frame: CGRect
     }
     let width = (frame.size.width.max(1.0) as u32).max(1);
     let height = (frame.size.height.max(1.0) as u32).max(1);
+    // Local HTML (including app-generated reports) often extends well
+    // beyond the viewport. Bound the capture by both height and pixel count.
+    let height = if url.starts_with("file://") {
+        height.max(4096.min(4_194_304 / width))
+    } else {
+        height
+    };
     let Some(png) = snapshot_url_with_chromium(url, width, height) else {
         return;
     };
     install_snapshot(env, this, &png);
+}
+
+// Trim a uniform trailing canvas without cutting into the viewport.
+fn document_height(image: &Image, minimum: u32) -> u32 {
+    let (width, height) = image.dimensions();
+    if height <= minimum || width == 0 { return height; }
+    let stride = width as usize * 4;
+    let pixels = image.pixels();
+    let last = &pixels[pixels.len() - stride..];
+    let trailing = pixels.rchunks_exact(stride).take_while(|row| *row == last).count();
+    (height - trailing as u32).saturating_add(8).max(minimum).min(height)
 }
 
 fn install_snapshot(env: &mut Environment, this: id, png: &[u8]) {
@@ -915,10 +923,36 @@ fn install_snapshot(env: &mut Environment, this: id, png: &[u8]) {
         log!("UIWebView bridge: could not decode PNG snapshot");
         return;
     };
+    let scroll: id = msg![env; this scrollView];
+    let bounds: CGRect = msg![env; scroll bounds];
+    let (w, h) = image.dimensions();
+    if w == 0 || h == 0 { return; }
+    let width = bounds.size.width.max(1.0);
+    let scale = width / w as f32;
+    let minimum = (bounds.size.height / scale).ceil() as u32;
+    let height = document_height(&image, minimum);
+    let image = if height < h {
+        let pixels = image.pixels()[..(height * w * 4) as usize].to_vec();
+        Image::from_pixels(w, height, pixels)
+    } else {
+        image
+    };
+    let size = CGSize { width, height: height as f32 * scale };
+    let frame = CGRect { origin: CGPoint::default(), size };
+    let mut document = env.objc.borrow::<UIWebViewHostObject>(this).document;
+    if document == nil {
+        document = msg_class![env; UIView new];
+        () = msg![env; document setUserInteractionEnabled:false];
+        () = msg![env; scroll addSubview:document];
+        env.objc.borrow_mut::<UIWebViewHostObject>(this).document = document;
+        release(env, document);
+    }
+    () = msg![env; document setFrame:frame];
+    () = msg![env; scroll setContentSize:size];
+    () = msg![env; scroll setContentOffset:(CGPoint::default())];
     let cg_image = cg_image::from_image(env, image);
-    let layer: id = msg![env; this layer];
-    let _: () = msg![env; layer setContents:cg_image];
-    let _: () = msg![env; this setNeedsDisplay];
+    let layer: id = msg![env; document layer];
+    () = msg![env; layer setContents:cg_image];
     cg_image::CGImageRelease(env, cg_image);
 }
 

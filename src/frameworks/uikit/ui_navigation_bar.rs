@@ -176,7 +176,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithCoder:(id)coder {
-    msg_super![env; this initWithCoder:coder]
+    let this: id = msg_super![env; this initWithCoder:coder];
+    let key = get_static_str(env, "UIBarStyle");
+    let style: NSInteger = msg![env; coder decodeIntegerForKey:key];
+    () = msg![env; this setBarStyle:style];
+    this
 }
 
 - (())dealloc {
@@ -229,7 +233,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setBarStyle:(UIBarStyle)style {
     env.objc.borrow_mut::<UINavigationBarHostObject>(this).bar_style = style;
     let color: id = if style == UIBarStyleDefault {
-        msg_class![env; UIColor darkGrayColor]
+        msg_class![env; UIColor colorWithRed:0.35f32 green:0.47f32 blue:0.62f32 alpha:1.0f32]
     } else {
         msg_class![env; UIColor blackColor]
     };
@@ -530,8 +534,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 // --- ДОБАВЛЕНО: Поддержка загрузки из NIB-файла ---
-- (id)initWithCoder:(id)_coder {
-    msg_super![env; this init]
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this init];
+    let key = get_static_str(env, "UITitle");
+    let title: id = msg![env; coder decodeObjectForKey:key];
+    if title != nil { () = msg![env; this setTitle:title]; }
+    this
 }
 // --------------------------------------------------
 

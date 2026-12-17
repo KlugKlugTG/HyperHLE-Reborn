@@ -54,11 +54,16 @@ const REALTIME_CLOCK: clock_id_t = 2; // alias for SYSTEM_CLOCK on Darwin
 pub fn physical_memory(env: &Environment) -> u64 {
     // Device information is available in headless sessions too. Environment
     // initialization records the selected profile in the options.
-    env.options
+    let family = env.options
         .as_ref()
         .device_family
-        .unwrap_or(crate::window::DeviceFamily::iPhone3GS)
-        .physical_memory()
+        .unwrap_or(crate::window::DeviceFamily::iPhone3GS);
+    // The original iPhone exposes 116 MiB of its installed 128 MiB to Darwin.
+    // https://github.com/touchHLE/touchHLE/blob/master/src/libc/sysctl.rs
+    match family {
+        crate::window::DeviceFamily::iPhone => 116 * 1024 * 1024,
+        _ => family.physical_memory(),
+    }
 }
 
 const HOST_VM_INFO: host_flavor_t = 2;

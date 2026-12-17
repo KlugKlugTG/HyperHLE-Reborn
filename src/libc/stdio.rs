@@ -43,6 +43,7 @@ unsafe impl SafeRead for FILE {}
 pub struct State {
     file_streams: HashMap<MutPtr<FILE>, FILEHostObject>,
     next_temporary_file_id: u64,
+    tmpnam_buffer: Option<MutPtr<u8>>,
 }
 impl State {
     fn get_mut(env: &mut Environment) -> &mut Self {
@@ -869,6 +870,28 @@ fn remove(env: &mut Environment, path: ConstPtr<u8>) -> i32 {
     }
 }
 
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/tmpnam.3.html
+// tmpnam returns an unused guest path without creating a file. A null
+// argument requests storage reused on the next call.
+fn tmpnam(env: &mut Environment, buffer: MutPtr<u8>) -> MutPtr<u8> {
+    let dst = if buffer.is_null() {
+        *env.libc_state.stdio.tmpnam_buffer.get_or_insert_with(|| env.mem.alloc(1024).cast())
+    } else {
+        buffer
+    };
+    loop {
+        let counter = &mut State::get_mut(env).next_temporary_file_id;
+        *counter = counter.wrapping_add(1);
+        let name = format!("/tmp/tmp.{:016x}", *counter);
+        if !env.fs.exists(GuestPath::new(&name)) {
+            let len = name.len() as GuestUSize;
+            env.mem.bytes_at_mut(dst, len).copy_from_slice(name.as_bytes());
+            env.mem.write(dst + len, 0);
+            return dst;
+        }
+    }
+}
+
 fn tmpfile(env: &mut Environment) -> MutPtr<FILE> {
     // errno is cleared at entry; posix_io (and explicit error paths)
     // set the real errno when an operation fails.
@@ -1069,6 +1092,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(puts(_)),
     export_c_func!(putchar(_)),
     export_c_func!(remove(_)),
+    export_c_func!(tmpnam(_)),
     export_c_func!(tmpfile()),
     export_c_func!(setbuf(_, _)),
     export_c_func!(setvbuf(_, _, _, _)),
