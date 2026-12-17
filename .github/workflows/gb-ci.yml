@@ -1,0 +1,66 @@
+name: Geekbench diagnostics
+
+on:
+  push:
+    branches: ["fix/gb-ci-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: gb-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  games:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [geekbench, calculator]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 539fab164a67cf91135b2a1949a401e364e0c694
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator
+          github-token: ${{ github.token }}
+          run-id: 50001217390
+      - run: |
+          mkdir emu
+          tar xzf emu.tgz -C emu
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          url=https://archive.org/download/2011ipaarchive/iPas/Geekbench%202.2.3.ipa
+          if [[ "$GAME" != geekbench ]]; then
+            url=https://archive.org/download/misc-32-bit-ios-ipas/ipas/Calculator_1.0.0_Fixed_Compatibility.ipa
+          fi
+          curl --retry 3 --connect-timeout 15 --max-time 100 -fsSL "$url" -o game.ipa
+        env:
+          GAME: ${{ matrix.game }}
+      - run: |
+          args=(--step 6:- --step 8:- --final-wait 12)
+          if [[ "$GAME" == geekbench ]]; then
+            args=(--step 9:0.5,0.68 --step 6:- --final-wait 4 --require-touch-delivery --require-frame-change)
+          else
+            args=(--step 9:- --step 2:0.15,0.785 --final-wait 2 --require-touch-delivery -- --ios-version=3.1.3 --device-family=iphone-2g)
+          fi
+          timeout -k 5 95 xvfb-run -a python3 -u dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots "${args[@]}"
+        env:
+          ALSOFT_DRIVERS: "null"
+          MESA_DEBUG: "1"
+          GAME: ${{ matrix.game }}
+      - if: always()
+        run: tail -30 shots/emulator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.game }}
+          path: shots
