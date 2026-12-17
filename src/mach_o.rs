@@ -476,8 +476,7 @@ impl MachO {
         requested_slide: Option<u32>,
         device: Option<crate::window::DeviceFamily>,
     ) -> Result<MachO, &'static str> {
-        use crate::window::DeviceFamily::{iPhone, iPhone3G, iPodTouch, iPodTouch2};
-        let armv6 = matches!(device, Some(iPhone | iPhone3G | iPodTouch | iPodTouch2));
+        let armv6 = device.is_some_and(crate::window::DeviceFamily::is_armv6);
         log_dbg!("Reading {:?}", name);
 
         let mut cursor = Cursor::new(bytes);
@@ -562,7 +561,8 @@ impl MachO {
                     }
                     // Prefer native code for this CPU when available, retaining
                     // the existing fallback for single-architecture libraries.
-                    let priority = (armv6 && arch.cpusubtype == mach_object::CPU_SUBTYPE_ARM_V6, priority);
+                    let native = armv6 && arch.cpusubtype == mach_object::CPU_SUBTYPE_ARM_V6;
+                    let priority = (native, priority);
                     if best_priority.map_or(true, |best| priority > best) {
                         best_subslice = Some(subslice);
                         best_priority = Some(priority);
@@ -2034,7 +2034,7 @@ mod segment_validation_tests {
     }
 
     #[test]
-    fn fat_loader_prefers_armv7_regardless_of_slice_order() {
+    fn fat_loader_respects_device_regardless_of_slice_order() {
         for reverse in [false, true] {
             let v6 = thin(6, 0x1000, 84);
             let v7 = thin(9, 0x9000, 84);

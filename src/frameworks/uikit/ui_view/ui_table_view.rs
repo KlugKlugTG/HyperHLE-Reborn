@@ -5,6 +5,7 @@
  */
 //! `UITableView`, `UITableViewCell`.
 
+use crate::frameworks::uikit::legacy::{self, Surface};
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string;
 use crate::frameworks::foundation::ns_string::get_static_str;
@@ -33,6 +34,8 @@ pub struct UITableViewCellHostObject {
     selection_style: i32,
     selected: bool,
     saved_color: id,
+    group: Option<(bool, bool, bool)>,
+    label_colors: [id; 2],
     content_view: id,
     /// Lazily-created default subviews (UIKit's built-in cell labels/image),
     /// each retained while it lives here. `nil` until first requested.
@@ -49,6 +52,8 @@ impl Default for UITableViewCellHostObject {
             selection_style: 1,
             selected: false,
             saved_color: nil,
+            group: None,
+            label_colors: [nil; 2],
             content_view: nil,
             text_label: nil,
             detail_text_label: nil,
@@ -289,7 +294,7 @@ fn layout_cell_contents(env: &mut crate::Environment, this: id) {
     if matches!(style, 1 | 2) && detail_label != nil {
         // Value1 is a settings row. Value2 uses a narrow, right-aligned
         // field name and a wider value, as in Contacts.
-        let split = text_w * if style == 2 { 0.25 } else { 0.5 };
+        let split = if style == 2 { 65.0f32.min(text_w * 0.25) } else { text_w * 0.5 };
         () = msg![env; text_label setFrame:(make_rect(text_x, 0.0, split, h))];
         let x = text_x + split + 8.0;
         let width = (text_w - split - 8.0).max(0.0);
@@ -364,6 +369,13 @@ fn layout_progress(env: &mut crate::Environment, this: id) {
     () = msg![env; track setFrame:bounds];
     bounds.size.width *= progress;
     () = msg![env; fill setFrame:bounds];
+    if legacy::enabled(env) {
+        let clear: id = msg_class![env; UIColor clearColor];
+        for (view, filled) in [(track, false), (fill, true)] {
+            () = msg![env; view setBackgroundColor:clear];
+            legacy::paint(env, view, Surface::Progress(filled));
+        }
+    }
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -476,6 +488,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     };
     let saved = env.objc.borrow::<UITableViewCellHostObject>(this).saved_color;
     release(env, saved);
+    let colors = env.objc.borrow::<UITableViewCellHostObject>(this).label_colors;
+    for color in colors { release(env, color); }
     release(env, content_view);
     if text_label != nil { release(env, text_label); }
     if detail_label != nil { release(env, detail_label); }
@@ -498,8 +512,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; label setTextColor:color];
         () = msg![env; label setTextAlignment:2i32];
     }
-    if style == 2 {
-        let font: id = msg_class![env; UIFont boldSystemFontOfSize:12.0f32];
+    if legacy::enabled(env) || style == 2 {
+        let size = if style == 2 { 12.0f32 } else { 17.0f32 };
+        let font: id = msg_class![env; UIFont boldSystemFontOfSize:size];
         () = msg![env; label setFont:font];
     }
     layout_cell_contents(env, this);
@@ -657,6 +672,24 @@ pub const CLASSES: ClassExports = objc_classes! {
     host.selected = selected;
     let style = host.selection_style;
     if style == 0 { return; }
+    if let Some((first, last, separator)) = host.group {
+        let labels = [host.text_label, host.detail_text_label];
+        let colors = std::mem::replace(&mut host.label_colors, [nil; 2]);
+        for (index, label) in labels.into_iter().enumerate() {
+            if selected {
+                let old: id = msg![env; label textColor];
+                retain(env, old);
+                env.objc.borrow_mut::<UITableViewCellHostObject>(this).label_colors[index] = old;
+                let white: id = msg_class![env; UIColor whiteColor];
+                () = msg![env; label setTextColor:white];
+            } else {
+                () = msg![env; label setTextColor:(colors[index])];
+                release(env, colors[index]);
+            }
+        }
+        legacy::paint(env, this, Surface::Row { first, last, selected, separator });
+        return;
+    }
     if selected {
         let old: id = msg![env; this backgroundColor];
         retain(env, old);
@@ -919,6 +952,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let host = env.objc.borrow::<UITableViewHostObject>(this);
     let grouped = host.style == 1;
+    let separator = host.separator_style != 0;
+    let classic = grouped && legacy::enabled(env);
     let header_height = host.section_header_height;
     let inset = if grouped { 10.0 } else { 0.0 };
     let has_titles = env.objc.object_has_method_named(
@@ -930,12 +965,17 @@ pub const CLASSES: ClassExports = objc_classes! {
             msg![env; data_source tableView:this titleForHeaderInSection:section]
         } else { nil };
         if title != nil && header_height > 0.0 {
-            let frame = make_rect(inset + 8.0, y, (width - 2.0 * inset - 16.0).max(0.0), header_height);
+            if classic { y += 9.0; }
+            let label_width = (width - 2.0 * inset - 16.0).max(0.0);
+            let frame = make_rect(inset + 8.0, y, label_width, header_height);
             let label: id = msg_class![env; UILabel alloc];
             let label: id = msg![env; label initWithFrame:frame];
             let clear: id = msg_class![env; UIColor clearColor];
             let font: id = msg_class![env; UIFont boldSystemFontOfSize:16.0f32];
-            let color: id = msg_class![env; UIColor darkGrayColor];
+            let color: id = if classic {
+                legacy::shadow(env, label, true);
+                msg_class![env; UIColor colorWithRed:0.30f32 green:0.34f32 blue:0.42f32 alpha:1.0f32]
+            } else { msg_class![env; UIColor darkGrayColor] };
             () = msg![env; label setBackgroundColor:clear];
             () = msg![env; label setTextColor:color];
             () = msg![env; label setText:title];
@@ -971,11 +1011,20 @@ pub const CLASSES: ClassExports = objc_classes! {
                 origin: CGPoint { x: inset, y },
                 size: CGSize { width: (width - 2.0 * inset).max(0.0), height: this_row_height },
             };
-            if grouped {
+            if grouped && !classic {
                 let white: id = msg_class![env; UIColor whiteColor];
                 () = msg![env; cell setBackgroundColor:white];
             }
             () = msg![env; cell setFrame:frame];
+            if classic {
+                let first = row == 0;
+                let last = row + 1 == row_count;
+                let host = env.objc.borrow_mut::<UITableViewCellHostObject>(cell);
+                host.group = Some((first, last, separator));
+                let clear: id = msg_class![env; UIColor clearColor];
+                () = msg![env; cell setBackgroundColor:clear];
+                legacy::paint(env, cell, Surface::Row { first, last, selected: false, separator });
+            }
             () = msg![env; this addSubview:cell];
 
             y += this_row_height;
@@ -1291,7 +1340,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let name: id = msg![env; this nibName];
     if name != nil {
         () = msg_super![env; this loadView];
-        let view: id = msg![env; this view];
+        let view = crate::frameworks::uikit::ui_view_controller::loaded_view(env, this);
         let class = env.objc.get_known_class("UITableView", &mut env.mem);
         if msg![env; view isKindOfClass:class] {
             // Preserve explicit connections supplied by the archive.

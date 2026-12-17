@@ -3902,6 +3902,28 @@ int test_strlcpy() {
 
   return 0;
 }
+// XNU's ARM HW_VECTORUNIT is distinct from hw.optional.neon.
+// https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/arm/machine_routines_common.c
+int test_arm_cpu_capabilities(void) {
+  int vector = -1;
+  size_t size = sizeof(vector);
+  if (sysctlbyname("hw.vectorunit", &vector, &size, NULL, 0) || vector != 0)
+    return -1;
+  int mib[] = {6, 13};
+  vector = -1;
+  if (sysctl(mib, 2, &vector, &size, NULL, 0) || vector != 0)
+    return -2;
+  char arch[16] = {0};
+  size = sizeof(arch);
+  if (sysctlbyname("hw.machine_arch", arch, &size, NULL, 0))
+    return -3;
+  size = sizeof(vector);
+  if (sysctlbyname("hw.optional.neon", &vector, &size, NULL, 0) ||
+      vector != (strcmp(arch, "armv6") != 0))
+    return -4;
+  return 0;
+}
+
 
 // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/uname.3.html
 int test_uname_reports_guest_platform(void) {
@@ -9082,6 +9104,7 @@ struct {
     FUNC_DEF(test_strncat),
     FUNC_DEF(test_strlcpy),
     FUNC_DEF(test_uname_reports_guest_platform),
+    FUNC_DEF(test_arm_cpu_capabilities),
     FUNC_DEF(test_setlocale),
     FUNC_DEF(test_strtoul),
     FUNC_DEF(test_strtol),

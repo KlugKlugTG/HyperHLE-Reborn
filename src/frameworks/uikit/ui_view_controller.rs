@@ -800,7 +800,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     // https://developer.apple.com/library/archive/featuredarticles/ViewControllerPGforiPhoneOS/PresentingaViewController.html
     let style: UIModalPresentationStyle = msg![env; modal_vc modalPresentationStyle];
     if is_full_screen(style) {
-        let bounds: CGRect = msg![env; window bounds];
+        let mut bounds: CGRect = msg![env; window bounds];
+        if env.framework_state.uikit.ui_view.ui_window.status.is_some() {
+            let fullscreen: bool = msg![env; modal_vc wantsFullScreenLayout];
+            if !fullscreen {
+                bounds.origin.y += 20.0;
+                bounds.size.height = (bounds.size.height - 20.0).max(0.0);
+            }
+        }
         () = msg![env; modal_view setFrame:bounds];
     }
     // OverFullScreen keeps the presenter visible throughout the transition.

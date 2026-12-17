@@ -30,6 +30,8 @@ pub struct State {
     /// The most recent window which received `makeKeyAndVisible` message.
     /// Non-retaining!
     pub key_window: Option<id>,
+    pub(in crate::frameworks::uikit) status: Option<id>,
+    pub(in crate::frameworks::uikit) status_minute: i64,
     /// Per-window `rootViewController` association (iOS 4+).
     ///
     /// `UIWindow` itself derives from `UIView` whose host object is shared
@@ -513,6 +515,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     if notify_appearance {
         () = msg![env; vc viewDidAppear:false];
+    }
+    if !view_hidden {
+        crate::frameworks::uikit::legacy::update_status(env, this);
     }
 }
 
