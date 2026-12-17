@@ -7,6 +7,7 @@
 //!
 //! `UIBarButtonItem`.
 
+use crate::frameworks::uikit::legacy::{self, Surface};
 use crate::abi::{GuestArg, GuestRet};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
@@ -183,6 +184,7 @@ struct UIBarButtonItemHostObject {
     action: Option<SEL>,
     system_item: UIBarButtonSystemItem,
     pub label: id,
+    back: bool,
     custom_view: id, // <-- Добавлено хранилище для customView
     width: CGFloat,
 }
@@ -200,6 +202,7 @@ impl Default for UIBarButtonItemHostObject {
             action: None,
             system_item: UIBarButtonSystemItem::Done,
             label: nil,
+            back: false,
             custom_view: nil, // <-- Инициализируем нулем
             width: 0.0,
         }
@@ -208,9 +211,13 @@ impl Default for UIBarButtonItemHostObject {
 
 /// Create the label that draws a titled bar button item.
 fn make_title_label(env: &mut crate::Environment, title: id) -> id {
-    let font: id = msg_class![env; UIFont systemFontOfSize:17_f32];
-    let title_color: id = msg_class![env; UIColor blackColor];
-    let item_bg_color: id = msg_class![env; UIColor whiteColor];
+    let (font, title_color, item_bg_color): (id, id, id) = if legacy::enabled(env) {
+        (msg_class![env; UIFont boldSystemFontOfSize:12.0f32],
+         msg_class![env; UIColor whiteColor], msg_class![env; UIColor clearColor])
+    } else {
+        (msg_class![env; UIFont systemFontOfSize:17_f32],
+         msg_class![env; UIColor blackColor], msg_class![env; UIColor whiteColor])
+    };
     let frame = CGRect {
         origin: CGPoint { x: 0.0, y: 0.0 },
         size: CGSize {
@@ -218,16 +225,24 @@ fn make_title_label(env: &mut crate::Environment, title: id) -> id {
             height: 44.0,
         },
     };
-    let title_label: id = msg_class![env; UILabel new];
+    let title_label: id = msg_class![env; UILabel alloc];
     let title_label: id = msg![env; title_label initWithFrame:frame];
     () = msg![env; title_label setTextAlignment:UITextAlignmentCenter];
     () = msg![env; title_label setText:title];
     () = msg![env; title_label setTextColor:title_color];
     () = msg![env; title_label setFont:font];
     () = msg![env; title_label setBackgroundColor:item_bg_color];
-    let layer: id = msg![env; title_label layer];
-    () = msg![env; layer setCornerRadius:(10.0 as CGFloat)];
+    if legacy::enabled(env) {
+        legacy::shadow(env, title_label, false);
+    } else {
+        let layer: id = msg![env; title_label layer];
+        () = msg![env; layer setCornerRadius:(10.0 as CGFloat)];
+    }
     title_label
+}
+
+pub(in crate::frameworks::uikit) fn mark_back(env: &mut crate::Environment, item: id) {
+    env.objc.borrow_mut::<UIBarButtonItemHostObject>(item).back = true;
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -255,29 +270,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         action
     );
 
-    let font: id = msg_class![env; UIFont systemFontOfSize:17_f32];
-    let title_color: id = msg_class![env; UIColor blackColor];
-    let item_bg_color: id = msg_class![env; UIColor whiteColor];
-
-    let frame = CGRect {
-        origin: CGPoint { x: 0.0, y: 0.0 },
-        size: CGSize {
-            width: 0.0, // UIToolbar will determine size based on number of items
-            height: 44.0,
-        },
-    };
-
-    let title_label: id = msg_class![env; UILabel new];
-    let title_label: id = msg![env; title_label initWithFrame:frame];
-    () = msg![env; title_label setTextAlignment:UITextAlignmentCenter];
-    () = msg![env; title_label setText:title];
-    () = msg![env; title_label setTextColor:title_color];
-    () = msg![env; title_label setFont:font];
-    () = msg![env; title_label setBackgroundColor:item_bg_color];
-
-    let layer: id = msg![env; title_label layer];
-    () = msg![env; layer setCornerRadius:(10.0 as CGFloat)];
-
+    let title_label = make_title_label(env, title);
+    let frame: CGRect = msg![env; title_label frame];
     let host = env.objc.borrow_mut::<UIBarButtonItemHostObject>(this);
     host.title = title;
     host.style = style;
@@ -386,22 +380,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         UIBarButtonSystemItem::FlexibleSpace |
         UIBarButtonSystemItem::FixedSpace => nil,
         _ => {
-            let font: id = msg_class![env; UIFont systemFontOfSize:17_f32];
-            let title_color: id = msg_class![env; UIColor blackColor];
-            let item_bg_color: id = msg_class![env; UIColor whiteColor];
-
-            let title_label: id = msg_class![env; UILabel new];
-            let title_label: id = msg![env; title_label initWithFrame:frame];
-            () = msg![env; title_label setTextAlignment:UITextAlignmentCenter];
-
             let title = from_rust_string(env, system_item.to_string());
-            () = msg![env; title_label setText:title];
-            () = msg![env; title_label setTextColor:title_color];
-            () = msg![env; title_label setFont:font];
-            () = msg![env; title_label setBackgroundColor:item_bg_color];
-
-            let layer: id = msg![env; title_label layer];
-            () = msg![env; layer setCornerRadius:(10.0 as CGFloat)];
+            let title_label = make_title_label(env, title);
             autorelease(env, title);
             title_label
         }
@@ -442,6 +422,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     let is_system_key = get_static_str(env, "UIIsSystemItem");
     let is_system: bool = msg![env; coder decodeBoolForKey:is_system_key];
     let system_item_key = get_static_str(env, "UISystemItemIdentifier");
+    let has_identifier: bool = msg![env; coder containsValueForKey:system_item_key];
+    let system_item_key = if has_identifier {
+        system_item_key
+    } else {
+        get_static_str(env, "UISystemItem")
+    };
     let system_item: i32 = msg![env; coder decodeIntForKey:system_item_key];
     let enabled_key = get_static_str(env, "UIEnabled");
     let has_enabled: bool = msg![env; coder containsValueForKey:enabled_key];
@@ -655,7 +641,7 @@ forControlEvents:(UIControlEvents)events {
         () = msg![env; label sizeToFit];
         let label_frame: CGRect = msg![env; label frame];
         CGSize {
-            width: label_frame.size.width + 16.0, // horizontal padding
+            width: label_frame.size.width + if legacy::enabled(env) { 20.0 } else { 16.0 },
             height: size.height,
         }
     } else {
@@ -695,7 +681,16 @@ forControlEvents:(UIControlEvents)events {
         };
         () = msg![env; custom_view setFrame:frame];
     } else if label != nil {
-        () = msg![env; label setFrame:bounds];
+        let mut frame = bounds;
+        if legacy::enabled(env) {
+            let back = env.objc.borrow::<UIBarButtonItemHostObject>(this).back;
+            legacy::paint(env, this, Surface::Button(back));
+            if back {
+                frame.origin.x += 6.0;
+                frame.size.width = (frame.size.width - 6.0).max(0.0);
+            }
+        }
+        () = msg![env; label setFrame:frame];
     }
 }
 

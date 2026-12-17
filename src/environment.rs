@@ -750,11 +750,12 @@ impl Environment {
         if mem.zero_memory_on_free {
             log!("Guest heap clearing on free is enabled.");
         }
-        let mut executable = mach_o::MachO::load_from_bytes(
+        let mut executable = mach_o::MachO::load_for_device(
             &executable_bytes,
             &mut mem,
             executable_name,
-            /* slide: */ 0,
+            Some(0),
+            Some(device_family),
         )
         .map_err(|e| format!("Could not load executable: {e}"))?;
         executable.loaded_path = executable_path.as_str().to_owned();

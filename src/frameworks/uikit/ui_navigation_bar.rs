@@ -5,6 +5,7 @@
  */
 //! `UINavigationBar`.
 
+use crate::frameworks::uikit::legacy::{self, Surface};
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::NSInteger;
@@ -108,7 +109,8 @@ fn layout_buttons(
     } else {
         bounds.origin.x + bounds.size.width - 5.0
     };
-    let height = (bounds.size.height - 8.0).max(0.0);
+    let mut height = (bounds.size.height - 8.0).max(0.0);
+    if legacy::enabled(env) { height = height.min(30.0); }
     for button in buttons {
         let fitting = CGSize {
             width: bounds.size.width,
@@ -120,7 +122,7 @@ fn layout_buttons(
         let frame = CGRect {
             origin: CGPoint {
                 x,
-                y: bounds.origin.y + 4.0,
+                y: bounds.origin.y + (bounds.size.height - height) * 0.5,
             },
             size: CGSize { width, height },
         };
@@ -176,7 +178,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithCoder:(id)coder {
-    msg_super![env; this initWithCoder:coder]
+    let this: id = msg_super![env; this initWithCoder:coder];
+    let key = get_static_str(env, "UIBarStyle");
+    let style: NSInteger = msg![env; coder decodeIntegerForKey:key];
+    () = msg![env; this setBarStyle:style];
+    this
 }
 
 - (())dealloc {
@@ -229,7 +235,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setBarStyle:(UIBarStyle)style {
     env.objc.borrow_mut::<UINavigationBarHostObject>(this).bar_style = style;
     let color: id = if style == UIBarStyleDefault {
-        msg_class![env; UIColor darkGrayColor]
+        msg_class![env; UIColor colorWithRed:0.35f32 green:0.47f32 blue:0.62f32 alpha:1.0f32]
     } else {
         msg_class![env; UIColor blackColor]
     };
@@ -437,6 +443,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     for view in old_views {
         () = msg![env; view removeFromSuperview];
     }
+    let host = env.objc.borrow::<UINavigationBarHostObject>(this);
+    if legacy::enabled(env) && host.bar_style == UIBarStyleDefault && host.bar_tint_color == nil {
+        legacy::paint(env, this, Surface::Bar);
+    }
     let top: id = msg![env; this topItem];
     if top == nil { return; }
     let bounds: CGRect = msg![env; this bounds];
@@ -452,6 +462,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             let action = env.objc.register_host_selector("touchHLEBackButtonPressed".to_owned(), &mut env.mem);
             button = msg_class![env; UIBarButtonItem alloc];
             button = msg![env; button initWithTitle:title style:0i32 target:nil action:action];
+            crate::frameworks::uikit::ui_view::ui_control::ui_bar_button_item::mark_back(env, button);
             // UIControl keeps its targets weak. Avoid a bar/item retain cycle
             // in the emulator's existing UIBarButtonItem implementation.
             () = msg![env; button addTarget:this action:action forControlEvents:(1u32 << 6)];
@@ -471,7 +482,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         let mut label = env.objc.borrow::<UINavigationBarHostObject>(this).title_label;
         if label == nil {
             label = msg_class![env; UILabel new];
-            let font: id = msg_class![env; UIFont boldSystemFontOfSize:17.0f32];
+            let size = if legacy::enabled(env) {
+                legacy::shadow(env, label, false);
+                20.0f32
+            } else { 17.0f32 };
+            let font: id = msg_class![env; UIFont boldSystemFontOfSize:size];
             let color: id = msg_class![env; UIColor whiteColor];
             let clear: id = msg_class![env; UIColor clearColor];
             () = msg![env; label setFont:font];
@@ -530,8 +545,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 // --- ДОБАВЛЕНО: Поддержка загрузки из NIB-файла ---
-- (id)initWithCoder:(id)_coder {
-    msg_super![env; this init]
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this init];
+    let key = get_static_str(env, "UITitle");
+    let title: id = msg![env; coder decodeObjectForKey:key];
+    if title != nil { () = msg![env; this setTitle:title]; }
+    this
 }
 // --------------------------------------------------
 

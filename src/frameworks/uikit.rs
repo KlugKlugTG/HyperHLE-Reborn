@@ -84,6 +84,7 @@ pub mod ui_launch_delegate;
 pub mod ui_layout_placeholders;
 pub mod ui_local_notification;
 pub mod ui_menu;
+mod legacy;
 pub mod ui_navigation_bar;
 pub mod ui_nib;
 pub mod ui_page_view_controller;

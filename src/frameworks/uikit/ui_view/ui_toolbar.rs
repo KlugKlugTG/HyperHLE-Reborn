@@ -14,6 +14,7 @@
 //! subviews of the toolbar.  Items that *do* have a `customView` use
 //! that view as the subview instead.
 
+use crate::frameworks::uikit::legacy::{self, Surface};
 use crate::abi::{GuestArg, GuestRet};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::uikit::ui_view::ui_control::ui_bar_button_item::UIBarButtonSystemItem;
@@ -324,6 +325,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host = env.objc.borrow::<UIToolbarHostObject>(this);
     let items = host.items.to_vec();
     let views = host.button_views.to_vec();
+    let classic = legacy::enabled(env);
+    let inset = if classic { 6.0 } else { 0.0 };
+    if classic && host.bar_style == UIBarStyle::UIBarStyleDefault {
+        legacy::paint(env, this, Surface::Bar);
+    }
 
     if items.is_empty() {
         return;
@@ -371,7 +377,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Pass 2: distribute remaining width evenly among flexible slots.
     // ------------------------------------------------------------------
     if flex_count > 0 {
-        let remaining = (bounds.size.width - fixed_total).max(0.0);
+        let remaining = (bounds.size.width - fixed_total - 2.0 * inset).max(0.0);
         let flex_w    = remaining / flex_count as CGFloat;
         for (i, &item) in items.iter().enumerate() {
             if widths[i] == 0.0 {
@@ -387,10 +393,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     // ------------------------------------------------------------------
     // Pass 3: assign frames to the actual subviews.
     // ------------------------------------------------------------------
-    let margin: CGFloat = 4.0;
+    let margin: CGFloat = if classic { 7.0 } else { 4.0 };
     let h = (bounds.size.height - margin * 2.0).max(0.0);
     let y = margin;
-    let mut x: CGFloat  = 0.0;
+    let mut x: CGFloat = inset;
 
     for (i, &bv) in views.iter().enumerate() {
         let w = widths[i];

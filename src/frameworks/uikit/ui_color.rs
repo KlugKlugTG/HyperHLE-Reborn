@@ -431,6 +431,15 @@ pub const CLASSES: ClassExports = objc_classes! {
         // fall back to clear color.
         // ----------------------------------------------------------------
         _ => {
+            let key = get_static_str(env, "UIPatternSelector");
+            if msg![env; coder containsValueForKey:key] {
+                let name: id = msg![env; coder decodeObjectForKey:key];
+                if name != nil {
+                    let name = crate::frameworks::foundation::ns_string::to_rust_string(env, name);
+                    let (r, g, b, alpha) = system_color_rgba(&name, 1.0);
+                    return msg![env; this initWithRed:r green:g blue:b alpha:alpha];
+                }
+            }
             let key_sys = get_static_str(env, "UISystemColorName");
             let has_name: bool = msg![env; coder containsValueForKey:key_sys];
 

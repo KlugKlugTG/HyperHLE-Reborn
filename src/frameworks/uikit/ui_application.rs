@@ -204,6 +204,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (())setStatusBarHidden:(bool)hidden {
     env.framework_state.uikit.ui_application.status_bar_hidden = hidden;
+    let window: id = msg![env; this keyWindow];
+    super::legacy::update_status(env, window);
 }
 - (())setStatusBarHidden:(bool)hidden
                 animated:(bool)_animated {
@@ -218,6 +220,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setStatusBarStyle:(UIStatusBarStyle)style {
     env.objc.borrow_mut::<UIApplicationHostObject>(this).status_bar_style = style;
+    let window: id = msg![env; this keyWindow];
+    super::legacy::update_status(env, window);
 }
 - (UIStatusBarStyle)statusBarStyle {
     env.objc.borrow::<UIApplicationHostObject>(this).status_bar_style
