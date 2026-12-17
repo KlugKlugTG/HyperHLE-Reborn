@@ -440,18 +440,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     new_raw_struct_value(env, this, "{UIOffset=ff}", value)
 }
 
-- (UIOffset)UIOffsetValue {
-    if let NSValueHostObject::RawStruct { encoding, bytes } = env.objc.borrow(this) {
-        if let (true, [a, b, c, d, e, f, g, h]) = (encoding.starts_with("{UIOffset="), bytes.as_slice()) {
-            return UIOffset {
-                horizontal: f32::from_le_bytes([*a, *b, *c, *d]),
-                vertical: f32::from_le_bytes([*e, *f, *g, *h]),
-            };
-        }
-    }
-    UIOffset::default()
-}
-
 + (id)valueWithGLKMatrix4:(GLKMatrix4)value {
     new_raw_struct_value(env, this, "(_GLKMatrix4={?=ffffffffffffffff}[16f])", value)
 }
@@ -507,6 +495,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 // MARK: - Additional NSValue accessors
+
+- (UIOffset)UIOffsetValue {
+    if let NSValueHostObject::RawStruct { encoding, bytes } = env.objc.borrow(this) {
+        if let (true, [a, b, c, d, e, f, g, h]) = (encoding.starts_with("{UIOffset="), bytes.as_slice()) {
+            return UIOffset {
+                horizontal: f32::from_le_bytes([*a, *b, *c, *d]),
+                vertical: f32::from_le_bytes([*e, *f, *g, *h]),
+            };
+        }
+    }
+    UIOffset::default()
+}
 
 - (id)nonretainedObjectValue {
     // Reverse of valueWithNonretainedObject — recover the id from bits.
