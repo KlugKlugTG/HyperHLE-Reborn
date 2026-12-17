@@ -259,7 +259,7 @@ impl CFDictionaryHostObject {
             key_retain_func.call_from_host(env, (nil, key))
         }
     }
-    fn release_key(&mut self, env: &mut Environment, key: id) {
+    fn release_key(&self, env: &mut Environment, key: id) {
         let key_release_func = self.key_callbacks.release;
         if !key_release_func.to_ptr().is_null() {
             // TODO: custom dict allocator
@@ -275,7 +275,7 @@ impl CFDictionaryHostObject {
             value_retain_func.call_from_host(env, (nil, value))
         }
     }
-    fn release_value(&mut self, env: &mut Environment, value: id) {
+    fn release_value(&self, env: &mut Environment, value: id) {
         let value_release_func = self.value_callbacks.release;
         if !value_release_func.to_ptr().is_null() {
             // TODO: custom dict allocator
