@@ -319,6 +319,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setHidden:(bool)is_hidden {
     () = msg_super![env; this setHidden:is_hidden];
+    if is_hidden || env.objc.borrow::<UIViewHostObject>(this).subviews.iter()
+        .any(|&view| env.objc.borrow::<UIViewHostObject>(view).view_controller != nil)
+    {
+        crate::frameworks::uikit::legacy::update_status(env, this);
+    }
 
     let notif_name = ns_string::get_static_str(
         env,

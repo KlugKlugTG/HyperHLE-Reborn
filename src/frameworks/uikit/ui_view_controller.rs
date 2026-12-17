@@ -801,12 +801,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let style: UIModalPresentationStyle = msg![env; modal_vc modalPresentationStyle];
     if is_full_screen(style) {
         let mut bounds: CGRect = msg![env; window bounds];
-        if env.framework_state.uikit.ui_view.ui_window.status.is_some() {
-            let fullscreen: bool = msg![env; modal_vc wantsFullScreenLayout];
-            if !fullscreen {
-                bounds.origin.y += 20.0;
-                bounds.size.height = (bounds.size.height - 20.0).max(0.0);
-            }
+        let fullscreen: bool = msg![env; modal_vc wantsFullScreenLayout];
+        if !fullscreen {
+            let inset = super::legacy::status_height(env, window);
+            bounds.origin.y += inset;
+            bounds.size.height = (bounds.size.height - inset).max(0.0);
         }
         () = msg![env; modal_view setFrame:bounds];
     }

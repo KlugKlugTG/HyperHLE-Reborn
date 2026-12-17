@@ -158,6 +158,18 @@ pub(super) fn refresh_clock(env: &mut Environment) {
     }
 }
 
+pub(super) fn status_height(env: &mut Environment, window: id) -> f32 {
+    let Some(bar) = env.framework_state.uikit.ui_view.ui_window.status else {
+        return 0.0;
+    };
+    let layer: id = msg![env; bar layer];
+    let parent: id = msg![env; layer superlayer];
+    let target: id = msg![env; window layer];
+    if parent != target { return 0.0; }
+    let frame: CGRect = msg![env; bar frame];
+    frame.size.height
+}
+
 /// UIStatusBar is independent of the app's controller hierarchy. Keep one
 /// non-interactive overlay on the active window, above presented controllers.
 pub(super) fn update_status(env: &mut Environment, window: id) {
@@ -165,6 +177,8 @@ pub(super) fn update_status(env: &mut Environment, window: id) {
     use crate::frameworks::foundation::ns_string::from_rust_string;
     use crate::objc::{nil, release};
     if !enabled(env) || window == nil { return; }
+    let hidden: bool = msg![env; window isHidden];
+    if hidden && status_height(env, window) == 0.0 { return; }
     let state = &mut env.framework_state.uikit.ui_view.ui_window;
     let old = state.status.take();
     if let Some(view) = old {
@@ -172,7 +186,7 @@ pub(super) fn update_status(env: &mut Environment, window: id) {
         () = msg![env; layer removeFromSuperlayer];
         release(env, view);
     }
-    if env.framework_state.uikit.ui_application.status_bar_hidden { return; }
+    if hidden || env.framework_state.uikit.ui_application.status_bar_hidden { return; }
     let bounds: CGRect = msg![env; window bounds];
     if bounds.size.width < 240.0 || bounds.size.height < 240.0 { return; }
     let app: id = msg_class![env; UIApplication sharedApplication];
