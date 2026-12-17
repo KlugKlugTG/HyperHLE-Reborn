@@ -75,8 +75,9 @@ fn CFAllocatorCreate(env: &mut Environment, _allocator: CFAllocatorRef, context:
     if context.is_null() { return kCFAllocatorDefault; }
     let mut context = env.mem.read(context);
     if context.version != 0 { return kCFAllocatorDefault; }
-    if !context.retain.to_ptr().is_null() {
-        context.info = context.retain.call_from_host(env, (context.info,));
+    let retain_callback = context.retain;
+    if !retain_callback.to_ptr().is_null() {
+        context.info = retain_callback.call_from_host(env, (context.info,));
     }
     let class = env.objc.get_known_class("_touchHLE_CFAllocator", &mut env.mem);
     let object = env.objc.alloc_object(class, Box::new(context), &mut env.mem);
@@ -100,8 +101,9 @@ fn CFAllocatorAllocate(env: &mut Environment, allocator: CFAllocatorRef, size: i
     if size <= 0 { return Ptr::null(); }
     let allocator = effective_allocator(env, allocator);
     if let Some(ctx) = allocator_context(env, allocator) {
-        if ctx.allocate.to_ptr().is_null() { return Ptr::null(); }
-        return ctx.allocate.call_from_host(env, (size, hint, ctx.info));
+        let allocate_callback = ctx.allocate;
+        if allocate_callback.to_ptr().is_null() { return Ptr::null(); }
+        return allocate_callback.call_from_host(env, (size, hint, ctx.info));
     }
     if allocator.is_null() || env.mem.read(allocator).is_system_default() {
         env.mem.alloc(size as u32)
@@ -114,8 +116,9 @@ fn CFAllocatorDeallocate(env: &mut Environment, allocator: CFAllocatorRef, ptr: 
     if ptr.is_null() { return; }
     let allocator = effective_allocator(env, allocator);
     if let Some(ctx) = allocator_context(env, allocator) {
-        if !ctx.deallocate.to_ptr().is_null() {
-            let _: () = ctx.deallocate.call_from_host(env, (ptr, ctx.info));
+        let deallocate_callback = ctx.deallocate;
+        if !deallocate_callback.to_ptr().is_null() {
+            let _: () = deallocate_callback.call_from_host(env, (ptr, ctx.info));
         }
     } else if allocator.is_null() || env.mem.read(allocator).is_system_default() {
         env.mem.free(ptr);
@@ -131,8 +134,9 @@ fn CFAllocatorReallocate(env: &mut Environment, allocator: CFAllocatorRef, ptr: 
     }
     let allocator = effective_allocator(env, allocator);
     if let Some(ctx) = allocator_context(env, allocator) {
-        if ctx.reallocate.to_ptr().is_null() { return Ptr::null(); }
-        return ctx.reallocate.call_from_host(env, (ptr, size, hint, ctx.info));
+        let reallocate_callback = ctx.reallocate;
+        if reallocate_callback.to_ptr().is_null() { return Ptr::null(); }
+        return reallocate_callback.call_from_host(env, (ptr, size, hint, ctx.info));
     }
     if allocator.is_null() || env.mem.read(allocator).is_system_default() {
         env.mem.realloc(ptr, size as u32)
@@ -159,8 +163,9 @@ fn CFGetAllocator(_env: &mut Environment, _cf: ConstVoidPtr) -> CFAllocatorRef {
 fn CFAllocatorGetPreferredSizeForSize(env: &mut Environment, allocator: CFAllocatorRef, size: i32, hint: u32) -> i32 {
     if size <= 0 { return 0; }
     if let Some(ctx) = allocator_context(env, effective_allocator(env, allocator)) {
-        if !ctx.preferred_size.to_ptr().is_null() {
-            let preferred: i32 = ctx.preferred_size.call_from_host(env, (size, hint, ctx.info));
+        let preferred_size_callback = ctx.preferred_size;
+        if !preferred_size_callback.to_ptr().is_null() {
+            let preferred: i32 = preferred_size_callback.call_from_host(env, (size, hint, ctx.info));
             return preferred.max(size);
         }
     }
@@ -175,8 +180,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())dealloc {
     let ctx = *env.objc.borrow::<AllocatorContext>(this);
-    if !ctx.release.to_ptr().is_null() {
-        let _: () = ctx.release.call_from_host(env, (ctx.info,));
+    let release_callback = ctx.release;
+    if !release_callback.to_ptr().is_null() {
+        let _: () = release_callback.call_from_host(env, (ctx.info,));
     }
     env.objc.dealloc_object(this, &mut env.mem);
 }

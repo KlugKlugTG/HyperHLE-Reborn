@@ -593,9 +593,9 @@ fn unorm2_normalize(env: &mut Environment, normalizer: u32, text: ConstPtr<u16>,
 
 fn unorm2_hasBoundaryBefore(_env: &mut Environment, normalizer: u32, character: i32) -> u8 {
     let Some(character) = char::from_u32(character as u32) else { return 0; };
-    let class = icu_normalizer::properties::CanonicalCombiningClassMapBorrowed::new().get(character);
+    let class = icu_normalizer::properties::CanonicalCombiningClassMapBorrowed::new().get_u8(character);
     let is_hangul_backward = matches!(character as u32, 0x1161..=0x1175 | 0x11a8..=0x11c2);
-    u8::from(normalizer == 1 && class.to_icu4c_value() == 0 && !is_hangul_backward)
+    u8::from(normalizer == 1 && class == 0 && !is_hangul_backward)
 }
 
 fn unorm2_spanQuickCheckYes(env: &mut Environment, normalizer: u32, text: ConstPtr<u16>, len: i32, status: MutPtr<i32>) -> i32 {
