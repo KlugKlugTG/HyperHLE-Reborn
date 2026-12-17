@@ -255,6 +255,18 @@ pub const CLASSES: ClassExports = objc_classes! {
         release(env, old_bundle);
     }
 
+    let key = get_static_str(env, "UINavigationItem");
+    let item: id = msg![env; coder decodeObjectForKey:key];
+    if item != nil {
+        retain(env, item);
+        let host = env.objc.borrow_mut::<UIViewControllerHostObject>(this);
+        let old = std::mem::replace(&mut host.navigation_item, item);
+        release(env, old);
+    }
+    let key = get_static_str(env, "UITitle");
+    let title: id = msg![env; coder decodeObjectForKey:key];
+    if title != nil { () = msg![env; this setTitle:title]; }
+
     // View controllers inside a UITabBarController archive their tab item.
     let tab_bar_item_key = get_static_str(env, "UITabBarItem");
     let tab_bar_item: id = msg![env; coder decodeObjectForKey:tab_bar_item_key];
