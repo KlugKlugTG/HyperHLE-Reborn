@@ -50,6 +50,12 @@ type clock_t = u64;
 
 const CLOCKS_PER_SEC: clock_t = 1000000;
 
+pub(crate) fn current_minute(env: &Environment) -> i64 {
+    let seconds = env.guest_clock.system_time()
+        .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as i64
+        - i64::from(env.libc_state.time.timezone_offset_seconds);
+    seconds.div_euclid(60).rem_euclid(1440)
+}
 fn clock(env: &mut Environment) -> clock_t {
     // ИСПРАВЛЕНИЕ: Возвращаем точное время в микросекундах (а не усекаем до
     // секунд).
