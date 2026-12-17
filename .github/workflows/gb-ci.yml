@@ -1,0 +1,173 @@
+name: Geekbench diagnostics
+
+on:
+  push:
+    branches: ["fix/gb-ci-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: gb-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    env:
+      CFLAGS: -std=gnu17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e1eb0b1492b6d43cb892e00b7c364e3b7f7255ab
+          submodules: recursive
+          fetch-depth: 1
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: |
+          cargo build --locked
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/debug/HyperHLE
+          strip HyperHLE_linux_bundle/HyperHLE
+          tar czf ../emu.tgz -C HyperHLE_linux_bundle .
+        env:
+          RUSTFLAGS: "-C link-arg=-latomic"
+          CARGO_PROFILE_DEV_DEBUG: "false"
+          CARGO_PROFILE_DEV_CODEGEN_UNITS: "16"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator
+          path: emu.tgz
+  games:
+    needs: launch
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [geekbench, cancel, return, default, calculator, angry-birds-hd, floe, wispin]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e1eb0b1492b6d43cb892e00b7c364e3b7f7255ab
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator
+      - run: |
+          mkdir emu
+          tar xzf emu.tgz -C emu
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          url=https://archive.org/download/2011ipaarchive/iPas/Geekbench%202.2.3.ipa
+          if [[ "$GAME" == calculator ]]; then
+            url=https://archive.org/download/misc-32-bit-ios-ipas/ipas/Calculator_1.0.0_Fixed_Compatibility.ipa
+          elif [[ "$GAME" == floe || "$GAME" == wispin || "$GAME" == angry-birds-hd ]]; then
+            url=$(jq -r --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
+          fi
+          curl --retry 3 --connect-timeout 15 --max-time 100 -fsSL "$url" -o game.ipa
+        env:
+          GAME: ${{ matrix.game }}
+      - run: |
+          args=(--step 6:- --step 8:- --final-wait 12)
+          if [[ "$GAME" == geekbench ]]; then
+            args=(--step 7:0.5,0.46 --step 1:0.5,0.68 --step 3:- --step 7:- --step 15:- --step 25:- --step 35:- --step 25:- --step 16:0.5,0.83\>0.5,0.20@0.45 --step 0.1:- --step 2:- --final-wait 3 --require-touch-delivery --require-frame-change -- --device-family=iphone-2g --ios-version=3.1.3 --preferred-languages=ru,en)
+          elif [[ "$GAME" == return ]]; then
+            args=(--step 8:0.5,0.46 --step 2:0.5,0.68 --step 5:- --step 20:- --step 35:- --step 35:- --step 60:-)
+            for i in {1..10}; do args+=(--step '0.45:0.5,0.93>0.5,0.16@0.45'); done
+            args+=(--step 2:0.15,0.09 --step 3:- --final-wait 3 --require-touch-delivery -- --device-family=iphone-2g --ios-version=3.1.3 --preferred-languages=ru,en)
+          elif [[ "$GAME" == default ]]; then
+            args=(--step 9:0.5,0.68 --step 5:- --final-wait 3 --require-touch-delivery --require-frame-change)
+          elif [[ "$GAME" == calculator ]]; then
+            args=(--step 9:0.15,0.785 --step 2:- --final-wait 2 --require-touch-delivery -- --device-family=iphone-2g --ios-version=3.1.3)
+          elif [[ "$GAME" == floe || "$GAME" == wispin ]]; then
+            args=(--step 5:- --step 20:0.70,0.46 --step 5:- --final-wait 10 --require-touch-delivery)
+          elif [[ "$GAME" == cancel ]]; then
+            args=(--step 7:0.5,0.68 --step 4:0.09,0.95 --step 6:- --final-wait 3 --require-touch-delivery -- --device-family=iphone-2g --ios-version=3.1.3 --preferred-languages=ru,en)
+          fi
+          timeout -k 5 270 xvfb-run -a python3 -u dev-scripts/ai-tap-sequence.py game.ipa --exe emu/HyperHLE --cwd emu --out shots "${args[@]}"
+        env:
+          TOUCHHLE_IAP_EMULATION: ${{ matrix.game == 'return' && '1' || '0' }}
+          ALSOFT_DRIVERS: "null"
+          MESA_DEBUG: "1"
+          TOUCHHLE_TRACE_TABLE: "1"
+          GAME: ${{ matrix.game }}
+      - if: always()
+        run: tail -30 shots/emulator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.game }}
+          path: shots
+  test-app:
+    runs-on: ubuntu-24.04
+    env:
+      CFLAGS: -std=gnu17
+      RUSTFLAGS: "-C link-arg=-latomic"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e1eb0b1492b6d43cb892e00b7c364e3b7f7255ab
+          submodules: recursive
+          fetch-depth: 1
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        env:
+          ALSOFT_DRIVERS: "null"
+        run: cargo test --locked 2>&1 | tee test-app.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Launch_TestApp_diagnostics
+          path: |
+            test-app.log
+            tests/TestApp.app
+            tests/AudioUnitThread.app
