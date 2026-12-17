@@ -362,7 +362,7 @@ fn duplicate_fd(
 /// `int dup(int fd)`: lowest-numbered free descriptor sharing `fd`'s file
 /// description (seek position and status flags stay shared with the guest's
 /// copy of POSIX semantics, since the host file handle is cloned).
-fn dup(env: &mut Environment, fd: FileDescriptor) -> FileDescriptor {
+pub(super) fn dup(env: &mut Environment, fd: FileDescriptor) -> FileDescriptor {
     set_errno(env, 0);
     let new_fd = duplicate_fd(env, fd, 0, false);
     log_dbg!("dup({}) => {}", fd, new_fd);
@@ -418,6 +418,31 @@ fn open(env: &mut Environment, path: ConstPtr<u8>, flags: i32, args: DotDotDot) 
         0
     };
     open_with_mode(env, path, flags, mode)
+}
+
+fn openat(env: &mut Environment, fd: FileDescriptor, path: ConstPtr<u8>, flags: i32, args: DotDotDot) -> FileDescriptor {
+    const AT_FDCWD: FileDescriptor = -2;
+    if path.is_null() {
+        set_errno(env, crate::libc::errno::EFAULT);
+        return -1;
+    }
+    let path_str = env.mem.cstr_at_utf8_lossy(path);
+    if fd == AT_FDCWD || path_str.starts_with('/') {
+        return open(env, path, flags, args);
+    }
+    let Some(base) = env.libc_state.posix_io.path_for_fd(fd) else {
+        set_errno(env, EBADF);
+        return -1;
+    };
+    if !env.fs.is_dir(GuestPath::new(base)) {
+        set_errno(env, crate::libc::errno::ENOTDIR);
+        return -1;
+    }
+    let joined = format!("{}/{}", base.trim_end_matches('/'), path_str);
+    let guest_path = env.mem.alloc_and_write_cstr(joined.as_bytes());
+    let result = open(env, guest_path.cast_const(), flags, args);
+    env.mem.free(guest_path.cast());
+    result
 }
 
 fn open_dprotected_np(
@@ -575,7 +600,7 @@ pub fn open_direct(env: &mut Environment, path: ConstPtr<u8>, flags: i32) -> Fil
     open_with_mode(env, path, flags, 0o666)
 }
 
-fn open_with_mode(env: &mut Environment, path: ConstPtr<u8>, flags: i32, mode: stat::mode_t) -> FileDescriptor {
+pub(super) fn open_with_mode(env: &mut Environment, path: ConstPtr<u8>, flags: i32, mode: stat::mode_t) -> FileDescriptor {
     set_errno(env, 0);
     let known_flags = O_ACCMODE
         | O_NONBLOCK
@@ -1854,6 +1879,7 @@ fn poll(env: &mut Environment, fds: MutPtr<PollFd>, nfds: u32, timeout: i32) -> 
 
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(open(_, _, _)),
+    export_c_func!(openat(_, _, _, _)),
     export_c_func!(open_dprotected_np(_, _, _, _, _)),
     export_c_func!(chmod(_, _)),
     export_c_func!(fchmod(_, _)),

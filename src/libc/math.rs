@@ -1781,7 +1781,67 @@ fn _ZN9SingletonI12TimerManagerE11getInstanceEv(env: &mut Environment) -> u32 {
     env.libc_state.math.timer_manager_instance
 }
 
+fn erff(_env: &mut Environment, a: f32) -> f32 {
+    libm::erff(a)
+}
+
+fn erfcf(_env: &mut Environment, a: f32) -> f32 {
+    libm::erfcf(a)
+}
+
+fn tgammaf(_env: &mut Environment, a: f32) -> f32 {
+    libm::tgammaf(a)
+}
+
+fn j0(_env: &mut Environment, a: f64) -> f64 {
+    libm::j0(a)
+}
+
+fn j1(_env: &mut Environment, a: f64) -> f64 {
+    libm::j1(a)
+}
+
+fn jn(_env: &mut Environment, a: i32, b: f64) -> f64 {
+    libm::jn(a, b)
+}
+
+fn y0(_env: &mut Environment, a: f64) -> f64 {
+    libm::y0(a)
+}
+
+fn y1(_env: &mut Environment, a: f64) -> f64 {
+    libm::y1(a)
+}
+
+fn yn(_env: &mut Environment, a: i32, b: f64) -> f64 {
+    libm::yn(a, b)
+}
+
+fn lgamma_r(env: &mut Environment, value: f64, sign: MutPtr<i32>) -> f64 {
+    let (result, state) = libm::lgamma_r(value);
+    env.mem.write(sign, state);
+    result
+}
+
+fn lgammaf_r(env: &mut Environment, value: f32, sign: MutPtr<i32>) -> f32 {
+    let (result, state) = libm::lgammaf_r(value);
+    env.mem.write(sign, state);
+    result
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(erff(_)),
+    export_c_func!(erfcf(_)),
+    export_c_func!(tgammaf(_)),
+    export_c_func!(j0(_)),
+    export_c_func!(j1(_)),
+    export_c_func!(jn(_, _)),
+    export_c_func!(y0(_)),
+    export_c_func!(y1(_)),
+    export_c_func!(yn(_, _)),
+    export_c_func!(lgamma_r(_, _)),
+    export_c_func!(lgammaf_r(_, _)),
+
     export_c_func!(__muldc3(_, _, _, _)),
     export_c_func!(__divdc3(_, _, _, _)),
     export_c_func!(abs(_)),

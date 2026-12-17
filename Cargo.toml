@@ -50,6 +50,8 @@ cmake = "0.1.49"
 gl_generator = "0.14.0"
 
 [dependencies]
+libm = "=0.2.16"
+icu_normalizer = "=2.2.0"
 caf = "0.1.0" # ИСПРАВЛЕНИЕ: Добавлен недостающий крейт
 hound = "3.5.0"
 openh264 = { version = "0.9.8", default-features = false, features = ["source"] }

@@ -1412,6 +1412,15 @@ impl ObjC {
 }
 
 pub fn objc_getClass(env: &mut crate::Environment, name: ConstPtr<u8>) -> Class {
+    let class = lookup_class(env, name);
+    let hook = env.objc.get_class_hook;
+    if class != nil || name.is_null() || hook.to_ptr().is_null() {
+        return class;
+    }
+    call_lookup_hook(env, hook, name).unwrap_or(nil)
+}
+
+fn lookup_class(env: &mut crate::Environment, name: ConstPtr<u8>) -> Class {
     if name.is_null() {
         return nil;
     }
@@ -1428,6 +1437,106 @@ pub fn objc_getClass(env: &mut crate::Environment, name: ConstPtr<u8>) -> Class 
         return env.objc.link_class(&name_str, false, &mut env.mem);
     }
 
+    nil
+}
+
+fn call_lookup_hook<I: crate::abi::GuestArg, O: crate::mem::SafeRead + Default>(
+    env: &mut crate::Environment,
+    hook: crate::abi::GuestFunction,
+    input: I,
+) -> Option<O> {
+    use crate::abi::CallFromHost;
+    let out = env.mem.alloc_and_write(O::default());
+    let success: bool = hook.call_from_host(env, (input, out));
+    let result = success.then(|| env.mem.read(out));
+    env.mem.free(out.cast());
+    result
+}
+
+pub(super) fn _touchHLE_empty_getClassHook(
+    _env: &mut crate::Environment, _name: ConstPtr<u8>, _out: crate::mem::MutPtr<Class>,
+) -> bool {
+    false
+}
+
+pub(super) fn objc_setHook_getClass(
+    env: &mut crate::Environment, hook: crate::abi::GuestFunction, out: crate::mem::MutPtr<crate::abi::GuestFunction>,
+) {
+    let mut old = std::mem::replace(&mut env.objc.get_class_hook, hook);
+    if !out.is_null() {
+        if old.to_ptr().is_null() {
+            old = env.dyld.create_proc_address(&mut env.mem, &mut env.cpu, "__touchHLE_empty_getClassHook").unwrap();
+        }
+        env.mem.write(out, old);
+    }
+}
+
+pub(super) fn _touchHLE_default_imageNameHook(
+    env: &mut crate::Environment, class: Class, out: crate::mem::MutPtr<ConstPtr<u8>>,
+) -> bool {
+    let Some(index) = env.bins.iter().position(|bin| {
+        bin.mapped_segments.iter().any(|range| range.contains(&class.to_bits()))
+    }) else { return false; };
+    let ptr = if let Some(&existing) = env.objc.image_paths.get(&index) {
+        existing
+    } else {
+        let ptr = env.mem.alloc_and_write_cstr(env.bins[index].name.as_bytes()).cast_const();
+        env.objc.image_paths.insert(index, ptr);
+        ptr
+    };
+    if !out.is_null() {
+        env.mem.write(out, ptr);
+    }
+    true
+}
+
+pub(super) fn objc_setHook_getImageName(
+    env: &mut crate::Environment, hook: crate::abi::GuestFunction, out: crate::mem::MutPtr<crate::abi::GuestFunction>,
+) {
+    let mut old = std::mem::replace(&mut env.objc.get_image_name_hook, hook);
+    if !out.is_null() {
+        if old.to_ptr().is_null() {
+            old = env.dyld.create_proc_address(&mut env.mem, &mut env.cpu, "__touchHLE_default_imageNameHook").unwrap();
+        }
+        env.mem.write(out, old);
+    }
+}
+
+pub(super) fn class_getImageName(env: &mut crate::Environment, class: Class) -> ConstPtr<u8> {
+    let hook = env.objc.get_image_name_hook;
+    if !hook.to_ptr().is_null() {
+        return call_lookup_hook(env, hook, class).unwrap_or_default();
+    }
+    let out = env.mem.alloc_and_write(ConstPtr::<u8>::null());
+    _touchHLE_default_imageNameHook(env, class, out);
+    let ptr = env.mem.read(out);
+    env.mem.free(out.cast());
+    ptr
+}
+
+pub(super) fn _objc_realizeClassFromSwift(env: &mut crate::Environment, class: Class, previous: Class) -> Class {
+    // Metadata already registered from loaded images can be used directly.
+    // Dynamically relocated Swift metadata needs class-table updates.
+    if env.objc.get_host_object(class).is_some() {
+        class
+    } else if env.objc.get_host_object(previous).is_some() {
+        previous
+    } else {
+        nil
+    }
+}
+
+pub(super) fn objc_destructInstance(env: &mut crate::Environment, object: id) -> id {
+    if object != nil {
+        super::objc_removeAssociatedObjects(env, object);
+        env.objc.zero_weak_references_for(object, &mut env.mem);
+    }
+    object
+}
+
+pub(super) fn object_dispose(env: &mut crate::Environment, object: id) -> id {
+    objc_destructInstance(env, object);
+    env.objc.dealloc_object(object, &mut env.mem);
     nil
 }
 
@@ -2567,7 +2676,7 @@ pub fn class_getName(env: &mut crate::Environment, cls: Class) -> ConstPtr<u8> {
 /// (returns nil instead of trying to load it). For our HLE runtime
 /// the behaviour is identical to `objc_getClass`.
 pub fn objc_lookUpClass(env: &mut crate::Environment, name: ConstPtr<u8>) -> Class {
-    objc_getClass(env, name)
+    lookup_class(env, name)
 }
 
 /// `Class objc_getRequiredClass(const char *name)` — same as

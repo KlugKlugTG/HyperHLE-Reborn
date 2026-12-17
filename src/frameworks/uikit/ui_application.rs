@@ -1355,6 +1355,8 @@ pub const CONSTANTS: ConstantExports = &[
         "_UIApplicationDidEnterBackgroundNotification",
         HostConstant::NSString(UIApplicationDidEnterBackgroundNotification),
     ),
+    ("_UISceneWillDeactivateNotification", HostConstant::NSString("UISceneWillDeactivateNotification")),
+    ("_UISceneWillEnterForegroundNotification", HostConstant::NSString("UISceneWillEnterForegroundNotification")),
     (
         "_UIApplicationWillEnterForegroundNotification",
         HostConstant::NSString(UIApplicationWillEnterForegroundNotification),

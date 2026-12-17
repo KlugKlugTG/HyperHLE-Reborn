@@ -95,6 +95,7 @@ pub(crate) struct UIViewControllerHostObject {
     /// of a storyboard.
     pub(crate) storyboard: id,
     segue_templates: id,
+    children: Vec<id>,
     view_nib_external_objects: id,
     /// Backing store for `extendedLayoutIncludesOpaqueBars` (default `false`,
     /// matching UIKit). See
@@ -329,6 +330,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     release(env, templates);
     release(env, external_objects);
+    let children = std::mem::take(&mut env.objc.borrow_mut::<UIViewControllerHostObject>(this).children);
+    for child in children {
+        env.objc.borrow_mut::<UIViewControllerHostObject>(child).parent_view_controller = nil;
+        release(env, child);
+    }
 
     env.objc.dealloc_object(this, &mut env.mem);
 }
@@ -513,6 +519,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     let view = env.objc.borrow::<UIViewControllerHostObject>(this).view;
     if view == nil {
         () = msg![env; this loadView];
+        let templates = env.objc.borrow::<UIViewControllerHostObject>(this).segue_templates;
+        if templates != nil {
+            super::ui_storyboard::perform_embed_segues(env, templates);
+        }
         () = msg![env; this viewDidLoad];
         env.objc.borrow::<UIViewControllerHostObject>(this).view
     } else {
@@ -1122,24 +1132,66 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)childViewControllers {
-    msg_class![env; NSArray new]
+    let children = env.objc.borrow::<UIViewControllerHostObject>(this).children.clone();
+    for &child in &children { retain(env, child); }
+    let array = crate::frameworks::foundation::ns_array::from_vec(env, children);
+    autorelease(env, array)
 }
 
-- (())addChildViewController:(id)_child {
-    log_dbg!("[(UIViewController*){:?} addChildViewController:]", this);
+- (())addChildViewController:(id)child {
+    if child == nil || child == this {
+        return;
+    }
+    let parent = env.objc.borrow::<UIViewControllerHostObject>(child).parent_view_controller;
+    if parent == this {
+        return;
+    }
+    retain(env, child);
+    if parent != nil {
+        () = msg![env; child willMoveToParentViewController:nil];
+        // The will-move hook may already have cleared the back-pointer.
+        let children = &mut env.objc.borrow_mut::<UIViewControllerHostObject>(parent).children;
+        if let Some(index) = children.iter().position(|&item| item == child) {
+            children.remove(index);
+            release(env, child);
+        }
+        () = msg![env; child didMoveToParentViewController:nil];
+    }
+    () = msg![env; child willMoveToParentViewController:this];
+    env.objc.borrow_mut::<UIViewControllerHostObject>(child).parent_view_controller = this;
+    env.objc.borrow_mut::<UIViewControllerHostObject>(this).children.push(child);
 }
 
 - (())removeFromParentViewController {
-    log_dbg!("[(UIViewController*){:?} removeFromParentViewController]", this);
+    let parent = env.objc.borrow::<UIViewControllerHostObject>(this).parent_view_controller;
+    if parent == nil { return; }
+    env.objc.borrow_mut::<UIViewControllerHostObject>(this).parent_view_controller = nil;
+    let children = &mut env.objc.borrow_mut::<UIViewControllerHostObject>(parent).children;
+    let contained = children.iter().position(|&item| item == this).map(|index| children.remove(index));
+    () = msg![env; this didMoveToParentViewController:nil];
+    if let Some(child) = contained { release(env, child); }
+}
+
+- (())showViewController:(id)controller sender:(id)_sender {
+    let navigation: id = msg![env; this navigationController];
+    if navigation != nil {
+        () = msg![env; navigation pushViewController:controller animated:true];
+    } else {
+        () = msg![env; this presentModalViewController:controller animated:true];
+    }
+}
+
+- (())showDetailViewController:(id)controller sender:(id)_sender {
+    () = msg![env; this presentModalViewController:controller animated:true];
 }
 
 - (())willMoveToParentViewController:(id)parent {
     // UIKit only allows nil (removal) or an actual view controller here.
     // touchHLE has no public way to query an object's class here, so trust
     // the caller (containers always pass a UIViewController subclass).
-    env.objc
-        .borrow_mut::<UIViewControllerHostObject>(this)
-        .parent_view_controller = parent;
+    if parent != nil {
+        env.objc.borrow_mut::<UIViewControllerHostObject>(this).parent_view_controller = parent;
+    }
 }
 
 - (())didMoveToParentViewController:(id)parent {

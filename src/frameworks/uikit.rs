@@ -952,6 +952,24 @@ pub const CONSTANTS: &[(&str, HostConstant)] = &[
     ),
 ];
 
+fn _NSDictionaryOfVariableBindings(
+    env: &mut crate::Environment, names: crate::objc::id, first: crate::objc::id, args: crate::abi::DotDotDot,
+) -> crate::objc::id {
+    use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
+    use crate::objc::{id, msg, msg_class, nil, release};
+    let names = to_rust_string(env, names).into_owned();
+    let dict: id = msg_class![env; NSMutableDictionary dictionary];
+    let mut args = args.start();
+    for (index, name) in names.split(',').map(str::trim).filter(|name| !name.is_empty()).enumerate() {
+        let value: id = if index == 0 { first } else { args.next(env) };
+        if value == nil { break; }
+        let key = from_rust_string(env, name.to_owned());
+        () = msg![env; dict setObject:value forKey:key];
+        release(env, key);
+    }
+    dict
+}
+
 pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     path: "/System/Library/Frameworks/UIKit.framework/UIKit",
     aliases: &[],
@@ -1035,6 +1053,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         CONSTANTS,
     ],
     function_exports: &[
+        &[crate::dyld::export_c_func!(_NSDictionaryOfVariableBindings(_, _, _))],
         FUNCTIONS,
         ui_application::FUNCTIONS,
         ui_geometry::FUNCTIONS,

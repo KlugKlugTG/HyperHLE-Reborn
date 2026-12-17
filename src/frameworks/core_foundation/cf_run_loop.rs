@@ -16,7 +16,7 @@ use crate::frameworks::core_foundation::time::{CFAbsoluteTime, CFTimeInterval};
 use crate::frameworks::core_foundation::{CFIndex, CFRelease, CFRetain, CFTypeRef};
 use crate::frameworks::foundation::ns_run_loop;
 use crate::frameworks::foundation::ns_string;
-use crate::mem::{MutPtr, MutVoidPtr, SafeRead};
+use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr, SafeRead};
 use crate::objc::{
     id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
 };
@@ -76,6 +76,7 @@ unsafe impl SafeRead for CFRunLoopObserverContext {}
 
 #[derive(Default)]
 pub struct CFRunLoopObserverHostObject {
+    block: ConstVoidPtr,
     pub activities: CFRunLoopActivity,
     pub repeats: bool,
     pub order: i32,
@@ -689,6 +690,7 @@ fn CFRunLoopObserverCreate(
     let observer = env.objc.alloc_object(
         class,
         Box::new(CFRunLoopObserverHostObject {
+            block: ConstVoidPtr::null(),
             activities,
             repeats,
             order,
@@ -708,6 +710,33 @@ fn CFRunLoopObserverCreate(
     observer
 }
 
+fn CFRunLoopObserverCreateWithHandler(
+    env: &mut Environment,
+    allocator: CFAllocatorRef,
+    activities: CFRunLoopActivity,
+    repeats: bool,
+    order: i32,
+    handler: ConstVoidPtr,
+) -> CFRunLoopObserverRef {
+    if handler.is_null() || !(allocator == kCFAllocatorDefault
+        || env.mem.read(allocator).is_system_default())
+    {
+        return nil;
+    }
+    let block = crate::libc::blocks::_Block_copy(env, handler);
+    let invoke = env.mem.read(block.cast::<u32>() + 3u32);
+    let class = env.objc.get_known_class("_touchHLE_CFRunLoopObserver", &mut env.mem);
+    env.objc.alloc_object(class, Box::new(CFRunLoopObserverHostObject {
+        activities,
+        repeats,
+        order,
+        block,
+        callout: GuestFunction::from_addr_with_thumb_bit(invoke),
+        valid: true,
+        ..Default::default()
+    }), &mut env.mem)
+}
+
 /// Invokes the observers attached to `run_loop` for one run-loop activity, in
 /// the order Apple describes (registration order is a close enough stand-in
 /// for `order`). Non-repeating observers are invalidated after their first
@@ -720,7 +749,7 @@ pub(crate) fn fire_observers(env: &mut Environment, run_loop: id, activity: CFRu
         .clone();
     for observer in observers {
         retain(env, observer);
-        let (valid, activities, repeats, callout, info) = {
+        let (valid, activities, repeats, callout, info, block) = {
             let host = env.objc.borrow::<CFRunLoopObserverHostObject>(observer);
             (
                 host.valid,
@@ -728,14 +757,19 @@ pub(crate) fn fire_observers(env: &mut Environment, run_loop: id, activity: CFRu
                 host.repeats,
                 host.callout,
                 host.info,
+                host.block,
             )
         };
         if valid && activities & activity != 0 && !callout.to_ptr().is_null() {
-            let _: () = callout.call_from_host(env, (observer, activity, info));
             if !repeats {
                 env.objc
                     .borrow_mut::<CFRunLoopObserverHostObject>(observer)
                     .valid = false;
+            }
+            if block.is_null() {
+                let _: () = callout.call_from_host(env, (observer, activity, info));
+            } else {
+                let _: () = callout.call_from_host(env, (block, observer, activity));
             }
         }
         release(env, observer);
@@ -938,6 +972,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFRunLoopAddObserver(_, _, _)),
     export_c_func!(CFRunLoopRemoveObserver(_, _, _)),
     export_c_func!(CFRunLoopObserverCreate(_, _, _, _, _, _)),
+    export_c_func!(CFRunLoopObserverCreateWithHandler(_, _, _, _, _)),
     export_c_func!(CFRunLoopObserverRetain(_)),
     export_c_func!(CFRunLoopObserverRelease(_)),
     export_c_func!(CFRunLoopObserverIsValid(_)),
@@ -974,7 +1009,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         .objc
         .borrow::<CFRunLoopObserverHostObject>(this)
         .release;
-    let info = env.objc.borrow::<CFRunLoopObserverHostObject>(this).info;
+    let host = env.objc.borrow::<CFRunLoopObserverHostObject>(this);
+    let (info, block) = (host.info, host.block);
+    if !block.is_null() {
+        crate::libc::blocks::_Block_release(env, block);
+    }
     if !release_cb.to_ptr().is_null() {
         let _: () = release_cb.call_from_host(env, (info,));
     }

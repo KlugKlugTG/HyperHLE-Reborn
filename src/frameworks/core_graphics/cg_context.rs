@@ -1045,6 +1045,25 @@ pub fn CGContextClipToRect(env: &mut Environment, context: CGContextRef, rect: C
     CGContextClip(env, context);
 }
 
+fn CGContextFillRects(env: &mut Environment, context: CGContextRef, rects: ConstPtr<CGRect>, count: u32) {
+    for index in 0..count {
+        let rect = env.mem.read(rects + index);
+        CGContextFillRect(env, context, rect);
+    }
+}
+
+fn CGContextClipToRects(env: &mut Environment, context: CGContextRef, rects: ConstPtr<CGRect>, count: u32) {
+    if context.is_null() {
+        return;
+    }
+    CGContextBeginPath(env, context);
+    for index in 0..count {
+        let rect = env.mem.read(rects + index);
+        CGContextAddRect(env, context, rect);
+    }
+    CGContextClip(env, context);
+}
+
 pub fn CGContextConcatCTM(
     env: &mut Environment,
     context: CGContextRef,
@@ -1713,6 +1732,8 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGContextClearRect(_, _)),
     export_c_func!(CGContextClip(_)),
     export_c_func!(CGContextClipToRect(_, _)),
+    export_c_func!(CGContextClipToRects(_, _, _)),
+    export_c_func!(CGContextFillRects(_, _, _)),
     export_c_func!(CGContextConcatCTM(_, _)),
     export_c_func!(CGContextGetCTM(_)),
     export_c_func!(CGContextRotateCTM(_, _)),

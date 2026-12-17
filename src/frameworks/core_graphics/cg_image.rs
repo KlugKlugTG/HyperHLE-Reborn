@@ -602,6 +602,28 @@ fn CGImageCreateWithImageInRect(
 /// image's premultiplied pixels are scaled by the mask's coverage. A mask of
 /// a different size is sampled at the source image's pixel positions, as
 /// `CGContextDrawImage` would do when drawing both into the same rectangle.
+fn CGImageCreateWithMaskingColors(env: &mut Environment, image: CGImageRef, components: ConstPtr<CGFloat>) -> CGImageRef {
+    if image == nil || components.is_null() || is_mask(env, image) { return nil; }
+    let space = CGImageGetColorSpace(env, image);
+    let channels = super::cg_color_space::CGColorSpaceGetNumberOfComponents(env, space);
+    if !matches!(channels, 1 | 3) { return nil; }
+    let ranges: Vec<_> = (0..channels).map(|i| {
+        (env.mem.read(components + 2 * i), env.mem.read(components + 2 * i + 1))
+    }).collect();
+    let source = &env.objc.borrow::<CGImageHostObject>(image).image;
+    let (width, height) = source.dimensions();
+    let mut pixels = source.pixels().to_vec();
+    for pixel in pixels.chunks_exact_mut(4) {
+        if pixel[3] != 0 && ranges.iter().zip(pixel.iter()).all(|(&(min, max), &sample)| {
+            let color = f32::from(sample) * 255.0 / f32::from(pixel[3]);
+            (min..=max).contains(&color)
+        }) {
+            pixel.fill(0);
+        }
+    }
+    from_image(env, Image::from_pixels(width, height, pixels))
+}
+
 fn CGImageCreateWithMask(env: &mut Environment, image: CGImageRef, mask: CGImageRef) -> CGImageRef {
     if image.is_null() || mask.is_null() {
         return nil;
@@ -1316,6 +1338,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGImageCreateWithImageInRect(_, _)),
     export_c_func!(CGImageMaskCreate(_, _, _, _, _, _, _, _)),
     export_c_func!(CGImageCreateWithMask(_, _)),
+    export_c_func!(CGImageCreateWithMaskingColors(_, _)),
     export_c_func!(CGImageCreateMaskWithImageMask(_)),
     export_c_func!(CGImageCreateCopy(_)),
     export_c_func!(CGImageGetAlphaInfo(_)),

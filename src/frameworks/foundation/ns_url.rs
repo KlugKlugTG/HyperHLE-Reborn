@@ -52,6 +52,74 @@ impl HostObject for NSURLHostObject {}
 // has been the documented way to opt files out of iCloud backup since
 // iOS 5.1.
 pub const CONSTANTS: ConstantExports = &[
+    ("_NSURLHasHiddenExtensionKey", HostConstant::NSString("NSURLHasHiddenExtensionKey")),
+    ("_NSURLIsMountTriggerKey", HostConstant::NSString("NSURLIsMountTriggerKey")),
+    ("_NSURLVolumeIsAutomountedKey", HostConstant::NSString("NSURLVolumeIsAutomountedKey")),
+    ("_NSURLVolumeIsRootFileSystemKey", HostConstant::NSString("NSURLVolumeIsRootFileSystemKey")),
+    ("_NSURLVolumeSupportsZeroRunsKey", HostConstant::NSString("NSURLVolumeSupportsZeroRunsKey")),
+    ("_NSURLVolumeSupportsAdvisoryFileLockingKey", HostConstant::NSString("NSURLVolumeSupportsAdvisoryFileLockingKey")),
+    ("_NSURLIsWritableKey", HostConstant::NSString("NSURLIsWritableKey")),
+    ("_NSURLVolumeCreationDateKey", HostConstant::NSString("NSURLVolumeCreationDateKey")),
+    ("_NSURLDocumentIdentifierKey", HostConstant::NSString("NSURLDocumentIdentifierKey")),
+    ("_NSURLVolumeIsJournalingKey", HostConstant::NSString("NSURLVolumeIsJournalingKey")),
+    ("_NSURLIsReadableKey", HostConstant::NSString("NSURLIsReadableKey")),
+    ("_NSURLUbiquitousSharedItemCurrentUserRoleKey", HostConstant::NSString("NSURLUbiquitousSharedItemCurrentUserRoleKey")),
+    ("_NSURLVolumeResourceCountKey", HostConstant::NSString("NSURLVolumeResourceCountKey")),
+    ("_NSURLVolumeSupportsExtendedSecurityKey", HostConstant::NSString("NSURLVolumeSupportsExtendedSecurityKey")),
+    ("_NSURLFileResourceIdentifierKey", HostConstant::NSString("NSURLFileResourceIdentifierKey")),
+    ("_NSURLVolumeURLForRemountingKey", HostConstant::NSString("NSURLVolumeURLForRemountingKey")),
+    ("_NSURLVolumeSupportsHardLinksKey", HostConstant::NSString("NSURLVolumeSupportsHardLinksKey")),
+    ("_NSURLVolumeSupportsCasePreservedNamesKey", HostConstant::NSString("NSURLVolumeSupportsCasePreservedNamesKey")),
+    ("_NSURLUbiquitousItemDownloadRequestedKey", HostConstant::NSString("NSURLUbiquitousItemDownloadRequestedKey")),
+    ("_NSURLVolumeSupportsSwapRenamingKey", HostConstant::NSString("NSURLVolumeSupportsSwapRenamingKey")),
+    ("_NSURLVolumeIsEncryptedKey", HostConstant::NSString("NSURLVolumeIsEncryptedKey")),
+    ("_NSURLVolumeSupportsImmutableFilesKey", HostConstant::NSString("NSURLVolumeSupportsImmutableFilesKey")),
+    ("_NSURLUbiquitousSharedItemMostRecentEditorNameComponentsKey", HostConstant::NSString("NSURLUbiquitousSharedItemMostRecentEditorNameComponentsKey")),
+    ("_NSURLVolumeNameKey", HostConstant::NSString("NSURLVolumeNameKey")),
+    ("_NSURLVolumeSupportsFileCloningKey", HostConstant::NSString("NSURLVolumeSupportsFileCloningKey")),
+    ("_NSURLVolumeSupportsSymbolicLinksKey", HostConstant::NSString("NSURLVolumeSupportsSymbolicLinksKey")),
+    ("_NSURLUbiquitousSharedItemOwnerNameComponentsKey", HostConstant::NSString("NSURLUbiquitousSharedItemOwnerNameComponentsKey")),
+    ("_NSURLUbiquitousItemUploadingErrorKey", HostConstant::NSString("NSURLUbiquitousItemUploadingErrorKey")),
+    ("_NSURLVolumeIsInternalKey", HostConstant::NSString("NSURLVolumeIsInternalKey")),
+    ("_NSURLAddedToDirectoryDateKey", HostConstant::NSString("NSURLAddedToDirectoryDateKey")),
+    ("_NSURLVolumeSupportsSparseFilesKey", HostConstant::NSString("NSURLVolumeSupportsSparseFilesKey")),
+    ("_NSURLVolumeSupportsRootDirectoryDatesKey", HostConstant::NSString("NSURLVolumeSupportsRootDirectoryDatesKey")),
+    ("_NSURLVolumeSupportsAccessPermissionsKey", HostConstant::NSString("NSURLVolumeSupportsAccessPermissionsKey")),
+    ("_NSURLLocalizedLabelKey", HostConstant::NSString("NSURLLocalizedLabelKey")),
+    ("_NSURLVolumeSupportsRenamingKey", HostConstant::NSString("NSURLVolumeSupportsRenamingKey")),
+    ("_NSURLUbiquitousSharedItemCurrentUserPermissionsKey", HostConstant::NSString("NSURLUbiquitousSharedItemCurrentUserPermissionsKey")),
+    ("_NSURLFileSecurityKey", HostConstant::NSString("NSURLFileSecurityKey")),
+    ("_NSURLIsUserImmutableKey", HostConstant::NSString("NSURLIsUserImmutableKey")),
+    ("_NSURLVolumeIsReadOnlyKey", HostConstant::NSString("NSURLVolumeIsReadOnlyKey")),
+    ("_NSURLVolumeIsRemovableKey", HostConstant::NSString("NSURLVolumeIsRemovableKey")),
+    ("_NSURLVolumeAvailableCapacityForImportantUsageKey", HostConstant::NSString("NSURLVolumeAvailableCapacityForImportantUsageKey")),
+    ("_NSURLVolumeIsBrowsableKey", HostConstant::NSString("NSURLVolumeIsBrowsableKey")),
+    ("_NSURLUbiquitousItemDownloadingErrorKey", HostConstant::NSString("NSURLUbiquitousItemDownloadingErrorKey")),
+    ("_NSURLIsExecutableKey", HostConstant::NSString("NSURLIsExecutableKey")),
+    ("_NSURLUbiquitousItemContainerDisplayNameKey", HostConstant::NSString("NSURLUbiquitousItemContainerDisplayNameKey")),
+    ("_NSURLVolumeTotalCapacityKey", HostConstant::NSString("NSURLVolumeTotalCapacityKey")),
+    ("_NSURLIsSystemImmutableKey", HostConstant::NSString("NSURLIsSystemImmutableKey")),
+    ("_NSURLVolumeAvailableCapacityKey", HostConstant::NSString("NSURLVolumeAvailableCapacityKey")),
+    ("_NSURLVolumeIsEjectableKey", HostConstant::NSString("NSURLVolumeIsEjectableKey")),
+    ("_NSURLVolumeLocalizedFormatDescriptionKey", HostConstant::NSString("NSURLVolumeLocalizedFormatDescriptionKey")),
+    ("_NSURLVolumeIdentifierKey", HostConstant::NSString("NSURLVolumeIdentifierKey")),
+    ("_NSURLVolumeIsLocalKey", HostConstant::NSString("NSURLVolumeIsLocalKey")),
+    ("_NSURLVolumeSupportsJournalingKey", HostConstant::NSString("NSURLVolumeSupportsJournalingKey")),
+    ("_NSURLVolumeSupportsPersistentIDsKey", HostConstant::NSString("NSURLVolumeSupportsPersistentIDsKey")),
+    ("_NSURLVolumeSupportsCaseSensitiveNamesKey", HostConstant::NSString("NSURLVolumeSupportsCaseSensitiveNamesKey")),
+    ("_NSURLVolumeSupportsExclusiveRenamingKey", HostConstant::NSString("NSURLVolumeSupportsExclusiveRenamingKey")),
+    ("_NSURLVolumeUUIDStringKey", HostConstant::NSString("NSURLVolumeUUIDStringKey")),
+    ("_NSURLVolumeMaximumFileSizeKey", HostConstant::NSString("NSURLVolumeMaximumFileSizeKey")),
+    ("_NSURLVolumeAvailableCapacityForOpportunisticUsageKey", HostConstant::NSString("NSURLVolumeAvailableCapacityForOpportunisticUsageKey")),
+    ("_NSURLPreferredIOBlockSizeKey", HostConstant::NSString("NSURLPreferredIOBlockSizeKey")),
+    ("_NSURLUbiquitousItemIsSharedKey", HostConstant::NSString("NSURLUbiquitousItemIsSharedKey")),
+    ("_NSURLCanonicalPathKey", HostConstant::NSString("NSURLCanonicalPathKey")),
+    ("_NSURLVolumeSupportsCompressionKey", HostConstant::NSString("NSURLVolumeSupportsCompressionKey")),
+    ("_NSURLVolumeSupportsVolumeSizesKey", HostConstant::NSString("NSURLVolumeSupportsVolumeSizesKey")),
+    ("_NSURLGenerationIdentifierKey", HostConstant::NSString("NSURLGenerationIdentifierKey")),
+    ("_NSURLFileProtectionKey", HostConstant::NSString("NSURLFileProtectionKey")),
+    ("_NSURLIsApplicationKey", HostConstant::NSString("NSURLIsApplicationKey")),
+
     (
         "_NSURLIsExcludedFromBackupKey",
         HostConstant::NSString("NSURLIsExcludedFromBackupKey"),
@@ -723,7 +791,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         // Apple docs: NSURLPathKey — "The file system path for the URL",
         // returned as an NSString. This is the toll-free-bridged equivalent
         // of -[NSURL path].
-        "NSURLPathKey" => {
+        "NSURLPathKey" | "NSURLCanonicalPathKey" => {
             let path: id = msg![env; this path];
             if !value.is_null() { env.mem.write(value, path); }
             true
@@ -742,6 +810,27 @@ pub const CLASSES: ClassExports = objc_classes! {
             let is_dir: bool = msg![env; this hasDirectoryPath];
             let ns_bool = msg_class![env; NSNumber numberWithBool:(!is_dir)];
             if !value.is_null() { env.mem.write(value, ns_bool); }
+            true
+        }
+        "NSURLIsReadableKey" | "NSURLIsWritableKey" | "NSURLIsExecutableKey" => {
+            let path: id = msg![env; this path];
+            if path == nil {
+                if !value.is_null() { env.mem.write(value, nil); }
+                return false;
+            }
+            let path_str = to_rust_string(env, path);
+            let (exists, readable, writable, executable) = env.fs.access(crate::fs::GuestPath::new(&path_str));
+            if !exists {
+                if !value.is_null() { env.mem.write(value, nil); }
+                return false;
+            }
+            let access = match key_str.as_ref() {
+                "NSURLIsReadableKey" => readable,
+                "NSURLIsWritableKey" => writable,
+                _ => executable,
+            };
+            let result: id = msg_class![env; NSNumber numberWithBool:access];
+            if !value.is_null() { env.mem.write(value, result); }
             true
         }
         _ => {

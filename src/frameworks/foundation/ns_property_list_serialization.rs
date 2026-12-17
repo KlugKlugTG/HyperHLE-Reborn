@@ -553,3 +553,17 @@ pub(crate) fn cf_property_list_create_from_xml_data(
         }
     }
 }
+
+pub(crate) fn copy_property_list(
+    env: &mut Environment,
+    plist: id,
+    options: NSPropertyListMutabilityOptions,
+) -> id {
+    if !matches!(options, 0..=2) {
+        return nil;
+    }
+    match serialize_plist(env, plist, NSPropertyListBinaryFormat_v1_0, &mut HashSet::new()) {
+        Ok(value) => deserialize_plist(env, &value, options),
+        Err(_) => nil,
+    }
+}

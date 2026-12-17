@@ -1094,6 +1094,25 @@ fn vasprintf(
     res.len().try_into().unwrap()
 }
 
+fn vdprintf(env: &mut Environment, fd: i32, format: ConstPtr<u8>, args: VaList) -> i32 {
+    let bytes = printf_inner::<false, _>(env, |mem, index| mem.read(format + index), args);
+    if bytes.is_empty() { return 0; }
+    let len = bytes.len() as u32;
+    let buffer = env.mem.alloc(len);
+    env.mem.bytes_at_mut(buffer.cast::<u8>(), len).copy_from_slice(&bytes);
+    let mut offset = 0;
+    while offset < len {
+        let written = posix_io::write(env, fd, (buffer.cast::<u8>() + offset).cast_const().cast(), len - offset);
+        if written <= 0 {
+            env.mem.free(buffer);
+            return -1;
+        }
+        offset += written as u32;
+    }
+    env.mem.free(buffer);
+    len as i32
+}
+
 fn vprintf(env: &mut Environment, format: ConstPtr<u8>, arg: VaList) -> i32 {
     // errno is cleared optimistically; ISO C does not define errno for
     // the printf family, and error paths set it where it is meaningful.
@@ -2403,6 +2422,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(vasprintf(_, _, _)),
     export_c_func!(asprintf(_, _, _)),
     export_c_func!(vprintf(_, _)),
+    export_c_func!(vdprintf(_, _, _)),
     export_c_func!(vsnprintf(_, _, _, _)),
     export_c_func!(__vsnprintf_chk(_, _, _, _, _, _)),
     export_c_func!(__snprintf_chk(_, _, _, _, _, _)),

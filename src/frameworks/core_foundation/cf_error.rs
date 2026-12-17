@@ -92,4 +92,22 @@ fn CFErrorCopyDescription(env: &mut Environment, err: id /* CFErrorRef */) -> id
     retain(env, desc)
 }
 
-pub const FUNCTIONS: FunctionExports = &[export_c_func!(CFErrorCopyDescription(_))];
+fn CFErrorGetCode(env: &mut Environment, error: id) -> super::CFIndex {
+    msg![env; error code]
+}
+
+fn CFErrorGetDomain(env: &mut Environment, error: id) -> id {
+    msg![env; error domain]
+}
+
+fn CFErrorCopyUserInfo(env: &mut Environment, error: id) -> id {
+    let info: id = msg![env; error userInfo];
+    retain(env, info)
+}
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFErrorCopyDescription(_)),
+    export_c_func!(CFErrorGetCode(_)),
+    export_c_func!(CFErrorGetDomain(_)),
+    export_c_func!(CFErrorCopyUserInfo(_)),
+];

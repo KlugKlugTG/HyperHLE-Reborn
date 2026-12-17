@@ -954,6 +954,36 @@ impl Environment {
                         () = objc::msg_send_no_initialize(env, (class, load_sel));
                     }
 
+                    let bin_path = env.bundle.executable_path().to_owned();
+
+                    let envp_list: Vec<String> = env
+                        .env_vars
+                        .clone()
+                        .iter_mut()
+                        .map(|tuple| {
+                            [
+                                std::str::from_utf8(tuple.0).unwrap(),
+                                "=",
+                                env.mem.cstr_at_utf8(*tuple.1).unwrap(),
+                            ]
+                            .concat()
+                        })
+                        .collect();
+
+                    let envp_ref_list: Vec<&str> =
+                        envp_list.iter().map(|keyvalue| keyvalue.as_str()).collect();
+
+                    let bin_path_apple_key = format!("executable_path={}", bin_path.as_str());
+
+                    let argv = Vec::from_iter(
+                        std::iter::once(bin_path.as_str())
+                            .chain(app_args.iter().map(|s| s.as_str())),
+                    );
+
+                    let envp = envp_ref_list.as_slice();
+                    let apple = &[bin_path_apple_key.as_str()];
+                    crate::libc::stdlib::prepare_process_arguments(env, &argv, envp);
+
                     // Static initializers for libraries must be run before
                     // the initializer in the app binary.
                     for bin_idx in env.get_sorted_bin_indices().unwrap() {
@@ -987,44 +1017,14 @@ impl Environment {
                         log_dbg!("Static initialization done");
                     }
 
-                    {
-                        let bin_path = env.bundle.executable_path();
-
-                        let envp_list: Vec<String> = env
-                            .env_vars
-                            .clone()
-                            .iter_mut()
-                            .map(|tuple| {
-                                [
-                                    std::str::from_utf8(tuple.0).unwrap(),
-                                    "=",
-                                    env.mem.cstr_at_utf8(*tuple.1).unwrap(),
-                                ]
-                                .concat()
-                            })
-                            .collect();
-
-                        let envp_ref_list: Vec<&str> =
-                            envp_list.iter().map(|keyvalue| keyvalue.as_str()).collect();
-
-                        let bin_path_apple_key = format!("executable_path={}", bin_path.as_str());
-
-                        let argv = Vec::from_iter(
-                            std::iter::once(bin_path.as_str())
-                                .chain(app_args.iter().map(|s| s.as_str())),
-                        );
-
-                        let envp = envp_ref_list.as_slice();
-                        let apple = &[bin_path_apple_key.as_str()];
-                        stack::prep_stack_for_start(
-                            &mut env.mem,
-                            &mut env.cpu,
-                            &argv,
-                            envp,
-                            apple,
-                            entry_point_is_lc_main,
-                        );
-                    }
+                    stack::prep_stack_for_start(
+                        &mut env.mem,
+                        &mut env.cpu,
+                        &argv,
+                        envp,
+                        apple,
+                        entry_point_is_lc_main,
+                    );
 
                     // Manually call here, since running call_from_host pushes
                     // a stack frame and disrupts abi for _start.

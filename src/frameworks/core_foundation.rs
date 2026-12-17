@@ -22,6 +22,7 @@ pub mod cf_array;
 pub mod cf_binary_heap;
 pub mod cf_bit_vector;
 pub mod cf_bundle;
+mod cf_character_set;
 pub mod cf_data;
 pub mod cf_dictionary;
 pub mod cf_error;
@@ -47,6 +48,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     path: "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
     aliases: &[],
     class_exports: &[
+        cf_allocator::CLASSES,
         cf_binary_heap::CLASSES,
         cf_bit_vector::CLASSES,
         cf_run_loop_timer::CLASSES, // Special internal classes.
@@ -77,6 +79,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         cf_allocator::FUNCTIONS,
         cf_attributed_string::FUNCTIONS,
         cf_array::FUNCTIONS,
+        cf_character_set::FUNCTIONS,
         cf_dictionary::FUNCTIONS,
         cf_error::FUNCTIONS,
         cf_file_descriptor::FUNCTIONS,
@@ -122,6 +125,8 @@ pub const kCFNotFound: CFIndex = -1;
 
 #[derive(Default)]
 pub struct State {
+    default_allocators: std::collections::HashMap<crate::ThreadId, cf_allocator::CFAllocatorRef>,
+    predefined_character_sets: std::collections::HashMap<i32, crate::objc::id>,
     pub cf_binary_heap: cf_binary_heap::CFBinaryHeapState,
 }
 

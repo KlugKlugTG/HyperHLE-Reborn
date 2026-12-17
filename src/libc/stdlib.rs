@@ -24,6 +24,9 @@ pub mod qsort;
 
 #[derive(Default)]
 pub struct State {
+    argc: MutPtr<i32>,
+    argv: MutPtr<MutPtr<ConstPtr<u8>>>,
+    environ: MutPtr<MutPtr<ConstPtr<u8>>>,
     rand: u32,
     random: u32,
     arc4random: u32,
@@ -1823,7 +1826,101 @@ fn getloadavg(env: &mut Environment, loadavg: MutPtr<f64>, nelem: i32) -> i32 {
     count
 }
 
+pub(crate) fn prepare_process_arguments(env: &mut Environment, argv: &[&str], environ: &[&str]) {
+    fn copy_strings(env: &mut Environment, strings: &[&str]) -> MutPtr<ConstPtr<u8>> {
+        let ptr: MutPtr<ConstPtr<u8>> = env.mem.alloc((strings.len() as u32 + 1) * 4).cast();
+        for (index, s) in strings.iter().enumerate() {
+            let value = env.mem.alloc_and_write_cstr(s.as_bytes()).cast_const();
+            env.mem.write(ptr + index as u32, value);
+        }
+        env.mem.write(ptr + strings.len() as u32, ConstPtr::null());
+        ptr
+    }
+    let argc_ptr = env.mem.alloc_and_write(argv.len() as i32);
+    let argv = copy_strings(env, argv);
+    let environ = copy_strings(env, environ);
+    let state = &mut env.libc_state.stdlib;
+    state.argc = argc_ptr;
+    state.argv = env.mem.alloc_and_write(argv);
+    state.environ = env.mem.alloc_and_write(environ);
+}
+
+fn _NSGetArgc(env: &mut Environment) -> MutPtr<i32> {
+    env.libc_state.stdlib.argc
+}
+
+fn _NSGetArgv(env: &mut Environment) -> MutPtr<MutPtr<ConstPtr<u8>>> {
+    env.libc_state.stdlib.argv
+}
+
+fn _NSGetEnviron(env: &mut Environment) -> MutPtr<MutPtr<ConstPtr<u8>>> {
+    env.libc_state.stdlib.environ
+}
+
+fn NSPageSize(_env: &mut Environment) -> u32 { crate::mem::PAGE_SIZE }
+
+fn NSRoundDownToMultipleOfPageSize(_env: &mut Environment, size: u32) -> u32 {
+    size & !(crate::mem::PAGE_SIZE - 1)
+}
+
+fn NSRoundUpToMultipleOfPageSize(_env: &mut Environment, size: u32) -> u32 {
+    size.checked_next_multiple_of(crate::mem::PAGE_SIZE).unwrap_or(0)
+}
+
+fn NSCopyMemoryPages(env: &mut Environment, source: ConstVoidPtr, destination: MutVoidPtr, size: u32) {
+    let bytes = env.mem.bytes_at(source.cast::<u8>(), size).to_vec();
+    env.mem.bytes_at_mut(destination.cast::<u8>(), size).copy_from_slice(&bytes);
+}
+
+fn malloc_good_size(_env: &mut Environment, size: GuestUSize) -> GuestUSize {
+    size.max(1).checked_next_multiple_of(16).unwrap_or(0)
+}
+
+fn __mulodi4(env: &mut Environment, lhs: i64, rhs: i64, overflow: MutPtr<i32>) -> i64 {
+    let (result, did_overflow) = lhs.overflowing_mul(rhs);
+    env.mem.write(overflow, i32::from(did_overflow));
+    result
+}
+
+// Guest threads execute serially on the emulation thread. These calls do
+// not yield between reading and writing guest memory.
+fn __atomic_load(env: &mut Environment, size: u32, source: ConstVoidPtr, out: MutVoidPtr, _order: i32) {
+    let bytes = env.mem.bytes_at(source.cast::<u8>(), size).to_vec();
+    env.mem.bytes_at_mut(out.cast::<u8>(), size).copy_from_slice(&bytes);
+}
+
+fn __atomic_store(env: &mut Environment, size: u32, dest: MutVoidPtr, value: ConstVoidPtr, order: i32) {
+    __atomic_load(env, size, value, dest, order);
+}
+
+fn __atomic_compare_exchange(
+    env: &mut Environment, size: u32, dest: MutVoidPtr, expected: MutVoidPtr,
+    value: ConstVoidPtr, success_order: i32, failure_order: i32,
+) -> bool {
+    if env.mem.bytes_at(dest.cast::<u8>().cast_const(), size) ==
+        env.mem.bytes_at(expected.cast::<u8>().cast_const(), size)
+    {
+        __atomic_store(env, size, dest, value, success_order);
+        true
+    } else {
+        __atomic_load(env, size, dest.cast_const(), expected, failure_order);
+        false
+    }
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(_NSGetArgc()),
+    export_c_func!(_NSGetArgv()),
+    export_c_func!(_NSGetEnviron()),
+    export_c_func!(NSPageSize()),
+    export_c_func!(NSRoundDownToMultipleOfPageSize(_)),
+    export_c_func!(NSRoundUpToMultipleOfPageSize(_)),
+    export_c_func!(NSCopyMemoryPages(_, _, _)),
+    export_c_func!(malloc_good_size(_)),
+    export_c_func!(__mulodi4(_, _, _)),
+    export_c_func!(__atomic_load(_, _, _, _)),
+    export_c_func!(__atomic_store(_, _, _, _)),
+    export_c_func!(__atomic_compare_exchange(_, _, _, _, _, _)),
     export_c_func!(malloc(_)),
     export_c_func!(malloc_size(_)),
     export_c_func!(calloc(_, _)),
