@@ -442,6 +442,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     let is_system_key = get_static_str(env, "UIIsSystemItem");
     let is_system: bool = msg![env; coder decodeBoolForKey:is_system_key];
     let system_item_key = get_static_str(env, "UISystemItemIdentifier");
+    let has_identifier: bool = msg![env; coder containsValueForKey:system_item_key];
+    let system_item_key = if has_identifier {
+        system_item_key
+    } else {
+        get_static_str(env, "UISystemItem")
+    };
     let system_item: i32 = msg![env; coder decodeIntForKey:system_item_key];
     let enabled_key = get_static_str(env, "UIEnabled");
     let has_enabled: bool = msg![env; coder containsValueForKey:enabled_key];

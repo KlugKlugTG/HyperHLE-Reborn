@@ -57,6 +57,7 @@
 
 #import "SyncTester.h"
 
+int test_table_touch_and_progress(void);
 int test_UITableViewCell_nib_controls(void);
 int test_ObjC_exception_catch_rethrow_cleanup(void);
 int test_ObjC_exception_nested_message_dispatch(void);
@@ -487,6 +488,19 @@ int test_UINib_visible_windows_become_key(void) {
 - (void)dismissModalViewControllerAnimated:(BOOL)animated;
 @end
 
+@interface ModalAppearanceProbe : UIViewController {
+@public
+  int transitions;
+}
+@end
+
+@implementation ModalAppearanceProbe
+- (void)viewWillDisappear:(BOOL)animated { transitions = 1; }
+- (void)viewDidDisappear:(BOOL)animated { transitions = transitions * 10 + 2; }
+- (void)viewWillAppear:(BOOL)animated { transitions = transitions * 10 + 3; }
+- (void)viewDidAppear:(BOOL)animated { transitions = transitions * 10 + 4; }
+@end
+
 @interface UINavigationController : UIViewController
 - (instancetype)initWithRootViewController:(UIViewController *)controller;
 - (UIViewController *)topViewController;
@@ -521,7 +535,7 @@ int test_UINib_visible_windows_become_key(void) {
 int test_UINavigationController_modal_layout(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 480, 320)];
-  UIViewController *presenter = [[UIViewController alloc] initWithNibName:nil bundle:nil];
+  ModalAppearanceProbe *presenter = [[ModalAppearanceProbe alloc] initWithNibName:nil bundle:nil];
   UIView *presenterView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 480, 320)];
   [presenter setView:presenterView];
   [presenterView release];
@@ -578,6 +592,8 @@ int test_UINavigationController_modal_layout(void) {
   [presenter dismissModalViewControllerAnimated:NO];
   if (!result && [[navigation view] superview] != nil)
     result = -10;
+  if (!result && presenter->transitions != 1234)
+    result = -11;
   [second release];
   [done release];
   [navigation release];
@@ -5016,6 +5032,22 @@ int test_fwrite() {
   return 0;
 }
 
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/tmpnam.3.html
+int test_tmpnam_buffers(void) {
+  char *(*generate)(char *) = dlsym(RTLD_DEFAULT, "tmpnam");
+  char path[L_tmpnam];
+  if (!generate || generate(path) != path || !path[0])
+    return -1;
+  if (access(path, F_OK) == 0 || errno != ENOENT)
+    return -2;
+  char *shared = generate(NULL);
+  if (!shared || !*shared || !strcmp(shared, path))
+    return -3;
+  if (generate(NULL) != shared)
+    return -4;
+  return 0;
+}
+
 int test_tmpfile() {
   FILE *file = tmpfile();
   if (file == NULL)
@@ -9077,6 +9109,7 @@ struct {
     FUNC_DEF(test_wide_numeric_prefixes),
     FUNC_DEF(test_CFMutableString),
     FUNC_DEF(test_fwrite),
+    FUNC_DEF(test_tmpnam_buffers),
     XFUNC_DEF(test_tmpfile),
     FUNC_DEF(test_flockfile_basic),
     FUNC_DEF(test_flockfile_recursive),
@@ -9201,6 +9234,7 @@ struct {
     FUNC_DEF(test_UINavigationController_modal_layout),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),
+    FUNC_DEF(test_table_touch_and_progress),
     FUNC_DEF(test_UITableViewCell_nib_controls),
     XFUNC_DEF(test_CFRunLoopTimerCreate_callout),
     XFUNC_DEF(test_CFRunLoopTimerSetNextFireDate_NSTimer),
