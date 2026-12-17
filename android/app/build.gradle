@@ -232,3 +232,22 @@ cargoNdk {
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
 }
+
+// sdl2-sys copies bundled libraries to both the profile and deps directories.
+// Cargo no longer always creates the latter before running the build script.
+// https://github.com/touchHLE/rust-sdl2/blob/touchHLE-3/sdl2-sys/build.rs
+tasks.configureEach { task ->
+    if (task.name in ['buildCargoNdkDebug', 'buildCargoNdkRelease']) {
+        def profile = task.name.endsWith('Release') ? 'release' : 'debug'
+        def targetDir = rootProject.file('../').toPath()
+                .resolve(System.getenv('CARGO_TARGET_DIR') ?: 'target')
+        def triples = ['arm64-v8a': 'aarch64-linux-android', 'x86_64': 'x86_64-linux-android',
+                       'armeabi-v7a': 'armv7-linux-androideabi', 'x86': 'i686-linux-android']
+        def outputsToCreate = hyperHLEAbis().collect { abi ->
+            targetDir.resolve(triples[abi]).resolve(profile).resolve('deps')
+        }
+        doFirst {
+            outputsToCreate.each { dir -> java.nio.file.Files.createDirectories(dir) }
+        }
+    }
+}
