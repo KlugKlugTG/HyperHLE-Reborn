@@ -170,3 +170,86 @@ cleanup:
   [pool drain];
   return result;
 }
+
+@interface UIView (TableTouchProbe)
+- (void)touchesBegan:(NSSet *)touches withEvent:(UIEvent *)event;
+- (void)touchesEnded:(NSSet *)touches withEvent:(UIEvent *)event;
+- (void)setDataSource:(id)source;
+- (void)setDelegate:(id)delegate;
+- (void)reloadData;
+- (id)indexPathForRowAtPoint:(CGPoint)point;
+- (id)indexPathForSelectedRow;
+- (void)selectRowAtIndexPath:(id)path animated:(BOOL)animated scrollPosition:(int)position;
+- (void)setAllowsSelection:(BOOL)allows;
+- (void)setProgress:(float)value;
+- (float)progress;
+- (UIView *)scrollView;
+@end
+
+@interface TableTouchProbe : NSObject {
+@public
+  int selections;
+}
+@end
+
+@implementation TableTouchProbe
+- (int)tableView:(id)table numberOfRowsInSection:(int)section {
+  return 2;
+}
+- (id)tableView:(id)table cellForRowAtIndexPath:(id)path {
+  return [[[UITableViewCell alloc] initWithFrame:CGRectMake(0, 0, 100, 44)] autorelease];
+}
+- (void)tableView:(id)table didSelectRowAtIndexPath:(id)path {
+  if ([table indexPathForSelectedRow] == path)
+    selections++;
+  [table reloadData];
+}
+@end
+
+// https://developer.apple.com/documentation/uikit/uitableviewdelegate/tableview(_:didselectrowat:)
+int test_table_touch_and_progress(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  TableTouchProbe *probe = [TableTouchProbe new];
+  CGRect frame = CGRectMake(0, 0, 200, 120);
+  UIView *table = [[objc_getClass("UITableView") alloc] initWithFrame:frame];
+  [table setDelegate:probe];
+  [table setDataSource:probe];
+  NibControlTouch *touch = [NibControlTouch new];
+  touch->cell = table;
+  touch->point = CGPointMake(20, 50);
+  NSSet *set = [NSSet setWithObject:touch];
+  id path = [table indexPathForRowAtPoint:touch->point];
+  [table selectRowAtIndexPath:path animated:NO scrollPosition:0];
+  int result = 0;
+  if (!path || [table indexPathForSelectedRow] != path || probe->selections)
+    result = -1;
+  [table setAllowsSelection:NO];
+  [table touchesBegan:set withEvent:nil];
+  [table touchesEnded:set withEvent:nil];
+  if (probe->selections)
+    result = -2;
+  [table setAllowsSelection:YES];
+  [table touchesBegan:set withEvent:nil];
+  [table touchesEnded:set withEvent:nil];
+  if (probe->selections != 1 || [table indexPathForSelectedRow])
+    result = -3;
+  UIView *bar = [[objc_getClass("UIProgressView") alloc] initWithFrame:frame];
+  [bar setProgress:1.5f];
+  if ([bar progress] != 1.0f)
+    result = -4;
+  [bar setProgress:0.25f];
+  if ([bar progress] != 0.25f || [[bar subviews] count] != 2 ||
+      [[[bar subviews] objectAtIndex:1] frame].size.width != 50)
+    result = -5;
+  UIView *web = [[objc_getClass("UIWebView") alloc] initWithFrame:frame];
+  if ([web bounds].size.width != 200 || [web scrollView] == web ||
+      ![web scrollView] || [web scrollView] != [web scrollView])
+    result = -6;
+  [web release];
+  [bar release];
+  [touch release];
+  [table release];
+  [probe release];
+  [pool drain];
+  return result;
+}

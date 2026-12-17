@@ -262,10 +262,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     }
     update_navigation_items(env, this);
-    let _: () = msg![env; view_controller viewWillAppear:false];
+    let _: () = msg![env; view_controller viewWillAppear:animated];
     let _: () = msg![env; self_view addSubview:vc_view];
     layout_navigation_controller(env, this);
-    let _: () = msg![env; view_controller viewDidAppear:false];
+    let _: () = msg![env; view_controller viewDidAppear:animated];
 
     // Delegate: didShow.
     let delegate = env.objc.borrow::<UINavigationControllerHostObject>(this).delegate;
