@@ -2,7 +2,7 @@
 //!
 //! See also [crate::frameworks::core_graphics::cg_geometry].
 
-use crate::abi::{GuestArg, GuestRet};
+use crate::abi::{impl_GuestRet_for_large_struct, GuestArg};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
@@ -36,7 +36,7 @@ pub struct UIEdgeInsets {
     pub right: CGFloat,
 }
 unsafe impl SafeRead for UIEdgeInsets {}
-impl GuestRet for UIEdgeInsets {}
+impl_GuestRet_for_large_struct!(UIEdgeInsets);
 impl GuestArg for UIEdgeInsets {
     const REG_COUNT: usize = 4;
     fn from_regs(regs: &[u32]) -> Self {
@@ -62,7 +62,7 @@ pub struct UIOffset {
     pub vertical: CGFloat,
 }
 unsafe impl SafeRead for UIOffset {}
-impl GuestRet for UIOffset {}
+impl_GuestRet_for_large_struct!(UIOffset);
 impl GuestArg for UIOffset {
     const REG_COUNT: usize = 2;
 
