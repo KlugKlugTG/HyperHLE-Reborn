@@ -165,6 +165,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     let bar_key = get_static_str(env, "UINavigationBar");
     let bar: id = msg![env; coder decodeObjectForKey:bar_key];
     if bar != nil {
+        // As for a programmatically created bar, Back must pop the controller.
+        () = msg![env; bar setDelegate:this];
         retain(env, bar);
         let old = std::mem::replace(
             &mut env.objc.borrow_mut::<UINavigationControllerHostObject>(this).navigation_bar,
@@ -262,10 +264,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     }
     update_navigation_items(env, this);
-    let _: () = msg![env; view_controller viewWillAppear:false];
+    let _: () = msg![env; view_controller viewWillAppear:animated];
     let _: () = msg![env; self_view addSubview:vc_view];
     layout_navigation_controller(env, this);
-    let _: () = msg![env; view_controller viewDidAppear:false];
+    let _: () = msg![env; view_controller viewDidAppear:animated];
 
     // Delegate: didShow.
     let delegate = env.objc.borrow::<UINavigationControllerHostObject>(this).delegate;

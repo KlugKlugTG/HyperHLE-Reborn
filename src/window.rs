@@ -382,6 +382,10 @@ impl DeviceFamily {
         }
     }
 
+    pub fn is_armv6(self) -> bool {
+        matches!(self, Self::iPhone | Self::iPhone3G | Self::iPodTouch | Self::iPodTouch2)
+    }
+
     /// sysctl hw.machine / uname machine string.
     pub fn machine_name(&self) -> &'static str {
         match self {

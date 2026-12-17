@@ -117,6 +117,13 @@ impl Bundle {
         }
     }
 
+    /// Older linkers omit the SDK field in LC_VERSION_MIN_IPHONEOS. Xcode
+    /// records the build SDK separately from the minimum deployment target.
+    pub(crate) fn build_sdk_major(&self) -> Option<u32> {
+        let sdk = self.plist.get("DTSDKName")?.as_string()?;
+        sdk.strip_prefix("iphoneos")?.split('.').next()?.parse().ok()
+    }
+
     pub fn minimum_os_version(&self) -> Option<String> {
         // `MinimumOSVersion` is documented as a string (e.g. "3.0"), but some
         // bundles — particularly 64-bit App Store builds — encode it as a

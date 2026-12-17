@@ -466,6 +466,17 @@ impl MachO {
         name: String,
         requested_slide: Option<u32>,
     ) -> Result<MachO, &'static str> {
+        Self::load_for_device(bytes, into_mem, name, requested_slide, None)
+    }
+
+    pub(crate) fn load_for_device(
+        bytes: &[u8],
+        into_mem: &mut Mem,
+        name: String,
+        requested_slide: Option<u32>,
+        device: Option<crate::window::DeviceFamily>,
+    ) -> Result<MachO, &'static str> {
+        let armv6 = device.is_some_and(crate::window::DeviceFamily::is_armv6);
         log_dbg!("Reading {:?}", name);
 
         let mut cursor = Cursor::new(bytes);
@@ -548,13 +559,17 @@ impl MachO {
                         had_invalid_slice = true;
                         continue;
                     }
+                    // Prefer native code for this CPU when available, retaining
+                    // the existing fallback for single-architecture libraries.
+                    let native = armv6 && arch.cpusubtype == mach_object::CPU_SUBTYPE_ARM_V6;
+                    let priority = (native, priority);
                     if best_priority.map_or(true, |best| priority > best) {
                         best_subslice = Some(subslice);
                         best_priority = Some(priority);
                     }
                 }
                 return if let Some(subslice) = best_subslice {
-                    MachO::load_with_placement(subslice, into_mem, name, requested_slide)
+                    MachO::load_for_device(subslice, into_mem, name, requested_slide, device)
                 } else if saw_64bit_slice && !had_invalid_slice {
                     Err("Executable is 64-bit! HyperHLE supports 32-bit only")
                 } else if had_invalid_slice {
@@ -2019,7 +2034,7 @@ mod segment_validation_tests {
     }
 
     #[test]
-    fn fat_loader_prefers_armv7_regardless_of_slice_order() {
+    fn fat_loader_respects_device_regardless_of_slice_order() {
         for reverse in [false, true] {
             let v6 = thin(6, 0x1000, 84);
             let v7 = thin(9, 0x9000, 84);
@@ -2031,6 +2046,12 @@ mod segment_validation_tests {
             let mut mem = Mem::new();
             let image = MachO::load_from_bytes(&bytes, &mut mem, "preference".into(), 0).unwrap();
             assert_eq!(image.text_base, 0x9000);
+            let mut mem = Mem::new();
+            let image = MachO::load_for_device(
+                &bytes, &mut mem, "armv6".into(), Some(0),
+                Some(crate::window::DeviceFamily::iPhone),
+            ).unwrap();
+            assert_eq!(image.text_base, 0x1000);
         }
     }
 

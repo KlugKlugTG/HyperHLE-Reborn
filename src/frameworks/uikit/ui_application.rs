@@ -204,6 +204,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (())setStatusBarHidden:(bool)hidden {
     env.framework_state.uikit.ui_application.status_bar_hidden = hidden;
+    let window: id = msg![env; this keyWindow];
+    super::legacy::update_status(env, window);
 }
 - (())setStatusBarHidden:(bool)hidden
                 animated:(bool)_animated {
@@ -218,6 +220,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setStatusBarStyle:(UIStatusBarStyle)style {
     env.objc.borrow_mut::<UIApplicationHostObject>(this).status_bar_style = style;
+    let window: id = msg![env; this keyWindow];
+    super::legacy::update_status(env, window);
 }
 - (UIStatusBarStyle)statusBarStyle {
     env.objc.borrow::<UIApplicationHostObject>(this).status_bar_style
@@ -701,11 +705,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (CGRect)statusBarFrame {
-    // We don't render a status bar, so report what iOS reports for a hidden
-    // one: CGRectZero. A 320-wide frame breaks cocos2d's CCMenu, which in
-    // landscape subtracts the status bar's width (its height on screen) from
-    // the window height when centring itself, pushing menus such as Forlorn's
-    // Play button off the bottom of the screen.
+    if let Some(bar) = env.framework_state.uikit.ui_view.ui_window.status {
+        return msg![env; bar frame];
+    }
     CGRect {
         origin: crate::frameworks::core_graphics::CGPoint { x: 0.0, y: 0.0 },
         size: crate::frameworks::core_graphics::CGSize { width: 0.0, height: 0.0 },

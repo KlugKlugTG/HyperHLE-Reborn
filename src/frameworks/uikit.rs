@@ -84,6 +84,7 @@ pub mod ui_launch_delegate;
 pub mod ui_layout_placeholders;
 pub mod ui_local_notification;
 pub mod ui_menu;
+mod legacy;
 pub mod ui_navigation_bar;
 pub mod ui_nib;
 pub mod ui_page_view_controller;
@@ -1072,6 +1073,7 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
     use crate::window::Event;
     use crate::window::TextInputEvent;
 
+    legacy::refresh_clock(env);
     let next_rotation = orientation_diagnostics::handle_events(env)
         .into_iter().chain(ui_device::sample_hardware_orientation(env)).min();
     ui_device::publish_initial_orientation(env);

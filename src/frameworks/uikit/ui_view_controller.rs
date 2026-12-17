@@ -255,6 +255,18 @@ pub const CLASSES: ClassExports = objc_classes! {
         release(env, old_bundle);
     }
 
+    let key = get_static_str(env, "UINavigationItem");
+    let item: id = msg![env; coder decodeObjectForKey:key];
+    if item != nil {
+        retain(env, item);
+        let host = env.objc.borrow_mut::<UIViewControllerHostObject>(this);
+        let old = std::mem::replace(&mut host.navigation_item, item);
+        release(env, old);
+    }
+    let key = get_static_str(env, "UITitle");
+    let title: id = msg![env; coder decodeObjectForKey:key];
+    if title != nil { () = msg![env; this setTitle:title]; }
+
     // View controllers inside a UITabBarController archive their tab item.
     let tab_bar_item_key = get_static_str(env, "UITabBarItem");
     let tab_bar_item: id = msg![env; coder decodeObjectForKey:tab_bar_item_key];
@@ -788,15 +800,30 @@ pub const CLASSES: ClassExports = objc_classes! {
     // https://developer.apple.com/library/archive/featuredarticles/ViewControllerPGforiPhoneOS/PresentingaViewController.html
     let style: UIModalPresentationStyle = msg![env; modal_vc modalPresentationStyle];
     if is_full_screen(style) {
-        let bounds: CGRect = msg![env; window bounds];
+        let mut bounds: CGRect = msg![env; window bounds];
+        let fullscreen: bool = msg![env; modal_vc wantsFullScreenLayout];
+        if !fullscreen {
+            let inset = super::legacy::status_height(env, window);
+            bounds.origin.y += inset;
+            bounds.size.height = (bounds.size.height - inset).max(0.0);
+        }
         () = msg![env; modal_view setFrame:bounds];
     }
+    // OverFullScreen keeps the presenter visible throughout the transition.
+    if style == 0 {
+        () = msg![env; this viewWillDisappear:animated];
+    }
+    // A controller can dismiss itself in viewDidAppear:.
+    retain(env, modal_vc);
     () = msg![env; modal_vc viewWillAppear:animated];
     () = msg![env; window addSubview:modal_view];
     if is_full_screen(style) {
         ui_orientation::full_screen_presented(env, window, animated);
     }
     () = msg![env; modal_view layoutIfNeeded];
+    if style == 0 {
+        () = msg![env; this viewDidDisappear:animated];
+    }
     () = msg![env; modal_vc viewDidAppear:animated];
     env.objc
         .borrow_mut::<UIViewControllerHostObject>(modal_vc)
@@ -811,6 +838,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     crate::frameworks::uikit::ui_view::ui_web_view::retry_pending_loads_in_subtree(
         env, modal_view,
     );
+    release(env, modal_vc);
 }
 
 - (id)modalViewController {
@@ -861,6 +889,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     () = msg![env; presented viewWillDisappear:animated];
+    let style: UIModalPresentationStyle = msg![env; presented modalPresentationStyle];
+    if style == 0 {
+        () = msg![env; this viewWillAppear:animated];
+    }
 
     let presented_view: id = msg![env; presented view];
     let window: id = msg![env; presented_view window];
@@ -868,7 +900,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; presented_view removeFromSuperview];
     }
 
-    () = msg![env; presented viewDidDisappear:animated];
 
     env.objc
         .borrow_mut::<UIViewControllerHostObject>(presented)
@@ -876,6 +907,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc
         .borrow_mut::<UIViewControllerHostObject>(this)
         .presented_view_controller = nil;
+    // Clear both links before callbacks can present another controller.
+    () = msg![env; presented viewDidDisappear:animated];
+    if style == 0 {
+        () = msg![env; this viewDidAppear:animated];
+    }
     release(env, presented);
     ui_orientation::controller_attached(env, window);
     invoke_void_block(env, completion);
