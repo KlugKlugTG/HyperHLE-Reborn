@@ -23,7 +23,7 @@ extern char *strnstr(const char *, const char *, size_t);
 static int test_system_imports(void) {
   const char *names[] = {
       "thread_switch", "mach_port_type", "malloc_zone_pressure_relief",
-      "posix_madvise", "mincore", "posix_spawn", "CAST_ecb_encrypt",
+      "posix_madvise", "mincore", "posix_spawn", "CAST_ecb_encrypt", "execvp",
       "_Unwind_GetRegionStart", "_Unwind_DeleteException",
       "_Unwind_GetIP", "_Unwind_SetIP", "_Unwind_SetGR",
       "_Unwind_GetLanguageSpecificData",
@@ -32,6 +32,13 @@ static int test_system_imports(void) {
     if (!dlsym(RTLD_DEFAULT, names[i]))
       return -10 - (int)i;
   }
+
+  // A missing executable reports a guest failure rather than success.
+  int (*guest_execvp)(const char *, char *const *) = dlsym(RTLD_DEFAULT, "execvp");
+  char *const args[] = { NULL };
+  errno = 0;
+  if (guest_execvp("", args) != -1 || errno != ENOENT)
+    return -70;
 
   // TestApp may load libgcc, whose opaque context is different from the
   // host SjLj context. A Rust test exercises the host accessors directly.

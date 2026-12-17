@@ -11,6 +11,8 @@
 //! object model is complete: ranges, attributes, mutable editing.
 
 use crate::abi::{CallFromHost, GuestFunction};
+use crate::frameworks::core_graphics::{CGRect, CGSize};
+use crate::frameworks::core_text::measure_attributed_string;
 use crate::frameworks::foundation::{NSRange, NSInteger, NSUInteger};
 use crate::mem::{ConstVoidPtr, MutPtr};
 use crate::frameworks::foundation::ns_string::NSUTF8StringEncoding;
@@ -403,6 +405,21 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow::<NSAttributedStringHostObject>(this).text
 }
 
+- (CGSize)size {
+    measure_attributed_string(env, this, f32::INFINITY, false, true)
+}
+
+- (CGRect)boundingRectWithSize:(CGSize)size options:(NSUInteger)options context:(id)_context {
+    const USES_LINE_FRAGMENT_ORIGIN: NSUInteger = 1 << 0;
+    const USES_FONT_LEADING: NSUInteger = 1 << 1;
+    let size = measure_attributed_string(
+        env, this, size.width,
+        options & USES_LINE_FRAGMENT_ORIGIN != 0,
+        options & USES_FONT_LEADING != 0,
+    );
+    CGRect { size, ..CGRect::default() }
+}
+
 // ---- attribute access ----
 
 - (id)attributesAtIndex:(NSUInteger)location effectiveRange:(MutPtr<NSRange>)range_ptr {
@@ -585,6 +602,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 @implementation NSMutableAttributedString: NSAttributedString
+
+// Changes are applied immediately. This implementation has no layout
+// clients or edit notifications to defer across a batch.
+- (())beginEditing {}
+- (())endEditing {}
 
 // ---- mutable editing ----
 

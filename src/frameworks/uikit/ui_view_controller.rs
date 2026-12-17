@@ -94,6 +94,8 @@ pub(crate) struct UIViewControllerHostObject {
     /// controller (retained). `nil` when the VC was instantiated outside
     /// of a storyboard.
     pub(crate) storyboard: id,
+    segue_templates: id,
+    view_nib_external_objects: id,
     /// Backing store for `extendedLayoutIncludesOpaqueBars` (default `false`,
     /// matching UIKit). See
     /// <https://developer.apple.com/documentation/uikit/uiviewcontroller/1621515-extendedlayoutincludesopaquebars>.
@@ -274,6 +276,21 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; this setTabBarItem:tab_bar_item];
     }
 
+    let key = get_static_str(env, "UIStoryboardSegueTemplates");
+    let templates: id = msg![env; coder decodeObjectForKey:key];
+    let count: NSUInteger = msg![env; templates count];
+    for index in 0..count {
+        let template: id = msg![env; templates objectAtIndex:index];
+        () = msg![env; template setViewController:this];
+    }
+    let key = get_static_str(env, "UIExternalObjectsTableForViewLoading");
+    let external_objects: id = msg![env; coder decodeObjectForKey:key];
+    retain(env, templates);
+    retain(env, external_objects);
+    let host = env.objc.borrow_mut::<UIViewControllerHostObject>(this);
+    host.segue_templates = templates;
+    host.view_nib_external_objects = external_objects;
+
     this
 }
 
@@ -303,6 +320,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     if refresh_control != nil { release(env, refresh_control); }
     if tab_bar_item != nil { release(env, tab_bar_item); }
     if storyboard != nil { release(env, storyboard); }
+    let host = env.objc.borrow::<UIViewControllerHostObject>(this);
+    let (templates, external_objects) = (host.segue_templates, host.view_nib_external_objects);
+    let count: NSUInteger = msg![env; templates count];
+    for index in 0..count {
+        let template: id = msg![env; templates objectAtIndex:index];
+        () = msg![env; template setViewController:nil];
+    }
+    release(env, templates);
+    release(env, external_objects);
 
     env.objc.dealloc_object(this, &mut env.mem);
 }
@@ -335,6 +361,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         .borrow::<UIViewControllerHostObject>(this)
         .storyboard_view_nib_dir
         .clone();
+    let external_objects = env.objc.borrow::<UIViewControllerHostObject>(this).view_nib_external_objects;
+    let options: id = if external_objects == nil {
+        nil
+    } else {
+        let key = get_static_str(env, crate::frameworks::uikit::ui_nib::UINibProxiedObjectsKey);
+        msg_class![env; NSDictionary dictionaryWithObject:external_objects forKey:key]
+    };
     if !storyboard_dir.is_empty() && nib_name != nil {
         let nib_name_rust = to_rust_string(env, nib_name).into_owned();
         // The compiled storyboardc stores per-device variants of the view
@@ -363,7 +396,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             let nib: id = msg_class![env; UINib nibWithNibName:candidate_ns bundle:bundle];
             release(env, candidate_ns);
             if nib != nil {
-                () = msg![env; nib instantiateWithOwner:this options:nil];
+                () = msg![env; nib instantiateWithOwner:this options:options];
                 if env.objc.borrow::<UIViewControllerHostObject>(this).view != nil {
                     return;
                 }
@@ -374,7 +407,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if nib_name != nil {
         let nib: id = msg_class![env; UINib nibWithNibName:nib_name bundle:bundle];
         if nib != nil {
-            () = msg![env; nib instantiateWithOwner:this options:nil];
+            () = msg![env; nib instantiateWithOwner:this options:options];
 
             // Если NIB загружен и outlet view инициализирован:
             if env.objc.borrow::<UIViewControllerHostObject>(this).view != nil {
@@ -441,7 +474,30 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)storyboard {
-    env.objc.borrow::<UIViewControllerHostObject>(this).storyboard
+    let host = env.objc.borrow::<UIViewControllerHostObject>(this);
+    let (storyboard, parent) = (host.storyboard, host.parent_view_controller);
+    if storyboard != nil { storyboard } else { msg![env; parent storyboard] }
+}
+
+- (())setStoryboard:(id)storyboard {
+    set_storyboard(env, this, storyboard);
+}
+
+- (bool)shouldPerformSegueWithIdentifier:(id)_identifier sender:(id)_sender { true }
+- (())prepareForSegue:(id)_segue sender:(id)_sender {}
+
+- (())performSegueWithIdentifier:(id)identifier sender:(id)sender {
+    let templates = env.objc.borrow::<UIViewControllerHostObject>(this).segue_templates;
+    let count: NSUInteger = msg![env; templates count];
+    for index in 0..count {
+        let template: id = msg![env; templates objectAtIndex:index];
+        let name: id = msg![env; template identifier];
+        if msg![env; name isEqual:identifier] {
+            super::ui_storyboard::perform_template(env, template, sender, false);
+            return;
+        }
+    }
+    log!("Warning: UIViewController has no segue with identifier {:?}", identifier);
 }
 
 - (id)view {

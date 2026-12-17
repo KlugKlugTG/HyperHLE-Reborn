@@ -545,6 +545,19 @@ fn execl(
     -1
 }
 
+// Like execl, this reports a guest error without replacing the emulator.
+fn execvp(env: &mut Environment, file: ConstPtr<u8>, _argv: ConstPtr<ConstPtr<u8>>) -> i32 {
+    let error = if file.is_null() {
+        EFAULT
+    } else if env.mem.read(file) == 0 {
+        ENOENT
+    } else {
+        ENOSYS
+    };
+    set_errno(env, error);
+    -1
+}
+
 /// `size_t confstr(int name, char *buf, size_t len)` — returns a
 /// configuration-defined string for `name`. As documented, the return value
 /// is the buffer size needed (including the terminating NUL) regardless of
@@ -916,6 +929,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(sysconf(_)),
     export_c_func!(pipe(_)),
     export_c_func!(execl(_, _, _)),
+    export_c_func!(execvp(_, _)),
     export_c_func!(utimes(_, _)),
     export_c_func!(confstr(_, _, _)),
     export_c_func!(fork()),

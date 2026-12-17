@@ -360,6 +360,34 @@ fn font_from_descriptor(
     }
 }
 
+pub(crate) fn measure_attributed_string(
+    env: &mut Environment,
+    string: id,
+    width: CGFloat,
+    multiline: bool,
+    use_font_leading: bool,
+) -> CGSize {
+    let (text, font, _) = string_and_font_from_attr_string(env, string);
+    let text = to_rust_string(env, text);
+    let text = if multiline { text.as_ref() } else { text.lines().next().unwrap_or("") };
+    if text.is_empty() {
+        return CGSize::default();
+    }
+    let text = text.to_owned();
+    let point_size: CGFloat = msg![env; font pointSize];
+    let font = font_for_text(env, font, &text).unwrap_or_else(Font::sans_regular);
+    let wrap = (multiline && width.is_finite() && width > 0.0)
+        .then_some((width, WrapMode::Word));
+    let (width, mut height) = font.calculate_text_size(point_size, &text, wrap);
+    if !use_font_leading {
+        let (ascent, descent, leading) = font.design_v_metrics();
+        if ascent - descent + leading > 0.0 {
+            height *= (ascent - descent) / (ascent - descent + leading);
+        }
+    }
+    CGSize { width, height }
+}
+
 fn attributed_string_parts(env: &mut Environment, attr_string: CFAttributedStringRef) -> (id, id) {
     if attr_string == nil {
         return (nil, nil);

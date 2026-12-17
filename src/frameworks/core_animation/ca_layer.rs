@@ -1346,6 +1346,14 @@ fn catransform3d_to_affine(t: CATransform3D) -> CGAffineTransform {
     t.to_affine()
 }
 
+pub(crate) fn clear_drawing_backing(env: &mut Environment, layer: id) {
+    let host = env.objc.borrow_mut::<CALayerHostObject>(layer);
+    host.gles_texture_is_up_to_date = false;
+    if let Some(context) = host.cg_context.take() {
+        CGContextRelease(env, context);
+    }
+}
+
 /// Draw CPU-accessible layer contents for -renderInContext:.
 fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef, root: bool) {
     if env.objc.borrow::<CALayerHostObject>(layer).hidden {

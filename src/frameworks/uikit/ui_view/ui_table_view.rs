@@ -372,8 +372,11 @@ fn layout_progress(env: &mut crate::Environment, this: id) {
     if legacy::enabled(env) {
         let clear: id = msg_class![env; UIColor clearColor];
         for (view, filled) in [(track, false), (fill, true)] {
-            () = msg![env; view setBackgroundColor:clear];
-            legacy::paint(env, view, Surface::Progress(filled));
+            let image: id = msg![env; view image];
+            if image == nil {
+                () = msg![env; view setBackgroundColor:clear];
+                legacy::paint(env, view, Surface::Progress(filled));
+            }
         }
     }
 }
@@ -724,6 +727,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 @implementation UIProgressView: UIView
+
++ (id)appearance {
+    crate::frameworks::uikit::ui_appearance::proxy(env, this)
+}
+
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     env.objc.alloc_object(this, Box::<UIProgressViewHostObject>::default(), &mut env.mem)

@@ -66,6 +66,7 @@ pub mod ui_activity;
 pub mod ui_activity_indicator_view;
 pub mod ui_alert_controller;
 pub mod ui_application;
+mod ui_appearance;
 pub mod ui_color;
 pub mod ui_custom_object;
 pub mod ui_device;
@@ -988,6 +989,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ui_search_bar::CLASSES,
         ui_split_view_controller::CLASSES,
         ui_storyboard::CLASSES,
+        ui_appearance::CLASSES,
         ui_layout_placeholders::CLASSES,
         ui_tab_bar_item::CLASSES,
         ui_tab_bar_controller::CLASSES,
@@ -1047,6 +1049,7 @@ pub struct State {
     ui_accelerometer: ui_accelerometer::State,
     ui_alert_view: ui_view::ui_alert_view::State,
     ui_application: ui_application::State,
+    ui_appearance: ui_appearance::State,
     ui_color: ui_color::State,
     ui_device: ui_device::State,
     ui_font: ui_font::State,

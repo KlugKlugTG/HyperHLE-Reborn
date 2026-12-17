@@ -42,6 +42,7 @@ struct UIImageViewHostObject {
     /// Index of the animation frame currently displayed, to avoid redundant
     /// layer updates.
     current_frame: Option<NSUInteger>,
+    drawn_image: id, // Retained.
 }
 impl_HostObject_with_superclass!(UIImageViewHostObject);
 
@@ -80,11 +81,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         image,
         highlighted_image,
         animation_images,
+        drawn_image,
         ..
     } = env.objc.borrow(this);
     release(env, image);
     release(env, highlighted_image);
     release(env, animation_images);
+    release(env, drawn_image);
     msg_super![env; this dealloc]
 }
 
@@ -162,6 +165,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, old_image);
 
     refresh_image(env, this);
+}
+
+- (())drawRect:(CGRect)rect {
+    let image = env.objc.borrow::<UIImageViewHostObject>(this).drawn_image;
+    () = msg![env; image drawInRect:rect];
 }
 
 - (id)animationImages {
@@ -269,7 +277,12 @@ fn refresh_image(env: &mut Environment, this: id) {
 
 fn set_layer_contents(env: &mut Environment, this: id, image: id) {
     let layer: id = msg![env; this layer];
-    let cg_image: CGImageRef = if image == nil {
+    let resizable = crate::frameworks::uikit::ui_image::is_resizable(env, image);
+    let image_to_draw = if resizable { image } else { nil };
+    retain(env, image_to_draw);
+    let host = env.objc.borrow_mut::<UIImageViewHostObject>(this);
+    let old = std::mem::replace(&mut host.drawn_image, image_to_draw);
+    let cg_image: CGImageRef = if image == nil || resizable {
         CGImageRef::null()
     } else {
         msg![env; image CGImage]
@@ -281,6 +294,15 @@ fn set_layer_contents(env: &mut Environment, this: id, image: id) {
         () = msg![env; layer setContentsScale:scale];
     }
     () = msg![env; layer setContents:cg_image];
+    if resizable || old != nil {
+        () = msg![env; layer setNeedsDisplayOnBoundsChange:resizable];
+        if resizable {
+            () = msg![env; this setNeedsDisplay];
+        } else {
+            crate::frameworks::core_animation::ca_layer::clear_drawing_backing(env, layer);
+        }
+    }
+    release(env, old);
 }
 
 /// Advance a single animating image view; stops the animation if it has

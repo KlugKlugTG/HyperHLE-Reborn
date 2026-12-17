@@ -136,6 +136,7 @@ impl Default for State {
 }
 
 pub(crate) struct UIViewHostObject {
+    appearance_applied: bool,
     pub(crate) layer: id,
     pub(crate) subviews: Vec<id>,
     pub(crate) superview: id,
@@ -196,6 +197,7 @@ impl HostObject for UIViewHostObject {}
 impl Default for UIViewHostObject {
     fn default() -> UIViewHostObject {
         UIViewHostObject {
+            appearance_applied: false,
             layer: nil,
             subviews: Vec::new(),
             superview: nil,
@@ -350,6 +352,14 @@ fn layout_if_needed(env: &mut Environment, view: id) {
         return;
     }
     host.laying_out = true;
+    if !host.appearance_applied {
+        let window: id = msg![env; view window];
+        if window != nil {
+            env.objc.borrow_mut::<UIViewHostObject>(view).appearance_applied = true;
+            super::ui_appearance::apply(env, view);
+        }
+    }
+    let host = env.objc.borrow_mut::<UIViewHostObject>(view);
     if std::mem::take(&mut host.needs_layout) {
         let controller = host.view_controller;
         retain(env, controller);

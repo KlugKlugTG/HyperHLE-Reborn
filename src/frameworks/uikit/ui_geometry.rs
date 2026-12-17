@@ -55,6 +55,30 @@ impl GuestArg for UIEdgeInsets {
     }
 }
 
+#[derive(Copy, Clone, Debug, Default)]
+#[repr(C, packed)]
+pub struct UIOffset {
+    pub horizontal: CGFloat,
+    pub vertical: CGFloat,
+}
+unsafe impl SafeRead for UIOffset {}
+impl GuestRet for UIOffset {}
+impl GuestArg for UIOffset {
+    const REG_COUNT: usize = 2;
+
+    fn from_regs(regs: &[u32]) -> Self {
+        Self {
+            horizontal: f32::from_bits(regs[0]),
+            vertical: f32::from_bits(regs[1]),
+        }
+    }
+
+    fn to_regs(self, regs: &mut [u32]) {
+        regs[0] = self.horizontal.to_bits();
+        regs[1] = self.vertical.to_bits();
+    }
+}
+
 #[derive(Default)]
 pub struct State {
     pub default_malloc_zone: Option<MutVoidPtr>,

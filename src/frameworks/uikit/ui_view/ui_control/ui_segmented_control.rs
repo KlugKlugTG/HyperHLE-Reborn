@@ -9,12 +9,15 @@ use crate::environment::Environment;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
+use crate::frameworks::uikit::ui_geometry::UIOffset;
 use crate::frameworks::uikit::ui_font::UITextAlignmentCenter;
 use crate::frameworks::uikit::ui_view::ui_control::{send_actions, UIControlEventValueChanged};
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
     retain, ClassExports, HostObject, NSZonePtr,
 };
+
+use std::collections::HashMap;
 
 type UISegmentedControlStyle = NSInteger;
 #[allow(dead_code)]
@@ -52,6 +55,10 @@ pub struct UISegmentedControlHostObject {
     selection_view: id,
     corner_filler: id,
     visuals_initialized: bool,
+    background_images: HashMap<(NSUInteger, NSInteger), id>,
+    divider_images: HashMap<(NSUInteger, NSUInteger, NSInteger), id>,
+    title_attributes: HashMap<NSUInteger, id>,
+    content_adjustments: HashMap<(NSInteger, NSInteger), UIOffset>,
 }
 impl_HostObject_with_superclass!(UISegmentedControlHostObject);
 
@@ -68,6 +75,10 @@ impl Default for UISegmentedControlHostObject {
             selection_view: nil,
             corner_filler: nil,
             visuals_initialized: false,
+            background_images: HashMap::new(),
+            divider_images: HashMap::new(),
+            title_attributes: HashMap::new(),
+            content_adjustments: HashMap::new(),
         }
     }
 }
@@ -97,9 +108,20 @@ fn layout(env: &mut Environment, this: id) {
 
     let seg_w = bounds.size.width / count as f32;
     let h = bounds.size.height;
+    let metrics = 0i32; // Controls here render in the default bar metrics.
+    let selected: NSUInteger = 1 << 2;
+    let enabled: bool = msg![env; this isEnabled];
+    let state_for = |index| {
+        (if index == selected_index { selected } else { 0 })
+            | if enabled { 0 } else { 1 << 1 }
+    };
 
     // Selection view
     if selection_view != nil {
+        let visuals = env.objc.borrow::<UISegmentedControlHostObject>(this);
+        let custom = visuals.background_images.contains_key(&(selected, metrics))
+            || visuals.background_images.contains_key(&(0, metrics));
+        () = msg![env; selection_view setHidden:custom];
         let sel_x = if selected_index >= 0 && (selected_index as u32) < count {
             bounds.origin.x + selected_index as f32 * seg_w
         } else {
@@ -128,7 +150,7 @@ fn layout(env: &mut Environment, this: id) {
         () = msg![env; layer setCornerRadius:r];
 
         if corner_filler != nil {
-            let hidden = selected_index < 0 || (selected_index as u32) >= count;
+            let hidden = custom || selected_index < 0 || (selected_index as u32) >= count;
             () = msg![env; corner_filler setHidden:hidden];
 
             if !hidden {
@@ -186,6 +208,18 @@ fn layout(env: &mut Environment, this: id) {
             },
         };
         () = msg![env; content_view setFrame:content_rect];
+        let state = state_for(i as NSInteger);
+        let host = env.objc.borrow::<UISegmentedControlHostObject>(this);
+        let background = host.background_images.get(&(state, metrics))
+            .or_else(|| host.background_images.get(&(0, metrics))).copied().unwrap_or(nil);
+        let attrs = host.title_attributes.get(&state)
+            .or_else(|| host.title_attributes.get(&0)).copied().unwrap_or(nil);
+        let segment_type = if count == 1 { 3 } else if i == 0 { 0 } else if i + 1 == count { 2 } else { 1 };
+        let adjustment = host.content_adjustments.get(&(segment_type, metrics))
+            .copied().unwrap_or_default();
+        let (font, color) = crate::frameworks::uikit::ui_appearance::title_font_and_color(env, attrs);
+        let font = if font == nil { msg_class![env; UIFont boldSystemFontOfSize:FONT_SIZE] } else { font };
+        () = msg![env; content_view setImage:background];
 
         let subviews: id = msg![env; content_view subviews];
         let sub_c: u32 = if subviews != nil {
@@ -197,7 +231,7 @@ fn layout(env: &mut Environment, this: id) {
         for j in 0..sub_c {
             let sub: id = msg![env; subviews objectAtIndex:j];
             let sub_rect = CGRect {
-                origin: CGPoint { x: 0.0, y: 0.0 },
+                origin: CGPoint { x: adjustment.horizontal, y: adjustment.vertical },
                 size: content_rect.size,
             };
             () = msg![env; sub setFrame:sub_rect];
@@ -205,12 +239,13 @@ fn layout(env: &mut Environment, this: id) {
             let is_label: bool = msg![env; sub isKindOfClass:label_class];
             if is_label {
                 let is_selected = i as NSInteger == selected_index;
-                let color: id = if is_selected {
+                let color: id = if color != nil { color } else if is_selected {
                     msg_class![env; UIColor whiteColor]
                 } else {
                     msg_class![env; UIColor colorWithRed:(0.2f32) green:(0.2f32) blue:(0.2f32) alpha:1.0f32]
                 };
                 () = msg![env; sub setTextColor:color];
+                () = msg![env; sub setFont:font];
             }
         }
     }
@@ -224,16 +259,23 @@ fn layout(env: &mut Environment, this: id) {
         let div: id = msg![env; dividers objectAtIndex:i];
         let left_of_sel = selected_index >= 0 && i as NSInteger == selected_index - 1;
         let right_of_sel = i as NSInteger == selected_index;
-        () = msg![env; div setHidden:(left_of_sel || right_of_sel)];
-        let div_x = bounds.origin.x + (i + 1) as f32 * seg_w - DIVIDER_WIDTH / 2.0;
+        let host = env.objc.borrow::<UISegmentedControlHostObject>(this);
+        let image = host.divider_images
+            .get(&(state_for(i as NSInteger), state_for(i as NSInteger + 1), metrics))
+            .copied().unwrap_or(nil);
+        let size: CGSize = msg![env; image size];
+        let (width, inset) = if image == nil { (DIVIDER_WIDTH, 4.0) } else { (size.width, 0.0) };
+        () = msg![env; div setImage:image];
+        () = msg![env; div setHidden:(image == nil && (left_of_sel || right_of_sel))];
+        let div_x = bounds.origin.x + (i + 1) as f32 * seg_w - width / 2.0;
         let div_rect = CGRect {
             origin: CGPoint {
                 x: div_x,
-                y: bounds.origin.y + 4.0,
+                y: bounds.origin.y + inset,
             },
             size: CGSize {
-                width: DIVIDER_WIDTH,
-                height: h - 8.0,
+                width,
+                height: (h - inset * 2.0).max(0.0),
             },
         };
         () = msg![env; div setFrame:div_rect];
@@ -328,7 +370,7 @@ fn init_visuals(env: &mut Environment, this: id) {
             }
         }
 
-        let content_view: id = msg_class![env; UIView new];
+        let content_view: id = msg_class![env; UIImageView new];
         () = msg![env; content_view setBackgroundColor:clear];
 
         if actual_image != nil {
@@ -363,7 +405,7 @@ fn init_visuals(env: &mut Environment, this: id) {
     let div_color: id =
         msg_class![env; UIColor colorWithRed:(0.4f32) green:(0.4f32) blue:(0.4f32) alpha:0.6f32];
     for _ in 0..count.saturating_sub(1) {
-        let div: id = msg_class![env; UIView new];
+        let div: id = msg_class![env; UIImageView new];
         () = msg![env; div setBackgroundColor:div_color];
         () = msg![env; dividers addObject:div];
         release(env, div);
@@ -400,6 +442,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 (env, this, _cmd);
 
 @implementation UISegmentedControl: UIControl
+
++ (id)appearance {
+    crate::frameworks::uikit::ui_appearance::proxy(env, this)
+}
+
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::<UISegmentedControlHostObject>::default();
@@ -483,6 +530,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     let &UISegmentedControlHostObject {
         segments, labels, dividers, selection_view, corner_filler, ..
     } = env.objc.borrow(this);
+    let host = env.objc.borrow_mut::<UISegmentedControlHostObject>(this);
+    let objects: Vec<_> = host.background_images.drain().map(|(_, v)| v)
+        .chain(host.divider_images.drain().map(|(_, v)| v))
+        .chain(host.title_attributes.drain().map(|(_, v)| v))
+        .collect();
+    for object in objects { release(env, object); }
     release(env, segments);
     release(env, labels);
     release(env, dividers);
@@ -518,7 +571,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     retain(env, title);
     () = msg![env; segments insertObject:title atIndex:idx];
 
-    let content_view: id = msg_class![env; UIView new];
+    let content_view: id = msg_class![env; UIImageView new];
     () = msg![env; content_view setBackgroundColor:clear];
 
     let label: id = msg_class![env; UILabel new];
@@ -538,7 +591,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let new_count: u32 = msg![env; segments count];
     if new_count > 1 {
         let div_color: id = msg_class![env; UIColor colorWithRed:(0.55f32) green:(0.60f32) blue:(0.70f32) alpha:1.0f32];
-        let div: id = msg_class![env; UIView new];
+        let div: id = msg_class![env; UIImageView new];
         () = msg![env; div setBackgroundColor:div_color];
         () = msg![env; dividers addObject:div];
         () = msg![env; this addSubview:div];
@@ -563,7 +616,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     retain(env, image);
     () = msg![env; segments insertObject:image atIndex:idx];
 
-    let content_view: id = msg_class![env; UIView new];
+    let content_view: id = msg_class![env; UIImageView new];
     () = msg![env; content_view setBackgroundColor:clear];
 
     let img_view: id = msg_class![env; UIImageView new];
@@ -591,7 +644,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let new_count: u32 = msg![env; segments count];
     if new_count > 1 {
         let div_color: id = msg_class![env; UIColor colorWithRed:(0.55f32) green:(0.60f32) blue:(0.70f32) alpha:1.0f32];
-        let div: id = msg_class![env; UIView new];
+        let div: id = msg_class![env; UIImageView new];
         () = msg![env; div setBackgroundColor:div_color];
         () = msg![env; dividers addObject:div];
         () = msg![env; this addSubview:div];
@@ -768,12 +821,52 @@ pub const CLASSES: ClassExports = objc_classes! {
     if msg![env; this pointInside:point withEvent:event] { this } else { nil }
 }
 
-// MARK: - Appearance stubs (iOS 5+)
+// MARK: - Appearance
 
-- (())setBackgroundImage:(id)_i forState:(NSUInteger)_s barMetrics:(NSInteger)_m {}
-- (())setDividerImage:(id)_i forLeftSegmentState:(NSUInteger)_l rightSegmentState:(NSUInteger)_r barMetrics:(NSInteger)_m {}
-- (())setTitleTextAttributes:(id)_a forState:(NSUInteger)_s {}
-- (())setContentPositionAdjustment:(CGSize)_a forSegmentType:(NSInteger)_t barMetrics:(NSInteger)_m {}
+- (id)backgroundImageForState:(NSUInteger)state barMetrics:(NSInteger)metrics {
+    env.objc.borrow::<UISegmentedControlHostObject>(this).background_images
+        .get(&(state, metrics)).copied().unwrap_or(nil)
+}
+- (())setBackgroundImage:(id)image forState:(NSUInteger)state barMetrics:(NSInteger)metrics {
+    retain(env, image);
+    let host = env.objc.borrow_mut::<UISegmentedControlHostObject>(this);
+    let old = host.background_images.remove(&(state, metrics)).unwrap_or(nil);
+    if image != nil { host.background_images.insert((state, metrics), image); }
+    release(env, old);
+    () = msg![env; this setNeedsLayout];
+}
+- (id)dividerImageForLeftSegmentState:(NSUInteger)left rightSegmentState:(NSUInteger)right barMetrics:(NSInteger)metrics {
+    env.objc.borrow::<UISegmentedControlHostObject>(this).divider_images
+        .get(&(left, right, metrics)).copied().unwrap_or(nil)
+}
+- (())setDividerImage:(id)image forLeftSegmentState:(NSUInteger)left rightSegmentState:(NSUInteger)right barMetrics:(NSInteger)metrics {
+    retain(env, image);
+    let host = env.objc.borrow_mut::<UISegmentedControlHostObject>(this);
+    let old = host.divider_images.insert((left, right, metrics), image).unwrap_or(nil);
+    release(env, old);
+    () = msg![env; this setNeedsLayout];
+}
+- (id)titleTextAttributesForState:(NSUInteger)state {
+    env.objc.borrow::<UISegmentedControlHostObject>(this).title_attributes
+        .get(&state).copied().unwrap_or(nil)
+}
+- (())setTitleTextAttributes:(id)attrs forState:(NSUInteger)state {
+    let attrs: id = msg![env; attrs copy];
+    let host = env.objc.borrow_mut::<UISegmentedControlHostObject>(this);
+    let old = host.title_attributes.remove(&state).unwrap_or(nil);
+    if attrs != nil { host.title_attributes.insert(state, attrs); }
+    release(env, old);
+    () = msg![env; this setNeedsLayout];
+}
+- (UIOffset)contentPositionAdjustmentForSegmentType:(NSInteger)kind barMetrics:(NSInteger)metrics {
+    env.objc.borrow::<UISegmentedControlHostObject>(this).content_adjustments
+        .get(&(kind, metrics)).copied().unwrap_or_default()
+}
+- (())setContentPositionAdjustment:(UIOffset)adjustment forSegmentType:(NSInteger)kind barMetrics:(NSInteger)metrics {
+    env.objc.borrow_mut::<UISegmentedControlHostObject>(this)
+        .content_adjustments.insert((kind, metrics), adjustment);
+    () = msg![env; this setNeedsLayout];
+}
 
 @end
 
