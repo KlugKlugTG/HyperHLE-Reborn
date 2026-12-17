@@ -1,0 +1,34 @@
+name: Geekbench diagnostics
+
+on:
+  push:
+    branches: ["fix/gb-ci-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: gb-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  games:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [geekbench]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 509fb20788df29d171a6484ab118933dfbf27e4c
+      - run: |
+          curl --retry 3 -fsSL https://archive.org/download/2011ipaarchive/iPas/Geekbench%202.2.3.ipa -o game.ipa
+          unzip -p game.ipa Payload/Geekbench.app/Geekbench > app
+          llvm-nm --arch=armv7 -u app | sort -u | grep -v '^__Z' | head -300
