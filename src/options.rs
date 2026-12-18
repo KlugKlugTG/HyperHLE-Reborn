@@ -138,7 +138,10 @@ impl Button {
 }
 
 /// Highest iOS version currently exposed by the emulator compatibility layer.
-pub const LATEST_IOS_VERSION: (i32, i32, i32) = (12, 0, 0);
+/// iOS 10 is the last 32-bit iOS release (iOS 11+ is 64-bit only), and this
+/// emulator only runs 32-bit ARMv6/v7 apps, so reporting anything newer
+/// would be anachronistic.
+pub const LATEST_IOS_VERSION: (i32, i32, i32) = (10, 0, 0);
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum PerformanceOverlayMode {
