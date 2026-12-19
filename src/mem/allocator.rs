@@ -308,13 +308,19 @@ impl Allocator {
             Mem::MAIN_THREAD_STACK_LOW_END,
             Mem::MAIN_THREAD_STACK_SIZE + Mem::MAIN_THREAD_STACK_GUARD,
         );
-        let rest = Chunk::new(0, Mem::MAIN_THREAD_STACK_LOW_END);
 
         let mut used_chunks: ChunkMap = Default::default();
         used_chunks.insert(main_thread_stack);
 
         let mut unused_chunks: SizeBucketedChunkMap = Default::default();
-        unused_chunks.insert(rest);
+        #[cfg(not(all(target_os = "android", target_arch = "arm")))]
+        unused_chunks.insert(Chunk::new(0, Mem::MAIN_THREAD_STACK_LOW_END));
+        #[cfg(all(target_os = "android", target_arch = "arm"))]
+        {
+            use super::armv7_layout::{LIB_BASE, LIB_LEN, LOW_LEN};
+            unused_chunks.insert(Chunk::new(0, LOW_LEN));
+            unused_chunks.insert(Chunk::new(LIB_BASE, LIB_LEN));
+        }
 
         Allocator {
             used_chunks,

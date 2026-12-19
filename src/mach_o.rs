@@ -685,6 +685,10 @@ impl MachO {
                         "__PAGEZERO" => {
                             assert!(vmaddr == 0);
                             assert!(filesize == 0);
+                            #[cfg(all(target_os = "android", target_arch = "arm"))]
+                            if vmsize >= crate::mem::Mem::ARMV7_LOW_LIMIT {
+                                return Err("PAGEZERO exceeds the ARMv7 guest memory layout");
+                            }
                             into_mem.set_null_segment_size(vmsize);
                             false
                         }
@@ -741,6 +745,10 @@ impl MachO {
                             vmaddr + slide,
                             vmsize
                         );
+                        #[cfg(all(target_os = "android", target_arch = "arm"))]
+                        if vmsize != 0 && !into_mem.is_range_free(vmaddr + slide, vmsize) {
+                            return Err("Segment does not fit the ARMv7 guest memory layout");
+                        }
                         into_mem.reserve(vmaddr + slide, vmsize);
                         mapped_segments.push(vmaddr + slide..vmaddr + slide + vmsize);
 

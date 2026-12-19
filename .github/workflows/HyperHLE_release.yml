@@ -643,8 +643,8 @@ jobs:
       name: Extract Cmake  
       run: tar xzvf "cmake-3.31.6-linux-x86_64.tar.gz" -C vendor && mv vendor/cmake-3.31.6-linux-x86_64 vendor/cmake  
 
-    - name: Install AArch64 Android Rust toolchain  
-      run: rustup target add aarch64-linux-android  
+    - name: Install Android Rust targets
+      run: rustup target add aarch64-linux-android armv7-linux-androideabi
 
     - name: Install cargo-ndk  
       run: cargo install cargo-ndk@3.5.4  
@@ -787,6 +787,35 @@ jobs:
       with:  
         name: HyperHLE_Android_AArch64  
         path: HyperHLE-Reborn.apk
+
+    - name: Build ARMv7 Android APK
+      run: |
+        set -o pipefail
+        cd android
+        ../gradle/gradle-8.11.1/bin/gradle assembleRelease 2>&1 | tee ../build-armv7.log || {
+          cd ..
+          bash dev-scripts/ci-annotate-build.sh build-armv7.log || true
+          exit 1
+        }
+        apk=app/build/outputs/apk/release/HyperHLE-Reborn-release.apk
+        for library in libtouchHLE.so libSDL2.so libc++_shared.so; do
+          unzip -Z1 "$apk" | awk -v file="lib/armeabi-v7a/$library" '$0 == file { found=1 } END { exit !found }'
+        done
+        unzip -Z1 "$apk" | awk '/^lib\// && !/^lib\/armeabi-v7a\// { bad=1 } END { exit bad }'
+        cp "$apk" ../HyperHLE-Reborn-ARMv7.apk
+      env:
+        HYPERHLE_ANDROID_ABIS: armeabi-v7a
+        HYPERHLE_KEYSTORE_B64: ${{ secrets.HYPERHLE_KEYSTORE_B64 }}
+        HYPERHLE_KEYSTORE_PASSWORD: ${{ secrets.HYPERHLE_KEYSTORE_PASSWORD }}
+        HYPERHLE_KEY_ALIAS: ${{ secrets.HYPERHLE_KEY_ALIAS }}
+        ANDROID_NDK_ROOT: '/usr/local/lib/android/sdk/ndk/25.2.9519653'
+        CMAKE: ${{ github.workspace }}/vendor/cmake/bin/cmake
+
+    - uses: actions/upload-artifact@main
+      with:
+        name: HyperHLE_Android_ARMv7
+        path: HyperHLE-Reborn-ARMv7.apk
+        if-no-files-found: error
 
     - name: Save Rust build artifacts
       if: github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' && steps.cargo-cache.outputs.cache-hit != 'true'

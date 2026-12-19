@@ -122,24 +122,12 @@ android {
         versionCode getTouchHLEVersionCode()
         versionName join(getTouchHLEVersionName(), ' ', branding)
 
-        minSdkVersion 21 // first version with AArch64
+        minSdkVersion 21
         targetSdkVersion 35
         externalNativeBuild {
             ndkBuild {
                 arguments "APP_PLATFORM=android-21"
-                // abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
-                // Only 'arm64-v8a' and 'x86_64' are supported by dynarmic
-                // and hence touchHLE. The 'x86_64' build works, but the main
-                // use for that would be the emulator in Android Studio, and
-                // its OpenGL ES implementations don't seem to work properly
-                // with touchHLE, so we disable it to reduce build time and
-                // avoid shipping stuff we haven't meaningfully tested.
-                // Make sure this matches the cargoNdk targets below.
-                // x86_64 is included because CI runs the APK in an Android
-                // emulator (arm64 APKs cannot run there); dynarmic has an
-                // x86_64 backend, so the emulator build is a real build of
-                // the same code rather than a separate port. Release builds
-                // keep arm64 only, since that is what phones run.
+                // Match the native libraries produced by cargo-ndk.
                 abiFilters(*hyperHLEAbiFilters())
             }
         }

@@ -62,6 +62,19 @@ cargo run --release -- path/to/app.app
 
 For iOS build steps and the unsigned IPAs, see [`platform/ios`](platform/ios/README.md). For Android build steps, see the `android/` directory and the [CI workflow](https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/workflows/HyperHLE_release.yml). Command-line options are documented in [`OPTIONS_HELP.txt`](OPTIONS_HELP.txt); notable compatibility changes are tracked in [`CHANGELOG.md`](CHANGELOG.md).
 
+### Android ARMv7 (experimental)
+
+The CI artifact `HyperHLE_Android_ARMv7` contains the separate
+`HyperHLE-Reborn-ARMv7.apk` for Android 5.0+ devices that list `armeabi-v7a`
+in `adb shell getprop ro.product.cpu.abilist`. For a local build, initialize
+the Git submodules, install the `armv7-linux-androideabi` Rust target and
+set `HYPERHLE_ANDROID_ABIS=armeabi-v7a` when running Gradle.
+
+The port uses [Unicorn 2.1.4](https://github.com/unicorn-engine/unicorn/tree/2.1.4)
+to translate guest ARM and Thumb code to host ARM instructions. The guest
+address space has three backed ranges for the heap, bundled libraries and
+main stack. Games with segments outside these ranges may fail to load.
+
 ## Community
 
 Join the [HyperHLE Discord server](https://discord.gg/ZpEkAV47H9) to discuss the project and contribute.

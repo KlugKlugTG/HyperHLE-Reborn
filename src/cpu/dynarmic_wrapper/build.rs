@@ -24,8 +24,49 @@ fn build_type_windows<'a>(os: &str, cmake_profile: &'a str) -> &'a str {
     }
 }
 
+fn build_armv7(package_root: &Path) {
+    let source = package_root.join("../../../vendor/unicorn");
+    assert!(
+        source.join("CMakeLists.txt").is_file(),
+        "Initialize the vendor/unicorn Git submodule for Android ARMv7"
+    );
+    let ndk = env::var_os("ANDROID_NDK")
+        .or_else(|| env::var_os("ANDROID_NDK_HOME"))
+        .expect("Set ANDROID_NDK to the Android NDK directory");
+    let out = cmake::Config::new(&source)
+        .define("CMAKE_TOOLCHAIN_FILE", PathBuf::from(ndk).join("build/cmake/android.toolchain.cmake"))
+        .define("ANDROID_ABI", "armeabi-v7a")
+        .define("ANDROID_PLATFORM", "android-21")
+        .define("ANDROID_ARM_MODE", "arm")
+        .define("CMAKE_POSITION_INDEPENDENT_CODE", "ON")
+        .define("CMAKE_INSTALL_LIBDIR", "lib")
+        .define("BUILD_SHARED_LIBS", "OFF")
+        .define("UNICORN_ARCH", "arm")
+        .define("UNICORN_BUILD_TESTS", "OFF")
+        .define("UNICORN_INSTALL", "ON")
+        .define("UNICORN_LEGACY_STATIC_ARCHIVE", "ON")
+        .build();
+    let wrapper = package_root.join("armv7.cpp");
+    cc::Build::new()
+        .cpp(true)
+        .std("c++17")
+        .file(&wrapper)
+        .include(out.join("include"))
+        .compile("armv7_wrapper");
+    link_search(&out.join("lib"));
+    link_lib("unicorn");
+    println!("cargo:rustc-link-lib=atomic");
+    println!("cargo:rustc-link-lib=m");
+    rerun_if_changed(&wrapper);
+    rerun_if_changed(&source.join("CMakeLists.txt"));
+}
+
 fn main() {
     let package_root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if env::var("TARGET").as_deref() == Ok("armv7-linux-androideabi") {
+        build_armv7(package_root);
+        return;
+    }
     let workspace_root = package_root.join("../../..");
     // The iOS build points this at a patched copy of the submodule (see
     // platform/ios/scripts/build-rust.sh), so the submodule itself stays clean.

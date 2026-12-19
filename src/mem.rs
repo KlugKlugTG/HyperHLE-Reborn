@@ -298,13 +298,28 @@ unsafe impl<T, const MUT: bool> SafeRead for Ptr<T, MUT> {}
 pub trait SafeWrite: Sized {}
 impl<T: SafeRead> SafeWrite for T {}
 
-// XaView BypassOOBPanic: extend the guest address space by one page past the
-// 4 GiB boundary so that off-by-one/OOB guest addresses (e.g. computations
-// yielding 0x1_0000_0000..0x1_0000_0fff) stay addressable instead of tripping
-// range assertions in the memory accessors.
-const GUEST_ADDRESS_SPACE_SIZE: usize = 1_usize << 32;
-const GUEST_MEMORY_TAIL_SIZE: usize = 4096;
-const GUEST_MEMORY_SIZE: usize = GUEST_ADDRESS_SPACE_SIZE + GUEST_MEMORY_TAIL_SIZE;
+#[cfg(any(test, all(target_os = "android", target_arch = "arm")))]
+mod armv7_layout;
+
+#[cfg(not(all(target_os = "android", target_arch = "arm")))]
+// The flat mapping includes a tail page for accesses straddling its end.
+const GUEST_MEMORY_SIZE: usize = (1_usize << 32) + 4096;
+#[cfg(all(target_os = "android", target_arch = "arm"))]
+const GUEST_MEMORY_SIZE: usize = armv7_layout::LEN;
+
+#[inline]
+fn backing_offset(address: u32, length: u32) -> Option<usize> {
+    #[cfg(all(target_os = "android", target_arch = "arm"))]
+    {
+        armv7_layout::offset(address, length)
+    }
+    #[cfg(not(all(target_os = "android", target_arch = "arm")))]
+    {
+        let start = address as usize;
+        (start.checked_add(length as usize)? <= GUEST_MEMORY_SIZE).then_some(start)
+    }
+}
+
 type Bytes = [u8; GUEST_MEMORY_SIZE];
 pub const PAGE_SIZE: GuestUSize = 4096;
 pub const PAGE_SIZE_ALIGN_MASK: GuestUSize = 0xfff;
@@ -556,28 +571,8 @@ pub fn null_write_probe_clear() {
 }
 
 pub struct Mem {
-    /// This array is 4GiB in size so that it can cover the entire 32-bit
-    /// virtual address space, but it should not use that much physical memory,
-    /// assuming that the host OS backs it with lazily-allocated pages and we
-    /// are careful to avoid accessing most of it.
-    ///
-    /// iPhone OS devices only had 128MiB or 256MiB of RAM total, with no swap
-    /// space, so less than 6.25% of this array should be used, assuming no
-    /// fragmentation.
-    ///
-    /// This is a raw pointer because inevitably we will have to hand out
-    /// pointers to memory sometimes, and being able to hold a `&mut` on this
-    /// array simultaneously seems like an undefined behavior trap.
-    /// This also
-    /// means that the underlying memory should never be moved, and therefore
-    /// the array can't be growable.
-    ///
-    /// One advantage of `[u8; 1 << 32]` over `[u8]` is that it might help rustc
-    /// optimize away bounds checks for `memory.bytes[ptr_32bit as usize]`.
-    ///
-    /// Note that unless direct memory access is disabled, the CPU emulation
-    /// (dynarmic) accesses memory via this pointer directly except when a page
-    /// fault occurs.
+    /// Stable, demand-paged host backing. The ARMv7 Android layout packs
+    /// disjoint guest ranges here. Other hosts use a flat mapping.
     bytes: *mut Bytes,
 
     /// The size of the __PAGE_ZERO segment, where pointer accesses are trapped
@@ -630,6 +625,9 @@ impl Drop for Mem {
 }
 
 impl Mem {
+    #[cfg(all(target_os = "android", target_arch = "arm"))]
+    pub(crate) const ARMV7_LOW_LIMIT: u32 = armv7_layout::LOW_LEN;
+
     /// [According to Apple](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Multithreading/CreatingThreads/CreatingThreads.html)
     /// among others, the iPhone OS main thread stack size is 1MiB.
     pub const MAIN_THREAD_STACK_SIZE: GuestUSize = 1024 * 1024;
@@ -744,9 +742,35 @@ impl Mem {
     /// You must not use it while a `&mut` is held on some region of
     /// guest memory.
     pub unsafe fn direct_memory_access_ptr(&mut self) -> *mut std::ffi::c_void {
+        #[cfg(all(target_os = "android", target_arch = "arm"))]
+        return std::ptr::null_mut();
+        #[cfg(not(all(target_os = "android", target_arch = "arm")))]
         self.bytes.cast()
     }
 
+    #[cfg(all(target_os = "android", target_arch = "arm"))]
+    pub(crate) fn armv7_regions(&mut self) -> [(u32, u32, *mut u8); 3] {
+        use armv7_layout::{LIB_BASE, LIB_LEN, LOW_LEN};
+        [
+            (self.null_segment_size, LOW_LEN - self.null_segment_size),
+            (LIB_BASE, LIB_LEN),
+            (
+                Self::MAIN_THREAD_STACK_LOW_END,
+                Self::MAIN_THREAD_STACK_SIZE + Self::MAIN_THREAD_STACK_GUARD,
+            ),
+        ]
+        .map(|(base, size)| {
+            let offset = backing_offset(base, size).unwrap();
+            (base, size, unsafe { self.bytes.cast::<u8>().add(offset) })
+        })
+    }
+
+    #[cfg(all(target_os = "android", target_arch = "arm"))]
+    pub(crate) fn enable_fastmem(&mut self) -> bool {
+        false
+    }
+
+    #[cfg(not(all(target_os = "android", target_arch = "arm")))]
     pub(crate) fn enable_fastmem(&mut self) -> bool {
         #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios"))]
         {
@@ -1008,11 +1032,7 @@ impl Mem {
         if addr.to_bits() < self.null_segment_size {
             return Some(self.null_stub_slice(addr.to_bits(), count));
         }
-        let start = addr.to_bits() as usize;
-        let end = start.checked_add(count as usize)?;
-        if end > GUEST_MEMORY_SIZE {
-            return None;
-        }
+        let start = backing_offset(addr.to_bits(), count)?;
         Some(unsafe {
             std::slice::from_raw_parts(self.bytes.cast::<u8>().add(start), count as usize)
         })
@@ -1028,11 +1048,7 @@ impl Mem {
         if addr.to_bits() < self.null_segment_size {
             return None;
         }
-        let start = addr.to_bits() as usize;
-        let end = start.checked_add(count as usize)?;
-        if end > GUEST_MEMORY_SIZE {
-            return None;
-        }
+        let start = backing_offset(addr.to_bits(), count)?;
         Some(unsafe {
             std::slice::from_raw_parts_mut(self.bytes.cast::<u8>().add(start), count as usize)
         })
@@ -1047,12 +1063,10 @@ impl Mem {
             Self::null_check_fail(ptr.to_bits(), count, false, "bytes_at", self);
             return self.null_stub_slice(ptr.to_bits(), count);
         }
-        let addr = ptr.to_bits() as usize;
-        let end = addr.saturating_add(count as usize);
-        if end > GUEST_MEMORY_SIZE || end < addr {
+        let Some(addr) = backing_offset(ptr.to_bits(), count) else {
             Self::null_check_fail(ptr.to_bits(), count, false, "bytes_at(OOB)", self);
             return self.null_stub_slice(ptr.to_bits(), count);
-        }
+        };
         unsafe { std::slice::from_raw_parts(self.bytes.cast::<u8>().add(addr), count as usize) }
     }
     /// Get a slice for reading `count` bytes without a null-page check.
@@ -1065,15 +1079,13 @@ impl Mem {
         ptr: Ptr<u8, MUT>,
         count: GuestUSize,
     ) -> &[u8] {
-        let addr = ptr.to_bits() as usize;
         if ptr.to_bits() < self.null_segment_size {
             return self.null_stub_slice(ptr.to_bits(), count);
         }
-        let end = addr.saturating_add(count as usize);
-        if end > GUEST_MEMORY_SIZE || end < addr {
+        let Some(addr) = backing_offset(ptr.to_bits(), count) else {
             Self::null_check_fail(ptr.to_bits(), count, false, "unchecked_bytes_at(OOB)", self);
             return self.null_stub_slice(ptr.to_bits(), count);
-        }
+        };
         unsafe { std::slice::from_raw_parts(self.bytes.cast::<u8>().add(addr), count as usize) }
     }
     /// Get a slice for reading or writing `count` bytes.
@@ -1085,12 +1097,10 @@ impl Mem {
             Self::null_check_fail(ptr.to_bits(), count, true, "bytes_at_mut", self);
             return self.null_stub_slice_mut(ptr.to_bits(), count);
         }
-        let addr = ptr.to_bits() as usize;
-        let end = addr.saturating_add(count as usize);
-        if end > GUEST_MEMORY_SIZE || end < addr {
+        let Some(addr) = backing_offset(ptr.to_bits(), count) else {
             Self::null_check_fail(ptr.to_bits(), count, true, "bytes_at_mut(OOB)", self);
             return self.null_stub_slice_mut(ptr.to_bits(), count);
-        }
+        };
         unsafe { std::slice::from_raw_parts_mut(self.bytes.cast::<u8>().add(addr), count as usize) }
     }
 
@@ -1189,6 +1199,8 @@ impl Mem {
         // XaView BypassGuestAddrOverflow: the extended address space (see
         // `Bytes`) can legitimately produce addresses past 32 bits; truncate
         // instead of panicking.
+        #[cfg(all(target_os = "android", target_arch = "arm"))]
+        let guest_addr = armv7_layout::address(guest_addr);
         Ptr::from_bits(guest_addr as u32)
     }
 
@@ -1270,7 +1282,7 @@ impl Mem {
         let src_addr = src.to_bits() as usize;
         let dest_addr = dest.to_bits() as usize;
         let size_us = size as usize;
-        let max = GUEST_MEMORY_SIZE;
+
 
         // Early reject: if size looks like a negative i32 cast to u32
         // (>= 0x8000_0000), it's almost certainly corrupted. Guest code on
@@ -1299,33 +1311,14 @@ impl Mem {
             return;
         }
 
-        let src_end = match src_addr.checked_add(size_us) {
-            Some(v) if v <= max => v,
-            _ => {
-                log!(
-                    "WARNING: memmove with bogus args (src={:#x}, dest={:#x}, \
-                     size={:#x}) — skipping to avoid host crash",
-                    src_addr,
-                    dest_addr,
-                    size_us
-                );
-                return;
-            }
+        let Some(src_addr) = backing_offset(src.to_bits(), size) else {
+            log!("WARNING: memmove source range outside guest memory");
+            return;
         };
-        let dest_end = match dest_addr.checked_add(size_us) {
-            Some(v) if v <= max => v,
-            _ => {
-                log!(
-                    "WARNING: memmove with bogus args (src={:#x}, dest={:#x}, \
-                     size={:#x}) — skipping to avoid host crash",
-                    src_addr,
-                    dest_addr,
-                    size_us
-                );
-                return;
-            }
+        let Some(dest_addr) = backing_offset(dest.to_bits(), size) else {
+            log!("WARNING: memmove destination range outside guest memory");
+            return;
         };
-        let _ = (src_end, dest_end);
 
         if size_us == 0 {
             return;
@@ -1730,7 +1723,7 @@ mod mem_tests {
         use std::io::{Read, Write};
         let mut mem = Mem::new();
         mem.set_null_segment_size(super::PAGE_SIZE);
-        let base = 0x7000_0000;
+        let base = 0x1000_0000;
         mem.reserve(base, 6 * super::PAGE_SIZE);
         let buffer: MutPtr<u8> = Ptr::from_bits(base + super::PAGE_SIZE - 3);
         let expected = vec![0x5a; super::PAGE_SIZE as usize + 32];
@@ -1763,7 +1756,8 @@ mod mem_tests {
 
         mem.set_null_segment_size(super::PAGE_SIZE);
 
-        let probes: [u32; 6] = [
+        #[cfg(not(all(target_os = "android", target_arch = "arm")))]
+        let probes = [
             0x0000_1000,
             0x1000_0000,
             0x4000_0000,
@@ -1771,6 +1765,8 @@ mod mem_tests {
             0xC000_0000,
             0xFFFE_F000,
         ];
+        #[cfg(all(target_os = "android", target_arch = "arm"))]
+        let probes = [0x1000, 0x1000_0000, 0x3000_0000, 0x3800_0000, Mem::MAIN_THREAD_STACK_LOW_END];
         for &addr in &probes {
             let p: MutPtr<u8> = Ptr::from_bits(addr);
             mem.write(p, 0xAB);
@@ -1784,9 +1780,9 @@ mod mem_tests {
 
         // A host pointer into the guest memory array converts back to the
         // matching guest address.
-        let inside = unsafe { mem.direct_memory_access_ptr() }.cast::<u8>();
+        let inside = mem.bytes_at_mut(Ptr::from_bits(0x1000), 1).as_ptr();
         let guest = mem.host_ptr_to_guest_ptr(inside as *const std::ffi::c_void);
-        assert_eq!(guest.to_bits(), 0);
+        assert_eq!(guest.to_bits(), 0x1000);
 
         // A plain stack variable is not guest memory. A guest that hands the
         // host GL a pointer like this (a broken vertex array setup, or a
@@ -1855,7 +1851,8 @@ mod mem_tests {
         let fastmem_enabled = mem.enable_fastmem();
         assert_eq!(
             fastmem_enabled,
-            host_page_size > 0
+            !cfg!(all(target_os = "android", target_arch = "arm"))
+                && host_page_size > 0
                 && (super::PAGE_SIZE as usize).is_multiple_of(host_page_size as usize)
         );
 

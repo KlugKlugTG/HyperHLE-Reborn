@@ -865,6 +865,11 @@ fn find_android_asset(release_json: &Value) -> Option<(String, String, Option<u6
                 continue;
             };
             let lower = name.to_ascii_lowercase();
+            // Experimental ARMv7 builds use their own artifact. Never
+            // offer an APK containing only an incompatible Android ABI.
+            if cfg!(target_arch = "arm") != lower.contains("armv7") {
+                continue;
+            }
             let matches = if prefer_apk {
                 lower.ends_with(".apk")
             } else {

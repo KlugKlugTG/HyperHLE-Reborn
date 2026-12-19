@@ -5,7 +5,8 @@
  */
 //! CPU emulation.
 //!
-//! Implemented using the C++ library dynarmic, which is a dynamic recompiler.
+//! Implemented using dynamic recompilers: Dynarmic on 64-bit hosts and
+//! Unicorn on Android ARMv7.
 //!
 //! iPhone OS apps used either ARMv6 or ARMv7-A, which are both 32-bit ISAs.
 //! For the moment, only ARMv6 has been tested.
@@ -101,6 +102,22 @@ extern "C" fn touchHLE_cpu_write_u32(mem: *mut touchHLE_Mem, addr: VAddr, value:
 #[no_mangle]
 extern "C" fn touchHLE_cpu_write_u64(mem: *mut touchHLE_Mem, addr: VAddr, value: u64) -> bool {
     touchHLE_cpu_write_impl(mem, addr, value)
+}
+
+#[cfg(all(target_os = "android", target_arch = "arm"))]
+#[no_mangle]
+extern "C" fn touchHLE_cpu_armv7_region(
+    mem: *mut touchHLE_Mem,
+    index: u32,
+    base: &mut u32,
+    size: &mut u32,
+) -> *mut u8 {
+    // The CPU retains this backing only while attached to the live Mem.
+    let mem = unsafe { &mut *mem.cast::<Mem>() };
+    let (address, length, backing) = mem.armv7_regions()[index as usize];
+    *base = address;
+    *size = length;
+    backing
 }
 
 pub struct Cpu {
@@ -380,7 +397,7 @@ fn register_views_follow_context_switches() {
     assert_eq!((cpu.regs()[3], cpu.extregs()[31]), (84, 34));
 }
 
-#[cfg(all(test, any(target_os = "linux", target_os = "android")))]
+#[cfg(all(test, any(target_os = "linux", all(target_os = "android", target_pointer_width = "64"))))]
 mod fastmem_tests {
     use super::{Cpu, CpuState};
     use crate::mem::{Mem, MutPtr, Ptr, PAGE_SIZE};
