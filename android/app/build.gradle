@@ -124,11 +124,12 @@ android {
 
         minSdkVersion 21
         targetSdkVersion 35
+        ndk {
+            abiFilters(*hyperHLEAbiFilters())
+        }
         externalNativeBuild {
             ndkBuild {
                 arguments "APP_PLATFORM=android-21"
-                // Match the native libraries produced by cargo-ndk.
-                abiFilters(*hyperHLEAbiFilters())
             }
         }
     }
