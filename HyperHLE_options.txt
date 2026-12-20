@@ -20,6 +20,9 @@
 # Text on a line following a hash sign (#) is treated as a comment and ignored.
 # Empty lines are also ignored.
 
+# cod waw zombies hd crap
+com.activision.kiwipad: --fov-scale=1.3
+
 # Puzzle Agent renders for a landscape iPhone but does not declare an
 # interface orientation in Info.plist. Start it in the matching orientation.
 com.telltalegames.Grickle101Low: --landscape-left
