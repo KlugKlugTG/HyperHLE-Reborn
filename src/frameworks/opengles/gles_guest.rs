@@ -3282,9 +3282,30 @@ fn glMatrixMode(env: &mut Environment, mode: GLenum) {
 fn glLoadIdentity(env: &mut Environment) {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.LoadIdentity() });
 }
+fn fov_adjusted_matrix(m: *const GLfloat, fov_scale: f32) -> Option<[GLfloat; 16]> {
+    if fov_scale == 1.0 {
+        return None;
+    }
+    let mut out = [0.0f32; 16];
+    out.copy_from_slice(unsafe { from_raw_parts(m, 16) });
+    let is_perspective = out[11] == -1.0 && out[15] == 0.0 && out[3] == 0.0 && out[7] == 0.0;
+    if !is_perspective || out[0] == 0.0 || out[5] == 0.0 {
+        return None;
+    }
+    out[0] /= fov_scale;
+    out[5] /= fov_scale;
+    Some(out)
+}
 fn glLoadMatrixf(env: &mut Environment, m: ConstPtr<GLfloat>) {
-    with_ctx_and_mem(env, |gles, mem| {
+    let fov_scale = env.options.fov_scale;
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
         let m = mem.ptr_at(m, 16);
+        if shadow.matrix_mode == gles11::PROJECTION {
+            if let Some(adjusted) = fov_adjusted_matrix(m, fov_scale) {
+                unsafe { gles.LoadMatrixf(adjusted.as_ptr()) };
+                return;
+            }
+        }
         unsafe { gles.LoadMatrixf(m) };
     });
 }
@@ -3295,8 +3316,15 @@ fn glLoadMatrixx(env: &mut Environment, m: ConstPtr<GLfixed>) {
     });
 }
 fn glMultMatrixf(env: &mut Environment, m: ConstPtr<GLfloat>) {
-    with_ctx_and_mem(env, |gles, mem| {
+    let fov_scale = env.options.fov_scale;
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
         let m = mem.ptr_at(m, 16);
+        if shadow.matrix_mode == gles11::PROJECTION {
+            if let Some(adjusted) = fov_adjusted_matrix(m, fov_scale) {
+                unsafe { gles.MultMatrixf(adjusted.as_ptr()) };
+                return;
+            }
+        }
         unsafe { gles.MultMatrixf(m) };
     });
 }
@@ -3474,12 +3502,18 @@ fn glFrustumf(
         );
     }
 
+        let fov_scale = env.options.fov_scale;
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
         if invalid_projection([left, right, bottom, top, near, far], true) {
             shadow.record_error(gles11::INVALID_VALUE);
             return;
         }
-        gles.Frustumf(left, right, bottom, top, near, far)
+        let k = if shadow.matrix_mode == gles11::PROJECTION {
+            fov_scale
+        } else {
+            1.0
+        };
+        gles.Frustumf(left * k, right * k, bottom * k, top * k, near, far)
     });
 }
 fn glFrustumx(
