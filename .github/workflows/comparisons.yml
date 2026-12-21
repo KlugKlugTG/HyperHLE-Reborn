@@ -16,13 +16,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get install -y python3-pil fonts-dejavu-core
+          gh run download 50745945858 -n shots-aerox-manual -D manual
           gh run download 50744661828 -p 'shots-*' -D before
           gh run download 50742437217 -p 'shots-*' -D retina
           for game in zombie hill boss aerox fargoal; do cp -r "retina/shots-$game-retina" before/; done
           gh run download 50747238722 -p 'shots-*' -D resizebefore
-          until [[ $(gh run view 50748542732 --json status --jq .status) == completed ]]; do sleep 45; done
-          gh run download 50748542732 -p 'shots-*' -D after
-          gh run download 50748542732 -p 'resize-*' -D resizeafter
+          until [[ $(gh run view 50751104875 --json status --jq .status) == completed ]]; do sleep 45; done
+          gh run download 50751104875 -p 'shots-*' -D after
+          gh run download 50751104875 -p 'resize-*' -D resizeafter
       - name: Label matched screenshots
         run: |
           python3 - <<'PY'
@@ -86,6 +87,21 @@ jobs:
           
           PY
           test "$(find comparison -name '*.png' | wc -l)" = 80
+          cp manual/final.png comparison/aerox-reference.png
+          for entry in aerox:final hill:step02 boss:step00 zombie:final angry-birds-hd:step02 angry-birds-hd-retina:step02 fargoal:step04 guitar-hero:step02 guitar-hero-retina:step02 temple-run-oz:final; do
+            key=${entry%:*}
+            step=${entry#*:}
+            cp "before/shots-$key/$step.png" "$key-BEFORE.png"
+            cp "after/shots-$key/$step.png" "$key-AFTER.png"
+            cp "comparison/$key-$step.png" "$key-comparison.png"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Original-Linux-PNGs
+          path: |
+            *-BEFORE.png
+            *-AFTER.png
+            *-comparison.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -96,6 +112,6 @@ jobs:
         run: |
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f comparison
+          git add -f comparison *-BEFORE.png *-AFTER.png *-comparison.png
           git commit -m 'Linux screenshot comparisons [skip ci]'
           git push
