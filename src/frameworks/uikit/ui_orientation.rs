@@ -344,10 +344,7 @@ fn status_bar_notification(
 }
 
 pub(super) fn oriented_view_geometry(bounds: CGRect, pose: DeviceOrientation) -> (CGRect, CGPoint, CGAffineTransform) {
-    let center = CGPoint {
-        x: bounds.origin.x + bounds.size.width / 2.0,
-        y: bounds.origin.y + bounds.size.height / 2.0,
-    };
+    let (center, _) = fixed_drawable_geometry(bounds, pose);
     let mut view_bounds = bounds;
     view_bounds.origin = CGPoint { x: 0.0, y: 0.0 };
     if pose.is_landscape() {
@@ -358,6 +355,18 @@ pub(super) fn oriented_view_geometry(bounds: CGRect, pose: DeviceOrientation) ->
     // with the inverse of its texture rotation (UIKit's Y axis is down).
     let transform = CGAffineTransform::make_rotation(-pose.rotation_angle());
     (view_bounds, center, transform)
+}
+
+// Fixed coordinates use the inverse of the controller rotation.
+fn fixed_drawable_geometry(
+    bounds: CGRect,
+    pose: DeviceOrientation,
+) -> (CGPoint, CGAffineTransform) {
+    let center = CGPoint {
+        x: bounds.origin.x + bounds.size.width / 2.0,
+        y: bounds.origin.y + bounds.size.height / 2.0,
+    };
+    (center, CGAffineTransform::make_rotation(pose.rotation_angle()))
 }
 
 #[cfg(test)]
@@ -385,6 +394,25 @@ mod tests {
             assert_eq!(for_device(device_for(orientation).unwrap()), orientation);
         }
         assert_eq!(mask_for(0), 0);
+    }
+
+    #[test]
+    fn full_screen_drawable_retains_native_coordinates_inside_rotated_root() {
+        let screen = CGRect {
+            origin: CGPoint::default(),
+            size: CGSize { width: 320.0, height: 480.0 },
+        };
+        for orientation in PLACEMENTS {
+            let pose = device_for(orientation).unwrap();
+            let (bounds, _, root) = oriented_view_geometry(screen, pose);
+            let (center, child) = fixed_drawable_geometry(bounds, pose);
+            assert_eq!(center.x * 2.0, { bounds.size.width });
+            assert_eq!(center.y * 2.0, { bounds.size.height });
+            let p = CGPoint { x: 101.0, y: -173.0 };
+            let mapped = root.apply_to_point(child.apply_to_point(p));
+            assert!((mapped.x - p.x).abs() < 0.001);
+            assert!((mapped.y - p.y).abs() < 0.001);
+        }
     }
 
     #[test]
