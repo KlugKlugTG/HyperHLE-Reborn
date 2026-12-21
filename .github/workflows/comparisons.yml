@@ -1,0 +1,101 @@
+name: Linux display comparisons
+on:
+  push:
+    branches: [evidence/linux-display-20261221]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect captures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y python3-pil fonts-dejavu-core
+          gh run download 50744661828 -p 'shots-*' -D before
+          gh run download 50742437217 -p 'shots-*' -D retina
+          for game in zombie hill boss aerox fargoal; do cp -r "retina/shots-$game-retina" before/; done
+          gh run download 50747238722 -p 'shots-*' -D resizebefore
+          until [[ $(gh run view 50748542732 --json status --jq .status) == completed ]]; do sleep 45; done
+          gh run download 50748542732 -p 'shots-*' -D after
+          gh run download 50748542732 -p 'resize-*' -D resizeafter
+      - name: Label matched screenshots
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw, ImageFont, ImageChops
+          import json, re
+          out=Path('comparison')
+          out.mkdir(exist_ok=True)
+          names={'aerox':'Aerox','hill':'Hill Climb Racing','boss':'Kick the Boss','zombie':'Zombie Smash','guitar-hero':'Guitar Hero','temple-run-oz':'Temple Run Oz','fargoal':'Sword of Fargoal','angry-birds-hd':'Angry Birds HD'}
+          def font(n):
+              return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',n)
+          def pair(p,q,title,slug):
+              a,b=[Image.open(x).convert('RGB') for x in [p,q]]
+              w=max(345,a.width,b.width)
+              h=max(a.height,b.height)
+              sheet=Image.new("RGB",(w*2+48,h+112),"#161d29")
+              draw=ImageDraw.Draw(sheet)
+              draw.text((16,11),title,font=font(21),fill='white')
+              for i,(label,im,col) in enumerate([('BEFORE',a,'#ffbd84'),('AFTER',b,'#70e3c6')]):
+                  x=16+i*(w+16)
+                  draw.text((x,55),label,font=font(17),fill=col)
+                  draw.text((x+w,56),f'{im.width} × {im.height}',font=font(15),fill='#afbed1',anchor='ra')
+                  sheet.paste(im,(x+(w-im.width)//2,90+(h-im.height)//2))
+              sheet.save(out/(slug+'.png'))
+              if a.size==b.size:
+                  print(slug, 'changed region', ImageChops.difference(a,b).getbbox())
+              else:
+                  print(slug,a.size,b.size)
+          for f in sorted(Path('after').glob('shots-*')):
+              key=f.name[6:]
+              base=key.removesuffix('-retina')
+              b=Path('before')/f.name
+              title=names[base]+('  /  Retina' if key.endswith('-retina') else '')+'  /  Linux'
+              steps=['step00','step02','step04','final']
+              if key in ('aerox-retina','zombie-retina','boss-retina','hill-retina','fargoal-retina'):
+                  steps=['step00','step02']
+              for step in steps:
+                  pair(b/(step+'.png'),f/(step+'.png'),title,key+'-'+step)
+              for folder in (b,f):
+                  lines=(folder/'emulator.log').read_text(errors='replace').splitlines()
+                  print(folder)
+                  for token in ['RBSIZE-DIAG','glViewport(', 'PRESENT-GEOM','TOUCH-DIAG #','TOUCH-END #','CheckFramebufferStatus']:
+                      seen=list(dict.fromkeys(x.split(token,1)[-1] for x in lines if token in x))
+                      print(token,seen[:2],seen[-1:] if len(seen)>2 else '')
+          
+              rb=Path('resizebefore')/f.name
+              ra=Path('resizeafter')/('resize-'+key)
+              for step in ('step04','final'):
+                  pair(rb/(step+'.png'),ra/(step+'.png'),title+'  /  Resize',key+'-resize-'+step)
+          for step in ['step00','step02','step04','final','resize-step04','resize-final']:
+              keys=sorted(p.name.removesuffix('-'+step+'.png') for p in out.glob('*-'+step+'.png') if ('resize' in step)==('resize' in p.name))
+              for k in range(0,len(keys),5):
+                  sheet=Image.new('RGB',(1000,180*min(5,len(keys)-k)), '#2b3038')
+                  draw=ImageDraw.Draw(sheet)
+                  for i,key in enumerate(keys[k:k+5]):
+                      draw.text((8,i*180+4),key,font=font(14))
+                      im=Image.open(out/(key+'-'+step+'.png'))
+                      im.thumbnail((985,157))
+                      sheet.paste(im,(8,180*i+22))
+                  sheet.save(out/(step+str(k)+'.jpg'),quality=93)
+          
+          PY
+          test "$(find comparison -name '*.png' | wc -l)" = 80
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Linux-before-after
+          path: comparison/
+          if-no-files-found: error
+      - name: Publish PNGs separately from source
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f comparison
+          git commit -m 'Linux screenshot comparisons [skip ci]'
+          git push
