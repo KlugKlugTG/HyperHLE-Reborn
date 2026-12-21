@@ -1,0 +1,61 @@
+name: Display evidence
+on:
+  push:
+    branches: [diagnostics/retina-display-20261221]
+permissions:
+  contents: write
+  actions: read
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: -C link-arg=-latomic
+jobs:
+  wait:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          until [[ $(gh run view 50742210275 -R "$GITHUB_REPOSITORY" --json status --jq .status) == completed ]]; do sleep 30; done
+  capture:
+    needs: wait
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"id":"zombie-retina","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","model":"iphone-4"},{"id":"retry-retina","url":"https://archive.org/download/angry-birds-collection_202208/Others/RETRY/RETRY%201.3.0.ipa","model":"iphone-4"},{"id":"hill-retina","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa","model":"iphone-4"},{"id":"boss-retina","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa","model":"iphone-4"},{"id":"aerox-retina","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa","model":"iphone-4"},{"id":"angry-birds-hd-retina","url":"https://archive.org/download/angry-birds-collection_202208/Angry%20Birds%20HD/Angry%20Birds%20HD%202.3.0.ipa","model":"ipad-3"},{"id":"jellycar-retina","url":"https://archive.org/download/iOSObscura/iPhoneOS%202/com.walaber.jellycar/JellyCar-(com.walaber.jellycar)-1.0-(iOS_2.1)-aca1a00bbf753d418cf68e75d48e3ab6.ipa","model":"iphone-4"},{"id":"topple-retina","url":"https://archive.org/download/seychells-big-mega-.ipa-collection-ios-apps-and-games/iPod%20touch%202nd%20gen%208GB%20MB%20iPhone%20OS%202.1.1%20Apps%20.ipa%20Collection/Cracked/com.ngmoco.Topple-iOS2.1-(Clutch-2.0.4).ipa","model":"iphone-4"},{"id":"guitar-hero-retina","url":"https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa","model":"iphone-4"},{"id":"fargoal-retina","url":"https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa","model":"iphone-4"}]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: orientation-emulator
+          path: emulator
+          run-id: 50742210275
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - env:
+          URL: ${{ matrix.url }}
+          ALSOFT_DRIVERS: 'null'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          TOUCHHLE_TRACE_PRESENT: '1'
+          TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
+          TOUCHHLE_TRACE_ROTATION: '1'
+          TOUCHHLE_FRAME_TIMES: '1'
+        run: |
+          mkdir shots
+          curl -fLSs --retry 2 --max-time 240 "$URL" -o game.ipa
+          xvfb-run -a -s "-screen 0 2048x1600x24" timeout -k 5 140 python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/shots" --step 3:- --step 7:- --step 10:- --step 15:- --step 15:- --final-wait 10 -- --no-error-popup --overlay=off --device-family=${{ matrix.model }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.id }}
+          path: shots/
+          if-no-files-found: error
