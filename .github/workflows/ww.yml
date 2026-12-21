@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [pop]
+        game: [pop, guitar, fargoal]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,7 +20,7 @@ jobs:
         with:
           name: HyperHLE_Linux_x86_64
           path: emulator
-          run-id: 50793046985
+          run-id: 50811594628
           github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq
