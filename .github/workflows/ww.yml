@@ -8,9 +8,6 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-        game: [pop]
     steps:
       - run: |
           sudo apt-get update -qq
