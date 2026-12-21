@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         game: [pop]
+        mode: [default, movie, readback]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,6 +30,7 @@ jobs:
       - env:
           ALSOFT_DRIVERS: 'null'
           LIBGL_ALWAYS_SOFTWARE: '1'
+          TOUCHHLE_TRACE_FRAME_CALLS: '1'
           TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
           TOUCHHLE_TRACE_PRESENT: '1'
           TOUCHHLE_FRAME_TIMES: '1'
@@ -37,7 +39,7 @@ jobs:
           steps="--step 4:- --step 10:- --step 15:-"
           case ${{ matrix.game }} in
             pop)
-              steps="--step 4:- --step 12:- --step 17:.50,.74 --step 7:.50,.40 --step 9:.50,.245 --step 10:.5,.5 --step 15:- --step 90:- --step 90:- --step 18:- --step 10:.5,.5 --step 15:-"
+              steps="--step 4:- --step 12:- --step 17:.50,.74 --step 7:.50,.40 --step 9:.50,.245 --step 10:.5,.5 --step 14:.5,.5 --step 1:.063,.067 --step 6:- --step 25:.5,.5 --step 24:-"
               curl -fsSL --retry 3 https://archive.org/metadata/PoP__WW_1.0.0_ios_3.2 | jq -r '.files[].name|select(endswith(".ipa"))|@uri' > names
               cat names
               url="https://archive.org/download/PoP__WW_1.0.0_ios_3.2/$(head -1 names)" ;;
@@ -49,7 +51,12 @@ jobs:
           else
             curl -fLSs --retry 3 --max-time 480 "$url" -o game.ipa
           fi
-          xvfb-run -a -s "-screen 0 2048x1600x24" timeout -k 5 360 python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/shots" $steps --final-wait 8 --require-touch-delivery -- --no-error-popup --overlay=off --print-fps
+          extra=""
+          case ${{ matrix.mode }} in
+            movie) extra=--fix-movie-player ;;
+            readback) extra=--present-mode=readback ;;
+          esac
+          xvfb-run -a -s "-screen 0 2048x1600x24" timeout -k 5 360 python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/shots" $steps --final-wait 8 --require-touch-delivery -- --no-error-popup --overlay=off $extra
       - if: always()
         run: |
           tail -8 shots/emulator.log |cut -c1-220
@@ -57,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: review-${{ matrix.game }}
+          name: review-${{ matrix.mode }}
           path: |
             shots/view.jpg
             shots/metrics.json
@@ -65,5 +72,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: shots-${{ matrix.game }}
+          name: shots-${{ matrix.mode }}
           path: shots/
