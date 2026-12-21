@@ -15,18 +15,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get install -y python3-pil
-          for id in 50744764946 50745492724; do
+          for id in 50745492724; do
             until [[ $(gh run view "$id" --json status --jq .status) == completed ]]; do sleep 40; done
             if [[ $id == 0 ]]; then
               gh run download "$id" -p 'shots-*' -D linux || echo "::warning::no Linux artifacts"
             else
-              gh run download "$id" -p "Android-*" --merge -D android || echo "::warning::no Android captures"
+              gh run download "$id" -p "Android-*" -D captures
+              mkdir -p androidshots
+              cp -r captures/Android-*/*/ androidshots/
             fi
             mkdir -p evidence
             python3 - <<'PY'
           from pathlib import Path
           from PIL import Image,ImageDraw
-          for os in ['linux','android']:
+          for os in ['linux','androidshots']:
               rows=[]
               for d in sorted(Path(os).glob('*')):
                   if not d.is_dir(): continue
