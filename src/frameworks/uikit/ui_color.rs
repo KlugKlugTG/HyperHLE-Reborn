@@ -269,7 +269,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     CGContextSetRGBStrokeColor(env, context, r, g, b, a);
 }
 
-// MARK: - Equality / description
+// MARK: - Copying / equality / description
+
+// NSDictionary copies keys. Immutable colors can share the backing CGColor
+// and any pattern image by retaining the UIColor itself.
+// https://developer.apple.com/documentation/foundation/nscopying
+- (id)copyWithZone:(NSZonePtr)_zone {
+    retain(env, this)
+}
 
 - (bool)isEqual:(id)other {
     if this == other { return true; }

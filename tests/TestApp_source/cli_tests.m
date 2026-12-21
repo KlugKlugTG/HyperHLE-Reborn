@@ -1459,12 +1459,17 @@ extern kern_return_t thread_info(mach_port_t target_act, natural_t flavor,
 static int test_UIColor_equality(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   UIColor *black = [UIColor blackColor];
+  NSAutoreleasePool *inner = [NSAutoreleasePool new];
   UIColor *copy = [UIColor colorWithWhite:-0.0f alpha:1];
+  NSDictionary *colors = [@{copy : @"black"} retain];
   CGFloat alpha = 0;
   BOOL ok = ![black isEqual:@{}] && ![black isEqual:nil] &&
             ![black isEqual:[UIColor clearColor]] && [black isEqual:copy] &&
             [copy isEqual:black] && [black hash] == [copy hash] &&
             [copy getRed:NULL green:NULL blue:NULL alpha:&alpha] && alpha == 1;
+  [inner drain];
+  ok = ok && [[colors objectForKey:black] isEqualToString:@"black"];
+  [colors release];
   [pool drain];
   return ok ? 0 : -1;
 }
