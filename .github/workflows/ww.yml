@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         game: [pop]
-        mode: [default, movie, readback]
+        mode: [messages]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,11 +25,12 @@ jobs:
           github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2 llvm
           chmod +x emulator/HyperHLE
       - env:
           ALSOFT_DRIVERS: 'null'
           LIBGL_ALWAYS_SOFTWARE: '1'
+          TOUCHHLE_TRACE_MSGS: '1'
           TOUCHHLE_TRACE_FRAME_CALLS: '1'
           TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
           TOUCHHLE_TRACE_PRESENT: '1'
@@ -51,6 +52,11 @@ jobs:
           else
             curl -fLSs --retry 3 --max-time 480 "$url" -o game.ipa
           fi
+          unzip -p game.ipa 'Payload/*.app/POPiPad' > "$RUNNER_TEMP/game"
+          llvm-objdump --macho --objc-meta-data "$RUNNER_TEMP/game" > "$RUNNER_TEMP/objc"
+          grep -Ei 'movie|substv|loadlevel|pausegame|resumegame|0x0*(fa..|fb..|2e[456]..|311..|6d39..)[[:space:]]' "$RUNNER_TEMP/objc" | head -250 > shots/metadata.txt || true
+          llvm-objdump --arch-name=arm --triple=armv7-apple-ios -d --start-address=0xf9d0 --stop-address=0xfbe0 "$RUNNER_TEMP/game" > shots/loop.txt || true
+          llvm-objdump --arch-name=arm --triple=armv7-apple-ios -d --start-address=0x6d3970 --stop-address=0x6d3a20 "$RUNNER_TEMP/game" >> shots/loop.txt || true
           extra=""
           case ${{ matrix.mode }} in
             movie) extra=--fix-movie-player ;;
@@ -66,6 +72,7 @@ jobs:
         with:
           name: review-${{ matrix.mode }}
           path: |
+            shots/*.txt
             shots/view.jpg
             shots/metrics.json
             shots/emulator.log
