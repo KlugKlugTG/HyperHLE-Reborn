@@ -64,15 +64,15 @@ jobs:
             emulator="$ANDROID_SDK_ROOT/emulator/emulator"
           else
             echo "No emulator binary in the SDK; installing it"
-            sdkmanager < <(yes) --install "emulator" "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" >/dev/null
+            sdkmanager < <(yes) --install "emulator" "system-images;android-${{ inputs.api_level || '29' }};google_apis;x86_64" >/dev/null
             emulator="$ANDROID_SDK_ROOT/emulator/emulator"
           fi
           sdkmanager < <(yes) --install "platform-tools" \
-            "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" >/dev/null || true
+            "system-images;android-${{ inputs.api_level || '29' }};google_apis;x86_64" >/dev/null || true
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo "no" | avdmanager create avd -n hyperhle \
-            -k "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" \
+            -k "system-images;android-${{ inputs.api_level || '29' }};google_apis;x86_64" \
             --device pixel_2 --force
           ls -la "$ANDROID_AVD_HOME"
           "$emulator" -list-avds
@@ -86,8 +86,7 @@ jobs:
           adb shell getprop sys.boot_completed > "$RESULT_DIR/boot.txt" 2>&1 || true
           adb shell wm size >> "$RESULT_DIR/boot.txt" 2>&1 || true
 
-          adb root
-          adb wait-for-device
+          adb shell getprop ro.build.version.release
           adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
           package=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package:\(org\.hyperhle\.reborn.*\)$/\1/p')
           test -n "$package"
@@ -107,9 +106,8 @@ jobs:
             sleep 10
             adb logcat -d | tail -60
             adb shell ls -la /sdcard/Android/data/"$package" || true
-            base=/sdcard/Android/data/$package/files
-            adb shell ls -laZ "$base"
-            adb shell -T "run-as $package sh -c 'cat > $base/HyperHLE_apps/game.ipa'" < game/game.ipa
+            adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
+            adb push game/game.ipa /sdcard/Android/data/"$package"/files/HyperHLE_apps/game.ipa
 
             adb shell ls -la /sdcard/Android/data/"$package"/files/
             adb logcat -c || true
@@ -117,9 +115,8 @@ jobs:
             # restart so the picker reads it on the way up.
             adb shell am force-stop "$package" || true
             echo "game.ipa" > "$RESULT_DIR/auto-launch.txt"
-            adb shell -T "run-as $package sh -c 'cat > $base/HyperHLE_auto_launch.txt'" < "$RESULT_DIR/auto-launch.txt"
-            adb shell ls -laZ "$base"
-            adb shell run-as "$package" cat "$base/HyperHLE_auto_launch.txt"
+            adb push "$RESULT_DIR/auto-launch.txt" \
+              /sdcard/Android/data/"$package"/files/HyperHLE_auto_launch.txt
             adb shell am start -n "$package/org.touchhle.android.MainActivity" >> "$RESULT_DIR/start.log"
             sleep 20
             adb exec-out screencap -p > "$RESULT_DIR/screenshot-launch.png" || true
