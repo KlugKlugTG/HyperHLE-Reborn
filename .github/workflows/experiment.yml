@@ -1,0 +1,101 @@
+name: Display evidence
+on:
+  push:
+    branches: [diagnostics/display-build-20261221]
+permissions:
+  contents: read
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: -C link-arg=-latomic
+jobs:
+  build:
+    if: inputs.emulator_run_id == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          edits=[["src/frameworks/uikit/ui_view.rs","    let scale: CGFloat = if env.bins.first().is_some_and(|app| app.linked_before_ios_4) {","    let eagl = env.objc.get_known_class(\"CAEAGLLayer\", &mut env.mem);\n    let scale: CGFloat = if env.objc.class_is_subclass_of(layer_class, eagl)\n        || env.bins.first().is_some_and(|app| app.linked_before_ios_4)\n    {"],["src/frameworks/core_animation/ca_eagl_layer.rs","// NOTE: unlike the previous hardcoded-1.0 stubs, contentsScale is NOT\n// overridden here. It is inherited from CALayer, whose host object stores a\n// real `contents_scale` field. `UIView.init_common` seeds every view's\n// backing layer with the main screen's scale, so on retina devices (iPhone\n// 4/4s/5/5c, iPod touch 4/5, iPad 3/4/5/mini 2/3) the EAGL renderbuffer is\n// allocated at bounds * 2.0 and games render at native resolution instead of\n// being zoomed/cropped into a half-size framebuffer. Apps that explicitly\n// call setContentScaleFactor: / setContentsScale: round-trip correctly.\n\n","// Inherit contentsScale from CALayer. EAGL views start at 1x and\n// opt into high resolution with setContentScaleFactor: or setContentsScale:.\n\n"],["src/frameworks/opengles/eagl.rs","            // init_common in ui_view.rs seeds with UIScreen.scale, and which\n            // apps may override via setContentsScale:). Without honouring it,","            // defaults to 1 until the app opts in). Without honouring it,"],["src/bundle.rs","        // Pose of the virtual device at launch. A landscape-only app can\n        // launch from the default landscape pose when it supports that side.\n        let default_pose = if !supported.is_empty() && supported.iter().all(|pose| pose.is_landscape()) {\n            DeviceOrientation::LandscapeRight\n        } else {\n            DeviceOrientation::Portrait\n        };\n","        // No physical landscape preference at launch. If portrait is not\n        // supported, follow the app's ordering of the two landscape sides.\n        let default_pose = DeviceOrientation::Portrait;\n"],["android/app/src/main/java/org/touchhle/android/MainActivity.java","        super.onCreate(savedInstanceState);","        super.onCreate(savedInstanceState);\n        // Fit the SDL surface itself. Both touch events and the GL drawable\n        // then use the same local origin after resize or device rotation.\n        // https://developer.android.com/develop/ui/views/layout/edge-to-edge\n        if (Build.VERSION.SDK_INT >= 28) {\n            android.view.View content = findViewById(android.R.id.content);\n            content.setOnApplyWindowInsetsListener((view, insets) -> {\n                if (Build.VERSION.SDK_INT >= 30) {\n                    android.graphics.Insets safe = insets.getInsets(\n                            android.view.WindowInsets.Type.systemBars()\n                            | android.view.WindowInsets.Type.displayCutout());\n                    view.setPadding(safe.left, safe.top, safe.right, safe.bottom);\n                } else {\n                    android.view.DisplayCutout cutout = insets.getDisplayCutout();\n                    if (cutout == null) {\n                        view.setPadding(0, 0, 0, 0);\n                    } else {\n                        view.setPadding(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),\n                                cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());\n                    }\n                }\n                return insets;\n            });\n            content.requestApplyInsets();\n        }"],["src/frameworks/uikit/ui_view/ui_window.rs","    let root = if root == nil && !modern {","    if root == nil {\n        for &v in &env.objc.borrow::<UIViewHostObject>(window).subviews {\n            let vc = env.objc.borrow::<UIViewHostObject>(v).view_controller;\n            log!(\"CHECK root={v:?} vc={vc:?} modern={modern}\");\n        }\n    }\n    let root = if root == nil {"],["src/frameworks/uikit/ui_view.rs","        this_obj.subviews.push(view);","        this_obj.subviews.push(view);"],["src/frameworks/uikit/ui_view.rs","        () = msg![env; this_layer addSublayer:subview_layer];","        log!(\"CHECK add {view:?} to {this:?} pose={:?} mask={:?}\", env.objc.borrow::<UIViewHostObject>(this).interface_rotation, env.objc.borrow::<UIViewHostObject>(view).autoresizing_mask);\n        () = msg![env; this_layer addSublayer:subview_layer];"],["src/frameworks/uikit/ui_orientation.rs","        mask &= controller_mask;","        log!(\"CHECK controller={controller:?} app={mask:?} vc={controller_mask:?}\");\n        mask &= controller_mask;"]]
+          for path,old,new in edits:
+              f=Path(path)
+              s=f.read_text()
+              assert s.count(old)==1,(path,old,s.count(old))
+              f.write_text(s.replace(old,new))
+          PY
+          cargo metadata --format-version 1 > /dev/null
+          git diff Cargo.lock
+      - run: cargo build --release --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
+      - uses: actions/upload-artifact@v7
+        with:
+          name: orientation-emulator
+          path: emulator/
+
+  capture:
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"","name":"zombie"},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa","tap":".49,.74","model":"","name":"hill"},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa","tap":".7,.78","model":"","name":"boss"},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa","tap":".5,.5","model":"","name":"aerox"},{"id":"angry-birds-hd","url":"https://archive.org/download/angry-birds-collection_202208/Angry%20Birds%20HD/Angry%20Birds%20HD%202.3.0.ipa","tap":".5,.55","model":"--device-family=ipad-3","name":"angry-birds-hd-retina"},{"id":"guitar-hero","url":"https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa","tap":".5,.5","model":"--device-family=iphone-4","name":"guitar-hero-retina"}]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: orientation-emulator
+          path: emulator
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - env:
+          URL: ${{ matrix.url }}
+          ALSOFT_DRIVERS: 'null'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          TOUCHHLE_TRACE_PRESENT: '1'
+          TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
+          TOUCHHLE_TRACE_ROTATION: '1'
+          TOUCHHLE_FRAME_TIMES: '1'
+        run: |
+          mkdir shots
+          curl -fLSs --retry 2 --max-time 240 "$URL" -o game.ipa
+          xvfb-run -a -s "-screen 0 2048x1600x24" timeout -k 5 140 python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/shots" --step 3:- --step 7:- --step 10:- --step 15:- --step 1:${{ matrix.tap }} --step 3:- --final-wait 8 --require-touch-delivery -- --no-error-popup --overlay=off ${{ matrix.model }}
+      - if: always()
+        run: |
+          tail -5 shots/emulator.log
+          grep -E 'CHECK |detached|TOUCH-DIAG|TOUCH-END|PRESENT-GEOM|RBSIZE|glViewport' shots/emulator.log | head -35
+          grep -Ei 'device family is chosen|ROTATION-DIAG|RBSIZE|PRESENT-GEOM|FULLSCREEN-DIAG|PRESENT-ROUTE|COMPOS.*(geom|bounds)|TOUCH-DIAG|TOUCH-END' shots/emulator.log | cut -c1-500 | awk '!seen[$0]++' | head -35
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: shots/
+          if-no-files-found: error
