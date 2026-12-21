@@ -167,7 +167,9 @@ pub fn CGContextRetain(env: &mut Environment, c: CGContextRef) -> CGContextRef {
 }
 
 pub(crate) fn CGContextSetFillColorWithColor(env: &mut Environment, context: CGContextRef, color: CGColorRef) {
-    let (r, g, b, a) = cg_color::to_rgba(&env.objc, color);
+    let Some((r, g, b, a)) = cg_color::try_rgba(&env.objc, color) else {
+        return;
+    };
     CGContextSetRGBFillColor(env, context, r, g, b, a)
 }
 
@@ -255,7 +257,9 @@ pub(crate) fn CGContextSetStrokeColorWithColor(
     if context.is_null() {
         return;
     }
-    let (r, g, b, a) = cg_color::to_rgba(&env.objc, color);
+    let Some((r, g, b, a)) = cg_color::try_rgba(&env.objc, color) else {
+        return;
+    };
     CGContextSetRGBStrokeColor(env, context, r, g, b, a);
 }
 
@@ -423,7 +427,9 @@ fn CGContextSetShadowWithColor(
             .enabled = false;
         return;
     }
-    let rgba = cg_color::to_rgba(&env.objc, color);
+    let Some(rgba) = cg_color::try_rgba(&env.objc, color) else {
+        return;
+    };
     let host = env.objc.borrow_mut::<CGContextHostObject>(context);
     host.shadow = CGShadowState {
         enabled: true,

@@ -121,11 +121,7 @@ pub struct State {
     /// The currently-active player. Some apps (e.g. NFSU) rely on us holding a
     /// strong reference to keep the player alive between callbacks.
     active_player: Option<id>,
-    /// FIFO of scheduled notifications. The previous implementation used a
-    /// `swap_remove_back` model, but that altered the relative ordering of
-    /// notifications. Some apps observe the order (e.g. `LoadState` must
-    /// arrive before `Duration`), so the queue is now drained strictly in
-    /// FIFO order. Each entry retains the player by +1.
+    /// Earliest deadline first, FIFO for ties. Each entry retains its player.
     pending_notifications: VecDeque<(PendingNotification, Instant)>,
     /// Video decoders for players that are currently playing (see
     /// [super::movie_video]).
@@ -527,7 +523,7 @@ fn ensure_view(env: &mut Environment, this: id) -> id {
     if fix_movie_player_enabled(env) {
         () = msg![env; view setHidden:true];
     }
-    retain(env, view);
+    // Transfer the +1 from alloc/init to the player.
     env.objc
         .borrow_mut::<MPMoviePlayerControllerHostObject>(this)
         .view = view;
@@ -544,7 +540,7 @@ fn ensure_background_view(env: &mut Environment, this: id) -> id {
     }
     let view_alloc: id = msg_class![env; UIView alloc];
     let view: id = msg![env; view_alloc init];
-    retain(env, view);
+    // Transfer the +1 from alloc/init to the player.
     env.objc
         .borrow_mut::<MPMoviePlayerControllerHostObject>(this)
         .background_view = view;
@@ -698,9 +694,10 @@ fn set_movie_view_hidden(env: &mut Environment, player: id, hidden: bool) {
 /// until [handle_players] dispatches it.
 fn enqueue(env: &mut Environment, notification: PendingNotification, when: Instant) {
     retain(env, notification.player());
-    State::get(env)
-        .pending_notifications
-        .push_back((notification, when));
+    // A distant finish must not block first-frame or other player events.
+    let pending = &mut State::get(env).pending_notifications;
+    let index = pending.partition_point(|&(_, deadline)| deadline <= when);
+    pending.insert(index, (notification, when));
 }
 
 fn cancel_pending_playback_finish(env: &mut Environment, player: id) {
@@ -1249,12 +1246,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     ensure_background_view(env, this)
 }
 - (())setBackgroundView:(id)view {
-    let old = env.objc.borrow::<MPMoviePlayerControllerHostObject>(this).background_view;
-    if old != nil {
-        release(env, old);
-    }
     retain(env, view);
-    env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this).background_view = view;
+    let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this);
+    let old = std::mem::replace(&mut host.background_view, view);
+    release(env, old);
 }
 
 // --- Playback state / time ---
@@ -1457,6 +1452,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())stop {
+    // Finish observers often call stop again while tearing down the UI.
+    if env.objc.borrow::<MPMoviePlayerControllerHostObject>(this).playback_state
+        == MPMoviePlaybackStateStopped {
+        return;
+    }
+    retain(env, this);
     cancel_pending_playback_finish(env, this);
     {
         let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this);
@@ -1484,6 +1485,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.framework_state.media_player.movie_player.active_player = None;
         release(env, this);
     }
+    stop_movie_audio(env, this);
+    post_finish(env, this, MPMovieFinishReasonPlaybackEnded);
+    release(env, this);
 }
 
 @end
@@ -1852,24 +1856,18 @@ fn present_video_frames(env: &mut Environment) {
 pub(super) fn handle_players(env: &mut Environment) {
     present_video_frames(env);
 
-    // Pop all notifications whose time has come, preserving FIFO order.
-    let mut ready: Vec<PendingNotification> = Vec::new();
-    {
+    // Keep later events cancellable if an observer stops playback.
+    let now = Instant::now();
+    loop {
         let pending = &mut State::get(env).pending_notifications;
-        let now = Instant::now();
-        while let Some(&(notif, when)) = pending.front() {
-            if when <= now {
-                ready.push(notif);
-                pending.pop_front();
-            } else {
-                break;
-            }
+        let Some(&(_, deadline)) = pending.front() else {
+            break;
+        };
+        if deadline > now {
+            break;
         }
-    }
-
-    for notif in ready {
+        let (notif, _) = pending.pop_front().unwrap();
         let player = notif.player();
-        let name_str = notif.name();
 
         // A looping movie (`MPMovieRepeatModeOne`) never reaches its end, so
         // Apple's player never posts `PlaybackDidFinish` for it on its own;
@@ -1928,26 +1926,26 @@ pub(super) fn handle_players(env: &mut Environment) {
             sync_movie_audio(env, player);
         }
 
-        let name = ns_string::get_static_str(env, name_str);
-        let center: id = msg_class![env; NSNotificationCenter defaultCenter];
-
         if let PendingNotification::PlaybackDidFinish { reason, .. } = notif {
-            // userInfo[MPMoviePlayerPlaybackDidFinishReasonUserInfoKey] = reason
-            let reason_num: id = msg_class![env; NSNumber numberWithInt:(reason)];
-            let reason_key =
-                ns_string::get_static_str(env, MPMoviePlayerPlaybackDidFinishReasonUserInfoKey);
-            let user_info: id = msg_class![env; NSDictionary
-                dictionaryWithObject:reason_num
-                forKey:reason_key];
-            let _: () = msg![env; center postNotificationName:name
-                                                       object:player
-                                                     userInfo:user_info];
+            post_finish(env, player, reason);
         } else {
-            let _: () = msg![env; center postNotificationName:name
-                                                       object:player];
+            let name = ns_string::get_static_str(env, notif.name());
+            let center: id = msg_class![env; NSNotificationCenter defaultCenter];
+            let _: () = msg![env; center postNotificationName:name object:player];
         }
 
         // Release the retain we took when queuing this notification.
         release(env, player);
     }
+}
+
+fn post_finish(env: &mut Environment, player: id, reason: NSInteger) {
+    let name = ns_string::get_static_str(env, MPMoviePlayerPlaybackDidFinishNotification);
+    let center: id = msg_class![env; NSNotificationCenter defaultCenter];
+    let reason_num: id = msg_class![env; NSNumber numberWithInt:(reason)];
+    let reason_key = ns_string::get_static_str(env, MPMoviePlayerPlaybackDidFinishReasonUserInfoKey);
+    let user_info: id = msg_class![env; NSDictionary
+        dictionaryWithObject:reason_num
+        forKey:reason_key];
+    let _: () = msg![env; center postNotificationName:name object:player userInfo:user_info];
 }
