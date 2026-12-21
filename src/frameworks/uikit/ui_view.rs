@@ -144,6 +144,7 @@ pub(crate) struct UIViewHostObject {
     needs_layout: bool,
     laying_out: bool,
     interface_rotation: Option<crate::window::DeviceOrientation>,
+    fixed_drawable_pose: Option<crate::window::DeviceOrientation>,
     /// Only used by UIWindow. Strong reference for the iOS 4
     /// rootViewController property.
     root_view_controller: id,
@@ -205,6 +206,7 @@ impl Default for UIViewHostObject {
             needs_layout: true,
             laying_out: false,
             interface_rotation: None,
+            fixed_drawable_pose: None,
             root_view_controller: nil,
             tag: 0,
             content_mode: 0,      // UIViewContentModeScaleToFill
@@ -298,6 +300,9 @@ fn resize_subviews_with_old_size(env: &mut Environment, view: id, old_size: CGSi
     for subview in subviews {
         let mask: NSUInteger = msg![env; subview autoresizingMask];
         if mask == 0 {
+            continue;
+        }
+        if fit_fixed_drawable(env, view, subview) {
             continue;
         }
         let flag = |bit: u32| mask & (1 << bit) != 0;
@@ -402,6 +407,56 @@ pub(super) fn gesture_recognizers(env: &Environment, view: id) -> Vec<id> {
         .clone()
 }
 
+// Legacy renderers can move an existing full-screen drawable from the
+// window into a controller after UIKit has rotated the root. Preserve its
+// native coordinate space for both Core Animation and UIKit hit testing.
+fn fit_fixed_drawable(env: &mut Environment, parent: id, child: id) -> bool {
+    use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransformIdentity;
+    let root = env.objc.borrow::<UIViewHostObject>(parent);
+    let Some(pose) = root.interface_rotation else {
+        return false;
+    };
+    if env.options.interface_oriented_screen || root.superview == nil {
+        return false;
+    }
+    let window = root.superview;
+    let view = env.objc.borrow::<UIViewHostObject>(child);
+    // Flexible width and height, no flexible margins.
+    if view.autoresizing_mask != ((1 << 1) | (1 << 4)) || view.layer == nil {
+        return false;
+    }
+    let layer = view.layer;
+    let previous = view.fixed_drawable_pose;
+    if previous.is_none() && !pose.is_landscape() {
+        return false;
+    }
+    let class = ObjC::read_isa(layer, &env.mem);
+    let eagl = env.objc.get_known_class("CAEAGLLayer", &mut env.mem);
+    if !env.objc.class_is_subclass_of(class, eagl) {
+        return false;
+    }
+    let screen: CGRect = msg![env; window bounds];
+    let bounds: CGRect = msg![env; parent bounds];
+    let transform: CGAffineTransform = msg![env; child transform];
+    let expected = previous.map_or(CGAffineTransformIdentity, |old| {
+        CGAffineTransform::make_rotation(old.rotation_angle())
+    });
+    let frame: CGRect = msg![env; child frame];
+    let (oriented, _, rotation) = super::ui_orientation::oriented_view_geometry(screen, pose);
+    let parent_transform: CGAffineTransform = msg![env; parent transform];
+    if bounds != oriented || parent_transform != rotation || transform != expected
+        || (previous.is_none() && frame != screen)
+    {
+        env.objc.borrow_mut::<UIViewHostObject>(child).fixed_drawable_pose = None;
+        return false;
+    }
+    let (center, inverse) = super::ui_orientation::fixed_drawable_geometry(bounds, pose);
+    env.objc.borrow_mut::<UIViewHostObject>(child).fixed_drawable_pose = Some(pose);
+    () = msg![env; child setTransform:inverse];
+    () = msg![env; child setCenter:center];
+    true
+}
+
 fn init_common(env: &mut Environment, this: id) -> id {
     let view_class: Class = msg![env; this class];
     let layer_class: Class = msg![env; view_class layerClass];
@@ -410,7 +465,10 @@ fn init_common(env: &mut Environment, this: id) -> id {
     () = msg![env; layer setOpaque:true];
     // OpenGL ES views opt in to Retina drawing by setting contentScaleFactor.
     // https://developer.apple.com/library/archive/documentation/2DDrawing/Conceptual/DrawingPrintingiOS/SupportingHiResScreensInViews/SupportingHiResScreensInViews.html
-    let scale: CGFloat = if env.bins.first().is_some_and(|app| app.linked_before_ios_4) {
+    let eagl = env.objc.get_known_class("CAEAGLLayer", &mut env.mem);
+    let scale: CGFloat = if env.objc.class_is_subclass_of(layer_class, eagl)
+        || env.bins.first().is_some_and(|app| app.linked_before_ios_4)
+    {
         1.0
     } else {
         let screen: id = msg_class![env; UIScreen mainScreen];
@@ -1699,6 +1757,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         this_obj.subviews.push(view);
         let this_layer = this_obj.layer;
         () = msg![env; this_layer addSublayer:subview_layer];
+        fit_fixed_drawable(env, this, view);
         set_needs_layout(env, this);
         set_needs_layout(env, view);
     }

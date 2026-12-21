@@ -115,14 +115,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MARK: - Scale / Retina Support
 
-// NOTE: unlike the previous hardcoded-1.0 stubs, contentsScale is NOT
-// overridden here. It is inherited from CALayer, whose host object stores a
-// real `contents_scale` field. `UIView.init_common` seeds every view's
-// backing layer with the main screen's scale, so on retina devices (iPhone
-// 4/4s/5/5c, iPod touch 4/5, iPad 3/4/5/mini 2/3) the EAGL renderbuffer is
-// allocated at bounds * 2.0 and games render at native resolution instead of
-// being zoomed/cropped into a half-size framebuffer. Apps that explicitly
-// call setContentScaleFactor: / setContentsScale: round-trip correctly.
+// Inherit contentsScale from CALayer. EAGL views start at 1x and
+// opt into high resolution with setContentScaleFactor: or setContentsScale:.
 
 - (id)initWithLayer:(id)layer {
     let _: () = msg![env; this setOpaque:true];

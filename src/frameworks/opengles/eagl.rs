@@ -1169,8 +1169,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             };
             // A full-screen EAGL layer sized in points gets its backing
             // pixel resolution from the layer's `contentsScale` (which
-            // init_common in ui_view.rs seeds with UIScreen.scale, and which
-            // apps may override via setContentsScale:). Without honouring it,
+            // defaults to 1 until the app opts in). Without honouring it,
             // retina devices (iPhone 4/5/5c, iPad 3/4/5, iPad mini 2/3,
             // iPod touch 4/5) would allocate a half-size renderbuffer and the
             // app would render zoomed-in and cropped. `scale_hack` is a
