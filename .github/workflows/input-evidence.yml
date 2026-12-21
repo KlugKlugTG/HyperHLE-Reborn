@@ -1,0 +1,57 @@
+name: Display evidence
+on:
+  push:
+    branches: [diagnostics/display-input-20261221]
+permissions:
+  contents: write
+  actions: read
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: -C link-arg=-latomic
+jobs:
+  capture:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"","name":"zombie"},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa","tap":".49,.74","model":"","name":"hill"},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa","tap":".7,.78","model":"","name":"boss"},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa","tap":".5,.5","model":"","name":"aerox"},{"id":"angry-birds-hd","url":"https://archive.org/download/angry-birds-collection_202208/Angry%20Birds%20HD/Angry%20Birds%20HD%202.3.0.ipa","tap":".5,.55","model":"","name":"angry-birds-hd"},{"id":"temple-run-oz","url":"https://archive.org/download/temple-run-oz-v-1.7.0-hs_202502/Temple%20Run%20Oz%20v1.7.0%20HS.ipa","tap":".5,.73","model":"","name":"temple-run-oz"},{"id":"guitar-hero","url":"https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa","tap":".5,.5","model":"","name":"guitar-hero"},{"id":"fargoal","url":"https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa","tap":".5,.57","model":"","name":"fargoal"},{"id":"angry-birds-hd","url":"https://archive.org/download/angry-birds-collection_202208/Angry%20Birds%20HD/Angry%20Birds%20HD%202.3.0.ipa","tap":".5,.55","model":"--device-family=ipad-3","name":"angry-birds-hd-retina"},{"id":"guitar-hero","url":"https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa","tap":".5,.5","model":"--device-family=iphone-4","name":"guitar-hero-retina"}]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: orientation-emulator
+          path: emulator
+          run-id: 50742210275
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - env:
+          URL: ${{ matrix.url }}
+          ALSOFT_DRIVERS: 'null'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          TOUCHHLE_TRACE_PRESENT: '1'
+          TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
+          TOUCHHLE_TRACE_ROTATION: '1'
+          TOUCHHLE_FRAME_TIMES: '1'
+        run: |
+          mkdir shots
+          curl -fLSs --retry 2 --max-time 240 "$URL" -o game.ipa
+          xvfb-run -a -s "-screen 0 2048x1600x24" timeout -k 5 140 python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/shots" --step 3:- --step 7:- --step 10:- --step 15:- --step 1:${{ matrix.tap }} --step 3:- --final-wait 8 --require-touch-delivery -- --no-error-popup --overlay=off ${{ matrix.model }}
+      - if: always()
+        run: |
+          tail -5 shots/emulator.log
+          grep -Ei 'device family is chosen|ROTATION-DIAG|RBSIZE|PRESENT-GEOM|FULLSCREEN-DIAG|PRESENT-ROUTE|COMPOS.*(geom|bounds)|TOUCH-DIAG|TOUCH-END' shots/emulator.log | cut -c1-500 | awk '!seen[$0]++' | head -35
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: shots/
+          if-no-files-found: error
