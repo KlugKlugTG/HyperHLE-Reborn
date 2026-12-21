@@ -1,0 +1,54 @@
+name: Color lifetime captures
+on:
+  push:
+    branches: [diagnostics/ww578]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [pop, fargoal, guitar]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+          run-id: 50793046985
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - env:
+          ALSOFT_DRIVERS: 'null'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          TOUCHHLE_FRAME_TIMES: '1'
+        run: |
+          mkdir shots
+          steps="--step 4:- --step 10:- --step 15:-"
+          case ${{ matrix.game }} in
+            pop)
+              curl -fsSL --retry 3 https://archive.org/metadata/PoP__WW_1.0.0_ios_3.2 | jq -r '.files[].name|select(endswith(".ipa"))|@uri' > names
+              cat names
+              url="https://archive.org/download/PoP__WW_1.0.0_ios_3.2/$(head -1 names)" ;;
+            fargoal) url=https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa ;;
+            guitar) url=https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa ;;
+          esac
+          curl -fLSs --retry 3 --max-time 480 "$url" -o game.ipa
+          xvfb-run -a -s "-screen 0 2048x1600x24" timeout -k 5 360 python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/shots" $steps --final-wait 8 -- --no-error-popup --overlay=off --print-fps
+      - if: always()
+        run: |
+          tail -8 shots/emulator.log
+          montage shots/step*.png shots/final.png -tile 2x -geometry '320x240+1+1' shots/view.jpg
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.game }}
+          path: shots/
