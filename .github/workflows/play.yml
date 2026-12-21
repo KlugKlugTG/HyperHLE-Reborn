@@ -1,0 +1,107 @@
+name: Display evidence
+on:
+  push:
+    branches: [diagnostics/linux-play-20261221]
+permissions:
+  contents: write
+  actions: read
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: -C link-arg=-latomic
+jobs:
+  capture:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"","name":"zombie","steps":"--step 10:.5,.5 --step 7:.58,.4 --step 4:- --step 6:-"},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa","tap":".49,.74","model":"","name":"hill","steps":"--step 12:.81,.74 --step 4:.81,.74 --step 6:- --step 5:-"},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa","tap":".7,.78","model":"","name":"boss","steps":"--step 17:.75,.74 --step 7:.5,.74 --step 3:- --step 4:-"},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa","tap":".5,.5","model":"","name":"aerox","steps":"--step 10:.5,.5 --step 7:.5,.3 --step 4:- --step 6:-"},{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"--device-family=iphone-5","name":"zombie-wide","steps":"--step 10:.5,.5 --step 7:.58,.4 --step 4:- --step 6:-"}]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: orientation-emulator
+          path: emulator
+          run-id: 50742210275
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+      - env:
+          URL: ${{ matrix.url }}
+          ALSOFT_DRIVERS: 'null'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          TOUCHHLE_TRACE_FBO: '1'
+          TOUCHHLE_TRACE_PRESENT: '1'
+          TOUCHHLE_TRACE_PRESENT_ROUTE: '1'
+          TOUCHHLE_TRACE_ROTATION: '1'
+          TOUCHHLE_FRAME_TIMES: '1'
+        run: |
+          mkdir shots
+          curl -fLSs --retry 2 --max-time 240 "$URL" -o game.ipa
+          xvfb-run -a -s "-screen 0 2048x1600x24" timeout -k 5 140 python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/shots" ${{ matrix.steps }} --final-wait 8 --require-touch-delivery -- --no-error-popup --overlay=off ${{ matrix.model }}
+      - if: always()
+        run: |
+          tail -5 shots/emulator.log
+          grep -Ei 'device family is chosen|ROTATION-DIAG|RBSIZE|PRESENT-GEOM|FULLSCREEN-DIAG|PRESENT-ROUTE|COMPOS.*(geom|bounds)|TOUCH-DIAG|TOUCH-END' shots/emulator.log | cut -c1-500 | awk '!seen[$0]++' | head -35
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: shots/
+          if-no-files-found: error
+
+  gallery:
+    needs: capture
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: linux
+      - run: |
+          sudo apt-get install -y python3-pil
+          mkdir -p views
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image,ImageDraw
+          for os in ['linux']:
+              rows=[]
+              for d in sorted(Path(os).glob('*')):
+                  if not d.is_dir(): continue
+                  for p in [d/'emulator.log',d/'logcat.txt']:
+                      if not p.exists(): continue
+                      import re
+                      lines=p.read_text(errors="replace").splitlines()
+                      print(d,"tail",str(lines[-2:])[:350])
+                      from collections import Counter
+                      print(Counter(l[:120] for l in lines if re.search('error|warn|unimplemented',l,re.I)).most_common(4))
+                      for key in ["AndroidRuntime|FATAL|panic|auto.launch",'device family','RBSIZE','PRESENT-GEOM','PRESENT-ROUTE','FULLSCREEN-DIAG','COMPOS','[Rr]otati','panic|FATAL|abort|exit\\(','[Vv]iewport']:
+                          hits=list(dict.fromkeys(l[:650] for l in lines if re.search(key,l)))
+                          for l in hits[:2]+(hits[-1:] if len(hits)>2 else []):print(d.name,l)
+                  row=Image.new("RGB",(1200,180),"#333333")
+                  draw=ImageDraw.Draw(row)
+                  draw.text((5,2),d.name)
+                  for i,p in enumerate(sorted(d.glob('*.png'))):
+                      if not p.stat().st_size: continue
+                      im=Image.open(p)
+                      draw.text((i*200+5,160),f"{p.stem} {im.width}x{im.height}")
+                      im.thumbnail((199,140))
+                      row.paste(im,(i*200,18))
+                  rows.append(row)
+              for k in range(0,len(rows),4):
+                  sheet=Image.new("RGB",(1200,180*min(4,len(rows)-k)))
+                  for i,row in enumerate(rows[k:k+4]):sheet.paste(row,(0,i*180))
+                  sheet.save(f"views/{os}{k}.jpg",quality=92)
+          PY
+            git config user.name github-actions
+            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+            git add -f views
+            if ! git diff --cached --quiet; then git commit -m "Inspect captures from the Play buttons [skip ci]"; git push; fi
