@@ -107,8 +107,9 @@ jobs:
             sleep 10
             adb logcat -d | tail -60
             adb shell ls -la /sdcard/Android/data/"$package" || true
-            adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
-            adb push game/game.ipa /sdcard/Android/data/"$package"/files/HyperHLE_apps/game.ipa
+            base=/sdcard/Android/data/$package/files
+            adb shell ls -laZ "$base"
+            adb shell -T "run-as $package sh -c 'cat > $base/HyperHLE_apps/game.ipa'" < game/game.ipa
 
             adb shell ls -la /sdcard/Android/data/"$package"/files/
             adb logcat -c || true
@@ -116,8 +117,9 @@ jobs:
             # restart so the picker reads it on the way up.
             adb shell am force-stop "$package" || true
             echo "game.ipa" > "$RESULT_DIR/auto-launch.txt"
-            adb push "$RESULT_DIR/auto-launch.txt" \
-              /sdcard/Android/data/"$package"/files/HyperHLE_auto_launch.txt
+            adb shell -T "run-as $package sh -c 'cat > $base/HyperHLE_auto_launch.txt'" < "$RESULT_DIR/auto-launch.txt"
+            adb shell ls -laZ "$base"
+            adb shell run-as "$package" cat "$base/HyperHLE_auto_launch.txt"
             adb shell am start -n "$package/org.touchhle.android.MainActivity" >> "$RESULT_DIR/start.log"
             sleep 20
             adb exec-out screencap -p > "$RESULT_DIR/screenshot-launch.png" || true
@@ -129,6 +131,7 @@ jobs:
             adb shell cat /sdcard/Android/data/"$package"/files/HyperHLE_log.txt > "$RESULT_DIR/guest.log"
             tail -12 "$RESULT_DIR/guest.log"
             grep -Ei 'FATAL|crash|AndroidRuntime|panic|UnsatisfiedLink' "$RESULT_DIR/logcat.txt" | tail -14 || true
+            grep -Ei "Auto-launching|device family is chosen" "$RESULT_DIR/guest.log"
             adb shell pidof "$package"
             adb shell am force-stop "$package" || true
           adb emu kill
