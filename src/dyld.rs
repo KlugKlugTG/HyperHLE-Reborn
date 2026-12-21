@@ -851,11 +851,15 @@ impl Dyld {
                 }
             }
             for (function_symbol, _) in dylib.function_exports.iter().copied().flatten() {
-                writeln!(
-                    file,
-                    "void {}() {{}}",
-                    function_symbol.strip_prefix("_").unwrap()
-                )?;
+                let name = function_symbol.strip_prefix('_').unwrap();
+                // Clang reserves __atomic_* even with -fno-builtin. Keep
+                // the exact Mach-O label but use a distinct C identifier.
+                if name.starts_with("__atomic_") {
+                    writeln!(file, "void stub{name}(void) asm(\"{function_symbol}\");")?;
+                    writeln!(file, "void stub{name}(void) {{}}")?;
+                } else {
+                    writeln!(file, "void {name}() {{}}")?;
+                }
             }
             writeln!(file)?;
         }
