@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa"}]
+        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa"},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa"},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa"},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa"},{"id":"angry-birds-hd","url":"https://archive.org/download/angry-birds-collection_202208/Angry%20Birds%20HD/Angry%20Birds%20HD%202.3.0.ipa"},{"id":"temple-run-oz","url":"https://archive.org/download/temple-run-oz-v-1.7.0-hs_202502/Temple%20Run%20Oz%20v1.7.0%20HS.ipa"},{"id":"guitar-hero","url":"https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa"},{"id":"fargoal","url":"https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa"}]
     steps:
       - name: Enable the KVM device
         run: |
@@ -125,7 +125,11 @@ jobs:
             # Let it run, then stop the app cleanly so buffered logging is flushed.
             sleep 35
             adb exec-out screencap -p > "$RESULT_DIR/screenshot-running.png" || true
-            adb logcat -d > "$RESULT_DIR/logcat.txt" || true
+            adb logcat -d > "$RESULT_DIR/logcat.txt"
+            adb shell cat /sdcard/Android/data/"$package"/files/HyperHLE_log.txt > "$RESULT_DIR/guest.log"
+            tail -12 "$RESULT_DIR/guest.log"
+            grep -Ei 'FATAL|crash|AndroidRuntime|panic|UnsatisfiedLink' "$RESULT_DIR/logcat.txt" | tail -14 || true
+            adb shell pidof "$package"
             adb shell am force-stop "$package" || true
           adb emu kill
       - uses: actions/upload-artifact@v7
