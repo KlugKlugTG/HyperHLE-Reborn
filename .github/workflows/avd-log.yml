@@ -1,0 +1,17 @@
+name: Inspect AVD startup
+on:
+  push:
+    branches: [diagnostics/display-gallery-20261221]
+    paths: ['.github/workflows/avd-log.yml']
+permissions:
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50742849101 -R "$GITHUB_REPOSITORY" -n Android-zombie
+          ls -la
+          tail -40 emulator.log
