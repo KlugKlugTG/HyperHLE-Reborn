@@ -144,7 +144,6 @@ pub(crate) struct UIViewHostObject {
     needs_layout: bool,
     laying_out: bool,
     interface_rotation: Option<crate::window::DeviceOrientation>,
-    fixed_drawable_pose: Option<crate::window::DeviceOrientation>,
     /// Only used by UIWindow. Strong reference for the iOS 4
     /// rootViewController property.
     root_view_controller: id,
@@ -206,7 +205,6 @@ impl Default for UIViewHostObject {
             needs_layout: true,
             laying_out: false,
             interface_rotation: None,
-            fixed_drawable_pose: None,
             root_view_controller: nil,
             tag: 0,
             content_mode: 0,      // UIViewContentModeScaleToFill
@@ -300,9 +298,6 @@ fn resize_subviews_with_old_size(env: &mut Environment, view: id, old_size: CGSi
     for subview in subviews {
         let mask: NSUInteger = msg![env; subview autoresizingMask];
         if mask == 0 {
-            continue;
-        }
-        if fit_fixed_drawable(env, view, subview) {
             continue;
         }
         let flag = |bit: u32| mask & (1 << bit) != 0;
@@ -407,54 +402,46 @@ pub(super) fn gesture_recognizers(env: &Environment, view: id) -> Vec<id> {
         .clone()
 }
 
-// Legacy renderers can move an existing full-screen drawable from the
-// window into a controller after UIKit has rotated the root. Preserve its
-// native coordinate space for both Core Animation and UIKit hit testing.
-fn fit_fixed_drawable(env: &mut Environment, parent: id, child: id) -> bool {
+// A legacy controller can move a full-window GL canvas under an otherwise
+// empty root after UIKit has rotated that root. In this case the renderer
+// already rotates its projection. Keep the container in window coordinates:
+// counter-rotating the child would change the frame queried by the engine.
+fn preserve_window_canvas(env: &mut Environment, parent: id, child: id) {
     use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransformIdentity;
     let root = env.objc.borrow::<UIViewHostObject>(parent);
     let Some(pose) = root.interface_rotation else {
-        return false;
+        return;
     };
-    if env.options.interface_oriented_screen || root.superview == nil {
-        return false;
+    if env.options.interface_oriented_screen || !pose.is_landscape()
+        || root.superview == nil || !root.subviews.is_empty()
+    {
+        return;
     }
     let window = root.superview;
     let view = env.objc.borrow::<UIViewHostObject>(child);
-    // Flexible width and height, no flexible margins.
+    // The drawable follows both edges without any flexible margins.
     if view.autoresizing_mask != ((1 << 1) | (1 << 4)) || view.layer == nil {
-        return false;
+        return;
     }
-    let layer = view.layer;
-    let previous = view.fixed_drawable_pose;
-    if previous.is_none() && !pose.is_landscape() {
-        return false;
-    }
-    let class = ObjC::read_isa(layer, &env.mem);
+    let class = ObjC::read_isa(view.layer, &env.mem);
     let eagl = env.objc.get_known_class("CAEAGLLayer", &mut env.mem);
-    if !env.objc.class_is_subclass_of(class, eagl) {
-        return false;
+    let plain = env.objc.get_known_class("UIView", &mut env.mem);
+    if !env.objc.class_is_subclass_of(class, eagl) || ObjC::read_isa(parent, &env.mem) != plain {
+        return;
     }
     let screen: CGRect = msg![env; window bounds];
-    let bounds: CGRect = msg![env; parent bounds];
-    let transform: CGAffineTransform = msg![env; child transform];
-    let expected = previous.map_or(CGAffineTransformIdentity, |old| {
-        CGAffineTransform::make_rotation(old.rotation_angle())
-    });
     let frame: CGRect = msg![env; child frame];
-    let (oriented, _, rotation) = super::ui_orientation::oriented_view_geometry(screen, pose);
+    let transform: CGAffineTransform = msg![env; child transform];
+    let bounds: CGRect = msg![env; parent bounds];
     let parent_transform: CGAffineTransform = msg![env; parent transform];
-    if bounds != oriented || parent_transform != rotation || transform != expected
-        || (previous.is_none() && frame != screen)
+    let (oriented, center, rotation) = super::ui_orientation::oriented_view_geometry(screen, pose);
+    if bounds == oriented && parent_transform == rotation
+        && frame == screen && transform == CGAffineTransformIdentity
     {
-        env.objc.borrow_mut::<UIViewHostObject>(child).fixed_drawable_pose = None;
-        return false;
+        () = msg![env; parent setTransform:CGAffineTransformIdentity];
+        () = msg![env; parent setCenter:center];
+        () = msg![env; parent setBounds:screen];
     }
-    let (center, inverse) = super::ui_orientation::fixed_drawable_geometry(bounds, pose);
-    env.objc.borrow_mut::<UIViewHostObject>(child).fixed_drawable_pose = Some(pose);
-    () = msg![env; child setTransform:inverse];
-    () = msg![env; child setCenter:center];
-    true
 }
 
 fn init_common(env: &mut Environment, this: id) -> id {
@@ -1750,6 +1737,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         retain(env, view);
         () = msg![env; view removeFromSuperview];
+        preserve_window_canvas(env, this, view);
         let subview_obj = env.objc.borrow_mut::<UIViewHostObject>(view);
         subview_obj.superview = this;
         let subview_layer = subview_obj.layer;
@@ -1757,7 +1745,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         this_obj.subviews.push(view);
         let this_layer = this_obj.layer;
         () = msg![env; this_layer addSublayer:subview_layer];
-        fit_fixed_drawable(env, this, view);
         set_needs_layout(env, this);
         set_needs_layout(env, view);
     }

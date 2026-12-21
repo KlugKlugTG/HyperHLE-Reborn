@@ -172,15 +172,6 @@ pub(in crate::frameworks::uikit) fn layout_oriented_view(
     }
     () = msg![env; view setCenter:center];
     () = msg![env; view setBounds:bounds];
-    // Switching between landscape sides does not trigger a bounds resize.
-    if old_bounds == bounds {
-        let children = env.objc.borrow::<UIViewHostObject>(view).subviews.clone();
-        for child in children {
-            if env.objc.borrow::<UIViewHostObject>(child).fixed_drawable_pose.is_some() {
-                super::fit_fixed_drawable(env, view, child);
-            }
-        }
-    }
     if let Some(duration) = duration {
         let orientation = ui_orientation::for_device(pose);
         () = msg![env; controller willAnimateRotationToInterfaceOrientation:orientation duration:duration];

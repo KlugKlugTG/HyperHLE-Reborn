@@ -344,10 +344,7 @@ fn status_bar_notification(
 }
 
 pub(super) fn oriented_view_geometry(bounds: CGRect, pose: DeviceOrientation) -> (CGRect, CGPoint, CGAffineTransform) {
-    let center = CGPoint {
-        x: bounds.origin.x + bounds.size.width / 2.0,
-        y: bounds.origin.y + bounds.size.height / 2.0,
-    };
+    let (center, _) = fixed_drawable_geometry(bounds, pose);
     let mut view_bounds = bounds;
     view_bounds.origin = CGPoint { x: 0.0, y: 0.0 };
     if pose.is_landscape() {
@@ -360,7 +357,8 @@ pub(super) fn oriented_view_geometry(bounds: CGRect, pose: DeviceOrientation) ->
     (view_bounds, center, transform)
 }
 
-pub(super) fn fixed_drawable_geometry(
+// Fixed coordinates use the inverse of the controller rotation.
+fn fixed_drawable_geometry(
     bounds: CGRect,
     pose: DeviceOrientation,
 ) -> (CGPoint, CGAffineTransform) {
