@@ -1221,6 +1221,25 @@ int test_objc_dynamic_class_pair(void) {
 
 static int perform_selector_on_main_thread_calls;
 
+@interface MPMoviePlayerController : NSObject
+- (UIView *)view;
+- (UIView *)backgroundView;
+@end
+
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/MemoryMgmt/Articles/mmRules.html
+static int test_movie_view_ownership(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  MPMoviePlayerController *player = [MPMoviePlayerController new];
+  UIView *view = [[player view] retain];
+  UIView *background = [[player backgroundView] retain];
+  [player release];
+  [pool drain];
+  int result = [view retainCount] == 1 && [background retainCount] == 1 ? 0 : -1;
+  [view release];
+  [background release];
+  return result;
+}
+
 static pthread_t playback_thread;
 
 @interface PerformSelectorOnMainThreadProbe : NSObject
@@ -9280,6 +9299,7 @@ struct {
     FUNC_DEF(test_NSNotificationCenter_addObserver_nilName_removeObserver),
     FUNC_DEF(test_performSelectorOnMainThread_mainThreadDeferred),
     FUNC_DEF(test_main_thread_playback),
+    FUNC_DEF(test_movie_view_ownership),
     FUNC_DEF(test_dispatch_main_queue_async),
     FUNC_DEF(test_dispatch_objc_ownership),
     FUNC_DEF(test_run_loop_block_modes),

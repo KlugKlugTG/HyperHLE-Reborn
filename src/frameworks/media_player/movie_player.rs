@@ -527,7 +527,7 @@ fn ensure_view(env: &mut Environment, this: id) -> id {
     if fix_movie_player_enabled(env) {
         () = msg![env; view setHidden:true];
     }
-    retain(env, view);
+    // Transfer the +1 from alloc/init to the player.
     env.objc
         .borrow_mut::<MPMoviePlayerControllerHostObject>(this)
         .view = view;
@@ -544,7 +544,7 @@ fn ensure_background_view(env: &mut Environment, this: id) -> id {
     }
     let view_alloc: id = msg_class![env; UIView alloc];
     let view: id = msg![env; view_alloc init];
-    retain(env, view);
+    // Transfer the +1 from alloc/init to the player.
     env.objc
         .borrow_mut::<MPMoviePlayerControllerHostObject>(this)
         .background_view = view;
@@ -1249,12 +1249,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     ensure_background_view(env, this)
 }
 - (())setBackgroundView:(id)view {
-    let old = env.objc.borrow::<MPMoviePlayerControllerHostObject>(this).background_view;
-    if old != nil {
-        release(env, old);
-    }
     retain(env, view);
-    env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this).background_view = view;
+    let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this);
+    let old = std::mem::replace(&mut host.background_view, view);
+    release(env, old);
 }
 
 // --- Playback state / time ---
