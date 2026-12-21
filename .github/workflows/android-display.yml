@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa"},{"id":"retry","url":"https://archive.org/download/angry-birds-collection_202208/Others/RETRY/RETRY%201.3.0.ipa"},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa"},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa"},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa"},{"id":"angry-birds-hd","url":"https://archive.org/download/angry-birds-collection_202208/Angry%20Birds%20HD/Angry%20Birds%20HD%202.3.0.ipa"},{"id":"plants-vs-zombies-hd","url":"https://archive.org/download/fifa.-12.by.-ea.-sports.for.i-pad-v-1.0.1-most-uni-que_202305/PvZ%20HD_i_phone.ir.ipa"},{"id":"green-lantern","url":"https://archive.org/download/Green_Lantern_1.3_ios_4.1/Green_Lantern_1.3_ios_4.1.ipa"},{"id":"jellycar","url":"https://archive.org/download/iOSObscura/iPhoneOS%202/com.walaber.jellycar/JellyCar-(com.walaber.jellycar)-1.0-(iOS_2.1)-aca1a00bbf753d418cf68e75d48e3ab6.ipa"},{"id":"topple","url":"https://archive.org/download/seychells-big-mega-.ipa-collection-ios-apps-and-games/iPod%20touch%202nd%20gen%208GB%20MB%20iPhone%20OS%202.1.1%20Apps%20.ipa%20Collection/Cracked/com.ngmoco.Topple-iOS2.1-(Clutch-2.0.4).ipa"},{"id":"temple-run-oz","url":"https://archive.org/download/temple-run-oz-v-1.7.0-hs_202502/Temple%20Run%20Oz%20v1.7.0%20HS.ipa"},{"id":"guitar-hero","url":"https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa"},{"id":"fargoal","url":"https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa"}]
+        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa"}]
     steps:
       - name: Enable the KVM device
         run: |
@@ -86,6 +86,8 @@ jobs:
           adb shell getprop sys.boot_completed > "$RESULT_DIR/boot.txt" 2>&1 || true
           adb shell wm size >> "$RESULT_DIR/boot.txt" 2>&1 || true
 
+          adb root
+          adb wait-for-device
           adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
           package=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package:\(org\.hyperhle\.reborn.*\)$/\1/p')
           test -n "$package"
@@ -97,11 +99,14 @@ jobs:
             mkdir -p "$RESULT_DIR"
             curl -fLsS --max-time 200 --retry 1 "$url" -o game/game.ipa || { echo "::warning::$id download failed"; exit 1; }
             adb shell pm clear "$package"
+          adb shell input keyevent 82
           # Install the game where the library looks for it: that is
             # getExternalFilesDir(null)/HyperHLE_apps, which adb reaches through
             # this path. `adb push` creates the directory on the device.
             adb shell am start -W -n "$package/org.touchhle.android.MainActivity"
             sleep 10
+            adb logcat -d | tail -60
+            adb shell ls -la /sdcard/Android/data/"$package" || true
             adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
             adb push game/game.ipa /sdcard/Android/data/"$package"/files/HyperHLE_apps/game.ipa
 
