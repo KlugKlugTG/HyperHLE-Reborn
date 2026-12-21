@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [pop, guitar, fargoal]
+        game: [pop, skip, guitar, fargoal]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in {1..90}; do
-            if gh api repos/$GITHUB_REPOSITORY/actions/runs/50845677157/artifacts --jq ".artifacts[].name" |grep -q HyperHLE_Linux_x86_64; then exit; fi
+            if gh api repos/$GITHUB_REPOSITORY/actions/runs/50847782953/artifacts --jq ".artifacts[].name" |grep -q HyperHLE_Linux_x86_64; then exit; fi
             sleep 15
           done
           exit 1
@@ -29,7 +29,7 @@ jobs:
         with:
           name: HyperHLE_Linux_x86_64
           path: emulator
-          run-id: 50845677157
+          run-id: 50847782953
           github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq
@@ -44,7 +44,7 @@ jobs:
           mkdir shots
           steps="--step 4:- --step 10:- --step 15:-"
           case ${{ matrix.game }} in
-            pop)
+            pop|skip)
               steps="--step 4:- --step 12:- --step 17:.50,.74 --step 7:.50,.40 --step 9:.50,.245 --step 10:.5,.5 --step 14:.5,.5 --step 1:.063,.067 --step 7:- --step 6:.95,.94*60 --step 0:.96,.94*70 --step 0:.95,.94*70 --step 0:.96,.94*50 --step 2:-"
               curl -fsSL --retry 3 https://archive.org/metadata/PoP__WW_1.0.0_ios_3.2 | jq -r '.files[].name|select(endswith(".ipa"))|@uri' > names
               cat names
@@ -52,10 +52,15 @@ jobs:
             fargoal) steps="--step 5:- --step 33:.5,.56 --step 6:-"; url=https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa ;;
             guitar) steps="--step 4:- --step 12:.5,.5 --step 6:-"; url=https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa ;;
           esac
-          if [ "${{ matrix.game }}" = pop ]; then
+          if [[ "${{ matrix.game }}" = pop || "${{ matrix.game }}" = skip ]]; then
             aria2c --max-tries=5 --retry-wait=4 -x 8 -s 8 --checksum=sha-1=e968878c02bfd3b9a76bf819cc13f2a11a910773 -o game.ipa "$url"
           else
             curl -fLSs --retry 3 --max-time 480 "$url" -o game.ipa
+          fi
+          if [ "${{ matrix.game }}" = pop ]; then
+            steps="${steps/14:.5,.5 --step 1:.063,.067 --step 7:-/14:- --step 100:- --step 90:- --step 6:-}"
+          elif [ "${{ matrix.game }}" = skip ]; then
+            steps="${steps/--step 7:-/--step 7:- --step 75:- --step 105:-}"
           fi
           xvfb-run -a -s "-screen 0 2048x1600x24" timeout -k 5 800 python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out "$PWD/shots" $steps --final-wait 8 --require-touch-delivery -- --no-error-popup --overlay=off --print-fps
       - if: always()
