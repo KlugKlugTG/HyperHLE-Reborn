@@ -1222,6 +1222,9 @@ int test_objc_dynamic_class_pair(void) {
 static int perform_selector_on_main_thread_calls;
 
 @interface MPMoviePlayerController : NSObject
+- (instancetype)initWithContentURL:(NSURL *)url;
+- (NSInteger)playbackState;
+- (void)stop;
 - (UIView *)view;
 - (UIView *)backgroundView;
 @end
@@ -1238,6 +1241,45 @@ static int test_movie_view_ownership(void) {
   [view release];
   [background release];
   return result;
+}
+
+static int movie_finish_count;
+
+@interface MovieFinishProbe : NSObject
+- (void)finished:(NSNotification *)notification;
+@end
+
+@implementation MovieFinishProbe
+- (void)finished:(NSNotification *)notification {
+  MPMoviePlayerController *player = [notification object];
+  id reason = [[notification userInfo]
+      objectForKey:@"MPMoviePlayerPlaybackDidFinishReasonUserInfoKey"];
+  if ([player playbackState] != 0 || ![reason isEqual:[NSNumber numberWithInt:0]])
+    movie_finish_count = -100;
+  if (++movie_finish_count == 1) [player stop];
+}
+@end
+
+// https://developer.apple.com/documentation/mediaplayer/mpmovieplayerplaybackdidfinishnotification
+// https://stackoverflow.com/questions/11289401/
+static int test_movie_stop_notification(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // Exercise placeholder playback using a local file without a video track.
+  NSURL *url = [NSURL fileURLWithPath:@"test_1x1_black_pixel.jpg"];
+  MPMoviePlayerController *player =
+      [[MPMoviePlayerController alloc] initWithContentURL:url];
+  MovieFinishProbe *probe = [MovieFinishProbe new];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  movie_finish_count = 0;
+  [center addObserver:probe selector:@selector(finished:)
+                 name:@"MPMoviePlayerPlaybackDidFinishNotification" object:player];
+  [player stop];
+  [player stop];
+  [center removeObserver:probe];
+  [probe release];
+  [player release];
+  [pool drain];
+  return movie_finish_count == 1 ? 0 : -1;
 }
 
 static pthread_t playback_thread;
@@ -9300,6 +9342,7 @@ struct {
     FUNC_DEF(test_performSelectorOnMainThread_mainThreadDeferred),
     FUNC_DEF(test_main_thread_playback),
     FUNC_DEF(test_movie_view_ownership),
+    FUNC_DEF(test_movie_stop_notification),
     FUNC_DEF(test_dispatch_main_queue_async),
     FUNC_DEF(test_dispatch_objc_ownership),
     FUNC_DEF(test_run_loop_block_modes),
