@@ -33,6 +33,9 @@ jobs:
       - uses: lukka/get-cmake@latest
         with:
           cmakeVersion: "~3.29.0"
+      - run: |
+          cargo metadata --format-version 1 > /dev/null
+          git diff Cargo.lock
       - run: cargo build --release --locked
       - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle ../emulator
       - uses: actions/upload-artifact@v7
