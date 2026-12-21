@@ -1353,6 +1353,27 @@ extern kern_return_t thread_info(mach_port_t target_act, natural_t flavor,
 
 // Declare test functions from other files.
 
+@interface UIColor (ColorTests)
+- (BOOL)isEqual:(id)other;
+- (NSUInteger)hash;
+- (BOOL)getRed:(CGFloat *)red green:(CGFloat *)green
+          blue:(CGFloat *)blue alpha:(CGFloat *)alpha;
+@end
+
+// https://developer.apple.com/documentation/objectivec/nsobjectprotocol/isequal(_:)
+static int test_UIColor_equality(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIColor *black = [UIColor blackColor];
+  UIColor *copy = [UIColor colorWithWhite:-0.0f alpha:1];
+  CGFloat alpha = 0;
+  BOOL ok = ![black isEqual:@{}] && ![black isEqual:nil] &&
+            ![black isEqual:[UIColor clearColor]] && [black isEqual:copy] &&
+            [copy isEqual:black] && [black hash] == [copy hash] &&
+            [copy getRed:NULL green:NULL blue:NULL alpha:&alpha] && alpha == 1;
+  [pool drain];
+  return ok ? 0 : -1;
+}
+
 int test_AutoreleasePool(void);    // AutoReleasePoolTest.m
 int test_CGAffineTransform(void);  // CGAffineTransform.c
 int test_RespondsToSelector(void); // RespondsToSelector.m
@@ -9206,6 +9227,7 @@ struct {
     FUNC_DEF(test_NSKeyedArchiver_NSKeyedUnarchiver),
     FUNC_DEF(test_NSKeyedArchiver_NSDictionary_of_NSArray_of_NSStrings),
     FUNC_DEF(test_AutoreleasePool),
+    FUNC_DEF(test_UIColor_equality),
     FUNC_DEF(test_NSNumber_stringValue),
     FUNC_DEF(test_NSMethodSignature),
     FUNC_DEF(test_NSInvocation),
