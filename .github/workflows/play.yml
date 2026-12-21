@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"","name":"zombie","steps":"--step 10:.5,.5 --step 7:.58,.4 --step 5:.3,.5 --step 4:- --step 5:-"},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa","tap":".49,.74","model":"","name":"hill","steps":"--step 12:.81,.74 --step 4:.81,.74 --step 6:.83,.73 --step 5:- --step 8:-"},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa","tap":".7,.78","model":"","name":"boss","steps":"--step 17:.75,.74 --step 7:.5,.74 --step 3:- --step 4:-"},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa","tap":".5,.5","model":"","name":"aerox","steps":"--step 10:.5,.5 --step 7:.5,.3 --step 4:- --step 6:-"},{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"--device-family=iphone-5","name":"zombie-wide","steps":"--step 10:.5,.5 --step 7:.58,.4 --step 5:.3,.5 --step 4:- --step 5:-"}]
+        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"","name":"zombie-before","steps":"--step 10:.5,.5 --step 7:.58,.4 --step 5:.3,.5 --step 5:.2,.4 --step 5:- --step 5:-","run":50742210275},{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"","name":"zombie-after","steps":"--step 10:.5,.5 --step 7:.58,.4 --step 5:.3,.5 --step 5:.2,.4 --step 5:- --step 5:-","run":50748542732},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa","tap":".49,.74","model":"","name":"hill-before","steps":"--step 12:.81,.74 --step 4:.81,.74 --step 6:.83,.73 --step 5:- --step 8:-","run":50742210275},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa","tap":".49,.74","model":"","name":"hill-after","steps":"--step 12:.81,.74 --step 4:.81,.74 --step 6:.83,.73 --step 5:- --step 8:-","run":50748542732},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa","tap":".7,.78","model":"","name":"boss-before","steps":"--step 17:.75,.74 --step 7:.5,.74 --step 3:- --step 4:-","run":50742210275},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa","tap":".7,.78","model":"","name":"boss-after","steps":"--step 17:.75,.74 --step 7:.5,.74 --step 3:- --step 4:-","run":50748542732},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa","tap":".5,.5","model":"","name":"aerox-before","steps":"--step 10:.5,.5 --step 7:.5,.3 --step 4:- --step 6:-","run":50742210275},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa","tap":".5,.5","model":"","name":"aerox-after","steps":"--step 10:.5,.5 --step 7:.5,.3 --step 4:- --step 6:-","run":50748542732},{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"--device-family=iphone-5","name":"zombie-wide-before","steps":"--step 10:.5,.5 --step 7:.58,.4 --step 5:.3,.5 --step 5:.2,.4 --step 5:- --step 5:-","run":50742210275},{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa","tap":".5,.5","model":"--device-family=iphone-5","name":"zombie-wide-after","steps":"--step 10:.5,.5 --step 7:.58,.4 --step 5:.3,.5 --step 5:.2,.4 --step 5:- --step 5:-","run":50748542732}]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,7 +27,7 @@ jobs:
         with:
           name: orientation-emulator
           path: emulator
-          run-id: 50742210275
+          run-id: ${{ matrix.run }}
           github-token: ${{ github.token }}
       - run: |
           sudo apt-get update -qq
@@ -100,8 +100,44 @@ jobs:
                   sheet=Image.new("RGB",(1200,180*min(4,len(rows)-k)))
                   for i,row in enumerate(rows[k:k+4]):sheet.paste(row,(0,i*180))
                   sheet.save(f"views/{os}{k}.jpg",quality=92)
+          from pathlib import Path
+          from PIL import Image, ImageDraw, ImageFont, ImageChops
+          import json, re
+          out=Path('comparison')
+          out.mkdir(exist_ok=True)
+          names={'aerox':'Aerox','hill':'Hill Climb Racing','boss':'Kick the Boss','zombie':'Zombie Smash','guitar-hero':'Guitar Hero','temple-run-oz':'Temple Run Oz','fargoal':'Sword of Fargoal','angry-birds-hd':'Angry Birds HD'}
+          def font(n):
+              return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',n)
+          def pair(p,q,title,slug):
+              a,b=[Image.open(x).convert('RGB') for x in [p,q]]
+              w=max(345,a.width,b.width)
+              h=max(a.height,b.height)
+              sheet=Image.new("RGB",(w*2+48,h+112),"#161d29")
+              draw=ImageDraw.Draw(sheet)
+              draw.text((16,11),title,font=font(21),fill='white')
+              for i,(label,im,col) in enumerate([('BEFORE',a,'#ffbd84'),('AFTER',b,'#70e3c6')]):
+                  x=16+i*(w+16)
+                  draw.text((x,55),label,font=font(17),fill=col)
+                  draw.text((x+w,56),f'{im.width} × {im.height}',font=font(15),fill='#afbed1',anchor='ra')
+                  sheet.paste(im,(x+(w-im.width)//2,90+(h-im.height)//2))
+              sheet.save(out/(slug+'.png'))
+              if a.size==b.size:
+                  print(slug, 'changed region', ImageChops.difference(a,b).getbbox())
+              else:
+                  print(slug,a.size,b.size)
+          
+          for key in ['zombie','zombie-wide','aerox','hill','boss']:
+              b=Path('linux/shots-'+key+'-before')
+              a=Path('linux/shots-'+key+'-after')
+              for step in ['step01','step02','step03','final']:
+                  pair(b/(step+'.png'),a/(step+'.png'),names.get(key,'Zombie Smash  /  iPhone 5')+'  /  Linux',key+'-'+step)
           PY
+      - uses: actions/upload-artifact@v7
+        with:
+          path: comparison/
+          name: Linux-play-comparisons
+      - run: |
             git config user.name github-actions
             git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-            git add -f views
+            git add -f views comparison
             if ! git diff --cached --quiet; then git commit -m "Inspect captures from the Play buttons [skip ci]"; git push; fi
