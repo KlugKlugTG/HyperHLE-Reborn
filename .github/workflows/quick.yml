@@ -1,0 +1,65 @@
+name: Inspect display results
+on:
+  push:
+    branches: [diagnostics/display-quick-20261221]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  contact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y python3-pil
+          for id in 50744764946; do
+            until [[ $(gh run view "$id" --json status --jq .status) == completed ]]; do sleep 40; done
+            if [[ $id == 0 ]]; then
+              gh run download "$id" -p 'shots-*' -D linux || echo "::warning::no Linux artifacts"
+            else
+              gh run download "$id" -n Android-zombie -D captures/Android-zombie
+              tail -10 captures/Android-zombie/zombie/logcat.txt
+              mkdir -p androidshots
+              cp -r captures/Android-*/*/ androidshots/
+            fi
+            mkdir -p evidence
+            python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image,ImageDraw
+          for os in ['linux','androidshots']:
+              rows=[]
+              for d in sorted(Path(os).glob('*')):
+                  if not d.is_dir(): continue
+                  for p in [d/'emulator.log',d/'logcat.txt']:
+                      if not p.exists(): continue
+                      import re
+                      lines=p.read_text(errors="replace").splitlines()
+                      print(d,"tail",str(lines[-2:])[:350])
+                      from collections import Counter
+                      print(Counter(l[:120] for l in lines if re.search('error|warn|unimplemented',l,re.I)).most_common(4))
+                      for key in ["AndroidRuntime|FATAL|panic|auto.launch",'device family','RBSIZE','PRESENT-GEOM','PRESENT-ROUTE','FULLSCREEN-DIAG','COMPOS','[Rr]otati','panic|FATAL|abort|exit\\(','[Vv]iewport']:
+                          hits=list(dict.fromkeys(l[:650] for l in lines if re.search(key,l)))
+                          for l in hits[:2]+(hits[-1:] if len(hits)>2 else []):print(d.name,l)
+                  row=Image.new("RGB",(1200,180),"#333333")
+                  draw=ImageDraw.Draw(row)
+                  draw.text((5,2),d.name)
+                  for i,p in enumerate(sorted(d.glob('*.png'))):
+                      if not p.stat().st_size: continue
+                      im=Image.open(p)
+                      draw.text((i*200+5,160),f"{p.stem} {im.width}x{im.height}")
+                      im.thumbnail((199,140))
+                      row.paste(im,(i*200,18))
+                  rows.append(row)
+              for k in range(0,len(rows),4):
+                  sheet=Image.new("RGB",(1200,180*min(4,len(rows)-k)))
+                  for i,row in enumerate(rows[k:k+4]):sheet.paste(row,(0,i*180))
+                  sheet.save(f"evidence/{os}{k}.jpg",quality=92)
+          PY
+            git config user.name github-actions
+            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+            git add evidence
+            if ! git diff --cached --quiet; then git commit -m "Inspect captures from $id [skip ci]"; git push; fi
+          done
