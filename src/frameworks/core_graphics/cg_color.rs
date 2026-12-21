@@ -429,5 +429,6 @@ pub fn try_rgba(objc: &ObjC, color: CGColorRef) -> Option<(CGFloat, CGFloat, CGF
         .get_host_object(color)?
         .as_any()
         .downcast_ref::<CGColorHostObject>()?;
-    (color.color_space_name == kCGColorSpaceGenericRGB).then_some((color.r, color.g, color.b, color.a))
+    (color.color_space_name == kCGColorSpaceGenericRGB)
+        .then_some((color.r, color.g, color.b, color.a))
 }

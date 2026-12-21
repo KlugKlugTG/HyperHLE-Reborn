@@ -1221,16 +1221,50 @@ int test_objc_dynamic_class_pair(void) {
 
 static int perform_selector_on_main_thread_calls;
 
+static pthread_t playback_thread;
+
 @interface PerformSelectorOnMainThreadProbe : NSObject
+- (void)play;
 - (void)signal:(id)object;
 @end
 
 @implementation PerformSelectorOnMainThreadProbe
+- (void)play {
+  playback_thread = pthread_self();
+}
 - (void)signal:(id)object {
   (void)object;
   perform_selector_on_main_thread_calls++;
 }
 @end
+
+static void *queue_playback(void *probe) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  [(id)probe performSelectorOnMainThread:@selector(play)
+                             withObject:nil
+                          waitUntilDone:NO];
+  [pool drain];
+  return NULL;
+}
+
+// https://developer.apple.com/documentation/objectivec/nsobject-swift.class/performselector(onmainthread:with:waituntildone:)
+static int test_main_thread_playback(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  PerformSelectorOnMainThreadProbe *probe = [PerformSelectorOnMainThreadProbe new];
+  pthread_t worker;
+  playback_thread = NULL;
+  int result = pthread_create(&worker, NULL, queue_playback, probe);
+  if (!result) result = pthread_join(worker, NULL);
+  if (!result && playback_thread != NULL) result = -1;
+  if (!result) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:1.0];
+    [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode beforeDate:deadline];
+    if (playback_thread != pthread_self()) result = -2;
+  }
+  [probe release];
+  [pool drain];
+  return result;
+}
 
 int test_performSelectorOnMainThread_mainThreadDeferred(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
@@ -9245,6 +9279,7 @@ struct {
     FUNC_DEF(test_NSNotificationCenter_addObserver_nilName_withObject),
     FUNC_DEF(test_NSNotificationCenter_addObserver_nilName_removeObserver),
     FUNC_DEF(test_performSelectorOnMainThread_mainThreadDeferred),
+    FUNC_DEF(test_main_thread_playback),
     FUNC_DEF(test_dispatch_main_queue_async),
     FUNC_DEF(test_dispatch_objc_ownership),
     FUNC_DEF(test_run_loop_block_modes),

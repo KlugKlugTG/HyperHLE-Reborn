@@ -498,7 +498,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setFill {
     let context = UIGraphicsGetCurrentContext(env);
-    assert_ne!(context, nil);
+    if context == nil { return; }
     let Some((r, g, b, a)) = try_get_rgba(&env.objc, this) else { return; };
     CGContextSetRGBFillColor(env, context, r, g, b, a);
 }
