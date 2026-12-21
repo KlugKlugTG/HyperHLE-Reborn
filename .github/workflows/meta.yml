@@ -1,0 +1,36 @@
+name: Check game metadata
+on:
+  push:
+    branches: [diagnostics/display-input-20261221]
+    paths: ['.github/workflows/meta.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"id":"zombie","url":"https://archive.org/download/iklassika_archive/Zombie-Smash.ipa"},{"id":"retry","url":"https://archive.org/download/angry-birds-collection_202208/Others/RETRY/RETRY%201.3.0.ipa"},{"id":"hill","url":"https://archive.org/download/com.gameloft.asphalt7-ios5.0-clutch-2.0.4/iPhone%205%20Apps%20(2012)/Larsen's%20Apps/com.fingersoft.hillclimbracing-iOS4.3-(Clutch-2.0.4).ipa"},{"id":"boss","url":"https://archive.org/download/iOSObscura/iOS%205/com.gamehivecorp.kickthebossfree/Boss-(com.gamehivecorp.kickthebossfree)-2.7-(iOS_5.1)-9ef21db566ed65ff1f64a757b5ecd220.ipa"},{"id":"aerox","url":"https://archive.org/download/iOSObscura/iOS%204/com.synoptical.aerox/Aerox-(com.synoptical.aerox)-1.5.2-(iOS_4.3)-42dff625c3a416ca4d849cd14b535414.ipa"}]
+    steps:
+      - env:
+          GAME: ${{ matrix.id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50742210275 -R "$GITHUB_REPOSITORY" -n "shots-$GAME"
+          tail -3 emulator.log
+          grep -E 'device family|interface |status bar|RBSIZE|PRESENT-GEOM|UIDeviceOrientation|root view|setRootViewController|TOUCH-|glViewport|glScissor' emulator.log | sed -E 's/^.*(DIAG |PRESENT-GEOM )//g' | awk '!seen[$0]++' | head -50
+          grep -iE 'warning|unimplemented|unsupported|error' emulator.log | cut -c10-160 | sort | uniq -c | sort -rn | head -8
+      - if: always()
+        env:
+          URL: ${{ matrix.url }}
+        run: |
+          curl -fLsS --retry 2 --max-time 240 "$URL" -o game.ipa
+          python3 - <<'PY'
+          import zipfile,plistlib
+          z=zipfile.ZipFile('game.ipa')
+          info=plistlib.loads(z.read(next(n for n in z.namelist() if n.count('/')==2 and n.endswith('.app/Info.plist'))))
+          print({k:v for k,v in info.items() if 'Orientation' in k or 'SDK' in k or 'MinimumOS' in k or 'DeviceFamily' in k or 'StatusBar' in k})
+          print([n for n in z.namelist() if n.count('/')==2 and '/Default' in n][:15])
+          PY
