@@ -1,0 +1,161 @@
+name: Linux padded GLES1 texture regression
+on:
+  push:
+    branches: [diagnostic/verify-605-legacy-paletted-index-padding]
+    paths: [.github/workflows/verify-605-legacy-paletted-index-padding.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: trunk-before
+            source: 84da01af3a5948e8ce63b450673ff7f83c8474d9
+          - label: aggregate-regression
+            source: 2a9f522f3186a063b41830f677b5915b23b5cac7
+          - label: candidate-fix
+            source: 2a9f522f3186a063b41830f677b5915b23b5cac7
+    name: Padded single-level palette (${{ matrix.label }})
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      EXACT_HEAD: ${{ matrix.source }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.EXACT_HEAD }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Inject focused pixel test in the runner checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXACT_HEAD"
+          cat >> src/gles/gles1_on_gl2.rs <<'RS'
+          // This module is injected only on isolated GitHub Actions runners.
+          #[cfg(test)]
+          mod legacy_padded_palette_605_review {
+              use super::*;
+              use std::sync::atomic::{AtomicU32, Ordering};
+
+              static UPLOADED_PIXEL: AtomicU32 = AtomicU32::new(0);
+
+              unsafe extern "system" fn mock_get_error() -> GLenum {
+                  gl21::NO_ERROR
+              }
+
+              unsafe extern "system" fn mock_get_integer(param: GLenum, out: *mut GLint) {
+                  *out = if param == gl21::MAX_TEXTURE_SIZE { 2048 } else { 4 };
+              }
+
+              unsafe extern "system" fn mock_pixel_store(_: GLenum, _: GLint) {}
+
+              unsafe extern "system" fn mock_upload(
+                  target: GLenum,
+                  level: GLint,
+                  internal: GLint,
+                  width: GLsizei,
+                  height: GLsizei,
+                  border: GLint,
+                  format: GLenum,
+                  ty: GLenum,
+                  data: *const GLvoid,
+              ) {
+                  if target == gl21::TEXTURE_2D && level == 0 && internal == gl21::RGBA as GLint
+                      && width == 1 && height == 1 && border == 0 && format == gl21::RGBA
+                      && ty == gl21::UNSIGNED_BYTE && !data.is_null()
+                  {
+                      let pixel = data.cast::<[u8; 4]>().read();
+                      UPLOADED_PIXEL.store(u32::from_ne_bytes(pixel), Ordering::Relaxed);
+                  }
+              }
+
+              #[test]
+              fn previously_rendered_word_padded_palette8_keeps_its_pixel() {
+                  gl21::load_with(|name| match name {
+                      "glGetError" => mock_get_error as *const () as *const _,
+                      "glGetIntegerv" => mock_get_integer as *const () as *const _,
+                      "glPixelStorei" => mock_pixel_store as *const () as *const _,
+                      "glTexImage2D" => mock_upload as *const () as *const _,
+                      _ => std::ptr::null(),
+                  });
+                  let mut state = new_gles1_on_gl2_state();
+                  let mut backend = GLES1OnGL2 { state: &mut state };
+                  let pixel = [0x12, 0x8b, 0x23, 0xff];
+                  let mut payload = [0u8; 1028];
+                  payload[28..32].copy_from_slice(&pixel);
+                  payload[1024..].copy_from_slice(&[7, 0xab, 0xcd, 0xef]);
+                  unsafe {
+                      backend.CompressedTexImage2D(
+                          gl21::TEXTURE_2D, 0, gles11::PALETTE8_RGBA8_OES, 1, 1, 0,
+                          payload.len() as GLsizei, payload.as_ptr().cast(),
+                      );
+                      let error = backend.GetError();
+                      let submitted = UPLOADED_PIXEL.load(Ordering::Relaxed).to_ne_bytes();
+                      println!("native_upload_error={error:#x} submitted_pixel={submitted:02x?}");
+                      assert_eq!(error, gl21::NO_ERROR);
+                      assert_eq!(submitted, pixel);
+                  }
+              }
+          }
+          RS
+      - name: Apply narrow compatibility candidate in runner checkout only
+        if: matrix.label == 'candidate-fix'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/gles/gles1_on_gl2.rs")
+          s = p.read_text()
+          old = "    if offset != image_size {"
+          assert s.count(old) == 1
+          s = s.replace(old, """    // Accept the old word-rounded tail only for a single PALETTE8 image.
+              let legacy_padded_size = if !format.index_is_nibble && level == 0 && width > 0 && height > 0 {
+                  offset.checked_add((4 - (offset - palette_size) % 4) % 4)
+              } else {
+                  None
+              };
+              if offset != image_size && legacy_padded_size != Some(image_size) {""")
+          p.write_text(s)
+          PY
+      - name: Assert native pixel upload vs rejected upload
+        env:
+          EXPECTED: ${{ matrix.label }}
+        run: |
+          set -euo pipefail
+          TEST=gles::gles1_on_gl2::legacy_padded_palette_605_review::previously_rendered_word_padded_palette8_keeps_its_pixel
+          if cargo test --locked --lib "$TEST" -- --exact --nocapture > "$RUNNER_TEMP/padded.log" 2>&1; then
+            tail -n 50 "$RUNNER_TEMP/padded.log"
+            test "$EXPECTED" != aggregate-regression
+            grep -aF 'native_upload_error=0x0 submitted_pixel=[12, 8b, 23, ff]' "$RUNNER_TEMP/padded.log"
+            grep -aF 'test result: ok. 1 passed; 0 failed' "$RUNNER_TEMP/padded.log"
+          else
+            tail -n 100 "$RUNNER_TEMP/padded.log"
+            test "$EXPECTED" = aggregate-regression
+            grep -aF 'native_upload_error=0x501 submitted_pixel=[00, 00, 00, 00]' "$RUNNER_TEMP/padded.log"
+            grep -aF 'test result: FAILED. 0 passed; 1 failed' "$RUNNER_TEMP/padded.log"
+          fi
