@@ -74,6 +74,7 @@ int test_CFBitVector_operations(void);
 @interface NSRunLoop : NSObject
 + (instancetype)mainRunLoop;
 - (BOOL)runMode:(id)mode beforeDate:(id)limitDate;
+- (void)runUntilDate:(id)limitDate;
 @end
 
 @interface NSDate : NSObject
@@ -121,8 +122,7 @@ extern NSString *const NSDefaultRunLoopMode;
 }
 @end
 
-// https://developer.apple.com/documentation/avfoundation/avplayeritem/status-swift.property
-int test_AVPlayerItem_preparation(void) {
+static int write_test_pcm_wave(char *path, size_t capacity, const char *name) {
   // Two mono 16-bit PCM frames at 8 kHz.
   static const uint8_t wav[] = {
       'R', 'I', 'F', 'F', 40, 0, 0, 0, 'W', 'A', 'V', 'E',
@@ -130,12 +130,11 @@ int test_AVPlayerItem_preparation(void) {
       0x40, 0x1f, 0, 0, 0x80, 0x3e, 0, 0, 2, 0, 16, 0,
       'd', 'a', 't', 'a', 4, 0, 0, 0, 0, 0, 0, 0,
   };
-  char path[1024];
   const char *tmpdir = getenv("TMPDIR");
   if (!tmpdir)
     return -1;
-  const int length = snprintf(path, sizeof(path), "%s/player-item-status.wav", tmpdir);
-  if (length < 0 || (size_t)length >= sizeof(path))
+  const int length = snprintf(path, capacity, "%s/%s", tmpdir, name);
+  if (length < 0 || (size_t)length >= capacity)
     return -1;
   FILE *file = fopen(path, "wb");
   if (!file)
@@ -147,6 +146,14 @@ int test_AVPlayerItem_preparation(void) {
     return -3;
   }
 
+  return 0;
+}
+
+// https://developer.apple.com/documentation/avfoundation/avplayeritem/status-swift.property
+int test_AVPlayerItem_preparation(void) {
+  char path[1024];
+  int result = write_test_pcm_wave(path, sizeof(path), "player-item-status.wav");
+  if (result) return result;
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSString *filename = [NSString stringWithUTF8String:path];
   NSURL *url = [NSURL fileURLWithPath:filename];
@@ -155,7 +162,6 @@ int test_AVPlayerItem_preparation(void) {
   const NSUInteger initialAndNew = (1 << 2) | (1 << 0);
   [item addObserver:observer forKeyPath:@"status" options:initialAndNew context:NULL];
   AVPlayer *player = [[AVPlayer alloc] initWithPlayerItem:item];
-  int result = 0;
   if ([item status] != 0 || observer->changes != 1 ||
       observer->lastStatus != 0 || !observer->matchingChangeValue)
     result = -4;
@@ -359,6 +365,86 @@ int test_UITextField_return_in_alert(void) {
   [delegate release];
   [pool drain];
   return result;
+}
+
+@interface UILabel (LegacyTextTest)
+- (NSString *)text;
+@end
+
+@interface UITableViewCell : UIView
+- (id)initWithStyle:(NSInteger)style reuseIdentifier:(NSString *)identifier;
+- (NSString *)text;
+- (void)setText:(NSString *)text;
+- (UILabel *)textLabel;
+@end
+
+// Cover the deprecated UITableViewCell selector reported missing in #427.
+static int test_UITableViewCell_legacy_text(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UITableViewCell *cell =
+      [[UITableViewCell alloc] initWithStyle:0 reuseIdentifier:nil];
+  [cell setText:@"Legacy text"];
+  UILabel *label = [cell textLabel];
+  int result = 0;
+  if (![[cell text] isEqualToString:@"Legacy text"] ||
+      ![[label text] isEqualToString:@"Legacy text"])
+    result = -1;
+  [label setText:@"Label text"];
+  if (result == 0 && ![[cell text] isEqualToString:@"Label text"])
+    result = -2;
+  [cell release];
+  [pool drain];
+  return result;
+}
+
+typedef struct CGFunction *CGFunctionRef;
+typedef struct {
+  unsigned int version;
+  void (*evaluate)(void *, const CGFloat *, CGFloat *);
+  void (*releaseInfo)(void *);
+} CGFunctionCallbacks;
+
+extern CGFunctionRef CGFunctionCreate(void *info, size_t domainDimension,
+                                      const CGFloat *domain,
+                                      size_t rangeDimension,
+                                      const CGFloat *range,
+                                      const CGFunctionCallbacks *callbacks);
+extern CGFunctionRef CGFunctionRetain(CGFunctionRef function);
+extern void CGFunctionRelease(CGFunctionRef function);
+
+// The constructor requires an evaluator. This test has no shading consumer,
+// so it only exercises the constructor and the lifetime of its context.
+static void cg_function_test_evaluate(void *info, const CGFloat *in,
+                                      CGFloat *out) {
+  (void)info;
+  out[0] = in[0];
+}
+
+static void cg_function_test_release(void *info) {
+  ++*(int *)info;
+}
+
+// https://developer.apple.com/documentation/coregraphics/cgfunction
+static int test_CGFunctionCreate_lifetime(void) {
+  int released = 0;
+  const CGFloat domain[] = {0, 1};
+  const CGFloat range[] = {0, 1};
+  const CGFunctionCallbacks callbacks = {
+      0, cg_function_test_evaluate, cg_function_test_release};
+  CGFunctionRef function =
+      CGFunctionCreate(&released, 1, domain, 1, range, &callbacks);
+  if (!function)
+    return -1;
+  CGFunctionRef retained = CGFunctionRetain(function);
+  if (retained != function || released != 0) {
+    CGFunctionRelease(function);
+    return -2;
+  }
+  CGFunctionRelease(retained);
+  if (released != 0)
+    return -3;
+  CGFunctionRelease(function);
+  return released == 1 ? 0 : -4;
 }
 
 @interface NibTopLevelProbe : NSObject
@@ -873,6 +959,54 @@ static int test_NSNetServices_error_keys(void) {
 - (void)setObject:(id)object forKey:(id)key;
 @end
 
+@interface NSDictionary (DictionaryCopyItemsTest)
+- (instancetype)initWithDictionary:(NSDictionary *)other copyItems:(BOOL)flag;
+@end
+
+// https://developer.apple.com/documentation/foundation/nsdictionary/init(dictionary:copyitems:)
+static int test_dictionary_copy_items(void) {
+  NSMutableArray *nested = [[NSMutableArray alloc] init];
+  [nested addObject:@"initial"];
+  NSMutableArray *value = [[NSMutableArray alloc] init];
+  [value addObject:nested];
+  NSMutableDictionary *source = [[NSMutableDictionary alloc] init];
+  [source setObject:value forKey:@"value"];
+
+  NSDictionary *shallow =
+      [[NSDictionary alloc] initWithDictionary:source copyItems:NO];
+  NSDictionary *copied =
+      [[NSDictionary alloc] initWithDictionary:source copyItems:YES];
+  NSMutableDictionary *mutable =
+      [[NSMutableDictionary alloc] initWithDictionary:source copyItems:YES];
+  [source release];
+  [value addObject:@"added"];
+  [nested addObject:@"still shared"];
+
+  NSArray *shallowValue = [shallow objectForKey:@"value"];
+  NSArray *copiedValue = [copied objectForKey:@"value"];
+  NSArray *mutableValue = [mutable objectForKey:@"value"];
+  [mutable setObject:@"added to result" forKey:@"extra"];
+
+  int result = 0;
+  if (!shallow || shallowValue != value || [shallowValue count] != 2)
+    result = -1;
+  else if (!copied || copiedValue == value || [copiedValue count] != 1 ||
+           [copiedValue objectAtIndex:0] != nested || [nested count] != 2)
+    result = -2;
+  else if (!mutable || mutableValue == value || [mutableValue count] != 1 ||
+           [mutableValue objectAtIndex:0] != nested ||
+           ![[mutable objectForKey:@"extra"] isEqual:@"added to result"] ||
+           [copied objectForKey:@"extra"] != nil)
+    result = -3;
+
+  [mutable release];
+  [copied release];
+  [shallow release];
+  [value release];
+  [nested release];
+  return result;
+}
+
 // https://github.com/apple-oss-distributions/objc4/blob/fb265098298302243cd7eeaa1f63f0ba7786dd9a/runtime/NSObject.mm
 static int test_dictionary_class_keys(void) {
   Class key = [NetServiceErrorProbe class];
@@ -892,6 +1026,217 @@ static int test_dictionary_class_keys(void) {
                [[dictionary objectForKey:(id)other] isEqual:@"second"];
   [dictionary release];
   return found ? 0 : -2;
+}
+
+@interface NSDictionary (SubclassAllocationTest)
++ (instancetype)dictionaryWithObjectsAndKeys:(id)firstObject, ...;
+- (instancetype)initWithDictionary:(NSDictionary *)other;
+- (instancetype)initWithDictionary:(NSDictionary *)other copyItems:(BOOL)flag;
+- (instancetype)initWithObjects:(NSArray *)objects forKeys:(NSArray *)keys;
+- (instancetype)initWithObjectsAndKeys:(id)firstObject, ...;
+- (NSArray *)allKeys;
+- (id)keyEnumerator;
+@end
+
+@interface DictionarySubclassProbe : NSDictionary {
+  NSDictionary *backing;
+}
+- (id)initWithBackingDictionary:(NSDictionary *)dictionary;
+@end
+
+@implementation DictionarySubclassProbe
+- (id)initWithObjects:(const id [])objects
+              forKeys:(const id [])keys
+                count:(NSUInteger)count {
+  NSDictionary *entries =
+      [NSDictionary dictionaryWithObjects:objects forKeys:keys count:count];
+  return [self initWithBackingDictionary:entries];
+}
+- (id)initWithBackingDictionary:(NSDictionary *)dictionary {
+  self = [super init];
+  if (self)
+    backing = [dictionary retain];
+  return self;
+}
+- (NSUInteger)count { return [backing count]; }
+- (id)objectForKey:(id)key { return [backing objectForKey:key]; }
+- (id)keyEnumerator { return [backing keyEnumerator]; }
+- (void)dealloc {
+  [backing release];
+  [super dealloc];
+}
+@end
+
+@interface NSMutableDictionary (SubclassAllocationTest)
+- (void)removeObjectForKey:(id)key;
+@end
+
+@interface MutableDictionarySubclassProbe : NSMutableDictionary {
+  NSMutableDictionary *backing;
+}
+- (id)initWithBackingDictionary:(NSDictionary *)dictionary;
+@end
+
+@implementation MutableDictionarySubclassProbe
+- (id)initWithObjects:(const id [])objects
+              forKeys:(const id [])keys
+                count:(NSUInteger)count {
+  NSDictionary *entries =
+      [NSDictionary dictionaryWithObjects:objects forKeys:keys count:count];
+  return [self initWithBackingDictionary:entries];
+}
+- (id)initWithBackingDictionary:(NSDictionary *)dictionary {
+  self = [super init];
+  if (self)
+    backing = [dictionary mutableCopy];
+  return self;
+}
+- (NSUInteger)count { return [backing count]; }
+- (id)objectForKey:(id)key { return [backing objectForKey:key]; }
+- (id)keyEnumerator { return [backing keyEnumerator]; }
+- (void)setObject:(id)object forKey:(id)key {
+  [backing setObject:object forKey:key];
+}
+- (void)removeObjectForKey:(id)key { [backing removeObjectForKey:key]; }
+- (void)dealloc {
+  [backing release];
+  [super dealloc];
+}
+@end
+
+static int test_dictionary_subclass_allocation(void) {
+  DictionarySubclassProbe *reader = [DictionarySubclassProbe alloc];
+  MutableDictionarySubclassProbe *writer = [MutableDictionarySubclassProbe alloc];
+  if ([reader class] != [DictionarySubclassProbe class] ||
+      [writer class] != [MutableDictionarySubclassProbe class]) {
+    [reader release];
+    [writer release];
+    return -1;
+  }
+
+  NSDictionary *source =
+      [NSDictionary dictionaryWithObjectsAndKeys:@"initial", @"key", nil];
+  reader = [reader initWithBackingDictionary:source];
+  writer = [writer initWithBackingDictionary:source];
+  [writer setObject:@"added" forKey:@"extra"];
+  [writer removeObjectForKey:@"key"];
+  BOOL ok = [reader count] == 1 &&
+            [[reader objectForKey:@"key"] isEqual:@"initial"] &&
+            [writer count] == 1 && [writer objectForKey:@"key"] == nil &&
+            [[writer objectForKey:@"extra"] isEqual:@"added"];
+  [reader release];
+  [writer release];
+  return ok ? 0 : -2;
+}
+
+// Exercise the public initializers, not the probe's custom wrapper shortcut.
+static int test_dictionary_subclass_inherited_initializers(void) {
+  NSMutableArray *nested = [[NSMutableArray alloc] init];
+  NSMutableArray *value = [[NSMutableArray alloc] init];
+  [value addObject:nested];
+  NSDictionary *source = @{@"value": value};
+
+  DictionarySubclassProbe *reader =
+      [[DictionarySubclassProbe alloc] initWithDictionary:source];
+  MutableDictionarySubclassProbe *writer =
+      [[MutableDictionarySubclassProbe alloc] initWithDictionary:reader
+                                                        copyItems:YES];
+  NSDictionary *concrete = [[NSDictionary alloc] initWithDictionary:reader];
+  DictionarySubclassProbe *empty =
+      [[DictionarySubclassProbe alloc] initWithDictionary:nil];
+  [value addObject:@"added"];
+  [nested addObject:@"shared one level down"];
+  [writer setObject:@"independent" forKey:@"extra"];
+
+  NSArray *readValue = [reader objectForKey:@"value"];
+  NSArray *writtenValue = [writer objectForKey:@"value"];
+  int result = 0;
+  if ([reader class] != [DictionarySubclassProbe class] ||
+      readValue != value || [readValue count] != 2)
+    result = -1;
+  else if ([writer class] != [MutableDictionarySubclassProbe class] ||
+           !writtenValue || writtenValue == value || [writtenValue count] != 1 ||
+           [writtenValue objectAtIndex:0] != nested ||
+           [reader objectForKey:@"extra"] != nil)
+    result = -2;
+  else if ([concrete objectForKey:@"value"] != value ||
+           [empty class] != [DictionarySubclassProbe class] ||
+           [empty count] != 0)
+    result = -3;
+
+  [empty release];
+  [concrete release];
+  [writer release];
+  [reader release];
+  [value release];
+  [nested release];
+  return result;
+}
+
+static int test_dictionary_subclass_convenience_methods(void) {
+  NSMutableArray *keys = [[NSMutableArray alloc] init];
+  NSMutableArray *values = [[NSMutableArray alloc] init];
+  [keys addObject:@"entry"];
+  [values addObject:@"array input"];
+  DictionarySubclassProbe *fromArrays =
+      [[DictionarySubclassProbe alloc] initWithObjects:values forKeys:keys];
+  DictionarySubclassProbe *fromVarargs =
+      [[DictionarySubclassProbe alloc] initWithObjectsAndKeys:@"variadic input",
+                                                            @"entry", nil];
+  MutableDictionarySubclassProbe *fromFactory =
+      [MutableDictionarySubclassProbe dictionaryWithObjectsAndKeys:
+                                          @"factory input", @"entry", nil];
+  NSArray *enumerated = [fromFactory allKeys];
+  int result = 0;
+  if ([fromArrays class] != [DictionarySubclassProbe class] ||
+      ![[fromArrays objectForKey:@"entry"] isEqual:@"array input"])
+    result = -1;
+  else if ([fromVarargs class] != [DictionarySubclassProbe class] ||
+           ![[fromVarargs objectForKey:@"entry"] isEqual:@"variadic input"])
+    result = -2;
+  else if ([fromFactory class] != [MutableDictionarySubclassProbe class] ||
+           [fromFactory count] != 1 ||
+           ![[fromFactory objectForKey:@"entry"] isEqual:@"factory input"] ||
+           [enumerated count] != 1 ||
+           ![[enumerated objectAtIndex:0] isEqual:@"entry"])
+    result = -3;
+
+  [fromVarargs release];
+  [fromArrays release];
+  [values release];
+  [keys release];
+  return result;
+}
+
+static int test_dictionary_subclass_as_copied_value(void) {
+  NSMutableArray *nested = [[NSMutableArray alloc] init];
+  [nested addObject:@"shared"];
+  MutableDictionarySubclassProbe *value =
+      [[MutableDictionarySubclassProbe alloc] initWithObjectsAndKeys:
+                                                  nested, @"child", nil];
+  NSDictionary *source = @{@"value": value};
+  NSDictionary *outside =
+      [[NSDictionary alloc] initWithDictionary:source copyItems:YES];
+  NSDictionary *copied = [outside objectForKey:@"value"];
+  NSMutableDictionary *mutableCopy = [value mutableCopy];
+  [value setObject:@"only original" forKey:@"after"];
+  [mutableCopy setObject:@"only copy" forKey:@"extra"];
+  [nested addObject:@"still shared"];
+  int result = 0;
+  if (!outside || !copied || copied == value ||
+      [copied isKindOfClass:[NSMutableDictionary class]] ||
+      [copied objectForKey:@"after"] != nil ||
+      [copied objectForKey:@"child"] != nested || [nested count] != 2)
+    result = -1;
+  else if (![mutableCopy isKindOfClass:[NSMutableDictionary class]] ||
+           [mutableCopy objectForKey:@"child"] != nested ||
+           [value objectForKey:@"extra"] != nil)
+    result = -2;
+  [mutableCopy release];
+  [outside release];
+  [value release];
+  [nested release];
+  return result;
 }
 
 // A UIView subclass opts in to EAGL by overriding the backing-layer class.
@@ -1224,6 +1569,11 @@ static int perform_selector_on_main_thread_calls;
 @interface MPMoviePlayerController : NSObject
 - (instancetype)initWithContentURL:(NSURL *)url;
 - (NSInteger)playbackState;
+- (void)setShouldAutoplay:(BOOL)value;
+- (void)setContentURL:(NSURL *)url;
+- (void)prepareToPlay;
+- (BOOL)isPreparedToPlay;
+- (void)play;
 - (void)stop;
 - (UIView *)view;
 - (UIView *)backgroundView;
@@ -1245,7 +1595,11 @@ static int test_movie_view_ownership(void) {
 
 static int movie_finish_count;
 
-@interface MovieFinishProbe : NSObject
+@interface MovieFinishProbe : NSObject {
+@public
+  int expectedFinishReason;
+  BOOL unexpectedFinishReason;
+}
 - (void)finished:(NSNotification *)notification;
 @end
 
@@ -1254,7 +1608,8 @@ static int movie_finish_count;
   MPMoviePlayerController *player = [notification object];
   id reason = [[notification userInfo]
       objectForKey:@"MPMoviePlayerPlaybackDidFinishReasonUserInfoKey"];
-  if ([player playbackState] != 0 || ![reason isEqual:[NSNumber numberWithInt:0]])
+  unexpectedFinishReason = ![reason isEqual:[NSNumber numberWithInt:expectedFinishReason]];
+  if ([player playbackState] != 0 || unexpectedFinishReason)
     movie_finish_count = -100;
   if (++movie_finish_count == 1) [player stop];
 }
@@ -1280,6 +1635,72 @@ static int test_movie_stop_notification(void) {
   [player release];
   [pool drain];
   return movie_finish_count == 1 ? 0 : -1;
+}
+
+// Preparing audio-only content must not report that playback already ended.
+// https://developer.apple.com/documentation/mediaplayer/mpmediaplayback/preparetoplay()
+static int test_movie_prepare_without_autoplay(void) {
+  char path[1024];
+  int result = write_test_pcm_wave(path, sizeof(path), "movie-prepare.wav");
+  if (result) return result;
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  MPMoviePlayerController *player = [MPMoviePlayerController new];
+  MovieFinishProbe *probe = [MovieFinishProbe new];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  movie_finish_count = 0;
+  [center addObserver:probe selector:@selector(finished:)
+                 name:@"MPMoviePlayerPlaybackDidFinishNotification" object:player];
+  // Configure before assigning the URL: legacy mode starts loading on assignment.
+  [player setShouldAutoplay:NO];
+  [player setContentURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:path]]];
+  [player prepareToPlay];
+  NSRunLoop *loop = [NSRunLoop mainRunLoop];
+  [loop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.4]];
+  if (![player isPreparedToPlay] || [player playbackState] != 0 || movie_finish_count != 0)
+    result = -4;
+  if (!result) {
+    [player play];
+    [loop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.4]];
+    if (movie_finish_count != 1 || [player playbackState] != 0)
+      result = -5;
+  }
+  [center removeObserver:probe];
+  [probe release];
+  [player release];
+  [pool drain];
+  unlink(path);
+  return result;
+}
+
+// https://developer.apple.com/documentation/mediaplayer/mpmovieplayerplaybackdidfinishnotification
+static int test_movie_play_preserves_missing_file_error(void) {
+  char path[1024];
+  int result = write_test_pcm_wave(path, sizeof(path), "movie-missing.wav");
+  if (result) return result;
+  if (unlink(path) != 0) return -6;
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  MPMoviePlayerController *player = [MPMoviePlayerController new];
+  MovieFinishProbe *probe = [MovieFinishProbe new];
+  probe->expectedFinishReason = 1; // MPMovieFinishReasonPlaybackError.
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  movie_finish_count = 0;
+  [center addObserver:probe selector:@selector(finished:)
+                 name:@"MPMoviePlayerPlaybackDidFinishNotification" object:player];
+  [player setShouldAutoplay:NO];
+  [player setContentURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:path]]];
+  [player prepareToPlay];
+  [player play];
+  BOOL stayedStopped = [player playbackState] == 0;
+  [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.4]];
+  if (probe->unexpectedFinishReason)
+    result = -4;
+  else if (movie_finish_count != 1 || !stayedStopped || [player playbackState] != 0)
+    result = -5;
+  [center removeObserver:probe];
+  [probe release];
+  [player release];
+  [pool drain];
+  return result;
 }
 
 static pthread_t playback_thread;
@@ -8942,6 +9363,7 @@ int test_CFRunLoopContainsTimer(void);
 int test_CFURLCreatePropertyFromResource(void);
 int test_stat_inode_identifies_file(void);
 int test_access_mode_bits_and_TMPDIR(void);
+int test_NSFileManager_legacy_file_system_attributes(void);
 int test_random_device_filesystem(void);
 int test_NSPredicate_predicateWithBlock(void);
 int test_NSString_longLongValue(void);
@@ -9248,6 +9670,8 @@ struct {
     FUNC_DEF(test_UIApplication_subclass_storage),
     FUNC_DEF(test_AVPlayerItem_preparation),
     FUNC_DEF(test_UITextField_return_in_alert),
+    FUNC_DEF(test_UITableViewCell_legacy_text),
+    FUNC_DEF(test_CGFunctionCreate_lifetime),
     FUNC_DEF(test_c_locale_codecs_and_collation),
     FUNC_DEF(test_time_format_buffer_limits),
     FUNC_DEF(test_wide_numeric_prefixes),
@@ -9295,8 +9719,13 @@ struct {
     FUNC_DEF(test_CFBitVector_operations),
     FUNC_DEF(test_UITextField_text_snapshot_and_selection),
     FUNC_DEF(test_CFTimeZone_notification_name),
+    FUNC_DEF(test_dictionary_subclass_allocation),
+    FUNC_DEF(test_dictionary_subclass_inherited_initializers),
+    FUNC_DEF(test_dictionary_subclass_convenience_methods),
+    FUNC_DEF(test_dictionary_subclass_as_copied_value),
     FUNC_DEF(test_NSNetServices_error_keys),
     FUNC_DEF(test_dictionary_class_keys),
+    FUNC_DEF(test_dictionary_copy_items),
     FUNC_DEF(test_cxa_finalize_callbacks),
     FUNC_DEF(test_CFUUIDCreateString_ownership),
     FUNC_DEF(test_aligned_heap_allocations),
@@ -9348,6 +9777,8 @@ struct {
     FUNC_DEF(test_main_thread_playback),
     FUNC_DEF(test_movie_view_ownership),
     FUNC_DEF(test_movie_stop_notification),
+    FUNC_DEF(test_movie_prepare_without_autoplay),
+    FUNC_DEF(test_movie_play_preserves_missing_file_error),
     FUNC_DEF(test_dispatch_main_queue_async),
     FUNC_DEF(test_dispatch_objc_ownership),
     FUNC_DEF(test_run_loop_block_modes),
@@ -9394,6 +9825,7 @@ struct {
     FUNC_DEF(test_stdio_descriptor_redirection),
     FUNC_DEF(test_pipe_blocking_read),
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
+    FUNC_DEF(test_NSFileManager_legacy_file_system_attributes),
     FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),
     FUNC_DEF(test_NSString_longLongValue),
@@ -9683,6 +10115,39 @@ static BOOL predicate_test_invoke(const struct PredicateTestBlock *block,
                                   id object, id bindings) {
   predicate_test_last_bindings = bindings;
   return object == block->expected;
+}
+
+// Both selectors describe the volume containing the supplied path, rather
+// than the attributes of the file or directory itself.
+@interface NSFileManager : NSObject
++ (instancetype)defaultManager;
+- (NSDictionary *)fileSystemAttributesAtPath:(NSString *)path;
+- (NSDictionary *)attributesOfFileSystemForPath:(NSString *)path
+                                          error:(id *)error;
+@end
+
+int test_NSFileManager_legacy_file_system_attributes(void) {
+  NSFileManager *manager = [NSFileManager defaultManager];
+  NSDictionary *legacy = [manager fileSystemAttributesAtPath:@"/"];
+  NSDictionary *modern = [manager attributesOfFileSystemForPath:@"/"
+                                                         error:NULL];
+  if (!legacy || !modern || ![legacy isEqualToDictionary:modern])
+    return -1;
+
+  CFNumberRef total_number =
+      (CFNumberRef)[legacy objectForKey:@"NSFileSystemSize"];
+  CFNumberRef free_number =
+      (CFNumberRef)[legacy objectForKey:@"NSFileSystemFreeSize"];
+  int64_t total = 0, free_bytes = 0;
+  if (!total_number || !free_number ||
+      !CFNumberGetValue(total_number, kCFNumberSInt64Type, &total) ||
+      !CFNumberGetValue(free_number, kCFNumberSInt64Type, &free_bytes) ||
+      total <= 0 || free_bytes < 0 || free_bytes > total)
+    return -2;
+
+  if ([manager fileSystemAttributesAtPath:nil] != nil)
+    return -3;
+  return 0;
 }
 
 int test_random_device_filesystem(void) {

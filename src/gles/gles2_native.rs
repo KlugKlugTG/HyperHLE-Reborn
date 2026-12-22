@@ -63,8 +63,69 @@ use super::gles_generic::{GLchar, GLES};
 use super::util::{try_decode_pvrtc, PalettedTextureFormat};
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
-use std::ffi::CStr;
+use std::ffi::{c_void, CStr};
 use std::marker::PhantomData;
+
+// Exact EXT entry points from the current driver. ANGLE_instanced_arrays
+// rejects some all-instanced attribute configurations that EXT permits.
+#[derive(Clone, Copy)]
+struct ExtInstancing {
+    draw_arrays: unsafe extern "system" fn(GLenum, GLint, GLsizei, GLsizei),
+    draw_elements: unsafe extern "system" fn(GLenum, GLsizei, GLenum, *const GLvoid, GLsizei),
+    divisor: unsafe extern "system" fn(GLuint, GLuint),
+}
+
+impl ExtInstancing {
+    /// The loader supplies GL addresses for the current native context,
+    /// with the platform GL ABI for the exact named entry points.
+    unsafe fn load(
+        advertised: bool,
+        native_vao: bool,
+        uint_elements: bool,
+        mut get_proc_address: impl FnMut(&'static str) -> *const c_void,
+    ) -> Option<Self> {
+        // A divisor is VAO state. The software OES VAO fallback does not
+        // save or restore it, so do not expose EXT with that fallback.
+        // The guest also advertises OES_element_index_uint, which makes UINT
+        // indices legal under EXT_instanced_arrays. Require real support.
+        if !advertised || !native_vao || !uint_elements {
+            return None;
+        }
+        let draw_arrays = get_proc_address("glDrawArraysInstancedEXT");
+        let draw_elements = get_proc_address("glDrawElementsInstancedEXT");
+        let divisor = get_proc_address("glVertexAttribDivisorEXT");
+        // Some WGL loaders return small integer or -1 sentinels for
+        // unavailable functions rather than a null pointer.
+        if [draw_arrays, draw_elements, divisor]
+            .into_iter()
+            .any(|ptr| matches!(ptr as usize, 0..=3 | usize::MAX))
+        {
+            return None;
+        }
+        Some(Self {
+            draw_arrays: std::mem::transmute::<*const c_void, _>(draw_arrays),
+            draw_elements: std::mem::transmute::<*const c_void, _>(draw_elements),
+            divisor: std::mem::transmute::<*const c_void, _>(divisor),
+        })
+    }
+}
+
+fn vao_entry_points_loaded() -> bool {
+    gles2::BindVertexArrayOES::is_loaded()
+        && gles2::GenVertexArraysOES::is_loaded()
+        && gles2::DeleteVertexArraysOES::is_loaded()
+}
+
+unsafe fn load_ext_instancing(
+    loader: impl FnMut(&'static str) -> *const c_void,
+) -> Option<ExtInstancing> {
+    ExtInstancing::load(
+        has_extension("GL_EXT_instanced_arrays"),
+        has_extension("GL_OES_vertex_array_object") && vao_entry_points_loaded(),
+        has_extension("GL_OES_element_index_uint"),
+        loader,
+    )
+}
 
 pub struct GLES2NativeContext {
     gl_ctx: GLContext,
@@ -92,6 +153,7 @@ pub struct GLES2NativeContext {
     map_buffer_range_supported: bool,
     native_es3: bool,
     multisample_api: MultisampleApi,
+    ext_instancing: Option<ExtInstancing>,
     multisample_error: Rc<Cell<GLenum>>,
 }
 
@@ -113,6 +175,7 @@ impl GLESContext for GLES2NativeContext {
             map_buffer_range_supported: false,
             native_es3: false,
             multisample_api: MultisampleApi::Unsupported,
+            ext_instancing: None,
             multisample_error: Rc::default(),
         })
     }
@@ -132,6 +195,7 @@ impl GLESContext for GLES2NativeContext {
                 map_buffer_range_supported: self.map_buffer_range_supported,
                 native_es3: self.native_es3,
                 multisample_api: self.multisample_api,
+                ext_instancing: self.ext_instancing,
                 multisample_error: self.multisample_error.clone(),
                 map_buffer_stagings: Vec::new(),
             });
@@ -158,6 +222,8 @@ impl GLESContext for GLES2NativeContext {
                 && unsafe { has_extension("GL_EXT_discard_framebuffer") };
             self.map_buffer_range_supported = unsafe { detect_map_buffer_range_support() };
             self.native_es3 = unsafe { detect_native_es3() };
+            self.ext_instancing =
+                unsafe { load_ext_instancing(|name| window.gl_get_proc_address(name)) };
             self.multisample_api = unsafe { detect_multisample_api(self.native_es3) };
             self.pvrtc_native_checked = true;
         }
@@ -171,6 +237,7 @@ impl GLESContext for GLES2NativeContext {
             map_buffer_range_supported: self.map_buffer_range_supported,
             native_es3: self.native_es3,
             multisample_api: self.multisample_api,
+            ext_instancing: self.ext_instancing,
             multisample_error: self.multisample_error.clone(),
             map_buffer_stagings: Vec::new(),
         })
@@ -192,6 +259,7 @@ impl GLESContext for GLES2NativeContext {
                 map_buffer_range_supported: self.map_buffer_range_supported,
                 native_es3: self.native_es3,
                 multisample_api: self.multisample_api,
+                ext_instancing: self.ext_instancing,
                 multisample_error: self.multisample_error.clone(),
                 map_buffer_stagings: Vec::new(),
             });
@@ -213,6 +281,7 @@ impl GLESContext for GLES2NativeContext {
                 && has_extension("GL_EXT_discard_framebuffer");
             self.map_buffer_range_supported = detect_map_buffer_range_support();
             self.native_es3 = detect_native_es3();
+            self.ext_instancing = load_ext_instancing(&mut *loader_fn);
             self.multisample_api = detect_multisample_api(self.native_es3);
             self.pvrtc_native_checked = true;
         }
@@ -226,6 +295,7 @@ impl GLESContext for GLES2NativeContext {
             map_buffer_range_supported: self.map_buffer_range_supported,
             native_es3: self.native_es3,
             multisample_api: self.multisample_api,
+            ext_instancing: self.ext_instancing,
             multisample_error: self.multisample_error.clone(),
             map_buffer_stagings: Vec::new(),
         })
@@ -716,6 +786,7 @@ pub struct GLES2Native<'gl_ctx> {
     map_buffer_range_supported: bool,
     native_es3: bool,
     multisample_api: MultisampleApi,
+    ext_instancing: Option<ExtInstancing>,
     multisample_error: Rc<Cell<GLenum>>,
     /// CPU staging buffers for the `glMapBufferOES` fallback (see below).
     ///
@@ -1966,11 +2037,44 @@ impl GLES for GLES2Native<'_> {
         gles2::GetVertexAttribPointerv(index, pname, pointer)
     }
 
+    fn supports_instanced_arrays_ext(&self) -> bool {
+        self.ext_instancing.is_some()
+    }
+
+    unsafe fn DrawArraysInstancedEXT(
+        &mut self,
+        mode: GLenum,
+        first: GLint,
+        count: GLsizei,
+        instances: GLsizei,
+    ) {
+        if let Some(ext) = self.ext_instancing {
+            (ext.draw_arrays)(mode, first, count, instances);
+        }
+    }
+
+    unsafe fn DrawElementsInstancedEXT(
+        &mut self,
+        mode: GLenum,
+        count: GLsizei,
+        ty: GLenum,
+        indices: *const GLvoid,
+        instances: GLsizei,
+    ) {
+        if let Some(ext) = self.ext_instancing {
+            (ext.draw_elements)(mode, count, ty, indices, instances);
+        }
+    }
+
+    unsafe fn VertexAttribDivisorEXT(&mut self, index: GLuint, divisor: GLuint) {
+        if let Some(ext) = self.ext_instancing {
+            (ext.divisor)(index, divisor);
+        }
+    }
+
     // Vertex array objects (GL_OES_vertex_array_object)
     fn supports_vao_oes(&self) -> bool {
-        gles2::BindVertexArrayOES::is_loaded()
-            && gles2::GenVertexArraysOES::is_loaded()
-            && gles2::DeleteVertexArraysOES::is_loaded()
+        vao_entry_points_loaded()
     }
     unsafe fn BindVertexArrayOES(&mut self, array: GLuint) {
         gles2::BindVertexArrayOES(array)
@@ -2172,4 +2276,121 @@ impl GLES for GLES2Native<'_> {
     }
 
     crate::impl_unsupported_gles1_methods!();
+}
+
+// No host GL functions or global loader state are touched by these tests.
+#[cfg(test)]
+mod instanced_arrays_ext_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static ARRAY_CALLS: AtomicUsize = AtomicUsize::new(0);
+    static ELEMENT_CALLS: AtomicUsize = AtomicUsize::new(0);
+    static DIVISOR_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+    unsafe extern "system" fn draw_arrays(
+        _: GLenum,
+        first: GLint,
+        count: GLsizei,
+        instances: GLsizei,
+    ) {
+        ARRAY_CALLS.store((first * 100 + count * 10 + instances) as usize, Ordering::Relaxed);
+    }
+
+    unsafe extern "system" fn draw_elements(
+        _: GLenum,
+        _: GLsizei,
+        _: GLenum,
+        indices: *const GLvoid,
+        instances: GLsizei,
+    ) {
+        ELEMENT_CALLS.store(indices as usize + instances as usize, Ordering::Relaxed);
+    }
+
+    unsafe extern "system" fn divisor(index: GLuint, value: GLuint) {
+        DIVISOR_CALLS.store((index * 10 + value) as usize, Ordering::Relaxed);
+    }
+
+    fn lookup(name: &str) -> *const c_void {
+        match name {
+            "glDrawArraysInstancedEXT" => draw_arrays as *const () as *const c_void,
+            "glDrawElementsInstancedEXT" => draw_elements as *const () as *const c_void,
+            "glVertexAttribDivisorEXT" => divisor as *const () as *const c_void,
+            _ => std::ptr::null(),
+        }
+    }
+
+    #[test]
+    fn native_ext_requires_advertisement_native_vao_uint_and_all_exact_procedures() {
+        unsafe {
+            assert!(ExtInstancing::load(false, true, true, lookup).is_none());
+            assert!(ExtInstancing::load(true, false, true, lookup).is_none());
+            assert!(ExtInstancing::load(true, true, false, lookup).is_none());
+            for missing in [
+                "glDrawArraysInstancedEXT",
+                "glDrawElementsInstancedEXT",
+                "glVertexAttribDivisorEXT",
+            ] {
+                let try_lookup = |name: &str| {
+                    if name == missing {
+                        std::ptr::null()
+                    } else {
+                        lookup(name)
+                    }
+                };
+                assert!(ExtInstancing::load(true, true, true, try_lookup).is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn native_ext_forwards_instance_counts_divisor_and_element_offset() {
+        unsafe {
+            let ext = ExtInstancing::load(true, true, true, lookup).unwrap();
+            let mut gles = GLES2Native {
+                _gl_lifetime: PhantomData,
+                pvrtc_native: false,
+                texture_lod_ext_supported: false,
+                shadow_samplers_ext_supported: false,
+                texture_3d_ext_supported: false,
+                discard_ext: false,
+                map_buffer_range_supported: false,
+                native_es3: false,
+                multisample_api: MultisampleApi::Unsupported,
+                ext_instancing: Some(ext),
+                multisample_error: Rc::default(),
+                map_buffer_stagings: Vec::new(),
+            };
+            assert!(gles.supports_instanced_arrays_ext());
+            gles.DrawArraysInstancedEXT(gles11::TRIANGLES, 2, 3, 4);
+            gles.DrawElementsInstancedEXT(
+                gles11::TRIANGLES,
+                6,
+                gles11::UNSIGNED_SHORT,
+                24usize as *const GLvoid,
+                3,
+            );
+            gles.VertexAttribDivisorEXT(7, 2);
+            assert_eq!(ARRAY_CALLS.load(Ordering::Relaxed), 234);
+            assert_eq!(ELEMENT_CALLS.load(Ordering::Relaxed), 27);
+            assert_eq!(DIVISOR_CALLS.load(Ordering::Relaxed), 72);
+
+            // The guest's advertisement and call gates use this same
+            // capability; even the backend cannot dispatch without it.
+            gles.ext_instancing = ExtInstancing::load(true, true, false, lookup);
+            assert!(!gles.supports_instanced_arrays_ext());
+            gles.DrawArraysInstancedEXT(gles11::TRIANGLES, 3, 3, 2);
+            gles.DrawElementsInstancedEXT(
+                gles11::TRIANGLES,
+                6,
+                0x1405, // GL_UNSIGNED_INT
+                std::ptr::null(),
+                3,
+            );
+            gles.VertexAttribDivisorEXT(8, 3);
+            assert_eq!(ARRAY_CALLS.load(Ordering::Relaxed), 234);
+            assert_eq!(ELEMENT_CALLS.load(Ordering::Relaxed), 27);
+            assert_eq!(DIVISOR_CALLS.load(Ordering::Relaxed), 72);
+        }
+    }
 }

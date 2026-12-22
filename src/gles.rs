@@ -1526,6 +1526,36 @@ impl<'a> GLES for LoggingGLES<'a> {
     unsafe fn UniformBlockBinding( &mut self, _program: GLuint, _uniformBlockIndex: GLuint, _uniformBlockBinding: GLuint, ) {
         self.inner.UniformBlockBinding(_program, _uniformBlockIndex, _uniformBlockBinding);
     }
+    fn supports_instanced_arrays_ext(&self) -> bool {
+        self.inner.supports_instanced_arrays_ext()
+    }
+
+    unsafe fn DrawArraysInstancedEXT(
+        &mut self,
+        mode: GLenum,
+        first: GLint,
+        count: GLsizei,
+        instances: GLsizei,
+    ) {
+        self.inner.DrawArraysInstancedEXT(mode, first, count, instances)
+    }
+
+    unsafe fn DrawElementsInstancedEXT(
+        &mut self,
+        mode: GLenum,
+        count: GLsizei,
+        ty: GLenum,
+        indices: *const GLvoid,
+        instances: GLsizei,
+    ) {
+        self.inner
+            .DrawElementsInstancedEXT(mode, count, ty, indices, instances)
+    }
+
+    unsafe fn VertexAttribDivisorEXT(&mut self, index: GLuint, divisor: GLuint) {
+        self.inner.VertexAttribDivisorEXT(index, divisor)
+    }
+
     unsafe fn DrawArraysInstanced( &mut self, _mode: GLenum, _first: GLint, _count: GLsizei, _instanceCount: GLsizei, ) {
         self.inner.DrawArraysInstanced(_mode, _first, _count, _instanceCount);
     }

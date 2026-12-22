@@ -3057,6 +3057,33 @@ pub trait GLES {
         );
     }
 
+    /// Exact native ES2 EXT_instanced_arrays support, including VAO state.
+    /// This does not imply the separate EXT_draw_instanced GLSL extension.
+    fn supports_instanced_arrays_ext(&self) -> bool {
+        false
+    }
+
+    unsafe fn DrawArraysInstancedEXT(
+        &mut self,
+        _mode: GLenum,
+        _first: GLint,
+        _count: GLsizei,
+        _instances: GLsizei,
+    ) {
+    }
+
+    unsafe fn DrawElementsInstancedEXT(
+        &mut self,
+        _mode: GLenum,
+        _count: GLsizei,
+        _ty: GLenum,
+        _indices: *const GLvoid,
+        _instances: GLsizei,
+    ) {
+    }
+
+    unsafe fn VertexAttribDivisorEXT(&mut self, _index: GLuint, _divisor: GLuint) {}
+
     // -- Instanced rendering --
     unsafe fn DrawArraysInstanced(
         &mut self,

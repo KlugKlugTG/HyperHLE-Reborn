@@ -1,0 +1,30 @@
+name: Strict compatibility evidence tests
+
+on:
+  push:
+    branches: [ci/strict-release-evidence]
+    paths:
+      - '.github/workflows/strict-release-evidence.yml'
+      - 'dev-scripts/compatibility/playable_release_gate.py'
+      - 'dev-scripts/compatibility/test_playable_release_gate.py'
+      - 'dev-scripts/compatibility/PLAYABLE_GATE.md'
+  pull_request:
+    paths:
+      - '.github/workflows/strict-release-evidence.yml'
+      - 'dev-scripts/compatibility/playable_release_gate.py'
+      - 'dev-scripts/compatibility/test_playable_release_gate.py'
+      - 'dev-scripts/compatibility/PLAYABLE_GATE.md'
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-release-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run the strict gate CLI with synthetic evidence
+        run: python3 dev-scripts/compatibility/test_playable_release_gate.py -v

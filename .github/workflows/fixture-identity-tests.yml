@@ -1,0 +1,28 @@
+name: Compatibility fixture identity tests
+
+on:
+  push:
+    branches: [ci/fixture-identity-validation]
+    paths:
+      - .github/workflows/fixture-identity-tests.yml
+      - dev-scripts/compatibility/fixture_identity.py
+      - dev-scripts/compatibility/test_fixture_identity.py
+  pull_request:
+    paths:
+      - .github/workflows/fixture-identity-tests.yml
+      - dev-scripts/compatibility/fixture_identity.py
+      - dev-scripts/compatibility/test_fixture_identity.py
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-ipa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test synthetic fixture identification
+        run: python3 dev-scripts/compatibility/test_fixture_identity.py -v

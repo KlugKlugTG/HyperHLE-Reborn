@@ -225,6 +225,48 @@ impl Font {
         Scale::uniform(font_size * height_per_em)
     }
 
+    /// Cap height in design units: OS/2 sCapHeight or the top of the H glyph.
+    pub(crate) fn design_cap_height(&self) -> f32 {
+        self.design_letter_height(88, 'H')
+    }
+
+    /// X-height in design units: OS/2 sxHeight or the top of the x glyph.
+    pub(crate) fn design_x_height(&self) -> f32 {
+        self.design_letter_height(86, 'x')
+    }
+
+    fn design_letter_height(&self, offset: usize, letter: char) -> f32 {
+        // Both fields were introduced in version 2 of the OS/2 table.
+        // https://learn.microsoft.com/en-us/typography/opentype/spec/os2
+        if let Some(table) = self.table_data(u32::from_be_bytes(*b"OS/2")) {
+            if let (Some(version), Some(value)) = (table.get(..2), table.get(offset..offset + 2)) {
+                let version = u16::from_be_bytes([version[0], version[1]]);
+                let height = i16::from_be_bytes([value[0], value[1]]);
+                if version >= 2 && height > 0 {
+                    return f32::from(height);
+                }
+            }
+        }
+
+        let glyph = self.glyph_id_for_unicode(letter);
+        if glyph == GlyphId(0) {
+            return 0.0;
+        }
+        let (_, y, _, height) = self.glyph_bbox(glyph);
+        y + height
+    }
+
+    /// Signed underline position in design units, relative to the baseline.
+    /// https://developer.apple.com/fonts/TrueType-Reference-Manual/RM06/Chap6post.html
+    pub(crate) fn design_underline_position(&self) -> f32 {
+        self.table_data(u32::from_be_bytes(*b"post"))
+            .and_then(|table| {
+                let bytes = table.get(8..10)?;
+                Some(f32::from(i16::from_be_bytes([bytes[0], bytes[1]])))
+            })
+            .unwrap_or(0.0)
+    }
+
     /// Returns the ascent, descent and line gap in design units.
     pub fn design_v_metrics(&self) -> (f32, f32, f32) {
         let v_metrics = self.rt().v_metrics_unscaled();

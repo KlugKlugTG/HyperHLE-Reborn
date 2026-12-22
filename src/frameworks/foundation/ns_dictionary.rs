@@ -25,7 +25,7 @@ use crate::frameworks::foundation::ns_file_manager::{
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::GuestPath;
 use crate::libc::stdlib::qsort::qsort_generic;
-use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, Ptr, SafeRead};
+use crate::mem::{guest_size_of, ConstPtr, ConstVoidPtr, MutPtr, Ptr, SafeRead};
 use crate::objc::{
     autorelease, id, msg, msg_class, msg_send, nil, objc_classes, release, retain,
     todo_objc_setter, Class, ClassExports, HostObject, NSZonePtr, SEL,
@@ -284,27 +284,19 @@ impl CFDictionaryHostObject {
     }
 }
 
-/// Helper to enable sharing `dictionaryWithObjectsAndKeys:` and
-/// `initWithObjectsAndKeys:`' implementations without vararg passthrough.
-pub fn init_with_objects_and_keys(
+/// Visit (value, key) varargs without reading past the nil object terminator.
+fn visit_dictionary_varargs(
     env: &mut Environment,
-    this: id,
     first_object: id,
     mut va_args: VaList,
-) -> id {
-    // Spec (Apple docs): the list is `(object1, key1, object2, key2, ...)`,
-    // terminated by a nil OBJECT. A nil first object therefore means an empty
-    // dictionary, and we must NOT read any further varargs (reading past the
-    // terminator yields garbage).
-    let mut host_object = <DictionaryHostObject as Default>::default();
+    mut visit: impl FnMut(&mut Environment, id, id),
+) {
     if first_object == nil {
-        *env.objc.borrow_mut(this) = host_object;
-        return this;
+        return;
     }
     let first_key: id = va_args.next(env);
-    // Spec: `dictionaryWithObjectsAndKeys:` should @throw if a key is nil.
-    // Instead of discarding the whole dictionary (which loses valid pairs
-    // that follow), skip the nil-keyed pair and keep parsing the rest.
+    // Apple raises for a nil key. Keep the existing emulator's policy of
+    // skipping a nil first key and truncating at a later nil key.
     if first_key == nil {
         log!(
             "Warning: dictionaryWithObjectsAndKeys:/initWithObjectsAndKeys: \
@@ -312,7 +304,7 @@ pub fn init_with_objects_and_keys(
             first_object
         );
     } else {
-        host_object.insert(env, first_key, first_object, /* copy_key: */ true);
+        visit(env, first_key, first_object);
     }
 
     loop {
@@ -329,36 +321,77 @@ pub fn init_with_objects_and_keys(
             );
             break;
         }
-        host_object.insert(env, key, object, /* copy_key: */ true);
+        visit(env, key, object);
     }
+}
 
+/// Concrete cluster initialization keeps its direct storage path.
+pub fn init_with_objects_and_keys(
+    env: &mut Environment,
+    this: id,
+    first_object: id,
+    va_args: VaList,
+) -> id {
+    let mut host_object = DictionaryHostObject::default();
+    visit_dictionary_varargs(env, first_object, va_args, |env, key, object| {
+        host_object.insert(env, key, object, /* copy_key: */ true);
+    });
     *env.objc.borrow_mut(this) = host_object;
-
     this
 }
 
 /// Helper function to share `initWithDictionary:` implementations
 fn init_with_dictionary_common(env: &mut Environment, this: id, other_dict: id) -> id {
-    // Apple's `-[NSDictionary initWithDictionary:nil]` returns an empty
-    // dictionary instead of crashing. Guard against guest code calling us
-    // with `nil` (or a non-dictionary object that has no host record)
-    // before we try to swap host objects, so we don't have to rely on the
-    // objc phantom-fallback path producing a valid empty `HashMap`.
-    if other_dict == nil {
-        *env.objc.borrow_mut(this) = <DictionaryHostObject as Default>::default();
-        return this;
-    }
-
-    let other_host_object: DictionaryHostObject = std::mem::take(env.objc.borrow_mut(other_dict));
-    let mut host_object = <DictionaryHostObject as Default>::default();
-
-    for key in other_host_object.iter_keys() {
-        let object = other_host_object.lookup(env, key);
+    // A custom subclass may keep its entries outside DictionaryHostObject.
+    let entries = snapshot_dictionary_entries(env, other_dict, false)
+        .expect("a shallow dictionary snapshot never copies values");
+    let mut host_object = DictionaryHostObject::default();
+    for &(key, object) in &entries {
         host_object.insert(env, key, object, /* copy_key: */ true);
     }
+    let mut previous = std::mem::replace(env.objc.borrow_mut(this), host_object);
+    previous.release(env);
+    release_dictionary_entries(env, entries);
+    this
+}
 
-    *env.objc.borrow_mut(this) = host_object;
-    *env.objc.borrow_mut(other_dict) = other_host_object;
+// Copy only the values immediately in the source dictionary. Existing key
+// insertion semantics still copy keys in either mode.
+// https://developer.apple.com/documentation/foundation/nsdictionary/init(dictionary:copyitems:)
+fn init_with_dictionary_copy_items(
+    env: &mut Environment,
+    this: id,
+    source: id,
+    copy_items: bool,
+) -> id {
+    let enumerator: id = msg![env; source keyEnumerator];
+    let mut result = DictionaryHostObject::default();
+    loop {
+        let key: id = msg![env; enumerator nextObject];
+        if key == nil {
+            break;
+        }
+        let value: id = msg![env; source objectForKey:key];
+        if value == nil {
+            continue;
+        }
+        let item: id = if copy_items {
+            msg![env; value copy]
+        } else {
+            value
+        };
+        if item == nil {
+            result.release(env);
+            release(env, this);
+            return nil;
+        }
+        result.insert(env, key, item, /* copy_key: */ true);
+        if copy_items {
+            release(env, item);
+        }
+    }
+    let mut previous = std::mem::replace(env.objc.borrow_mut(this), result);
+    previous.release(env);
     this
 }
 
@@ -439,6 +472,165 @@ fn all_keys_common(env: &mut Environment, this: id) -> id {
     autorelease(env, res)
 }
 
+// Only allocation through the public cluster classes selects a concrete
+// class. A subclass owns its own primitives and guest instance variables.
+// https://developer.apple.com/documentation/foundation/nsdictionary
+// https://developer.apple.com/documentation/foundation/nsmutabledictionary
+fn alloc_dictionary_subclass(env: &mut Environment, class: Class) -> id {
+    // Preserve host storage for the superclass init path without replacing
+    // the guest class or losing its ivars and Objective-C++ constructors.
+    let object = env.objc.alloc_object(
+        class,
+        Box::<DictionaryHostObject>::default(),
+        &mut env.mem,
+    );
+    super::ns_object::invoke_cxx_constructors(env, object)
+}
+
+// Snapshot via the public primitives, holding all entries alive across
+// guest initializer calls. The designated initializer implements key copying.
+// https://developer.apple.com/documentation/foundation/nsdictionary/init(dictionary:copyitems:)
+fn snapshot_dictionary_entries(
+    env: &mut Environment,
+    source: id,
+    copy_items: bool,
+) -> Option<Vec<(id, id)>> {
+    let enumerator: id = msg![env; source keyEnumerator];
+    retain(env, enumerator);
+    let mut entries = Vec::new();
+    loop {
+        let key: id = msg![env; enumerator nextObject];
+        if key == nil {
+            break;
+        }
+        retain(env, key);
+        let value: id = msg![env; source objectForKey:key];
+        if value == nil {
+            release(env, key);
+            continue;
+        }
+        let item: id = if copy_items {
+            msg![env; value copy]
+        } else {
+            retain(env, value);
+            value
+        };
+        if item == nil {
+            release(env, key);
+            release(env, enumerator);
+            release_dictionary_entries(env, entries);
+            return None;
+        }
+        entries.push((key, item));
+    }
+    release(env, enumerator);
+    Some(entries)
+}
+
+fn release_dictionary_entries(env: &mut Environment, entries: Vec<(id, id)>) {
+    for (key, item) in entries {
+        release(env, key);
+        release(env, item);
+    }
+}
+
+// Supply retained entries to the subclass's own designated initializer.
+fn init_dictionary_from_entries(
+    env: &mut Environment,
+    this: id,
+    collect: impl FnOnce(&mut Environment) -> Option<Vec<(id, id)>>,
+) -> id {
+    let designated = env
+        .objc
+        .lookup_selector_or_register("initWithObjects:forKeys:count:", &mut env.mem);
+    let has_designated: bool = msg![env; this respondsToSelector:designated];
+    if !has_designated {
+        release(env, this);
+        return nil;
+    }
+    let Some(entries) = collect(env) else {
+        release(env, this);
+        return nil;
+    };
+    let Some((count, bytes)) = NSUInteger::try_from(entries.len()).ok().and_then(|count| {
+        count
+            .checked_mul(2 * guest_size_of::<id>())
+            .map(|bytes| (count, bytes))
+    }) else {
+        release_dictionary_entries(env, entries);
+        release(env, this);
+        return nil;
+    };
+    if count == 0 {
+        let empty: ConstPtr<id> = Ptr::null();
+        return msg![env; this initWithObjects:empty forKeys:empty count:count];
+    }
+
+    let objects: MutPtr<id> = env.mem.alloc(bytes).cast();
+    let keys = objects + count;
+    for (i, &(key, object)) in entries.iter().enumerate() {
+        let i = i as NSUInteger; // The entry count was checked above.
+        env.mem.write(objects + i, object);
+        env.mem.write(keys + i, key);
+    }
+    let result: id = msg![env; this
+        initWithObjects:(objects.cast_const())
+        forKeys:(keys.cast_const())
+        count:count];
+    env.mem.free(objects.cast());
+    release_dictionary_entries(env, entries);
+    result
+}
+
+fn init_dictionary_from_varargs(
+    env: &mut Environment,
+    this: id,
+    first_object: id,
+    args: VaList,
+) -> id {
+    init_dictionary_from_entries(env, this, |env| {
+        let mut entries = Vec::new();
+        visit_dictionary_varargs(env, first_object, args, |env, key, object| {
+            retain(env, key);
+            retain(env, object);
+            entries.push((key, object));
+        });
+        Some(entries)
+    })
+}
+
+fn init_dictionary_from_arrays(env: &mut Environment, this: id, objects: id, keys: id) -> id {
+    init_dictionary_from_entries(env, this, |env| {
+        let object_count: NSUInteger = msg![env; objects count];
+        let key_count: NSUInteger = msg![env; keys count];
+        if object_count != key_count {
+            log!(
+                "Warning: initWithObjects:forKeys: count mismatch (keys={}, objects={}); \
+                 truncating to the shorter array.",
+                key_count,
+                object_count
+            );
+        }
+        let mut entries = Vec::new();
+        for i in 0..object_count.min(key_count) {
+            let key: id = msg![env; keys objectAtIndex:i];
+            let object: id = msg![env; objects objectAtIndex:i];
+            if key == nil || object == nil {
+                break;
+            }
+            retain(env, key);
+            retain(env, object);
+            entries.push((key, object));
+        }
+        Some(entries)
+    })
+}
+
+fn concrete_dictionary_key_enumerator(env: &mut Environment, this: id) -> id {
+    let keys: id = msg![env; this allKeys];
+    msg![env; keys objectEnumerator]
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -449,21 +641,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 // - (id)objectForKey:(id)
 // - (NSEnumerator*)keyEnumerator
 // We can pick whichever subclass we want for the various alloc methods.
-// For the time being, that will always be _touchHLE_NSDictionary.
+// For direct allocations that will be _touchHLE_NSDictionary.
 
 @implementation NSDictionary: NSObject
 
 + (id)allocWithZone:(NSZonePtr)zone {
-    // NSDictionary might be subclassed by something which needs allocWithZone:
-    // to have the normal behaviour. We don't currently support that; warn and
-    // fall back to the bridged subclass instead of crashing the host.
     let ns_dict_class = env.objc.get_known_class("NSDictionary", &mut env.mem);
     if this != ns_dict_class {
-        log!(
-            "Warning: +[NSDictionary allocWithZone:] called on subclass {:?}; \
-             treating as NSDictionary.",
-            this
-        );
+        return alloc_dictionary_subclass(env, this);
     }
     msg_class![env; _touchHLE_NSDictionary allocWithZone:zone]
 }
@@ -489,8 +674,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)dictionaryWithObjectsAndKeys:(id)first_object, ...dots {
+    let immutable_class = env.objc.get_known_class("NSDictionary", &mut env.mem);
+    let mutable_class = env.objc.get_known_class("NSMutableDictionary", &mut env.mem);
     let new_dict: id = msg![env; this alloc];
-    let new_dict = init_with_objects_and_keys(env, new_dict, first_object, dots.start());
+    let new_dict = if this == immutable_class || this == mutable_class {
+        init_with_objects_and_keys(env, new_dict, first_object, dots.start())
+    } else {
+        init_dictionary_from_varargs(env, new_dict, first_object, dots.start())
+    };
     autorelease(env, new_dict)
 }
 
@@ -529,6 +720,26 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, new_dict)
 }
 
+- (id)initWithDictionary:(id)dictionary {
+    init_dictionary_from_entries(env, this, |env| {
+        snapshot_dictionary_entries(env, dictionary, false)
+    })
+}
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_dictionary_from_entries(env, this, |env| {
+        snapshot_dictionary_entries(env, dictionary, copy_items)
+    })
+}
+
+- (id)initWithObjects:(id)objects forKeys:(id)keys {
+    init_dictionary_from_arrays(env, this, objects, keys)
+}
+
+- (id)initWithObjectsAndKeys:(id)first_object, ...dots {
+    init_dictionary_from_varargs(env, this, first_object, dots.start())
+}
+
 - (id)init {
     // NSDictionary is abstract; calling -init on the base class is unusual but
     // some buggy apps may still do it. Fall back to an empty mutable dict-
@@ -555,13 +766,34 @@ pub const CLASSES: ClassExports = objc_classes! {
     this
 }
 
-- (id)keyEnumerator {
-    // 1. Получаем все ключи словаря в виде объекта NSArray
-    let keys: id = msg![env; this allKeys];
+// keyEnumerator is a primitive supplied by each concrete or guest subclass.
+- (id)allKeys {
+    let enumerator: id = msg![env; this keyEnumerator];
+    retain(env, enumerator);
+    let mut keys = Vec::new();
+    loop {
+        let key: id = msg![env; enumerator nextObject];
+        if key == nil {
+            break;
+        }
+        retain(env, key);
+        keys.push(key);
+    }
+    release(env, enumerator);
+    let keys = ns_array::from_vec(env, keys);
+    autorelease(env, keys)
+}
 
-    // 2. Возвращаем готовый энумератор массива (он уже честно реализован в
-    // ns_array.rs)
-    msg![env; keys objectEnumerator]
+// Copying a custom dictionary uses its public primitives, not its storage.
+// Concrete dictionaries retain their specialized implementations.
+- (id)copyWithZone:(NSZonePtr)zone {
+    let copy: id = msg_class![env; NSDictionary allocWithZone:zone];
+    msg![env; copy initWithDictionary:this]
+}
+
+- (id)mutableCopyWithZone:(NSZonePtr)zone {
+    let copy: id = msg_class![env; NSMutableDictionary allocWithZone:zone];
+    msg![env; copy initWithDictionary:this]
 }
 
 - (id)objectEnumerator {
@@ -1020,14 +1252,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation NSMutableDictionary: NSDictionary
 
 + (id)allocWithZone:(NSZonePtr)zone {
-    // NSMutableDictionary might be subclassed; warn but don't crash.
     let mutable_class = env.objc.get_known_class("NSMutableDictionary", &mut env.mem);
     if this != mutable_class {
-        log!(
-            "Warning: +[NSMutableDictionary allocWithZone:] called on subclass {:?}; \
-             treating as NSMutableDictionary.",
-            this
-        );
+        return alloc_dictionary_subclass(env, this);
     }
     msg_class![env; _touchHLE_NSMutableDictionary allocWithZone:zone]
 }
@@ -1109,6 +1336,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)initWithDictionary:(id)dictionary {
     init_with_dictionary_common(env, this, dictionary)
+}
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_with_dictionary_copy_items(env, this, dictionary, copy_items)
 }
 // Category method used by some ad/analytics SDKs (Burstly-era
 // "NSDictionary+JSON"): serialize the receiver to a JSON string, dropping
@@ -1225,6 +1456,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 // <https://developer.apple.com/documentation/foundation/nsdictionary/1408301-objectforkeyedsubscript>.
 - (id)objectForKeyedSubscript:(id)key {
     msg![env; this objectForKey:key]
+}
+
+- (id)keyEnumerator {
+    concrete_dictionary_key_enumerator(env, this)
 }
 
 - (id)allKeys {
@@ -1375,6 +1610,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)initWithDictionary:(id)dictionary {
     init_with_dictionary_common(env, this, dictionary)
+}
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_with_dictionary_copy_items(env, this, dictionary, copy_items)
 }
 
 - (id)init {
@@ -1692,6 +1931,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)description {
     build_description(env, this)
+}
+
+- (id)keyEnumerator {
+    concrete_dictionary_key_enumerator(env, this)
 }
 
 - (id)allKeys {

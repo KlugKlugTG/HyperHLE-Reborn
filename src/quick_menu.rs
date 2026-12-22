@@ -106,7 +106,6 @@ fn next_ram_choice(choice: Option<u32>) -> Option<u32> {
 
 // Widget ids. Everything the panel draws is also a touch target, and the ids
 // travel through `QuickMenuUi::pending` between the down and the up.
-const W_NONE: u16 = 0;
 const W_BUTTON: u16 = 1;
 /// Inside the panel but not on a row: swallow the gesture so the guest never
 /// sees a Moved/Ended without the matching Began.
@@ -118,11 +117,20 @@ const W_TRAINER: u16 = 13;
 const W_RESUME: u16 = 14;
 const W_EXIT: u16 = 15;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Pointer {
+    Mouse,
+    Touch { device: i64, finger: i64 },
+}
+
 struct QuickMenuUi {
     enabled: bool,
     open: bool,
-    /// The widget the current gesture started on, if it started on us.
-    pending: u16,
+    /// Only this pointer can finish the widget's press.
+    pending: Option<(Pointer, u16)>,
+    /// Other menu gestures, including cancelled presses, stay captured until
+    /// release so the guest doesn't receive their Move/Up without a Down.
+    swallowed: Vec<Pointer>,
     perf_display: bool,
     fps: FpsChoice,
     /// Preserve non-preset limits until the user actually changes this row.
@@ -136,7 +144,8 @@ impl QuickMenuUi {
         Self {
             enabled: false,
             open: false,
-            pending: W_NONE,
+            pending: None,
+            swallowed: Vec::new(),
             perf_display: false,
             fps: FpsChoice::Default,
             fps_limit: Some(60.0),
@@ -201,7 +210,8 @@ pub fn init(
     let Ok(mut ui) = UI.lock() else { return };
     ui.enabled = enabled;
     ui.open = false;
-    ui.pending = W_NONE;
+    ui.pending = None;
+    ui.swallowed.clear();
     ui.perf_display = perf_display;
     ui.fps = FpsChoice::from_limit(fps_limit);
     ui.fps_limit = fps_limit;
@@ -222,7 +232,8 @@ pub fn disable() {
     let Ok(mut ui) = UI.lock() else { return };
     ui.enabled = false;
     ui.open = false;
-    ui.pending = W_NONE;
+    ui.pending = None;
+    ui.swallowed.clear();
 }
 
 fn queue_applied(applied: Applied) {
@@ -430,56 +441,105 @@ pub unsafe fn draw_es2(
     crate::trainer_ui::draw_scene_es2(gles, viewport, context_token, &scene);
 }
 
-/// Takes a touch that lands on the button or the panel.
-pub fn touch_down(abs: (f32, f32), viewport: (u32, u32, u32, u32)) -> bool {
-    let Ok(mut ui) = UI.lock() else { return false };
-    if !ui.enabled {
-        return false;
+impl QuickMenuUi {
+    fn touch_down(
+        &mut self,
+        pointer: Pointer,
+        abs: (f32, f32),
+        viewport: (u32, u32, u32, u32),
+    ) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        // A new Down can reuse an id whose last release never reached us.
+        self.swallowed.retain(|&other| other != pointer);
+        if self.pending.is_some_and(|(owner, _)| owner == pointer) {
+            self.pending = None;
+        }
+        let layout = compute_layout(self, viewport);
+        let (x, y) = (abs.0 - viewport.0 as f32, abs.1 - viewport.1 as f32);
+        let widget = if layout.button.contains(x, y) {
+            W_BUTTON
+        } else if let Some(panel) = &layout.panel {
+            // A modal press outside the panel is captured too.
+            panel
+                .rows
+                .iter()
+                .find_map(|(id, rect)| rect.contains(x, y).then_some(*id))
+                .unwrap_or(W_SWALLOW)
+        } else {
+            return false;
+        };
+
+        if self.pending.is_none() {
+            self.pending = Some((pointer, widget));
+        } else {
+            self.swallowed.push(pointer);
+        }
+        true
     }
-    let layout = compute_layout(&ui, viewport);
-    let (x, y) = (
-        abs.0 - viewport.0 as f32,
-        abs.1 - viewport.1 as f32,
-    );
-    if layout.button.contains(x, y) {
-        ui.pending = W_BUTTON;
-        return true;
+
+    fn touch_motion(&self, pointer: Pointer) -> bool {
+        self.enabled
+            && (self.pending.is_some_and(|(owner, _)| owner == pointer)
+                || self.swallowed.contains(&pointer))
     }
-    if let Some(panel) = &layout.panel {
-        if panel.rect.contains(x, y) {
-            for (id, rect) in &panel.rows {
-                if rect.contains(x, y) {
-                    ui.pending = *id;
-                    return true;
-                }
-            }
-            ui.pending = W_SWALLOW;
-            return true;
+
+    fn take_touch_up(&mut self, pointer: Pointer) -> Option<u16> {
+        if !self.enabled {
+            return None;
+        }
+        if self.pending.is_some_and(|(owner, _)| owner == pointer) {
+            return self.pending.take().map(|(_, widget)| widget);
+        }
+        let index = self.swallowed.iter().position(|&other| other == pointer)?;
+        self.swallowed.swap_remove(index);
+        Some(W_SWALLOW)
+    }
+
+    fn cancel_press(&mut self) {
+        if let Some((pointer, _)) = self.pending.take() {
+            self.swallowed.push(pointer);
         }
     }
-    if ui.open {
-        // The panel is up: taps on the game behind it must not sneak through
-        // to the guest while its settings are being edited.
-        ui.pending = W_SWALLOW;
-        return true;
+}
+
+/// Takes a touch that lands on the button or the modal panel.
+pub(crate) fn touch_down(
+    pointer: Pointer,
+    abs: (f32, f32),
+    viewport: (u32, u32, u32, u32),
+) -> bool {
+    UI.lock()
+        .map(|mut ui| ui.touch_down(pointer, abs, viewport))
+        .unwrap_or(false)
+}
+
+pub(crate) fn touch_motion(pointer: Pointer) -> bool {
+    UI.lock()
+        .map(|ui| ui.touch_motion(pointer))
+        .unwrap_or(false)
+}
+
+/// Cancels the action on focus loss without leaking its eventual release.
+pub(crate) fn cancel_press() {
+    if let Ok(mut ui) = UI.lock() {
+        ui.cancel_press();
     }
-    false
 }
 
-/// Swallows motion while a press that started on the overlay is in progress.
-pub fn touch_motion(_abs: (f32, f32), _viewport: (u32, u32, u32, u32)) -> bool {
-    UI.lock().map(|ui| ui.enabled && ui.pending != W_NONE).unwrap_or(false)
-}
-
-/// Finishes the gesture: taps act, releases elsewhere do nothing.
-pub fn touch_up(abs: (f32, f32), viewport: (u32, u32, u32, u32)) -> bool {
+/// Finishes the owning gesture: taps act, releases elsewhere do nothing.
+pub(crate) fn touch_up(
+    pointer: Pointer,
+    abs: (f32, f32),
+    viewport: (u32, u32, u32, u32),
+) -> bool {
     let Ok(mut ui) = UI.lock() else { return false };
-    if !ui.enabled {
+    let Some(pending) = ui.take_touch_up(pointer) else {
         return false;
-    }
-    let pending = std::mem::replace(&mut ui.pending, W_NONE);
-    if pending == W_NONE {
-        return false;
+    };
+    if pending == W_SWALLOW {
+        return true;
     }
     let layout = compute_layout(&ui, viewport);
     let (x, y) = (
@@ -555,6 +615,77 @@ pub fn touch_up(abs: (f32, f32), viewport: (u32, u32, u32, u32)) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn touch_test_inputs() -> (QuickMenuUi, (u32, u32, u32, u32), (f32, f32)) {
+        let mut ui = QuickMenuUi::new();
+        ui.enabled = true;
+        let viewport = (0, 0, 480, 320);
+        let button = compute_layout(&ui, viewport).button;
+        let point = (button.x + button.w / 2.0, button.y + button.h / 2.0);
+        (ui, viewport, point)
+    }
+
+    #[test]
+    fn quick_menu_press_does_not_consume_another_pointers_release() {
+        let (mut ui, viewport, button) = touch_test_inputs();
+        let menu = Pointer::Touch {
+            device: 1,
+            finger: 0,
+        };
+        let guest = Pointer::Touch {
+            device: 1,
+            finger: 1,
+        };
+
+        assert!(ui.touch_down(menu, button, viewport));
+        assert!(!ui.touch_down(guest, (450.0, 300.0), viewport));
+        assert!(!ui.touch_motion(guest));
+        assert_eq!(ui.take_touch_up(guest), None);
+        assert!(ui.touch_motion(menu));
+        assert_eq!(ui.take_touch_up(menu), Some(W_BUTTON));
+    }
+
+    #[test]
+    fn modal_secondary_pointer_stays_captured_after_the_menu_closes() {
+        let (mut ui, viewport, button) = touch_test_inputs();
+        assert!(!ui.touch_down(Pointer::Mouse, (450.0, 300.0), viewport));
+        ui.open = true;
+        let owner = Pointer::Touch {
+            device: 1,
+            finger: 0,
+        };
+        // Finger ids are local to the SDL touch device.
+        let extra = Pointer::Touch {
+            device: 2,
+            finger: 0,
+        };
+
+        assert!(ui.touch_down(owner, button, viewport));
+        assert!(ui.touch_down(extra, (450.0, 300.0), viewport));
+        // The modal must not steal a press that already began in the guest.
+        assert!(!ui.touch_motion(Pointer::Mouse));
+        assert_eq!(ui.take_touch_up(Pointer::Mouse), None);
+        assert_eq!(ui.take_touch_up(owner), Some(W_BUTTON));
+        ui.open = false;
+        assert!(ui.touch_motion(extra));
+        assert_eq!(ui.take_touch_up(extra), Some(W_SWALLOW));
+        assert!(!ui.touch_motion(extra));
+    }
+
+    #[test]
+    fn focus_loss_swallows_the_release_but_cancels_the_menu_action() {
+        let (mut ui, viewport, button) = touch_test_inputs();
+        assert!(ui.touch_down(Pointer::Mouse, button, viewport));
+        ui.cancel_press();
+        assert!(ui.touch_motion(Pointer::Mouse));
+        assert_eq!(ui.take_touch_up(Pointer::Mouse), Some(W_SWALLOW));
+
+        assert!(ui.touch_down(Pointer::Mouse, button, viewport));
+        ui.cancel_press();
+        // A fresh Down must also work if the OS dropped the old release.
+        assert!(ui.touch_down(Pointer::Mouse, button, viewport));
+        assert_eq!(ui.take_touch_up(Pointer::Mouse), Some(W_BUTTON));
+    }
 
     #[test]
     fn fps_choices_map_to_limits_and_cycle() {

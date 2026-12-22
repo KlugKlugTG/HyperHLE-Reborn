@@ -4,11 +4,10 @@
 from collections import Counter, defaultdict
 import csv
 import json
+import os
 from pathlib import Path
 import re
 import sys
-
-from PIL import Image, ImageDraw
 
 DIAGNOSTIC = re.compile(
     r"\b(?:error|warn(?:ing)?|unimplemented|unsupported|stub(?:bed)?|todo|panic(?:ked)?|"
@@ -101,7 +100,32 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
+def visual_outcome(result, flags):
+    metrics = result.get("metrics", {})
+    if "fatal" in flags:
+        return "Fatal logged"
+    if "exit" in flags:
+        return "Guest exit call logged"
+    exit_code = metrics.get("emulator_exit_before_cleanup")
+    if exit_code is not None:
+        return f"Emulator exited ({exit_code})"
+    if metrics.get("window_found") is False:
+        return "No window; probe stopped emulator"
+    if result["tap_exit"] == 124:
+        return "Probe time limit"
+    if "guest_exit" in result:
+        # Legacy artifacts used the post-cleanup process return code.
+        return f"Legacy exit code {result['guest_exit']} (origin unknown)"
+    if result["tap_exit"] != 0:
+        return f"Probe failed ({result['tap_exit']})"
+    return "Probe completed"
+
+
 def write_contact_sheets(captures, output):
+    if not captures:
+        return
+    from PIL import Image, ImageDraw
+
     # Keep the overview small. The individual game artifacts have every capture.
     width, height = 220, 172
     games_per_page = 8
@@ -121,14 +145,25 @@ def write_contact_sheets(captures, output):
         sheet.save(output / f"screens-{offset // games_per_page + 1:02d}.jpg", quality=77)
 
 
-def summarize(root, out):
+def summarize(root, out, selection_json=None):
     games = json.loads(Path("dev-scripts/compatibility/games.json").read_text())
+    if selection_json is not None:
+        selected_ids = json.loads(selection_json)
+        by_id = {game["id"]: game for game in games}
+        if (
+            not isinstance(selected_ids, list)
+            or not selected_ids
+            or any(not isinstance(key, str) or key not in by_id for key in selected_ids)
+            or len(set(selected_ids)) != len(selected_ids)
+        ):
+            raise ValueError("expected a nonempty JSON array of unique known fixture IDs")
+        games = [by_id[key] for key in selected_ids]
     paths = {path.parent.name.removeprefix("compatibility-game-"): path
              for path in root.rglob("result.json")}
     diagnostics = defaultdict(lambda: {"visual": {}, "headless": {}})
     profiles = []
     rows = [
-        "| Game | Startup | Menu | Gameplay | Exit/crash | Frame stall | Final screen | Sound | Frame p95 |",
+        "| Game | Startup | Menu | Gameplay | Visual probe | Frame stall | Final screen | Sound | Frame p95 |",
         "|---|---|---|---|---|---|---|---|---:|",
     ]
     complete = True
@@ -163,17 +198,11 @@ def summarize(root, out):
         if frames:
             indices = sorted({0, len(frames) // 3, 2 * len(frames) // 3, len(frames) - 1})
             captures.append((name, [(folder / "shots", frames[i]) for i in indices]))
-        if "fatal" in flags:
-            exit_reason = "Fatal logged"
-        elif "guest_exit" in result:
-            exit_reason = f"Exit {result['guest_exit']}"
-        elif result["tap_exit"] == 124:
-            exit_reason = "Probe time limit"
-        else:
-            exit_reason = "—"
+        exit_reason = visual_outcome(result, flags)
+        reviewed[game["id"]]["visual_outcome"] = exit_reason
         reviewed[game["id"]]["visual_signals"] = sorted(flags)
         rows.append("| " + " | ".join(map(cell, (
-            name, "Guest CPU" if "launched" in flags else "Early failure",
+            name, "Guest CPU" if "launched" in flags else "No CPU launch marker",
             "Review", "Review", exit_reason, "Logged" if "stall" in flags else "—",
             final, result["audio"]["status"], f"{p95:.1f} ms" if p95 is not None else "—",
         ))) + " |")
@@ -206,4 +235,11 @@ def summarize(root, out):
 
 
 if __name__ == "__main__":
-    raise SystemExit(summarize(Path(sys.argv[1]), Path(sys.argv[2])))
+    try:
+        status = summarize(
+            Path(sys.argv[1]), Path(sys.argv[2]), os.environ.get("SELECTED_FIXTURE_IDS")
+        )
+    except ValueError as exc:
+        print(f"Could not summarize compatibility fixtures: {exc}", file=sys.stderr)
+        status = 1
+    raise SystemExit(status)

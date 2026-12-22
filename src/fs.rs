@@ -1298,6 +1298,14 @@ impl Fs {
         }
     }
 
+    /// Mount a disposable host directory as the root of a test filesystem.
+    #[cfg(test)]
+    pub(crate) fn new_writable_test_fs(host_home: &Path) -> Fs {
+        let mut fs = Self::new_fake_fs();
+        fs.root = FsNode::from_host_dir(host_home, true);
+        fs
+    }
+
     /// Get the absolute path of the guest app's (sandboxed) home directory.
     pub fn home_directory(&self) -> &GuestPath {
         &self.home_directory

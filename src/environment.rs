@@ -4804,6 +4804,14 @@ mod shutdown_tests {
 
     static CALLBACKS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
+    fn set_saved_value(env: &mut Environment, name: &'static str, value: i32) {
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
+        let key = ns_string::get_static_str(env, name);
+        () = msg![env; defaults setInteger:value forKey:key];
+        () = msg![env; pool drain];
+    }
+
     fn delegate_callback(env: &mut Environment, _: id, selector: SEL, application: id) {
         assert_eq!(env.current_thread, 0);
         let shared: id = msg_class![env; UIApplication sharedApplication];
@@ -4826,14 +4834,16 @@ mod shutdown_tests {
         let object: id = msg![env; notification object];
         let shared: id = msg_class![env; UIApplication sharedApplication];
         assert_eq!(object, shared);
-        CALLBACKS
-            .lock()
-            .unwrap()
-            .push(ns_string::to_rust_string(env, name).into_owned());
+        let name = ns_string::to_rust_string(env, name).into_owned();
+        if name == "UIApplicationWillTerminateNotification" {
+            set_saved_value(env, "saved-by-notification", 3);
+        }
+        CALLBACKS.lock().unwrap().push(name);
     }
 
     fn save_worker(env: &mut Environment, _: mem::MutVoidPtr) -> mem::MutVoidPtr {
         assert_eq!(env.current_thread, 1);
+        set_saved_value(env, "saved-by-worker", 2);
         CALLBACKS
             .lock()
             .unwrap()
@@ -4855,6 +4865,22 @@ mod shutdown_tests {
         };
         let icon = image::Image::from_pixels(1, 1, vec![0; 4]);
         let mut env = Environment::new_without_app(options, icon).unwrap();
+        let host_home = std::env::temp_dir().join(format!(
+            "hyperhle-shutdown-defaults-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&host_home).unwrap();
+        *env.fs = fs::Fs::new_writable_test_fs(&host_home);
+        env.is_app_picker = false;
+        let plist_path = host_home
+            .join("Library")
+            .join("Preferences")
+            .join(format!("{}.plist", env.bundle.bundle_identifier()));
+        set_saved_value(&mut env, "saved-before-close", 1);
         let class = env.objc.get_known_class("NSObject", &mut env.mem);
         let types = env.mem.alloc_and_write_cstr(b"v@:@");
         let delegate_imp = env.dyld.create_guest_function(
@@ -4934,6 +4960,21 @@ mod shutdown_tests {
         assert!(env.begin_return_to_picker(&mut original));
         env.threads[0].host_context = Some(original);
         assert!(matches!(env.run(), Some(GuestTermination::ReturnToPicker)));
+        let persisted = plist::Value::from_file(plist_path);
+        std::fs::remove_dir_all(host_home).unwrap();
+        let persisted = persisted.unwrap();
+        let defaults = persisted.as_dictionary().unwrap();
+        for (key, value) in [
+            ("saved-before-close", 1),
+            ("saved-by-worker", 2),
+            ("saved-by-notification", 3),
+        ] {
+            assert_eq!(
+                defaults.get(key).and_then(plist::Value::as_signed_integer),
+                Some(value),
+                "missing or incorrect persisted default: {key}"
+            );
+        }
         assert_eq!(
             *CALLBACKS.lock().unwrap(),
             [

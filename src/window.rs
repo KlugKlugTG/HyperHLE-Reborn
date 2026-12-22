@@ -2294,6 +2294,13 @@ impl Window {
                     win_event: sdl2::event::WindowEvent::Close,
                     ..
                 } => Event::CloseWindow,
+                E::Window {
+                    win_event: sdl2::event::WindowEvent::FocusLost,
+                    ..
+                } => {
+                    crate::quick_menu::cancel_press();
+                    continue;
+                }
                 E::MouseButtonDown {
                     x,
                     y,
@@ -2301,7 +2308,11 @@ impl Window {
                     ..
                 } => {
                     let abs_coords = self.mouse_drawable_coords((x, y));
-                    if crate::quick_menu::touch_down(abs_coords, self.viewport()) {
+                    if crate::quick_menu::touch_down(
+                        crate::quick_menu::Pointer::Mouse,
+                        abs_coords,
+                        self.viewport(),
+                    ) {
                         continue;
                     }
                     if crate::button_bind::touch_down(abs_coords, self.viewport()) {
@@ -2321,7 +2332,7 @@ impl Window {
                     x, y, mousestate, ..
                 } if mousestate.left() => {
                     let abs_coords = self.mouse_drawable_coords((x, y));
-                    if crate::quick_menu::touch_motion(abs_coords, self.viewport()) {
+                    if crate::quick_menu::touch_motion(crate::quick_menu::Pointer::Mouse) {
                         continue;
                     }
                     if crate::button_bind::touch_motion(abs_coords, self.viewport()) {
@@ -2341,7 +2352,11 @@ impl Window {
                     ..
                 } => {
                     let abs_coords = self.mouse_drawable_coords((x, y));
-                    if crate::quick_menu::touch_up(abs_coords, self.viewport()) {
+                    if crate::quick_menu::touch_up(
+                        crate::quick_menu::Pointer::Mouse,
+                        abs_coords,
+                        self.viewport(),
+                    ) {
                         continue;
                     }
                     if crate::button_bind::touch_up(abs_coords, self.viewport()) {
@@ -2539,6 +2554,7 @@ impl Window {
                     }
                 }
                 E::AppWillEnterBackground { .. } => {
+                    crate::quick_menu::cancel_press();
                     log_dbg!("Received app-will-resign-active event.");
                     Event::AppWillResignActive
                 }
@@ -2567,6 +2583,7 @@ impl Window {
                 }
                 E::FingerUp {
                     timestamp,
+                    touch_id,
                     finger_id,
                     x,
                     y,
@@ -2574,6 +2591,7 @@ impl Window {
                 }
                 | E::FingerMotion {
                     timestamp,
+                    touch_id,
                     finger_id,
                     x,
                     y,
@@ -2581,6 +2599,7 @@ impl Window {
                 }
                 | E::FingerDown {
                     timestamp,
+                    touch_id,
                     finger_id,
                     x,
                     y,
@@ -2594,14 +2613,20 @@ impl Window {
                     // TODO: handle out of order touches
                     let curr_timestamp = timestamp;
                     let abs_coords = finger_absolute_coords(self, (x, y));
+                    let pointer = crate::quick_menu::Pointer::Touch {
+                        device: touch_id,
+                        finger: finger_id,
+                    };
                     // The quick menu's button and panel get first dibs,
                     // then the trainer overlay (Cheat Engine-style).
                     let quick_menu_consumed = match event {
                         E::FingerDown { .. } => {
-                            crate::quick_menu::touch_down(abs_coords, self.viewport())
+                            crate::quick_menu::touch_down(pointer, abs_coords, self.viewport())
                         }
-                        E::FingerUp { .. } => crate::quick_menu::touch_up(abs_coords, self.viewport()),
-                        _ => crate::quick_menu::touch_motion(abs_coords, self.viewport()),
+                        E::FingerUp { .. } => {
+                            crate::quick_menu::touch_up(pointer, abs_coords, self.viewport())
+                        }
+                        _ => crate::quick_menu::touch_motion(pointer),
                     };
                     let bind_consumed = !quick_menu_consumed
                         && match event {
@@ -2639,6 +2664,7 @@ impl Window {
                         match next {
                             E::FingerUp {
                                 timestamp,
+                                touch_id,
                                 finger_id,
                                 x,
                                 y,
@@ -2646,6 +2672,7 @@ impl Window {
                             }
                             | E::FingerMotion {
                                 timestamp,
+                                touch_id,
                                 finger_id,
                                 x,
                                 y,
@@ -2653,18 +2680,29 @@ impl Window {
                             }
                             | E::FingerDown {
                                 timestamp,
+                                touch_id,
                                 finger_id,
                                 x,
                                 y,
                                 ..
                             } if timestamp == curr_timestamp && next.is_same_kind_as(&event) => {
                                 let abs_coords = finger_absolute_coords(self, (x, y));
+                                let pointer = crate::quick_menu::Pointer::Touch {
+                                    device: touch_id,
+                                    finger: finger_id,
+                                };
                                 let quick_menu_consumed = match next {
                                     E::FingerDown { .. } => {
-                                        crate::quick_menu::touch_down(abs_coords, self.viewport())
+                                        crate::quick_menu::touch_down(
+                                            pointer,
+                                            abs_coords,
+                                            self.viewport(),
+                                        )
                                     }
-                                    E::FingerUp { .. } => crate::quick_menu::touch_up(abs_coords, self.viewport()),
-                                    _ => crate::quick_menu::touch_motion(abs_coords, self.viewport()),
+                                    E::FingerUp { .. } => {
+                                        crate::quick_menu::touch_up(pointer, abs_coords, self.viewport())
+                                    }
+                                    _ => crate::quick_menu::touch_motion(pointer),
                                 };
                                 let bind_consumed = !quick_menu_consumed
                                     && match next {

@@ -3,6 +3,20 @@ on:
   push:
     branches: ["arena/6f9a0831-hyperhle-reborn", "ci/compatibility-matrix", "fix/compatibility-*"]
   workflow_dispatch:
+    inputs:
+      fixture_ids:
+        description: 'Comma-separated IDs from dev-scripts/compatibility/games.json (blank = all)'
+        type: string
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - '.github/workflows/multi-game-compatibility.yml'
+      - 'dev-scripts/compatibility/games.json'
+      - 'dev-scripts/compatibility/select_fixtures.py'
+      - 'dev-scripts/compatibility/test_select_fixtures.py'
+      - 'dev-scripts/compatibility/summarize.py'
+      - 'dev-scripts/compatibility/test_summarize_selection.py'
 permissions:
   contents: read
 defaults:
@@ -22,12 +36,23 @@ jobs:
       games: ${{ steps.matrix.outputs.games }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Read fixture manifest
-        id: matrix
+        with:
+          persist-credentials: false
+      - name: Test fixture selection and summary
         run: |
-          games=$(jq -ce 'map(.id) | if length == (unique | length) then . else error("duplicate fixture id") end' dev-scripts/compatibility/games.json)
-          echo "games=$games" >> "$GITHUB_OUTPUT"
+          python3 -m unittest discover -s dev-scripts/compatibility -p 'test_select_fixtures.py'
+          python3 -m unittest discover -s dev-scripts/compatibility -p 'test_summarize_selection.py'
+      - name: Select fixtures from manifest
+        id: matrix
+        env:
+          REQUESTED_FIXTURE_IDS: ${{ inputs.fixture_ids }}
+        run: |
+          games=$(python3 dev-scripts/compatibility/select_fixtures.py)
+          printf 'games=%s\n' "$games" >> "$GITHUB_OUTPUT"
+          printf 'Selected fixture IDs: %s\n' "$games"
   build:
+    needs: fixture-plan
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
@@ -89,8 +114,8 @@ jobs:
           path: results/${{ matrix.game }}/
           if-no-files-found: error
   summary:
-    if: always()
-    needs: [build, games]
+    if: always() && github.event_name != 'pull_request' && needs.fixture-plan.result == 'success'
+    needs: [build, fixture-plan, games]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -99,6 +124,8 @@ jobs:
           pattern: compatibility-game-*
           path: collected
       - name: Single results table
+        env:
+          SELECTED_FIXTURE_IDS: ${{ needs.fixture-plan.outputs.games }}
         run: |
           sudo apt-get install -y -qq python3-pil
           /usr/bin/python3 dev-scripts/compatibility/summarize.py collected report | tee -a "$GITHUB_STEP_SUMMARY"
@@ -109,6 +136,8 @@ jobs:
           path: report/
           if-no-files-found: error
   test-app:
+    needs: fixture-plan
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
