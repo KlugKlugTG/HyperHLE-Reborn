@@ -8201,6 +8201,42 @@ fn glDrawArraysInstancedEXT(
     });
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum InstancedExtIndexSource {
+    ElementBufferOffset(GuestUSize),
+    ClientBytes(GuestUSize),
+    Unused,
+}
+
+fn instanced_ext_index_source(
+    element_buffer_bound: bool,
+    address: GuestUSize,
+    null_segment_size: GuestUSize,
+    count: GuestUSize,
+    instances: GuestUSize,
+    bytes_per_index: GuestUSize,
+) -> Result<InstancedExtIndexSource, GLenum> {
+    if element_buffer_bound {
+        // Offset zero is valid when an element array buffer is bound.
+        return Ok(InstancedExtIndexSource::ElementBufferOffset(address));
+    }
+    if count == 0 || instances == 0 {
+        return Ok(InstancedExtIndexSource::Unused);
+    }
+    // Some Mach-O images give the emulator a zero-sized null segment.
+    // Guest address 0 is still NULL, not a pointer into guest RAM.
+    if address == 0 || address < null_segment_size {
+        return Err(gles11::INVALID_OPERATION);
+    }
+    let bytes = count
+        .checked_mul(bytes_per_index)
+        .ok_or(gles11::INVALID_VALUE)?;
+    if address.checked_add(bytes - 1).is_none() {
+        return Err(gles11::INVALID_OPERATION);
+    }
+    Ok(InstancedExtIndexSource::ClientBytes(bytes))
+}
+
 fn glDrawElementsInstancedEXT(
     env: &mut Environment,
     mode: GLenum,
@@ -8231,23 +8267,25 @@ fn glDrawElementsInstancedEXT(
         };
         let mut buffer: GLint = 0;
         gles.GetIntegerv(ELEMENT_ARRAY_BUFFER_BINDING, &mut buffer);
-        let host_indices = if buffer != 0 {
-            // A bound element buffer interprets this value as an offset,
-            // including offset zero.
-            indices.to_bits() as usize as *const GLvoid
-        } else if count == 0 || instances == 0 {
-            std::ptr::null()
-        } else {
-            let Some(bytes) = (count as GuestUSize).checked_mul(bytes_per_index) else {
-                shadow.record_error(gles11::INVALID_VALUE);
-                return;
-            };
-            let address = indices.to_bits();
-            if address < mem.null_segment_size() || address.checked_add(bytes - 1).is_none() {
-                shadow.record_error(gles11::INVALID_OPERATION);
+        let host_indices = match instanced_ext_index_source(
+            buffer != 0,
+            indices.to_bits(),
+            mem.null_segment_size(),
+            count as GuestUSize,
+            instances as GuestUSize,
+            bytes_per_index,
+        ) {
+            Ok(InstancedExtIndexSource::ElementBufferOffset(offset)) => {
+                offset as usize as *const GLvoid
+            }
+            Ok(InstancedExtIndexSource::Unused) => std::ptr::null(),
+            Ok(InstancedExtIndexSource::ClientBytes(bytes)) => {
+                mem.bytes_at(indices.cast(), bytes).as_ptr().cast()
+            }
+            Err(error) => {
+                shadow.record_error(error);
                 return;
             }
-            mem.bytes_at(indices.cast(), bytes).as_ptr().cast()
         };
         crate::gles::perf_overlay::record_draw();
         gles.DrawElementsInstancedEXT(mode, count, ty, host_indices, instances);
@@ -10955,6 +10993,29 @@ mod native_client_array_tests {
 #[cfg(test)]
 mod instanced_ext_guest_tests {
     use super::*;
+
+    #[test]
+    fn null_is_not_client_storage_even_with_no_null_segment() {
+        use InstancedExtIndexSource::*;
+        assert_eq!(
+            instanced_ext_index_source(false, 0, 0, 3, 2, 2),
+            Err(gles11::INVALID_OPERATION)
+        );
+        assert_eq!(
+            instanced_ext_index_source(true, 0, 0, 3, 2, 2),
+            Ok(ElementBufferOffset(0))
+        );
+        assert_eq!(instanced_ext_index_source(false, 0, 0, 0, 2, 2), Ok(Unused));
+        assert_eq!(instanced_ext_index_source(false, 0, 0, 3, 0, 2), Ok(Unused));
+        assert_eq!(
+            instanced_ext_index_source(false, 64, 0, 3, 2, 4),
+            Ok(ClientBytes(12))
+        );
+        assert_eq!(
+            instanced_ext_index_source(false, u32::MAX, 0, 3, 2, 4),
+            Err(gles11::INVALID_OPERATION)
+        );
+    }
 
     #[test]
     fn invalid_instancing_keeps_prior_guest_errors_and_rejects_before_dispatch() {

@@ -81,11 +81,14 @@ impl ExtInstancing {
     unsafe fn load(
         advertised: bool,
         native_vao: bool,
+        uint_elements: bool,
         mut get_proc_address: impl FnMut(&'static str) -> *const c_void,
     ) -> Option<Self> {
         // A divisor is VAO state. The software OES VAO fallback does not
         // save or restore it, so do not expose EXT with that fallback.
-        if !advertised || !native_vao {
+        // The guest also advertises OES_element_index_uint, which makes UINT
+        // indices legal under EXT_instanced_arrays. Require real support.
+        if !advertised || !native_vao || !uint_elements {
             return None;
         }
         let draw_arrays = get_proc_address("glDrawArraysInstancedEXT");
@@ -119,6 +122,7 @@ unsafe fn load_ext_instancing(
     ExtInstancing::load(
         has_extension("GL_EXT_instanced_arrays"),
         has_extension("GL_OES_vertex_array_object") && vao_entry_points_loaded(),
+        has_extension("GL_OES_element_index_uint"),
         loader,
     )
 }
@@ -2317,10 +2321,11 @@ mod instanced_arrays_ext_tests {
     }
 
     #[test]
-    fn native_ext_requires_advertisement_vao_and_all_exact_procedures() {
+    fn native_ext_requires_advertisement_native_vao_uint_and_all_exact_procedures() {
         unsafe {
-            assert!(ExtInstancing::load(false, true, lookup).is_none());
-            assert!(ExtInstancing::load(true, false, lookup).is_none());
+            assert!(ExtInstancing::load(false, true, true, lookup).is_none());
+            assert!(ExtInstancing::load(true, false, true, lookup).is_none());
+            assert!(ExtInstancing::load(true, true, false, lookup).is_none());
             for missing in [
                 "glDrawArraysInstancedEXT",
                 "glDrawElementsInstancedEXT",
@@ -2333,7 +2338,7 @@ mod instanced_arrays_ext_tests {
                         lookup(name)
                     }
                 };
-                assert!(ExtInstancing::load(true, true, try_lookup).is_none());
+                assert!(ExtInstancing::load(true, true, true, try_lookup).is_none());
             }
         }
     }
@@ -2341,7 +2346,7 @@ mod instanced_arrays_ext_tests {
     #[test]
     fn native_ext_forwards_instance_counts_divisor_and_element_offset() {
         unsafe {
-            let ext = ExtInstancing::load(true, true, lookup).unwrap();
+            let ext = ExtInstancing::load(true, true, true, lookup).unwrap();
             let mut gles = GLES2Native {
                 _gl_lifetime: PhantomData,
                 pvrtc_native: false,
@@ -2366,6 +2371,23 @@ mod instanced_arrays_ext_tests {
                 3,
             );
             gles.VertexAttribDivisorEXT(7, 2);
+            assert_eq!(ARRAY_CALLS.load(Ordering::Relaxed), 234);
+            assert_eq!(ELEMENT_CALLS.load(Ordering::Relaxed), 27);
+            assert_eq!(DIVISOR_CALLS.load(Ordering::Relaxed), 72);
+
+            // The guest's advertisement and call gates use this same
+            // capability; even the backend cannot dispatch without it.
+            gles.ext_instancing = ExtInstancing::load(true, true, false, lookup);
+            assert!(!gles.supports_instanced_arrays_ext());
+            gles.DrawArraysInstancedEXT(gles11::TRIANGLES, 3, 3, 2);
+            gles.DrawElementsInstancedEXT(
+                gles11::TRIANGLES,
+                6,
+                0x1405, // GL_UNSIGNED_INT
+                std::ptr::null(),
+                3,
+            );
+            gles.VertexAttribDivisorEXT(8, 3);
             assert_eq!(ARRAY_CALLS.load(Ordering::Relaxed), 234);
             assert_eq!(ELEMENT_CALLS.load(Ordering::Relaxed), 27);
             assert_eq!(DIVISOR_CALLS.load(Ordering::Relaxed), 72);
