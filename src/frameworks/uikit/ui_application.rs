@@ -1129,13 +1129,6 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
 
     let pool: id = msg_class![env; NSAutoreleasePool new];
-    // Real iOS apps are often killed by the OS shortly after entering the
-    // background, so persist user defaults eagerly: it's the last reliable
-    // moment to flush any data.
-    if !env.is_app_picker {
-        let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
-        let _: bool = msg![env; user_defaults synchronize];
-    }
     let delegate: id = msg![env; ui_application delegate];
     if env
         .objc
@@ -1146,6 +1139,7 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
     let notif_name = get_static_str(env, UIApplicationDidEnterBackgroundNotification);
     () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
     expire_background_tasks(env, ui_application);
+    flush_lifecycle_defaults(env);
     let _: () = msg![env; pool drain];
 }
 
@@ -1214,10 +1208,6 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
 
     {
         let pool: id = msg_class![env; NSAutoreleasePool new];
-        if !env.is_app_picker {
-            let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
-            let _: bool = msg![env; user_defaults synchronize];
-        }
         let delegate: id = msg![env; ui_application delegate];
         if env
             .objc
@@ -1240,8 +1230,22 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
         }
         let notif_name = get_static_str(env, UIApplicationWillTerminateNotification);
         () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
+        flush_lifecycle_defaults(env);
         let _: () = msg![env; pool drain];
     };
+}
+
+fn flush_lifecycle_defaults(env: &mut Environment) {
+    // Apps can save from lifecycle delegates or notification observers.
+    // Flush the final domain before suspending or dropping the environment.
+    // https://developer.apple.com/documentation/foundation/userdefaults
+    if !env.is_app_picker {
+        let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
+        let saved: bool = msg![env; user_defaults synchronize];
+        if !saved {
+            log!("Could not save guest user defaults during app lifecycle transition");
+        }
+    }
 }
 
 pub(super) fn exit(env: &mut Environment) {
